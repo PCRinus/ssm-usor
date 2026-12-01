@@ -1,0 +1,176 @@
+# ADR 047: The blog on ssmusor.ro, and the pipeline that drafts its posts
+
+- Status: proposed
+- Date: 2026-12-02
+- Amends [ADR 025](adr-025-non-production-environment.md): a merge that changes only blog posts reaches production without a release.
+
+## Context
+
+The marketing site has six pages, and the home page alone tries to rank for SSM, SU, dossiers and training. Google has indexed half of them, and almost no other site links to ssmusor.ro. The searches a new site can realistically win are long, specific questions from the people who buy the app: how an external service is accredited (abilitare), the semi-annual report, the training rules. Today the only answers to those questions are inspectorate PDFs and a few competitor blogs.
+
+A blog answers those searches. Mircea wants it to take little of his time: one post a week, after a launch batch, each approved by him before it goes live. Drafting is done by a model, as the release update's headline is drafted ([ADR 026](adr-026-updates-and-release-review.md)) and as the legislation fix checks its notes ([ADR 017](adr-017-legislation-monitoring.md)).
+
+### What was tried before deciding
+
+The voice was tested before anything was built (1–2 December 2026). Every model got the same brief, the same fact sheet built by hand from H.G. 1425/2006 and the same prompt. Five models wrote the same post, and Mircea read the drafts blind: Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6 Luna, GPT-6.1 Terra and GPT-6.1 Sol.
+
+- **Round one** used a plain, friendly prompt. The drafts sounded alike and too impersonal.
+- **Round two** used a prompt modelled on the tone of a Romanian business newsletter:
+  - it talks to the reader as „tu”;
+  - it mixes short sentences that land a point with longer ones that explain;
+  - it restates rules plainly with „Pe scurt,” and „Mai simplu spus,”;
+  - headings may be the reader's question;
+  - it ends with practical advice.
+
+  Mircea preferred Sonnet and Sol, and chose Sol: it was shorter and cost about half as much.
+
+- **The cheaper models made legal errors.** In both rounds Haiku turned an appeal against a certificate's withdrawal into an appeal against the inspectorate's proposal, and added claims the law does not make. Luna gave the law's lettered list new letters. Sonnet and Sol made no legal error on either topic.
+- **A second topic** (instruirea periodică, norms art. 76–100) kept Sol accurate and its voice consistent.
+
+**Measured so far:** the writer call alone, about $0.04 per post with Sol at high effort. **Not yet measured:** every other step of the pipeline below.
+
+## Decision
+
+### The blog
+
+- **Where it lives:** posts are Markdown files in an Astro content collection of the marketing site, one file per post. The site stays plain Astro with scoped CSS.
+- **Addresses:**
+  - a post at `/blog/<slug>/`, so it keeps its address if it moves to another topic;
+  - the blog's home at `/blog/`;
+  - each topic at `/blog/<topic>/`.
+- **Front matter:** the title (at most 65 characters), the description (at most 155), the topic, the published date and the updated date. It also lists the sources: each act by its legislation id, with the articles the post relies on. An image and its credit are optional.
+- **Byline:** "Echipa SSM Ușor" is the author. Under it reads "Revizuit de Mircea Casapu, co-fondator SSM Ușor". The line links to his LinkedIn profile once the profile shows his SSM Ușor role. There is no author page and no line saying the post was written with AI.
+- **Markup:**
+  - BlogPosting markup, with the organisation as author and the true dates;
+  - BreadcrumbList markup;
+  - an RSS feed at `/blog/rss.xml`;
+  - sitemap entries with the updated date.
+
+  The 404 page shows its Blog card once the blog exists.
+
+- **Images:**
+  - **Header card:** every post gets one, drawn as SVG at build time from its title and topic in the brand colours. The same card, rendered as PNG, is the social preview.
+  - **Photos:** a stock photo (Unsplash, Pexels) is added by hand where it helps, with its author and source in the front matter. The pipeline doesn't choose photos and never generates them.
+- **Call to action:** the page adds its own call to action below each post. A post's body never describes or promises a feature of the app.
+
+### The pipeline: a fixed chain of calls, not an agent
+
+A package `packages/blog` holds the prompts as Markdown files, versioned like `packages/release-notes/prompts`. It also holds the code that chains the calls. It calls models through the Cloudflare AI Gateway with Unified Billing, as the release notes and the legislation fix do: no provider key, spend in one place.
+
+Running a coding agent headless, or scheduled jobs on personal ChatGPT or Claude accounts, was rejected:
+
+- The steps are known in advance, so a fixed chain is cheaper and repeatable.
+- The prompts are reviewed like code.
+- Secrets and logs stay in GitHub.
+
+For one post the chain is:
+
+1. **Topic.** The next entry of a curated backlog. Each entry holds:
+   - the slug and the topic;
+   - the search phrase and its related searches;
+   - who the reader is and what they should leave with;
+   - a suggested outline;
+   - the acts and articles the post rests on.
+
+   Mircea approves the backlog, not each topic as it comes up.
+
+2. **Law text.** The cited articles are fetched as they read today, with `@ssm-usor/legislation`. A runner reads the portal only through the home relay ([ADR 017](adr-017-legislation-monitoring.md)). If the relay fails, the run stops: nothing legal is written from a model's memory.
+3. **Fact sheet.** One call turns the articles into numbered facts. Each fact cites its article, and a list for the writer only names what the source does not cover. The fact sheet exists to shape the post; it is never the authority.
+4. **Draft.** The writer, GPT-6.1 Sol at high effort, gets the voice prompt from the test, the brief and the fact sheet. It returns the title, the description and the body. The prompt carries the fixes the test found:
+   - every list uses list markers;
+   - who decides, checks and hears an appeal stays exactly as the law says;
+   - an article is cited once per rule, in parentheses;
+   - nothing the fact sheet does not cover is mentioned;
+   - verbs vary, and article numbers are written as 80¹.
+5. **Mechanical checks.** Code, not a model.
+   - **Corrected:** ş/ţ with a cedilla become ș/ț, straight quotes become „…”, and `^1` becomes ¹.
+   - **Reported:**
+     - a title or description over its limit;
+     - a body outside 900–1,400 words;
+     - a cited article that was not fetched;
+     - a link, or the name SSM Ușor, in the body;
+     - "conform art." used as a citation tail.
+6. **Legal and language review.** A model of another family checks the draft against **the fetched law text**, not against the fact sheet. Each claim gets one of three verdicts: supported (with the article), unsupported, or wrong. The same call reports Romanian errors.
+7. **One revision.** When the review finds anything unsupported or wrong, the writer revises once with the findings, and the review runs again. What still remains goes to the top of the pull request, and the pull request opens as a draft.
+8. **Pull request.** The branch is `blog/<slug>`. The pull request is opened by the legislation bot's GitHub App, so CI runs on it.
+   - **Its description:** the search preview, the review report (every claim and its article), the sources and the run's cost.
+   - **It carries no `## Actualizări` block:** the marketing site is not something members see in the app.
+   - **Discord:** the blog channel gets a message with the link and the review's verdict.
+
+Three reviewers from the first proposal of 26 November are dropped:
+
+- **SEO:** step 5 checks the title, description and length in code.
+- **Originality:** the writer never sees a competitor's text, only the topic and the law. A competitor's blog may suggest a topic, never wording.
+- **Product claims:** the body may not mention the app at all, and step 5 checks that.
+
+### Schedule and review
+
+- **The workflow:** `.github/workflows/blog-draft.yml` runs once a week and by hand. By hand it can take a slug, which is how the launch batch is drafted.
+- **No pile-up:** a scheduled run skips while an earlier post's pull request is still open, so drafts never pile up.
+- **Merging is the approval:** Mircea approves each post by merging its pull request.
+- **A preview:** the bot's pull requests get a preview of the post as it will look on the site. For example, a Cloudflare version preview of the marketing Worker, uploaded without being promoted. Until that exists, he reads the post rendered in the pull request's Markdown view.
+
+### Publishing without a release
+
+A merge to `main` deploys non-prod, as every merge does. Production otherwise changes only with a release ([ADR 025](adr-025-non-production-environment.md)).
+
+**The exception:** a merge that changes blog posts deploys the marketing site alone to production, provided nothing else under the deploy's `marketing` filter differs from the last production deployment. The filter's shared parts and `packages/ui` count. When anything else in it differs, the post waits for the next release, and the Discord message says so.
+
+**After a production deploy that brings a new or changed post:**
+
+- the post's address is sent to IndexNow, so Bing reads it the same day;
+- the Discord blog channel says it is live.
+
+### Cost and limits
+
+- **The cap:** spend is capped by the AI Gateway's prepaid credits, with automatic top-up off. There is no separate monthly limit.
+- **Estimated cost per post:** $0.15–$0.30, from the token counts of the test. Most of it is the fact sheet's long input and two reviews.
+- **To be measured:** the first hand run of the whole chain replaces this estimate with measured numbers.
+
+## For Mircea to confirm
+
+These are proposals:
+
+- **The three topics:**
+  - **servicii externe:** accreditation, the semi-annual report, contracts;
+  - **SSM:** training, risk assessment, the documents;
+  - **SU (PSI):** emergency situations, with "SU (PSI)" in titles as decided on 26 November.
+- **The reviewer's model:** Claude Sonnet 5.5, being of another family than the writer and accurate in both rounds of the test.
+- **The fact sheet's model:** Sol, as the writer, unless the measured run shows a cheaper one is enough.
+- **Where the backlog lives.** In the public repository it shows the coming topics and their search phrases some weeks early. That is the same exposure as the draft pull requests he accepted, but over more weeks. The alternatives are a private repository or a file the workflow reads from a secret.
+
+## Left out
+
+- **A topic picker fed by search data.** It would choose from Search Console's queries, autocomplete and the legislation monitor's changes. It needs a Search Console service account and comes after the launch batch.
+- **Refreshing a post when a law it cites changes.** The front matter already lists the acts and articles, so the legislation fix can later name the posts a change touches.
+- **Social media drafts** for LinkedIn, Facebook and Instagram.
+- **A monthly job** that rewrites the titles of posts that show in Google but get no clicks.
+- **Publishing without approval.** Every post is approved, at least for the first 8–10. Whether posts that pass every check could publish on their own is decided later, against the review reports.
+- **Sources other than the law** (inspectorate and IGSU pages), until a post needs one.
+
+## Consequences
+
+- **Search:** the site gains pages that answer specific searches, each legal claim naming its act and article.
+- **Approval:** Mircea's part is reading one pull request a week and merging it.
+- **The law stays the source:** a law that cannot be fetched stops a run instead of producing an unchecked post.
+- **Publishing:** production can change without a release, but only by blog posts.
+- **Rollback:** redeploying an earlier release tag also takes the marketing site back to that tag. Posts published after it disappear until the next release or blog deploy.
+- **Drafts are public:** posts are visible in the public pull requests a few days before they go live.
+
+## Order of work
+
+1. This ADR.
+2. **One hand run of the whole chain**, on a laptop, for one post. It measures every step's cost and quality. Haiku's draft from the test, with its known errors, goes through the review step to see whether the reviewer catches them.
+3. **One real fetch of an article from a GitHub runner through the relay.** Until now only the legislation Worker has used the relay, and the Worker's first untested fetch failed for all 50 acts.
+4. **The blog pages:**
+   - the collection, the blog's home, the topic pages and the post layout;
+   - the markup, RSS and sitemap dates;
+   - the header card and its social preview;
+   - the 404 page's Blog card.
+
+   The first post is the accreditation post from the test, after the legal check.
+
+5. `packages/blog`: the chain, its prompts and the mechanical checks, with a command that drafts one post locally.
+6. `blog-draft.yml`, with the App's token, the gateway, the relay and Discord.
+7. The blog-only production deploy and the IndexNow ping.
+8. The launch batch: about nine posts, three per topic, drafted by hand runs and approved one by one. Then the weekly schedule is switched on.
