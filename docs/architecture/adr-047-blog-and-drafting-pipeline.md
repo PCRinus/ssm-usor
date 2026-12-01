@@ -1,6 +1,6 @@
 # ADR 047: The blog on ssmusor.ro, and the pipeline that drafts its posts
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-02
 - Amends [ADR 025](adr-025-non-production-environment.md): a merge that changes only blog posts reaches production without a release.
 
@@ -169,17 +169,17 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 - **Estimated cost per post:** $0.15–$0.30, from the token counts of the test. Most of it is the fact sheet's long input and two reviews.
 - **To be measured:** the first hand run of the whole chain replaces this estimate with measured numbers.
 
-## For Mircea to confirm
+## Confirmed with Mircea
 
-These are proposals:
+He accepted these on 2 December 2026, with the rest of this ADR:
 
-- **The three evergreen topics,** beside „Noutăți”, which Mircea asked for on 2 December:
+- **The topics:** „Noutăți” for news, which he asked for, and three evergreen topics:
   - **servicii externe:** accreditation, the semi-annual report, contracts;
   - **SSM:** training, risk assessment, the documents;
   - **SU (PSI):** emergency situations, with "SU (PSI)" in titles as decided on 26 November.
-- **The reviewer's model:** Claude Sonnet 5.5, being of another family than the writer and accurate in both rounds of the test.
+- **The reviewer's model:** Claude Sonnet 5.5. It is of another family than the writer, and it was accurate in both rounds of the test.
 - **The fact sheet's model:** Sol, as the writer, unless the measured run shows a cheaper one is enough.
-- **Where the backlog lives.** In the public repository it shows the coming topics and their search phrases some weeks early. That is the same exposure as the draft pull requests he accepted, but over more weeks. The alternatives are a private repository or a file the workflow reads from a secret.
+- **The backlog lives in this repository.** It shows the coming topics and their search phrases some weeks early, the same exposure as the draft pull requests he accepted.
 
 ## Left out
 
