@@ -110,6 +110,48 @@ Three reviewers from the first proposal of 26 November are dropped:
 - **Merging is the approval:** Mircea approves each post by merging its pull request.
 - **A preview:** the bot's pull requests get a preview of the post as it will look on the site. For example, a Cloudflare version preview of the marketing Worker, uploaded without being promoted. Until that exists, he reads the post rendered in the pull request's Markdown view.
 
+### News: the „Noutăți” topic and a weekly scan
+
+Besides the evergreen topics, the blog has a topic for news that changes how an external service works:
+
+- a draft law or a new act;
+- a new form or a digital channel to the ITM;
+- an inspection campaign.
+
+The topic's page appears with its first post. News posts come after the launch batch.
+
+**Finding the news.** A weekly job, `.github/workflows/blog-news.yml`, reads a fixed list of sources kept in code, in this order of trust:
+
+1. **The legislation monitor's own changes** to the acts it tracks, already in the database ([ADR 017](adr-017-legislation-monitoring.md)).
+2. **Draft acts before they pass:**
+   - the labour ministry's public consultations (transparență decizională);
+   - the bills before the Senate and the Chamber of Deputies, kept to those that touch Legea 319/2006, Legea 307/2006 or their norms.
+3. **The authorities' own announcements:** Inspecția Muncii, the ITMs and IGSU.
+4. **Everyone else, through Google News.** Saved searches are read as RSS, for example „Inspecția Muncii”, „ITM digitalizare” or „servicii externe SSM”. They catch what the business and legal press reports.
+
+The job remembers what it has already seen, and each new item goes to a cheap model (GPT-6 Luna or Claude Haiku 5.5). The model answers whether the item matters to an external service, gives the reason in one line, and names the official document behind it if the item names one. The items that matter go to the Discord blog channel as a digest. Mircea picks the ones worth a post, and each pick joins the backlog as a topic whose source is that official document.
+
+**Writing a news post** follows the same chain, with three differences:
+
+- **The source** is the official document, fetched and given to the reviewer as the law text is: the draft act, the ministry's note or the authority's announcement. A news article is only a pointer to it and never reaches the writer. Its wording belongs to its publisher, and its dates and details are often wrong.
+- **The wording:** a change that has not passed is written as uncertain („proiectul prevede”, „ar putea”), and the post says its status and date.
+- **Updates:** when the draft is adopted or dropped, the post is updated by hand and gets a new updated date.
+
+**What a GitHub runner can reach** was tested on 2 December 2026, from two runners, with a browser user agent:
+
+| Source                                                       | From a runner                                    |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| Inspecția Muncii, ITM București, Timiș and Cluj, IGSU        | answers                                          |
+| Senate, Monitorul Oficial                                    | answers                                          |
+| Google News RSS, the business and legal press                | answers                                          |
+| Labour ministry (mmuncii.gov.ro), its consultations included | refused: one runner got 503, the other timed out |
+| Chamber of Deputies (cdep.ro)                                | timed out                                        |
+| legislatie.just.ro                                           | refused, as known                                |
+
+The ministry and the Chamber of Deputies are therefore read through the home relay, as the law portal is. Every other source is read directly. The relay without its token answered with Cloudflare's challenge page, which says nothing about how it answers with the token. One real fetch through the relay with the token is still needed (Order of work, step 3).
+
+**Cost:** the classifier reads titles and short summaries, a few cents a week at most.
+
 ### Publishing without a release
 
 A merge to `main` deploys non-prod, as every merge does. Production otherwise changes only with a release ([ADR 025](adr-025-non-production-environment.md)).
@@ -131,7 +173,7 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 
 These are proposals:
 
-- **The three topics:**
+- **The three evergreen topics,** beside „Noutăți”, which Mircea asked for on 2 December:
   - **servicii externe:** accreditation, the semi-annual report, contracts;
   - **SSM:** training, risk assessment, the documents;
   - **SU (PSI):** emergency situations, with "SU (PSI)" in titles as decided on 26 November.
@@ -141,12 +183,12 @@ These are proposals:
 
 ## Left out
 
-- **A topic picker fed by search data.** It would choose from Search Console's queries, autocomplete and the legislation monitor's changes. It needs a Search Console service account and comes after the launch batch.
+- **A topic picker fed by search data.** It would choose from Search Console's queries and autocomplete. The legislation monitor's changes reach the blog through the news scan instead. It needs a Search Console service account and comes after the launch batch.
 - **Refreshing a post when a law it cites changes.** The front matter already lists the acts and articles, so the legislation fix can later name the posts a change touches.
 - **Social media drafts** for LinkedIn, Facebook and Instagram.
 - **A monthly job** that rewrites the titles of posts that show in Google but get no clicks.
 - **Publishing without approval.** Every post is approved, at least for the first 8–10. Whether posts that pass every check could publish on their own is decided later, against the review reports.
-- **Sources other than the law** (inspectorate and IGSU pages), until a post needs one.
+- **Sources other than the law for evergreen posts** (inspectorate and IGSU guidance pages), until a post needs one. News posts use them from the start.
 
 ## Consequences
 
@@ -173,4 +215,5 @@ These are proposals:
 5. `packages/blog`: the chain, its prompts and the mechanical checks, with a command that drafts one post locally.
 6. `blog-draft.yml`, with the App's token, the gateway, the relay and Discord.
 7. The blog-only production deploy and the IndexNow ping.
-8. The launch batch: about nine posts, three per topic, drafted by hand runs and approved one by one. Then the weekly schedule is switched on.
+8. The launch batch: about nine posts, three per evergreen topic, drafted by hand runs and approved one by one. Then the weekly schedule is switched on.
+9. The news scan, `blog-news.yml`: the source list, what it has seen, the classifier and the Discord digest. Then the „Noutăți” topic, with its first post.
