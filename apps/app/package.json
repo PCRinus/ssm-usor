@@ -19,7 +19,7 @@
     "@docx-editor.dev/core": "catalog:",
     "@docx-editor.dev/fonts": "catalog:",
     "@docx-editor.dev/react": "catalog:",
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.0.9",
     "@ssm-usor/api-http": "workspace:*",
     "@ssm-usor/contracts": "workspace:*",
     "@ssm-usor/document-engine": "workspace:*",
