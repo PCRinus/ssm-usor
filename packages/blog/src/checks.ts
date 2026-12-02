@@ -1,13 +1,15 @@
 import { plainNumber, superscriptDigits } from './law';
+import { parseTimeline, timelineBlocks, timelineFence } from './timeline';
 
 export const limits = {
   title: 65,
   description: 155,
+  lede: 160,
   minWords: 900,
   maxWords: 1_400,
 } as const;
 
-export type Draft = { title: string; description: string; body: string };
+export type Draft = { title: string; description: string; lede: string; body: string };
 
 export type Correction = { kind: 'cedilla' | 'quotes' | 'superscript'; count: number };
 
@@ -26,14 +28,19 @@ function countedReplace(
   return { result, count };
 }
 
-export function correctText(text: string): { text: string; corrections: Correction[] } {
+export function correctText(
+  text: string,
+  { quotes: fixQuotes = true } = {}
+): { text: string; corrections: Correction[] } {
   const corrections: Correction[] = [];
   const cedilla = countedReplace(text, /[şŞţŢ]/g, (match) => cedillas[match]!);
-  const quotes = countedReplace(
-    cedilla.result,
-    /"([^"\n]+)"|“([^”\n]+)”/g,
-    (_, straight, curly) => `„${straight ?? curly}”`
-  );
+  const quotes = fixQuotes
+    ? countedReplace(
+        cedilla.result,
+        /"([^"\n]+)"|“([^”\n]+)”/g,
+        (_, straight, curly) => `„${straight ?? curly}”`
+      )
+    : { result: cedilla.result, count: 0 };
   const superscript = countedReplace(
     quotes.result,
     /(\d)\^(\d+)/g,
@@ -45,19 +52,36 @@ export function correctText(text: string): { text: string; corrections: Correcti
   return { text: superscript.result, corrections };
 }
 
+const closedTimeline = new RegExp(
+  String.raw`(^\`\`\`${timelineFence}[ \t]*\n[\s\S]*?^\`\`\`[ \t]*$)`,
+  'm'
+);
+
+export const withoutTimelines = (body: string) =>
+  body
+    .split(closedTimeline)
+    .filter((_, index) => index % 2 === 0)
+    .join('\n');
+
 export function correctDraft(draft: Draft): { draft: Draft; corrections: Correction[] } {
   const totals = new Map<Correction['kind'], number>();
-  const fix = (text: string) => {
-    const corrected = correctText(text);
+  const fix = (text: string, options?: { quotes: boolean }) => {
+    const corrected = correctText(text, options);
     for (const { kind, count } of corrected.corrections) {
       totals.set(kind, (totals.get(kind) ?? 0) + count);
     }
     return corrected.text;
   };
+  // Romanian quotes inside a timeline would change its YAML: "a: b" is a quoted string there.
+  const body = draft.body
+    .split(closedTimeline)
+    .map((part, index) => (index % 2 === 0 ? fix(part) : fix(part, { quotes: false })))
+    .join('');
   const corrected = {
     title: fix(draft.title),
     description: fix(draft.description),
-    body: fix(draft.body),
+    lede: fix(draft.lede),
+    body,
   };
   return {
     draft: corrected,
@@ -66,8 +90,9 @@ export function correctDraft(draft: Draft): { draft: Draft; corrections: Correct
 }
 
 export function wordCount(body: string) {
-  return body.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word) && !/^\d+[.)]$/.test(word))
-    .length;
+  return withoutTimelines(body)
+    .split(/\s+/)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word) && !/^\d+[.)]$/.test(word)).length;
 }
 
 const number = String.raw`\d+(?:\^\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?`;
@@ -99,6 +124,11 @@ export function citedArticles(body: string): string[] {
 export type Finding =
   | { kind: 'title_length'; length: number }
   | { kind: 'description_length'; length: number }
+  | { kind: 'lede_missing' }
+  | { kind: 'lede_length'; length: number }
+  | { kind: 'timeline'; index: number; errors: string[] }
+  | { kind: 'timeline_count'; count: number }
+  | { kind: 'timeline_unclosed' }
   | { kind: 'word_count'; words: number }
   | { kind: 'unfetched_article'; article: string }
   | { kind: 'link'; text: string }
@@ -116,6 +146,17 @@ export function checkDraft(draft: Draft, fetchedArticles: Set<string>): Finding[
   if (description > limits.description) {
     findings.push({ kind: 'description_length', length: description });
   }
+  const lede = [...draft.lede.trim()].length;
+  if (lede === 0) findings.push({ kind: 'lede_missing' });
+  else if (lede > limits.lede) findings.push({ kind: 'lede_length', length: lede });
+  const blocks = timelineBlocks(draft.body);
+  const opened = draft.body.match(new RegExp(`^\`\`\`${timelineFence}\\b`, 'gm'))?.length ?? 0;
+  if (opened > blocks.length) findings.push({ kind: 'timeline_unclosed' });
+  if (blocks.length > 1) findings.push({ kind: 'timeline_count', count: blocks.length });
+  blocks.forEach((block, index) => {
+    const parsed = parseTimeline(block);
+    if (!parsed.ok) findings.push({ kind: 'timeline', index: index + 1, errors: parsed.errors });
+  });
   const words = wordCount(draft.body);
   if (words < limits.minWords || words > limits.maxWords) {
     findings.push({ kind: 'word_count', words });
@@ -132,7 +173,7 @@ export function checkDraft(draft: Draft, fetchedArticles: Set<string>): Finding[
     /\b(?:conform|potrivit)\s+(?:art\.|articolului|articolelor)[^.\n]*/i
   );
   if (tail) findings.push({ kind: 'citation_tail', text: tail });
-  const heading = firstMatch(draft.body, /^#[ \t].*$/m);
+  const heading = firstMatch(withoutTimelines(draft.body), /^#[ \t].*$/m);
   if (heading) findings.push({ kind: 'h1_heading', text: heading });
   return findings;
 }
@@ -143,6 +184,16 @@ export function describeFinding(finding: Finding) {
       return `The title has ${finding.length} characters; the limit is ${limits.title}.`;
     case 'description_length':
       return `The description has ${finding.length} characters; the limit is ${limits.description}.`;
+    case 'lede_missing':
+      return 'The post has no lede (LEAD).';
+    case 'lede_length':
+      return `The lede has ${finding.length} characters; the limit is ${limits.lede}.`;
+    case 'timeline':
+      return `Timeline ${finding.index} does not match its format: ${finding.errors.join('; ')}`;
+    case 'timeline_count':
+      return `The body has ${finding.count} timelines; a post carries at most one.`;
+    case 'timeline_unclosed':
+      return 'A timeline block is opened with ```timeline and never closed with ```.';
     case 'word_count':
       return `The body has ${finding.words} words, outside ${limits.minWords}–${limits.maxWords}.`;
     case 'unfetched_article':

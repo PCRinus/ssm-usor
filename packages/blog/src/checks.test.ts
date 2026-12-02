@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkDraft, citedArticles, correctDraft, correctText, wordCount } from './checks';
+import {
+  checkDraft,
+  citedArticles,
+  correctDraft,
+  correctText,
+  describeFinding,
+  wordCount,
+} from './checks';
+import { parseTimeline } from './timeline';
 
 const words = (count: number) => Array.from({ length: count }, () => 'cuvânt').join(' ');
 
@@ -43,10 +51,32 @@ describe('correctDraft', () => {
     const { draft, corrections } = correctDraft({
       title: 'Fişa "nouă"',
       description: 'art. 80^1',
+      lede: 'Ce "contează"',
       body: 'ţ',
     });
-    expect(draft).toEqual({ title: 'Fișa „nouă”', description: 'art. 80¹', body: 'ț' });
+    expect(draft).toEqual({
+      title: 'Fișa „nouă”',
+      description: 'art. 80¹',
+      lede: 'Ce „contează”',
+      body: 'ț',
+    });
     expect(corrections).toContainEqual({ kind: 'cedilla', count: 2 });
+  });
+
+  it('leaves the quotes of a timeline alone, and corrects the text around it', () => {
+    const block =
+      '```timeline\nsteps:\n  - label: "Anunţul"\n  - label: Dosarul\ncaption: După art. 38^1.\n```';
+    const { draft } = correctDraft({
+      title: 'T',
+      description: 'D',
+      lede: 'L',
+      body: `Spune "da".\n\n${block}\n\nŞi "nu".`,
+    });
+    expect(draft.body).toBe(
+      'Spune „da”.\n\n```timeline\nsteps:\n  - label: "Anunțul"\n  - label: Dosarul\ncaption: După art. 38¹.\n```\n\nȘi „nu”.'
+    );
+    const parsed = parseTimeline(draft.body.split('\n').slice(3, 7).join('\n'));
+    expect(parsed).toMatchObject({ ok: true, timeline: { steps: [{ label: 'Anunțul' }, {}] } });
   });
 });
 
@@ -75,6 +105,12 @@ describe('wordCount', () => {
   it('skips list markers and heading signs', () => {
     expect(wordCount('## Cine face?\n\n- primul punct\n1. al doilea')).toBe(6);
   });
+
+  it('does not count a timeline', () => {
+    expect(
+      wordCount('Un text.\n\n```timeline\nsteps:\n  - label: Unu doi trei\n```\n\nAlt text.')
+    ).toBe(4);
+  });
 });
 
 describe('checkDraft', () => {
@@ -82,8 +118,13 @@ describe('checkDraft', () => {
   const clean = {
     title: 'Raportul semestrial al serviciului extern',
     description: 'Ce trimiți, când și unde.',
+    lede: 'Afli ce trimiți la inspectorat și până când, ca să nu pierzi certificatul.',
     body: `${words(1000)} (art. 34) (art. 80¹)`,
   };
+  const timeline = (yaml: string) => `\n\n\`\`\`timeline\n${yaml}\`\`\`\n\n`;
+  const goodTimeline = timeline(
+    'steps:\n  - label: Anunțul\n  - label: Întrunirea\n# un comentariu\nspans:\n  - from: 1\n    to: 2\n    label: cel puțin 15 zile înainte\ncaption: De la anunț la întrunire (art. 34).\n'
+  );
 
   it('passes a clean draft', () => {
     expect(checkDraft(clean, fetched)).toEqual([]);
@@ -129,6 +170,50 @@ describe('checkDraft', () => {
   ])('reports %s', (_, text, kind) => {
     const findings = checkDraft({ ...clean, body: `${clean.body}\n\n${text}` }, fetched);
     expect(findings.map((finding) => finding.kind)).toEqual([kind]);
+  });
+
+  it('reports a missing lede and one over 160 characters', () => {
+    expect(checkDraft({ ...clean, lede: ' ' }, fetched)).toEqual([{ kind: 'lede_missing' }]);
+    expect(checkDraft({ ...clean, lede: 'ă'.repeat(161) }, fetched)).toEqual([
+      { kind: 'lede_length', length: 161 },
+    ]);
+    expect(checkDraft({ ...clean, lede: 'ă'.repeat(160) }, fetched)).toEqual([]);
+  });
+
+  it('takes a valid timeline, its comment line included, and checks the articles of its caption', () => {
+    expect(checkDraft({ ...clean, body: `${clean.body}${goodTimeline}Gata.` }, fetched)).toEqual(
+      []
+    );
+    expect(
+      checkDraft(
+        { ...clean, body: `${clean.body}${goodTimeline.replace('art. 34', 'art. 44')}` },
+        fetched
+      )
+    ).toEqual([{ kind: 'unfetched_article', article: '44' }]);
+  });
+
+  it('reports a timeline that does not match its format', () => {
+    const findings = checkDraft(
+      {
+        ...clean,
+        body: `${clean.body}${timeline('steps:\n  - label: Singurul pas\ncaption: x\ncolor: red\n')}`,
+      },
+      fetched
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ kind: 'timeline', index: 1 });
+    expect(describeFinding(findings[0]!)).toMatch(/^Timeline 1 does not match its format: .*steps/);
+  });
+
+  it('reports a second timeline and one left open', () => {
+    expect(
+      checkDraft({ ...clean, body: `${clean.body}${goodTimeline}${goodTimeline}` }, fetched)
+    ).toEqual([{ kind: 'timeline_count', count: 2 }]);
+    expect(
+      checkDraft({ ...clean, body: `${clean.body}\n\n\`\`\`timeline\nsteps: []\n` }, fetched).map(
+        (finding) => finding.kind
+      )
+    ).toContain('timeline_unclosed');
   });
 
   it('takes ## and ### headings', () => {

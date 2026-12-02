@@ -177,13 +177,17 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
   };
 }
 
-const frontMatterSchema = z.object({ title: z.string(), description: z.string() });
+const frontMatterSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  lede: z.string().default(''),
+});
 
 export function readDraftFile(text: string): Draft {
   const frontMatter = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text.replace(/\r\n/g, '\n'));
   if (!frontMatter) return parseWriterOutput(text);
-  const { title, description } = frontMatterSchema.parse(parse(frontMatter[1]!));
-  return { title, description, body: frontMatter[2]!.trim() };
+  const { title, description, lede } = frontMatterSchema.parse(parse(frontMatter[1]!));
+  return { title, description, lede, body: frontMatter[2]!.trim() };
 }
 
 export async function reviewExisting(

@@ -40,6 +40,19 @@ const readings: ActReading[] = [
 const body = (marker: string) =>
   `${Array.from({ length: 950 }, () => 'cuvânt').join(' ')} ${marker} (art. 34)`;
 
+const timeline = [
+  '```timeline',
+  'steps:',
+  '  - label: "Trimiți raportul"',
+  '  - label: Verificarea',
+  'spans:',
+  '  - from: 1',
+  '    to: 2',
+  '    label: în 15 zile',
+  'caption: Raportul semestrial (art. 34).',
+  '```',
+].join('\n');
+
 const supported: Review = {
   claims: [{ claim: 'c', verdict: 'supported', article: 'art. 34', quote: 'q', note: '' }],
   language: [],
@@ -54,8 +67,8 @@ function fakeModels(reviews: Review[]) {
   const structured: StructuredRequest<unknown>[] = [];
   const answers = [
     'FIȘĂ',
-    `TITLU: Titlu "nou"\nDESCRIERE: D\n\n${body('prima')}`,
-    `TITLU: Titlu\nDESCRIERE: D\n\n${body('a doua')}`,
+    `TITLU: Titlu "nou"\nDESCRIERE: D\nLEAD: L\n\n${body('prima')}\n\n${timeline}\n\nFinal.`,
+    `TITLU: Titlu\nDESCRIERE: D\nLEAD: L\n\n${body('a doua')}\n\n${timeline}\n\nFinal.`,
   ];
   const models: Models = {
     async text(request) {
@@ -132,6 +145,17 @@ describe('draftPost', () => {
     expect(fake.structured).toHaveLength(2);
   });
 
+  it('carries the timeline unchanged to the reviewer, the revision and the result', async () => {
+    const fake = fakeModels([wrong, supported]);
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(fake.structured[0]!.user).toContain(timeline);
+    expect(fake.texts[2]!.messages[1]!.content).toContain(`LEAD: L\n\n`);
+    expect(fake.texts[2]!.messages[1]!.content).toContain(timeline);
+    expect(fake.structured[1]!.user).toContain(timeline);
+    expect(result.draft.body).toContain(timeline);
+    expect(result.findings).toEqual([]);
+  });
+
   it('hands the findings to the writer as written, even with a dollar sign in the law', async () => {
     const priced: Review = {
       claims: [{ claim: 'c', verdict: 'wrong', article: 'art. 34', quote: "$& $'", note: 'n' }],
@@ -160,6 +184,7 @@ describe('reviewExisting', () => {
     const result = await reviewExisting(deps(fake.models).deps, entry, {
       title: 'T',
       description: 'D',
+      lede: 'L',
       body: 'scurt (art. 44)',
     });
     expect(fake.texts).toEqual([]);
@@ -172,18 +197,21 @@ describe('reviewExisting', () => {
 
 describe('readDraftFile', () => {
   it('reads a writer answer', () => {
-    expect(readDraftFile('TITLU: T\nDESCRIERE: D\n\nB')).toEqual({
+    expect(readDraftFile('TITLU: T\nDESCRIERE: D\nLEAD: L\n\nB')).toEqual({
       title: 'T',
       description: 'D',
+      lede: 'L',
       body: 'B',
     });
   });
 
   it('reads a post file', () => {
-    expect(readDraftFile('---\ntitle: "T: t"\ndescription: D\ntopic: ssm\n---\n\nB\n')).toEqual({
-      title: 'T: t',
-      description: 'D',
-      body: 'B',
-    });
+    expect(
+      readDraftFile('---\ntitle: "T: t"\ndescription: D\nlede: L\ntopic: ssm\n---\n\nB\n')
+    ).toEqual({ title: 'T: t', description: 'D', lede: 'L', body: 'B' });
+  });
+
+  it('reads a post file written before ledes, leaving the lede for the checks to report', () => {
+    expect(readDraftFile('---\ntitle: T\ndescription: D\n---\n\nB\n').lede).toBe('');
   });
 });

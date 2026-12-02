@@ -35,11 +35,48 @@ Return Markdown only, in this shape:
 ```
 TITLU: <title, at most 65 characters, containing the search phrase naturally>
 DESCRIERE: <meta description, at most 155 characters>
+LEAD: <the lede, at most 160 characters>
 
 <the post body, starting with a short introduction, then ## sections; ### only where needed>
 ```
 
+- The description is written for the search result; the lede is the sentence printed under the title, written for the reader who has already opened the post. Make the lede one sentence, in "tu", that tells the reader what they will know by the end. Do not copy or reword the description, and do not repeat the body's first sentence.
 - Every list uses Markdown list markers ("- " or "1. "), including lettered lists from the law; never put list items on plain lines.
 - Do not repeat the title as a heading in the body. Do not write the same point twice in a row.
 - Correct Romanian with full diacritics, using ș and ț with a comma below; check every word.
 - Length: 900 to 1,400 words.
+
+## Timeline
+
+Where the fact sheet gives an order of steps with deadlines or intervals the law sets between them, such as an announcement, the file sent before a meeting, the meeting and the certificate sent after it, put one timeline in the body, in the section that explains those steps. The page draws it. Do not write one for a plain list of documents, conditions or duties, for steps with no deadline between them, or for an order the fact sheet does not state. At most one per post; most posts have none.
+
+Write it as a fenced block whose language is `timeline` and which holds only YAML, exactly in this shape:
+
+````
+```timeline
+steps:
+  - label: Anunțul
+    detail: comisia își anunță întrunirea
+  - label: Trimiți dosarul
+    detail: prin poștă, cu confirmare
+  - label: Întrunirea
+  - label: Certificatul
+    detail: îți este trimis prin poștă
+highlight: 3
+spans:
+  - from: 1
+    to: 3
+    label: cel puțin 15 zile înainte
+  - from: 3
+    to: 4
+    label: în 10 zile de la întrunire
+caption: De la anunțul comisiei la certificat (art. 38 și 39 din norme).
+```
+````
+
+- `steps`: 2 to 6 steps, in the order the law sets. A `label` has at most 24 characters; the optional `detail` at most 40.
+- `highlight`: optional, the number of the step the reader must not miss, counting from 1.
+- `spans`: optional, at most 3. Each runs `from` an earlier step `to` a later one, by their numbers, with the deadline or interval the law sets between them as its `label` (at most 40 characters), worded as the law words it ("cel puțin 15 zile înainte", "în 10 zile lucrătoare").
+- `caption`: required, at most 160 characters, naming the articles in parentheses. Never "conform art." or "potrivit art.".
+- No quotes around the values, no colon followed by a space inside a value (write „Termen 15 zile”, not „Termen: 15 zile”), no other keys, no comments. Every step and span is a legal claim and is checked against the law like the text: only what the fact sheet states.
+- The text around it still explains the steps in words; the timeline only shows their order.
