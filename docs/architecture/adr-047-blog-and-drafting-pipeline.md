@@ -47,7 +47,7 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
   - a post at `/blog/<slug>/`, so it keeps its address if it moves to another topic;
   - the blog's home at `/blog/`;
   - each topic at `/blog/<topic>/`.
-- **Front matter:** the title (at most 65 characters), the description (at most 155), the topic, the published date and the updated date. It also lists the sources: each act by its legislation id, with the articles the post relies on. An image and its credit are optional.
+- **Front matter:** the title (at most 65 characters), the description (at most 155), the lede (at most 160: the sentence under the title, written for the reader, where the description is written for the search result), the topic, the published date and the updated date. It also lists the sources: each act by its legislation id, with the articles the post relies on. The photo and its credit are optional in the schema; the pipeline always tries to supply one.
 - **Byline:** "Echipa SSM Ușor" is the author. Under it reads "Revizuit de Mircea Casapu, co-fondator SSM Ușor". The line links to his LinkedIn profile once the profile shows his SSM Ușor role. There is no author page and no line saying the post was written with AI.
 - **Markup:**
   - BlogPosting markup, with the organisation as author and the true dates;
@@ -57,9 +57,13 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
 
   The 404 page shows its Blog card once the blog exists.
 
+- **The post page** (decided on the design canvas of 2 December 2026, its layout „C”): a large title and the lede, then a wide photo with its credit under it („Foto: <author>, Pixabay”, linked to the photo's page). On desktop the date, the topic, the author and the reviewer sit in a margin left of the text. The end is quiet: the sources and a one-line signup aligned to the text, then two related posts under „Mai citește”. There is no uppercase line above the title and no band that takes the whole width.
+- **The lists** (`/blog/` and each topic, layout „C”): cards with the post's image, a line with the topic and the date, the title and the lede. Three cards a row on wide screens, two on tablets, one on phones.
 - **Images:**
-  - **Header card:** every post gets one, drawn as SVG at build time from its title and topic in the brand colours. The same card, rendered as PNG, is the social preview.
-  - **Photos:** a stock photo (Unsplash, Pexels) is added by hand where it helps, with its author and source in the front matter. The pipeline doesn't choose photos and never generates them.
+  - **Photo:** every post should carry a stock photo that shows its subject. A post without one shows a drawing of its topic in the brand colours instead, so a missing photo never breaks the page.
+  - **Drawings in the text:** where a post explains something a drawing shows better (a sequence of steps and deadlines, what goes in a dossier, who signs what), the pipeline draws it, as an SVG in the brand style placed in the text with a caption. Nothing fixes in advance which kinds of drawing exist: a model decides whether a post needs one and what it shows, and most posts need none. The site shows a drawing as an image in a cream frame, never as code in the page.
+  - **Where images live:** a post's photo and drawings are files in `apps/marketing/src/assets/blog/posts/`, named after its slug.
+  - **Social card:** the SVG card drawn from the title and topic stays the social preview.
 - **Call to action:** the page adds its own call to action below each post. A post's body never describes or promises a feature of the app.
 
 ### The pipeline: a fixed chain of calls, not an agent
@@ -85,7 +89,7 @@ For one post the chain is:
 
 2. **Law text.** The cited articles are fetched as they read today, with `@ssm-usor/legislation`. A runner reads the portal only through the home relay ([ADR 017](adr-017-legislation-monitoring.md)). If the relay fails, the run stops: nothing legal is written from a model's memory.
 3. **Fact sheet.** One call turns the articles into numbered facts. Each fact cites its article, and a list for the writer only names what the source does not cover. The fact sheet exists to shape the post; it is never the authority.
-4. **Draft.** The writer, GPT-6.1 Sol at high effort, gets the voice prompt from the test, the brief and the fact sheet. It returns the title, the description and the body. The prompt carries the fixes the test found:
+4. **Draft.** The writer, GPT-6.1 Sol at high effort, gets the voice prompt from the test, the brief and the fact sheet. It returns the title, the description, the lede and the body. The prompt carries the fixes the test found:
    - every list uses list markers;
    - who decides, checks and hears an appeal stays exactly as the law says;
    - an article is cited once per rule, in parentheses;
@@ -101,10 +105,13 @@ For one post the chain is:
      - "conform art." used as a citation tail.
 6. **Legal and language review.** A model of another family checks the draft against **the fetched law text**, not against the fact sheet. Each claim gets one of three verdicts: supported (with the article), unsupported, or wrong. The same call reports Romanian errors.
 7. **One revision.** When the review finds anything unsupported or wrong, the writer revises once with the findings, and the review runs again. What still remains goes to the top of the pull request, and the pull request opens as a draft.
-8. **Pull request.** The branch is `blog/<slug>`. The pull request is opened by the legislation bot's GitHub App, so CI runs on it.
-   - **Its description:** the search preview, the review report (every claim and its article), the sources and the run's cost.
-   - **It carries no `## Actualizări` block:** the marketing site is not something members see in the app.
-   - **Discord:** the blog channel gets a message with the link and the review's verdict.
+8. **Drawings.** Claude Sonnet 5.5 reads the reviewed post and decides whether a drawing would help the reader. If so, it draws at most two, as SVG in the brand colours and fonts, each with its place in the text, a Romanian alt text and a caption that names the articles it rests on. Code keeps only plain drawing elements (no scripts, links or embedded content) and renders each drawing to a picture. The model looks at the picture once, at desktop and phone width, and fixes what overlaps or is too small to read. The legal reviewer then checks every word and number in the drawings against the law, like the text; a drawing it finds wrong is dropped, not argued with. The model chooses the kind of drawing, so a new kind needs no code.
+9. **Photo.** One call writes a few search phrases in English for the post's subject. The pipeline searches Pixabay with them for landscape photos, and Claude Haiku 5.5 looks at the candidates and picks the one that best shows the subject, with its Romanian alt text. The photo is saved with the post's images, with its author and page in the front matter. Pixabay asks that its photos be downloaded and served from our own site, which is what the site does with every image. Pexels was chosen first, but it had paused new API keys on 2 December 2026; Unsplash's API wants its photos served from its own servers. The step goes through one small interface, so another source can be added. Without a key, or when no candidate fits, the post goes out without a photo and the pull request says so.
+10. **Pull request.** The branch is `blog/<slug>`. The pull request is opened by the legislation bot's GitHub App, so CI runs on it.
+
+- **Its description:** the search preview, the review report (every claim and its article), the sources and the run's cost.
+- **It carries no `## Actualizări` block:** the marketing site is not something members see in the app.
+- **Discord:** the blog channel gets a message with the link and the review's verdict.
 
 Three reviewers from the first proposal of 26 November are dropped:
 
@@ -216,6 +223,7 @@ He accepted these on 2 December 2026, with the rest of this ADR:
 - **The reviewer's model:** Claude Sonnet 5.5. It is of another family than the writer, and it was accurate in both rounds of the test.
 - **The fact sheet's model:** Sol, as the writer, unless the measured run shows a cheaper one is enough.
 - **The backlog lives in this repository.** It shows the coming topics and their search phrases some weeks early, the same exposure as the draft pull requests he accepted.
+- **The page design** (2 December 2026, after the first build looked machine-made to him): the post page is canvas layout „C”, with a stock photo for every post and drawings like the timeline of layout „B” where a post needs one. He asked that no kind of drawing be fixed in code: a model draws what the post needs, when it needs it. The lists are layout „C” with three cards a row, going down to two and one. Photos come from Pixabay (Pexels, his first choice, had paused new API keys).
 
 ## Left out
 
