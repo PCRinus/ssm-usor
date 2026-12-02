@@ -1,0 +1,200 @@
+/* Timelines are drawn into post Markdown at build time (src/lib/blog/timeline.ts), outside any
+   component's scope; grid positions arrive as custom properties on each element. */
+.tl {
+  --tl-rule: #9fb5a8;
+  container-type: inline-size;
+  margin: 8px 0 28px;
+  padding: 24px 24px 20px;
+  border-radius: 14px;
+  background: var(--cream);
+}
+.tl .tl-chart {
+  display: grid;
+  grid-template-columns: var(--across);
+}
+.tl .tl-chart p.tl-span {
+  grid-column: var(--hc);
+  grid-row: var(--hr);
+  align-self: end;
+  margin: 0;
+  padding: 0 6px 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.tl .tl-range {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.tl .tl-bracket {
+  grid-column: var(--hc);
+  grid-row: var(--hr);
+  height: 8px;
+  margin-bottom: 14px;
+  border: 2px solid var(--tl-rule);
+  border-top: 0;
+}
+.tl .tl-axis {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: var(--axis-row);
+  height: 24px;
+}
+.tl .tl-axis::before {
+  content: '';
+  position: absolute;
+  top: 10.5px;
+  right: 2px;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.tl .tl-axis::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-top: 3px solid var(--ink);
+  border-right: 3px solid var(--ink);
+  transform: rotate(45deg);
+}
+.tl .tl-chart ol.tl-steps {
+  display: contents;
+}
+.tl .tl-chart li.tl-step {
+  display: flex;
+  z-index: 1;
+  flex-direction: column;
+  grid-column: var(--hc);
+  grid-row: var(--hr);
+  align-items: center;
+  margin: 0;
+  padding: 0 4px;
+  text-align: center;
+}
+.tl .tl-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.tl .tl-now .tl-dot {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  background: var(--lime);
+}
+.tl .tl-text {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.tl .tl-text strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.tl .tl-text span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.tl figcaption {
+  margin-top: 18px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Down the page, spans cannot carry their labels beside steps without overlapping, so the
+   brackets stay as marks and the labels are listed under the steps with their range. */
+@container (max-width: 560px) {
+  .tl .tl-chart {
+    grid-template-columns: var(--down);
+  }
+  .tl .tl-chart p.tl-span {
+    grid-column: 1 / -1;
+    grid-row: var(--vr);
+    align-self: start;
+    margin-top: 8px;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+  }
+  .tl .tl-range {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    color: var(--ink);
+    font-weight: 600;
+    white-space: normal;
+  }
+  .tl .tl-bracket {
+    grid-column: var(--vc);
+    grid-row: var(--vr);
+    justify-self: end;
+    width: 8px;
+    height: auto;
+    margin: 12px 2px -12px 0;
+    border: 2px solid var(--tl-rule);
+    border-right: 0;
+  }
+  .tl .tl-axis {
+    grid-column: var(--axis-column);
+    grid-row: var(--axis-rows);
+    height: auto;
+    margin-top: 12px;
+  }
+  .tl .tl-axis::before {
+    top: 0;
+    right: auto;
+    bottom: 2px;
+    left: 10.5px;
+    width: 3px;
+    height: auto;
+  }
+  .tl .tl-axis::after {
+    top: auto;
+    right: auto;
+    bottom: 2px;
+    left: 7px;
+    transform: rotate(135deg);
+  }
+  .tl .tl-chart li.tl-step {
+    flex-direction: row;
+    grid-column: var(--vc);
+    grid-row: var(--vr);
+    align-items: flex-start;
+    padding: 0 0 20px;
+    text-align: left;
+  }
+  .tl .tl-dot {
+    margin-left: 3px;
+  }
+  .tl .tl-now .tl-dot {
+    margin-left: 0;
+  }
+  .tl .tl-text {
+    margin: 0 0 0 12px;
+  }
+  .tl .tl-now .tl-text {
+    margin-left: 9px;
+  }
+}

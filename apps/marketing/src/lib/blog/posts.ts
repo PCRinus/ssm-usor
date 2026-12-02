@@ -1,10 +1,14 @@
 import { getCollection } from 'astro:content';
 
 import { checkSlug } from './routes';
+import { postTimelines } from './timeline';
 
 async function loadPosts() {
   const posts = await getCollection('blog');
-  for (const post of posts) checkSlug(post.id);
+  for (const post of posts) {
+    checkSlug(post.id);
+    postTimelines(post.id, post.body ?? '');
+  }
   return posts.sort(
     (a, b) =>
       b.data.published.getTime() - a.data.published.getTime() ||

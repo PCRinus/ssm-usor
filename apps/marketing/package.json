@@ -16,10 +16,12 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/inter-tight": "^5.3.0",
+    "@ssm-usor/blog": "workspace:*",
     "@ssm-usor/design-tokens": "workspace:*",
     "astro": "^7.4.13",
     "posthog-js": "1.455.4",
