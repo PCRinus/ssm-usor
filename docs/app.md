@@ -909,8 +909,9 @@ their tab bars read.
   `?focus=fire-equipment` opens the equipment dialog of the first workplace without an
   extinguisher. Each card ends with "Alte verificări periodice" (ADR 018, amended 2026-10-11):
   the workplace's free rows of the schedules 5.4, what is checked, how often and who checks it,
-  each added, edited and deleted through a dialog of three required texts; optional, and the
-  empty state says the schedules are required from ten employees. A fixed space's card ends
+  each added, edited and deleted through a dialog of three required texts; optional, shown to
+  every client since the schedules are (ADR 020, note of 2026-12-03), and the empty state says
+  they print in the schedules. A fixed space's card ends
   with "Clădirea" (ADR 020): the facts of its building that are filled in, or an empty state
   saying they are optional and printed in the site sheet 7.1, required from ten employees; its
   dialog groups the facts under "Construcția", "Utilități", "Apa pentru stingere" and
@@ -1084,12 +1085,13 @@ their tab bars read.
   with the year from the document (the browser tab names it the same way, after its number: "7.2 Raport anual de evaluare 2026"), and the earlier years fold under a "Anii anteriori (n)" row,
   closed until clicked, each year a row of its own with its own menu; an upload from a year's
   row sends that year as `?period=`. The section's counts take the newest year only. Under
-  10 current employees decisions 8 and 9, the schedules 5.4, the installation register, the
-  site sheet and the annual report, which the API names under `notApplicable`
-  ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)), are no part of the pack,
-  so section 7 is left out. Its dialog states the headcount and what it means for those six
-  documents (`fireSafetyHeadcountRule`: generated from ten, the report for every year asked,
-  not generated under ten, kept once they exist), as the SSM dialog does for decision 1.5, and
+  10 current employees decisions 8 and 9, the site sheet and the annual report, and the
+  installation register unless the client has an installation it keeps, which the API names
+  under `notApplicable` ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)),
+  are no part of the pack, so section 7 is left out. Its dialog states the headcount and what it
+  means for those five documents (`fireSafetyHeadcountRule`: generated from ten, the report for
+  every year asked, not generated under ten, kept once they exist; under ten, whether the
+  register is generated, from `notApplicable`), as the SSM dialog does for decision 1.5, and
   asks the date, "Numărul primei decizii PSI" (1 to 9991, the other decisions numbered by their
   places in the binder) and, while the client has ten employees or more (`appliesAt`), "Anul de
   referință", the year the report is made for, the current year proposed and sent as `period`.

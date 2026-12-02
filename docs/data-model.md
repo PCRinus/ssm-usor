@@ -729,13 +729,17 @@ seasons and 9 the own control (ADR 020). A fire-safety decision stores its print
 `decision_number`, and a document of the set is compared with its snapshot, and generated
 again, with the first number it was made with.
 
-**Documents from ten employees.** Decisions 8 and 9, the schedules (`fire_maintenance_schedules`),
-the installation register (`fire_installation_register`), the site sheet (`fire_site_sheet`)
-and the annual report (`fire_annual_report`) are part of a client's fire-safety set from 10
-current employees,
+**Documents from ten employees.** Decisions 8 and 9, the installation register
+(`fire_installation_register`), the site sheet (`fire_site_sheet`) and the annual report
+(`fire_annual_report`) are part of a client's fire-safety set from 10 current employees,
 the same `current_employee_count(clients)` that decides decision 1.5 (ADR 010, ADR 020), or once
-the client has a revision of them, whatever the count is then. Nothing is stored for it: the
-facts read which of the six have a revision, and the merge data carries `seasonsDecision`,
+the client has a revision of them, whatever the count is then. The installation register also is
+below ten while the client has a `fire_installations` row of a kind the register keeps
+(detection and alarm, hydrants, sprinklers, smoke exhaust, gas detection) on an unarchived
+workplace with activity; `built_in_document_types` names its rule
+`from_ten_employees_or_installations`, and `client_list` counts it that way. The schedules
+(`fire_maintenance_schedules`) are for every client (ADR 020, note of 2026-12-03). Nothing is
+stored for it: the facts read which of the five have a revision, and the merge data carries `seasonsDecision`,
 `controlDecision` and `installationRegister` beside `fire`, so a draft of a cover is marked
 "Date modificate" when the client crosses ten, not when any other fact changes.
 

@@ -1,10 +1,11 @@
 ---
 title: Documentația SU
-description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători și raportul anual pe ani.
+description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele de întreținere și raportul anual pe ani.
 sources:
   - docs/architecture/adr-016-fire-safety-documents.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
   - packages/contracts/src/documents.ts
+  - packages/contracts/src/fire-safety.ts
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/documents-card.tsx
@@ -33,16 +34,18 @@ Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 
 ## Documentele cerute de la 10 lucrători
 
-Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Șase documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
+Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Patru documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
 
 - 1.8 decizia privind perioadele caniculare și sezonul rece;
 - 1.9 decizia privind controlul propriu;
-- 5.4 graficele de întreținere și verificare;
-- 6.3 registrul de control pentru instalațiile de apărare împotriva incendiilor;
 - 7.1 fișa obiectivului;
 - 7.2 raportul anual de evaluare.
 
-Acestea nu apar deloc în dosare și nici în numărători. Un document dintre ele care a fost generat rămâne în documentație, chiar dacă numărul de lucrători scade sub 10. Fereastra de generare spune ce înseamnă numărul de lucrători al clientului.
+**6.3, registrul de control pentru instalațiile de apărare împotriva incendiilor**, urmează instalațiile clientului (Ordinul MAI nr. 163/2007, art. 142). Clientul îl primește de la 10 lucrători și, sub 10, când are pe tabul **Mijloace de apărare** cel puțin o instalație de detectare, semnalizare și avertizare la incendiu, hidranți interiori sau exteriori, sprinklere, o instalație de evacuare a fumului sau una de detectare a gazelor. Iluminatul de siguranță, instalația de paratrăsnet și celelalte instalații nu îl aduc singure. Se iau în seamă doar instalațiile punctelor de lucru care apar în documentație.
+
+**5.4, graficele de întreținere și verificare**, le primește orice client, oricâți lucrători are: cadrul tehnic întocmește graficele de verificare a mijloacelor de apărare la fiecare client (Legea nr. 307/2006, art. 27 alin. (1) lit. e)). Verificările pe care le adaugi la **Alte verificări periodice**, pe tabul **Mijloace de apărare**, apar în grafice.
+
+Un document care nu i se aplică clientului nu apare în dosare și nici în numărători. Unul care a fost generat rămâne în documentație, chiar dacă numărul de lucrători scade sub 10 sau instalațiile sunt șterse. Fereastra de generare spune ce înseamnă numărul de lucrători și instalațiile clientului.
 
 ## Raportul anual pe ani
 
