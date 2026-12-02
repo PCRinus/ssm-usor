@@ -21,7 +21,7 @@
     "@supabase/supabase-js": "^2.118.0",
     "@tanstack/react-query": "^5.104.5",
     "@tanstack/react-router": "^1.170.46",
-    "jose": "^6.2.13",
+    "jose": "^6.2.18",
     "lucide-react": "^1.64.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
