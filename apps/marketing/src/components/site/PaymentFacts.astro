@@ -1,6 +1,7 @@
 ---
 import applePay from '../../assets/payment/apple-pay-mark.svg';
 import googlePay from '../../assets/payment/google-pay-mark.svg';
+import revolutPay from '../../assets/payment/revolut-pay-mark.svg';
 import CardMark from './CardMark.astro';
 import { paymentFacts } from './pricing';
 ---
@@ -13,6 +14,7 @@ import { paymentFacts } from './pricing';
       <p class="wallets">
         <img class="apple" src={applePay.src} alt="Apple Pay" width="50" height="32" />
         <img class="google" src={googlePay.src} alt="Google Pay" width="88" height="59" />
+        <img class="revolut" src={revolutPay.src} alt="Revolut Pay" width="35" height="23" />
         <span>{paymentFacts.payment.walletsText}</span>
       </p>
     </div>
@@ -130,9 +132,10 @@ import { paymentFacts } from './pricing';
     font-size: 15px;
     line-height: 1.45;
   }
-  /* Both brand guides forbid showing their mark smaller than another payment mark, so both badges
-     are 32 px tall. Google's official file carries clear space around its badge; the negative
-     margin takes it back, and the 12 px gap covers the clear space both guides ask for. */
+  /* The brand guides forbid showing a mark smaller than another payment mark, so every badge is
+     32 px tall. Google's official file carries clear space around its badge; the negative margin
+     takes it back, and the 12 px gap covers the clear space the guides ask for. Revolut's own file
+     is the only mark it allows for Revolut Pay: its "R" alone must not stand for it. */
   .wallets {
     display: flex;
     flex-wrap: wrap;
@@ -144,7 +147,8 @@ import { paymentFacts } from './pricing';
     display: block;
     width: auto;
   }
-  .apple {
+  .apple,
+  .revolut {
     height: 32px;
   }
   .google {
