@@ -178,7 +178,12 @@ function tagOf(node: XmlNode): string {
   return keys[0]!;
 }
 
-function check(node: XmlNode, root: boolean, ids: Set<string>) {
+interface Found {
+  ids: Set<string>;
+  references: Set<string>;
+}
+
+function check(node: XmlNode, root: boolean, found: Found) {
   const tag = tagOf(node);
   if (tag === '#text') return;
   if (tag === '#comment') return;
@@ -191,20 +196,24 @@ function check(node: XmlNode, root: boolean, ids: Set<string>) {
   const attrs = node[':@'] ?? {};
   for (const [name, value] of Object.entries(attrs)) {
     checkAttribute(tag, name, String(value), root);
+    if (referenceAttributes.has(name)) found.references.add(String(value).slice(1));
+    for (const [, , id] of String(value).matchAll(localUrl)) found.references.add(id!);
   }
-  if (attrs.id !== undefined) ids.add(String(attrs.id));
-  for (const child of node[tag] as XmlNode[]) check(child, false, ids);
+  if (attrs.id !== undefined) {
+    const id = String(attrs.id);
+    if (found.ids.has(id)) fail(`the drawing uses the id "${id}" twice`);
+    found.ids.add(id);
+  }
+  for (const child of node[tag] as XmlNode[]) check(child, false, found);
 }
 
-function rewriteReferences(value: string, prefix: string, ids: Set<string>): string {
-  return value.replace(localUrl, (match, _quote: string, id: string) =>
-    ids.has(id) ? `url(#${prefix}${id})` : match
-  );
+function rewriteReferences(value: string, prefix: string): string {
+  return value.replace(localUrl, (_, _quote: string, id: string) => `url(#${prefix}${id})`);
 }
 
 const textElements = new Set(['text', 'tspan']);
 
-function serialize(node: XmlNode, parent: string | null, prefix: string, ids: Set<string>): string {
+function serialize(node: XmlNode, parent: string | null, prefix: string): string {
   const tag = tagOf(node);
   const root = parent === null;
   if (tag === '#text') {
@@ -221,13 +230,12 @@ function serialize(node: XmlNode, parent: string | null, prefix: string, ids: Se
     if (name === 'id') {
       parts.push(`id="${escapeAttribute(prefix + value)}"`);
     } else if (referenceAttributes.has(name)) {
-      const id = value.slice(1);
-      parts.push(`href="${escapeAttribute(ids.has(id) ? `#${prefix}${id}` : value)}"`);
+      parts.push(`href="${escapeAttribute(`#${prefix}${value.slice(1)}`)}"`);
     } else {
-      parts.push(`${name}="${escapeAttribute(rewriteReferences(value, prefix, ids))}"`);
+      parts.push(`${name}="${escapeAttribute(rewriteReferences(value, prefix))}"`);
     }
   }
-  const children = (node[tag] as XmlNode[]).map((child) => serialize(child, tag, prefix, ids));
+  const children = (node[tag] as XmlNode[]).map((child) => serialize(child, tag, prefix));
   return `<${[tag, ...parts].join(' ')}>${children.join('')}</${tag}>`;
 }
 
@@ -244,9 +252,12 @@ export function cleanDrawing(source: string, idPrefix: string): { svg: string; v
   });
   if (top.length !== 1) fail('the drawing has more than one root element');
   const [svg] = top as [XmlNode];
-  const ids = new Set<string>();
-  check(svg, true, ids);
+  const found: Found = { ids: new Set(), references: new Set() };
+  check(svg, true, found);
+  for (const id of found.references) {
+    if (!found.ids.has(id)) fail(`the drawing points to "#${id}", which it does not define`);
+  }
   const viewBox = svg[':@']?.viewBox;
   if (!viewBox) fail('the drawing has no viewBox, so it cannot scale to its frame');
-  return { svg: serialize(svg, null, `${idPrefix}-`, ids), viewBox };
+  return { svg: serialize(svg, null, `${idPrefix}-`), viewBox };
 }

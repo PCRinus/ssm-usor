@@ -21,9 +21,9 @@ describe('cleanDrawing', () => {
   });
 
   it('prefixes ids and the references to them, so two drawings in one page never share one', () => {
-    const { svg: clean } = cleanDrawing(fixture('proba-1-narrow.svg'), 'proba-1-narrow');
-    expect(clean).toContain('<marker id="proba-1-narrow-arrow"');
-    expect(clean).toContain('marker-end="url(#proba-1-narrow-arrow)"');
+    const { svg: clean } = cleanDrawing(fixture('proba-1-narrow.svg'), 'proba-1--n');
+    expect(clean).toContain('<marker id="proba-1--n-arrow"');
+    expect(clean).toContain('marker-end="url(#proba-1--n-arrow)"');
 
     const used = cleanDrawing(
       svg('<defs><path id="p" d="M0 0h1"/></defs><use xlink:href="#p"/><use href="#p"/>'),
@@ -67,6 +67,22 @@ describe('cleanDrawing', () => {
     ['an import in a value', svg(`<rect fill="@import 'x'"/>`), /other than a drawing value/],
     ['an unknown attribute', svg('<rect data-x="1"/>'), /does not need, data-x/],
     ['a nested namespace', svg('<g xmlns:x="urn:x"/>'), /does not need, xmlns:x|declares/],
+    [
+      'a use of an id it does not define',
+      svg('<use href="#site-header"/>'),
+      /"#site-header", which it does not define/,
+    ],
+    [
+      'a spaced url to an id it does not define',
+      svg('<rect fill="url( #a )"/>'),
+      /"#a", which it does not define/,
+    ],
+    [
+      'a gradient inheriting from an id it does not define',
+      svg('<linearGradient id="g" href="#base"/>'),
+      /"#base"/,
+    ],
+    ['an id used twice', svg('<g id="a"/><rect id="a"/>'), /uses the id "a" twice/],
     ['a nested svg', svg('<svg viewBox="0 0 1 1"/>'), /nests an <svg>/],
     ['a CDATA section', svg('<text><![CDATA[x]]></text>'), /CDATA/],
     ['a processing instruction', svg('<?xml-stylesheet href="x.css"?>'), /processing instruction/],
