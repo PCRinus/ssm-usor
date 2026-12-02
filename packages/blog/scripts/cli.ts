@@ -147,6 +147,9 @@ async function draft(args: string[]) {
     log('Every backlog entry has its post; add topics to packages/blog/backlog.yaml.');
     return;
   }
+  if (openPr && postExistsIn(contentDir)(entry.slug)) {
+    throw new Error(`${entry.slug} already has a post; a draft would overwrite it.`);
+  }
   log(`Drafting ${entry.slug}.`);
   const target = postFile(contentDir, entry.slug);
   const relativeTarget = `apps/marketing/src/content/blog/${entry.slug}.md`;
