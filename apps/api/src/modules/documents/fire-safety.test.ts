@@ -835,6 +835,15 @@ describe('the fire-safety context', () => {
     expect(reported([hydrants, { ...detection, kind: 'sprinklers' }])).toBe(true);
     expect(reported([hydrants, { ...detection, kind: 'gas_detection' }])).toBe(false);
     expect(reported([{ ...detection, workplaceId: 'archived-workplace' }])).toBe(false);
+    const atOffice = (officeHasActivity: boolean) =>
+      buildFireSafetyContext({
+        ...withInstallations([{ ...detection, workplaceId: officeId }]),
+        workplaces: facts.workplaces.map((workplace) =>
+          workplace.id === officeId ? { ...workplace, officeHasActivity } : workplace
+        ),
+      }).hasDetectionOrSprinklers;
+    expect(atOffice(true)).toBe(true);
+    expect(atOffice(false)).toBe(false);
   });
 
   it('leaves who collects the waste null when it is blank, for decision 7 to name the workers on duty', () => {

@@ -435,8 +435,8 @@ export type FireSafetyContext = {
    */
   officeWithoutActivity: { address: string } | null;
   /**
-   * Ten or more current employees: the decisions and the IPSU cite OMAI 163/2007 art. 17, and
-   * art. 20 alin. (2) below ten. Top level, not in `fire`, so that the IPSU, which prints no
+   * Ten or more current employees: the decisions and the IPSU cite OMAI 163/2007 art. 17 and the
+   * schedules art. 18 lit. q); below ten, art. 20 alin. (2) and Legea 307/2006 art. 27. Top level, not in `fire`, so that the IPSU, which prints no
    * `fire`, does not wait for its facts nor change with them.
    */
   fromTenEmployees: boolean;
