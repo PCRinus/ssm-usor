@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { Agent } from 'undici';
 import type { z } from 'zod';
 
 export const factSheetModel = 'gpt-6.1-sol';
@@ -81,11 +82,18 @@ export interface Models {
 const maxTokens = 48_000;
 const retries = 3;
 
+// Node's fetch gives up waiting for a response's headers after five minutes, and a long answer
+// arrives in one piece only when the model has finished writing it.
+const patient = new Agent({ headersTimeout: 660_000, bodyTimeout: 660_000 });
+// Node's own fetch is undici 7.30.1, the version pinned here, so it accepts this dispatcher.
+const patientFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, dispatcher: patient } as RequestInit);
+
 const metadata = (step: string) => JSON.stringify({ purpose: 'blog', step });
 
 export function gatewayModels(
   gateway: Gateway,
-  { fetcher = fetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)) } = {}
+  { fetcher = patientFetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)) } = {}
 ): Models {
   const base = gateway.url.replace(/\/+$/, '');
 
