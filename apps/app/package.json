@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
-    "@posthog/rollup-plugin": "1.6.0",
+    "@posthog/rollup-plugin": "1.6.4",
     "@ssm-usor/import": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-devtools": "^0.10.13",

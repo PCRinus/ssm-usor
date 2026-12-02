@@ -37,7 +37,7 @@
     "@lingui/format-po": "catalog:",
     "@lingui/vite-plugin": "catalog:",
     "@playwright/test": "^1.64.1",
-    "@posthog/rollup-plugin": "1.6.0",
+    "@posthog/rollup-plugin": "1.6.4",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/router-cli": "^1.167.46",
     "@tanstack/router-plugin": "^1.168.48",
