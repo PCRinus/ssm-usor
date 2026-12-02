@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" font-family="inherit">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#18342e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#9fb5a8" stroke-width="1.5">
+    <path d="M70 52 V44 H420 V52"/>
+    <path d="M240 94 V102 H420 V94"/>
+    <path d="M420 94 V102 H600 V94"/>
+  </g>
+  <g font-size="14" fill="#65736d" text-anchor="middle">
+    <text x="245" y="34">cel puțin 15 zile înainte</text>
+    <text x="330" y="88">cel puțin 10 zile înainte</text>
+    <text x="510" y="88">în 10 zile de la întrunire</text>
+  </g>
+  <line x1="40" y1="136" x2="650" y2="136" stroke="#18342e" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <g stroke="#18342e" stroke-width="2.5">
+    <circle cx="70" cy="136" r="9" fill="#ffffff"/>
+    <circle cx="240" cy="136" r="9" fill="#ffffff"/>
+    <circle cx="420" cy="136" r="13" fill="#b6d86f"/>
+    <circle cx="600" cy="136" r="9" fill="#ffffff"/>
+  </g>
+  <g text-anchor="middle" fill="#18342e">
+    <text x="70" y="178" font-size="15" font-weight="700">Anunțul</text>
+    <text x="70" y="198" font-size="14" fill="#65736d">comisiei</text>
+    <text x="240" y="178" font-size="15" font-weight="700">Trimiți dosarul</text>
+    <text x="240" y="198" font-size="14" fill="#65736d"><tspan x="240">prin poștă,</tspan><tspan x="240" dy="18">cu confirmare</tspan></text>
+    <text x="420" y="178" font-size="15" font-weight="700">Întrunirea</text>
+    <text x="420" y="198" font-size="14" fill="#65736d">comisiei</text>
+    <text x="600" y="178" font-size="15" font-weight="700">Certificatul</text>
+    <text x="600" y="198" font-size="14" fill="#65736d"><tspan x="600">îți este trimis</tspan><tspan x="600" dy="18">prin poștă</tspan></text>
+  </g>
+</svg>

@@ -55,6 +55,20 @@ export function withImage(post: string, image: PostImage) {
   return `---\n${yaml}---\n${text.slice(match[0].length)}`;
 }
 
+export function withBody(post: string, body: string) {
+  const text = post.replace(/\r\n/g, '\n');
+  const match = frontMatterPattern.exec(text);
+  if (!match) throw new Error('The post has no front matter.');
+  return `${match[0]}\n${body.trim()}\n`;
+}
+
+export function bodyOf(post: string) {
+  const text = post.replace(/\r\n/g, '\n');
+  const match = frontMatterPattern.exec(text);
+  if (!match) throw new Error('The post has no front matter.');
+  return text.slice(match[0].length).trim();
+}
+
 // lint runs Prettier over the whole repository, so the post is written in its layout or the pull
 // request fails CI.
 export async function formatPost(markdown: string, path: string) {

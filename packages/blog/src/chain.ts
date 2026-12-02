@@ -178,6 +178,7 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
     review,
     revised,
     steps,
+    factSheet: sheet.text,
   };
 }
 

@@ -9,6 +9,7 @@ export const reviewerModel = 'claude-sonnet-5-5';
 // are decoded against the schema, at Luna's price.
 export const newsModel = 'claude-haiku-5-5';
 export const photoModel = 'claude-haiku-5-5';
+export const illustratorModel = 'claude-sonnet-5-5';
 
 export type ModelId =
   typeof factSheetModel | typeof writerModel | typeof reviewerModel | typeof newsModel;

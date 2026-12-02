@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 420" width="360" height="420">
+  <title>Pașii</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#18342e" stroke-width="1.8"/>
+    </marker>
+    <circle id="dot" r="9" fill="#ffffff" stroke="#18342e" stroke-width="2.5"/>
+  </defs>
+  <line x1="40" y1="20" x2="40" y2="400" stroke="#18342e" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <use xlink:href="#dot" x="40" y="50"/>
+  <use href="#dot" x="40" y="160"/>
+  <g fill="#18342e" class="labels" style="font-family: serif">
+    <text x="64" y="55" font-size="15" font-weight="700">Anunțul</text>
+    <text x="64" y="165" font-size="15" font-weight="700"><tspan x="64">Trimiți</tspan><tspan x="64" dy="18">dosarul</tspan></text>
+    <text x="64" y="240" font-size="13" fill="#65736d" font-family="Georgia">cel puțin 10 zile &amp; înainte</text>
+  </g>
+</svg>

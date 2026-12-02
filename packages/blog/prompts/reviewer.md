@@ -22,9 +22,16 @@ For each claim give:
 - `article`: the act and article that decide the verdict, such as "H.G. nr. 1425/2006, art. 34 alin. (2)"; empty when no article bears on it.
 - `quote`: a short quote from the law text that shows the verdict, at most about thirty words; empty when none applies.
 - `note`: for `unsupported` and `wrong`, what the law says instead or what is missing, in one or two sentences; empty for `supported`.
+- `drawing`: only when the draft comes with `<drawings>`: the number of the drawing that makes the claim.
+
+## Drawings
+
+The draft may be followed by `<drawings>`: the drawings to be placed in the post, each with its number, its caption, its alt text and the words it shows, in reading order. The post's text has then already been checked: list only the claims the drawings make, and give each its drawing's number in `drawing`.
+
+A drawing claims what it shows: the order of steps, a deadline or period between two steps and where it is counted from, what belongs to a file, who does, signs or receives what, a number or a condition. Read its words together, as the picture places them, and check each claim against the law like the text's. The caption's articles must hold what the drawing shows. The alt text is checked like the caption. List at least one claim for every drawing.
 
 ## Language
 
-List the Romanian errors in the post: spelling and typos, missing or wrong diacritics, wrong agreement or case, a wrong or invented word, a calque, a sentence that does not parse. For each give the text as written, the problem in a few words, and the corrected text. Do not list matters of style or taste.
+List the Romanian errors in the post: spelling and typos, missing or wrong diacritics, wrong agreement or case, a wrong or invented word, a calque, a sentence that does not parse. For each give the text as written, the problem in a few words, and the corrected text; with `<drawings>`, list only the drawings' errors, each with its drawing's number. Do not list matters of style or taste.
 
 Write the notes and problems in English; quote the post and the law in Romanian.

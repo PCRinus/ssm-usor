@@ -35,6 +35,21 @@ export type PhotoReport =
       runnersUp: { id: string; pageUrl: string }[];
     };
 
+export type DrawingsReport = {
+  reason: string;
+  kept: {
+    n: number;
+    alt: string;
+    caption: string;
+    after: string;
+    look: string;
+    claims: number;
+    language: { text: string; problem: string; suggestion: string }[];
+    previews: { wide: string; narrow: string } | null;
+  }[];
+  dropped: { proposed: number; caption: string; reason: string }[];
+};
+
 export type ChainResult = {
   entry: BacklogEntry;
   readOn: string;
@@ -46,7 +61,9 @@ export type ChainResult = {
   review: Review;
   revised: boolean;
   steps: StepCost[];
+  factSheet?: string;
   photo?: PhotoReport;
+  drawings?: DrawingsReport;
 };
 
 export const totalCost = (steps: StepCost[]) => steps.reduce((sum, step) => sum + step.cost, 0);
@@ -145,6 +162,8 @@ export function pullRequestBody(result: ChainResult) {
     }
   }
 
+  if (result.drawings) lines.push(...drawingsSection(result.drawings));
+
   lines.push('## Review', '');
   lines.push(
     `Claude checked every claim against the law's text as read on ${result.readOn}: ${verdictLine(result)}.`,
@@ -198,6 +217,45 @@ export function pullRequestBody(result: ChainResult) {
   }
   lines.push(`| **Total** | | | | | **${dollars(totalCost(result.steps))}** |`);
   return lines.join('\n');
+}
+
+const excerpt = (text: string, length = 90) => {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return [...flat].length > length ? `${[...flat].slice(0, length).join('').trimEnd()}…` : flat;
+};
+
+export function drawingsSection(drawings: DrawingsReport) {
+  const lines = ['## Desene', ''];
+  if (drawings.kept.length === 0 && drawings.dropped.length === 0) {
+    lines.push(`No drawing: ${drawings.reason || 'the illustrator gave no reason'}`, '');
+    return lines;
+  }
+  if (drawings.reason) lines.push(drawings.reason, '');
+  for (const drawing of drawings.kept) {
+    lines.push(`### ${drawing.n}. ${drawing.caption}`, '');
+    if (drawing.previews) {
+      lines.push(`![${drawing.alt}](${drawing.previews.wide})`, '');
+      lines.push(`Narrow: ![${drawing.alt}](${drawing.previews.narrow})`, '');
+    }
+    lines.push(
+      `After „${excerpt(drawing.after)}”. Alt: „${drawing.alt}”. The look: ${drawing.look}. The reviewer found its ${drawing.claims} claim(s) supported.`,
+      ''
+    );
+    for (const finding of drawing.language) {
+      lines.push(`- „${finding.text}”: ${finding.problem} → „${finding.suggestion}”`);
+    }
+    if (drawing.language.length > 0) lines.push('');
+  }
+  if (drawings.dropped.length > 0) {
+    lines.push('Dropped:', '');
+    for (const drawing of drawings.dropped) {
+      lines.push(
+        `- Drawing ${drawing.proposed}${drawing.caption ? `, „${drawing.caption}”` : ''}: ${drawing.reason}`
+      );
+    }
+    lines.push('');
+  }
+  return lines;
 }
 
 export function discordMessage(result: ChainResult, url: string, draft: boolean) {

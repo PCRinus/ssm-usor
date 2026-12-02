@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  checkDraft,
-  citedArticles,
-  correctDraft,
-  correctText,
-  describeFinding,
-  wordCount,
-} from './checks';
+import { checkDraft, citedArticles, correctDraft, correctText, wordCount } from './checks';
 
 const words = (count: number) => Array.from({ length: count }, () => 'cuvânt').join(' ');
 
