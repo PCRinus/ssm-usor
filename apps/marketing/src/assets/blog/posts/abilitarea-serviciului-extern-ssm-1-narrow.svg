@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" font-family="inherit">
+  <defs>
+    <marker id="abilitarea-serviciului-extern-ssm-1-narrow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#18342e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <line x1="30" y1="20" x2="30" y2="340" stroke="#18342e" stroke-width="2.5" marker-end="url(#abilitarea-serviciului-extern-ssm-1-narrow-arrow)"/>
+  <g stroke="#18342e" stroke-width="2.5">
+    <circle cx="30" cy="40" r="9" fill="#ffffff"/>
+    <circle cx="30" cy="120" r="9" fill="#ffffff"/>
+    <circle cx="30" cy="210" r="13" fill="#b6d86f"/>
+    <circle cx="30" cy="290" r="9" fill="#ffffff"/>
+  </g>
+  <g fill="#18342e">
+    <text x="60" y="38" font-size="15" font-weight="700">Anunțul comisiei</text>
+    <text x="60" y="58" font-size="13" fill="#65736d">cu cel puțin 15 zile înainte de întrunire</text>
+    <text x="60" y="118" font-size="15" font-weight="700">Trimiți dosarul</text>
+    <text x="60" y="138" font-size="13" fill="#65736d"><tspan x="60">prin poștă, cu confirmare,</tspan><tspan x="60" dy="17">cu cel puțin 10 zile înainte de întrunire</tspan></text>
+    <text x="60" y="208" font-size="15" font-weight="700">Întrunirea comisiei</text>
+    <text x="60" y="228" font-size="13" fill="#65736d">analizează dosarele</text>
+    <text x="60" y="288" font-size="15" font-weight="700">Certificatul</text>
+    <text x="60" y="308" font-size="13" fill="#65736d"><tspan x="60">trimis prin poștă,</tspan><tspan x="60" dy="17">în 10 zile de la întrunire</tspan></text>
+  </g>
+  <rect x="20" y="372" width="320" height="70" rx="8" fill="#edf2ea" stroke="#9fb5a8" stroke-width="1.5"/>
+  <text x="36" y="400" font-size="15" font-weight="700" fill="#18342e">Dacă nu primești abilitarea</text>
+  <text x="36" y="422" font-size="13" fill="#65736d">contestație în 30 de zile</text>
+</svg>

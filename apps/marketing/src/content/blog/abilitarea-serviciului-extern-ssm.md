@@ -1,6 +1,7 @@
 ---
 title: 'Abilitare serviciu extern SSM: condiții, dosar și termene'
 description: 'Află ce condiții îndeplinești pentru abilitare serviciu extern SSM, ce documente pregătești și cum păstrezi valabilitatea certificatului.'
+lede: 'Ce condiții îndeplinești, ce pui în dosar și ce termene ai, de la anunțul comisiei până primești certificatul de abilitare.'
 topic: servicii-externe
 published: 2026-12-02
 sources:
@@ -71,6 +72,8 @@ Dacă îți lipsesc documente cerute pentru dosar, acesta îți este trimis îna
 Dacă nu primești abilitarea, poți depune contestație în **30 de zile de la primirea înștiințării**, la Comisia de contestații din cadrul Ministerului Muncii și Solidarității Sociale. Primești răspunsul prin poștă, în **30 de zile** (art. 40 din norme).
 
 Poți consulta pe site-ul Inspecției Muncii lista actualizată a serviciilor abilitate și a celor cărora li s-a retras certificatul (art. 45 din norme).
+
+![Axă: anunțul comisiei cu cel puțin 15 zile înainte, trimiterea dosarului cu cel puțin 10 zile înainte de întrunire, întrunirea comisiei, certificatul în 10 zile. Dacă abilitarea nu e acordată, contestația se face în 30 de zile.](../../assets/blog/posts/abilitarea-serviciului-extern-ssm-1.svg 'De la anunțul comisiei la certificat sau contestație, cu termenele dintre pași (art. 38, 39 și 40 din norme).')
 
 ## Ce ai de făcut după abilitare?
 
