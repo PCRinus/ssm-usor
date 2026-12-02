@@ -3,7 +3,7 @@ title: 'Instruirea periodică SSM: cine o face și la ce interval'
 description: Cine face și verifică instruirea periodică SSM, intervalele maxime, durata minimă, cazurile suplimentare și regulile pentru fișa individuală.
 lede: Vei ști cum să organizezi instruirea la client, fără să confunzi responsabilitățile serviciului extern cu cele ale conducătorului locului de muncă.
 topic: ssm
-published: 2026-12-02
+published: 2026-10-16
 sources:
   - act: hg-1425-2006
     portalId: 76337
