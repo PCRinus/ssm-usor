@@ -152,7 +152,7 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
         messages: [
           writerRequest,
           { role: 'assistant', content: writerText(checked.draft) },
-          { role: 'user', content: deps.prompts.revision.replace('{{findings}}', findings) },
+          { role: 'user', content: deps.prompts.revision.replace('{{findings}}', () => findings) },
         ],
         effort: 'high',
         step: 'revision',

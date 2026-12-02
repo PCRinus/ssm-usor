@@ -132,6 +132,16 @@ describe('draftPost', () => {
     expect(fake.structured).toHaveLength(2);
   });
 
+  it('hands the findings to the writer as written, even with a dollar sign in the law', async () => {
+    const priced: Review = {
+      claims: [{ claim: 'c', verdict: 'wrong', article: 'art. 34', quote: "$& $'", note: 'n' }],
+      language: [],
+    };
+    const fake = fakeModels([priced, priced]);
+    await draftPost(deps(fake.models).deps, entry);
+    expect(fake.texts[2]!.messages[2]!.content).toContain("The law says: „$& $'”");
+  });
+
   it('stops when the writer answers outside its format, after keeping the answer', async () => {
     const fake = fakeModels([supported]);
     fake.models.text = async (request) => ({
