@@ -65,10 +65,10 @@ const hasContents = sections.length >= 3;
         <a href={topicPath(data.topic)}>{topicName(data.topic)}</a>
         {dates.updated && (
           <>
-            <span class="dot" aria-hidden="true">
+            <span class="dot before-updated" aria-hidden="true">
               ·
             </span>
-            <span>
+            <span class="updated">
               {blogCopy.updatedOn}{' '}
               <time datetime={isoDay(dates.modified)}>{formatDate(dates.modified)}</time>
             </span>
@@ -120,6 +120,7 @@ const hasContents = sections.length >= 3;
           </nav>
           <details class="contents-bar" data-contents-bar>
             <summary>
+              <span class="sr-only">{blogCopy.contents}: </span>
               <span class="current" data-current>
                 {blogCopy.contents}
               </span>
@@ -216,18 +217,20 @@ const hasContents = sections.length >= 3;
     .filter((heading): heading is HTMLElement => heading !== null);
 
   if (headings.length > 0) {
-    // A jump lands the heading exactly on its landing line; a line a little lower counts it as reached.
+    // A jump lands a heading on scroll-padding plus scroll-margin; a line a little lower counts it
+    // as reached.
     const currentLine = () =>
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop || '0') +
       parseFloat(getComputedStyle(headings[0]).scrollMarginTop || '0') +
       8;
 
-    const showCurrent = (entries: IntersectionObserverEntry[] = []) => {
-      const line = currentLine();
-      // A smooth jump is still moving when the observer reports; the heading on the line is the answer.
-      const onLine = entries.findLast((entry) => entry.isIntersecting)?.target;
-      const current =
-        onLine ?? headings.findLast((heading) => heading.getBoundingClientRect().top <= line);
+    const passed = new Set<Element>();
+    const showCurrent = (entries: IntersectionObserverEntry[]) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) passed.add(entry.target);
+        else passed.delete(entry.target);
+      }
+      const current = headings.findLast((heading) => passed.has(heading));
       for (const link of links) {
         if (current && targetId(link) === current.id) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
@@ -238,19 +241,18 @@ const hasContents = sections.length >= 3;
     let observer: IntersectionObserver | undefined;
     const watch = () => {
       observer?.disconnect();
+      passed.clear();
       const line = Math.round(currentLine());
-      // A one-pixel band on the line: a tall heading would otherwise stay in view while its top
-      // passes the line, and no change would be reported.
+      // The root runs from above the page's top down to the line, so a heading is in it exactly
+      // while it is above the line; a thin band misses headings a fast scroll carries past it.
+      const above = document.documentElement.scrollHeight;
       observer = new IntersectionObserver(showCurrent, {
-        rootMargin: `-${line}px 0px -${Math.max(innerHeight - line - 1, 0)}px 0px`,
+        rootMargin: `${above}px 0px -${Math.max(innerHeight - line, 0)}px 0px`,
       });
       for (const heading of headings) observer.observe(heading);
     };
     watch();
     addEventListener('resize', watch);
-    // A jump or a dragged scrollbar can carry a heading across the band between two frames.
-    addEventListener('scrollend', () => showCurrent());
-    addEventListener('hashchange', () => showCurrent());
   }
 
   if (bar) {
@@ -477,7 +479,7 @@ const hasContents = sections.length >= 3;
       grid-row: 1;
       grid-column: 1;
       align-self: start;
-      max-width: 220px;
+      max-width: min(220px, 100% - 40px);
     }
     .contents-bar {
       display: none;
@@ -717,6 +719,12 @@ const hasContents = sections.length >= 3;
     }
     .dateline {
       font-size: 14px;
+    }
+    .dateline .before-updated {
+      display: none;
+    }
+    .dateline .updated {
+      flex-basis: 100%;
     }
     .head h1 {
       margin-top: 12px;
