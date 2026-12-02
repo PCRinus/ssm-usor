@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { costOf, gatewayModels } from './gateway';
+import { costOf, gatewayModels, PaidAnswerError } from './gateway';
 
 const gateway = { url: 'https://gateway.example/v1/account/ssm-usor/', token: 'secret' };
 
@@ -72,7 +72,60 @@ describe('gatewayModels().text', () => {
     const models = gatewayModels(gateway, {
       fetcher: async () => reply(200, completion('half', 'length')),
     });
-    await expect(models.text(request)).rejects.toThrow(/stopped early \(length\)/);
+    const failure = models.text(request);
+    await expect(failure).rejects.toThrow(/stopped early \(length\)/);
+    await expect(failure).rejects.toBeInstanceOf(PaidAnswerError);
+  });
+});
+
+describe('gatewayModels().text with a Claude model', () => {
+  const message = (content: unknown[], stop = 'end_turn') => ({
+    id: 'msg',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-sonnet-5-5',
+    content,
+    stop_reason: stop,
+    usage: { input_tokens: 4_000, output_tokens: 3_000 },
+  });
+
+  it('asks Anthropic, not the OpenAI endpoint, and returns only the text blocks', async () => {
+    const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+    const models = gatewayModels(gateway, {
+      fetcher: async (url, init) => {
+        calls.push({
+          url: String(url),
+          headers: new Headers(init?.headers),
+          body: JSON.parse(String(init?.body)),
+        });
+        return reply(
+          200,
+          message([
+            { type: 'thinking', thinking: '', signature: 's' },
+            { type: 'text', text: 'TITLU: x' },
+          ])
+        );
+      },
+    });
+    const answer = await models.text({ ...request, model: 'claude-sonnet-5-5', step: 'style' });
+    expect(answer).toEqual({ text: 'TITLU: x', usage: { input: 4_000, output: 3_000 } });
+    expect(calls[0]!.url).toBe('https://gateway.example/v1/account/ssm-usor/anthropic/v1/messages');
+    expect(calls[0]!.headers.get('x-api-key')).toBeNull();
+    expect(calls[0]!.body).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      system: 'S',
+      messages: [{ role: 'user', content: 'U' }],
+      output_config: { effort: 'high' },
+    });
+  });
+
+  it('refuses an answer cut off at the token limit, keeping its cost', async () => {
+    const models = gatewayModels(gateway, {
+      fetcher: async () => reply(200, message([{ type: 'text', text: 'half' }], 'max_tokens')),
+    });
+    await expect(
+      models.text({ ...request, model: 'claude-sonnet-5-5', step: 'style' })
+    ).rejects.toMatchObject({ name: 'PaidAnswerError', usage: { input: 4_000, output: 3_000 } });
   });
 });
 

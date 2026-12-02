@@ -1,5 +1,5 @@
 import { format, resolveConfig } from 'prettier';
-import { parseDocument, stringify } from 'yaml';
+import { isScalar, parseDocument, stringify } from 'yaml';
 
 import type { BacklogEntry } from './backlog';
 import type { Draft } from './checks';
@@ -53,6 +53,26 @@ export function withImage(post: string, image: PostImage) {
   document.set('image', document.createNode(image));
   const yaml = document.toString({ lineWidth: 0 });
   return `---\n${yaml}---\n${text.slice(match[0].length)}`;
+}
+
+// Only the lede's own characters are replaced, so a backdated date, the sources and the image stay
+// byte for byte as they were written.
+export function withLede(post: string, lede: string) {
+  const text = post.replace(/\r\n/g, '\n');
+  const match = frontMatterPattern.exec(text);
+  if (!match) throw new Error('The post has no front matter.');
+  const yaml = match[1] ?? '';
+  const quoted = `'${lede.replace(/'/g, "''")}'`;
+  const node = parseDocument(yaml).get('lede', true);
+  if (isScalar(node) && node.value === lede) return text;
+  if (!isScalar(node) || !node.range)
+    return `---\n${yaml}lede: ${quoted}\n---\n${text.slice(match[0].length)}`;
+  const [start, valueEnd] = node.range;
+  // A block scalar's (>- or |) range ends after its line break, which the next key still needs.
+  let end = valueEnd;
+  while (end > start && yaml[end - 1] === '\n') end--;
+  const updated = `${yaml.slice(0, start)}${quoted}${yaml.slice(end)}`;
+  return `---\n${updated}---\n${text.slice(match[0].length)}`;
 }
 
 export function withBody(post: string, body: string) {

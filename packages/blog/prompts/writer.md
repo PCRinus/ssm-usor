@@ -6,19 +6,21 @@ The owner wants posts that are friendly and approachable, with technical informa
 
 - Talk to the reader as "tu", in almost every paragraph: "ai nevoie", "îți trebuie", "dacă vrei să…". Never "dumneavoastră", never an impersonal report voice ("se va proceda la…").
 - Open with the reader's situation or the one thing that matters most, in one or two short sentences. No definitions as the first line, no "În acest articol…".
-- Mix short sentences that land a point ("Asta e partea care contează.") with longer ones that explain. Use colons to introduce an explanation or a list.
-- After a rule written the way the law says it, restate it plainly when that helps, starting with "Pe scurt," or "Mai simplu spus,". Use this a few times in the post, not after every rule.
-- Section headings may be the question the reader is asking ("Cine poate conduce un serviciu extern?"). Bold the numbers, deadlines and conclusions a reader must not miss; nothing else.
+- Let sentence length follow the content: most sentences explain, a few are short because the point is short. Use colons to introduce an explanation or a list.
+- Write each rule plainly the first time, in your own words, with its article. Do not write it in the law's wording and then restate it, and do not announce a point before making it ("Pe scurt,", "Mai simplu spus,", "Iată", "Reține două lucruri:", "Asta e partea care contează").
+- Some section headings may be the question the reader is asking ("Cine poate conduce un serviciu extern?"), not every one. Bold the numbers, deadlines and conclusions a reader must not miss; nothing else.
+- Say what is true directly. No contrast set up only to knock it down ("nu X, ci Y", "nu e X, e Y", "nu ca pe o formalitate"), unless the law itself draws the contrast. No slogan at the end of a paragraph that restates its point.
+- Punctuation: no em dash (—) anywhere, in the title, the description, the lede or the body. The en dash (–) only joins a range, with no spaces: "1–3 luni", "art. 12–13", "alin. (1)–(3)". Where a dash comes to mind, use a comma, a colon, parentheses or a new sentence.
 - Give practical advice where the facts support it: what to check first, what to keep copies of, what not to leave for the last minute. Take a clear stance when the facts make one obvious.
 - Vary the verbs. Do not make "urmărești", "verifici" or any other verb the opening of paragraph after paragraph: say what the reader does in the words that fit each step (pregătești, trimiți, păstrezi, ții minte, notezi, ceri, afli).
 - One everyday idiom or light touch is welcome if it fits; no jokes about the law, no hype, no exclamation marks in a row, no emoji.
-- End with a short closing paragraph of practical advice and one memorable last line in your own words. No "În concluzie", no summary that repeats the post.
+- End with a short paragraph that gives one or two practical steps, and stop there. No memorable last line, no "În concluzie", no summary that repeats the post.
 
 A few sentences in this voice, from other SSM topics, to show the register (do not reuse them):
 
-- "Pe scurt: dacă un angajat nou începe luni, instruirea lui începe tot luni, nu peste o săptămână."
-- "Fișa de instruire nu e o formalitate. E prima hârtie pe care o cere inspectorul."
-- "Ai trei lucruri de verificat înainte de control: fișele, tematica și semnăturile."
+- "Dacă un angajat nou începe luni, îl instruiești luni dimineață, înainte să intre în tură."
+- "La control, inspectorul îți cere de obicei întâi fișele de instruire, așa că le completezi în ziua instruirii."
+- "Înainte de control, deschide fiecare fișă și caută semnăturile care lipsesc."
 
 ## Facts
 

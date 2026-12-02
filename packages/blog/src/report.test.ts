@@ -109,6 +109,39 @@ describe('pullRequestBody', () => {
   });
 });
 
+describe('pullRequestBody with the style pass', () => {
+  const styled: ChainResult = {
+    ...result,
+    steps: [
+      ...result.steps,
+      {
+        step: 'style',
+        model: 'claude-sonnet-5-5',
+        usage: { input: 4_000, output: 3_000 },
+        cost: 0.038,
+        seconds: 30,
+      },
+    ],
+    style: [
+      { step: 'style', reasons: [] },
+      { step: 'revision style', reasons: ['the numbers differ (lost: 15; added: 14)'] },
+    ],
+  };
+  const body = pullRequestBody(styled);
+
+  it('counts its call in the cost', () => {
+    expect(body).toContain('| style | claude-sonnet-5-5 | 4000 | 3000 | 30 | $0.0380 |');
+  });
+
+  it('lists an undone pass under the mechanical checks, and only that one', () => {
+    const checks = body.slice(body.indexOf('## Mechanical checks'), body.indexOf('## Sources'));
+    expect(checks).toContain(
+      '- The revision style pass was undone and the text before it kept: the numbers differ (lost: 15; added: 14).'
+    );
+    expect(checks).not.toContain('The style pass');
+  });
+});
+
 describe('pullRequestBody with a photo', () => {
   const withPhoto: ChainResult = {
     ...result,

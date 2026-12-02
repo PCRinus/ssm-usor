@@ -11,9 +11,16 @@ export const reviewerModel = 'claude-sonnet-5-5';
 export const newsModel = 'claude-haiku-5-5';
 export const photoModel = 'claude-haiku-5-5';
 export const illustratorModel = 'claude-sonnet-5-5';
+export const styleModel = 'gpt-6.1-sol';
 
 export type ModelId =
-  typeof factSheetModel | typeof writerModel | typeof reviewerModel | typeof newsModel;
+  | typeof factSheetModel
+  | typeof writerModel
+  | typeof reviewerModel
+  | typeof newsModel
+  | typeof styleModel;
+
+const isClaude = (model: ModelId) => model.startsWith('claude-');
 
 // USD per million tokens at list price.
 export const modelRates: Record<ModelId, { input: number; output: number }> = {
@@ -127,19 +134,23 @@ export function gatewayModels(
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const choice = body.choices?.[0];
+      const usage = {
+        input: body.usage?.prompt_tokens ?? 0,
+        output: body.usage?.completion_tokens ?? 0,
+      };
       if (choice?.message?.refusal) {
-        throw new Error(`${request.step}: the model refused: ${choice.message.refusal}`);
+        throw new PaidAnswerError(
+          `${request.step}: the model refused: ${choice.message.refusal}`,
+          usage
+        );
       }
       if (choice?.finish_reason !== 'stop') {
-        throw new Error(`${request.step}: the answer stopped early (${choice?.finish_reason}).`);
+        throw new PaidAnswerError(
+          `${request.step}: the answer stopped early (${choice?.finish_reason}).`,
+          usage
+        );
       }
-      return {
-        text: choice.message?.content ?? '',
-        usage: {
-          input: body.usage?.prompt_tokens ?? 0,
-          output: body.usage?.completion_tokens ?? 0,
-        },
-      };
+      return { text: choice.message?.content ?? '', usage };
     }
   }
 
@@ -151,8 +162,33 @@ export function gatewayModels(
     timeout: 600_000,
   });
 
+  async function claude(request: TextRequest): Promise<TextAnswer> {
+    const message = await anthropic.beta.messages.create(
+      {
+        model: request.model,
+        max_tokens: maxTokens,
+        output_config: { effort: request.effort },
+        system: request.system,
+        messages: request.messages,
+      },
+      { headers: { 'cf-aig-metadata': metadata(request.step) } }
+    );
+    const usage = { input: message.usage.input_tokens, output: message.usage.output_tokens };
+    if (message.stop_reason !== 'end_turn') {
+      throw new PaidAnswerError(
+        `${request.step}: the answer stopped early (${message.stop_reason}).`,
+        usage
+      );
+    }
+    const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : []));
+    if (text.length === 0) {
+      throw new PaidAnswerError(`${request.step}: the answer holds no text.`, usage);
+    }
+    return { text: text.join(''), usage };
+  }
+
   return {
-    text: openai,
+    text: (request) => (isClaude(request.model) ? claude(request) : openai(request)),
     async structured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer> {
       const message = await anthropic.beta.messages.create(
         {

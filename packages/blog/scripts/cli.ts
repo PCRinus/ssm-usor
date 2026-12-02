@@ -37,6 +37,7 @@ import {
   draftPost,
   readDraftFile,
   reviewExisting,
+  stylePost,
 } from '../src/chain';
 import { describeFinding } from '../src/checks';
 import {
@@ -99,12 +100,15 @@ import { flaggedClaims } from '../src/review';
 //     [pixabay:|unsplash:]<id> | --file <path or url> --credit <author> --source <page url>]
 //     [--alt <text>]
 //   pnpm --filter @ssm-usor/blog draw <post.md> [--dry-run] [--out <dir>]
+//   pnpm --filter @ssm-usor/blog style <slug or post.md> [--dry-run] [--out <dir>]
 // blog-news.yml runs this weekly and by hand:
 //   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
 // All of them ask the models, which is paid; photo with --pick or --file and --alt asks none.
 // --no-pr writes the post into --out (a new temporary folder by default) and touches neither git
 // nor GitHub; --dry-run does the same and also prints the pull request and the Discord message it
-// would send. draw --dry-run writes the drawings and the post into --out instead of the site. news --dry-run prints the digest and
+// would send. draw --dry-run writes the drawings and the post into --out instead of the site. style
+// rewords a published post with no legal review after it, so run review on the result before
+// merging; --dry-run writes it into --out instead of the site. news --dry-run prints the digest and
 // posts nothing; --direct reads the ministry and the Chamber without their relay, which works
 // only from a network they answer, such as a laptop at home.
 
@@ -143,6 +147,7 @@ function prompts() {
     writer: read('writer'),
     reviewer: read('reviewer'),
     revision: read('revision'),
+    style: read('style'),
   };
 }
 
@@ -467,6 +472,40 @@ async function review(args: string[]) {
   summarize(result);
 }
 
+async function style(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { 'dry-run': { type: 'boolean', default: false }, out: { type: 'string' } },
+  });
+  const given = positionals[0];
+  if (!given) throw new Error('Usage: style <slug or post.md> [--dry-run] [--out <dir>]');
+  const path = given.endsWith('.md')
+    ? resolve(process.env.INIT_CWD ?? process.cwd(), given)
+    : fileURLToPath(new URL(`${given}.md`, contentDir));
+  const slug = basename(path, '.md');
+  const out = outDir(values.out, slug);
+  mkdirSync(out, { recursive: true });
+  log(`The run's files go to ${out}.`);
+  const result = await stylePost(
+    {
+      models: gateway(),
+      prompts: prompts(),
+      save: (name, content) => writeFileSync(join(out, name), content),
+      log,
+    },
+    readFileSync(path, 'utf8')
+  );
+  logCost(result.steps);
+  if (result.pass.reasons.length > 0) {
+    throw new Error(`The style pass was undone, so ${shownPath(path)} is left as it was.`);
+  }
+  const target = values['dry-run'] ? join(out, `${slug}.md`) : path;
+  writeFileSync(target, await formatPost(result.post, path));
+  log(`Wrote ${shownPath(target)}. Run review on it before merging.`);
+  for (const finding of result.findings) log(`  ${describeFinding(finding)}`);
+}
+
 async function news(args: string[]) {
   const { values } = parseArgs({
     args,
@@ -706,7 +745,8 @@ try {
   else if (command === 'news') await news(args);
   else if (command === 'photo') await photo(args);
   else if (command === 'draw') await draw(args);
-  else throw new Error('Usage: cli.ts draft|review|news|photo|draw …');
+  else if (command === 'style') await style(args);
+  else throw new Error('Usage: cli.ts draft|review|news|photo|draw|style …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

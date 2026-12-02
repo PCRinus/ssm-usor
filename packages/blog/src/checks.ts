@@ -108,9 +108,42 @@ export type Finding =
   | { kind: 'link'; text: string }
   | { kind: 'product_name'; text: string }
   | { kind: 'citation_tail'; text: string }
-  | { kind: 'h1_heading'; text: string };
+  | { kind: 'h1_heading'; text: string }
+  | { kind: 'em_dash'; field: keyof Draft; count: number; text: string }
+  | { kind: 'spaced_en_dash'; count: number; text: string };
 
 const firstMatch = (body: string, pattern: RegExp) => pattern.exec(body)?.[0] ?? null;
+
+const around = (text: string, index: number) =>
+  text
+    .slice(Math.max(0, index - 30), index + 31)
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// style.md allows the en dash only unspaced, between numbers: "1–3", "art. 12–13", "alin. (1)–(3)".
+export function dashFindings(draft: Draft): Finding[] {
+  const findings: Finding[] = [];
+  for (const field of ['title', 'description', 'lede', 'body'] as const) {
+    const dashes = [...draft[field].matchAll(/—/g)];
+    if (dashes.length > 0) {
+      findings.push({
+        kind: 'em_dash',
+        field,
+        count: dashes.length,
+        text: around(draft[field], dashes[0]!.index),
+      });
+    }
+  }
+  const spaced = [...draft.body.matchAll(/(?<=\s)–(?=\s)/g)];
+  if (spaced.length > 0) {
+    findings.push({
+      kind: 'spaced_en_dash',
+      count: spaced.length,
+      text: around(draft.body, spaced[0]!.index),
+    });
+  }
+  return findings;
+}
 
 export function checkDraft(draft: Draft, fetchedArticles: Set<string>): Finding[] {
   const findings: Finding[] = [];
@@ -141,6 +174,7 @@ export function checkDraft(draft: Draft, fetchedArticles: Set<string>): Finding[
   if (tail) findings.push({ kind: 'citation_tail', text: tail });
   const heading = firstMatch(draft.body, /^#[ \t].*$/m);
   if (heading) findings.push({ kind: 'h1_heading', text: heading });
+  findings.push(...dashFindings(draft));
   return findings;
 }
 
@@ -166,6 +200,10 @@ export function describeFinding(finding: Finding) {
       return `The body cites with "conform/potrivit art.": ${finding.text}`;
     case 'h1_heading':
       return `The body has a # heading: ${finding.text}`;
+    case 'em_dash':
+      return `The ${finding.field} has ${finding.count} em dash(es) (—), first in „${finding.text}”; use a comma, a colon, parentheses or a new sentence.`;
+    case 'spaced_en_dash':
+      return `The body uses a spaced en dash ( – ) as punctuation ${finding.count} time(s), first in „${finding.text}”; an en dash belongs only in a range, unspaced, as in 1–3.`;
   }
 }
 

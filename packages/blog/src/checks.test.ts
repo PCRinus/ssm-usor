@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkDraft, citedArticles, correctDraft, correctText, wordCount } from './checks';
+import {
+  checkDraft,
+  citedArticles,
+  correctDraft,
+  correctText,
+  dashFindings,
+  describeFinding,
+  wordCount,
+} from './checks';
 
 const words = (count: number) => Array.from({ length: count }, () => 'cuvânt').join(' ');
 
@@ -150,5 +158,50 @@ describe('checkDraft', () => {
     expect(
       checkDraft({ ...clean, body: `## Când?\n\n### Unde?\n\n${clean.body}` }, fetched)
     ).toEqual([]);
+  });
+});
+
+describe('dashFindings', () => {
+  const clean = { title: 'T', description: 'D', lede: 'L', body: 'B' };
+
+  it('reports an em dash in each field it appears in, with its count', () => {
+    const findings = dashFindings({
+      title: 'Raportul — pe scurt',
+      description: 'D',
+      lede: 'Afli — repede — tot',
+      body: 'Șeful — nu tu — face instructajul.',
+    });
+    expect(findings).toEqual([
+      { kind: 'em_dash', field: 'title', count: 1, text: 'Raportul — pe scurt' },
+      { kind: 'em_dash', field: 'lede', count: 2, text: 'Afli — repede — tot' },
+      { kind: 'em_dash', field: 'body', count: 2, text: 'Șeful — nu tu — face instructajul.' },
+    ]);
+  });
+
+  it('reports a spaced en dash used as punctuation in the body', () => {
+    expect(dashFindings({ ...clean, body: 'Fișa contează – mai ales la control.' })).toEqual([
+      { kind: 'spaced_en_dash', count: 1, text: 'Fișa contează – mai ales la control.' },
+    ]);
+  });
+
+  it.each([['1–3 luni'], ['art. 12–13'], ['alin. (1)–(3)'], ['art. 45¹–45⁴']])(
+    'takes the en dash of a range: %s',
+    (range) => {
+      expect(dashFindings({ ...clean, body: `Vezi ${range}.` })).toEqual([]);
+    }
+  );
+
+  it('is part of the checks and tells the writer what to use instead', () => {
+    const findings = checkDraft(
+      {
+        title: 'Raportul semestrial',
+        description: 'D',
+        lede: 'L',
+        body: `${words(1000)} — final (art. 34)`,
+      },
+      new Set(['34'])
+    );
+    expect(findings.map((finding) => finding.kind)).toEqual(['em_dash']);
+    expect(describeFinding(findings[0]!)).toMatch(/The body has 1 em dash\(es\).*a comma, a colon/);
   });
 });
