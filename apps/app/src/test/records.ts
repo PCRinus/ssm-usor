@@ -3,6 +3,7 @@ import type {
   ClientFireSafetyResponseFireSafety,
   ClientListResponseItemsItem,
   ClientResponseClient,
+  DutiesAcknowledgementResponse,
   EmployeeListResponseItemsItem,
   EmployeeListResponseItemsItemPortal,
   EmployeeResponseEmployee,
@@ -240,6 +241,7 @@ export function employeeListItem(
     training,
     tests,
     signaturesPending: 0,
+    dutiesAcknowledgement: null,
     portal: noPortalAccess,
     ...overrides,
   };
@@ -288,3 +290,12 @@ export function documentDetailsRecord(
     ...overrides,
   };
 }
+
+export const dutiesNotIssued: DutiesAcknowledgementResponse = {
+  status: 'not_issued',
+  reasons: [],
+  revision: null,
+  annex: null,
+  current: null,
+  history: [],
+};

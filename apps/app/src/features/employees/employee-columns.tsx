@@ -34,7 +34,7 @@ export function employeeColumns({
 }) {
   return helper.columns([
     columns.name,
-    columns.jobPosition,
+    columns.jobPosition(withStates),
     ...columns.training(withStates),
     columns.tests,
     columns.signatures,

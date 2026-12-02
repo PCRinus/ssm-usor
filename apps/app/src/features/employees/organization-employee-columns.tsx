@@ -36,7 +36,7 @@ const clientColumn = helper.accessor((row) => row.client.name, {
 export const organizationEmployeeColumns = helper.columns([
   columns.name,
   clientColumn,
-  columns.jobPosition,
+  columns.jobPosition(true),
   ...columns.training(true),
   columns.tests,
   columns.signatures,
@@ -46,7 +46,7 @@ export const organizationEmployeeColumns = helper.columns([
 export const formerOrganizationEmployeeColumns = helper.columns([
   columns.name,
   clientColumn,
-  columns.jobPosition,
+  columns.jobPosition(false),
   ...columns.training(false),
   columns.tests,
   columns.signatures,
