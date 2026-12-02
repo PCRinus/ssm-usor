@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { type BacklogEntry, briefOf, type LawSource } from './backlog';
 import { checkDraft, correctDraft, describeFinding, type Draft } from './checks';
+import { withoutDrawings } from './drawings';
 import {
   costOf,
   factSheetModel,
@@ -13,7 +14,6 @@ import {
   type Usage,
   writerModel,
 } from './gateway';
-import { withoutDrawings } from './drawings';
 import { type ActReading, fetchedArticleNumbers, lawText } from './law';
 import { type ChainResult, type StepCost, totalCost } from './report';
 import { flaggedClaims, type Review, reviewSchema, reviewUser, revisionFindings } from './review';
