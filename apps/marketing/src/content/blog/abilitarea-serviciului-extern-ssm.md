@@ -8,6 +8,11 @@ sources:
   - act: hg-1425-2006
     portalId: 76337
     articles: ['art. 28–45', 'art. 49–51']
+image:
+  src: ../../assets/blog/posts/abilitarea-serviciului-extern-ssm.jpg
+  alt: Rafturi metalice cu dosare și cutii de arhivă aliniate într-un depozit luminos.
+  credit: Pexels
+  sourceUrl: https://pixabay.com/photos/archive-boxes-shelf-folders-1850170/
 ---
 
 Vrei să pornești propriul serviciu extern SSM? Verifică întâi dacă ai pregătirea, experiența și echipa necesare: de aici începe dosarul, nu de la completarea cererii.
