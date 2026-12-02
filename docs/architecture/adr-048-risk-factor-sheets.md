@@ -107,6 +107,10 @@ The sheet prints the employer's line as the model does, with the client's legal 
 
 The special part for ionizing radiation is mostly the worker's own dose history: the date exposure began, group A or B, cumulative doses, past overexposures. A post that declares ionizing radiation prints, in place of the special part, that it is filled in from the worker's dosimetry records, and the help article says the same. None of our clients is expected to need it; building it waits for one that does.
 
+### Legislation watch
+
+Every act the document rests on is already in the legislation index: H.G. 355/2007, H.G. 1048/2006, Legea 319/2006 and H.G. 1425/2006. None is added. H.G. 1169/2011, which replaced annex 3, is not added either, since the index follows H.G. 355's consolidated form. The template cites what it rests on in the way the index reads ([ADR 017](adr-017-legislation-monitoring.md)): H.G. 355/2007 art. 8 (5), 16 (1) and 38, and its annexes 2 and 3. A sheet laid out on a form prints no article text of its own, so without these citations a new form of annex 3 would never mark document 14 for review.
+
 ### Readiness
 
 The document needs every current position's section answered and the sanitary facilities and lighting of each workplace its workers use. Each missing answer is a gap that blocks only document 14, as 9.2's gaps block only 9.2: the rest of the set generates without it.
