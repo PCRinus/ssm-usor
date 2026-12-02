@@ -6,7 +6,6 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
 
 import { postLastmods, withPostLastmod } from './src/lib/blog/sitemap.ts';
-import { timelinePlugin } from './src/lib/blog/timelinePlugin.ts';
 
 function commitSha() {
   const configuredSha = process.env.GIT_COMMIT_SHA?.trim();
@@ -24,7 +23,7 @@ const postDates = postLastmods(fileURLToPath(new URL('./src/content/blog', impor
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://ssmusor.ro',
   output: 'static',
-  markdown: { processor: satteri({ mdastPlugins: [timelinePlugin] }) },
+  markdown: { processor: satteri() },
   // Pages reached only from an emailed link stay out of the sitemap.
   integrations: [
     sitemap({
