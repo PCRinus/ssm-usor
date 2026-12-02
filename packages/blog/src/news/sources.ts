@@ -57,6 +57,8 @@ class LayoutChanged extends Error {
   }
 }
 
+const maxConsultationPages = 40;
+
 async function mmuncii(context: ScanContext): Promise<SourceResult> {
   const start = windowStart(context.today);
   const items: NewsItem[] = [];
@@ -69,7 +71,8 @@ async function mmuncii(context: ScanContext): Promise<SourceResult> {
     if (listed.length === 0 || listed.some((item) => item.date < start)) break;
   }
   const missing: string[] = [];
-  for (const item of items.filter((each) => inWindow(each.date, context.today))) {
+  const recent = items.filter((each) => inWindow(each.date, context.today));
+  for (const item of recent.slice(0, maxConsultationPages)) {
     try {
       item.documents = documentsOn(await context.read(item.url), item.url);
     } catch {

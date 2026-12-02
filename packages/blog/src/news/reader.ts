@@ -26,7 +26,13 @@ export function relaysFromEnv(env: RelayEnv): Partial<Record<RelayedHost, Relay>
       LEGISLATION_RELAY_CLIENT_ID: env.LEGISLATION_RELAY_CLIENT_ID,
       LEGISLATION_RELAY_CLIENT_SECRET: env.LEGISLATION_RELAY_CLIENT_SECRET,
     });
-    relays[host] = { origin: new URL(origin).origin, headers: options.headers ?? {} };
+    const relayOrigin = new URL(origin);
+    // The Access token goes to this origin on every read: never in clear text, never to the site
+    // the relay stands in for.
+    if (relayOrigin.protocol !== 'https:' || relayOrigin.host === host) {
+      throw new Error(`${variable} must be an https address other than ${host} itself.`);
+    }
+    relays[host] = { origin: relayOrigin.origin, headers: options.headers ?? {} };
   }
   return relays;
 }
@@ -48,15 +54,22 @@ export function createReader({
   direct = false,
   fetcher = fetch,
   timeoutMs = 30_000,
+  pauseMs = 500,
 }: {
   relays?: Partial<Record<RelayedHost, Relay>>;
   // Reads the relayed hosts straight away, from a network they answer (a laptop at home).
   direct?: boolean;
   fetcher?: typeof fetch;
   timeoutMs?: number;
+  // The least time between two reads of one site, so that a scan does not hammer a small server.
+  pauseMs?: number;
 } = {}): Reader {
+  const nextFree = new Map<string, number>();
   return async (url, init = {}) => {
     const target = new URL(url);
+    const turn = Math.max(Date.now(), nextFree.get(target.host) ?? 0);
+    nextFree.set(target.host, turn + pauseMs);
+    if (turn > Date.now()) await new Promise((resolve) => setTimeout(resolve, turn - Date.now()));
     const host = target.host as RelayedHost;
     const relay = host in relayedHosts ? relays[host] : undefined;
     if (host in relayedHosts && !relay && !direct) throw new NeedsRelay(host);

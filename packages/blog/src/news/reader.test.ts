@@ -34,6 +34,15 @@ describe('relaysFromEnv', () => {
     });
   });
 
+  it.each(['http://relay.home-server.me', 'https://mmuncii.gov.ro'])(
+    'refuses %s as a relay, since the Access token would travel there',
+    (origin) => {
+      expect(() => relaysFromEnv({ ...token, NEWS_RELAY_MMUNCII_ORIGIN: origin })).toThrow(
+        /must be an https address/
+      );
+    }
+  );
+
   it('has no relay while no origin is set, even with the token', () => {
     expect(relaysFromEnv(token)).toEqual({});
   });
@@ -90,5 +99,23 @@ describe('createReader', () => {
     await expect(createReader({ relays, fetcher })('https://www.cdep.ro/x')).rejects.toThrow(
       'https://www.cdep.ro/x answered 302 through the relay.'
     );
+  });
+});
+
+describe('createReader pauses', () => {
+  it('keeps the pause between two reads of one site and none between sites', async () => {
+    const times: Record<string, number[]> = {};
+    const fetcher = (async (url: string) => {
+      (times[new URL(url).host] ??= []).push(Date.now());
+      return new Response('x');
+    }) as typeof fetch;
+    const read = createReader({ fetcher, pauseMs: 80 });
+    await Promise.all([
+      read('https://igsu.ro/a'),
+      read('https://igsu.ro/b'),
+      read('https://senat.ro/c'),
+    ]);
+    expect(times['igsu.ro']![1]! - times['igsu.ro']![0]!).toBeGreaterThanOrEqual(70);
+    expect(Math.abs(times['senat.ro']![0]! - times['igsu.ro']![0]!)).toBeLessThan(50);
   });
 });
