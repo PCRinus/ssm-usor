@@ -12,8 +12,8 @@ allowBuilds:
 
 catalog:
   '@docx-editor.dev/core': 2.38.0
-  '@docx-editor.dev/fonts': 2.38.0
-  '@docx-editor.dev/react': 2.38.0
+  '@docx-editor.dev/fonts': 2.41.1
+  '@docx-editor.dev/react': 2.41.1
   '@lingui/cli': 6.12.0
   '@lingui/core': 6.12.0
   '@lingui/format-po': 6.12.0
