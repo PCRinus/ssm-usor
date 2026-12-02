@@ -544,7 +544,7 @@ describe('client fire-safety means', () => {
     );
   });
 
-  it('leaves out the other periodic checks and the building under a client of fewer than ten employees, except where they already hold data', async () => {
+  it('leaves out the building under a client of fewer than ten employees, except where it already holds data, but not the other periodic checks', async () => {
     mockFireMeansApi({
       client: { ...sampleClient, currentEmployeeCount: 1 },
       workplaces: [office, shop, { ...shop, id: 'site', name: 'Șantier', kind: 'mobile_site' }],
@@ -557,13 +557,13 @@ describe('client fire-safety means', () => {
     expect(within(officeCard).getAllByTestId('fire-equipment-row')).toHaveLength(2);
 
     const shopCard = await cardOf('Gelaterie Timișoara');
-    expect(within(shopCard).queryByTestId('fire-maintenance-empty')).toBeNull();
-    expect(within(shopCard).queryByTestId('fire-maintenance-add')).toBeNull();
+    expect(within(shopCard).getByTestId('fire-maintenance-empty')).toBeTruthy();
+    expect(within(shopCard).getByTestId('fire-maintenance-add')).toBeTruthy();
     expect(within(shopCard).queryByTestId('fire-building-empty')).toBeNull();
     expect(within(shopCard).queryByTestId('fire-building-edit')).toBeNull();
 
     const siteCard = await cardOf('Șantier');
-    expect(within(siteCard).queryByTestId('fire-maintenance-empty')).toBeNull();
+    expect(within(siteCard).getByTestId('fire-maintenance-empty')).toBeTruthy();
     expect(within(siteCard).queryByTestId('fire-building-edit')).toBeNull();
   });
 

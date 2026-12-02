@@ -326,6 +326,7 @@ export function DocumentsCard<Set extends DocumentSet>({
           .filter((item) => item.draft || item.issued)
           .map((item) => item.typeKey)}
         lackingTypeKeys={lackingTypeKeys}
+        notApplicable={documents.data?.notApplicable ?? []}
         onClose={() => setGenerating(false)}
       />
       {confirming && (

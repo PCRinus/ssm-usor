@@ -71,6 +71,7 @@ export function GenerateDocumentsDialog({
   lastGeneration,
   generatedTypeKeys,
   lackingTypeKeys,
+  notApplicable,
   onClose,
 }: {
   set: DocumentSet;
@@ -81,6 +82,7 @@ export function GenerateDocumentsDialog({
   generatedTypeKeys: readonly string[];
   /** The set's documents that apply to the client and that it does not have. */
   lackingTypeKeys: readonly string[];
+  notApplicable: readonly string[];
   onClose: () => void;
 }) {
   return (
@@ -93,6 +95,7 @@ export function GenerateDocumentsDialog({
           lastGeneration={lastGeneration}
           generatedTypeKeys={generatedTypeKeys}
           lackingTypeKeys={lackingTypeKeys}
+          notApplicable={notApplicable}
           onClose={onClose}
         />
       )}
@@ -107,6 +110,7 @@ function GenerateDocumentsForm({
   lastGeneration,
   generatedTypeKeys,
   lackingTypeKeys,
+  notApplicable,
   onClose,
 }: {
   set: DocumentSet;
@@ -115,6 +119,7 @@ function GenerateDocumentsForm({
   lastGeneration: ClientDocumentListResponse['lastGeneration'];
   generatedTypeKeys: readonly string[];
   lackingTypeKeys: readonly string[];
+  notApplicable: readonly string[];
   onClose: () => void;
 }) {
   const { request, queryClient, key } = useApi();
@@ -250,7 +255,11 @@ function GenerateDocumentsForm({
                     readiness.data.currentEmployeeCount,
                     generatedTypeKeys.includes('decision_workers_representative')
                   )
-                : fireSafetyHeadcountRule(readiness.data.currentEmployeeCount, generatedTypeKeys)}
+                : fireSafetyHeadcountRule(
+                    readiness.data.currentEmployeeCount,
+                    generatedTypeKeys,
+                    notApplicable
+                  )}
             </Notice>
           )}
           {canGenerate && evaluatorHint && (

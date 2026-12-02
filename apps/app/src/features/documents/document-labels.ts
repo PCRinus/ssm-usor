@@ -44,7 +44,8 @@ export function periodHint(typeKeys: readonly DatedDocumentTypeKey[]) {
 
 /**
  * Mirrors the headcount rules of the API's `documentApplies`, which decides what a generation
- * makes; the annex on the electronic signature, which depends on participants, the app knows
+ * makes; the annex on the electronic signature, which depends on participants, and the
+ * installation register below ten employees, which depends on the installations, the app knows
  * only from the list's `notApplicable`.
  */
 export function appliesAt(typeKey: string, currentEmployeeCount: number) {
@@ -77,7 +78,6 @@ export function workersRepresentativesRule(currentEmployeeCount: number, generat
 const fromTenEmployeesNames: Record<FireSafetyTypeKeyFromTenEmployees, string> = {
   fire_decision_seasons: 'decizia privind perioadele caniculare și sezonul rece',
   fire_decision_control: 'decizia privind controlul propriu',
-  fire_maintenance_schedules: 'graficele de întreținere și verificare',
   fire_installation_register: 'registrul de control pentru instalații',
   fire_site_sheet: 'fișa obiectivului',
   fire_annual_report: 'raportul anual de evaluare',
@@ -88,21 +88,19 @@ function named(typeKeys: readonly FireSafetyTypeKeyFromTenEmployees[]) {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} și ${names.at(-1)}`;
 }
 
+const installationsWithRegister = 'instalații de semnalizare, stingere sau evacuare a fumului';
+
 /**
  * What the employee count means for the fire-safety documents required from ten employees
- * (ADR 020), said where documents are generated and on the rows that do not apply.
+ * (ADR 020), said where documents are generated. Below ten the installation register follows the
+ * installations, which the app knows from the list's `notApplicable`.
  */
 export function fireSafetyHeadcountRule(
   currentEmployeeCount: number,
-  generatedTypeKeys: readonly string[]
+  generatedTypeKeys: readonly string[],
+  notApplicable: readonly string[]
 ) {
   const count = `${employeeCountLabel(currentEmployeeCount)} în lista clientului`;
-  const generated = fireSafetyTypeKeysFromTenEmployees.filter((typeKey) =>
-    generatedTypeKeys.includes(typeKey)
-  );
-  const lacking = fireSafetyTypeKeysFromTenEmployees.filter(
-    (typeKey) => !generatedTypeKeys.includes(typeKey)
-  );
   if (currentEmployeeCount >= 10) {
     // A dated type is made for every year asked, so it is always among those generated.
     const due = fireSafetyTypeKeysFromTenEmployees.filter(
@@ -110,17 +108,24 @@ export function fireSafetyHeadcountRule(
     );
     return `${count}, așa că se generează și ${named(due)}.`;
   }
-  // "Graficele" is a plural noun, so it takes the plural verb even alone.
-  const one = (
-    typeKeys: readonly FireSafetyTypeKeyFromTenEmployees[],
-    singular: string,
-    plural: string
-  ) => (typeKeys.length === 1 && typeKeys[0] !== 'fire_maintenance_schedules' ? singular : plural);
+  // An existing register leaves `notApplicable` whatever the installations, so it goes unsaid.
+  const byHeadcount = fireSafetyTypeKeysFromTenEmployees.filter(
+    (typeKey) => typeKey !== 'fire_installation_register'
+  );
+  const generated = byHeadcount.filter((typeKey) => generatedTypeKeys.includes(typeKey));
+  const lacking = byHeadcount.filter((typeKey) => !generatedTypeKeys.includes(typeKey));
+  const one = (typeKeys: readonly string[], singular: string, plural: string) =>
+    typeKeys.length === 1 ? singular : plural;
   const kept =
     generated.length > 0
       ? ` ${capitalized(named(generated))} există deja și ${one(generated, 'rămâne', 'rămân')} în documentație, deși ${one(generated, 'se cere', 'se cer')} doar de la 10 lucrători.`
       : '';
+  const register = generatedTypeKeys.includes('fire_installation_register')
+    ? ''
+    : notApplicable.includes('fire_installation_register')
+      ? ` Registrul de control pentru instalații nu se generează: clientul nu are ${installationsWithRegister}.`
+      : ` Registrul de control pentru instalații se generează, fiindcă clientul are ${installationsWithRegister}.`;
   return lacking.length > 0
-    ? `${count}, așa că ${named(lacking)} nu se generează. ${one(lacking, 'Se cere', 'Se cer')} de la 10 lucrători.${kept}`
-    : `${count}.${kept}`;
+    ? `${count}, așa că ${named(lacking)} nu se generează. ${one(lacking, 'Se cere', 'Se cer')} de la 10 lucrători.${kept}${register}`
+    : `${count}.${kept}${register}`;
 }
