@@ -19,8 +19,10 @@ import {
   type Message,
   type ModelId,
   type Models,
+  PaidAnswerError,
   reviewerModel,
   styleModel,
+  type TextAnswer,
   type Usage,
   writerModel,
 } from './gateway';
@@ -63,9 +65,19 @@ function tracker(deps: Pick<ChainDeps, 'log' | 'clock'>) {
   ) {
     deps.log(`${step}: asking ${model}…`);
     const started = clock();
-    const answer = await call();
-    const cost = costOf(model, answer.usage);
-    steps.push({ step, model, usage: answer.usage, cost, seconds: (clock() - started) / 1000 });
+    const record = (usage: Usage) => {
+      const cost = costOf(model, usage);
+      steps.push({ step, model, usage, cost, seconds: (clock() - started) / 1000 });
+      return cost;
+    };
+    let answer: T;
+    try {
+      answer = await call();
+    } catch (error) {
+      if (error instanceof PaidAnswerError) record(error.usage);
+      throw error;
+    }
+    const cost = record(answer.usage);
     deps.log(
       `${step}: ${answer.usage.input} in, ${answer.usage.output} out, $${cost.toFixed(4)} (so far $${totalCost(steps).toFixed(4)})`
     );
@@ -120,20 +132,26 @@ async function styleStep(
   before: Draft
 ): Promise<{ draft: Draft; pass: StylePass }> {
   const file = step.replace(/\s+/g, '-');
-  const answer = await run(step, styleModel, () =>
-    deps.models.text({
-      model: styleModel,
-      system: deps.prompts.style,
-      messages: [{ role: 'user', content: writerText(before) }],
-      effort: 'medium',
-      step,
-    })
-  );
-  deps.save(`${file}.raw.md`, answer.text);
   const rejected = (reasons: string[]) => {
     deps.log(`${step}: undone, the text before it is kept: ${reasons.join('; ')}.`);
     return { draft: before, pass: { step, reasons } };
   };
+  let answer: TextAnswer;
+  try {
+    answer = await run(step, styleModel, () =>
+      deps.models.text({
+        model: styleModel,
+        system: deps.prompts.style,
+        messages: [{ role: 'user', content: writerText(before) }],
+        effort: 'medium',
+        step,
+      })
+    );
+  } catch (error) {
+    if (!(error instanceof PaidAnswerError)) throw error;
+    return rejected([error.message]);
+  }
+  deps.save(`${file}.raw.md`, answer.text);
   let styled: Draft;
   try {
     styled = parseWriterOutput(answer.text);

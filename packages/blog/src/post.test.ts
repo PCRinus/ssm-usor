@@ -143,6 +143,20 @@ describe('withLede', () => {
     );
   });
 
+  it.each([
+    ['folded', 'lede: >-\n  Afli ce trimiți\n  și când.\n', 'published: 2026-10-01'],
+    ['literal', 'lede: |\n  Afli ce trimiți.\n', 'description: D'],
+    ['double-quoted', 'lede: "Afli ce trimiți." # scurt\n', 'published: 2026-10-01'],
+    ['plain over two lines', 'lede: Afli ce\n  trimiți.\n', 'description: D'],
+  ])('replaces a %s lede and leaves the next key on its own line', (_, lede, next) => {
+    const block = `---\ntitle: T\n${lede}${next}\ntopic: ssm\n---\n\nCorpul.\n`;
+    const updated = withLede(block, 'Nou');
+    expect(updated).toBe(
+      block.replace(lede, lede.startsWith('lede: "') ? "lede: 'Nou' # scurt\n" : "lede: 'Nou'\n")
+    );
+    expect(readFrontMatter(updated)).toMatchObject({ title: 'T', lede: 'Nou', topic: 'ssm' });
+  });
+
   it('gives the post back as it was when the lede is the same', () => {
     expect(withLede(post, 'Afli — repede — tot.')).toBe(post);
   });

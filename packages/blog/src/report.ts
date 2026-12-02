@@ -20,7 +20,6 @@ export type StepCost = {
   seconds: number;
 };
 
-// A pass with reasons was undone and the text before it kept.
 export type StylePass = { step: string; reasons: string[] };
 
 export type PhotoReport =

@@ -65,10 +65,13 @@ export function withLede(post: string, lede: string) {
   const quoted = `'${lede.replace(/'/g, "''")}'`;
   const node = parseDocument(yaml).get('lede', true);
   if (isScalar(node) && node.value === lede) return text;
-  const updated =
-    isScalar(node) && node.range
-      ? `${yaml.slice(0, node.range[0])}${quoted}${yaml.slice(node.range[1])}`
-      : `${yaml}lede: ${quoted}\n`;
+  if (!isScalar(node) || !node.range)
+    return `---\n${yaml}lede: ${quoted}\n---\n${text.slice(match[0].length)}`;
+  const [start, valueEnd] = node.range;
+  // A block scalar's (>- or |) range ends after its line break, which the next key still needs.
+  let end = valueEnd;
+  while (end > start && yaml[end - 1] === '\n') end--;
+  const updated = `${yaml.slice(0, start)}${quoted}${yaml.slice(end)}`;
   return `---\n${updated}---\n${text.slice(match[0].length)}`;
 }
 

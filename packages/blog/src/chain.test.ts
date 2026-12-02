@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { BacklogEntry } from './backlog';
 import { draftPost, readDraftFile, reviewExisting, styleExisting, stylePost } from './chain';
 import { drawingLine } from './drawings';
-import type { Models, StructuredRequest, TextRequest } from './gateway';
+import { type Models, PaidAnswerError, type StructuredRequest, type TextRequest } from './gateway';
 import type { ActReading } from './law';
 import type { Review } from './review';
 
@@ -265,6 +265,33 @@ describe('the style pass', () => {
     expect(result.findings).toEqual([]);
     expect(saved.has('style.raw.md')).toBe(true);
     expect(saved.has('style.md')).toBe(false);
+  });
+
+  it('is undone when its call fails after being paid for, and its cost is counted', async () => {
+    const fake = fakeModels([supported], undefined, () => {
+      throw new PaidAnswerError('style: the answer stopped early (refusal).', {
+        input: 4_000,
+        output: 100,
+      });
+    });
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(result.style).toEqual([
+      { step: 'style', reasons: ['style: the answer stopped early (refusal).'] },
+    ]);
+    expect(result.draft.body).toContain('prima');
+    expect(fake.order.at(-1)).toBe('review');
+    expect(result.steps.find((step) => step.step === 'style')).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      usage: { input: 4_000, output: 100 },
+      cost: 0.009,
+    });
+  });
+
+  it('still stops the run on any other failure of its call', async () => {
+    const fake = fakeModels([supported], undefined, () => {
+      throw new Error('style: the gateway answered 400');
+    });
+    await expect(draftPost(deps(fake.models).deps, entry)).rejects.toThrow(/answered 400/);
   });
 
   it("is undone when its answer is not in the writer's format", async () => {

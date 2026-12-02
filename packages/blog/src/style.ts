@@ -31,8 +31,6 @@ function missingFrom(from: string[], other: string[]) {
 
 const listed = (values: string[]) => (values.length ? values.join(', ') : 'none');
 
-// The style pass may only reword; these are the parts of a post a rewording cannot change, so a
-// difference in any of them means the facts or the layout moved.
 export function styleChanges(before: Draft, after: Draft): string[] {
   const reasons: string[] = [];
   const imagesBefore = imageLines(before.body);
