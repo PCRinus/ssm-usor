@@ -142,10 +142,6 @@ export async function issueDocument(
   return presentChanged(db, actor, documentId);
 }
 
-/**
- * Stores what the editor saved, or a file edited elsewhere, as the draft's file. From then on
- * the draft is "edited": generating it again would discard this.
- */
 // Document 13 is read back by the acknowledgement sheets from what its data built (ADR 046): a
 // hand edit would reach neither them nor a regeneration.
 function requireEditable(typeKey: string) {
@@ -157,6 +153,10 @@ function requireEditable(typeKey: string) {
   }
 }
 
+/**
+ * Stores what the editor saved, or a file edited elsewhere, as the draft's file. From then on
+ * the draft is "edited": generating it again would discard this.
+ */
 export async function saveDraftFile(
   db: DataClient,
   files: FileStore,
