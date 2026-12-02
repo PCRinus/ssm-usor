@@ -8,6 +8,7 @@ import {
   openSupportChat,
   sendPendingEvents,
   stopPostHog,
+  withoutClientSecrets,
 } from './posthog';
 import { maskReplayInput, maskReplayText, replayShow } from './replay-masking';
 
@@ -197,5 +198,17 @@ describe('session replay', () => {
     expect(maskReplayAttribute('value', 'periodic', shownOption)).toBe('periodic');
     expect(maskReplayAttribute('value', 'Ion Pop', maskedOption)).toBe('*******');
     document.body.replaceChildren();
+  });
+});
+
+describe('page addresses sent to PostHog', () => {
+  it('leave out the client secret Stripe adds when Revolut Pay sends the owner back', () => {
+    expect(
+      withoutClientSecrets(
+        'https://app.ssmusor.ro/organizatie/abonament?payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_2&redirect_status=succeeded'
+      )
+    ).toBe(
+      'https://app.ssmusor.ro/organizatie/abonament?payment_intent=pi_1&redirect_status=succeeded'
+    );
   });
 });
