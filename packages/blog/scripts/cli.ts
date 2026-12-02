@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
@@ -14,7 +22,15 @@ import {
 } from '@ssm-usor/legislation-check';
 import { z } from 'zod';
 
-import { type LawSource, pickEntry, postExistsIn, postFile, readBacklog } from '../src/backlog';
+import {
+  briefOf,
+  type LawSource,
+  lawSourceSchema,
+  pickEntry,
+  postExistsIn,
+  postFile,
+  readBacklog,
+} from '../src/backlog';
 import {
   bucharestDate,
   type ChainDeps,
@@ -23,9 +39,18 @@ import {
   reviewExisting,
 } from '../src/chain';
 import { describeFinding } from '../src/checks';
+import {
+  type DrawingDeps,
+  drawingFile,
+  drawingFilePattern,
+  type DrawingOutcome,
+  drawingsReport,
+  drawPost,
+  maxDrawings,
+} from '../src/drawings';
 import { gatewayModels, type Models } from '../src/gateway';
 import { branchOf, createGitHub, gitAt } from '../src/github';
-import { type ActReading, resolveSource } from '../src/law';
+import { type ActReading, lawText, resolveSource } from '../src/law';
 import { classifyItems, maxItems } from '../src/news/classify';
 import { digestMessage, digestText } from '../src/news/digest';
 import { dedupe } from '../src/news/items';
@@ -40,11 +65,22 @@ import {
   pixabaySource,
   postImage,
 } from '../src/photo';
-import { formatPost, fromPost, photoFile, postAssetsPath, postMarkdown } from '../src/post';
+import {
+  bodyOf,
+  formatPost,
+  fromPost,
+  photoFile,
+  postAssetsPath,
+  postMarkdown,
+  readFrontMatter,
+  withBody,
+} from '../src/post';
+import { renderSvg } from '../src/render';
 import type { StepCost } from '../src/report';
 import {
   type ChainResult,
   discordMessage,
+  drawingsSection,
   isFlagged,
   pullRequestBody,
   pullRequestTitle,
@@ -58,11 +94,13 @@ import { flaggedClaims } from '../src/review';
 //   pnpm --filter @ssm-usor/blog review <draft.md> --slug <slug> [--out <dir>]
 //   pnpm --filter @ssm-usor/blog photo <post.md> [--pick <id> | --file <path or url> --credit
 //     <author> --source <page url>] [--alt <text>]
+//   pnpm --filter @ssm-usor/blog draw <post.md> [--dry-run] [--out <dir>]
 // blog-news.yml runs this weekly and by hand:
 //   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
-// All of them ask the models, which is paid; photo with --pick or --file and --alt asks none. --no-pr writes the post into --out (a new temporary
-// folder by default) and touches neither git nor GitHub; --dry-run does the same and also prints
-// the pull request and the Discord message it would send. news --dry-run prints the digest and
+// All of them ask the models, which is paid; photo with --pick or --file and --alt asks none.
+// --no-pr writes the post into --out (a new temporary folder by default) and touches neither git
+// nor GitHub; --dry-run does the same and also prints the pull request and the Discord message it
+// would send. draw --dry-run writes the drawings and the post into --out instead of the site. news --dry-run prints the digest and
 // posts nothing; --direct reads the ministry and the Chamber without their relay, which works
 // only from a network they answer, such as a laptop at home.
 
@@ -106,6 +144,65 @@ function prompts() {
 function photoPrompts() {
   const read = (name: string) => readFileSync(new URL(`prompts/${name}.md`, packageRoot), 'utf8');
   return { phrases: read('photo-phrases'), pick: read('photo-pick'), alt: read('photo-alt') };
+}
+
+function drawingPrompts() {
+  const read = (name: string) => readFileSync(new URL(`prompts/${name}.md`, packageRoot), 'utf8');
+  return {
+    illustrator: read('illustrator'),
+    look: read('illustrator-look'),
+    reviewer: read('reviewer'),
+  };
+}
+
+function drawingDeps(out: string): DrawingDeps {
+  mkdirSync(out, { recursive: true });
+  return {
+    models: gateway(),
+    render: renderSvg,
+    prompts: drawingPrompts(),
+    save: (name, content) => writeFileSync(join(out, name), content),
+    log,
+  };
+}
+
+const drawingFiles = (slug: string) =>
+  Array.from({ length: maxDrawings }, (_, index) => index + 1).flatMap((n) => [
+    drawingFile(slug, n, 'wide'),
+    drawingFile(slug, n, 'narrow'),
+  ]);
+
+function writeDrawings(dir: string, slug: string, outcome: DrawingOutcome) {
+  mkdirSync(dir, { recursive: true });
+  const written: string[] = [];
+  for (const drawing of outcome.kept) {
+    for (const variant of ['wide', 'narrow'] as const) {
+      const file = drawingFile(slug, drawing.n, variant);
+      writeFileSync(join(dir, file), drawing[variant].svg);
+      written.push(file);
+    }
+  }
+  return written;
+}
+
+function savePngs(out: string, slug: string, outcome: DrawingOutcome) {
+  for (const drawing of outcome.kept) {
+    for (const variant of ['wide', 'narrow'] as const) {
+      const file = drawingFile(slug, drawing.n, variant).replace(/\.svg$/, '.png');
+      writeFileSync(join(out, file), drawing[variant].png);
+    }
+  }
+}
+
+function logDrawings(outcome: DrawingOutcome) {
+  if (outcome.kept.length === 0 && outcome.dropped.length === 0) {
+    log(`drawings: none, because ${outcome.reason}`);
+  }
+  for (const drawing of outcome.kept)
+    log(`drawing ${drawing.n}: „${drawing.caption}” (${drawing.look})`);
+  for (const drawing of outcome.dropped) {
+    log(`drawing ${drawing.proposed} dropped: ${drawing.reason}`);
+  }
 }
 
 function gateway() {
@@ -237,7 +334,8 @@ async function draft(args: string[]) {
     if (!github) throw new Error('Set GITHUB_TOKEN and LEGISLATION_APP_TOKEN, or pass --no-pr.');
     git.assertClean(
       relativeTarget,
-      ...photoExts.map((ext) => relativeAsset(photoFile(entry.slug, ext)))
+      ...photoExts.map((ext) => relativeAsset(photoFile(entry.slug, ext))),
+      ...drawingFiles(entry.slug).map(relativeAsset)
     );
     const open = await github.openPullFor(branch);
     if (open) throw new Error(`${branch} already has an open pull request: ${open.url}`);
@@ -246,6 +344,20 @@ async function draft(args: string[]) {
   const out = outDir(values.out, entry.slug);
   log(`The run's files go to ${out}.`);
   const result = await draftPost(chainDeps(out), entry);
+  const drawn = await drawPost(drawingDeps(out), {
+    slug: entry.slug,
+    draft: result.draft,
+    facts: { kind: 'fact sheet', text: result.factSheet ?? '' },
+    law: lawText(result.readings, result.readOn),
+    brief: briefOf(entry),
+  });
+  result.steps.push(...drawn.steps);
+  logDrawings(drawn);
+  writeDrawings(out, entry.slug, drawn);
+  savePngs(out, entry.slug, drawn);
+  const preview = (file: string) =>
+    `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeAsset(file)}`;
+  result.drawings = drawingsReport(entry.slug, drawn, openPr ? preview : null);
   log('photo: searching…');
   const { outcome, steps: photoSteps } = await findPhoto(photoDeps(), {
     title: result.draft.title,
@@ -262,16 +374,13 @@ async function draft(args: string[]) {
     log(`photo: none, because ${outcome.missing}.`);
   }
   result.photo = photoReport(outcome, {
-    preview:
-      photo && openPr
-        ? `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeAsset(photoFile(entry.slug, photo.kind.ext))}`
-        : null,
+    preview: photo && openPr ? preview(photoFile(entry.slug, photo.kind.ext)) : null,
     postPath: relativeTarget,
   });
   const post = await formatPost(
     postMarkdown(
       entry,
-      result.draft,
+      { ...result.draft, body: drawn.body },
       result.readOn,
       photo ? postImage(entry.slug, photo) : undefined
     ),
@@ -305,6 +414,7 @@ async function draft(args: string[]) {
     writeFileSync(new URL(photoFile(entry.slug, photo.kind.ext), assetsDir), photo.image);
     paths.push(relativeAsset(photoFile(entry.slug, photo.kind.ext)));
   }
+  paths.push(...writeDrawings(fileURLToPath(assetsDir), entry.slug, drawn).map(relativeAsset));
   try {
     git.commit(branch, paths, `feat(blog): draft „${result.draft.title}”`);
     git.push(branch, expected);
@@ -500,13 +610,79 @@ async function photo(args: string[]) {
   if (steps.length > 0) logCost(steps);
 }
 
+async function draw(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { 'dry-run': { type: 'boolean', default: false }, out: { type: 'string' } },
+  });
+  const file = positionals[0];
+  if (!file) throw new Error('Usage: draw <post.md> [--dry-run] [--out <dir>]');
+  const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
+  const slug = basename(path, '.md');
+  const post = readFileSync(path, 'utf8');
+  const front = readFrontMatter(post);
+  const sources = (Array.isArray(front.sources) ? front.sources : []).flatMap((source) => {
+    const parsed = lawSourceSchema.safeParse(source);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (sources.length === 0) {
+    throw new Error(`${file} cites no act, so its drawings cannot be checked.`);
+  }
+  const entry = readBacklog(new URL('backlog.yaml', packageRoot)).find(
+    (each) => each.slug === slug
+  );
+  const out = outDir(values.out, slug);
+  mkdirSync(out, { recursive: true });
+  log(`The run's files go to ${out}.`);
+
+  const today = bucharestDate(new Date());
+  log(`Reading ${sources.map((source) => source.act).join(', ')} from the portal…`);
+  const law = lawText(await readLaw(sources), today);
+  writeFileSync(join(out, 'law.md'), `${law}\n`);
+  const outcome = await drawPost(drawingDeps(out), {
+    slug,
+    draft: {
+      title: String(front.title ?? slug),
+      description: String(front.description ?? ''),
+      lede: String(front.lede ?? ''),
+      body: bodyOf(post),
+    },
+    facts: { kind: 'law', text: law },
+    law,
+    brief: entry ? briefOf(entry) : '',
+  });
+  logDrawings(outcome);
+  savePngs(out, slug, outcome);
+  const updated = await formatPost(withBody(post, outcome.body), path);
+  writeFileSync(
+    join(out, 'drawings.md'),
+    `${drawingsSection(drawingsReport(slug, outcome, null)).join('\n')}\n`
+  );
+
+  const target = values['dry-run'] ? out : resolve(dirname(path), fromPost(''));
+  if (!values['dry-run'] && existsSync(target)) {
+    for (const old of readdirSync(target)) {
+      if (drawingFilePattern(slug).test(old)) rmSync(join(target, old));
+    }
+  }
+  for (const written of writeDrawings(target, slug, outcome)) {
+    log(`Wrote ${shownPath(join(target, written))}.`);
+  }
+  const postTarget = values['dry-run'] ? join(out, `${slug}.md`) : path;
+  writeFileSync(postTarget, updated);
+  log(`Wrote ${shownPath(postTarget)}.`);
+  logCost(outcome.steps);
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'draft') await draft(args);
   else if (command === 'review') await review(args);
   else if (command === 'news') await news(args);
   else if (command === 'photo') await photo(args);
-  else throw new Error('Usage: cli.ts draft|review|news|photo …');
+  else if (command === 'draw') await draw(args);
+  else throw new Error('Usage: cli.ts draft|review|news|photo|draw …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

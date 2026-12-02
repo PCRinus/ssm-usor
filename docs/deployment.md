@@ -520,18 +520,25 @@ which costs about a cent.
 `packages/blog/backlog.yaml` that has no post yet, reads the articles it cites through the
 legislation relay, asks GPT-6.1 Sol for a fact sheet and the post, checks the post in code,
 has Claude Sonnet 5.5 check every claim against the law's text, lets Sol revise once when a
-claim is unsupported or wrong, then has Claude Haiku 5.5 find a photo on Pixabay: it writes three
+claim is unsupported or wrong, then asks Claude Sonnet 5.5 whether a drawing would help the
+reader. Most posts get none; otherwise it draws at most two as SVG, a wide one and one laid out
+for phones, each placed after a paragraph it names, with an alt text and a caption. Code keeps
+only plain drawing elements, renders each to a picture for Sonnet to fix once what overlaps or is
+too small, and the reviewer checks the drawings' words against the law; a drawing that fails any
+of it is dropped, never the run. Then Claude Haiku 5.5 finds a photo on Pixabay: it writes three
 English search phrases, looks at the landscape results at least 1,200 px wide and picks one with
-its Romanian alt text. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, and the
-photo as `apps/marketing/src/assets/blog/posts/<slug>.jpg`, on the branch `blog/<slug>`. The pull request, labelled
-`blog`, carries the search preview, the photo with two runners-up, the review, the sources and
-the run's cost, and opens as a draft when anything is still flagged. A missing photo flags
+its Romanian alt text. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, the
+photo as `apps/marketing/src/assets/blog/posts/<slug>.jpg` and the drawings beside it as
+`<slug>-<n>.svg` and `<slug>-<n>-narrow.svg`, on the branch `blog/<slug>`. The pull request,
+labelled `blog`, carries the search preview, the drawings (or why there are none, and why any was
+dropped), the photo with two runners-up, the review, the sources and the run's cost, and opens as
+a draft when anything is still flagged; a dropped drawing flags nothing. A missing photo flags
 nothing: without the key, when no result fits or when Pixabay fails, the post goes out without
 one, the site draws its topic instead, and the pull request starts with „Fără fotografie”.
 A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
 entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
 pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by the number of articles it
-rests on. The run's files (the law
+rests on, and about $0.15 more for each drawing. The run's files (the law
 text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
 
 | Name                              | Kind                | Value                                                                      |
@@ -551,6 +558,12 @@ laptop the same command reads the portal directly, which answers home networks:
 draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post and the run's
 files to the folder and touches neither git nor GitHub. `review <draft.md> --slug <slug>` reads
 the law and reviews a draft written elsewhere, without the writer.
+
+`pnpm --filter @ssm-usor/blog draw <post.md>` runs the drawing step on a post already written:
+it reads the acts its front matter cites, as `review` does, replaces the post's drawings (or
+removes them when Sonnet draws none) and writes the SVGs beside its photo; commit them with the
+post. `--dry-run --out <folder>` writes the drawings, their pictures and the changed post to the
+folder instead. A run costs about $0.15 a drawing.
 
 The Pixabay key is free with a Pixabay account, on <https://pixabay.com/api/docs/>; the API
 allows 100 requests a minute, and a post makes about four. Photos are downloaded and served from

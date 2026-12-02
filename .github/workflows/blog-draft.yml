@@ -130,8 +130,9 @@ jobs:
           if [[ -n "$SLUG" ]]; then args+=(--slug "$SLUG"); fi
           pnpm --filter @ssm-usor/blog draft "${args[@]}"
 
-      # The law text, the fact sheet, every model answer, both reviews and the photo, for a post
-      # that needs a closer look than its pull request gives.
+      # The law text, the fact sheet, every model answer, the reviews, the photo and the drawings
+      # with their rendered pictures, for a post that needs a closer look than its pull request
+      # gives.
       - name: Keep the run's files
         if: always() && steps.open.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
