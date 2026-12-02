@@ -159,7 +159,11 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
       })
     );
     deps.save('revision.raw.md', second.text);
-    checked = check(parseWriterOutput(second.text), readings);
+    const revision = parseWriterOutput(second.text);
+    checked = check(
+      { ...revision, lede: revision.lede.trim() ? revision.lede : checked.draft.lede },
+      readings
+    );
     deps.save('revision.md', writerText(checked.draft));
     review = await reviewStep(deps, run, 'second review', { law, brief, draft: checked.draft });
     revised = true;

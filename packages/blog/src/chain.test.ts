@@ -62,13 +62,13 @@ const wrong: Review = {
   language: [{ text: 'fişă', problem: 'cedilla', suggestion: 'fișă' }],
 };
 
-function fakeModels(reviews: Review[]) {
+function fakeModels(reviews: Review[], revisionLead = 'LEAD: L\n') {
   const texts: TextRequest[] = [];
   const structured: StructuredRequest<unknown>[] = [];
   const answers = [
     'FIȘĂ',
     `TITLU: Titlu "nou"\nDESCRIERE: D\nLEAD: L\n\n${body('prima')}\n\n${timeline}\n\nFinal.`,
-    `TITLU: Titlu\nDESCRIERE: D\nLEAD: L\n\n${body('a doua')}\n\n${timeline}\n\nFinal.`,
+    `TITLU: Titlu\nDESCRIERE: D\n${revisionLead}\n${body('a doua')}\n\n${timeline}\n\nFinal.`,
   ];
   const models: Models = {
     async text(request) {
@@ -153,6 +153,13 @@ describe('draftPost', () => {
     expect(fake.texts[2]!.messages[1]!.content).toContain(timeline);
     expect(fake.structured[1]!.user).toContain(timeline);
     expect(result.draft.body).toContain(timeline);
+    expect(result.findings).toEqual([]);
+  });
+
+  it('keeps the first lede when the revision leaves it out', async () => {
+    const fake = fakeModels([wrong, supported], '');
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(result.draft.lede).toBe('L');
     expect(result.findings).toEqual([]);
   });
 

@@ -162,6 +162,21 @@ describe('findPhoto', () => {
     expect(logs.join('\n')).not.toContain(key);
   });
 
+  it('skips a preview that cannot be downloaded instead of giving up', async () => {
+    const fake = fakeModels({ phrases, pick: { ...pickThird, choice: 1, runnersUp: [] } });
+    const { source } = pixabay();
+    const flaky: PhotoDeps['source'] = {
+      ...source,
+      download: (url) =>
+        url.includes('g4083472_640')
+          ? Promise.reject(new Error('Pixabay answered 404 for the image.'))
+          : source.download(url),
+    };
+    const { outcome } = await findPhoto(deps(fake.models, flaky).deps, post);
+    expect(fake.calls[1]!.images!.map((image) => image.label)).toEqual(['Photo 1', 'Photo 2']);
+    expect('photo' in outcome).toBe(true);
+  });
+
   it('goes without a photo, asking nothing, when there is no key', async () => {
     const fake = fakeModels({ phrases, pick: pickThird });
     const { outcome, steps } = await findPhoto(

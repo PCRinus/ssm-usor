@@ -199,7 +199,12 @@ function stepper(deps: Pick<PhotoDeps, 'log' | 'clock'>, steps: StepCost[]) {
 }
 
 async function asImageInput(source: PhotoSource, candidate: Candidate, label: string) {
-  const bytes = await source.download(candidate.previewUrl);
+  let bytes: Uint8Array;
+  try {
+    bytes = await source.download(candidate.previewUrl);
+  } catch {
+    return null;
+  }
   const kind = imageKind(bytes);
   if (!kind) return null;
   return { label, mediaType: kind.mediaType, data: base64(bytes) } satisfies ImageInput;
