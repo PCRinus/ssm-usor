@@ -11,7 +11,6 @@ import {
 import { type ModelId, type Usage } from './gateway';
 import { actName, type ActReading } from './law';
 import { flaggedClaims, type Review } from './review';
-import { timelineBlocks } from './timeline';
 
 export type StepCost = {
   step: string;
@@ -122,7 +121,7 @@ export function pullRequestBody(result: ChainResult) {
     '',
     `Lede: ${draft.lede || '–'} (${[...draft.lede].length}/${limits.lede})`,
     '',
-    `${wordCount(draft.body)} words${timelineBlocks(draft.body).length > 0 ? ', and a timeline' : ''}.`,
+    `${wordCount(draft.body)} words.`,
     ''
   );
 

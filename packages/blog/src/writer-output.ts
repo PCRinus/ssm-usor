@@ -1,4 +1,4 @@
-import { type Draft, withoutTimelines } from './checks';
+import type { Draft } from './checks';
 
 export class WriterOutputError extends Error {
   override name = 'WriterOutputError';
@@ -32,8 +32,8 @@ export function parseWriterOutput(text: string): Draft {
     .join('\n')
     .trim();
   if (!body) throw new WriterOutputError("The writer's answer has no body.");
-  if (/^```(?!timeline\b)/m.test(withoutTimelines(body))) {
-    throw new WriterOutputError("The writer's answer holds a code fence other than a timeline.");
+  if (/^```/m.test(body)) {
+    throw new WriterOutputError("The writer's answer holds a code fence.");
   }
   return { title, description, lede, body };
 }

@@ -19,20 +19,11 @@ const entry: BacklogEntry = {
   ],
 };
 
-const timeline = [
-  '```timeline',
-  'steps:',
-  '  - label: "Trimiți raportul"',
-  '  - label: Verificarea',
-  'caption: Raportul (art. 34).',
-  '```',
-].join('\n');
-
 const draft = {
   title: 'Raportul semestrial: ce trimiți și „când”',
   description: 'Termenul, locul și amenda: ce n-ai voie să uiți.',
   lede: 'Afli ce trimiți la inspectorat, până când și ce riști: „la timp” contează.',
-  body: `Primul paragraf.\n\n## Când?\n\n- unu\n- doi\n\n${timeline}\n\nUltimul.`,
+  body: 'Primul paragraf.\n\n## Când?\n\n- unu\n- doi',
 };
 
 const image = {
@@ -54,10 +45,9 @@ describe('postMarkdown', () => {
     expect(post).toContain('\npublished: 2026-12-02\n');
     expect(post).toContain('portalId: 73772');
     expect(post).toContain('---\n\nPrimul paragraf.\n\n## Când?\n\n- unu\n- doi\n');
-    expect(post).toContain(`\n${timeline}\n`);
   });
 
-  it("is already in Prettier's layout, with an image and a timeline", async () => {
+  it("is already in Prettier's layout, with an image", async () => {
     const post = await formatPost(postMarkdown(entry, draft, '2026-12-02', image), target);
     expect(await formatPost(post, target)).toBe(post);
   });

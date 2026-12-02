@@ -4,20 +4,11 @@ You get three things:
 
 - `<law>`: the current text of the articles the post rests on, read today from the official portal. It is the only authority. Do not rely on anything you remember about Romanian law.
 - `<brief>`: what the post was meant to cover, for context only.
-- `<draft>`: the post, with its title (TITLU), its description (DESCRIERE), its lede (LEAD) and its body. The body may hold a timeline: a fenced `timeline` block of YAML that the page draws as numbered steps, with `spans` that join step `from` to step `to` under a deadline or interval, and a caption naming its articles.
+- `<draft>`: the post, with its title (TITLU), its description (DESCRIERE), its lede (LEAD) and its body.
 
 ## Claims
 
 List every statement in the title, the description, the lede and the body that says or implies something about the law or about how things work: what is required, of whom, who decides, checks, signs or hears an appeal, deadlines and their starting point, numbers, conditions, exceptions, consequences, fines, where something is sent. Include asides and generalisations about practice, and read figures of speech for what they imply: a rhetorical or idiomatic sentence that implies a rule is a claim. Split a sentence that makes two claims into two. Leave out pure advice that asserts nothing about the law ("pune termenul în calendar"), and leave out the post's restatement of a claim you have already listed.
-
-A timeline makes claims too, and they are checked like the text's:
-
-- the order of the steps: that the law puts them in that order;
-- each span: that the law sets that deadline or interval, between those two steps, counted in the same direction and from the same starting point;
-- each label and detail: that it says what the law says about that step;
-- the caption: that the articles it names hold those steps.
-
-Quote a timeline claim as „timeline: <step or span label>”, for example „timeline: cel puțin 15 zile înainte (pasul 1 → 3)”.
 
 Give each claim one verdict:
 

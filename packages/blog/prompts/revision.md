@@ -9,6 +9,4 @@ Rewrite the whole post with each problem fixed:
 - Fix every Romanian error listed, and the format problems.
 - Keep everything else as it is: the voice, the structure, the facts that were not flagged.
 
-- If the post has a timeline block, keep it in the same format, with every flagged step, span or label fixed; remove it only when the law gives no order of steps with deadlines for it to show.
-
 Return the post in the same shape as before: TITLU, DESCRIERE, LEAD, an empty line, then the body.
