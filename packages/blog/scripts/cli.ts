@@ -654,8 +654,9 @@ async function draw(args: string[]) {
   });
   logDrawings(outcome);
   savePngs(out, slug, outcome);
-  if (outcome.failed && !values['dry-run']) {
-    throw new Error("A model call failed, so the post's drawings are left as they were.");
+  if (!outcome.replacesDrawings && !values['dry-run']) {
+    logCost(outcome.steps);
+    throw new Error("No new drawing was kept, so the post's drawings are left as they were.");
   }
   const updated = await formatPost(withBody(post, outcome.body), path);
   writeFileSync(

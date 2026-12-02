@@ -12,7 +12,7 @@ import {
   findAnchor,
   withoutDrawings,
 } from './drawings';
-import type { Models, StructuredRequest } from './gateway';
+import { type Models, PaidAnswerError, type StructuredRequest } from './gateway';
 import { bodyOf, formatPost } from './post';
 import { drawingsSection } from './report';
 
@@ -250,6 +250,7 @@ describe('drawPost', () => {
     const outcome = await drawPost(deps, input);
     expect(outcome.kept).toEqual([]);
     expect(outcome.dropped[0]!.reason).toMatch(/no claim/);
+    expect(outcome.replacesDrawings).toBe(false);
   });
 
   it('drops a drawing whose paragraph is not in the post, before any look', async () => {
@@ -288,7 +289,7 @@ describe('drawPost', () => {
       }),
     ]);
     expect(outcome.kept.map((drawing) => [drawing.n, drawing.proposed])).toEqual([[1, 2]]);
-    expect(outcome.failed).toBe(false);
+    expect(outcome.replacesDrawings).toBe(true);
     expect(outcome.body.split('\n\n')[2]).toMatch(
       new RegExp(`^!\\[.*\\]\\(../../assets/blog/posts/${slug}-1\\.svg "Al doilea`)
     );
@@ -328,6 +329,7 @@ describe('drawPost', () => {
     expect(failed).toMatchObject({
       kept: [],
       body,
+      replacesDrawings: false,
       reason: 'the drawing step failed: gateway down',
     });
     const unreviewed = fake({ drawings: { reason: 'r', drawings: [proposal()] } });
@@ -343,7 +345,7 @@ describe('drawPost', () => {
     const outcome = await drawPost(unreviewed.deps, input);
     expect(outcome.kept).toEqual([]);
     expect(outcome.dropped[0]!.reason).toBe('the legal review of the drawings failed: timeout');
-    expect(outcome.failed).toBe(true);
+    expect(outcome.replacesDrawings).toBe(false);
   });
 
   it('replaces the drawings a post already has', async () => {
@@ -351,7 +353,76 @@ describe('drawPost', () => {
     const { deps, calls } = fake({ drawings: { reason: 'none', drawings: [] } });
     const outcome = await drawPost(deps, { ...input, draft: { ...input.draft, body: drawn } });
     expect(outcome.body).toBe(body);
+    expect(outcome.replacesDrawings).toBe(true);
     expect(calls[0]!.user).not.toContain('Vechi');
+  });
+
+  it('does not replace drawings when rendering fails', async () => {
+    const { deps } = fake({ drawings: { reason: 'r', drawings: [proposal()] } });
+    deps.render = async () => {
+      throw new Error('librsvg is missing');
+    };
+    const outcome = await drawPost(deps, input);
+    expect(outcome.replacesDrawings).toBe(false);
+    expect(outcome.dropped[0]!.reason).toBe(
+      'its wide SVG could not be rendered: librsvg is missing'
+    );
+  });
+
+  it('keeps the first drawing when its fix cannot be rendered', async () => {
+    const fixed = wideSvg.replace('viewBox="0 0 680 250"', 'viewBox="0 0 680 280"');
+    const { deps } = fake({
+      drawings: { reason: 'r', drawings: [proposal()] },
+      looks: [{ changed: true, note: 'n', wide: fixed, narrow: narrowSvg }],
+      review: { claims: [supported(1)], language: [] },
+    });
+    const render = deps.render;
+    deps.render = async (svg) => {
+      if (svg.includes('0 0 680 280')) throw new Error('bad path');
+      return render(svg);
+    };
+    const outcome = await drawPost(deps, input);
+    expect(outcome.kept[0]!.look).toBe(
+      'its fix could not be drawn (its wide SVG could not be rendered: bad path); kept as first drawn'
+    );
+    expect(outcome.kept[0]!.wide.svg).toContain('viewBox="0 0 680 250"');
+  });
+
+  it('counts the cost of an answer that was paid for and cut off', async () => {
+    const { deps } = fake({ drawings: { reason: 'r', drawings: [] } });
+    deps.models.structured = async () => {
+      throw new PaidAnswerError('drawings: the answer stopped early (max_tokens).', {
+        input: 10_000,
+        output: 48_000,
+      });
+    };
+    const outcome = await drawPost(deps, input);
+    expect(outcome.replacesDrawings).toBe(false);
+    expect(outcome.steps).toEqual([
+      expect.objectContaining({
+        step: 'drawings',
+        cost: 0.5,
+        usage: { input: 10_000, output: 48_000 },
+      }),
+    ]);
+  });
+
+  it('drops a drawing whose paragraph sits inside a list or code block', async () => {
+    const listed = `${body}\n\n- Primul punct al listei de acte.\n\n\`\`\`\nprimul\n\nCod scris aici, pe un rând lung.\n\n\`\`\``;
+    const { deps } = fake({
+      drawings: {
+        reason: 'r',
+        drawings: [
+          proposal({ after: '- Primul punct al listei de acte.' }),
+          proposal({ after: 'Cod scris aici, pe un rând lung.' }),
+        ],
+      },
+    });
+    const outcome = await drawPost(deps, { ...input, draft: { ...input.draft, body: listed } });
+    expect(outcome.dropped.map((drawing) => drawing.reason)).toEqual([
+      'the paragraph it follows is inside a list, quote, table or code block',
+      'the paragraph it follows is inside a list, quote, table or code block',
+    ]);
   });
 });
 

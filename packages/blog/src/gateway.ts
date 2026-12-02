@@ -60,6 +60,17 @@ export type StructuredRequest<T> = {
 
 export type StructuredAnswer = { raw: string; usage: Usage };
 
+// An answer that was paid for but cannot be used, so the caller can still count its cost.
+export class PaidAnswerError extends Error {
+  override name = 'PaidAnswerError';
+  constructor(
+    message: string,
+    readonly usage: Usage
+  ) {
+    super(message);
+  }
+}
+
 export interface Models {
   text(request: TextRequest): Promise<TextAnswer>;
   structured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer>;
@@ -165,12 +176,17 @@ export function gatewayModels(
         },
         { headers: { 'cf-aig-metadata': metadata(request.step) } }
       );
+      const usage = { input: message.usage.input_tokens, output: message.usage.output_tokens };
       if (message.stop_reason !== 'end_turn') {
-        throw new Error(`${request.step}: the answer stopped early (${message.stop_reason}).`);
+        throw new PaidAnswerError(
+          `${request.step}: the answer stopped early (${message.stop_reason}).`,
+          usage
+        );
       }
       const text = message.content.find((block) => block.type === 'text');
-      if (text?.type !== 'text') throw new Error(`${request.step}: the answer holds no text.`);
-      const usage = { input: message.usage.input_tokens, output: message.usage.output_tokens };
+      if (text?.type !== 'text') {
+        throw new PaidAnswerError(`${request.step}: the answer holds no text.`, usage);
+      }
       return { raw: text.text, usage };
     },
   };

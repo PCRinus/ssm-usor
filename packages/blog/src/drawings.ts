@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 import { correctText, type Draft } from './checks';
-import { costOf, illustratorModel, type ModelId, type Models, reviewerModel } from './gateway';
+import {
+  costOf,
+  illustratorModel,
+  type ModelId,
+  type Models,
+  PaidAnswerError,
+  reviewerModel,
+} from './gateway';
 import { fromPost } from './post';
 import type { RenderSvg } from './render';
 import type { DrawingsReport, StepCost } from './report';
@@ -103,8 +110,9 @@ export type DroppedDrawing = { proposed: number; caption: string; reason: string
 
 export type DrawingOutcome = {
   reason: string;
-  // A model call failed, so no drawing does not mean the illustrator saw no need for one.
-  failed: boolean;
+  // True only when new drawings were kept or the illustrator answered that none is needed: a
+  // failed call or render says nothing about the drawings a post already has.
+  replacesDrawings: boolean;
   kept: KeptDrawing[];
   dropped: DroppedDrawing[];
   body: string;
@@ -159,6 +167,16 @@ export function findAnchor(blocks: string[], after: string): number | null {
   return starts.length === 1 ? starts[0]! : null;
 }
 
+const fenceLine = /^\s*(?:```|~~~)/gm;
+
+export function isTopLevel(blocks: string[], index: number) {
+  const fencesBefore = blocks
+    .slice(0, index)
+    .reduce((count, block) => count + (block.match(fenceLine)?.length ?? 0), 0);
+  if (fencesBefore % 2 === 1) return false;
+  return !/^(?:\s|[-*+]\s|\d+[.)]\s|>|\||```|~~~|<)/.test(blocks[index]!);
+}
+
 export function insertDrawings(
   body: string,
   slug: string,
@@ -191,10 +209,19 @@ function stepper(deps: DrawingDeps, steps: StepCost[]) {
   ) => {
     deps.log(`${step}: asking ${model}…`);
     const started = clock();
-    const answer = await call();
-    const cost = costOf(model, answer.usage);
-    steps.push({ step, model, usage: answer.usage, cost, seconds: (clock() - started) / 1000 });
-    deps.log(`${step}: ${answer.usage.input} in, ${answer.usage.output} out, $${cost.toFixed(4)}`);
+    const record = (usage: { input: number; output: number }) => {
+      const cost = costOf(model, usage);
+      steps.push({ step, model, usage, cost, seconds: (clock() - started) / 1000 });
+      deps.log(`${step}: ${usage.input} in, ${usage.output} out, $${cost.toFixed(4)}`);
+    };
+    let answer: T;
+    try {
+      answer = await call();
+    } catch (error) {
+      if (error instanceof PaidAnswerError) record(error.usage);
+      throw error;
+    }
+    record(answer.usage);
     return answer;
   };
 }
@@ -251,7 +278,7 @@ async function renderBoth(deps: DrawingDeps, sanitized: Record<Variant, Sanitize
     try {
       png = await deps.render(sanitized[variant].svg);
     } catch (error) {
-      throw new DrawingRejected(`its ${variant} SVG could not be rendered: ${reasonOf(error)}`, {
+      throw new Error(`its ${variant} SVG could not be rendered: ${reasonOf(error)}`, {
         cause: error,
       });
     }
@@ -321,7 +348,14 @@ async function lookOnce(
   } catch (error) {
     return { rendered, look: `its fix was rejected (${reasonOf(error)}); kept as first drawn` };
   }
-  return { rendered: await renderBoth(deps, fixed), look: `fixed: ${clean(look.note)}` };
+  try {
+    return { rendered: await renderBoth(deps, fixed), look: `fixed: ${clean(look.note)}` };
+  } catch (error) {
+    return {
+      rendered,
+      look: `its fix could not be drawn (${reasonOf(error)}); kept as first drawn`,
+    };
+  }
 }
 
 type ForReview = {
@@ -388,10 +422,13 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
   const run = stepper(deps, steps);
   const body = withoutDrawings(input.draft.body, input.slug);
   const draft = { ...input.draft, body };
-  let failed = false;
-  const none = (reason: string, dropped: DroppedDrawing[] = []): DrawingOutcome => ({
+  const none = (
+    reason: string,
+    dropped: DroppedDrawing[] = [],
+    replacesDrawings = false
+  ): DrawingOutcome => ({
     reason,
-    failed,
+    replacesDrawings,
     kept: [],
     dropped,
     body,
@@ -413,11 +450,10 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
     deps.save('drawings.raw.json', answer.raw);
     proposals = illustratorSchema.parse(JSON.parse(answer.raw));
   } catch (error) {
-    failed = true;
     return none(`the drawing step failed: ${reasonOf(error)}`);
   }
   const reason = proposals.reason.trim();
-  if (proposals.drawings.length === 0) return none(reason);
+  if (proposals.drawings.length === 0) return none(reason, [], true);
 
   const dropped: DroppedDrawing[] = [];
   const blocks = body.split(/\n{2,}/);
@@ -434,6 +470,9 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
       return drop(`its caption is empty or over ${maxCaption} characters`);
     }
     const anchor = findAnchor(blocks, proposal.after);
+    if (anchor !== null && !isTopLevel(blocks, anchor)) {
+      return drop('the paragraph it follows is inside a list, quote, table or code block');
+    }
     if (anchor === null) {
       return drop(
         `the paragraph it follows was not found in the post: „${clean(proposal.after).slice(0, 120)}”`
@@ -461,7 +500,6 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
       }
       looked.push({ ...candidate, rendered, look });
     } catch (error) {
-      if (!(error instanceof DrawingRejected)) failed = true;
       dropped.push({
         proposed: candidate.proposed,
         caption: candidate.caption,
@@ -486,7 +524,6 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
       }))
     );
   } catch (error) {
-    failed = true;
     const why = `the legal review of the drawings failed: ${reasonOf(error)}`;
     return none(reason, [
       ...dropped,
@@ -537,7 +574,7 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
   const anchors = new Map(looked.map((each) => [each.proposed, each.anchor]));
   return {
     reason,
-    failed,
+    replacesDrawings: kept.length > 0,
     kept,
     dropped,
     body: insertDrawings(
