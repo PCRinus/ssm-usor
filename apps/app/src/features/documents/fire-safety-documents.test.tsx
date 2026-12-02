@@ -465,7 +465,7 @@ describe('client fire-safety documents', () => {
     await showFolders();
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: clientul nu are instalații de semnalizare, stingere sau evacuare a fumului.'
+      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
@@ -485,7 +485,7 @@ describe('client fire-safety documents', () => {
 
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă clientul are instalații de semnalizare, stingere sau evacuare a fumului.'
+      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 

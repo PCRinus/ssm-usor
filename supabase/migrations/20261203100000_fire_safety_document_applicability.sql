@@ -1,8 +1,5 @@
--- The maintenance and check schedules (5.4) apply to every client: Legea 307/2006 art. 27 (1) e)
--- has the technician draw up the checks for any client, not only from ten employees. The
--- installation register (6.3) follows the installations, OMAI 163/2007 art. 142: from ten
--- employees as before, and below ten once the client has an installation the register keeps, as
--- fireInstallationKindsWithRegister and documentApplies say (ADR 020, note of 2026-12-03).
+-- 5.4 for every client (Legea 307/2006 art. 27 (1) e)); 6.3 follows the installations (OMAI
+-- 163/2007 art. 142). ADR 020, note of 2026-12-03; must match documentApplies.
 -- No search_path setting: a function with one is never inlined, and the list reads this per client.
 create or replace function public.built_in_document_types()
 returns table (document_group public.document_group, type_key text, applies_when text)
@@ -66,6 +63,9 @@ as $$
     ('fire_safety_set', 'fire_site_sheet', 'from_ten_employees'),
     ('fire_safety_set', 'fire_annual_report', 'from_ten_employees')
 $$;
+
+comment on function public.built_in_document_types() is
+  'The built-in documents of the two documentation sets and when each applies: always, from ten current employees, from ten or with an installation the register keeps, or for a client with participants.';
 
 create or replace view public.client_list
 with (security_invoker = true)

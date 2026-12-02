@@ -88,7 +88,8 @@ function named(typeKeys: readonly FireSafetyTypeKeyFromTenEmployees[]) {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} și ${names.at(-1)}`;
 }
 
-const installationsWithRegister = 'instalații de semnalizare, stingere sau evacuare a fumului';
+const installationsWithRegister =
+  'instalații de detectare, semnalizare, stingere sau evacuare a fumului';
 
 /**
  * What the employee count means for the fire-safety documents required from ten employees
@@ -123,8 +124,8 @@ export function fireSafetyHeadcountRule(
   const register = generatedTypeKeys.includes('fire_installation_register')
     ? ''
     : notApplicable.includes('fire_installation_register')
-      ? ` Registrul de control pentru instalații nu se generează: clientul nu are ${installationsWithRegister}.`
-      : ` Registrul de control pentru instalații se generează, fiindcă clientul are ${installationsWithRegister}.`;
+      ? ` Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are ${installationsWithRegister}.`
+      : ` Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are ${installationsWithRegister}.`;
   return lacking.length > 0
     ? `${count}, așa că ${named(lacking)} nu se generează. ${one(lacking, 'Se cere', 'Se cer')} de la 10 lucrători.${kept}${register}`
     : `${count}.${kept}${register}`;

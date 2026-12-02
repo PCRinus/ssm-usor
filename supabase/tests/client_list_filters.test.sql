@@ -130,9 +130,6 @@ from day d, (values
 
 update public.clients set archived_at = now() where id = 'c1c1c1c1-0000-4000-8000-000000000005';
 
--- Under ten, the installation register counts with an installation it keeps on a listed workplace:
--- Beta's hydrants do; Delta's emergency lighting does not, nor Alfa's on an office without
--- activity or on an archived workplace.
 insert into public.client_workplaces (id, organization_id, client_id, name, is_registered_office, office_has_activity, archived_at) values
   ('f1f1f1f1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Sediu social', true, false, null),
   ('f1f1f1f1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Depozit vechi', false, true, now()),
