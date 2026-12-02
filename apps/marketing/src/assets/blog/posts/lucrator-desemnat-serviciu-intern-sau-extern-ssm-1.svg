@@ -36,8 +36,6 @@
     <text x="587" y="142"><tspan x="587">unul sau mai multe,</tspan><tspan x="587" dy="18">obligatoriu</tspan></text>
   </g>
   <g font-size="14" fill="#65736d" text-anchor="middle">
-    <text x="87" y="212">altfel: desemnat,</text>
-    <text x="252" y="212">altfel: desemnat,</text>
   </g>
   <path d="M87 226 V262 H587 V226" fill="none" stroke="#9fb5a8" stroke-width="1.5"/>
   <path d="M252 226 V262" fill="none" stroke="#9fb5a8" stroke-width="1.5"/>
