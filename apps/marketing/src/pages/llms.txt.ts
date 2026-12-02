@@ -16,8 +16,11 @@ import {
   steppedPlans,
   welcomeCredits,
 } from '../components/site/pricing';
+import { blogCopy } from '../lib/blog/copy';
+import { getPosts, type Post } from '../lib/blog/posts';
+import { blogPath, postPath, topicName } from '../lib/blog/routes';
 
-function llmsTxt(site: URL): string {
+function llmsTxt(site: URL, posts: Post[]): string {
   const url = (path: string) => new URL(path, site).href;
 
   const stepLines = steps.items.map((step, index) => `${index + 1}. ${step.title} ${step.text}`);
@@ -25,6 +28,7 @@ function llmsTxt(site: URL): string {
     `- [${page.siteName}](${url('/')}): ${hero.title}`,
     ...nav.map((item) => `- [${item.label}](${url(navHref(item.href))})`),
     `- [${calculator.heading}](${url(pricingLinks.calculator)})`,
+    ...(posts.length ? [`- [${blogCopy.name}](${url(blogPath)})`] : []),
     ...footer.legal.map((item) => `- [${item.label}](${url(item.href)})`),
   ];
   const planBlock = (heading: string, lines: { text: string }[]) =>
@@ -47,6 +51,16 @@ function llmsTxt(site: URL): string {
       enterprise.lines
     ),
   ];
+  const blog = posts.length
+    ? [
+        `## ${blogCopy.name}\n\n${blogCopy.description}\n\n${posts
+          .map(
+            (post) =>
+              `- [${post.data.title}](${url(postPath(post.id))}) (${topicName(post.data.topic)}): ${post.data.description}`
+          )
+          .join('\n')}`,
+      ]
+    : [];
   const questions = faq.items.map((item) => `### ${item.q}\n\n${item.a}`);
   const pricingQuestions = pricingPage.faq.map((item) => `### ${item.q}\n\n${item.a}`);
 
@@ -59,12 +73,13 @@ function llmsTxt(site: URL): string {
       `## Prețuri\n\n${pricingPage.intro} ${pricingPage.footnote}\n\n${plans.join('\n')}\n\n${pricingQuestions.join('\n\n')}`,
       `Contact: ${links.email}`,
       `## Pagini\n\n${pageLinks.join('\n')}`,
+      ...blog,
       `## ${faq.title}\n\n${questions.join('\n\n')}`,
     ].join('\n\n') + '\n'
   );
 }
 
-export const GET: APIRoute = ({ site, url }) =>
-  new Response(llmsTxt(site ?? url), {
+export const GET: APIRoute = async ({ site, url }) =>
+  new Response(llmsTxt(site ?? url, await getPosts()), {
     headers: { 'content-type': 'text/plain; charset=utf-8' },
   });

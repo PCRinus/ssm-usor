@@ -2,6 +2,9 @@
 import { Image } from 'astro:assets';
 
 import logo from '../../assets/brand/logo.png';
+import { blogCopy } from '../../lib/blog/copy';
+import { hasPosts } from '../../lib/blog/posts';
+import { blogPath } from '../../lib/blog/routes';
 import { cta, links, nav, navHref } from './copy';
 
 interface Props {
@@ -11,15 +14,17 @@ interface Props {
 }
 
 const { home = '/', current } = Astro.props;
+const blog = await hasPosts();
+const items = blog ? [...nav, { href: blogPath, label: blogCopy.name }] : nav;
 ---
 
-<header class="top">
+<header class:list={['top', { 'with-blog': blog }]}>
   <div class="wrap bar">
     <a class="brand" href={home} aria-label="SSM Ușor, pagina principală">
       <Image src={logo} alt="SSM Ușor" height={50} densities={[1, 2, 3]} loading="eager" />
     </a>
     <nav aria-label="Secțiuni">
-      {nav.map((item) => (
+      {items.map((item) => (
         <a
           href={navHref(item.href, home)}
           aria-current={item.href === current ? 'page' : undefined}
@@ -99,6 +104,17 @@ const { home = '/', current } = Astro.props;
   }
   @media (max-width: 860px) {
     nav {
+      display: none;
+    }
+  }
+  /* The Blog link widens the nav; without these the buttons run past the gutter. */
+  @media (max-width: 1140px) {
+    .with-blog .auth .soon {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .with-blog nav {
       display: none;
     }
   }

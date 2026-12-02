@@ -1,0 +1,227 @@
+---
+import { jsonForScript } from '../../components/site/structuredData';
+import FluxLayout from '../../layouts/FluxLayout.astro';
+import { blogCopy } from '../../lib/blog/copy';
+import { formatDate, isoDay } from '../../lib/blog/dates';
+import type { Post } from '../../lib/blog/posts';
+import {
+  blogPath,
+  cardSvgPath,
+  feedPath,
+  postPath,
+  topicName,
+  topicPath,
+} from '../../lib/blog/routes';
+import { blogStructuredData, topicStructuredData } from '../../lib/blog/structuredData';
+import { type Topic, topics, topicSlugs } from '../../lib/blog/topics';
+
+interface Props {
+  posts: Post[];
+  topic?: Topic;
+}
+
+const { posts, topic } = Astro.props;
+const site = Astro.site ?? Astro.url;
+const shown = topic ? posts.filter((post) => post.data.topic === topic) : posts;
+const used = topicSlugs.filter((slug) => posts.some((post) => post.data.topic === slug));
+const structuredData = jsonForScript(
+  topic ? topicStructuredData(site, topic, shown) : blogStructuredData(site, shown)
+);
+const title = topic ? `${topicName(topic)} | Blog SSM Ușor` : blogCopy.title;
+const description = topic ? topics[topic].intro : blogCopy.description;
+---
+
+<FluxLayout title={title} description={description} current={blogPath}>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+  <link
+    slot="head"
+    rel="alternate"
+    type="application/rss+xml"
+    title={blogCopy.feedTitle}
+    href={feedPath}
+  />
+  <div class="blog wrap">
+    <header class="head">
+      <h1>{topic ? topicName(topic) : blogCopy.heading}</h1>
+      <p class="intro">{description}</p>
+    </header>
+
+    <nav class="topics" aria-label={blogCopy.topicsLabel}>
+      <a href={blogPath} aria-current={topic ? undefined : 'page'}>
+        {blogCopy.allPosts}
+      </a>
+      {used.map((slug) => (
+        <a href={topicPath(slug)} aria-current={slug === topic ? 'page' : undefined}>
+          {topicName(slug)}
+        </a>
+      ))}
+    </nav>
+
+    <ol class="posts">
+      {shown.map((post) => (
+        <li>
+          <article>
+            <a class="thumb" href={postPath(post.id)} tabindex="-1" aria-hidden="true">
+              <img
+                src={cardSvgPath(post.id)}
+                width="1200"
+                height="630"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div class="text">
+              <p class="meta">
+                {!topic && (
+                  <>
+                    <a href={topicPath(post.data.topic)}>{topicName(post.data.topic)}</a>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                <time datetime={isoDay(post.data.published)}>
+                  {formatDate(post.data.published)}
+                </time>
+              </p>
+              <h2>
+                <a href={postPath(post.id)}>{post.data.title}</a>
+              </h2>
+              <p class="description">{post.data.description}</p>
+            </div>
+          </article>
+        </li>
+      ))}
+    </ol>
+  </div>
+</FluxLayout>
+
+<style>
+  .blog {
+    padding: 72px 0 104px;
+  }
+  .head {
+    max-width: 760px;
+  }
+  h1 {
+    font-size: clamp(2.4rem, 5vw, 3.4rem);
+    line-height: 1.04;
+  }
+  .intro {
+    max-width: 62ch;
+    margin-top: 16px;
+    color: var(--ink-2);
+    font-size: 18px;
+  }
+
+  .topics {
+    display: flex;
+    gap: 28px;
+    margin-top: 40px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    scrollbar-width: none;
+  }
+  .topics a {
+    flex: none;
+    padding: 12px 0 11px;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-2);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .topics a:hover {
+    color: var(--ink);
+  }
+  .topics a[aria-current] {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .posts li {
+    border-bottom: 1px solid var(--line);
+  }
+  article {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
+    padding: 32px 0;
+  }
+  .thumb {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .thumb img {
+    width: 100%;
+    height: auto;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .meta a {
+    color: var(--ink-2);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .meta a:hover {
+    color: var(--ink);
+  }
+  h2 {
+    max-width: 30ch;
+    margin-top: 8px;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  h2 a {
+    text-decoration: none;
+  }
+  h2 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .description {
+    max-width: 62ch;
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+
+  @media (max-width: 760px) {
+    .blog {
+      padding: 48px 0 72px;
+    }
+    .intro {
+      font-size: 16px;
+    }
+    .topics {
+      gap: 22px;
+      margin-top: 28px;
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+    article {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: 24px 0;
+    }
+    .thumb {
+      display: none;
+    }
+    h2 {
+      font-size: 21px;
+    }
+    .description {
+      font-size: 15px;
+    }
+  }
+</style>

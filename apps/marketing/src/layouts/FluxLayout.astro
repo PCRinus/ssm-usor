@@ -13,11 +13,22 @@ interface Props {
   home?: string;
   current?: string;
   noindex?: boolean;
+  type?: 'website' | 'article';
+  /** A 1200 × 630 social preview in place of the site's own. */
+  image?: { path: string; alt: string };
 }
 
-const { title, description, home, current, noindex = false } = Astro.props;
+const {
+  title,
+  description,
+  home,
+  current,
+  noindex = false,
+  type = 'website',
+  image: preview = { path: '/brand/og.png', alt: page.imageAlt },
+} = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const image = new URL('/brand/og.png', Astro.site);
+const image = new URL(preview.path, Astro.site);
 ---
 
 <!doctype html>
@@ -31,7 +42,7 @@ const image = new URL('/brand/og.png', Astro.site);
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
     <meta property="og:locale" content="ro_RO" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -40,12 +51,12 @@ const image = new URL('/brand/og.png', Astro.site);
     <meta property="og:image" content={image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={page.imageAlt} />
+    <meta property="og:image:alt" content={preview.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
-    <meta name="twitter:image:alt" content={page.imageAlt} />
+    <meta name="twitter:image:alt" content={preview.alt} />
     <title>{title}</title>
     <Font cssVariable="--font-inter" preload />
     <Font cssVariable="--font-inter-tight" />

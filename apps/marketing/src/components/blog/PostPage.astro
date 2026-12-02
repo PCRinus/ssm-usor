@@ -1,0 +1,350 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+
+import AccessSection from '../../components/site/AccessSection.astro';
+import { jsonForScript } from '../../components/site/structuredData';
+import FluxLayout from '../../layouts/FluxLayout.astro';
+import { actName, actUrl } from '../../lib/blog/acts';
+import { blogCopy, postTitle, reviewerLinkedIn } from '../../lib/blog/copy';
+import { formatDate, isoDay, postDates } from '../../lib/blog/dates';
+import type { Post } from '../../lib/blog/posts';
+import {
+  blogPath,
+  cardPngPath,
+  cardSvgPath,
+  feedPath,
+  topicName,
+  topicPath,
+} from '../../lib/blog/routes';
+import { postStructuredData } from '../../lib/blog/structuredData';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { data } = post;
+const { Content } = await render(post);
+const dates = postDates(data);
+const structuredData = jsonForScript(postStructuredData(Astro.site ?? Astro.url, post));
+const photoSource = data.image && new URL(data.image.sourceUrl).hostname.replace(/^www\./, '');
+const photoSite =
+  photoSource === 'unsplash.com'
+    ? 'Unsplash'
+    : photoSource === 'pexels.com'
+      ? 'Pexels'
+      : photoSource;
+---
+
+<FluxLayout
+  title={postTitle(data.title)}
+  description={data.description}
+  type="article"
+  image={{ path: cardPngPath(post.id), alt: data.title }}
+  current={blogPath}
+>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+  <link
+    slot="head"
+    rel="alternate"
+    type="application/rss+xml"
+    title={blogCopy.feedTitle}
+    href={feedPath}
+  />
+  <meta slot="head" property="article:published_time" content={isoDay(data.published)} />
+  <meta slot="head" property="article:modified_time" content={isoDay(dates.modified)} />
+  <meta slot="head" property="article:section" content={topicName(data.topic)} />
+
+  <article class="post wrap">
+    <header class="head">
+      <a class="topic" href={topicPath(data.topic)}>
+        {topicName(data.topic)}
+      </a>
+      <h1>{data.title}</h1>
+      <div class="byline">
+        <p class="author">{blogCopy.author}</p>
+        <p>
+          {reviewerLinkedIn ? (
+            <a href={reviewerLinkedIn} rel="author">
+              {blogCopy.reviewer}
+            </a>
+          ) : (
+            blogCopy.reviewer
+          )}
+        </p>
+        <p>
+          <time datetime={isoDay(data.published)}>{dates.published}</time>
+          {dates.updated && (
+            <>
+              <span aria-hidden="true"> · </span>
+              <time datetime={isoDay(dates.modified)}>{dates.updated}</time>
+            </>
+          )}
+        </p>
+      </div>
+    </header>
+
+    {data.image ? (
+      <figure class="cover">
+        <Image
+          src={data.image.src}
+          alt={data.image.alt}
+          widths={[680, 1020, 1360]}
+          sizes="(max-width: 712px) calc(100vw - 32px), 680px"
+          loading="eager"
+        />
+        <figcaption>
+          {blogCopy.photo}:{' '}
+          <a href={data.image.sourceUrl} rel="noopener">
+            {data.image.credit}, {photoSite}
+          </a>
+        </figcaption>
+      </figure>
+    ) : (
+      <figure class="cover card">
+        <img src={cardSvgPath(post.id)} width="1200" height="630" alt="" />
+      </figure>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <section class="sources" aria-labelledby="surse">
+      <h2 id="surse">{blogCopy.sources}</h2>
+      <ul>
+        {data.sources.map((source) =>
+          'act' in source ? (
+            <li>
+              <a href={actUrl(source.portalId)} rel="noopener">
+                {actName(source.act)}
+              </a>
+              , {source.articles.join(', ')}
+            </li>
+          ) : (
+            <li>
+              <a href={source.url} rel="noopener">
+                {source.title}
+              </a>
+              {source.date && <>, {formatDate(source.date)}</>}
+            </li>
+          )
+        )}
+      </ul>
+    </section>
+  </article>
+
+  <div class="cta">
+    <AccessSection placement="blog_post" />
+  </div>
+</FluxLayout>
+
+<style>
+  .post {
+    max-width: 680px;
+    padding: 64px 0 88px;
+  }
+  .topic {
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  .topic:hover {
+    color: var(--ink);
+  }
+  h1 {
+    margin-top: 14px;
+    font-size: clamp(2.1rem, 4.4vw, 3rem);
+    line-height: 1.08;
+  }
+  .byline {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .byline .author {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .byline p + p:last-child {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .byline a {
+    color: var(--ink-2);
+    text-underline-offset: 3px;
+  }
+
+  .cover {
+    margin-top: 36px;
+  }
+  .cover :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+  }
+  .cover.card img {
+    border: 1px solid var(--line);
+  }
+  figcaption {
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  figcaption a {
+    color: var(--ink-2);
+    text-underline-offset: 3px;
+  }
+
+  .prose {
+    margin-top: 44px;
+    font-size: 18px;
+    line-height: 1.7;
+    overflow-wrap: break-word;
+  }
+  .prose > :global(:first-child) {
+    margin-top: 0;
+  }
+  .prose :global(h2) {
+    margin: 56px 0 16px;
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .prose :global(h3) {
+    margin: 36px 0 12px;
+    font-family: var(--display);
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .prose :global(h2 + h3) {
+    margin-top: 24px;
+  }
+  .prose :global(p),
+  .prose :global(ul),
+  .prose :global(ol),
+  .prose :global(table),
+  .prose :global(blockquote) {
+    margin: 0 0 20px;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    padding-left: 26px;
+  }
+  .prose :global(ul) {
+    list-style: disc;
+  }
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+  .prose :global(li) {
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  .prose :global(li::marker) {
+    color: var(--ink-2);
+  }
+  .prose :global(li > ul),
+  .prose :global(li > ol) {
+    margin: 8px 0 0;
+  }
+  .prose :global(strong) {
+    font-weight: 600;
+  }
+  .prose :global(a) {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose :global(blockquote) {
+    padding: 4px 0 4px 20px;
+    border-left: 3px solid var(--lime);
+    color: var(--ink-2);
+  }
+  /* A table box ignores overflow, so a wide one would widen the page; a block box scrolls. */
+  .prose :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose :global(th) {
+    background: var(--cream);
+    font-weight: 600;
+  }
+
+  .sources {
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .sources h2 {
+    font-size: 20px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .sources ul {
+    margin-top: 14px;
+    padding-left: 22px;
+    list-style: disc;
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+  .sources li {
+    margin-bottom: 8px;
+  }
+  .sources li::marker {
+    color: var(--ink-2);
+  }
+  .sources a {
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  .cta {
+    border-top: 1px solid var(--line);
+    background: var(--cream);
+  }
+
+  @media (max-width: 760px) {
+    .post {
+      padding: 40px 0 64px;
+    }
+    .cover {
+      margin-top: 28px;
+    }
+    .prose {
+      margin-top: 32px;
+      font-size: 17px;
+      line-height: 1.65;
+    }
+    .prose :global(h2) {
+      margin-top: 44px;
+      font-size: 24px;
+    }
+    .prose :global(h3) {
+      font-size: 19px;
+    }
+    .prose :global(ul),
+    .prose :global(ol) {
+      padding-left: 22px;
+    }
+  }
+</style>
