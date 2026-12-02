@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
-import { formatPost, postMarkdown, readFrontMatter, withImage } from './post';
+import { formatPost, postMarkdown, readFrontMatter, withImage, withLede } from './post';
 
 const entry: BacklogEntry = {
   slug: 'raportul-semestrial-serviciu-extern-ssm',
@@ -107,5 +107,45 @@ describe('withImage', () => {
     const twice = withImage(once, { ...image, alt: 'Alt nou.' });
     expect(readFrontMatter(twice).image).toEqual({ ...image, alt: 'Alt nou.' });
     expect(twice.match(/^image:/gm)).toHaveLength(1);
+  });
+});
+
+describe('withLede', () => {
+  const post = [
+    '---',
+    "title: 'Titlu: cu două puncte'",
+    "lede: 'Afli — repede — tot.'",
+    'topic: servicii-externe',
+    'published: 2026-10-07 # backdated',
+    'sources:',
+    '  - act: hg-1425-2006',
+    "    articles: ['art. 28–45']",
+    '---',
+    '',
+    'Corpul.',
+    '',
+  ].join('\n');
+
+  it('replaces only the lede, leaving every other byte of the front matter', () => {
+    const updated = withLede(post, 'Afli ce faci și ce n-ai voie să uiți: „la timp”.');
+    expect(updated).toBe(
+      post.replace(
+        "lede: 'Afli — repede — tot.'",
+        "lede: 'Afli ce faci și ce n-ai voie să uiți: „la timp”.'"
+      )
+    );
+    expect(readFrontMatter(updated).lede).toBe('Afli ce faci și ce n-ai voie să uiți: „la timp”.');
+  });
+
+  it('gives the post back as it was when the lede is the same', () => {
+    expect(withLede(post, 'Afli — repede — tot.')).toBe(post);
+  });
+
+  it('adds a lede to a post written before ledes', () => {
+    const updated = withLede(post.replace("lede: 'Afli — repede — tot.'\n", ''), 'Afli tot.');
+    expect(readFrontMatter(updated)).toMatchObject({
+      lede: 'Afli tot.',
+      topic: 'servicii-externe',
+    });
   });
 });

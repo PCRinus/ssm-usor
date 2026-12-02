@@ -1,5 +1,5 @@
 import { format, resolveConfig } from 'prettier';
-import { parseDocument, stringify } from 'yaml';
+import { isScalar, parseDocument, stringify } from 'yaml';
 
 import type { BacklogEntry } from './backlog';
 import type { Draft } from './checks';
@@ -53,6 +53,23 @@ export function withImage(post: string, image: PostImage) {
   document.set('image', document.createNode(image));
   const yaml = document.toString({ lineWidth: 0 });
   return `---\n${yaml}---\n${text.slice(match[0].length)}`;
+}
+
+// Only the lede's own characters are replaced, so a backdated date, the sources and the image stay
+// byte for byte as they were written.
+export function withLede(post: string, lede: string) {
+  const text = post.replace(/\r\n/g, '\n');
+  const match = frontMatterPattern.exec(text);
+  if (!match) throw new Error('The post has no front matter.');
+  const yaml = match[1] ?? '';
+  const quoted = `'${lede.replace(/'/g, "''")}'`;
+  const node = parseDocument(yaml).get('lede', true);
+  if (isScalar(node) && node.value === lede) return text;
+  const updated =
+    isScalar(node) && node.range
+      ? `${yaml.slice(0, node.range[0])}${quoted}${yaml.slice(node.range[1])}`
+      : `${yaml}lede: ${quoted}\n`;
+  return `---\n${updated}---\n${text.slice(match[0].length)}`;
 }
 
 export function withBody(post: string, body: string) {

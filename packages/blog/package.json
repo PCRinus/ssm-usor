@@ -10,7 +10,8 @@
     "review": "node --import tsx scripts/cli.ts review",
     "news": "node --import tsx scripts/cli.ts news",
     "photo": "node --import tsx scripts/cli.ts photo",
-    "draw": "node --import tsx scripts/cli.ts draw"
+    "draw": "node --import tsx scripts/cli.ts draw",
+    "style": "node --import tsx scripts/cli.ts style"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

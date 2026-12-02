@@ -20,6 +20,9 @@ export type StepCost = {
   seconds: number;
 };
 
+// A pass with reasons was undone and the text before it kept.
+export type StylePass = { step: string; reasons: string[] };
+
 export type PhotoReport =
   | { missing: string }
   | {
@@ -63,6 +66,7 @@ export type ChainResult = {
   review: Review;
   revised: boolean;
   steps: StepCost[];
+  style?: StylePass[];
   factSheet?: string;
   photo?: PhotoReport;
   drawings?: DrawingsReport;
@@ -194,6 +198,13 @@ export function pullRequestBody(result: ChainResult) {
   for (const finding of result.findings) lines.push(`- ${describeFinding(finding)}`);
   for (const correction of result.corrections) {
     lines.push(`- Corrected: ${describeCorrection(correction)}.`);
+  }
+  for (const pass of result.style ?? []) {
+    if (pass.reasons.length > 0) {
+      lines.push(
+        `- The ${pass.step} pass was undone and the text before it kept: ${pass.reasons.join('; ')}.`
+      );
+    }
   }
   lines.push('');
 

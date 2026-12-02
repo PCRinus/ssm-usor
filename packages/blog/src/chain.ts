@@ -2,7 +2,16 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 
 import { type BacklogEntry, briefOf, type LawSource } from './backlog';
-import { checkDraft, correctDraft, describeFinding, type Draft } from './checks';
+import {
+  checkDraft,
+  correctDraft,
+  type Correction,
+  correctText,
+  dashFindings,
+  describeFinding,
+  type Draft,
+  type Finding,
+} from './checks';
 import { withoutDrawings } from './drawings';
 import {
   costOf,
@@ -11,15 +20,24 @@ import {
   type ModelId,
   type Models,
   reviewerModel,
+  styleModel,
   type Usage,
   writerModel,
 } from './gateway';
 import { type ActReading, fetchedArticleNumbers, lawText } from './law';
-import { type ChainResult, type StepCost, totalCost } from './report';
+import { withBody, withLede } from './post';
+import { type ChainResult, type StepCost, type StylePass, totalCost } from './report';
 import { flaggedClaims, type Review, reviewSchema, reviewUser, revisionFindings } from './review';
-import { parseWriterOutput, writerText } from './writer-output';
+import { styleChanges } from './style';
+import { parseWriterOutput, WriterOutputError, writerText } from './writer-output';
 
-export type Prompts = { factSheet: string; writer: string; reviewer: string; revision: string };
+export type Prompts = {
+  factSheet: string;
+  writer: string;
+  reviewer: string;
+  revision: string;
+  style: string;
+};
 
 export type ChainDeps = {
   models: Models;
@@ -35,7 +53,7 @@ export type ChainDeps = {
 export const bucharestDate = (date: Date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(date);
 
-function tracker(deps: ChainDeps) {
+function tracker(deps: Pick<ChainDeps, 'log' | 'clock'>) {
   const clock = deps.clock ?? Date.now;
   const steps: StepCost[] = [];
   async function run<T extends { usage: Usage }>(
@@ -71,6 +89,15 @@ function check(draft: Draft, readings: ActReading[]): Checked {
   };
 }
 
+function recheck(before: Checked, draft: Draft, readings: ActReading[]): Checked {
+  const after = check(draft, readings);
+  const totals = new Map<Correction['kind'], number>();
+  for (const { kind, count } of [...before.corrections, ...after.corrections]) {
+    totals.set(kind, (totals.get(kind) ?? 0) + count);
+  }
+  return { ...after, corrections: [...totals].map(([kind, count]) => ({ kind, count })) };
+}
+
 async function readLaw(deps: ChainDeps, entry: BacklogEntry) {
   const clock = deps.clock ?? Date.now;
   deps.log(`Reading ${entry.sources.map((source) => source.act).join(', ')} from the portal…`);
@@ -82,6 +109,48 @@ async function readLaw(deps: ChainDeps, entry: BacklogEntry) {
   const count = readings.reduce((sum, reading) => sum + reading.passages.length, 0);
   deps.log(`Read ${count} passages in ${lawSeconds.toFixed(1)} s.`);
   return { readings, law, lawSeconds };
+}
+
+type StyleDeps = Pick<ChainDeps, 'models' | 'prompts' | 'save' | 'log' | 'clock'>;
+
+async function styleStep(
+  deps: StyleDeps,
+  run: ReturnType<typeof tracker>['run'],
+  step: string,
+  before: Draft
+): Promise<{ draft: Draft; pass: StylePass }> {
+  const file = step.replace(/\s+/g, '-');
+  const answer = await run(step, styleModel, () =>
+    deps.models.text({
+      model: styleModel,
+      system: deps.prompts.style,
+      messages: [{ role: 'user', content: writerText(before) }],
+      effort: 'medium',
+      step,
+    })
+  );
+  deps.save(`${file}.raw.md`, answer.text);
+  const rejected = (reasons: string[]) => {
+    deps.log(`${step}: undone, the text before it is kept: ${reasons.join('; ')}.`);
+    return { draft: before, pass: { step, reasons } };
+  };
+  let styled: Draft;
+  try {
+    styled = parseWriterOutput(answer.text);
+  } catch (error) {
+    if (!(error instanceof WriterOutputError)) throw error;
+    return rejected([error.message]);
+  }
+  const after = {
+    ...styled,
+    title: before.title,
+    description: before.description,
+    lede: styled.lede.trim() ? styled.lede : before.lede,
+  };
+  const reasons = styleChanges(before, after);
+  if (reasons.length > 0) return rejected(reasons);
+  deps.save(`${file}.md`, writerText(after));
+  return { draft: after, pass: { step, reasons: [] } };
 }
 
 async function reviewStep(
@@ -141,6 +210,10 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
   deps.save('draft.raw.md', first.text);
   let checked = check(parseWriterOutput(first.text), readings);
   deps.save('draft.md', writerText(checked.draft));
+  const style: StylePass[] = [];
+  const styled = await styleStep(deps, run, 'style', checked.draft);
+  style.push(styled.pass);
+  checked = recheck(checked, styled.draft, readings);
   let review = await reviewStep(deps, run, 'review', { law, brief, draft: checked.draft });
 
   let revised = false;
@@ -166,6 +239,9 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
       readings
     );
     deps.save('revision.md', writerText(checked.draft));
+    const restyled = await styleStep(deps, run, 'revision style', checked.draft);
+    style.push(restyled.pass);
+    checked = recheck(checked, restyled.draft, readings);
     review = await reviewStep(deps, run, 'second review', { law, brief, draft: checked.draft });
     revised = true;
   }
@@ -179,6 +255,7 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
     review,
     revised,
     steps,
+    style,
     factSheet: sheet.text,
   };
 }
@@ -219,4 +296,44 @@ export async function reviewExisting(
     revised: false,
     steps,
   };
+}
+
+// Corrections stop at image lines: a drawing's caption is its Markdown title, written in straight
+// quotes, which the quote correction would turn into „…” and so break the image.
+const correctedOutsideImages = (body: string) =>
+  body
+    .split('\n')
+    .map((line) => (/^\s*!\[/.test(line) ? line : correctText(line).text))
+    .join('\n');
+
+export type StyledPost = {
+  draft: Draft;
+  pass: StylePass;
+  findings: Finding[];
+  steps: StepCost[];
+};
+
+// Drawing lines stay in the text the model sees, so they keep their places; the guard undoes the
+// pass if one of them changed.
+export async function styleExisting(deps: StyleDeps, draft: Draft): Promise<StyledPost> {
+  const { steps, run } = tracker(deps);
+  const { draft: styled, pass } = await styleStep(deps, run, 'style', draft);
+  const corrected =
+    pass.reasons.length > 0
+      ? draft
+      : {
+          ...styled,
+          lede: correctText(styled.lede).text,
+          body: correctedOutsideImages(styled.body),
+        };
+  return { draft: corrected, pass, findings: dashFindings(corrected), steps };
+}
+
+export async function stylePost(
+  deps: StyleDeps,
+  post: string
+): Promise<StyledPost & { post: string }> {
+  const styled = await styleExisting(deps, readDraftFile(post));
+  if (styled.pass.reasons.length > 0) return { ...styled, post };
+  return { ...styled, post: withBody(withLede(post, styled.draft.lede), styled.draft.body) };
 }

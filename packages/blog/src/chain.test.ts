@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
-import { draftPost, readDraftFile, reviewExisting } from './chain';
+import { draftPost, readDraftFile, reviewExisting, styleExisting, stylePost } from './chain';
 import { drawingLine } from './drawings';
 import type { Models, StructuredRequest, TextRequest } from './gateway';
 import type { ActReading } from './law';
@@ -50,28 +52,40 @@ const wrong: Review = {
   language: [{ text: 'fişă', problem: 'cedilla', suggestion: 'fișă' }],
 };
 
-function fakeModels(reviews: Review[], revisionLead = 'LEAD: L\n') {
+const echo = (request: TextRequest) => request.messages[0]!.content;
+
+function fakeModels(
+  reviews: Review[],
+  revisionLead = 'LEAD: L\n',
+  style: (request: TextRequest) => string = echo
+) {
   const texts: TextRequest[] = [];
   const structured: StructuredRequest<unknown>[] = [];
-  const answers = [
-    'FIȘĂ',
-    `TITLU: Titlu "nou"\nDESCRIERE: D\nLEAD: L\n\n${body('prima')}`,
-    `TITLU: Titlu\nDESCRIERE: D\n${revisionLead}\n${body('a doua')}`,
-  ];
+  const order: string[] = [];
+  const answers: Record<string, (request: TextRequest) => string> = {
+    'fact sheet': () => 'FIȘĂ',
+    draft: () => `TITLU: Titlu "nou"\nDESCRIERE: D\nLEAD: L\n\n${body('prima')}`,
+    revision: () => `TITLU: Titlu\nDESCRIERE: D\n${revisionLead}\n${body('a doua')}`,
+    style,
+    'revision style': style,
+  };
   const models: Models = {
     async text(request) {
       texts.push(request);
-      return { text: answers[texts.length - 1]!, usage: { input: 1_000, output: 500 } };
+      order.push(request.step);
+      return { text: answers[request.step]!(request), usage: { input: 1_000, output: 500 } };
     },
     async structured(request) {
       structured.push(request as StructuredRequest<unknown>);
+      order.push(request.step);
       return {
         raw: JSON.stringify(reviews[structured.length - 1]),
         usage: { input: 2_000, output: 1_000 },
       };
     },
   };
-  return { models, texts, structured };
+  const step = (name: string) => texts.find((request) => request.step === name)!;
+  return { models, texts, structured, order, step };
 }
 
 function deps(models: Models) {
@@ -82,7 +96,13 @@ function deps(models: Models) {
     deps: {
       models,
       readLaw: async () => readings,
-      prompts: { factSheet: 'FS', writer: 'W', reviewer: 'R', revision: 'Fix:\n{{findings}}' },
+      prompts: {
+        factSheet: 'FS',
+        writer: 'W',
+        reviewer: 'R',
+        revision: 'Fix:\n{{findings}}',
+        style: 'STYLE',
+      },
       save: (name: string, content: string) => saved.set(name, content),
       log: () => {},
       today: () => '2026-12-02',
@@ -96,7 +116,7 @@ describe('draftPost', () => {
     const fake = fakeModels([supported]);
     const { deps: chain, saved } = deps(fake.models);
     const result = await draftPost(chain, entry);
-    expect(fake.texts.map((request) => request.step)).toEqual(['fact sheet', 'draft']);
+    expect(fake.order).toEqual(['fact sheet', 'draft', 'style', 'review']);
     expect(result.revised).toBe(false);
     expect(result.draft.title).toBe('Titlu „nou”');
     expect(result.corrections).toEqual([{ kind: 'quotes', count: 1 }]);
@@ -104,17 +124,27 @@ describe('draftPost', () => {
     expect(result.steps.map((step) => [step.step, step.cost])).toEqual([
       ['fact sheet', 0.007],
       ['draft', 0.007],
+      ['style', 0.007],
       ['review', 0.014],
     ]);
+    expect(result.steps[2]!.model).toBe('claude-sonnet-5-5');
     expect([...saved.keys()]).toEqual(
-      expect.arrayContaining(['law.md', 'fact-sheet.md', 'draft.raw.md', 'review.json'])
+      expect.arrayContaining([
+        'law.md',
+        'fact-sheet.md',
+        'draft.raw.md',
+        'style.raw.md',
+        'style.md',
+        'review.json',
+      ])
     );
+    expect(result.style).toEqual([{ step: 'style', reasons: [] }]);
   });
 
   it('gives the writer the fact sheet, and the reviewer the law text', async () => {
     const fake = fakeModels([supported]);
     await draftPost(deps(fake.models).deps, entry);
-    expect(fake.texts[1]!.messages[0]!.content).toContain('FIȘĂ');
+    expect(fake.step('draft').messages[0]!.content).toContain('FIȘĂ');
     expect(fake.structured[0]!.user).toContain('raport de activitate semestrial');
     expect(fake.structured[0]!.user).not.toContain('FIȘĂ');
   });
@@ -122,8 +152,16 @@ describe('draftPost', () => {
   it('revises once with the findings and reviews again when a claim is wrong', async () => {
     const fake = fakeModels([wrong, wrong]);
     const result = await draftPost(deps(fake.models).deps, entry);
-    expect(fake.texts.map((request) => request.step)).toEqual(['fact sheet', 'draft', 'revision']);
-    const revision = fake.texts[2]!.messages;
+    expect(fake.order).toEqual([
+      'fact sheet',
+      'draft',
+      'style',
+      'review',
+      'revision',
+      'revision style',
+      'second review',
+    ]);
+    const revision = fake.step('revision').messages;
     expect(revision.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
     expect(revision[2]!.content).toContain('WRONG (art. 34): „c”. n');
     expect(revision[2]!.content).toContain('„fişă”: cedilla');
@@ -136,7 +174,7 @@ describe('draftPost', () => {
   it('carries the lede to the revision', async () => {
     const fake = fakeModels([wrong, supported]);
     await draftPost(deps(fake.models).deps, entry);
-    expect(fake.texts[2]!.messages[1]!.content).toContain(`LEAD: L\n\n`);
+    expect(fake.step('revision').messages[1]!.content).toContain(`LEAD: L\n\n`);
   });
 
   it('keeps the first lede when the revision leaves it out', async () => {
@@ -153,7 +191,7 @@ describe('draftPost', () => {
     };
     const fake = fakeModels([priced, priced]);
     await draftPost(deps(fake.models).deps, entry);
-    expect(fake.texts[2]!.messages[2]!.content).toContain("The law says: „$& $'”");
+    expect(fake.step('revision').messages[2]!.content).toContain("The law says: „$& $'”");
   });
 
   it('stops when the writer answers outside its format, after keeping the answer', async () => {
@@ -165,6 +203,151 @@ describe('draftPost', () => {
     const { deps: chain, saved } = deps(fake.models);
     await expect(draftPost(chain, entry)).rejects.toThrow(/TITLU/);
     expect(saved.get('draft.raw.md')).toBe('**TITLU:** x');
+  });
+});
+
+describe('the style pass', () => {
+  const reword = (request: TextRequest) =>
+    request.messages[0]!.content.replace('prima', 'întâia')
+      .replace('a doua', 'a doua oară')
+      .replace(/^TITLU: .*$/m, 'TITLU: Alt titlu')
+      .replace(/^DESCRIERE: .*$/m, 'DESCRIERE: Altă descriere')
+      .replace(/^LEAD: .*$/m, 'LEAD: Alt lead');
+
+  it('edits the checked draft with its own prompt, and the reviewer reads the edited text', async () => {
+    const fake = fakeModels([supported], undefined, reword);
+    const result = await draftPost(deps(fake.models).deps, entry);
+    const style = fake.step('style');
+    expect(style).toMatchObject({ model: 'claude-sonnet-5-5', system: 'STYLE' });
+    expect(style.messages).toHaveLength(1);
+    expect(style.messages[0]!.content).toContain('TITLU: Titlu „nou”');
+    expect(fake.structured[0]!.user).toContain('întâia');
+    expect(result.draft.body).toContain('întâia');
+  });
+
+  it('keeps the title and description from before the pass, and takes its lede', async () => {
+    const fake = fakeModels([supported], undefined, reword);
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(result.draft).toMatchObject({
+      title: 'Titlu „nou”',
+      description: 'D',
+      lede: 'Alt lead',
+    });
+  });
+
+  it('runs again after a revision, before the second review', async () => {
+    const fake = fakeModels([wrong, supported], undefined, reword);
+    const { deps: chain, saved } = deps(fake.models);
+    const result = await draftPost(chain, entry);
+    expect(fake.step('revision style').messages[0]!.content).toContain('a doua');
+    expect(fake.structured[1]!.user).toContain('a doua oară');
+    expect(result.draft.body).toContain('a doua oară');
+    expect(saved.has('revision-style.raw.md')).toBe(true);
+    expect(saved.has('revision-style.md')).toBe(true);
+  });
+
+  it('is undone when it changes a cited article, and the run goes on with the text before it', async () => {
+    const fake = fakeModels([supported], undefined, (request) =>
+      echo(request).replace('prima (art. 34)', 'prima (art. 35)')
+    );
+    const { deps: chain, saved } = deps(fake.models);
+    const result = await draftPost(chain, entry);
+    expect(result.style).toEqual([
+      {
+        step: 'style',
+        reasons: [
+          'the cited articles differ (lost: 34; added: 35)',
+          'the numbers differ (lost: 34; added: 35)',
+        ],
+      },
+    ]);
+    expect(fake.structured[0]!.user).toContain('prima (art. 34)');
+    expect(result.findings).toEqual([]);
+    expect(saved.has('style.raw.md')).toBe(true);
+    expect(saved.has('style.md')).toBe(false);
+  });
+
+  it("is undone when its answer is not in the writer's format", async () => {
+    const fake = fakeModels([supported], undefined, () => 'Iată textul revizuit.');
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(result.style![0]!.reasons[0]).toMatch(/TITLU/);
+    expect(result.draft.body).toContain('prima');
+    expect(fake.order.at(-1)).toBe('review');
+  });
+});
+
+describe('styleExisting', () => {
+  const drawing = drawingLine(entry.slug, 1, 'Axa', 'Pașii "pe rând" (art. 34).');
+  const post = {
+    title: 'T',
+    description: 'D',
+    lede: 'Afli — repede — tot.',
+    body: `## Când?\n\nTextul — vechi (art. 34).\n\n${drawing}\n\nFinal.`,
+  };
+
+  it('keeps the drawing lines where they are and corrects only the text around them', async () => {
+    const fake = fakeModels([], undefined, (request) =>
+      echo(request)
+        .replace('Afli — repede — tot.', 'Afli repede tot.')
+        .replace('Textul — vechi', 'Textul "nou"')
+    );
+    const result = await styleExisting(deps(fake.models).deps, post);
+    expect(fake.step('style').messages[0]!.content).toContain(drawing);
+    expect(result.pass.reasons).toEqual([]);
+    expect(result.draft.lede).toBe('Afli repede tot.');
+    expect(result.draft.body).toBe(`## Când?\n\nTextul „nou” (art. 34).\n\n${drawing}\n\nFinal.`);
+    expect(result.findings).toEqual([]);
+    expect(result.steps.map((step) => step.step)).toEqual(['style']);
+  });
+
+  it('gives the post back unchanged when the pass touches a drawing line', async () => {
+    const fake = fakeModels([], undefined, (request) =>
+      echo(request).replace('Pașii', 'Etapele').replace('Textul — vechi', 'Textul nou')
+    );
+    const result = await styleExisting(deps(fake.models).deps, post);
+    expect(result.pass.reasons).toEqual(['the image lines differ (1 before, 1 after)']);
+    expect(result.draft).toEqual(post);
+    expect(result.findings.map((finding) => finding.kind)).toEqual(['em_dash', 'em_dash']);
+  });
+});
+
+describe('stylePost', () => {
+  const post = readFileSync(new URL('../fixtures/style/post.md', import.meta.url), 'utf8');
+  const frontMatter = (text: string) => text.slice(0, text.indexOf('\n---\n'));
+
+  it('gives a post back byte for byte when the pass changes nothing', async () => {
+    const fake = fakeModels([]);
+    expect((await stylePost(deps(fake.models).deps, post)).post).toBe(post);
+  });
+
+  it('writes back the lede and the body, and nothing else of the front matter', async () => {
+    const fake = fakeModels([], undefined, (request) =>
+      echo(request)
+        .replace(
+          /^LEAD: .*$/m,
+          'LEAD: Ce faci, ce pui în dosar și în cât timp primești certificatul.'
+        )
+        .replace('Pe scurt, pregătirea', 'Pregătirea')
+    );
+    const result = await stylePost(deps(fake.models).deps, post);
+    expect(result.pass.reasons).toEqual([]);
+    expect(frontMatter(result.post)).toBe(
+      frontMatter(post).replace(
+        /^lede: .*$/m,
+        "lede: 'Ce faci, ce pui în dosar și în cât timp primești certificatul.'"
+      )
+    );
+    expect(result.post).toContain('\n\nPregătirea profesională');
+    expect(result.post).toContain('![Axă: anunțul comisiei');
+  });
+
+  it('leaves the post as it was when the pass is undone', async () => {
+    const fake = fakeModels([], undefined, (request) =>
+      echo(request).replace('15 zile', '14 zile')
+    );
+    const result = await stylePost(deps(fake.models).deps, post);
+    expect(result.pass.reasons).toEqual(['the numbers differ (lost: 15; added: 14)']);
+    expect(result.post).toBe(post);
   });
 });
 
