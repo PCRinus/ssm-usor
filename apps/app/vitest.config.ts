@@ -14,7 +14,7 @@ const include = ['src/**/*.test.{ts,tsx}'];
 //   and no later file in that window gets an animation frame.
 const fakesSetInterval = (source: string) =>
   [...source.matchAll(/useFakeTimers\(([^)]*)\)/g)].some(
-    ([, options]) => !options.includes('toFake') || options.includes('setInterval')
+    ([, options = '']) => !options.includes('toFake') || options.includes('setInterval')
   );
 
 const isolated = globSync(include, { cwd: import.meta.dirname }).filter((file) => {
