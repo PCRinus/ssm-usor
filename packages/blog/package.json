@@ -1,0 +1,26 @@
+{
+  "name": "@ssm-usor/blog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "draft": "node --import tsx scripts/cli.ts draft",
+    "review": "node --import tsx scripts/cli.ts review"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.3.0",
+    "@ssm-usor/discord": "workspace:*",
+    "@ssm-usor/legislation-check": "workspace:*",
+    "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

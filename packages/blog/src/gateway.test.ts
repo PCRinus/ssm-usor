@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+
+import { costOf, gatewayModels } from './gateway';
+
+const gateway = { url: 'https://gateway.example/v1/account/ssm-usor/', token: 'secret' };
+
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const completion = (content: string, finish = 'stop') => ({
+  choices: [{ finish_reason: finish, message: { content } }],
+  usage: { prompt_tokens: 3_348, completion_tokens: 3_766 },
+});
+
+const request = {
+  model: 'gpt-6.1-sol' as const,
+  system: 'S',
+  messages: [{ role: 'user' as const, content: 'U' }],
+  effort: 'high' as const,
+  step: 'draft',
+};
+
+describe('costOf', () => {
+  it('prices Sol as the voice test measured it', () => {
+    expect(costOf('gpt-6.1-sol', { input: 3_348, output: 3_766 })).toBeCloseTo(0.044356, 6);
+  });
+});
+
+describe('gatewayModels().text', () => {
+  it('asks the gateway with its own authorization and no provider key', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const models = gatewayModels(gateway, {
+      fetcher: async (url, init) => {
+        calls.push({ url: String(url), init: init! });
+        return reply(200, completion('TITLU: x'));
+      },
+    });
+    const answer = await models.text(request);
+    expect(answer).toEqual({ text: 'TITLU: x', usage: { input: 3_348, output: 3_766 } });
+    expect(calls[0]!.url).toBe(
+      'https://gateway.example/v1/account/ssm-usor/openai/chat/completions'
+    );
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers['cf-aig-authorization']).toBe('Bearer secret');
+    expect(headers.authorization).toBeUndefined();
+    const body = JSON.parse(String(calls[0]!.init.body));
+    expect(body).toMatchObject({ model: 'gpt-6.1-sol', reasoning_effort: 'high' });
+    expect(body.messages).toEqual([
+      { role: 'system', content: 'S' },
+      { role: 'user', content: 'U' },
+    ]);
+  });
+
+  it('tries again after a 429 or a 5xx', async () => {
+    const statuses = [429, 503, 200];
+    const models = gatewayModels(gateway, {
+      fetcher: async () => {
+        const status = statuses.shift()!;
+        return status === 200 ? reply(200, completion('ok')) : reply(status, {});
+      },
+      sleep: async () => {},
+    });
+    expect((await models.text(request)).text).toBe('ok');
+  });
+
+  it('stops at a 400', async () => {
+    const models = gatewayModels(gateway, { fetcher: async () => reply(400, { error: 'bad' }) });
+    await expect(models.text(request)).rejects.toThrow(/answered 400/);
+  });
+
+  it('refuses an answer cut off at the token limit', async () => {
+    const models = gatewayModels(gateway, {
+      fetcher: async () => reply(200, completion('half', 'length')),
+    });
+    await expect(models.text(request)).rejects.toThrow(/stopped early \(length\)/);
+  });
+});
+
+describe('gatewayModels().structured', () => {
+  it('asks Anthropic through the gateway without the placeholder key', async () => {
+    const { z } = await import('zod');
+    const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+    const models = gatewayModels(gateway, {
+      fetcher: async (url, init) => {
+        calls.push({
+          url: String(url),
+          headers: new Headers(init?.headers),
+          body: JSON.parse(String(init?.body)),
+        });
+        return reply(200, {
+          id: 'msg',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-sonnet-5-5',
+          content: [{ type: 'text', text: '{"ok":true}' }],
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 9_000, output_tokens: 2_000 },
+        });
+      },
+    });
+    const answer = await models.structured({
+      model: 'claude-sonnet-5-5',
+      system: 'S',
+      user: 'U',
+      schema: z.object({ ok: z.boolean() }),
+      effort: 'high',
+      step: 'review',
+    });
+    expect(answer).toEqual({ raw: '{"ok":true}', usage: { input: 9_000, output: 2_000 } });
+    expect(calls[0]!.url).toBe('https://gateway.example/v1/account/ssm-usor/anthropic/v1/messages');
+    expect(calls[0]!.headers.get('x-api-key')).toBeNull();
+    expect(calls[0]!.headers.get('cf-aig-authorization')).toBe('Bearer secret');
+    expect(calls[0]!.body).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      output_config: { effort: 'high', format: { type: 'json_schema' } },
+    });
+  });
+});
