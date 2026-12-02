@@ -138,7 +138,7 @@ The topic's page appears with its first post. News posts come after the launch b
 3. **The authorities' own announcements:** Inspecția Muncii, the ITMs and IGSU.
 4. **Everyone else, through Google News.** Saved searches are read as RSS, for example „Inspecția Muncii”, „ITM digitalizare” or „servicii externe SSM”. They catch what the business and legal press reports.
 
-The job remembers what it has already seen, and each new item goes to a cheap model (GPT-6 Luna or Claude Haiku 5.5). The model answers whether the item matters to an external service, gives the reason in one line, and names the official document behind it if the item names one. The items that matter go to the Discord blog channel as a digest. Mircea picks the ones worth a post, and each pick joins the backlog as a topic whose source is that official document.
+The job keeps no record of what it has seen. It reads only the items dated in the last eight days, so a weekly run overlaps the one before by a day, and it drops the copies of an item within the run by its link and its title. Each item goes to a cheap model, Claude Haiku 5.5: it answers through the gateway's structured output, so its answer always fits the schema, and it costs what GPT-6 Luna does. The model answers whether the item matters to an external service, gives the reason in one line, and names the official document behind it if the item links one. The monitor's own changes are shown without asking the model, since they are to the acts the app cites. The items that matter go to the Discord blog channel as a digest. Mircea picks the ones worth a post, and each pick joins the backlog as a topic whose source is that official document.
 
 **Writing a news post** follows the same chain, with three differences:
 
@@ -157,9 +157,15 @@ The job remembers what it has already seen, and each new item goes to a cheap mo
 | Chamber of Deputies (cdep.ro)                                | timed out                                        |
 | legislatie.just.ro                                           | refused, as known                                |
 
-The ministry and the Chamber of Deputies are therefore read through the home relay, as the law portal is. Every other source is read directly. The relay without its token answered with Cloudflare's challenge page, which says nothing about how it answers with the token. One real fetch through the relay with the token is still needed (Order of work, step 3).
+The ministry and the Chamber of Deputies are therefore read through the home server, as the law portal is. Every other source is read directly. The relay without its token answered with Cloudflare's challenge page, which says nothing about how it answers with the token. One real fetch through the relay with the token is still needed (Order of work, step 3).
 
-**Cost:** the classifier reads titles and short summaries, a few cents a week at most.
+(Amended 2 December 2026, when the scan was built.) The legislation relay forwards to the law portal only: its configuration names `legislatie.just.ro`. The ministry and the Chamber each need a relay hostname of their own on the home server, behind the same Access token. The scan reads them through a relay set per host, and skips them, saying so in the digest, until both exist. The other choices made then:
+
+- **Parliament:** the Senate is searched by the numbers of the watched acts and by „incendiilor” in a bill's title, and a bill is dated by the latest step on its page. The Chamber's list of the year's bills is filtered the same way and dated by its stage. Neither site needs JavaScript; the Senate's search is a form post.
+- **The ITMs:** 29 inspectorates share one news page, `/ro/articole/`, and are read. Eight moved to pages on inspectiamuncii.ro and four answer 404 there; they are left out.
+- **Google News:** each search asks for the last eight days itself (`when:8d`). A plain search returns its 100 most relevant articles, and none of the 100 for „Inspecția Muncii” was a week old.
+
+**Cost:** the classifier reads titles and short summaries. A run from a laptop on 2 December 2026 read 41 items in the window, 38 after copies, and cost $0.0021 to $0.0025.
 
 ### Publishing without a release
 
@@ -246,4 +252,4 @@ He accepted these on 2 December 2026, with the rest of this ADR:
 6. `blog-draft.yml`, with the App's token, the gateway, the relay and Discord.
 7. The blog-only production deploy and the IndexNow ping.
 8. The launch batch: about nine posts, three per evergreen topic, drafted by hand runs and approved one by one. Then the weekly schedule is switched on.
-9. The news scan, `blog-news.yml`: the source list, what it has seen, the classifier and the Discord digest. Then the „Noutăți” topic, with its first post.
+9. The news scan, `blog-news.yml`: the source list, the date window, the classifier and the Discord digest. The relays for the ministry and the Chamber, in the homelab repository. Then the „Noutăți” topic, with its first post.
