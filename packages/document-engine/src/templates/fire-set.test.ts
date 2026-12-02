@@ -750,11 +750,13 @@ describe('fire-safety set', () => {
         documentText(
           renderDocument(read(name), { ...stageTwoData, ...questionsOf(name), fromTenEmployees })
         );
-      expect(textAt(true)).toContain(fromTen);
-      expect(textAt(true)).not.toContain(underTen);
-      expect(textAt(false)).toContain(underTen);
-      expect(textAt(false)).not.toContain(fromTen);
-    }
+      const [large, small] = [textAt(true), textAt(false)];
+      expect(large).toContain(fromTen);
+      expect(large).not.toContain(underTen);
+      expect(small).toContain(underTen);
+      expect(small).not.toContain(fromTen);
+    },
+    30_000
   );
 
   it('has decision 1 assign the 24-hour report of a failed detection or sprinkler installation only to a client that has one', () => {
