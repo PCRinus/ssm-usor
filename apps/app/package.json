@@ -39,7 +39,7 @@
     "libphonenumber-js": "catalog:",
     "lucide-react": "^1.64.0",
     "pdfjs-dist": "^6.4.299",
-    "posthog-js": "1.433.0",
+    "posthog-js": "1.455.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.90.0",
