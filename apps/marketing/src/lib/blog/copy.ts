@@ -15,7 +15,6 @@ export const blogCopy = {
   reviewedBy: 'revizuit de',
   reviewer: 'Mircea Casapu',
   reviewerRole: 'co-fondator SSM Ușor',
-  topicIn: 'în',
   updatedOn: 'actualizat pe',
   moreToRead: 'Mai citește',
   signup: {
@@ -23,6 +22,7 @@ export const blogCopy = {
     text: 'Îți scriem în ziua în care poți crea cont.',
   },
   sources: 'Surse',
+  contents: 'Cuprins',
   photo: 'Foto',
   notFoundCard: {
     title: 'Blog',
