@@ -3,7 +3,7 @@ title: 'Raport semestrial serviciu extern SSM: termen și sancțiuni'
 description: 'Raportul semestrial la ITM: modelul din anexa 10, termenul de 15 zile, amenda și retragerea certificatului pentru două rapoarte consecutive întârziate.'
 lede: Afli cum îți îndeplinești obligația de raportare și din ce moment nu mai poți presta servicii dacă îți este retras certificatul.
 topic: servicii-externe
-published: 2026-12-02
+published: 2026-10-28
 sources:
   - act: hg-1425-2006
     portalId: 76337
