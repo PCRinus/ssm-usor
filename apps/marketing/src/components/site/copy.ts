@@ -73,8 +73,8 @@ export function navHref(href: string, home = '/'): string {
 }
 
 export const hero = {
-  title: 'Mai puțin timp în Word. Mai mult timp la clienți.',
-  lede: 'SSM Ușor pregătește documentele SSM și SU ale fiecărui client, îți arată ce instruiri urmează și le trimite lucrătorilor fișele de semnat pe telefon. Tu verifici, ei semnează.',
+  title: 'Documentele SSM și SU, completate. Fișele, semnate pe telefon.',
+  lede: 'Pentru serviciile externe SSM: documentele fiecărui client pornesc cu datele lui deja puse, iar tu vezi ce instruiri urmează. Lucrătorii dau testul și semnează fișele fără nimic de instalat. Tu verifici, ei semnează.',
   status: {
     before: 'Conturile noi se deschid în curând.',
     link: 'Lasă-ne adresa',
