@@ -435,6 +435,11 @@ async function readImage(file: string): Promise<Uint8Array> {
   return new Uint8Array(readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), file)));
 }
 
+function shownPath(path: string) {
+  const inRepository = relative(fileURLToPath(repositoryRoot), path);
+  return inRepository.startsWith('..') ? path : inRepository;
+}
+
 async function photo(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
@@ -489,7 +494,7 @@ async function photo(args: string[]) {
   writeFileSync(imageFile, found.image);
   writeFileSync(path, await formatPost(post, path));
   log(
-    `${relative(process.cwd(), imageFile)}: ${found.source} ${found.candidate.id} by ${found.candidate.author}, „${found.alt}”.`
+    `${shownPath(imageFile)}: ${found.source} ${found.candidate.id} by ${found.candidate.author}, „${found.alt}”.`
   );
   for (const each of found.runnersUp) log(`Runner-up: ${each.id} ${each.pageUrl}`);
   if (steps.length > 0) logCost(steps);
