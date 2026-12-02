@@ -4,16 +4,10 @@ import FluxLayout from '../../layouts/FluxLayout.astro';
 import { blogCopy } from '../../lib/blog/copy';
 import { formatDate, isoDay } from '../../lib/blog/dates';
 import type { Post } from '../../lib/blog/posts';
-import {
-  blogPath,
-  cardSvgPath,
-  feedPath,
-  postPath,
-  topicName,
-  topicPath,
-} from '../../lib/blog/routes';
+import { blogPath, feedPath, postPath, topicName, topicPath } from '../../lib/blog/routes';
 import { blogStructuredData, topicStructuredData } from '../../lib/blog/structuredData';
 import { type Topic, topics, topicSlugs } from '../../lib/blog/topics';
+import PostPicture from './PostPicture.astro';
 
 interface Props {
   posts: Post[];
@@ -29,6 +23,12 @@ const structuredData = jsonForScript(
 );
 const title = topic ? `${topicName(topic)} | Blog SSM Ușor` : blogCopy.title;
 const description = topic ? topics[topic].intro : blogCopy.description;
+const layout = shown.length === 1 ? 'one' : shown.length === 2 ? 'two' : 'many';
+const sizes = {
+  one: '(max-width: 760px) calc(100vw - 32px), (max-width: 1080px) calc(55vw - 24px), 660px',
+  two: '(max-width: 760px) calc(100vw - 32px), (max-width: 1080px) calc(50vw - 40px), 576px',
+  many: undefined,
+}[layout];
 ---
 
 <FluxLayout title={title} description={description} current={blogPath}>
@@ -57,28 +57,16 @@ const description = topic ? topics[topic].intro : blogCopy.description;
       ))}
     </nav>
 
-    <ol class="posts">
+    <ol class:list={['posts', layout]}>
       {shown.map((post) => (
         <li>
           <article>
-            <a class="thumb" href={postPath(post.id)} tabindex="-1" aria-hidden="true">
-              <img
-                src={cardSvgPath(post.id)}
-                width="1200"
-                height="630"
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
+            <a class="picture" href={postPath(post.id)} tabindex="-1" aria-hidden="true">
+              <PostPicture post={post} frame="card" sizes={sizes} />
             </a>
             <div class="text">
               <p class="meta">
-                {!topic && (
-                  <>
-                    <a href={topicPath(post.data.topic)}>{topicName(post.data.topic)}</a>
-                    <span aria-hidden="true">·</span>
-                  </>
-                )}
+                {!topic && <>{topicName(post.data.topic)}, </>}
                 <time datetime={isoDay(post.data.published)}>
                   {formatDate(post.data.published)}
                 </time>
@@ -86,7 +74,7 @@ const description = topic ? topics[topic].intro : blogCopy.description;
               <h2>
                 <a href={postPath(post.id)}>{post.data.title}</a>
               </h2>
-              <p class="description">{post.data.description}</p>
+              <p class="lede">{post.data.lede}</p>
             </div>
           </article>
         </li>
@@ -97,7 +85,7 @@ const description = topic ? topics[topic].intro : blogCopy.description;
 
 <style>
   .blog {
-    padding: 72px 0 104px;
+    padding: 64px 0 96px;
   }
   .head {
     max-width: 760px;
@@ -108,15 +96,15 @@ const description = topic ? topics[topic].intro : blogCopy.description;
   }
   .intro {
     max-width: 62ch;
-    margin-top: 16px;
+    margin-top: 14px;
     color: var(--ink-2);
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .topics {
     display: flex;
     gap: 28px;
-    margin-top: 40px;
+    margin-top: 32px;
     overflow-x: auto;
     border-bottom: 1px solid var(--line);
     font-size: 15px;
@@ -139,88 +127,111 @@ const description = topic ? topics[topic].intro : blogCopy.description;
     font-weight: 600;
   }
 
-  .posts li {
-    border-bottom: 1px solid var(--line);
-  }
-  article {
+  .posts {
     display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 36px;
-    align-items: center;
-    padding: 32px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 56px 40px;
+    margin-top: 40px;
   }
-  .thumb {
+  .posts.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px 48px;
+  }
+  .picture {
     display: block;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-  }
-  .thumb img {
-    width: 100%;
-    height: auto;
   }
   .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    margin-top: 18px;
     color: var(--ink-2);
     font-size: 14px;
   }
-  .meta a {
-    color: var(--ink-2);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .meta a:hover {
-    color: var(--ink);
-  }
   h2 {
-    max-width: 30ch;
-    margin-top: 8px;
-    font-size: 26px;
-    line-height: 1.2;
-    letter-spacing: -0.015em;
+    margin-top: 6px;
+    font-size: 24px;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+  }
+  .two h2,
+  .one h2 {
+    font-size: 28px;
+    line-height: 1.15;
   }
   h2 a {
     text-decoration: none;
   }
-  h2 a:hover {
+  article:hover h2 a {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .description {
-    max-width: 62ch;
+  .lede {
     margin-top: 10px;
     color: var(--ink-2);
     font-size: 16px;
   }
 
+  .posts.one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .one article {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
+    align-items: center;
+  }
+  .one .meta {
+    margin-top: 0;
+  }
+
+  @media (max-width: 1080px) {
+    .posts,
+    .posts.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px 32px;
+    }
+    .posts.one {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .one article {
+      gap: 32px;
+    }
+    h2,
+    .two h2 {
+      font-size: 24px;
+    }
+  }
+
   @media (max-width: 760px) {
     .blog {
-      padding: 48px 0 72px;
+      padding: 40px 0 64px;
     }
     .intro {
       font-size: 16px;
     }
     .topics {
       gap: 22px;
-      margin-top: 28px;
+      margin-top: 24px;
       margin-inline: -16px;
       padding-inline: 16px;
     }
-    article {
+    .posts,
+    .posts.two {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-      padding: 24px 0;
+      gap: 36px;
+      margin-top: 28px;
     }
-    .thumb {
-      display: none;
+    .one article {
+      display: block;
     }
-    h2 {
-      font-size: 21px;
+    .one .meta {
+      margin-top: 18px;
     }
-    .description {
+    h2,
+    .two h2,
+    .one h2 {
+      font-size: 22px;
+    }
+    .lede {
       font-size: 15px;
     }
   }

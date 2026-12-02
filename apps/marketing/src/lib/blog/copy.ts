@@ -12,7 +12,16 @@ export const blogCopy = {
   allPosts: 'Toate articolele',
   topicsLabel: 'Subiecte',
   author: 'Echipa SSM Ușor',
-  reviewer: 'Revizuit de Mircea Casapu, co-fondator SSM Ușor',
+  reviewedBy: 'revizuit de',
+  reviewer: 'Mircea Casapu',
+  reviewerRole: 'co-fondator SSM Ușor',
+  topicIn: 'în',
+  updatedOn: 'actualizat pe',
+  moreToRead: 'Mai citește',
+  signup: {
+    title: 'Conturile se deschid în curând.',
+    text: 'Îți scriem în ziua în care poți crea cont.',
+  },
   sources: 'Surse',
   photo: 'Foto',
   notFoundCard: {

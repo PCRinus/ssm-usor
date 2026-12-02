@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" stroke="#18342e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<rect width="640" height="400" fill="#f8f7f1" stroke="none"/>
+<ellipse cx="350" cy="352" rx="230" ry="14" fill="#e6ebe3" stroke="none"/>
+<rect x="250" y="86" width="310" height="230" rx="12" fill="#fff"/>
+<path d="M250 124h310"/>
+<g fill="#cdd8c9" stroke="none"><circle cx="272" cy="105" r="5"/><circle cx="290" cy="105" r="5"/><circle cx="308" cy="105" r="5"/></g>
+<rect x="274" y="146" width="262" height="40" rx="6" fill="#edf2ea" stroke-width="2.5"/>
+<rect x="274" y="198" width="262" height="40" rx="6" fill="#edf2ea" stroke-width="2.5"/>
+<rect x="274" y="250" width="262" height="40" rx="6" fill="#fff" stroke-width="2.5"/>
+<path d="M294 166h120M294 218h96M294 270h132" stroke-width="2.5"/>
+<circle cx="510" cy="166" r="7" fill="#b6d86f" stroke-width="2.5"/>
+<path d="M330 350h150"/>
+<path d="M405 316v34"/>
+<rect x="78" y="176" width="150" height="100" rx="6" fill="#fff" transform="rotate(-8 153 226)"/>
+<path d="M78 176l75 56 75-56" transform="rotate(-8 153 226)"/>
+<path d="M200 300c30 10 52 0 70-22" stroke-dasharray="2 9" stroke-width="3"/>
+</svg>
