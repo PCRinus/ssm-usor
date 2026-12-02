@@ -10,7 +10,7 @@ const M = legalEntity.filled ? 'span' : 'mark';
 <LegalPage
   title="Politica de confidențialitate"
   description="Cum prelucrează SSM Ușor datele personale ale vizitatorilor, ale furnizorilor și ale lucrătorilor clienților lor."
-  updated="14 noiembrie 2026"
+  updated="2 decembrie 2026"
 >
   {!legalEntity.filled && (
     <p class="note">
@@ -66,8 +66,9 @@ const M = legalEntity.filled ? 'span' : 'mark';
       <strong>Abonamentul și facturile.</strong> Planul ales, plățile, datele de facturare ale
       firmei tale (denumirea, CUI-ul, numărul de înregistrare, adresa) și adresa de email la care
       primești facturile. Datele cardului le introduci direct în formularul Stripe; noi vedem doar
-      tipul cardului, ultimele patru cifre și luna în care expiră. Temei: executarea contractului,
-      iar pentru emiterea și păstrarea facturilor, obligația legală.
+      tipul cardului, ultimele patru cifre și luna în care expiră. Dacă plătești cu Revolut Pay,
+      confirmi plata în contul tău Revolut, iar noi vedem doar că plătești cu Revolut Pay. Temei:
+      executarea contractului, iar pentru emiterea și păstrarea facturilor, obligația legală.
     </li>
     <li>
       <strong>Datele din platformă.</strong> Datele firmelor client, ale punctelor de lucru, ale
@@ -200,10 +201,12 @@ const M = legalEntity.filled ? 'span' : 'mark';
       abuzurilor, și le poate prelucra în orice țară în care Google sau agenții săi au facilități;
     </li>
     <li>
-      plata abonamentului cu cardul: Stripe Payments Europe, Limited, din Irlanda, care primește
-      datele cardului direct de la tine; pentru prevenirea fraudei și pentru obligațiile sale
-      legale, Stripe prelucrează unele dintre aceste date ca operator independent, conform propriei
-      sale politici de confidențialitate.
+      plata abonamentului cu cardul sau cu Revolut Pay: Stripe Payments Europe, Limited, din
+      Irlanda, care primește datele cardului direct de la tine; pentru prevenirea fraudei și pentru
+      obligațiile sale legale, Stripe prelucrează unele dintre aceste date ca operator independent,
+      conform propriei sale politici de confidențialitate. Când plătești cu Revolut Pay, Revolut
+      Bank UAB, din Lituania, prelucrează datele plății ca operator, conform politicii sale de
+      confidențialitate pentru Revolut Pay.
     </li>
   </ul>
   <p>
