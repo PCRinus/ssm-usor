@@ -85,14 +85,17 @@ const photoSite =
       </div>
     </header>
 
-    {data.image ? (
-      <figure class="cover">
+    <figure class="cover">
+      <img src={cardSvgPath(post.id)} width="1200" height="630" alt="" />
+    </figure>
+
+    {data.image && (
+      <figure class="photo">
         <Image
           src={data.image.src}
           alt={data.image.alt}
           widths={[680, 1020, 1360]}
           sizes="(max-width: 712px) calc(100vw - 32px), 680px"
-          loading="eager"
         />
         <figcaption>
           {blogCopy.photo}:{' '}
@@ -100,10 +103,6 @@ const photoSite =
             {data.image.credit}, {photoSite}
           </a>
         </figcaption>
-      </figure>
-    ) : (
-      <figure class="cover card">
-        <img src={cardSvgPath(post.id)} width="1200" height="630" alt="" />
       </figure>
     )}
 
@@ -182,15 +181,17 @@ const photoSite =
     text-underline-offset: 3px;
   }
 
-  .cover {
+  .cover,
+  .photo {
     margin-top: 36px;
   }
-  .cover :global(img) {
+  .cover img,
+  .photo :global(img) {
     width: 100%;
     height: auto;
     border-radius: 14px;
   }
-  .cover.card img {
+  .cover img {
     border: 1px solid var(--line);
   }
   figcaption {
@@ -271,6 +272,7 @@ const photoSite =
   /* A table box ignores overflow, so a wide one would widen the page; a block box scrolls. */
   .prose :global(table) {
     display: block;
+    width: max-content;
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
@@ -279,6 +281,7 @@ const photoSite =
   }
   .prose :global(th),
   .prose :global(td) {
+    min-width: 8em;
     padding: 10px 14px;
     border-bottom: 1px solid var(--line);
     text-align: left;
@@ -327,7 +330,8 @@ const photoSite =
     .post {
       padding: 40px 0 64px;
     }
-    .cover {
+    .cover,
+    .photo {
       margin-top: 28px;
     }
     .prose {
