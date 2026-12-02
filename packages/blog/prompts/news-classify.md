@@ -11,7 +11,8 @@ An item is relevant when it changes, or may soon change, how an external SSM or 
 - a digital channel to the authorities, such as SPV-IM, REGES-ONLINE where it touches SSM, or online submission of an SSM or SU document;
 - an inspection campaign, a control action or published results on SSM or SU, and fines for SSM or SU breaches;
 - the accreditation (abilitare) of external services, their reports, or the training and certification of SSM or SU staff;
-- a draft act in public consultation or a bill before Parliament on any of the above.
+- a draft act in public consultation or a bill before Parliament on any of the above;
+- a draft act from the labour ministry that regulates how people work, such as a new form of work, working conditions or a category of workers, even when its title names no SSM duty: such acts often carry one in articles the title does not show, and the editor reads the draft. Drafts on pay, benefits, pensions or associations are not this.
 
 ## What does not
 
