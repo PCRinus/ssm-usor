@@ -35,6 +35,12 @@ on:
         description: Query parameters that narrow those runs, such as `branch=main`.
         type: string
         default: ''
+      only:
+        description: >-
+          Deploy this application alone, such as `marketing`, without comparing commits: its
+          caller has decided. Empty selects by what changed.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -53,7 +59,10 @@ env:
 # of its own that is never cancelled, so nothing is interrupted halfway and the same thing is
 # never deployed twice at once. What a cancelled run carried is selected again by the next one,
 # because the comparison below is with the last run that succeeded. Every group names the
-# environment, so non-prod and production never wait for or cancel each other.
+# environment, so non-prod and production never wait for or cancel each other. A run limited to
+# one application (`only`) validates, tests and builds in groups of its own: in the shared ones a
+# blog publish would cancel a release's validation, and the release would deploy nothing. Its
+# deployment job keeps the shared group, so the two still deploy one after the other.
 
 jobs:
   changes:
@@ -91,7 +100,7 @@ jobs:
       # found itself, because a run started by hand has main's head, not what it deployed.
       - name: Find the last commit that was deployed
         id: baseline
-        if: ${{ !inputs.everything }}
+        if: ${{ !inputs.everything && inputs.only == '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           BASELINE: ${{ inputs.baseline }}
@@ -134,10 +143,18 @@ jobs:
         env:
           EVERYTHING: ${{ inputs.everything || steps.baseline.outputs.base == '' }}
           CHANGES: ${{ steps.filter.outputs.changes || '[]' }}
+          ONLY: ${{ inputs.only }}
         shell: bash
         run: |
           all='["api","app","portal","admin","mail","sms","pdf","legislation","marketing","help","database","templates"]'
           if [[ "$EVERYTHING" == true ]]; then CHANGES=$all; fi
+          if [[ -n "$ONLY" ]]; then
+            if [[ $(jq --arg only "$ONLY" 'index($only) != null' <<< "$all") != true ]]; then
+              echo "::error::$ONLY is not an application this workflow deploys."
+              exit 1
+            fi
+            CHANGES=$(jq -cn --arg only "$ONLY" '[$only]')
+          fi
           for name in $(jq -r '.[]' <<< "$all"); do
             echo "$name=$(jq --arg name "$name" 'index($name) != null' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
           done
@@ -156,7 +173,7 @@ jobs:
     timeout-minutes: 15
     # A newer run replaces this one while it has deployed nothing.
     concurrency:
-      group: deploy-validate-${{ inputs.environment }}
+      group: deploy-validate-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
@@ -185,7 +202,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: deploy-test-${{ inputs.environment }}
+      group: deploy-test-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
@@ -212,7 +229,7 @@ jobs:
     timeout-minutes: 20
     environment: ${{ inputs.environment }}
     concurrency:
-      group: deploy-build-${{ inputs.environment }}
+      group: deploy-build-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
       cancel-in-progress: true
     env:
       PROJECTS: ${{ needs.changes.outputs.projects }}
