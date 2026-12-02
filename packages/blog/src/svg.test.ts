@@ -103,6 +103,13 @@ describe('sanitizeSvg', () => {
     ],
     ['a data value', wide('<rect transform="data:x"/>'), /more than a drawing value/],
     ['a nested svg', wide('<svg viewBox="0 0 10 10"/>'), /nests an <svg>/],
+    ['a use of an id it lacks', wide('<use href="#nav"/>'), /refers to #nav/],
+    [
+      'a url() of an id it lacks',
+      wide('<rect fill="url( #page-gradient )"/>'),
+      /refers to #page-gradient/,
+    ],
+    ['an id defined twice', wide('<g id="a"/><rect id="a"/>'), /id „a” twice/],
     ['a DOCTYPE', `<!DOCTYPE svg>${wide('')}`, /DOCTYPE/],
     ['an unknown entity', wide('<text>&nbsp;</text>'), /well-formed/],
     ['a processing instruction', `${wide('<?php echo 1 ?>')}`, /processing instruction/],
@@ -116,6 +123,32 @@ describe('sanitizeSvg', () => {
   ])('rejects %s', (_, svg, reason) => {
     expect(() => sanitizeSvg(svg, { variant: 'wide', idPrefix: 'x' })).toThrow(SvgRejected);
     expect(() => sanitizeSvg(svg, { variant: 'wide', idPrefix: 'x' })).toThrow(reason);
+  });
+
+  it('writes one href for a use that carries both forms', () => {
+    const result = sanitizeSvg(
+      wide('<defs><circle id="d" r="2"/></defs><use href="#d" xlink:href="#d"/>').replace(
+        '<svg ',
+        '<svg xmlns:xlink="http://www.w3.org/1999/xlink" '
+      ),
+      { variant: 'wide', idPrefix: 'x' }
+    );
+    expect(result.svg).toContain('<use href="#x-d"/>');
+  });
+
+  it('takes a url() with spaces around a local id', () => {
+    const result = sanitizeSvg(
+      wide('<defs><linearGradient id="g"/></defs><rect fill="url( #g )"/>'),
+      { variant: 'wide', idPrefix: 'x' }
+    );
+    expect(result.svg).toContain('fill="url(#x-g)"');
+  });
+
+  it('counts an explicit font size of 0 as too small', () => {
+    expect(
+      sanitizeSvg(wide('<text font-size="0">ascuns</text>'), { variant: 'wide', idPrefix: 'x' })
+        .smallText
+    ).toEqual([{ text: 'ascuns', size: 0 }]);
   });
 
   it('rejects an SVG over the size cap', () => {

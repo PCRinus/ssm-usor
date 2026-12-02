@@ -204,10 +204,17 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
   const dropped = new Set<string>();
   const texts: string[] = [];
   const smallText: SanitizedSvg['smallText'] = [];
+  const defined = definedIds(root);
   const localId = (id: string) => `${idPrefix}-${id}`;
+  // A reference to an id the drawing lacks would reach the page's own ids once it is inlined.
+  const reference = (node: Node, id: string) => {
+    if (!defined.has(id)) throw new SvgRejected(`<${node.name}> refers to #${id}, which it lacks`);
+    return localId(id);
+  };
 
   function attributesOf(node: Node, isRoot: boolean): [string, string][] {
     const kept: [string, string][] = [];
+    let linked = false;
     for (const [rawName, value] of node.attributes) {
       if (/^on/i.test(rawName)) throw new SvgRejected(`<${node.name}> has an ${rawName} handler`);
       const name = rawName === 'xlink:href' ? 'href' : rawName;
@@ -216,7 +223,9 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
         if (!target || node.name !== 'use') {
           throw new SvgRejected(`<${node.name}> links to „${value}”, not to an id of its own`);
         }
-        kept.push(['href', `#${localId(target[1]!)}`]);
+        const id = reference(node, target[1]!);
+        if (!linked) kept.push(['href', `#${id}`]);
+        linked = true;
         continue;
       }
       if (/url\s*\(/i.test(value.replace(localUrl, ''))) {
@@ -239,7 +248,7 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
         kept.push(['id', localId(value)]);
         continue;
       }
-      kept.push([name, value.replace(localUrl, (_, id: string) => `url(#${localId(id)})`)]);
+      kept.push([name, value.replace(localUrl, (_, id: string) => `url(#${reference(node, id)})`)]);
     }
     return kept;
   }
@@ -252,7 +261,7 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
     if (!isRoot && node.name === 'svg') throw new SvgRejected('it nests an <svg>');
     const attributes = attributesOf(node, isRoot);
     const ownSize = node.attributes.find(([name]) => name === 'font-size')?.[1];
-    const size = (ownSize && fontSizeOf(ownSize)) || fontSize;
+    const size = (ownSize === undefined ? null : fontSizeOf(ownSize)) ?? fontSize;
     const isText = textElements.has(node.name);
     if (isText && !inText) {
       const words = textOf(node).replace(/\s+/g, ' ').trim();
@@ -292,6 +301,21 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
     throw new SvgRejected(`it is larger than ${maxSvgBytes / 1000} KB`);
   }
   return { svg, height, texts, smallText, dropped: [...dropped] };
+}
+
+function definedIds(root: Node) {
+  const ids = new Set<string>();
+  const visit = (node: Node) => {
+    if (droppedElements.has(node.name)) return;
+    const id = node.attributes.find(([name]) => name === 'id')?.[1];
+    if (id !== undefined && idPattern.test(id)) {
+      if (ids.has(id)) throw new SvgRejected(`it defines the id „${id}” twice`);
+      ids.add(id);
+    }
+    for (const child of node.children) if (typeof child !== 'string') visit(child);
+  };
+  visit(root);
+  return ids;
 }
 
 function textOf(node: Node): string {
