@@ -3,7 +3,7 @@ title: 'Instruirea PSI a salariaților: termene, durate și fișe'
 description: 'Cele 7 instructaje PSI/SU: durate minime, intervale pentru instruirea periodică, persoane responsabile și reguli pentru fișa individuală.'
 lede: Îți clarifici ce ai de pregătit la fiecare client, cine ține instructajele și cum consemnezi instruirea fără să amesteci responsabilitățile.
 topic: su-psi
-published: 2026-12-02
+published: 2026-11-13
 sources:
   - act: omai-712-2005
     portalId: 63056
