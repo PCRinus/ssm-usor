@@ -102,7 +102,13 @@ For one post the chain is:
      - a body outside 900–1,400 words;
      - a cited article that was not fetched;
      - a link, or the name SSM Ușor, in the body;
-     - "conform art." used as a citation tail.
+     - "conform art." used as a citation tail;
+     - an em dash anywhere, or a spaced en dash in the body (added with the style pass below).
+
+   (Amended 2 December 2026.) **The style pass.** The first drafts read as written by a model: em dashes, „nu X, ci Y” contrasts, a slogan as the last line, „Pe scurt,” before a rule already said plainly. The writer's prompt had asked for some of these, and no longer does. After the checks, Claude Sonnet 5.5 edits the wording of the checked draft once, with `prompts/style.md`: the list of tells to remove and of what must not change. The title and description are kept from before the pass. Code then compares the edited text with the text before it, and undoes the pass when anything a rewording cannot change has moved: the image lines, the set of cited articles, the numbers (counted with repeats, lede and body together), or the number of headings or list items. An undone pass is listed in the pull request under the mechanical checks; the post goes on with the text before it. The checks run again on what is kept. The pass comes before the review, and again after the revision, before the second review, so the legal review is always the last to read the text after a model touched it.
+
+   Posts already published are edited by hand with `pnpm --filter @ssm-usor/blog style <slug>`. It runs only the pass and its guard, keeps drawing lines in their places, and writes back the lede and the body, leaving the rest of the front matter as it was. No review follows it, so `review` is run on the result before it is merged.
+
 6. **Legal and language review.** A model of another family checks the draft against **the fetched law text**, not against the fact sheet. Each claim gets one of three verdicts: supported (with the article), unsupported, or wrong. The same call reports Romanian errors.
 7. **One revision.** When the review finds anything unsupported or wrong, the writer revises once with the findings, and the review runs again. What still remains goes to the top of the pull request, and the pull request opens as a draft.
 8. **Drawings.** Claude Sonnet 5.5 reads the reviewed post and decides whether a drawing would help the reader. If so, it draws at most two, as SVG in the brand colours and fonts, each with its place in the text, a Romanian alt text and a caption that names the articles it rests on. Code keeps only plain drawing elements (no scripts, links or embedded content) and renders each drawing to a picture. The model looks at the picture once, at desktop and phone width, and fixes what overlaps or is too small to read. The legal reviewer then checks every word and number in the drawings against the law, like the text; a drawing it finds wrong is dropped, not argued with. The model chooses the kind of drawing, so a new kind needs no code.
@@ -210,6 +216,7 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 
 - **A post on many articles costs more.** The review of the accreditation draft read 25 articles: 15,149 tokens in, 12,096 out, $0.15. A post that long, revised once, costs about $0.45, two thirds of it the reviews. One that passes the first review costs about half.
 - **The fact sheet:** $0.02 with Sol, so a cheaper model would save almost nothing.
+- **The style pass** (added 2 December 2026) adds one Sonnet call per draft, two when the post is revised. Its cost is not measured yet.
 - **Reading the law:** 7.9 seconds for those five articles, straight from the portal on a home network; the total above includes it.
 
 ## Confirmed with Mircea
