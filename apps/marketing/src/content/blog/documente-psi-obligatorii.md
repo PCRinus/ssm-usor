@@ -32,7 +32,7 @@ image:
   sourceUrl: https://pixabay.com/photos/files-paper-office-paperwork-stack-1614223/
 ---
 
-Când preiei un client, nu copia dosarul altei firme. Întâi stabilești ce listă i se aplică și cine îndeplinește atribuțiile PSI.
+Când preiei un client, stabilește întâi ce listă de documente i se aplică și cine îndeplinește atribuțiile PSI. Abia apoi construiești dosarul.
 
 ## Ce responsabilități are administratorul?
 
@@ -40,7 +40,7 @@ Administratorul stabilește și comunică organizarea și responsabilitățile, 
 
 ## Ce acte emite administratorul?
 
-Îți alegi lista folosind Normele generale de apărare împotriva incendiilor, aprobate prin O.M.A.I. nr. 163/2007, numite mai jos „normele”. Listele complete se aplică operatorilor economici și instituțiilor cu numărul de salariați **cel puțin egal cu pragul legal pentru întreprinderile mici** (art. 20 alin. (1)).
+Îți alegi lista folosind Normele generale de apărare împotriva incendiilor, aprobate prin O.M.A.I. nr. 163/2007, numite în continuare „normele”. Listele complete se aplică operatorilor economici și instituțiilor cu numărul de salariați **cel puțin egal cu pragul legal pentru întreprinderile mici** (art. 20 alin. (1)).
 
 Pregătești următoarele acte, raportate la situația clientului:
 
@@ -83,7 +83,7 @@ Dosarul trebuie să cuprindă **cel puțin** următoarele:
 
 Aceasta este lista din art. 18. Păstrează împreună autorizația și documentația ei: ai nevoie de ambele.
 
-Actualizarea revine **celor care le-au întocmit și aprobat**, când se schimbă legislația/reglementările tehnice, personalul desemnat, construcțiile, instalațiile sau specificul activității (art. 19). Nu lăsa dosarul neschimbat după asemenea modificări.
+Actualizarea revine **celor care le-au întocmit și aprobat**, când se schimbă legislația/reglementările tehnice, personalul desemnat, construcțiile, instalațiile sau specificul activității (art. 19). După o astfel de schimbare, verifică ce documente trebuie refăcute.
 
 ## Ce listă ai sub pragul de salariați?
 
@@ -110,11 +110,11 @@ Pentru documente și evidențe, asiguri:
 - Lista substanțelor periculoase clasificate legal.
 - Rapoartele controalelor autorității de stat și măsurile/acțiunile proprii ori rezultate din controale.
 
-Ai această enumerare la art. 20 alin. (3). Pe scurt, lista redusă nu înseamnă lipsa organizării PSI.
+Ai această enumerare la art. 20 alin. (3). Și lista redusă cere organizarea apărării împotriva incendiilor la locul de muncă.
 
 ## Când trebuie angajat un cadru tehnic?
 
-Pentru clientul tău, aplici Criteriile de stabilire a consiliilor locale și operatorilor economici care au obligația de a angaja cel puțin un cadru tehnic sau personal de specialitate cu atribuții în domeniul apărării împotriva incendiilor, aprobate prin O.M.A.I. nr. 106/2007.
+Aplici Criteriile de stabilire a consiliilor locale și operatorilor economici care au obligația de a angaja cel puțin un cadru tehnic sau personal de specialitate cu atribuții în domeniul apărării împotriva incendiilor, aprobate prin O.M.A.I. nr. 106/2007.
 
 Operatorul trebuie să angajeze **cel puțin un cadru tehnic** dacă îndeplinește oricare dintre criterii:
 
@@ -140,13 +140,13 @@ Prezinți administratorului raportul de evaluare a capacității de apărare îm
 
 Ca prestator autorizat, înregistrezi clienții pe platforma IGSU în **10 zile de la încheierea contractelor** și informezi inspectoratul despre situațiile deosebite de încălcare stabilite prin hotărâre a Guvernului. Neînregistrarea atrage **5.000–10.000 lei și retragerea autorizației** (art. 27¹ alin. (1)–(2) și art. 45 pct. IX din Legea nr. 307/2006).
 
-## Ce amenzi trebuie să ai în vedere?
+## Amenzile principale
 
-Leagă sancțiunea de obligația încălcată, nu automat de fiecare document lipsă:
+Fiecare amendă ține de o obligație anume:
 
 - **1.000–2.500 lei**: neangajarea cadrului tehnic obligatoriu (art. 45 pct. II lit. b) din Legea nr. 307/2006).
 - **2.500–5.000 lei**: administratorul nu asigură instrucțiunile și atribuțiile salariaților ori întreținerea mijloacelor în condițiile legii (art. 45 pct. III lit. e) din Legea nr. 307/2006).
 - **5.000–10.000 lei**: lipsa organizării/responsabilităților scrise, nepermiterea controalelor/prezentării documentelor sau neîndeplinirea obligației privind lista substanțelor periculoase (art. 45 pct. IV lit. d) din Legea nr. 307/2006).
 - **20.000–50.000 lei**: lucrări fără aviz, funcționare fără autorizație, când sunt cerute, ori încălcarea cerințelor care determină pierderea valabilității acestora (art. 45 pct. V din Legea nr. 307/2006).
 
-Începe cu încadrarea clientului și documentele construcției, apoi repartizează responsabilitățile și actualizările. Un dosar bun descrie firma de azi, nu firma de la ultima semnătură.
+Începe cu încadrarea clientului și documentele construcției, apoi repartizează responsabilitățile și actualizările.
