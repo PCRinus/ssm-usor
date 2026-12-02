@@ -1,0 +1,95 @@
+name: Blog deploy
+# The commit in the name is how Blog publish finds what the last of these runs deployed: a run's
+# head is main as it was when the run started.
+run-name: Deploy blog posts ${{ inputs.sha }}
+
+# Started by Blog publish when a commit non-prod has run differs from what production's marketing
+# site runs only in blog posts: deploys the marketing site alone to production, then sends the
+# posts' addresses to IndexNow and says on Discord that they are live (ADR 047).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to deploy, which non-prod has run
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# One at a time, each checking again against what the one before it deployed: two posts merged
+# in a row would otherwise compare with the same commit and could land in the wrong order. A
+# newer run replaces one still waiting, and carries its posts.
+concurrency:
+  group: blog-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the posts again
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      decision: ${{ steps.decide.outputs.decision }}
+      plan: ${{ steps.decide.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/setup
+
+      - name: Build the Discord package
+        run: pnpm --filter @ssm-usor/discord build
+
+      # Again, though Blog publish has just decided: a run before this one may have deployed
+      # since, a release may have started, and this run may have been started by hand.
+      - name: Decide
+        id: decide
+        working-directory: apps/marketing
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+        run: node --import tsx scripts/blog-publish.ts decide --sha "$SHA" --require-non-prod
+
+  production:
+    name: Production blog
+    needs: check
+    if: needs.check.outputs.decision == 'deploy'
+    uses: ./.github/workflows/deploy-environment.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      environment: production
+      sha: ${{ inputs.sha }}
+      only: marketing
+    secrets: inherit
+
+  announce:
+    name: Announce the posts
+    needs: [check, production]
+    if: ${{ !cancelled() && needs.production.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Where the Discord webhooks are kept.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Build the Discord package
+        run: pnpm --filter @ssm-usor/discord build
+
+      # Neither IndexNow nor Discord fails the run: the posts are live by now.
+      - name: Send the addresses to IndexNow and post to Discord
+        working-directory: apps/marketing
+        env:
+          PLAN: ${{ needs.check.outputs.plan }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+        run: node --import tsx scripts/blog-publish.ts announce

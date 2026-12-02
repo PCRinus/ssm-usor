@@ -29,7 +29,11 @@
   },
   "devDependencies": {
     "@ssm-usor/contracts": "workspace:*",
+    "@ssm-usor/discord": "workspace:*",
     "@types/node": "^24.19.2",
+    "@types/picomatch": "^4.0.3",
+    "picomatch": "^4.0.7",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.0.5",
     "wrangler": "^4.155.0"

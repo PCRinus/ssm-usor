@@ -1,0 +1,103 @@
+name: Blog publish
+run-name: ${{ inputs.dry_run && 'Blog publish (dry run)' || format('Blog publish {0}', github.event.workflow_run.head_sha || 'by hand') }}
+
+# After every successful run of Deploy non-prod on main: posts that reached non-prod go to
+# production without a release when nothing else of the marketing site has changed since what
+# production runs (ADR 047, "Publishing without a release"). The check here decides; Blog deploy
+# deploys. A post that has to wait for the release is announced on Discord, once.
+on:
+  workflow_run:
+    workflows: [Deploy non-prod]
+    types: [completed]
+    branches: [main]
+  # Actions → Blog publish → "Run workflow", on main: checks the latest commit non-prod has run.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the decision and the post addresses, and deploy and post nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the posts
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The release, publish and non-prod runs that say what production and non-prod run.
+      actions: read
+    outputs:
+      decision: ${{ steps.decide.outputs.decision }}
+      sha: ${{ steps.decide.outputs.sha }}
+      plan: ${{ steps.decide.outputs.plan }}
+      announce: ${{ steps.decide.outputs.announce }}
+    steps:
+      # Main's head, for this workflow's own script, and the whole history, to compare the
+      # commit with the one production runs; file contents are fetched only when read.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/setup
+
+      - name: Build the Discord package
+        run: pnpm --filter @ssm-usor/discord build
+
+      - name: Decide
+        id: decide
+        working-directory: apps/marketing
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          args=()
+          if [[ -n "$SHA" ]]; then args+=(--sha "$SHA" --run-id "$RUN_ID"); fi
+          node --import tsx scripts/blog-publish.ts decide "${args[@]}"
+
+  # Started with this run's token, the one kind of event such a token may start.
+  deploy:
+    name: Start Blog deploy
+    needs: check
+    if: needs.check.outputs.decision == 'deploy' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.check.outputs.sha }}
+    steps:
+      - name: Start the deployment
+        run: gh workflow run blog-deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$SHA"
+
+  announce:
+    name: Announce the waiting posts
+    needs: check
+    if: needs.check.outputs.decision == 'wait' && needs.check.outputs.announce == 'true' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Where the Discord webhooks are kept.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Build the Discord package
+        run: pnpm --filter @ssm-usor/discord build
+
+      - name: Post to Discord
+        working-directory: apps/marketing
+        env:
+          PLAN: ${{ needs.check.outputs.plan }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+        run: node --import tsx scripts/blog-publish.ts announce
