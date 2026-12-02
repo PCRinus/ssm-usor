@@ -28,16 +28,24 @@ function repository() {
 }
 
 describe('gitAt', () => {
-  it('commits the post on its branch, pushes it and goes back', () => {
+  it('commits the post and its photo on its branch, pushes it and goes back', () => {
     const repo = repository();
     const git = gitAt(repo.root);
     const path = 'apps/marketing/src/content/blog/a.md';
-    mkdirSync(join(repo.work, 'apps/marketing/src/content/blog'), { recursive: true });
+    const photo = 'apps/marketing/src/content/blog/images/a.jpg';
+    mkdirSync(join(repo.work, 'apps/marketing/src/content/blog/images'), { recursive: true });
     writeFileSync(join(repo.work, path), '---\ntitle: A\n---\n');
+    writeFileSync(join(repo.work, photo), 'jpeg');
     git.assertClean('apps/marketing/src/content/blog/b.md');
-    expect(() => git.assertClean(path)).toThrow(/uncommitted/);
+    expect(() => git.assertClean('apps/marketing/src/content/blog/b.md', photo)).toThrow(
+      /images\/a\.jpg has uncommitted/
+    );
     expect(git.remoteHead('blog/a')).toBeNull();
-    git.commit('blog/a', path, 'feat(blog): draft „A”');
+    git.commit('blog/a', [path, photo], 'feat(blog): draft „A”');
+    expect(repo.git('show', '--name-only', '--format=', 'blog/a').split('\n').sort()).toEqual([
+      path,
+      photo,
+    ]);
     git.push('blog/a', null);
     git.switchTo('main');
     expect(git.currentBranch()).toBe('main');
@@ -50,14 +58,14 @@ describe('gitAt', () => {
     const git = gitAt(repo.root);
     const path = 'a.md';
     writeFileSync(join(repo.work, path), 'one\n');
-    git.commit('blog/a', path, 'one');
+    git.commit('blog/a', [path], 'one');
     git.push('blog/a', null);
     const seen = git.remoteHead('blog/a');
     writeFileSync(join(repo.work, path), 'two\n');
-    git.commit('blog/a', path, 'two');
+    git.commit('blog/a', [path], 'two');
     git.push('blog/a', seen);
     writeFileSync(join(repo.work, path), 'three\n');
-    git.commit('blog/a', path, 'three');
+    git.commit('blog/a', [path], 'three');
     expect(() => git.push('blog/a', seen)).toThrow();
   });
 });

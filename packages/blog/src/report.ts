@@ -11,6 +11,7 @@ import {
 import { type ModelId, type Usage } from './gateway';
 import { actName, type ActReading } from './law';
 import { flaggedClaims, type Review } from './review';
+import { timelineBlocks } from './timeline';
 
 export type StepCost = {
   step: string;
@@ -19,6 +20,21 @@ export type StepCost = {
   cost: number;
   seconds: number;
 };
+
+export type PhotoReport =
+  | { missing: string }
+  | {
+      source: string;
+      id: string;
+      pageUrl: string;
+      author: string;
+      alt: string;
+      // The committed file's address on the branch; the source's own image URLs are not
+      // hotlinked (Pixabay's terms).
+      preview: string | null;
+      swapCommand: string;
+      runnersUp: { id: string; pageUrl: string }[];
+    };
 
 export type ChainResult = {
   entry: BacklogEntry;
@@ -31,6 +47,7 @@ export type ChainResult = {
   review: Review;
   revised: boolean;
   steps: StepCost[];
+  photo?: PhotoReport;
 };
 
 export const totalCost = (steps: StepCost[]) => steps.reduce((sum, step) => sum + step.cost, 0);
@@ -76,6 +93,10 @@ export function pullRequestBody(result: ChainResult) {
     `A draft post for the blog (ADR 047), \`${entry.slug}\`, on the topic \`${entry.topic}\`, for the search "${entry.phrase}". Merging it publishes it.`,
     ''
   );
+  if (result.photo && 'missing' in result.photo) {
+    lines.push(`**Fără fotografie:** ${result.photo.missing}.`, '');
+  }
+
   if (flagged.length > 0 || result.findings.length > 0) {
     lines.push('## Still flagged', '');
     lines.push(
@@ -99,9 +120,31 @@ export function pullRequestBody(result: ChainResult) {
     `ssmusor.ro/blog/${entry.slug}/`,
     `${draft.description} (${[...draft.description].length}/${limits.description})`,
     '',
-    `${wordCount(draft.body)} words.`,
+    `Lede: ${draft.lede || '–'} (${[...draft.lede].length}/${limits.lede})`,
+    '',
+    `${wordCount(draft.body)} words${timelineBlocks(draft.body).length > 0 ? ', and a timeline' : ''}.`,
     ''
   );
+
+  if (result.photo && !('missing' in result.photo)) {
+    const photo = result.photo;
+    lines.push('## Photo', '');
+    if (photo.preview) lines.push(`![${photo.alt}](${photo.preview})`, '');
+    lines.push(
+      `[${photo.source} ${photo.id}](${photo.pageUrl}), „Foto: ${photo.author}, ${photo.source}”. Alt: „${photo.alt}”.`,
+      ''
+    );
+    if (photo.runnersUp.length > 0) {
+      lines.push(
+        `Runners-up: ${photo.runnersUp.map((each) => `[${each.id}](${each.pageUrl})`).join(', ')}. To swap, run from the repository root:`,
+        '',
+        '```sh',
+        photo.swapCommand,
+        '```',
+        ''
+      );
+    }
+  }
 
   lines.push('## Review', '');
   lines.push(

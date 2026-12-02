@@ -34,7 +34,12 @@ const result: ChainResult = {
       ],
     },
   ],
-  draft: { title: 'Raportul semestrial', description: 'Termenul și amenda.', body: 'Un text.' },
+  draft: {
+    title: 'Raportul semestrial',
+    description: 'Termenul și amenda.',
+    lede: 'Afli ce trimiți și când.',
+    body: 'Un text.',
+  },
   corrections: [{ kind: 'quotes', count: 2 }],
   findings: [],
   review: {
@@ -101,6 +106,68 @@ describe('pullRequestBody', () => {
 
   it('carries no update block for members', () => {
     expect(body).not.toMatch(/^## Actualizări/m);
+  });
+});
+
+describe('pullRequestBody with a photo', () => {
+  const withPhoto: ChainResult = {
+    ...result,
+    steps: [
+      ...result.steps,
+      {
+        step: 'photo pick',
+        model: 'claude-haiku-5-5',
+        usage: { input: 9_000, output: 100 },
+        cost: 0.001,
+        seconds: 4,
+      },
+    ],
+    photo: {
+      source: 'Pixabay',
+      id: '1867751',
+      pageUrl: 'https://pixabay.com/photos/office-documents-1867751/',
+      author: 'Pexels',
+      alt: 'Un dosar cu acte pe un birou.',
+      preview:
+        'https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/content/blog/images/x.jpg',
+      swapCommand:
+        'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/x.md --pick <id>',
+      runnersUp: [
+        { id: '2', pageUrl: 'https://pixabay.com/photos/two-2/' },
+        { id: '3', pageUrl: 'https://pixabay.com/photos/three-3/' },
+      ],
+    },
+  };
+  const body = pullRequestBody(withPhoto);
+
+  it('shows the committed photo, its credit and the runners-up with the swap command', () => {
+    expect(body).toContain(
+      '![Un dosar cu acte pe un birou.](https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/content/blog/images/x.jpg)'
+    );
+    expect(body).toContain(
+      '[Pixabay 1867751](https://pixabay.com/photos/office-documents-1867751/), „Foto: Pexels, Pixabay”.'
+    );
+    expect(body).toContain(
+      'Runners-up: [2](https://pixabay.com/photos/two-2/), [3](https://pixabay.com/photos/three-3/).'
+    );
+    expect(body).toContain('--pick <id>');
+    expect(body).not.toContain('Fără fotografie');
+  });
+
+  it("counts the photo's calls in the cost", () => {
+    expect(body).toContain('| photo pick | claude-haiku-5-5 | 9000 | 100 | 4 | $0.0010 |');
+    expect(body).toContain('| **Total** | | | | | **$0.1150** |');
+  });
+
+  it('says at the top when the post has no photo', () => {
+    const none = pullRequestBody({ ...result, photo: { missing: 'PIXABAY_API_KEY is not set' } });
+    expect(none).toContain('**Fără fotografie:** PIXABAY_API_KEY is not set.');
+    expect(none.indexOf('Fără fotografie')).toBeLessThan(none.indexOf('## Still flagged'));
+    expect(none).not.toContain('## Photo');
+  });
+
+  it('shows the lede in the search preview', () => {
+    expect(body).toContain('Lede: Afli ce trimiți și când. (24/160)');
   });
 });
 

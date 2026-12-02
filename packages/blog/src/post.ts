@@ -1,13 +1,23 @@
 import { format, resolveConfig } from 'prettier';
-import { stringify } from 'yaml';
+import { parseDocument, stringify } from 'yaml';
 
 import type { BacklogEntry } from './backlog';
 import type { Draft } from './checks';
 
-export function postMarkdown(entry: BacklogEntry, draft: Draft, published: string) {
+export type PostImage = { src: string; alt: string; credit: string; sourceUrl: string };
+
+export const imagePath = (slug: string, ext: string) => `images/${slug}.${ext}`;
+
+export function postMarkdown(
+  entry: BacklogEntry,
+  draft: Draft,
+  published: string,
+  image?: PostImage
+) {
   const frontMatter = {
     title: draft.title,
     description: draft.description,
+    lede: draft.lede,
     topic: entry.topic,
     published,
     sources: entry.sources.map((source) => ({
@@ -15,10 +25,31 @@ export function postMarkdown(entry: BacklogEntry, draft: Draft, published: strin
       portalId: source.portalId,
       articles: source.articles,
     })),
+    ...(image ? { image } : {}),
   };
   // Plain scalars where YAML allows them, so the date stays a date for Astro's collection.
   const yaml = stringify(frontMatter, { lineWidth: 0 });
   return `---\n${yaml}---\n\n${draft.body.trim()}\n`;
+}
+
+const frontMatterPattern = /^---\n([\s\S]*?\n)?---\n/;
+
+export function readFrontMatter(post: string): Record<string, unknown> {
+  const match = frontMatterPattern.exec(post.replace(/\r\n/g, '\n'));
+  if (!match) throw new Error('The post has no front matter.');
+  const value: unknown = parseDocument(match[1] ?? '').toJS();
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
+// Edited in place, so the order, the comments and the plain dates of a post written by hand stay.
+export function withImage(post: string, image: PostImage) {
+  const text = post.replace(/\r\n/g, '\n');
+  const match = frontMatterPattern.exec(text);
+  if (!match) throw new Error('The post has no front matter.');
+  const document = parseDocument(match[1] ?? '');
+  document.set('image', document.createNode(image));
+  const yaml = document.toString({ lineWidth: 0 });
+  return `---\n${yaml}---\n${text.slice(match[0].length)}`;
 }
 
 // lint runs Prettier over the whole repository, so the post is written in its layout or the pull

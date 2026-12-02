@@ -8,7 +8,8 @@
     "test": "vitest run",
     "draft": "node --import tsx scripts/cli.ts draft",
     "review": "node --import tsx scripts/cli.ts review",
-    "news": "node --import tsx scripts/cli.ts news"
+    "news": "node --import tsx scripts/cli.ts news",
+    "photo": "node --import tsx scripts/cli.ts photo"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

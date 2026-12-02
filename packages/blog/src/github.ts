@@ -11,9 +11,9 @@ export const branchOf = (slug: string) => `blog/${slug}`;
 
 export interface Git {
   currentBranch(): string;
-  assertClean(path: string): void;
+  assertClean(...paths: string[]): void;
   remoteHead(branch: string): string | null;
-  commit(branch: string, path: string, message: string): void;
+  commit(branch: string, paths: string[], message: string): void;
   push(branch: string, expected: string | null): void;
   switchTo(branch: string): void;
 }
@@ -42,18 +42,20 @@ export function gitAt(root: URL, pushToken?: string): Git {
       : git(...args);
   return {
     currentBranch: () => git('rev-parse', '--abbrev-ref', 'HEAD'),
-    assertClean(path) {
-      if (git('status', '--porcelain', '--', path)) {
-        throw new Error(`${path} has uncommitted changes; commit or remove them first.`);
+    assertClean(...paths) {
+      for (const path of paths) {
+        if (git('status', '--porcelain', '--', path)) {
+          throw new Error(`${path} has uncommitted changes; commit or remove them first.`);
+        }
       }
     },
     remoteHead(branch) {
       const line = remote('ls-remote', 'origin', `refs/heads/${branch}`);
       return line ? line.split(/\s+/)[0]! : null;
     },
-    commit(branch, path, message) {
+    commit(branch, paths, message) {
       git('switch', '-C', branch);
-      git('add', '--', path);
+      git('add', '--', ...paths);
       git('commit', '--quiet', '-m', message);
     },
     // Only this workflow writes the branch; a run that pushed and then failed to open the pull

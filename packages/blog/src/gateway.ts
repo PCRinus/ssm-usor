@@ -8,6 +8,7 @@ export const reviewerModel = 'claude-sonnet-5-5';
 // The news scan's classifier: Haiku answers through the structured path below, so its verdicts
 // are decoded against the schema, at Luna's price.
 export const newsModel = 'claude-haiku-5-5';
+export const photoModel = 'claude-haiku-5-5';
 
 export type ModelId =
   typeof factSheetModel | typeof writerModel | typeof reviewerModel | typeof newsModel;
@@ -38,10 +39,19 @@ export type TextRequest = {
 
 export type TextAnswer = { text: string; usage: Usage };
 
+export type ImageInput = {
+  label: string;
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+  data: string;
+};
+
 export type StructuredRequest<T> = {
   model: ModelId;
   system: string;
   user: string;
+  // Sent as base64, each after its label, so the answer never depends on the gateway reaching
+  // an image host.
+  images?: ImageInput[];
   schema: z.ZodType<T>;
   effort: 'low' | 'medium' | 'high';
   step: string;
@@ -130,7 +140,27 @@ export function gatewayModels(
           max_tokens: maxTokens,
           output_config: { effort: request.effort, format: betaZodOutputFormat(request.schema) },
           system: request.system,
-          messages: [{ role: 'user', content: request.user }],
+          messages: [
+            {
+              role: 'user',
+              content: request.images?.length
+                ? [
+                    ...request.images.flatMap((image) => [
+                      { type: 'text' as const, text: image.label },
+                      {
+                        type: 'image' as const,
+                        source: {
+                          type: 'base64' as const,
+                          media_type: image.mediaType,
+                          data: image.data,
+                        },
+                      },
+                    ]),
+                    { type: 'text' as const, text: request.user },
+                  ]
+                : request.user,
+            },
+          ],
         },
         { headers: { 'cf-aig-metadata': metadata(request.step) } }
       );

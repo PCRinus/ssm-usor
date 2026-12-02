@@ -115,4 +115,37 @@ describe('gatewayModels().structured', () => {
       output_config: { effort: 'high', format: { type: 'json_schema' } },
     });
   });
+
+  it('sends images as base64 blocks, each after its label, before the question', async () => {
+    const { z } = await import('zod');
+    let sent: { messages: { content: unknown }[] } | undefined;
+    const models = gatewayModels(gateway, {
+      fetcher: async (_, init) => {
+        sent = JSON.parse(String(init?.body));
+        return reply(200, {
+          id: 'msg',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-haiku-5-5',
+          content: [{ type: 'text', text: '{"choice":1}' }],
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 1_200, output_tokens: 40 },
+        });
+      },
+    });
+    await models.structured({
+      model: 'claude-haiku-5-5',
+      system: 'S',
+      user: 'Which one?',
+      images: [{ label: 'Photo 1', mediaType: 'image/jpeg', data: 'AAAA' }],
+      schema: z.object({ choice: z.number() }),
+      effort: 'low',
+      step: 'photo pick',
+    });
+    expect(sent!.messages[0]!.content).toEqual([
+      { type: 'text', text: 'Photo 1' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
+      { type: 'text', text: 'Which one?' },
+    ]);
+  });
 });

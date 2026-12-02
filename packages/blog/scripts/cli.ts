@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -23,7 +23,7 @@ import {
   reviewExisting,
 } from '../src/chain';
 import { describeFinding } from '../src/checks';
-import { gatewayModels } from '../src/gateway';
+import { gatewayModels, type Models } from '../src/gateway';
 import { branchOf, createGitHub, gitAt } from '../src/github';
 import { type ActReading, resolveSource } from '../src/law';
 import { classifyItems, maxItems } from '../src/news/classify';
@@ -32,7 +32,16 @@ import { dedupe } from '../src/news/items';
 import { monitorItems, readMonitorChanges } from '../src/news/monitor';
 import { createReader, relayedHosts, relaysFromEnv } from '../src/news/reader';
 import { scanSources } from '../src/news/sources';
-import { formatPost, postMarkdown } from '../src/post';
+import {
+  findPhoto,
+  type PhotoDeps,
+  photoForPost,
+  photoReport,
+  pixabaySource,
+  postImage,
+} from '../src/photo';
+import { formatPost, imagePath, postMarkdown } from '../src/post';
+import type { StepCost } from '../src/report';
 import {
   type ChainResult,
   discordMessage,
@@ -47,9 +56,11 @@ import { flaggedClaims } from '../src/review';
 // blog-draft.yml runs this weekly and by hand (ADR 047):
 //   pnpm --filter @ssm-usor/blog draft [--slug <slug>] [--dry-run] [--no-pr] [--out <dir>]
 //   pnpm --filter @ssm-usor/blog review <draft.md> --slug <slug> [--out <dir>]
+//   pnpm --filter @ssm-usor/blog photo <post.md> [--pick <id> | --file <path or url> --credit
+//     <author> --source <page url>] [--alt <text>]
 // blog-news.yml runs this weekly and by hand:
 //   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
-// All three ask the models, which is paid. --no-pr writes the post into --out (a new temporary
+// All of them ask the models, which is paid; photo with --pick or --file and --alt asks none. --no-pr writes the post into --out (a new temporary
 // folder by default) and touches neither git nor GitHub; --dry-run does the same and also prints
 // the pull request and the Discord message it would send. news --dry-run prints the digest and
 // posts nothing; --direct reads the ministry and the Chamber without their relay, which works
@@ -74,6 +85,7 @@ const env = z
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),
     NEWS_RELAY_MMUNCII_ORIGIN: z.url().optional(),
     NEWS_RELAY_CDEP_ORIGIN: z.url().optional(),
+    PIXABAY_API_KEY: z.string().min(1).optional(),
   })
   .parse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value?.trim())));
 
@@ -87,6 +99,42 @@ function prompts() {
     reviewer: read('reviewer'),
     revision: read('revision'),
   };
+}
+
+function photoPrompts() {
+  const read = (name: string) => readFileSync(new URL(`prompts/${name}.md`, packageRoot), 'utf8');
+  return { phrases: read('photo-phrases'), pick: read('photo-pick'), alt: read('photo-alt') };
+}
+
+function gateway() {
+  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
+    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
+  }
+  return gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN });
+}
+
+// photo --pick and --file with --alt ask no model, so they run without the gateway.
+const lazyModels: Models = {
+  text: (request) => gateway().text(request),
+  structured: (request) => gateway().structured(request),
+};
+
+function photoDeps(): PhotoDeps {
+  return {
+    models: lazyModels,
+    source: env.PIXABAY_API_KEY ? pixabaySource(env.PIXABAY_API_KEY) : null,
+    prompts: photoPrompts(),
+    log,
+  };
+}
+
+function logCost(steps: StepCost[]) {
+  for (const step of steps) {
+    log(
+      `${step.step.padEnd(14)} ${step.model.padEnd(18)} ${String(step.usage.input).padStart(7)} in ${String(step.usage.output).padStart(7)} out ${step.seconds.toFixed(1).padStart(6)} s  $${step.cost.toFixed(4)}`
+    );
+  }
+  log(`Total $${totalCost(steps).toFixed(4)}.`);
 }
 
 // A law that cannot be read stops the run: nothing legal is written from a model's memory.
@@ -111,12 +159,10 @@ async function readLaw(sources: LawSource[]): Promise<ActReading[]> {
 }
 
 function chainDeps(out: string): ChainDeps {
-  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
-    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
-  }
+  const models = gateway();
   mkdirSync(out, { recursive: true });
   return {
-    models: gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN }),
+    models,
     readLaw,
     prompts: prompts(),
     save: (name, content) => writeFileSync(join(out, name), content),
@@ -172,6 +218,8 @@ async function draft(args: string[]) {
   log(`Drafting ${entry.slug}.`);
   const target = postFile(contentDir, entry.slug);
   const relativeTarget = `apps/marketing/src/content/blog/${entry.slug}.md`;
+  const relativeImage = (ext: string) =>
+    `apps/marketing/src/content/blog/${imagePath(entry.slug, ext)}`;
   const branch = branchOf(entry.slug);
 
   const github =
@@ -185,7 +233,12 @@ async function draft(args: string[]) {
   const git = gitAt(repositoryRoot, env.LEGISLATION_APP_TOKEN);
   if (openPr) {
     if (!github) throw new Error('Set GITHUB_TOKEN and LEGISLATION_APP_TOKEN, or pass --no-pr.');
-    git.assertClean(relativeTarget);
+    git.assertClean(
+      relativeTarget,
+      relativeImage('jpg'),
+      relativeImage('png'),
+      relativeImage('webp')
+    );
     const open = await github.openPullFor(branch);
     if (open) throw new Error(`${branch} already has an open pull request: ${open.url}`);
   }
@@ -193,8 +246,36 @@ async function draft(args: string[]) {
   const out = outDir(values.out, entry.slug);
   log(`The run's files go to ${out}.`);
   const result = await draftPost(chainDeps(out), entry);
+  log('photo: searching…');
+  const { outcome, steps: photoSteps } = await findPhoto(photoDeps(), {
+    title: result.draft.title,
+    lede: result.draft.lede || result.draft.description,
+  });
+  result.steps.push(...photoSteps);
+  const photo = 'photo' in outcome ? outcome.photo : null;
+  if (photo) {
+    log(
+      `photo: ${photo.source} ${photo.candidate.id} by ${photo.candidate.author}, „${photo.alt}”.`
+    );
+    mkdirSync(join(out, 'images'), { recursive: true });
+    writeFileSync(join(out, imagePath(entry.slug, photo.kind.ext)), photo.image);
+  } else if ('missing' in outcome) {
+    log(`photo: none, because ${outcome.missing}.`);
+  }
+  result.photo = photoReport(outcome, {
+    preview:
+      photo && openPr
+        ? `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/${branch}/${relativeImage(photo.kind.ext)}`
+        : null,
+    postPath: relativeTarget,
+  });
   const post = await formatPost(
-    postMarkdown(entry, result.draft, result.readOn),
+    postMarkdown(
+      entry,
+      result.draft,
+      result.readOn,
+      photo ? postImage(entry.slug, photo) : undefined
+    ),
     fileURLToPath(target)
   );
   const body = pullRequestBody(result);
@@ -219,8 +300,14 @@ async function draft(args: string[]) {
   const expected = git.remoteHead(branch);
   mkdirSync(contentDir, { recursive: true });
   writeFileSync(target, post);
+  const paths = [relativeTarget];
+  if (photo) {
+    mkdirSync(new URL('images/', contentDir), { recursive: true });
+    writeFileSync(new URL(imagePath(entry.slug, photo.kind.ext), contentDir), photo.image);
+    paths.push(relativeImage(photo.kind.ext));
+  }
   try {
-    git.commit(branch, relativeTarget, `feat(blog): draft „${result.draft.title}”`);
+    git.commit(branch, paths, `feat(blog): draft „${result.draft.title}”`);
     git.push(branch, expected);
   } finally {
     git.switchTo(base);
@@ -274,9 +361,7 @@ async function news(args: string[]) {
   });
   const cap = values['max-items'] === undefined ? maxItems : Number(values['max-items']);
   if (!Number.isInteger(cap) || cap < 0) throw new Error('--max-items takes a whole number.');
-  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
-    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
-  }
+  const models = gateway();
   const today = bucharestDate(new Date());
   const relays = relaysFromEnv(env);
   for (const [host, variable] of Object.entries(relayedHosts)) {
@@ -311,7 +396,7 @@ async function news(args: string[]) {
     }
   }
   const { results, steps } = await classifyItems({
-    models: gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN }),
+    models,
     system: readFileSync(new URL('prompts/news-classify.md', packageRoot), 'utf8'),
     items,
     log,
@@ -338,12 +423,85 @@ async function news(args: string[]) {
   log('The digest was posted to Discord.');
 }
 
+async function readImage(file: string): Promise<Uint8Array> {
+  if (/^https:\/\//.test(file)) {
+    const response = await fetch(file, {
+      headers: { 'User-Agent': 'ssm-usor-blog' },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) throw new Error(`The image answered ${response.status}.`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  return new Uint8Array(readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), file)));
+}
+
+async function photo(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      pick: { type: 'string' },
+      file: { type: 'string' },
+      credit: { type: 'string' },
+      source: { type: 'string' },
+      alt: { type: 'string' },
+    },
+  });
+  const file = positionals[0];
+  if (!file) {
+    throw new Error(
+      'Usage: photo <post.md> [--pick <id> | --file <path or https url> --credit <author> --source <page url>] [--alt <text>]'
+    );
+  }
+  if (values.pick && values.file) throw new Error('Pass --pick or --file, not both.');
+  if (values.file && (!values.credit?.trim() || !values.source?.trim())) {
+    throw new Error('--file needs --credit <author> and --source <the photo page>.');
+  }
+  if (values.file && !z.url({ protocol: /^https$/ }).safeParse(values.source).success) {
+    throw new Error('--source must be the https address of the photo page.');
+  }
+  const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
+  const slug = basename(path, '.md');
+  const {
+    photo: found,
+    post,
+    steps,
+  } = await photoForPost(photoDeps(), {
+    slug,
+    post: readFileSync(path, 'utf8'),
+    pick: values.pick?.trim(),
+    file: values.file
+      ? {
+          image: await readImage(values.file),
+          credit: values.credit!.trim(),
+          pageUrl: values.source!.trim(),
+        }
+      : undefined,
+    alt: values.alt,
+  });
+
+  mkdirSync(join(dirname(path), 'images'), { recursive: true });
+  for (const ext of ['jpg', 'png', 'webp']) {
+    const old = join(dirname(path), imagePath(slug, ext));
+    if (ext !== found.kind.ext && existsSync(old)) rmSync(old);
+  }
+  const imageFile = join(dirname(path), imagePath(slug, found.kind.ext));
+  writeFileSync(imageFile, found.image);
+  writeFileSync(path, await formatPost(post, path));
+  log(
+    `${relative(process.cwd(), imageFile)}: ${found.source} ${found.candidate.id} by ${found.candidate.author}, „${found.alt}”.`
+  );
+  for (const each of found.runnersUp) log(`Runner-up: ${each.id} ${each.pageUrl}`);
+  if (steps.length > 0) logCost(steps);
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'draft') await draft(args);
   else if (command === 'review') await review(args);
   else if (command === 'news') await news(args);
-  else throw new Error('Usage: cli.ts draft|review|news …');
+  else if (command === 'photo') await photo(args);
+  else throw new Error('Usage: cli.ts draft|review|news|photo …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
