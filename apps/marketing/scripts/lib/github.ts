@@ -108,13 +108,13 @@ export async function lastRelease(github: GitHub): Promise<Deployment | null> {
   };
 }
 
-// Most publish runs that succeed deployed something; one whose check found nothing left to
-// publish succeeds with its deployment skipped, and is passed over.
+// By the deployment job rather than the run: a run whose check found nothing left to publish
+// succeeds without deploying, and one whose announcement failed fails after deploying.
 export async function lastBlogPublish(github: GitHub, scan = 20): Promise<Deployment | null> {
   const candidates = await runs(
     github,
     blogDeployWorkflow,
-    `branch=main&status=success&per_page=${scan}`
+    `branch=main&status=completed&per_page=${scan}`
   );
   for (const run of candidates) {
     const commit = publishedCommit(run.display_title);

@@ -36,6 +36,7 @@ jobs:
     outputs:
       decision: ${{ steps.decide.outputs.decision }}
       plan: ${{ steps.decide.outputs.plan }}
+      announce: ${{ steps.decide.outputs.announce }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -74,7 +75,11 @@ jobs:
   announce:
     name: Announce the posts
     needs: [check, production]
-    if: ${{ !cancelled() && needs.production.result == 'success' }}
+    # Also when the check found the posts must wait after all: Blog publish announced none.
+    if: >-
+      !cancelled() &&
+      (needs.production.result == 'success' ||
+        (needs.check.outputs.decision == 'wait' && needs.check.outputs.announce == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Where the Discord webhooks are kept.

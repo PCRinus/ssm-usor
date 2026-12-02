@@ -154,7 +154,6 @@ export function planPublish({
 export interface PostSource {
   /** A file's text at the new commit, or at the baseline for a file the change removed. */
   read(path: string, at: 'new' | 'baseline'): string;
-  /** The paths of the posts at the new commit. */
   posts(): string[];
 }
 

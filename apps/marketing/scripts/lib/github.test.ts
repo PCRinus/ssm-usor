@@ -1,18 +1,28 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import {
+  blogDeployWorkflow,
   type GitHub,
   gitHub,
   type Job,
   lastBlogPublish,
   lastRelease,
   nonProdRange,
+  nonProdWorkflow,
   publishedCommit,
   publishTitle,
   releaseRunning,
   releaseTag,
+  releaseWorkflow,
   type Run,
 } from './github';
+
+const workflowPath = (name: string) =>
+  fileURLToPath(new URL(`../../../../.github/workflows/${name}`, import.meta.url));
+const workflow = (name: string) => readFileSync(workflowPath(name), 'utf8');
 
 const sha = (digit: string) => digit.repeat(40);
 
@@ -46,7 +56,8 @@ const job = (name: string, conclusion: string | null, completed_at: string | nul
 
 const releaseRuns =
   'actions/workflows/deploy-production.yml/runs?branch=main&status=success&per_page=1';
-const publishRuns = 'actions/workflows/blog-deploy.yml/runs?branch=main&status=success&per_page=20';
+const publishRuns =
+  'actions/workflows/blog-deploy.yml/runs?branch=main&status=completed&per_page=20';
 
 describe('lastRelease', () => {
   it('reads the tag from the deployment job and when it deployed the marketing site', async () => {
@@ -139,6 +150,28 @@ describe('names', () => {
     expect(publishedCommit(publishTitle(sha('a')))).toBe(sha('a'));
     expect(publishedCommit('Deploy blog posts ')).toBeNull();
     expect(publishedCommit('Deploy blog posts abc1234')).toBeNull();
+  });
+});
+
+describe('the workflows', () => {
+  it('exist under the names the lookups ask for', () => {
+    for (const name of [releaseWorkflow, blogDeployWorkflow, nonProdWorkflow]) {
+      expect(existsSync(workflowPath(name)), name).toBe(true);
+    }
+  });
+
+  it('name their runs and jobs as the lookups read them', () => {
+    expect(workflow(blogDeployWorkflow)).toMatch(
+      /^run-name: Deploy blog posts \$\{\{ inputs\.sha \}\}$/m
+    );
+    expect(publishedCommit(publishTitle(sha('a')))).toBe(sha('a'));
+    expect(workflow('deploy-environment.yml')).toMatch(
+      /^ {2}deploy-marketing:\n {4}name: Deploy marketing site$/m
+    );
+    expect(workflow(releaseWorkflow)).toMatch(
+      /^ {2}production:\n {4}name: Production \$\{\{ needs\.check\.outputs\.tag \}\}$/m
+    );
+    expect(workflow('blog-publish.yml')).toContain(`gh workflow run ${blogDeployWorkflow}`);
   });
 });
 
