@@ -1901,30 +1901,22 @@ export interface SignSessionResponse {
 }
 
 export type GetPortalTrainingSheetParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   sequence?: number;
 };
 
 export type GetPortalTrainingSheetLinkParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   sequence?: number;
 };
 
 export type GetPortalEmployeeTrainingSheetParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   sequence?: number;
 };
 
 export type GetPortalEmployeeTrainingSheetLinkParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   sequence?: number;
 };
 
@@ -1933,6 +1925,41 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string]
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -1994,6 +2021,10 @@ export const getGetPortalMeQueryOptions = <
 export type GetPortalMeQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalMe>>>;
 export type GetPortalMeQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Accepts the open invitations of the account's confirmed address first, so a first sign-in needs nothing else (ADR 022). Every portal route does the same. When there are several, the portal asks which client to open.
+ * @summary The clients the signed-in account is a participant of
+ */
 export function useGetPortalMe<
   TData = Awaited<ReturnType<typeof getPortalMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2012,6 +2043,10 @@ export function useGetPortalMe<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Accepts the open invitations of the account's confirmed address first, so a first sign-in needs nothing else (ADR 022). Every portal route does the same. When there are several, the portal asks which client to open.
+ * @summary The clients the signed-in account is a participant of
+ */
 export function useGetPortalMe<
   TData = Awaited<ReturnType<typeof getPortalMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2030,6 +2065,10 @@ export function useGetPortalMe<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Accepts the open invitations of the account's confirmed address first, so a first sign-in needs nothing else (ADR 022). Every portal route does the same. When there are several, the portal asks which client to open.
+ * @summary The clients the signed-in account is a participant of
+ */
 export function useGetPortalMe<
   TData = Awaited<ReturnType<typeof getPortalMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2041,9 +2080,9 @@ export function useGetPortalMe<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Accepts the open invitations of the account's confirmed address first, so a first sign-in needs nothing else (ADR 022). Every portal route does the same. When there are several, the portal asks which client to open.
  * @summary The clients the signed-in account is a participant of
  */
-
 export function useGetPortalMe<
   TData = Awaited<ReturnType<typeof getPortalMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2076,29 +2115,10 @@ export const recordPortalNotice = async (
   portalNoticeRequest: PortalNoticeRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<void>(getRecordPortalNoticeUrl(participantId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(portalNoticeRequest),
   });
 };
@@ -2152,6 +2172,7 @@ export type RecordPortalNoticeMutationVariables = {
 };
 
 /**
+ * The version shown and the time are kept on the participation.
  * @summary Record that the privacy notice was shown
  */
 export const useRecordPortalNotice = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -2187,29 +2208,10 @@ export const setPortalLanguage = async (
   portalLanguageRequest: PortalLanguageRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<void>(getSetPortalLanguageUrl(participantId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(portalLanguageRequest),
   });
 };
@@ -2263,6 +2265,7 @@ export type SetPortalLanguageMutationVariables = {
 };
 
 /**
+ * Kept on the participation; the portal uses it at every sign-in.
  * @summary Choose the language the portal is shown in
  */
 export const useSetPortalLanguage = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -2342,6 +2345,10 @@ export type ListPortalTrainingRecordsQueryResult = NonNullable<
 >;
 export type ListPortalTrainingRecordsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Newest first, both domains, with the state and the next due date per domain.
+ * @summary The participant's own training records and training state
+ */
 export function useListPortalTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2363,6 +2370,10 @@ export function useListPortalTrainingRecords<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Newest first, both domains, with the state and the next due date per domain.
+ * @summary The participant's own training records and training state
+ */
 export function useListPortalTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2384,6 +2395,10 @@ export function useListPortalTrainingRecords<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Newest first, both domains, with the state and the next due date per domain.
+ * @summary The participant's own training records and training state
+ */
 export function useListPortalTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2398,9 +2413,9 @@ export function useListPortalTrainingRecords<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Newest first, both domains, with the state and the next due date per domain.
  * @summary The participant's own training records and training state
  */
-
 export function useListPortalTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2479,6 +2494,10 @@ export type GetPortalEmployeeDataQueryResult = NonNullable<
 >;
 export type GetPortalEmployeeDataQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The identification data the individual training sheets print, read-only, and who corrects it. Never the CNP or the specialist's notes.
+ * @summary What the employer holds about the participant (Datele mele)
+ */
 export function useGetPortalEmployeeData<
   TData = Awaited<ReturnType<typeof getPortalEmployeeData>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2500,6 +2519,10 @@ export function useGetPortalEmployeeData<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The identification data the individual training sheets print, read-only, and who corrects it. Never the CNP or the specialist's notes.
+ * @summary What the employer holds about the participant (Datele mele)
+ */
 export function useGetPortalEmployeeData<
   TData = Awaited<ReturnType<typeof getPortalEmployeeData>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2521,6 +2544,10 @@ export function useGetPortalEmployeeData<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The identification data the individual training sheets print, read-only, and who corrects it. Never the CNP or the specialist's notes.
+ * @summary What the employer holds about the participant (Datele mele)
+ */
 export function useGetPortalEmployeeData<
   TData = Awaited<ReturnType<typeof getPortalEmployeeData>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2535,9 +2562,9 @@ export function useGetPortalEmployeeData<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The identification data the individual training sheets print, read-only, and who corrects it. Never the CNP or the specialist's notes.
  * @summary What the employer holds about the participant (Datele mele)
  */
-
 export function useGetPortalEmployeeData<
   TData = Awaited<ReturnType<typeof getPortalEmployeeData>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2617,6 +2644,10 @@ export type GetPortalTrainingSheetsQueryResult = NonNullable<
 >;
 export type GetPortalTrainingSheetsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For each domain, `ready` and the codes of what the client's specialist still has to fill, and `stored` once the sheet is the stored signed sheet (ADR 023).
+ * @summary Whether the participant's two individual training sheets can be opened
+ */
 export function useGetPortalTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2638,6 +2669,10 @@ export function useGetPortalTrainingSheets<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For each domain, `ready` and the codes of what the client's specialist still has to fill, and `stored` once the sheet is the stored signed sheet (ADR 023).
+ * @summary Whether the participant's two individual training sheets can be opened
+ */
 export function useGetPortalTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2659,6 +2694,10 @@ export function useGetPortalTrainingSheets<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For each domain, `ready` and the codes of what the client's specialist still has to fill, and `stored` once the sheet is the stored signed sheet (ADR 023).
+ * @summary Whether the participant's two individual training sheets can be opened
+ */
 export function useGetPortalTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2673,9 +2712,9 @@ export function useGetPortalTrainingSheets<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For each domain, `ready` and the codes of what the client's specialist still has to fill, and `stored` once the sheet is the stored signed sheet (ADR 023).
  * @summary Whether the participant's two individual training sheets can be opened
  */
-
 export function useGetPortalTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2788,6 +2827,10 @@ export type GetPortalTrainingSheetQueryError = ErrorType<
   ApiErrorResponse | MissingSheetDataResponse
 >;
 
+/**
+ * As the employee's page in the app has it: the stored signed sheet once signing has started (ADR 023), else drawn up on the spot and not stored. Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
+ * @summary The participant's individual training sheet of a domain as a PDF
+ */
 export function useGetPortalTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -2811,6 +2854,10 @@ export function useGetPortalTrainingSheet<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the employee's page in the app has it: the stored signed sheet once signing has started (ADR 023), else drawn up on the spot and not stored. Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
+ * @summary The participant's individual training sheet of a domain as a PDF
+ */
 export function useGetPortalTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -2834,6 +2881,10 @@ export function useGetPortalTrainingSheet<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the employee's page in the app has it: the stored signed sheet once signing has started (ADR 023), else drawn up on the spot and not stored. Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
+ * @summary The participant's individual training sheet of a domain as a PDF
+ */
 export function useGetPortalTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -2850,9 +2901,9 @@ export function useGetPortalTrainingSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * As the employee's page in the app has it: the stored signed sheet once signing has started (ADR 023), else drawn up on the spot and not stored. Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
  * @summary The participant's individual training sheet of a domain as a PDF
  */
-
 export function useGetPortalTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -2974,6 +3025,10 @@ export type GetPortalTrainingSheetLinkQueryResult = NonNullable<
 >;
 export type GetPortalTrainingSheetLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. Valid for ten minutes.
+ * @summary A short-lived link to the participant's stored signed sheet
+ */
 export function useGetPortalTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -2997,6 +3052,10 @@ export function useGetPortalTrainingSheetLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. Valid for ten minutes.
+ * @summary A short-lived link to the participant's stored signed sheet
+ */
 export function useGetPortalTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3020,6 +3079,10 @@ export function useGetPortalTrainingSheetLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. Valid for ten minutes.
+ * @summary A short-lived link to the participant's stored signed sheet
+ */
 export function useGetPortalTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3036,9 +3099,9 @@ export function useGetPortalTrainingSheetLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. Valid for ten minutes.
  * @summary A short-lived link to the participant's stored signed sheet
  */
-
 export function useGetPortalTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3125,6 +3188,10 @@ export type ListPortalClientEmployeesQueryResult = NonNullable<
 >;
 export type ListPortalClientEmployeesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For the client administrator only. Ordered by name.
+ * @summary The client's current employees with their training states
+ */
 export function useListPortalClientEmployees<
   TData = Awaited<ReturnType<typeof listPortalClientEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3146,6 +3213,10 @@ export function useListPortalClientEmployees<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For the client administrator only. Ordered by name.
+ * @summary The client's current employees with their training states
+ */
 export function useListPortalClientEmployees<
   TData = Awaited<ReturnType<typeof listPortalClientEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3167,6 +3238,10 @@ export function useListPortalClientEmployees<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For the client administrator only. Ordered by name.
+ * @summary The client's current employees with their training states
+ */
 export function useListPortalClientEmployees<
   TData = Awaited<ReturnType<typeof listPortalClientEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3181,9 +3256,9 @@ export function useListPortalClientEmployees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For the client administrator only. Ordered by name.
  * @summary The client's current employees with their training states
  */
-
 export function useListPortalClientEmployees<
   TData = Awaited<ReturnType<typeof listPortalClientEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3283,6 +3358,7 @@ export type ListPortalEmployeeTrainingRecordsQueryResult = NonNullable<
 >;
 export type ListPortalEmployeeTrainingRecordsQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary An employee's training records and training state, for the client administrator */
 export function useListPortalEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3305,6 +3381,7 @@ export function useListPortalEmployeeTrainingRecords<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary An employee's training records and training state, for the client administrator */
 export function useListPortalEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3327,6 +3404,7 @@ export function useListPortalEmployeeTrainingRecords<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary An employee's training records and training state, for the client administrator */
 export function useListPortalEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3341,10 +3419,7 @@ export function useListPortalEmployeeTrainingRecords<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary An employee's training records and training state, for the client administrator
- */
-
+/** @summary An employee's training records and training state, for the client administrator */
 export function useListPortalEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listPortalEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3446,6 +3521,7 @@ export type GetPortalEmployeeTrainingSheetsQueryResult = NonNullable<
 >;
 export type GetPortalEmployeeTrainingSheetsQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Whether an employee's sheets can be opened, for the client administrator */
 export function useGetPortalEmployeeTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3468,6 +3544,7 @@ export function useGetPortalEmployeeTrainingSheets<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Whether an employee's sheets can be opened, for the client administrator */
 export function useGetPortalEmployeeTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3490,6 +3567,7 @@ export function useGetPortalEmployeeTrainingSheets<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Whether an employee's sheets can be opened, for the client administrator */
 export function useGetPortalEmployeeTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3504,10 +3582,7 @@ export function useGetPortalEmployeeTrainingSheets<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Whether an employee's sheets can be opened, for the client administrator
- */
-
+/** @summary Whether an employee's sheets can be opened, for the client administrator */
 export function useGetPortalEmployeeTrainingSheets<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3642,6 +3717,10 @@ export type GetPortalEmployeeTrainingSheetQueryError = ErrorType<
   ApiErrorResponse | MissingSheetDataResponse
 >;
 
+/**
+ * Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
+ * @summary An employee's individual training sheet as a PDF, for the client administrator
+ */
 export function useGetPortalEmployeeTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -3666,6 +3745,10 @@ export function useGetPortalEmployeeTrainingSheet<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
+ * @summary An employee's individual training sheet as a PDF, for the client administrator
+ */
 export function useGetPortalEmployeeTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -3690,6 +3773,10 @@ export function useGetPortalEmployeeTrainingSheet<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
+ * @summary An employee's individual training sheet as a PDF, for the client administrator
+ */
 export function useGetPortalEmployeeTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -3707,9 +3794,9 @@ export function useGetPortalEmployeeTrainingSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Several stored sheets (a sheet and its continuation sheets) come merged into one flattened copy, stamped on every page as a copy to read and named `…-copie.pdf`, whose signatures do not verify; `?sequence=n` serves the original of sheet n as signed, `sequences` in the readiness listing them.
  * @summary An employee's individual training sheet as a PDF, for the client administrator
  */
-
 export function useGetPortalEmployeeTrainingSheet<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -3846,6 +3933,10 @@ export type GetPortalEmployeeTrainingSheetLinkQueryResult = NonNullable<
 >;
 export type GetPortalEmployeeTrainingSheetLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * As the participant's own.
+ * @summary A short-lived link to an employee's stored signed sheet, for the client administrator
+ */
 export function useGetPortalEmployeeTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3870,6 +3961,10 @@ export function useGetPortalEmployeeTrainingSheetLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the participant's own.
+ * @summary A short-lived link to an employee's stored signed sheet, for the client administrator
+ */
 export function useGetPortalEmployeeTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3894,6 +3989,10 @@ export function useGetPortalEmployeeTrainingSheetLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the participant's own.
+ * @summary A short-lived link to an employee's stored signed sheet, for the client administrator
+ */
 export function useGetPortalEmployeeTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -3911,9 +4010,9 @@ export function useGetPortalEmployeeTrainingSheetLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * As the participant's own.
  * @summary A short-lived link to an employee's stored signed sheet, for the client administrator
  */
-
 export function useGetPortalEmployeeTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4005,6 +4104,10 @@ export type ListPortalResponsiblePersonsQueryResult = NonNullable<
 >;
 export type ListPortalResponsiblePersonsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The people the client designates by decision, with their roles, as the decisions name them. Archived rows are not listed. Ordered by name.
+ * @summary The client's responsible persons, for the client administrator
+ */
 export function useListPortalResponsiblePersons<
   TData = Awaited<ReturnType<typeof listPortalResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4026,6 +4129,10 @@ export function useListPortalResponsiblePersons<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The people the client designates by decision, with their roles, as the decisions name them. Archived rows are not listed. Ordered by name.
+ * @summary The client's responsible persons, for the client administrator
+ */
 export function useListPortalResponsiblePersons<
   TData = Awaited<ReturnType<typeof listPortalResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4047,6 +4154,10 @@ export function useListPortalResponsiblePersons<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The people the client designates by decision, with their roles, as the decisions name them. Archived rows are not listed. Ordered by name.
+ * @summary The client's responsible persons, for the client administrator
+ */
 export function useListPortalResponsiblePersons<
   TData = Awaited<ReturnType<typeof listPortalResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4061,9 +4172,9 @@ export function useListPortalResponsiblePersons<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The people the client designates by decision, with their roles, as the decisions name them. Archived rows are not listed. Ordered by name.
  * @summary The client's responsible persons, for the client administrator
  */
-
 export function useListPortalResponsiblePersons<
   TData = Awaited<ReturnType<typeof listPortalResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4138,6 +4249,10 @@ export const getGetPortalTestsQueryOptions = <
 export type GetPortalTestsQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalTests>>>;
 export type GetPortalTestsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Per domain: the test state and the test that awaits, which _Acasă_ lists beside the signature requests; the results newest first; the finished attempts with their score, newest first; and the attempt in progress of the test that awaits, if any, as it was drawn and answered so far, without its key.
+ * @summary The participant's knowledge tests
+ */
 export function useGetPortalTests<
   TData = Awaited<ReturnType<typeof getPortalTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4157,6 +4272,10 @@ export function useGetPortalTests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per domain: the test state and the test that awaits, which _Acasă_ lists beside the signature requests; the results newest first; the finished attempts with their score, newest first; and the attempt in progress of the test that awaits, if any, as it was drawn and answered so far, without its key.
+ * @summary The participant's knowledge tests
+ */
 export function useGetPortalTests<
   TData = Awaited<ReturnType<typeof getPortalTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4176,6 +4295,10 @@ export function useGetPortalTests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per domain: the test state and the test that awaits, which _Acasă_ lists beside the signature requests; the results newest first; the finished attempts with their score, newest first; and the attempt in progress of the test that awaits, if any, as it was drawn and answered so far, without its key.
+ * @summary The participant's knowledge tests
+ */
 export function useGetPortalTests<
   TData = Awaited<ReturnType<typeof getPortalTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4188,9 +4311,9 @@ export function useGetPortalTests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Per domain: the test state and the test that awaits, which _Acasă_ lists beside the signature requests; the results newest first; the finished attempts with their score, newest first; and the attempt in progress of the test that awaits, if any, as it was drawn and answered so far, without its key.
  * @summary The participant's knowledge tests
  */
-
 export function useGetPortalTests<
   TData = Awaited<ReturnType<typeof getPortalTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4286,6 +4409,10 @@ export type GetPortalTestStudyCardQueryResult = NonNullable<
 >;
 export type GetPortalTestStudyCardQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The explanations of the test's active questions that have one, and the client's issued revision of the material the test closes, whose PDF `GET …/materials/{domain}` serves; `material` is null while none is issued.
+ * @summary What to know before a test (_ce trebuie să știi_)
+ */
 export function useGetPortalTestStudyCard<
   TData = Awaited<ReturnType<typeof getPortalTestStudyCard>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4309,6 +4436,10 @@ export function useGetPortalTestStudyCard<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The explanations of the test's active questions that have one, and the client's issued revision of the material the test closes, whose PDF `GET …/materials/{domain}` serves; `material` is null while none is issued.
+ * @summary What to know before a test (_ce trebuie să știi_)
+ */
 export function useGetPortalTestStudyCard<
   TData = Awaited<ReturnType<typeof getPortalTestStudyCard>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4332,6 +4463,10 @@ export function useGetPortalTestStudyCard<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The explanations of the test's active questions that have one, and the client's issued revision of the material the test closes, whose PDF `GET …/materials/{domain}` serves; `material` is null while none is issued.
+ * @summary What to know before a test (_ce trebuie să știi_)
+ */
 export function useGetPortalTestStudyCard<
   TData = Awaited<ReturnType<typeof getPortalTestStudyCard>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4348,9 +4483,9 @@ export function useGetPortalTestStudyCard<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The explanations of the test's active questions that have one, and the client's issued revision of the material the test closes, whose PDF `GET …/materials/{domain}` serves; `material` is null while none is issued.
  * @summary What to know before a test (_ce trebuie să știi_)
  */
-
 export function useGetPortalTestStudyCard<
   TData = Awaited<ReturnType<typeof getPortalTestStudyCard>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4449,6 +4584,7 @@ export type StartPortalTestAttemptMutationVariables = {
 };
 
 /**
+ * Ten of the active questions drawn at random, each with its options shuffled. The attempt in progress is answered as it stands, so a dropped connection resumes where it stopped. The attempt records the issued material shown with the test, the client address and the user agent. Refused while the test does not await the employee (reason `test_not_awaiting`): the hiring test while it is pending, the annual test once it is due.
  * @summary Start a test, or resume the attempt in progress
  */
 export const useStartPortalTestAttempt = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -4490,31 +4626,12 @@ export const answerPortalTestAttempt = async (
   testAttemptAnswerRequest: TestAttemptAnswerRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TestAttemptResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TestAttemptResponse>(
     getAnswerPortalTestAttemptUrl(participantId, attemptId, questionIndex),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(testAttemptAnswerRequest),
     }
   );
@@ -4571,6 +4688,7 @@ export type AnswerPortalTestAttemptMutationVariables = {
 };
 
 /**
+ * `questionIndex` is the question's place in the attempt, from 0; `chosen` the indices of the options as shown, empty to leave it unanswered. Saved as it is given.
  * @summary Save the options chosen for one question
  */
 export const useAnswerPortalTestAttempt = <
@@ -4661,6 +4779,7 @@ export type FinishPortalTestAttemptMutationError = ErrorType<ApiErrorResponse>;
 export type FinishPortalTestAttemptMutationVariables = { participantId: string; attemptId: string };
 
 /**
+ * A question counts when the options chosen are exactly the correct ones; seven of ten pass. A failed attempt lists each question answered wrong with its explanation, the correct option never marked, and the test can be taken again at once. A pass records the test result, the examiner proposed, and fills its row of the stored signed sheet.
  * @summary Finish an attempt and see the outcome
  */
 export const useFinishPortalTestAttempt = <
@@ -4746,6 +4865,10 @@ export type GetPortalMaterialQueryResult = NonNullable<
 >;
 export type GetPortalMaterialQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The newest issued revision of the client's general training material (`ssm`) or fire-safety own instructions (`su`), the IPSU with its annexes. 404 with reason `material_not_issued` while there is none.
+ * @summary The material a test closes, as its issued PDF
+ */
 export function useGetPortalMaterial<
   TData = Awaited<ReturnType<typeof getPortalMaterial>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4766,6 +4889,10 @@ export function useGetPortalMaterial<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The newest issued revision of the client's general training material (`ssm`) or fire-safety own instructions (`su`), the IPSU with its annexes. 404 with reason `material_not_issued` while there is none.
+ * @summary The material a test closes, as its issued PDF
+ */
 export function useGetPortalMaterial<
   TData = Awaited<ReturnType<typeof getPortalMaterial>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4786,6 +4913,10 @@ export function useGetPortalMaterial<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The newest issued revision of the client's general training material (`ssm`) or fire-safety own instructions (`su`), the IPSU with its annexes. 404 with reason `material_not_issued` while there is none.
+ * @summary The material a test closes, as its issued PDF
+ */
 export function useGetPortalMaterial<
   TData = Awaited<ReturnType<typeof getPortalMaterial>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4799,9 +4930,9 @@ export function useGetPortalMaterial<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The newest issued revision of the client's general training material (`ssm`) or fire-safety own instructions (`su`), the IPSU with its annexes. 404 with reason `material_not_issued` while there is none.
  * @summary The material a test closes, as its issued PDF
  */
-
 export function useGetPortalMaterial<
   TData = Awaited<ReturnType<typeof getPortalMaterial>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4886,6 +5017,10 @@ export type GetPortalMaterialLinkQueryResult = NonNullable<
 >;
 export type GetPortalMaterialLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. The same material as `GET …/materials/{domain}`. Valid for ten minutes.
+ * @summary A short-lived link to the issued PDF of the material a test closes
+ */
 export function useGetPortalMaterialLink<
   TData = Awaited<ReturnType<typeof getPortalMaterialLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4908,6 +5043,10 @@ export function useGetPortalMaterialLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. The same material as `GET …/materials/{domain}`. Valid for ten minutes.
+ * @summary A short-lived link to the issued PDF of the material a test closes
+ */
 export function useGetPortalMaterialLink<
   TData = Awaited<ReturnType<typeof getPortalMaterialLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4930,6 +5069,10 @@ export function useGetPortalMaterialLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. The same material as `GET …/materials/{domain}`. Valid for ten minutes.
+ * @summary A short-lived link to the issued PDF of the material a test closes
+ */
 export function useGetPortalMaterialLink<
   TData = Awaited<ReturnType<typeof getPortalMaterialLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -4945,9 +5088,9 @@ export function useGetPortalMaterialLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. The same material as `GET …/materials/{domain}`. Valid for ten minutes.
  * @summary A short-lived link to the issued PDF of the material a test closes
  */
-
 export function useGetPortalMaterialLink<
   TData = Awaited<ReturnType<typeof getPortalMaterialLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5031,6 +5174,10 @@ export type GetPortalTestSheetQueryResult = NonNullable<
 >;
 export type GetPortalTestSheetQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The test sheet of a pass in the portal (ADR 024), with the signatures given so far, shown inline: the employee's own, or for the client administrator any employee's of the client. A paper result has none (reason `test_sheet_not_available`).
+ * @summary A result's test sheet as its stored PDF
+ */
 export function useGetPortalTestSheet<
   TData = Awaited<ReturnType<typeof getPortalTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5051,6 +5198,10 @@ export function useGetPortalTestSheet<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The test sheet of a pass in the portal (ADR 024), with the signatures given so far, shown inline: the employee's own, or for the client administrator any employee's of the client. A paper result has none (reason `test_sheet_not_available`).
+ * @summary A result's test sheet as its stored PDF
+ */
 export function useGetPortalTestSheet<
   TData = Awaited<ReturnType<typeof getPortalTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5073,6 +5224,10 @@ export function useGetPortalTestSheet<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The test sheet of a pass in the portal (ADR 024), with the signatures given so far, shown inline: the employee's own, or for the client administrator any employee's of the client. A paper result has none (reason `test_sheet_not_available`).
+ * @summary A result's test sheet as its stored PDF
+ */
 export function useGetPortalTestSheet<
   TData = Awaited<ReturnType<typeof getPortalTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5086,9 +5241,9 @@ export function useGetPortalTestSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The test sheet of a pass in the portal (ADR 024), with the signatures given so far, shown inline: the employee's own, or for the client administrator any employee's of the client. A paper result has none (reason `test_sheet_not_available`).
  * @summary A result's test sheet as its stored PDF
  */
-
 export function useGetPortalTestSheet<
   TData = Awaited<ReturnType<typeof getPortalTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5173,6 +5328,10 @@ export type GetPortalTestSheetLinkQueryResult = NonNullable<
 >;
 export type GetPortalTestSheetLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`, read as `GET …/tests/results/{resultId}/sheet` is. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
+ * @summary A short-lived link to a result's stored test sheet
+ */
 export function useGetPortalTestSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5195,6 +5354,10 @@ export function useGetPortalTestSheetLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`, read as `GET …/tests/results/{resultId}/sheet` is. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
+ * @summary A short-lived link to a result's stored test sheet
+ */
 export function useGetPortalTestSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5217,6 +5380,10 @@ export function useGetPortalTestSheetLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`, read as `GET …/tests/results/{resultId}/sheet` is. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
+ * @summary A short-lived link to a result's stored test sheet
+ */
 export function useGetPortalTestSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5232,9 +5399,9 @@ export function useGetPortalTestSheetLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For a real link on the page, which the browser opens through `GET /files/download`, read as `GET …/tests/results/{resultId}/sheet` is. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
  * @summary A short-lived link to a result's stored test sheet
  */
-
 export function useGetPortalTestSheetLink<
   TData = Awaited<ReturnType<typeof getPortalTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5318,6 +5485,10 @@ export type ListPortalSignatureRequestsQueryResult = NonNullable<
 >;
 export type ListPortalSignatureRequestsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Under the participation's client, oldest first, each with the record as its row of the sheet prints it: the trainee's own records, and for a trainer, a verifier or a workplace manager the other employees' records they sign.
+ * @summary The pending signature requests addressed to the participant
+ */
 export function useListPortalSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5339,6 +5510,10 @@ export function useListPortalSignatureRequests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Under the participation's client, oldest first, each with the record as its row of the sheet prints it: the trainee's own records, and for a trainer, a verifier or a workplace manager the other employees' records they sign.
+ * @summary The pending signature requests addressed to the participant
+ */
 export function useListPortalSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5360,6 +5535,10 @@ export function useListPortalSignatureRequests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Under the participation's client, oldest first, each with the record as its row of the sheet prints it: the trainee's own records, and for a trainer, a verifier or a workplace manager the other employees' records they sign.
+ * @summary The pending signature requests addressed to the participant
+ */
 export function useListPortalSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5374,9 +5553,9 @@ export function useListPortalSignatureRequests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Under the participation's client, oldest first, each with the record as its row of the sheet prints it: the trainee's own records, and for a trainer, a verifier or a workplace manager the other employees' records they sign.
  * @summary The pending signature requests addressed to the participant
  */
-
 export function useListPortalSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5462,6 +5641,10 @@ export type ListPortalClientSignatureRequestsQueryResult = NonNullable<
 >;
 export type ListPortalClientSignatureRequestsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Oldest first, each with the name of the person its slot prints.
+ * @summary The client's pending signature requests, for the client administrator
+ */
 export function useListPortalClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5483,6 +5666,10 @@ export function useListPortalClientSignatureRequests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Oldest first, each with the name of the person its slot prints.
+ * @summary The client's pending signature requests, for the client administrator
+ */
 export function useListPortalClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5504,6 +5691,10 @@ export function useListPortalClientSignatureRequests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Oldest first, each with the name of the person its slot prints.
+ * @summary The client's pending signature requests, for the client administrator
+ */
 export function useListPortalClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5518,9 +5709,9 @@ export function useListPortalClientSignatureRequests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Oldest first, each with the name of the person its slot prints.
  * @summary The client's pending signature requests, for the client administrator
  */
-
 export function useListPortalClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listPortalClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5603,6 +5794,10 @@ export type ListPortalSigningAgreementsQueryResult = NonNullable<
 >;
 export type ListPortalSigningAgreementsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Those the employee has signed and the employer has not (`awaitingEmployer`) first, then those signed electronically by both, each by employee name.
+ * @summary The client's signing agreements the employer signs, for the client administrator
+ */
 export function useListPortalSigningAgreements<
   TData = Awaited<ReturnType<typeof listPortalSigningAgreements>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5624,6 +5819,10 @@ export function useListPortalSigningAgreements<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Those the employee has signed and the employer has not (`awaitingEmployer`) first, then those signed electronically by both, each by employee name.
+ * @summary The client's signing agreements the employer signs, for the client administrator
+ */
 export function useListPortalSigningAgreements<
   TData = Awaited<ReturnType<typeof listPortalSigningAgreements>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5645,6 +5844,10 @@ export function useListPortalSigningAgreements<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Those the employee has signed and the employer has not (`awaitingEmployer`) first, then those signed electronically by both, each by employee name.
+ * @summary The client's signing agreements the employer signs, for the client administrator
+ */
 export function useListPortalSigningAgreements<
   TData = Awaited<ReturnType<typeof listPortalSigningAgreements>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5659,9 +5862,9 @@ export function useListPortalSigningAgreements<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Those the employee has signed and the employer has not (`awaitingEmployer`) first, then those signed electronically by both, each by employee name.
  * @summary The client's signing agreements the employer signs, for the client administrator
  */
-
 export function useListPortalSigningAgreements<
   TData = Awaited<ReturnType<typeof listPortalSigningAgreements>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5759,6 +5962,10 @@ export type GetPortalEmployeeSigningAgreementQueryResult = NonNullable<
 >;
 export type GetPortalEmployeeSigningAgreementQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The stored, signed file once the employee has signed; else drawn up on the spot.
+ * @summary An employee's signing agreement as a PDF, for the client administrator
+ */
 export function useGetPortalEmployeeSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5781,6 +5988,10 @@ export function useGetPortalEmployeeSigningAgreement<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The stored, signed file once the employee has signed; else drawn up on the spot.
+ * @summary An employee's signing agreement as a PDF, for the client administrator
+ */
 export function useGetPortalEmployeeSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5803,6 +6014,10 @@ export function useGetPortalEmployeeSigningAgreement<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The stored, signed file once the employee has signed; else drawn up on the spot.
+ * @summary An employee's signing agreement as a PDF, for the client administrator
+ */
 export function useGetPortalEmployeeSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5818,9 +6033,9 @@ export function useGetPortalEmployeeSigningAgreement<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The stored, signed file once the employee has signed; else drawn up on the spot.
  * @summary An employee's signing agreement as a PDF, for the client administrator
  */
-
 export function useGetPortalEmployeeSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5931,6 +6146,10 @@ export type GetPortalEmployeeSigningAgreementLinkQueryResult = NonNullable<
 >;
 export type GetPortalEmployeeSigningAgreementLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * As the participant's own; `404` before anyone has signed it.
+ * @summary A short-lived link to an employee's stored signing agreement, for the client administrator
+ */
 export function useGetPortalEmployeeSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5957,6 +6176,10 @@ export function useGetPortalEmployeeSigningAgreementLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the participant's own; `404` before anyone has signed it.
+ * @summary A short-lived link to an employee's stored signing agreement, for the client administrator
+ */
 export function useGetPortalEmployeeSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -5983,6 +6206,10 @@ export function useGetPortalEmployeeSigningAgreementLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the participant's own; `404` before anyone has signed it.
+ * @summary A short-lived link to an employee's stored signing agreement, for the client administrator
+ */
 export function useGetPortalEmployeeSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6002,9 +6229,9 @@ export function useGetPortalEmployeeSigningAgreementLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * As the participant's own; `404` before anyone has signed it.
  * @summary A short-lived link to an employee's stored signing agreement, for the client administrator
  */
-
 export function useGetPortalEmployeeSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalEmployeeSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6093,6 +6320,10 @@ export type GetPortalSigningAgreementQueryResult = NonNullable<
 >;
 export type GetPortalSigningAgreementQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Drawn up on the spot, as the employee's page in the app does.
+ * @summary The participant's own signing agreement as a PDF
+ */
 export function useGetPortalSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6114,6 +6345,10 @@ export function useGetPortalSigningAgreement<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Drawn up on the spot, as the employee's page in the app does.
+ * @summary The participant's own signing agreement as a PDF
+ */
 export function useGetPortalSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6135,6 +6370,10 @@ export function useGetPortalSigningAgreement<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Drawn up on the spot, as the employee's page in the app does.
+ * @summary The participant's own signing agreement as a PDF
+ */
 export function useGetPortalSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6149,9 +6388,9 @@ export function useGetPortalSigningAgreement<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Drawn up on the spot, as the employee's page in the app does.
  * @summary The participant's own signing agreement as a PDF
  */
-
 export function useGetPortalSigningAgreement<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6232,6 +6471,10 @@ export type GetPortalSigningAgreementLinkQueryResult = NonNullable<
 >;
 export type GetPortalSigningAgreementLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * As the employee's page in the app has it; `404` before anyone has signed it.
+ * @summary A short-lived link to the participant's own stored signing agreement
+ */
 export function useGetPortalSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6253,6 +6496,10 @@ export function useGetPortalSigningAgreementLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the employee's page in the app has it; `404` before anyone has signed it.
+ * @summary A short-lived link to the participant's own stored signing agreement
+ */
 export function useGetPortalSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6274,6 +6521,10 @@ export function useGetPortalSigningAgreementLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * As the employee's page in the app has it; `404` before anyone has signed it.
+ * @summary A short-lived link to the participant's own stored signing agreement
+ */
 export function useGetPortalSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6288,9 +6539,9 @@ export function useGetPortalSigningAgreementLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * As the employee's page in the app has it; `404` before anyone has signed it.
  * @summary A short-lived link to the participant's own stored signing agreement
  */
-
 export function useGetPortalSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6373,6 +6624,10 @@ export type GetPortalSigningAgreementStateQueryResult = NonNullable<
 >;
 export type GetPortalSigningAgreementStateQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * `agreement` is null until the participant signs it or the specialist records one; it awaits the participant's signature from their first sign-in, unless `unavailable` says why it cannot be drawn up yet. The portal shows "act adițional nesemnat" on their records until it is signed.
+ * @summary The participant's own signing agreement state
+ */
 export function useGetPortalSigningAgreementState<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6394,6 +6649,10 @@ export function useGetPortalSigningAgreementState<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `agreement` is null until the participant signs it or the specialist records one; it awaits the participant's signature from their first sign-in, unless `unavailable` says why it cannot be drawn up yet. The portal shows "act adițional nesemnat" on their records until it is signed.
+ * @summary The participant's own signing agreement state
+ */
 export function useGetPortalSigningAgreementState<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6415,6 +6674,10 @@ export function useGetPortalSigningAgreementState<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `agreement` is null until the participant signs it or the specialist records one; it awaits the participant's signature from their first sign-in, unless `unavailable` says why it cannot be drawn up yet. The portal shows "act adițional nesemnat" on their records until it is signed.
+ * @summary The participant's own signing agreement state
+ */
 export function useGetPortalSigningAgreementState<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6429,9 +6692,9 @@ export function useGetPortalSigningAgreementState<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * `agreement` is null until the participant signs it or the specialist records one; it awaits the participant's signature from their first sign-in, unless `unavailable` says why it cannot be drawn up yet. The portal shows "act adițional nesemnat" on their records until it is signed.
  * @summary The participant's own signing agreement state
  */
-
 export function useGetPortalSigningAgreementState<
   TData = Awaited<ReturnType<typeof getPortalSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -6467,29 +6730,10 @@ export const createPortalSigningSession = async (
   signingSessionRequest: SigningSessionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SigningSessionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SigningSessionResponse>(getCreatePortalSigningSessionUrl(participantId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(signingSessionRequest),
   });
 };
@@ -6544,6 +6788,7 @@ export type CreatePortalSigningSessionMutationVariables = {
 };
 
 /**
+ * The participant's pending requests under the participation's client and, in `agreementEmployeeIds`, signing agreements, at most 30 items in all. The party is decided per agreement: the participant's own while it awaits the employee is theirs as the employee, an administrator's who is that employee included; any of the client's that awaits the employer is the administrator's. The code goes to the email the app holds for the person, else by SMS to the phone.
  * @summary Ask for a signing code for the listed requests and agreements
  */
 export const useCreatePortalSigningSession = <
@@ -6583,29 +6828,10 @@ export const signPortalSigningSession = async (
   signCodeRequest: SignCodeRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SignSessionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SignSessionResponse>(getSignPortalSigningSessionUrl(participantId, sessionId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(signCodeRequest),
   });
 };
@@ -6660,6 +6886,7 @@ export type SignPortalSigningSessionMutationVariables = {
 };
 
 /**
+ * As the member's route, with the agreements first: the employee's signature draws the agreement up, certifies it and stores it; the administrator's signs the stored file, after which the agreement is `signed_electronically`. A record is signed whatever its trainee's agreement state; `agreementState` says it, so the screen keeps warning.
  * @summary Type the code and sign everything the session lists
  */
 export const useSignPortalSigningSession = <

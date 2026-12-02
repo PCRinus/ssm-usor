@@ -160,7 +160,7 @@ Per-competitor SWOT relative to your product.
 Append to the bottom of any profile when updating it.
 
 ```markdown
----
+***
 
 ## Change Log
 

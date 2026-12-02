@@ -17125,9 +17125,7 @@ export interface WaitlistSubscribeRequest {
 }
 
 export type ListClientsParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -17138,9 +17136,7 @@ export type ListClientsParams = {
   order?: ListClientsOrder;
   status?: ListClientsStatus;
   stage?: ListClientsStage;
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   /**
    * @minItems 1
@@ -17330,9 +17326,7 @@ export type LookupCompanyParams = {
 };
 
 export type ListEmployeesParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -17342,9 +17336,7 @@ export type ListEmployeesParams = {
   sort?: ListEmployeesSort;
   order?: ListEmployeesOrder;
   status?: ListEmployeesStatus;
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   /**
    * @minItems 1
@@ -17481,9 +17473,7 @@ export type ListEmployeeInviteesParams = {
    * @maxItems 50
    */
   workplace?: (string | 'none')[];
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
 };
 
@@ -17499,9 +17489,7 @@ export const ListEmployeeInviteesPortalItem = {
 } as const;
 
 export type ListOrganizationEmployeesParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -17511,9 +17499,7 @@ export type ListOrganizationEmployeesParams = {
   sort?: ListOrganizationEmployeesSort;
   order?: ListOrganizationEmployeesOrder;
   status?: ListOrganizationEmployeesStatus;
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   /**
    * @minItems 1
@@ -17616,9 +17602,7 @@ export const ListOrganizationEmployeesAttentionItem = {
 } as const;
 
 export type ListTrainingsParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -17632,9 +17616,7 @@ export type ListTrainingsParams = {
    * @maxItems 50
    */
   domain?: ListTrainingsDomainItem[];
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   open?: string;
   /**
@@ -17712,9 +17694,7 @@ export type GetTrainingProposalParams = {
   phase: GetTrainingProposalPhase;
   heldOn: string;
   jobPositionId?: string;
-  /**
-   * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})*$
-   */
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})*$ */
   employeeIds?: string;
 };
 
@@ -17750,9 +17730,7 @@ export const ListEmployeeTrainingRecordsDomain = {
 
 export type GetTrainingSheetParams = {
   domain: GetTrainingSheetDomain;
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   sequence?: number;
 };
 
@@ -17766,9 +17744,7 @@ export const GetTrainingSheetDomain = {
 
 export type GetTrainingSheetLinkParams = {
   domain: GetTrainingSheetLinkDomain;
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   sequence?: number;
 };
 
@@ -17801,9 +17777,7 @@ export const GetTestBankTest = {
 
 export type ListEquipmentSuggestionsParams = {
   field: ListEquipmentSuggestionsField;
-  /**
-   * @maxLength 240
-   */
+  /** @maxLength 240 */
   query?: string;
 };
 
@@ -17816,9 +17790,7 @@ export const ListEquipmentSuggestionsField = {
 } as const;
 
 export type ListInstructionModulesParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -17829,9 +17801,7 @@ export type ListInstructionModulesParams = {
   order?: ListInstructionModulesOrder;
   status?: ListInstructionModulesStatus;
   domain?: ListInstructionModulesDomain;
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   /**
    * @minItems 1
@@ -17928,9 +17898,7 @@ export const ListPositionInstructionsDomain = {
 
 export type ListRiskFactorSuggestionsParams = {
   field: ListRiskFactorSuggestionsField;
-  /**
-   * @maxLength 240
-   */
+  /** @maxLength 240 */
   query?: string;
 };
 
@@ -17950,9 +17918,7 @@ export type ListRiskZoneNamesParams = {
 };
 
 export type ListEvaluationProfilesParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -17962,9 +17928,7 @@ export type ListEvaluationProfilesParams = {
   sort?: ListEvaluationProfilesSort;
   order?: ListEvaluationProfilesOrder;
   status?: ListEvaluationProfilesStatus;
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   /**
    * @minItems 1
@@ -18095,9 +18059,7 @@ export type UploadClientDocumentParams = {
 };
 
 export type ListClientFilesParams = {
-  /**
-   * One of the client's employees, whose files the list holds; without it, the list holds the client's own files only.
-   */
+  /** One of the client's employees, whose files the list holds; without it, the list holds the client's own files only. */
   employeeId?: string;
 };
 
@@ -18112,9 +18074,7 @@ export type UploadClientFileParams = {
    * @maxLength 200
    */
   name?: string;
-  /**
-   * @maxLength 2000
-   */
+  /** @maxLength 2000 */
   note?: string;
   ownersOnly?: UploadClientFileOwnersOnly;
   employeeId?: string;
@@ -18147,21 +18107,13 @@ export const DownloadFileDisposition = {
 } as const;
 
 export type ListImportsParams = {
-  /**
-   * Only the imports into this client; without it, every open import.
-   */
+  /** Only the imports into this client; without it, every open import. */
   clientId?: string;
-  /**
-   * The imports of this kind, or `all` of both; client imports when left out.
-   */
+  /** The imports of this kind, or `all` of both; client imports when left out. */
   kind?: ListImportsKind;
-  /**
-   * The open imports when left out; `confirmed` the 10 confirmed last, or, with `clientId` and client imports (`kind` left out or `client`), every confirmed import of that client; with `uninvited` counted for a client's employee imports.
-   */
+  /** The open imports when left out; `confirmed` the 10 confirmed last, or, with `clientId` and client imports (`kind` left out or `client`), every confirmed import of that client; with `uninvited` counted for a client's employee imports. */
   status?: ListImportsStatus;
-  /**
-   * With the open imports: also the confirmed client imports with a library part neither confirmed nor expired.
-   */
+  /** With the open imports: also the confirmed client imports with a library part neither confirmed nor expired. */
   withOpenParts?: string;
 };
 
@@ -18182,9 +18134,7 @@ export const ListImportsStatus = {
 
 export type ListClosedImportsParams = {
   kind: ListClosedImportsKind;
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -18207,13 +18157,9 @@ export type GetImportSourceParams = {
    * @maxLength 1100
    */
   file: string;
-  /**
-   * @maxLength 2000
-   */
+  /** @maxLength 2000 */
   quote?: string;
-  /**
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   near?: string;
 };
 
@@ -18239,9 +18185,7 @@ export type ListAppliedLegalChangesParams = {
 };
 
 export type ListMySignaturesParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1
@@ -18250,9 +18194,7 @@ export type ListMySignaturesParams = {
   pageSize?: number;
   sort?: ListMySignaturesSort;
   order?: ListMySignaturesOrder;
-  /**
-   * @maxLength 100
-   */
+  /** @maxLength 100 */
   q?: string;
   /**
    * @minItems 1
@@ -18320,9 +18262,7 @@ export const ListClientSignatureRequestsState = {
 } as const;
 
 export type ConfirmWaitlistSubscriptionParams = {
-  /**
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   token?: string;
 };
 
@@ -18331,6 +18271,41 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string]
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -18389,6 +18364,7 @@ export const getGetHealthQueryOptions = <
 export type GetHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getHealth>>>;
 export type GetHealthQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Check API availability */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18407,6 +18383,7 @@ export function useGetHealth<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check API availability */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18425,6 +18402,7 @@ export function useGetHealth<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check API availability */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18435,10 +18413,7 @@ export function useGetHealth<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Check API availability
- */
-
+/** @summary Check API availability */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18501,6 +18476,10 @@ export const getGetMeQueryOptions = <
 export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>;
 export type GetMeQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Answers for an account without a membership too, with `membership: null`, so the SPA can tell that apart from a failure.
+ * @summary Get the authenticated user, their profile, and their organization
+ */
 export function useGetMe<
   TData = Awaited<ReturnType<typeof getMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18519,6 +18498,10 @@ export function useGetMe<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Answers for an account without a membership too, with `membership: null`, so the SPA can tell that apart from a failure.
+ * @summary Get the authenticated user, their profile, and their organization
+ */
 export function useGetMe<
   TData = Awaited<ReturnType<typeof getMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18537,6 +18520,10 @@ export function useGetMe<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Answers for an account without a membership too, with `membership: null`, so the SPA can tell that apart from a failure.
+ * @summary Get the authenticated user, their profile, and their organization
+ */
 export function useGetMe<
   TData = Awaited<ReturnType<typeof getMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18548,9 +18535,9 @@ export function useGetMe<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Answers for an account without a membership too, with `membership: null`, so the SPA can tell that apart from a failure.
  * @summary Get the authenticated user, their profile, and their organization
  */
-
 export function useGetMe<
   TData = Awaited<ReturnType<typeof getMe>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18616,6 +18603,7 @@ export type GetSupportIdentityQueryResult = NonNullable<
 >;
 export type GetSupportIdentityQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Get the signed identity for the authenticated user in PostHog Support */
 export function useGetSupportIdentity<
   TData = Awaited<ReturnType<typeof getSupportIdentity>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18634,6 +18622,7 @@ export function useGetSupportIdentity<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get the signed identity for the authenticated user in PostHog Support */
 export function useGetSupportIdentity<
   TData = Awaited<ReturnType<typeof getSupportIdentity>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18654,6 +18643,7 @@ export function useGetSupportIdentity<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get the signed identity for the authenticated user in PostHog Support */
 export function useGetSupportIdentity<
   TData = Awaited<ReturnType<typeof getSupportIdentity>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18664,10 +18654,7 @@ export function useGetSupportIdentity<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get the signed identity for the authenticated user in PostHog Support
- */
-
+/** @summary Get the signed identity for the authenticated user in PostHog Support */
 export function useGetSupportIdentity<
   TData = Awaited<ReturnType<typeof getSupportIdentity>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18699,29 +18686,10 @@ export const updateProfile = async (
   updateProfileRequest: UpdateProfileRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ProfileResponse>(getUpdateProfileUrl(), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateProfileRequest),
   });
 };
@@ -18770,6 +18738,7 @@ export type UpdateProfileMutationError = ErrorType<ApiErrorResponse>;
 export type UpdateProfileMutationVariables = { data: UpdateProfileRequest };
 
 /**
+ * Creates the profile when the account has none yet.
  * @summary Change the authenticated user's name
  */
 export const useUpdateProfile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -18839,6 +18808,10 @@ export type ListMyInvitationsQueryResult = NonNullable<
 >;
 export type ListMyInvitationsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For onboarding, so a person is told about an invitation before creating an organization of their own. Carries no id and no token: only the emailed link accepts an invitation.
+ * @summary List open invitations sent to the authenticated user's address
+ */
 export function useListMyInvitations<
   TData = Awaited<ReturnType<typeof listMyInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18857,6 +18830,10 @@ export function useListMyInvitations<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For onboarding, so a person is told about an invitation before creating an organization of their own. Carries no id and no token: only the emailed link accepts an invitation.
+ * @summary List open invitations sent to the authenticated user's address
+ */
 export function useListMyInvitations<
   TData = Awaited<ReturnType<typeof listMyInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18875,6 +18852,10 @@ export function useListMyInvitations<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For onboarding, so a person is told about an invitation before creating an organization of their own. Carries no id and no token: only the emailed link accepts an invitation.
+ * @summary List open invitations sent to the authenticated user's address
+ */
 export function useListMyInvitations<
   TData = Awaited<ReturnType<typeof listMyInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18886,9 +18867,9 @@ export function useListMyInvitations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For onboarding, so a person is told about an invitation before creating an organization of their own. Carries no id and no token: only the emailed link accepts an invitation.
  * @summary List open invitations sent to the authenticated user's address
  */
-
 export function useListMyInvitations<
   TData = Awaited<ReturnType<typeof listMyInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -18960,6 +18941,7 @@ export type EndMyImpersonationMutationResult = NonNullable<
 export type EndMyImpersonationMutationError = ErrorType<ApiErrorResponse>;
 
 /**
+ * For the banner of the member app, with the admin's own token past the second factor (ADR 038). Answers `204` when no impersonation is active too. An impersonation starts only in the admin app.
  * @summary End the platform admin's active impersonation
  */
 export const useEndMyImpersonation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -19022,6 +19004,10 @@ export const getGetMySetupGuideQueryOptions = <
 export type GetMySetupGuideQueryResult = NonNullable<Awaited<ReturnType<typeof getMySetupGuide>>>;
 export type GetMySetupGuideQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The fifteen steps of the setup guide in order (ADR 031), each done, skipped, locked or open for the caller in their organization, with the next step, the client the steps on a client open, and whether the caller closed or finished the guide. During an impersonation the done steps, skips, `closed` and `finished` are the signed-in admin's own, while `canDo` and `next` follow the impersonated member's role, and the locks their organization.
+ * @summary Get the caller's setup guide
+ */
 export function useGetMySetupGuide<
   TData = Awaited<ReturnType<typeof getMySetupGuide>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19040,6 +19026,10 @@ export function useGetMySetupGuide<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The fifteen steps of the setup guide in order (ADR 031), each done, skipped, locked or open for the caller in their organization, with the next step, the client the steps on a client open, and whether the caller closed or finished the guide. During an impersonation the done steps, skips, `closed` and `finished` are the signed-in admin's own, while `canDo` and `next` follow the impersonated member's role, and the locks their organization.
+ * @summary Get the caller's setup guide
+ */
 export function useGetMySetupGuide<
   TData = Awaited<ReturnType<typeof getMySetupGuide>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19058,6 +19048,10 @@ export function useGetMySetupGuide<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The fifteen steps of the setup guide in order (ADR 031), each done, skipped, locked or open for the caller in their organization, with the next step, the client the steps on a client open, and whether the caller closed or finished the guide. During an impersonation the done steps, skips, `closed` and `finished` are the signed-in admin's own, while `canDo` and `next` follow the impersonated member's role, and the locks their organization.
+ * @summary Get the caller's setup guide
+ */
 export function useGetMySetupGuide<
   TData = Awaited<ReturnType<typeof getMySetupGuide>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19069,9 +19063,9 @@ export function useGetMySetupGuide<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The fifteen steps of the setup guide in order (ADR 031), each done, skipped, locked or open for the caller in their organization, with the next step, the client the steps on a client open, and whether the caller closed or finished the guide. During an impersonation the done steps, skips, `closed` and `finished` are the signed-in admin's own, while `canDo` and `next` follow the impersonated member's role, and the locks their organization.
  * @summary Get the caller's setup guide
  */
-
 export function useGetMySetupGuide<
   TData = Awaited<ReturnType<typeof getMySetupGuide>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19103,29 +19097,10 @@ export const updateMySetupGuide = async (
   updateSetupGuideRequest: UpdateSetupGuideRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SetupGuide> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SetupGuide>(getUpdateMySetupGuideUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateSetupGuideRequest),
   });
 };
@@ -19176,6 +19151,7 @@ export type UpdateMySetupGuideMutationError = ErrorType<ApiErrorResponse>;
 export type UpdateMySetupGuideMutationVariables = { data: UpdateSetupGuideRequest };
 
 /**
+ * `true` records the moment on the caller's profile, `false` clears it, and a missing key leaves it. Allowed while the organization is read-only. `409` with `reason: profile_missing` for an account without a profile.
  * @summary Record that the caller closed, reopened or finished the setup guide
  */
 export const useUpdateMySetupGuide = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -19299,6 +19275,7 @@ export type SkipMySetupStepMutationVariables = {
 };
 
 /**
+ * Idempotent. Only the eleven member steps can be skipped. Allowed while the organization is read-only.
  * @summary Mark a member step of the setup guide as known (Știu deja)
  */
 export const useSkipMySetupStep = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -19422,6 +19399,7 @@ export type UnskipMySetupStepMutationVariables = {
 };
 
 /**
+ * Idempotent: a step that was not skipped stays as it is. Allowed while the organization is read-only.
  * @summary Undo skipping a member step of the setup guide
  */
 export const useUnskipMySetupStep = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -19489,6 +19467,10 @@ export const getListReleasesQueryOptions = <
 export type ListReleasesQueryResult = NonNullable<Awaited<ReturnType<typeof listReleases>>>;
 export type ListReleasesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every release that has an update, newest first, in full, each marked unread or not for the caller (ADR 026). Not organization data: an account without a membership may call it too. Not paginated.
+ * @summary List the releases with their updates
+ */
 export function useListReleases<
   TData = Awaited<ReturnType<typeof listReleases>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19507,6 +19489,10 @@ export function useListReleases<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every release that has an update, newest first, in full, each marked unread or not for the caller (ADR 026). Not organization data: an account without a membership may call it too. Not paginated.
+ * @summary List the releases with their updates
+ */
 export function useListReleases<
   TData = Awaited<ReturnType<typeof listReleases>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19525,6 +19511,10 @@ export function useListReleases<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every release that has an update, newest first, in full, each marked unread or not for the caller (ADR 026). Not organization data: an account without a membership may call it too. Not paginated.
+ * @summary List the releases with their updates
+ */
 export function useListReleases<
   TData = Awaited<ReturnType<typeof listReleases>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19536,9 +19526,9 @@ export function useListReleases<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every release that has an update, newest first, in full, each marked unread or not for the caller (ADR 026). Not organization data: an account without a membership may call it too. Not paginated.
  * @summary List the releases with their updates
  */
-
 export function useListReleases<
   TData = Awaited<ReturnType<typeof listReleases>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19570,29 +19560,10 @@ export const acknowledgeReleases = async (
   acknowledgeReleasesRequest: AcknowledgeReleasesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<AcknowledgeReleasesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<AcknowledgeReleasesResponse>(getAcknowledgeReleasesUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(acknowledgeReleasesRequest),
   });
 };
@@ -19643,6 +19614,7 @@ export type AcknowledgeReleasesMutationError = ErrorType<ApiErrorResponse>;
 export type AcknowledgeReleasesMutationVariables = { data: AcknowledgeReleasesRequest };
 
 /**
+ * Records the release on the caller's profile, unless a release published later is acknowledged already; that one is kept and returned. `409` with `reason: profile_missing` for an account that has not named itself yet, which has nothing unread.
  * @summary Acknowledge every release up to and including one
  */
 export const useAcknowledgeReleases = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -19716,6 +19688,7 @@ export const getGetReleaseQueryOptions = <
 export type GetReleaseQueryResult = NonNullable<Awaited<ReturnType<typeof getRelease>>>;
 export type GetReleaseQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Get one release with its update */
 export function useGetRelease<
   TData = Awaited<ReturnType<typeof getRelease>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19735,6 +19708,7 @@ export function useGetRelease<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get one release with its update */
 export function useGetRelease<
   TData = Awaited<ReturnType<typeof getRelease>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19754,6 +19728,7 @@ export function useGetRelease<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get one release with its update */
 export function useGetRelease<
   TData = Awaited<ReturnType<typeof getRelease>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19765,10 +19740,7 @@ export function useGetRelease<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get one release with its update
- */
-
+/** @summary Get one release with its update */
 export function useGetRelease<
   TData = Awaited<ReturnType<typeof getRelease>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19836,6 +19808,10 @@ export type GetDashboardSummaryQueryResult = NonNullable<
 >;
 export type GetDashboardSummaryQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` is null unless the caller is an owner.
+ * @summary Get the dashboard's counts for the caller's organization
+ */
 export function useGetDashboardSummary<
   TData = Awaited<ReturnType<typeof getDashboardSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19856,6 +19832,10 @@ export function useGetDashboardSummary<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` is null unless the caller is an owner.
+ * @summary Get the dashboard's counts for the caller's organization
+ */
 export function useGetDashboardSummary<
   TData = Awaited<ReturnType<typeof getDashboardSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19876,6 +19856,10 @@ export function useGetDashboardSummary<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` is null unless the caller is an owner.
+ * @summary Get the dashboard's counts for the caller's organization
+ */
 export function useGetDashboardSummary<
   TData = Awaited<ReturnType<typeof getDashboardSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19889,9 +19873,9 @@ export function useGetDashboardSummary<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` is null unless the caller is an owner.
  * @summary Get the dashboard's counts for the caller's organization
  */
-
 export function useGetDashboardSummary<
   TData = Awaited<ReturnType<typeof getDashboardSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -19989,6 +19973,10 @@ export const getListClientsQueryOptions = <
 export type ListClientsQueryResult = NonNullable<Awaited<ReturnType<typeof listClients>>>;
 export type ListClientsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Paginated. `stage` chooses the clients, the default, or the leads, which only an owner may ask for (`403` otherwise); `status` chooses the active ones, the default, or the archived ones. Never both of either. `q` matches every term against the legal name, the CUI and the locality, ignoring diacritics, legal forms and an RO before the CUI. The filters (`documentation`, `fireSafetyDocumentation`, `training`, `attention`, `county`, `contract`) take one value or the parameter repeated; within one any value matches, across them every one must. They apply to clients only (`400` for leads), and `contract` only for an owner (`403` otherwise). The training filters never match an archived client, whose employees are not followed for training. Leads take `contractState` instead, the state of their service contract, which clients refuse (`400`). One sort key at a time; "legalName" is the default. Clients sort by "legalName", "cui", "currentEmployeeCount", "documentation", "fireSafetyDocumentation", "training", "nextTrainingDueOn" or "clientSince", and leads by "legalName", "cui", "declaredEmployeeCount", "serviceContractState" or "createdAt" (`400` otherwise). "documentation" and "fireSafetyDocumentation" sort by the state of the set and then the number of issued documents, "training" by urgency, "nextTrainingDueOn" by the nearest due date with clients without one last, and "clientSince" by when the company became a client; "declaredEmployeeCount" puts leads that declared none last, and "serviceContractState" sorts in the order of the states and, within a state and either way, puts first the contract that reached it earliest. A client carries where each of its documentation sets and the training of its employees stand; a lead carries null for these, and its contract state instead, with the date it reached it and when its last return link expires. `unfilteredTotal` counts the list with no search and no filter.
+ * @summary List the organization's clients or its leads, active or archived
+ */
 export function useListClients<
   TData = Awaited<ReturnType<typeof listClients>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20008,6 +19996,10 @@ export function useListClients<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Paginated. `stage` chooses the clients, the default, or the leads, which only an owner may ask for (`403` otherwise); `status` chooses the active ones, the default, or the archived ones. Never both of either. `q` matches every term against the legal name, the CUI and the locality, ignoring diacritics, legal forms and an RO before the CUI. The filters (`documentation`, `fireSafetyDocumentation`, `training`, `attention`, `county`, `contract`) take one value or the parameter repeated; within one any value matches, across them every one must. They apply to clients only (`400` for leads), and `contract` only for an owner (`403` otherwise). The training filters never match an archived client, whose employees are not followed for training. Leads take `contractState` instead, the state of their service contract, which clients refuse (`400`). One sort key at a time; "legalName" is the default. Clients sort by "legalName", "cui", "currentEmployeeCount", "documentation", "fireSafetyDocumentation", "training", "nextTrainingDueOn" or "clientSince", and leads by "legalName", "cui", "declaredEmployeeCount", "serviceContractState" or "createdAt" (`400` otherwise). "documentation" and "fireSafetyDocumentation" sort by the state of the set and then the number of issued documents, "training" by urgency, "nextTrainingDueOn" by the nearest due date with clients without one last, and "clientSince" by when the company became a client; "declaredEmployeeCount" puts leads that declared none last, and "serviceContractState" sorts in the order of the states and, within a state and either way, puts first the contract that reached it earliest. A client carries where each of its documentation sets and the training of its employees stand; a lead carries null for these, and its contract state instead, with the date it reached it and when its last return link expires. `unfilteredTotal` counts the list with no search and no filter.
+ * @summary List the organization's clients or its leads, active or archived
+ */
 export function useListClients<
   TData = Awaited<ReturnType<typeof listClients>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20027,6 +20019,10 @@ export function useListClients<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Paginated. `stage` chooses the clients, the default, or the leads, which only an owner may ask for (`403` otherwise); `status` chooses the active ones, the default, or the archived ones. Never both of either. `q` matches every term against the legal name, the CUI and the locality, ignoring diacritics, legal forms and an RO before the CUI. The filters (`documentation`, `fireSafetyDocumentation`, `training`, `attention`, `county`, `contract`) take one value or the parameter repeated; within one any value matches, across them every one must. They apply to clients only (`400` for leads), and `contract` only for an owner (`403` otherwise). The training filters never match an archived client, whose employees are not followed for training. Leads take `contractState` instead, the state of their service contract, which clients refuse (`400`). One sort key at a time; "legalName" is the default. Clients sort by "legalName", "cui", "currentEmployeeCount", "documentation", "fireSafetyDocumentation", "training", "nextTrainingDueOn" or "clientSince", and leads by "legalName", "cui", "declaredEmployeeCount", "serviceContractState" or "createdAt" (`400` otherwise). "documentation" and "fireSafetyDocumentation" sort by the state of the set and then the number of issued documents, "training" by urgency, "nextTrainingDueOn" by the nearest due date with clients without one last, and "clientSince" by when the company became a client; "declaredEmployeeCount" puts leads that declared none last, and "serviceContractState" sorts in the order of the states and, within a state and either way, puts first the contract that reached it earliest. A client carries where each of its documentation sets and the training of its employees stand; a lead carries null for these, and its contract state instead, with the date it reached it and when its last return link expires. `unfilteredTotal` counts the list with no search and no filter.
+ * @summary List the organization's clients or its leads, active or archived
+ */
 export function useListClients<
   TData = Awaited<ReturnType<typeof listClients>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20039,9 +20035,9 @@ export function useListClients<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Paginated. `stage` chooses the clients, the default, or the leads, which only an owner may ask for (`403` otherwise); `status` chooses the active ones, the default, or the archived ones. Never both of either. `q` matches every term against the legal name, the CUI and the locality, ignoring diacritics, legal forms and an RO before the CUI. The filters (`documentation`, `fireSafetyDocumentation`, `training`, `attention`, `county`, `contract`) take one value or the parameter repeated; within one any value matches, across them every one must. They apply to clients only (`400` for leads), and `contract` only for an owner (`403` otherwise). The training filters never match an archived client, whose employees are not followed for training. Leads take `contractState` instead, the state of their service contract, which clients refuse (`400`). One sort key at a time; "legalName" is the default. Clients sort by "legalName", "cui", "currentEmployeeCount", "documentation", "fireSafetyDocumentation", "training", "nextTrainingDueOn" or "clientSince", and leads by "legalName", "cui", "declaredEmployeeCount", "serviceContractState" or "createdAt" (`400` otherwise). "documentation" and "fireSafetyDocumentation" sort by the state of the set and then the number of issued documents, "training" by urgency, "nextTrainingDueOn" by the nearest due date with clients without one last, and "clientSince" by when the company became a client; "declaredEmployeeCount" puts leads that declared none last, and "serviceContractState" sorts in the order of the states and, within a state and either way, puts first the contract that reached it earliest. A client carries where each of its documentation sets and the training of its employees stand; a lead carries null for these, and its contract state instead, with the date it reached it and when its last return link expires. `unfilteredTotal` counts the list with no search and no filter.
  * @summary List the organization's clients or its leads, active or archived
  */
-
 export function useListClients<
   TData = Awaited<ReturnType<typeof listClients>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20074,29 +20070,10 @@ export const createClient = async (
   createClientRequest: CreateClientRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientResponse>(getCreateClientUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createClientRequest),
   });
 };
@@ -20145,6 +20122,7 @@ export type CreateClientMutationError = ErrorType<ApiErrorResponse>;
 export type CreateClientMutationVariables = { data: CreateClientRequest };
 
 /**
+ * `stage` is `client` unless given. Only an owner creates a lead; anyone else gets `403`. A lead has no employees, job positions, workplaces or documentation set until it is promoted: those routes answer `409` with the reason `client_is_lead`.
  * @summary Create a client or a lead in the organization
  */
 export const useCreateClient = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -20219,6 +20197,10 @@ export const getGetClientQueryOptions = <
 export type GetClientQueryResult = NonNullable<Awaited<ReturnType<typeof getClient>>>;
 export type GetClientQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * A lead does not exist for a member who is not an owner.
+ * @summary Read one client or lead, archived or not
+ */
 export function useGetClient<
   TData = Awaited<ReturnType<typeof getClient>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20238,6 +20220,10 @@ export function useGetClient<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A lead does not exist for a member who is not an owner.
+ * @summary Read one client or lead, archived or not
+ */
 export function useGetClient<
   TData = Awaited<ReturnType<typeof getClient>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20257,6 +20243,10 @@ export function useGetClient<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A lead does not exist for a member who is not an owner.
+ * @summary Read one client or lead, archived or not
+ */
 export function useGetClient<
   TData = Awaited<ReturnType<typeof getClient>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20269,9 +20259,9 @@ export function useGetClient<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * A lead does not exist for a member who is not an owner.
  * @summary Read one client or lead, archived or not
  */
-
 export function useGetClient<
   TData = Awaited<ReturnType<typeof getClient>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20305,29 +20295,10 @@ export const updateClient = async (
   updateClientRequest: UpdateClientRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientResponse>(getUpdateClientUrl(clientId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateClientRequest),
   });
 };
@@ -20376,6 +20347,7 @@ export type UpdateClientMutationError = ErrorType<ApiErrorResponse>;
 export type UpdateClientMutationVariables = { clientId: string; data: UpdateClientRequest };
 
 /**
+ * The same fields and rules as creating one, without the legal representative's name, which the document details own, and without the stage, which only promotion changes. A contact field that is left out stays as it is; `null` clears it. An archived client is not edited.
  * @summary Replace what was entered about a client
  */
 export const useUpdateClient = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -20460,6 +20432,7 @@ export type DeleteClientMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteClientMutationVariables = { clientId: string };
 
 /**
+ * For testing with real documents, where an archived client's CUI keeps the same company from being added or imported again. Outside production any member may; in production a platform admin only (`403` otherwise), as `canDelete` on the client says. Only an archived client (`409` with the reason `client_not_archived` otherwise). Its employees, positions, workplaces, trainings and their signatures, tests, sheets, documents, files, risk evaluations, fire-safety data, participants and imports are deleted with it, and then its stored files, as far as the storage answers. Nothing is kept to restore it.
  * @summary Delete an archived client outright, with everything under it
  */
 export const useDeleteClient = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -20544,6 +20517,7 @@ export type ArchiveClientMutationError = ErrorType<ApiErrorResponse>;
 export type ArchiveClientMutationVariables = { clientId: string };
 
 /**
+ * Owners only. The client leaves the list of active clients; its employees, job positions and documents stay as they are and stay readable. Archiving an archived client changes nothing.
  * @summary Archive a client
  */
 export const useArchiveClient = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -20628,6 +20602,7 @@ export type RestoreClientMutationError = ErrorType<ApiErrorResponse>;
 export type RestoreClientMutationVariables = { clientId: string };
 
 /**
+ * Owners only. Restoring an active client changes nothing.
  * @summary Bring an archived client back
  */
 export const useRestoreClient = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -20712,6 +20687,7 @@ export type PromoteLeadMutationError = ErrorType<ApiErrorResponse>;
 export type PromoteLeadMutationVariables = { clientId: string };
 
 /**
+ * Owners only, and one way: the whole team sees the company from then on, and its safety records can start. The database records who and when. Promoting a client changes nothing. An archived lead is restored first.
  * @summary Turn a lead into a client
  */
 export const usePromoteLead = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -20790,6 +20766,10 @@ export type GetClientOwnerNotesQueryResult = NonNullable<
 >;
 export type GetClientOwnerNotesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Owners only, before and after promotion: the notes may hold prices and a negotiation.
+ * @summary Read the owners' notes about a client or a lead
+ */
 export function useGetClientOwnerNotes<
   TData = Awaited<ReturnType<typeof getClientOwnerNotes>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20811,6 +20791,10 @@ export function useGetClientOwnerNotes<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, before and after promotion: the notes may hold prices and a negotiation.
+ * @summary Read the owners' notes about a client or a lead
+ */
 export function useGetClientOwnerNotes<
   TData = Awaited<ReturnType<typeof getClientOwnerNotes>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20832,6 +20816,10 @@ export function useGetClientOwnerNotes<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, before and after promotion: the notes may hold prices and a negotiation.
+ * @summary Read the owners' notes about a client or a lead
+ */
 export function useGetClientOwnerNotes<
   TData = Awaited<ReturnType<typeof getClientOwnerNotes>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20846,9 +20834,9 @@ export function useGetClientOwnerNotes<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Owners only, before and after promotion: the notes may hold prices and a negotiation.
  * @summary Read the owners' notes about a client or a lead
  */
-
 export function useGetClientOwnerNotes<
   TData = Awaited<ReturnType<typeof getClientOwnerNotes>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -20884,29 +20872,10 @@ export const saveClientOwnerNotes = async (
   saveClientOwnerNotesRequest: SaveClientOwnerNotesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientOwnerNotesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientOwnerNotesResponse>(getSaveClientOwnerNotesUrl(clientId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveClientOwnerNotesRequest),
   });
 };
@@ -20960,6 +20929,7 @@ export type SaveClientOwnerNotesMutationVariables = {
 };
 
 /**
+ * Owners only. Free text, up to 5000 characters. Nothing is written for an archived client.
  * @summary Replace the owners' notes about a client or a lead
  */
 export const useSaveClientOwnerNotes = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -21043,6 +21013,10 @@ export const getLookupCompanyQueryOptions = <
 export type LookupCompanyQueryResult = NonNullable<Awaited<ReturnType<typeof lookupCompany>>>;
 export type LookupCompanyQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For members, and for an account with a confirmed email and no membership yet, whose onboarding looks up its own firm.
+ * @summary Look up public company data by CUI (ANAF)
+ */
 export function useLookupCompany<
   TData = Awaited<ReturnType<typeof lookupCompany>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21062,6 +21036,10 @@ export function useLookupCompany<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For members, and for an account with a confirmed email and no membership yet, whose onboarding looks up its own firm.
+ * @summary Look up public company data by CUI (ANAF)
+ */
 export function useLookupCompany<
   TData = Awaited<ReturnType<typeof lookupCompany>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21081,6 +21059,10 @@ export function useLookupCompany<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For members, and for an account with a confirmed email and no membership yet, whose onboarding looks up its own firm.
+ * @summary Look up public company data by CUI (ANAF)
+ */
 export function useLookupCompany<
   TData = Awaited<ReturnType<typeof lookupCompany>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21093,9 +21075,9 @@ export function useLookupCompany<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For members, and for an account with a confirmed email and no membership yet, whose onboarding looks up its own firm.
  * @summary Look up public company data by CUI (ANAF)
  */
-
 export function useLookupCompany<
   TData = Awaited<ReturnType<typeof lookupCompany>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21199,6 +21181,10 @@ export const getListEmployeesQueryOptions = <
 export type ListEmployeesQueryResult = NonNullable<Awaited<ReturnType<typeof listEmployees>>>;
 export type ListEmployeesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * @summary List a client's employees
+ */
 export function useListEmployees<
   TData = Awaited<ReturnType<typeof listEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21219,6 +21205,10 @@ export function useListEmployees<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * @summary List a client's employees
+ */
 export function useListEmployees<
   TData = Awaited<ReturnType<typeof listEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21239,6 +21229,10 @@ export function useListEmployees<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * @summary List a client's employees
+ */
 export function useListEmployees<
   TData = Awaited<ReturnType<typeof listEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21252,9 +21246,9 @@ export function useListEmployees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
  * @summary List a client's employees
  */
-
 export function useListEmployees<
   TData = Awaited<ReturnType<typeof listEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21288,29 +21282,10 @@ export const createEmployee = async (
   createEmployeeRequest: CreateEmployeeRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EmployeeResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EmployeeResponse>(getCreateEmployeeUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createEmployeeRequest),
   });
 };
@@ -21358,9 +21333,7 @@ export type CreateEmployeeMutationBody = CreateEmployeeRequest;
 export type CreateEmployeeMutationError = ErrorType<ApiErrorResponse>;
 export type CreateEmployeeMutationVariables = { clientId: string; data: CreateEmployeeRequest };
 
-/**
- * @summary Add an employee to a client
- */
+/** @summary Add an employee to a client */
 export const useCreateEmployee = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -21466,6 +21439,10 @@ export type ListEmployeeInviteesQueryResult = NonNullable<
 >;
 export type ListEmployeeInviteesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Without a page: a choice made from the Portal tab spans every page of it. The search and the filters read as on `listEmployees`. At most 1000 employees by name, with `total` counting them all. Each comes as an invitee of `inviteEmployeeParticipants`: `portal` is `participant` for active access, `invited` for an invitation still open, and null otherwise, an expired or revoked invitation included.
+ * @summary Every current employee the Portal tab's search and filters match, to invite them at once
+ */
 export function useListEmployeeInvitees<
   TData = Awaited<ReturnType<typeof listEmployeeInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21488,6 +21465,10 @@ export function useListEmployeeInvitees<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Without a page: a choice made from the Portal tab spans every page of it. The search and the filters read as on `listEmployees`. At most 1000 employees by name, with `total` counting them all. Each comes as an invitee of `inviteEmployeeParticipants`: `portal` is `participant` for active access, `invited` for an invitation still open, and null otherwise, an expired or revoked invitation included.
+ * @summary Every current employee the Portal tab's search and filters match, to invite them at once
+ */
 export function useListEmployeeInvitees<
   TData = Awaited<ReturnType<typeof listEmployeeInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21510,6 +21491,10 @@ export function useListEmployeeInvitees<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Without a page: a choice made from the Portal tab spans every page of it. The search and the filters read as on `listEmployees`. At most 1000 employees by name, with `total` counting them all. Each comes as an invitee of `inviteEmployeeParticipants`: `portal` is `participant` for active access, `invited` for an invitation still open, and null otherwise, an expired or revoked invitation included.
+ * @summary Every current employee the Portal tab's search and filters match, to invite them at once
+ */
 export function useListEmployeeInvitees<
   TData = Awaited<ReturnType<typeof listEmployeeInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21525,9 +21510,9 @@ export function useListEmployeeInvitees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Without a page: a choice made from the Portal tab spans every page of it. The search and the filters read as on `listEmployees`. At most 1000 employees by name, with `total` counting them all. Each comes as an invitee of `inviteEmployeeParticipants`: `portal` is `participant` for active access, `invited` for an invitation still open, and null otherwise, an expired or revoked invitation included.
  * @summary Every current employee the Portal tab's search and filters match, to invite them at once
  */
-
 export function useListEmployeeInvitees<
   TData = Awaited<ReturnType<typeof listEmployeeInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21608,6 +21593,7 @@ export const getGetEmployeeQueryOptions = <
 export type GetEmployeeQueryResult = NonNullable<Awaited<ReturnType<typeof getEmployee>>>;
 export type GetEmployeeQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Read one employee, including the CNP */
 export function useGetEmployee<
   TData = Awaited<ReturnType<typeof getEmployee>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21628,6 +21614,7 @@ export function useGetEmployee<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read one employee, including the CNP */
 export function useGetEmployee<
   TData = Awaited<ReturnType<typeof getEmployee>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21648,6 +21635,7 @@ export function useGetEmployee<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read one employee, including the CNP */
 export function useGetEmployee<
   TData = Awaited<ReturnType<typeof getEmployee>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21660,10 +21648,7 @@ export function useGetEmployee<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Read one employee, including the CNP
- */
-
+/** @summary Read one employee, including the CNP */
 export function useGetEmployee<
   TData = Awaited<ReturnType<typeof getEmployee>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -21699,29 +21684,10 @@ export const updateEmployee = async (
   updateEmployeeRequest: UpdateEmployeeRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EmployeeResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EmployeeResponse>(getUpdateEmployeeUrl(clientId, employeeId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateEmployeeRequest),
   });
 };
@@ -21774,6 +21740,7 @@ export type UpdateEmployeeMutationVariables = {
 };
 
 /**
+ * The same fields and rules as adding one. Left out, `jobPositionId` keeps the position the person is in. Whether they still work there is a status change, not part of this.
  * @summary Replace what was entered about an employee
  */
 export const useUpdateEmployee = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -21810,29 +21777,10 @@ export const updateEmployeeStatus = async (
   updateEmployeeStatusRequest: UpdateEmployeeStatusRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EmployeeResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EmployeeResponse>(getUpdateEmployeeStatusUrl(clientId, employeeId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateEmployeeStatusRequest),
   });
 };
@@ -21887,6 +21835,7 @@ export type UpdateEmployeeStatusMutationVariables = {
 };
 
 /**
+ * Terminating needs the leave date, on or after the hire date. Reactivating clears it and is meant for undoing a mistake; a rehire after a gap is a new employee. The CNP and the employee number are unique among current employees, so reactivating is refused while a current employee holds either.
  * @summary Mark an employee as former, or reactivate one
  */
 export const useUpdateEmployeeStatus = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -21923,29 +21872,10 @@ export const updateEmployeeJobPosition = async (
   updateEmployeeJobPositionRequest: UpdateEmployeeJobPositionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EmployeeResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EmployeeResponse>(getUpdateEmployeeJobPositionUrl(clientId, employeeId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateEmployeeJobPositionRequest),
   });
 };
@@ -22000,6 +21930,7 @@ export type UpdateEmployeeJobPositionMutationVariables = {
 };
 
 /**
+ * The contract title stays as it is unless `jobTitle` is given: a person can change post without a new contract, and the other way round (ADR 006).
  * @summary Move an employee to another of the client's job positions
  */
 export const useUpdateEmployeeJobPosition = <
@@ -22098,6 +22029,10 @@ export type ListOrganizationEmployeesQueryResult = NonNullable<
 >;
 export type ListOrganizationEmployeesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Paginated, searched, filtered and sorted like a client's list, each row with its client. Without a status filter the list holds current employees; employees of archived clients and of leads are never listed. `q` matches the name and the employee number, never the client: `client` filters by clients.
+ * @summary List the organization's employees across its clients
+ */
 export function useListOrganizationEmployees<
   TData = Awaited<ReturnType<typeof listOrganizationEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22119,6 +22054,10 @@ export function useListOrganizationEmployees<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Paginated, searched, filtered and sorted like a client's list, each row with its client. Without a status filter the list holds current employees; employees of archived clients and of leads are never listed. `q` matches the name and the employee number, never the client: `client` filters by clients.
+ * @summary List the organization's employees across its clients
+ */
 export function useListOrganizationEmployees<
   TData = Awaited<ReturnType<typeof listOrganizationEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22140,6 +22079,10 @@ export function useListOrganizationEmployees<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Paginated, searched, filtered and sorted like a client's list, each row with its client. Without a status filter the list holds current employees; employees of archived clients and of leads are never listed. `q` matches the name and the employee number, never the client: `client` filters by clients.
+ * @summary List the organization's employees across its clients
+ */
 export function useListOrganizationEmployees<
   TData = Awaited<ReturnType<typeof listOrganizationEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22154,9 +22097,9 @@ export function useListOrganizationEmployees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Paginated, searched, filtered and sorted like a client's list, each row with its client. Without a status filter the list holds current employees; employees of archived clients and of leads are never listed. `q` matches the name and the employee number, never the client: `client` filters by clients.
  * @summary List the organization's employees across its clients
  */
-
 export function useListOrganizationEmployees<
   TData = Awaited<ReturnType<typeof listOrganizationEmployees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22254,6 +22197,10 @@ export const getListTrainingsQueryOptions = <
 export type ListTrainingsQueryResult = NonNullable<Awaited<ReturnType<typeof listTrainings>>>;
 export type ListTrainingsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * A page of the trainings held at the client, newest first unless sorted otherwise, each with its number of attendees and its signing state: `paper` for a training transcribed from paper; for one held in the app, `pending` while any slot lacks a live signature, electronic or marked on paper, with how many attendees and how many of the trainer, verifier and admitter slots, each slot counted once; else `electronic` once any signature is electronic; else `paper` (ADR 021, ADR 023, ADR 042). `domain` scopes the list and its `unfilteredTotal`; the phase, the signing state, the way it was recorded (`mode`) and the period (`from`, `to`, inclusive) filter it, each repeatable key matching any of its values; `q` matches when every term is in one attendee's name, never a CNP. With `open` and no `page`, the answer is the page that holds that training, when the filters keep it.
+ * @summary List a client's trainings held
+ */
 export function useListTrainings<
   TData = Awaited<ReturnType<typeof listTrainings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22274,6 +22221,10 @@ export function useListTrainings<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A page of the trainings held at the client, newest first unless sorted otherwise, each with its number of attendees and its signing state: `paper` for a training transcribed from paper; for one held in the app, `pending` while any slot lacks a live signature, electronic or marked on paper, with how many attendees and how many of the trainer, verifier and admitter slots, each slot counted once; else `electronic` once any signature is electronic; else `paper` (ADR 021, ADR 023, ADR 042). `domain` scopes the list and its `unfilteredTotal`; the phase, the signing state, the way it was recorded (`mode`) and the period (`from`, `to`, inclusive) filter it, each repeatable key matching any of its values; `q` matches when every term is in one attendee's name, never a CNP. With `open` and no `page`, the answer is the page that holds that training, when the filters keep it.
+ * @summary List a client's trainings held
+ */
 export function useListTrainings<
   TData = Awaited<ReturnType<typeof listTrainings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22294,6 +22245,10 @@ export function useListTrainings<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A page of the trainings held at the client, newest first unless sorted otherwise, each with its number of attendees and its signing state: `paper` for a training transcribed from paper; for one held in the app, `pending` while any slot lacks a live signature, electronic or marked on paper, with how many attendees and how many of the trainer, verifier and admitter slots, each slot counted once; else `electronic` once any signature is electronic; else `paper` (ADR 021, ADR 023, ADR 042). `domain` scopes the list and its `unfilteredTotal`; the phase, the signing state, the way it was recorded (`mode`) and the period (`from`, `to`, inclusive) filter it, each repeatable key matching any of its values; `q` matches when every term is in one attendee's name, never a CNP. With `open` and no `page`, the answer is the page that holds that training, when the filters keep it.
+ * @summary List a client's trainings held
+ */
 export function useListTrainings<
   TData = Awaited<ReturnType<typeof listTrainings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22307,9 +22262,9 @@ export function useListTrainings<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * A page of the trainings held at the client, newest first unless sorted otherwise, each with its number of attendees and its signing state: `paper` for a training transcribed from paper; for one held in the app, `pending` while any slot lacks a live signature, electronic or marked on paper, with how many attendees and how many of the trainer, verifier and admitter slots, each slot counted once; else `electronic` once any signature is electronic; else `paper` (ADR 021, ADR 023, ADR 042). `domain` scopes the list and its `unfilteredTotal`; the phase, the signing state, the way it was recorded (`mode`) and the period (`from`, `to`, inclusive) filter it, each repeatable key matching any of its values; `q` matches when every term is in one attendee's name, never a CNP. With `open` and no `page`, the answer is the page that holds that training, when the filters keep it.
  * @summary List a client's trainings held
  */
-
 export function useListTrainings<
   TData = Awaited<ReturnType<typeof listTrainings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22344,29 +22299,10 @@ export const createTraining = async (
   trainingRequest: TrainingRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TrainingResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TrainingResponse>(getCreateTrainingUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(trainingRequest),
   });
 };
@@ -22415,6 +22351,7 @@ export type CreateTrainingMutationError = ErrorType<ApiErrorResponse>;
 export type CreateTrainingMutationVariables = { clientId: string; data: TrainingRequest };
 
 /**
+ * Every attendee gets a training record carrying the name of their job position as the occupation. The attendees are employees of the client in any status, since a record typed from paper may belong to someone who has left. `admission`, "admis la lucru", is given to every attendee and only on a workplace training. A training held in the app (`source` `app`) names its duration, material and trainer; one typed from paper may leave out any of them its sheet does not write, and the reads then answer them null.
  * @summary Record a training held with its attendees
  */
 export const useCreateTraining = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -22510,6 +22447,10 @@ export type GetTrainingProposalQueryResult = NonNullable<
 >;
 export type GetTrainingProposalQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The duration, the material, the trainer, the verifier and who admits to work, as the plan proposes them for the domain, the phase, the day and the job position (ADR 021): a periodic training takes the session of that month, else the last one before it, from the client's newest training themes revision of the domain, by position for occupational safety and by the position's staff category for fire safety; a hiring training the templates' plan, 240 or 480 minutes; a supplementary training 60 minutes and no material. Each value is null where nothing can be proposed.
+ * @summary Propose the facts of a training held from the plan
+ */
 export function useGetTrainingProposal<
   TData = Awaited<ReturnType<typeof getTrainingProposal>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22532,6 +22473,10 @@ export function useGetTrainingProposal<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The duration, the material, the trainer, the verifier and who admits to work, as the plan proposes them for the domain, the phase, the day and the job position (ADR 021): a periodic training takes the session of that month, else the last one before it, from the client's newest training themes revision of the domain, by position for occupational safety and by the position's staff category for fire safety; a hiring training the templates' plan, 240 or 480 minutes; a supplementary training 60 minutes and no material. Each value is null where nothing can be proposed.
+ * @summary Propose the facts of a training held from the plan
+ */
 export function useGetTrainingProposal<
   TData = Awaited<ReturnType<typeof getTrainingProposal>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22554,6 +22499,10 @@ export function useGetTrainingProposal<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The duration, the material, the trainer, the verifier and who admits to work, as the plan proposes them for the domain, the phase, the day and the job position (ADR 021): a periodic training takes the session of that month, else the last one before it, from the client's newest training themes revision of the domain, by position for occupational safety and by the position's staff category for fire safety; a hiring training the templates' plan, 240 or 480 minutes; a supplementary training 60 minutes and no material. Each value is null where nothing can be proposed.
+ * @summary Propose the facts of a training held from the plan
+ */
 export function useGetTrainingProposal<
   TData = Awaited<ReturnType<typeof getTrainingProposal>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22569,9 +22518,9 @@ export function useGetTrainingProposal<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The duration, the material, the trainer, the verifier and who admits to work, as the plan proposes them for the domain, the phase, the day and the job position (ADR 021): a periodic training takes the session of that month, else the last one before it, from the client's newest training themes revision of the domain, by position for occupational safety and by the position's staff category for fire safety; a hiring training the templates' plan, 240 or 480 minutes; a supplementary training 60 minutes and no material. Each value is null where nothing can be proposed.
  * @summary Propose the facts of a training held from the plan
  */
-
 export function useGetTrainingProposal<
   TData = Awaited<ReturnType<typeof getTrainingProposal>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22653,6 +22602,10 @@ export const getGetTrainingQueryOptions = <
 export type GetTrainingQueryResult = NonNullable<Awaited<ReturnType<typeof getTraining>>>;
 export type GetTrainingQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The records by the attendee's name.
+ * @summary Read a training held with its records
+ */
 export function useGetTraining<
   TData = Awaited<ReturnType<typeof getTraining>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22673,6 +22626,10 @@ export function useGetTraining<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The records by the attendee's name.
+ * @summary Read a training held with its records
+ */
 export function useGetTraining<
   TData = Awaited<ReturnType<typeof getTraining>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22693,6 +22650,10 @@ export function useGetTraining<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The records by the attendee's name.
+ * @summary Read a training held with its records
+ */
 export function useGetTraining<
   TData = Awaited<ReturnType<typeof getTraining>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22706,9 +22667,9 @@ export function useGetTraining<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The records by the attendee's name.
  * @summary Read a training held with its records
  */
-
 export function useGetTraining<
   TData = Awaited<ReturnType<typeof getTraining>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -22744,29 +22705,10 @@ export const updateTraining = async (
   trainingRequest: TrainingRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TrainingResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TrainingResponse>(getUpdateTrainingUrl(clientId, trainingId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(trainingRequest),
   });
 };
@@ -22819,6 +22761,7 @@ export type UpdateTrainingMutationVariables = {
 };
 
 /**
+ * An attendee who stays keeps their record and the occupation it printed; one who is left out loses theirs; a new one gets a record with the name of their current job position.
  * @summary Replace a training's facts and attendees
  */
 export const useUpdateTraining = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -22902,9 +22845,7 @@ export type DeleteTrainingMutationResult = NonNullable<Awaited<ReturnType<typeof
 export type DeleteTrainingMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteTrainingMutationVariables = { clientId: string; trainingId: string };
 
-/**
- * @summary Delete a training held and its records
- */
+/** @summary Delete a training held and its records */
 export const useDeleteTraining = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -23017,6 +22958,10 @@ export type ListEmployeeTrainingRecordsQueryResult = NonNullable<
 >;
 export type ListEmployeeTrainingRecordsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Each record with the facts of its training held, its number of attendees and the employee's own signature, `pending`, `electronic` or `paper` as on the trainings list, newest first, of one domain when given.
+ * @summary List an employee's training records
+ */
 export function useListEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23040,6 +22985,10 @@ export function useListEmployeeTrainingRecords<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Each record with the facts of its training held, its number of attendees and the employee's own signature, `pending`, `electronic` or `paper` as on the trainings list, newest first, of one domain when given.
+ * @summary List an employee's training records
+ */
 export function useListEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23063,6 +23012,10 @@ export function useListEmployeeTrainingRecords<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Each record with the facts of its training held, its number of attendees and the employee's own signature, `pending`, `electronic` or `paper` as on the trainings list, newest first, of one domain when given.
+ * @summary List an employee's training records
+ */
 export function useListEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23079,9 +23032,9 @@ export function useListEmployeeTrainingRecords<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Each record with the facts of its training held, its number of attendees and the employee's own signature, `pending`, `electronic` or `paper` as on the trainings list, newest first, of one domain when given.
  * @summary List an employee's training records
  */
-
 export function useListEmployeeTrainingRecords<
   TData = Awaited<ReturnType<typeof listEmployeeTrainingRecords>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23171,6 +23124,10 @@ export type GetTrainingSheetsQueryResult = NonNullable<
 >;
 export type GetTrainingSheetsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For each domain, `ready` and the codes of what is missing (ADR 021): the commute route on the occupational safety sheet (`employee.commute_route`), and on both the workplace when the client has more than one active workplace and the employee has none (`employee.workplace`). Every other empty line prints empty. A former employee's sheets are drawn up too. `stored` is true once signing has started and the sheet is the stored signed sheet (ADR 023), which is then always ready; `sequences` lists the stored sheet and its continuation sheets by number.
+ * @summary Whether an employee's two individual training sheets can be drawn up
+ */
 export function useGetTrainingSheets<
   TData = Awaited<ReturnType<typeof getTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23191,6 +23148,10 @@ export function useGetTrainingSheets<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For each domain, `ready` and the codes of what is missing (ADR 021): the commute route on the occupational safety sheet (`employee.commute_route`), and on both the workplace when the client has more than one active workplace and the employee has none (`employee.workplace`). Every other empty line prints empty. A former employee's sheets are drawn up too. `stored` is true once signing has started and the sheet is the stored signed sheet (ADR 023), which is then always ready; `sequences` lists the stored sheet and its continuation sheets by number.
+ * @summary Whether an employee's two individual training sheets can be drawn up
+ */
 export function useGetTrainingSheets<
   TData = Awaited<ReturnType<typeof getTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23211,6 +23172,10 @@ export function useGetTrainingSheets<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For each domain, `ready` and the codes of what is missing (ADR 021): the commute route on the occupational safety sheet (`employee.commute_route`), and on both the workplace when the client has more than one active workplace and the employee has none (`employee.workplace`). Every other empty line prints empty. A former employee's sheets are drawn up too. `stored` is true once signing has started and the sheet is the stored signed sheet (ADR 023), which is then always ready; `sequences` lists the stored sheet and its continuation sheets by number.
+ * @summary Whether an employee's two individual training sheets can be drawn up
+ */
 export function useGetTrainingSheets<
   TData = Awaited<ReturnType<typeof getTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23224,9 +23189,9 @@ export function useGetTrainingSheets<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For each domain, `ready` and the codes of what is missing (ADR 021): the commute route on the occupational safety sheet (`employee.commute_route`), and on both the workplace when the client has more than one active workplace and the employee has none (`employee.workplace`). Every other empty line prints empty. A former employee's sheets are drawn up too. `stored` is true once signing has started and the sheet is the stored signed sheet (ADR 023), which is then always ready; `sequences` lists the stored sheet and its continuation sheets by number.
  * @summary Whether an employee's two individual training sheets can be drawn up
  */
-
 export function useGetTrainingSheets<
   TData = Awaited<ReturnType<typeof getTrainingSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23332,6 +23297,10 @@ export const getGetTrainingSheetQueryOptions = <
 export type GetTrainingSheetQueryResult = NonNullable<Awaited<ReturnType<typeof getTrainingSheet>>>;
 export type GetTrainingSheetQueryError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>;
 
+/**
+ * Once signing has started, the stored signed sheet (ADR 023): the PDF form as signed so far, or a sheet and its continuation sheets merged into one PDF, flattened, whose signatures are then not verifiable in that copy: it is stamped on every page as a copy to read and named `…-copie.pdf`, and `?sequence=n` serves the original of sheet n as signed (`sequences` in the readiness lists them; `404` for a number the employee has no stored sheet of). Before, built on the spot from the employee, their workplace and position, and their training records of the domain, merged into the newest registered version of the sheet's template and converted by the converter that makes the PDFs at issuing; nothing is stored. Hiring trainings not recorded yet print blank, and the periodic tables run on in blank rows to the end of their page for signing on paper.
+ * @summary Download an employee's individual training sheet of a domain as a PDF
+ */
 export function useGetTrainingSheet<
   TData = Awaited<ReturnType<typeof getTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -23353,6 +23322,10 @@ export function useGetTrainingSheet<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Once signing has started, the stored signed sheet (ADR 023): the PDF form as signed so far, or a sheet and its continuation sheets merged into one PDF, flattened, whose signatures are then not verifiable in that copy: it is stamped on every page as a copy to read and named `…-copie.pdf`, and `?sequence=n` serves the original of sheet n as signed (`sequences` in the readiness lists them; `404` for a number the employee has no stored sheet of). Before, built on the spot from the employee, their workplace and position, and their training records of the domain, merged into the newest registered version of the sheet's template and converted by the converter that makes the PDFs at issuing; nothing is stored. Hiring trainings not recorded yet print blank, and the periodic tables run on in blank rows to the end of their page for signing on paper.
+ * @summary Download an employee's individual training sheet of a domain as a PDF
+ */
 export function useGetTrainingSheet<
   TData = Awaited<ReturnType<typeof getTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -23374,6 +23347,10 @@ export function useGetTrainingSheet<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Once signing has started, the stored signed sheet (ADR 023): the PDF form as signed so far, or a sheet and its continuation sheets merged into one PDF, flattened, whose signatures are then not verifiable in that copy: it is stamped on every page as a copy to read and named `…-copie.pdf`, and `?sequence=n` serves the original of sheet n as signed (`sequences` in the readiness lists them; `404` for a number the employee has no stored sheet of). Before, built on the spot from the employee, their workplace and position, and their training records of the domain, merged into the newest registered version of the sheet's template and converted by the converter that makes the PDFs at issuing; nothing is stored. Hiring trainings not recorded yet print blank, and the periodic tables run on in blank rows to the end of their page for signing on paper.
+ * @summary Download an employee's individual training sheet of a domain as a PDF
+ */
 export function useGetTrainingSheet<
   TData = Awaited<ReturnType<typeof getTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -23388,9 +23365,9 @@ export function useGetTrainingSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Once signing has started, the stored signed sheet (ADR 023): the PDF form as signed so far, or a sheet and its continuation sheets merged into one PDF, flattened, whose signatures are then not verifiable in that copy: it is stamped on every page as a copy to read and named `…-copie.pdf`, and `?sequence=n` serves the original of sheet n as signed (`sequences` in the readiness lists them; `404` for a number the employee has no stored sheet of). Before, built on the spot from the employee, their workplace and position, and their training records of the domain, merged into the newest registered version of the sheet's template and converted by the converter that makes the PDFs at issuing; nothing is stored. Hiring trainings not recorded yet print blank, and the periodic tables run on in blank rows to the end of their page for signing on paper.
  * @summary Download an employee's individual training sheet of a domain as a PDF
  */
-
 export function useGetTrainingSheet<
   TData = Awaited<ReturnType<typeof getTrainingSheet>>,
   TError = ErrorType<ApiErrorResponse | MissingSheetDataResponse>,
@@ -23501,6 +23478,10 @@ export type GetTrainingSheetLinkQueryResult = NonNullable<
 >;
 export type GetTrainingSheetLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. The link is valid for ten minutes.
+ * @summary A short-lived link to an employee's stored signed sheet
+ */
 export function useGetTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23524,6 +23505,10 @@ export function useGetTrainingSheetLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. The link is valid for ten minutes.
+ * @summary A short-lived link to an employee's stored signed sheet
+ */
 export function useGetTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23547,6 +23532,10 @@ export function useGetTrainingSheetLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. The link is valid for ten minutes.
+ * @summary A short-lived link to an employee's stored signed sheet
+ */
 export function useGetTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23563,9 +23552,9 @@ export function useGetTrainingSheetLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For a real link on the page, which the browser opens through `GET /files/download`: shown `inline`, the PDF opens in the browser's viewer, which the in-app browser of a mail client can do where it cannot download. Only a stored sheet (ADR 023) has a file to link to; a sheet drawn up on the spot and the merged reading copy come from the PDF route. `sequence` names one of several stored sheets and may be left out when there is one. The link is valid for ten minutes.
  * @summary A short-lived link to an employee's stored signed sheet
  */
-
 export function useGetTrainingSheetLink<
   TData = Awaited<ReturnType<typeof getTrainingSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23651,6 +23640,10 @@ export const getGetTestBankQueryOptions = <
 export type GetTestBankQueryResult = NonNullable<Awaited<ReturnType<typeof getTestBank>>>;
 export type GetTestBankQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Each knowledge test (ADR 024) with its code, its title, every question in the printed order, built-in and own, each flagged `builtIn` and `hidden`, and how many are active. The sitting size, the minimum of active questions and the pass mark are fixed for every organization and answered beside them. `domain` and `test` narrow the list.
+ * @summary The organization's question bank, by test
+ */
 export function useGetTestBank<
   TData = Awaited<ReturnType<typeof getTestBank>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23670,6 +23663,10 @@ export function useGetTestBank<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Each knowledge test (ADR 024) with its code, its title, every question in the printed order, built-in and own, each flagged `builtIn` and `hidden`, and how many are active. The sitting size, the minimum of active questions and the pass mark are fixed for every organization and answered beside them. `domain` and `test` narrow the list.
+ * @summary The organization's question bank, by test
+ */
 export function useGetTestBank<
   TData = Awaited<ReturnType<typeof getTestBank>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23689,6 +23686,10 @@ export function useGetTestBank<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Each knowledge test (ADR 024) with its code, its title, every question in the printed order, built-in and own, each flagged `builtIn` and `hidden`, and how many are active. The sitting size, the minimum of active questions and the pass mark are fixed for every organization and answered beside them. `domain` and `test` narrow the list.
+ * @summary The organization's question bank, by test
+ */
 export function useGetTestBank<
   TData = Awaited<ReturnType<typeof getTestBank>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23701,9 +23702,9 @@ export function useGetTestBank<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Each knowledge test (ADR 024) with its code, its title, every question in the printed order, built-in and own, each flagged `builtIn` and `hidden`, and how many are active. The sitting size, the minimum of active questions and the pass mark are fixed for every organization and answered beside them. `domain` and `test` narrow the list.
  * @summary The organization's question bank, by test
  */
-
 export function useGetTestBank<
   TData = Awaited<ReturnType<typeof getTestBank>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23736,29 +23737,10 @@ export const createTestQuestion = async (
   createTestQuestionRequest: CreateTestQuestionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TestQuestionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TestQuestionResponse>(getCreateTestQuestionUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createTestQuestionRequest),
   });
 };
@@ -23809,6 +23791,7 @@ export type CreateTestQuestionMutationError = ErrorType<ApiErrorResponse>;
 export type CreateTestQuestionMutationVariables = { data: CreateTestQuestionRequest };
 
 /**
+ * Two to four options, at least one correct, an optional explanation and citation. Without a `position` the question goes after the test's others. `replacesQuestionId` names the built-in of the same test it departs from, as provenance only (reason `question_not_built_in` otherwise).
  * @summary Write an own question
  */
 export const useCreateTestQuestion = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -23844,29 +23827,10 @@ export const updateTestQuestion = async (
   updateTestQuestionRequest: UpdateTestQuestionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TestQuestionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TestQuestionResponse>(getUpdateTestQuestionUrl(questionId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateTestQuestionRequest),
   });
 };
@@ -23920,6 +23884,7 @@ export type UpdateTestQuestionMutationVariables = {
 };
 
 /**
+ * A built-in question is edited by none (reason `question_built_in`): it is hidden and replaced by an own one. A question never moves to another test.
  * @summary Edit an own question
  */
 export const useUpdateTestQuestion = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -24006,6 +23971,7 @@ export type DeleteTestQuestionMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteTestQuestionMutationVariables = { questionId: string };
 
 /**
+ * Refused for a built-in (reason `question_built_in`), which is hidden instead, and when the test would keep fewer than ten active questions (reason `test_below_minimum`). The attempts that drew it keep their copy.
  * @summary Delete an own question
  */
 export const useDeleteTestQuestion = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -24092,6 +24058,7 @@ export type HideTestQuestionMutationError = ErrorType<ApiErrorResponse>;
 export type HideTestQuestionMutationVariables = { questionId: string };
 
 /**
+ * Idempotent. Only a built-in is hidden (reason `question_not_built_in`); an own question is deleted. Refused when the test would keep fewer than ten active questions (reason `test_below_minimum`).
  * @summary Hide a built-in question from the tests
  */
 export const useHideTestQuestion = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -24178,6 +24145,7 @@ export type RestoreTestQuestionMutationError = ErrorType<ApiErrorResponse>;
 export type RestoreTestQuestionMutationVariables = { questionId: string };
 
 /**
+ * Idempotent.
  * @summary Restore a hidden built-in question
  */
 export const useRestoreTestQuestion = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -24258,6 +24226,10 @@ export const getGetEmployeeTestsQueryOptions = <
 export type GetEmployeeTestsQueryResult = NonNullable<Awaited<ReturnType<typeof getEmployeeTests>>>;
 export type GetEmployeeTestsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Per domain: the test state and the test that awaits, the results newest first with their day, material, grade, examiner, source and attempt, and the attempts in the portal newest first with their score.
+ * @summary An employee's knowledge tests
+ */
 export function useGetEmployeeTests<
   TData = Awaited<ReturnType<typeof getEmployeeTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24278,6 +24250,10 @@ export function useGetEmployeeTests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per domain: the test state and the test that awaits, the results newest first with their day, material, grade, examiner, source and attempt, and the attempts in the portal newest first with their score.
+ * @summary An employee's knowledge tests
+ */
 export function useGetEmployeeTests<
   TData = Awaited<ReturnType<typeof getEmployeeTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24298,6 +24274,10 @@ export function useGetEmployeeTests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per domain: the test state and the test that awaits, the results newest first with their day, material, grade, examiner, source and attempt, and the attempts in the portal newest first with their score.
+ * @summary An employee's knowledge tests
+ */
 export function useGetEmployeeTests<
   TData = Awaited<ReturnType<typeof getEmployeeTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24311,9 +24291,9 @@ export function useGetEmployeeTests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Per domain: the test state and the test that awaits, the results newest first with their day, material, grade, examiner, source and attempt, and the attempts in the portal newest first with their score.
  * @summary An employee's knowledge tests
  */
-
 export function useGetEmployeeTests<
   TData = Awaited<ReturnType<typeof getEmployeeTests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24349,29 +24329,10 @@ export const recordPaperTestResult = async (
   paperTestResultRequest: PaperTestResultRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TestResultResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TestResultResponse>(getRecordPaperTestResultUrl(clientId, employeeId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(paperTestResultRequest),
   });
 };
@@ -24426,6 +24387,7 @@ export type RecordPaperTestResultMutationVariables = {
 };
 
 /**
+ * A test filled in on paper and passed: the day, the examiner, left out where the sheet names none, and the grade, always `admis`; the material defaults to the test's name and code. A hiring result is taken once the domain's hiring training is recorded and before a hiring pass in that domain, otherwise reason `test_not_awaiting`; an annual fire-safety one at any time, since a paper sheet may record annual tests where its hiring one could not be read. The day is not in the future. The result fills its row of the employee's stored signed sheet.
  * @summary Record a pass of the printed test
  */
 export const useRecordPaperTestResult = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -24463,29 +24425,10 @@ export const updateTestResult = async (
   updateTestResultRequest: UpdateTestResultRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TestResultResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TestResultResponse>(getUpdateTestResultUrl(clientId, employeeId, resultId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateTestResultRequest),
   });
 };
@@ -24541,6 +24484,7 @@ export type UpdateTestResultMutationVariables = {
 };
 
 /**
+ * A result from the portal changes only in its examiner (reason `result_from_attempt`). Its row on the stored signed sheet is filled again.
  * @summary Correct the examiner of a result, or the day and material of a paper one
  */
 export const useUpdateTestResult = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -24626,6 +24570,10 @@ export const getGetTestSheetQueryOptions = <
 export type GetTestSheetQueryResult = NonNullable<Awaited<ReturnType<typeof getTestSheet>>>;
 export type GetTestSheetQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The test sheet of a pass in the portal (ADR 024): the questions as the sitting showed them, the answers chosen, the score, the grade and the two signature fields, with every signature given so far. Drawn up and stored at the pass; drawn up here, with its requests, when that failed. Shown inline. A paper result has none.
+ * @summary A result's test sheet as its stored PDF
+ */
 export function useGetTestSheet<
   TData = Awaited<ReturnType<typeof getTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24647,6 +24595,10 @@ export function useGetTestSheet<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The test sheet of a pass in the portal (ADR 024): the questions as the sitting showed them, the answers chosen, the score, the grade and the two signature fields, with every signature given so far. Drawn up and stored at the pass; drawn up here, with its requests, when that failed. Shown inline. A paper result has none.
+ * @summary A result's test sheet as its stored PDF
+ */
 export function useGetTestSheet<
   TData = Awaited<ReturnType<typeof getTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24668,6 +24620,10 @@ export function useGetTestSheet<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The test sheet of a pass in the portal (ADR 024): the questions as the sitting showed them, the answers chosen, the score, the grade and the two signature fields, with every signature given so far. Drawn up and stored at the pass; drawn up here, with its requests, when that failed. Shown inline. A paper result has none.
+ * @summary A result's test sheet as its stored PDF
+ */
 export function useGetTestSheet<
   TData = Awaited<ReturnType<typeof getTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24682,9 +24638,9 @@ export function useGetTestSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The test sheet of a pass in the portal (ADR 024): the questions as the sitting showed them, the answers chosen, the score, the grade and the two signature fields, with every signature given so far. Drawn up and stored at the pass; drawn up here, with its requests, when that failed. Shown inline. A paper result has none.
  * @summary A result's test sheet as its stored PDF
  */
-
 export function useGetTestSheet<
   TData = Awaited<ReturnType<typeof getTestSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24776,6 +24732,10 @@ export const getGetTestSheetLinkQueryOptions = <
 export type GetTestSheetLinkQueryResult = NonNullable<Awaited<ReturnType<typeof getTestSheetLink>>>;
 export type GetTestSheetLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
+ * @summary A short-lived link to a result's stored test sheet
+ */
 export function useGetTestSheetLink<
   TData = Awaited<ReturnType<typeof getTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24797,6 +24757,10 @@ export function useGetTestSheetLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
+ * @summary A short-lived link to a result's stored test sheet
+ */
 export function useGetTestSheetLink<
   TData = Awaited<ReturnType<typeof getTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24818,6 +24782,10 @@ export function useGetTestSheetLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
+ * @summary A short-lived link to a result's stored test sheet
+ */
 export function useGetTestSheetLink<
   TData = Awaited<ReturnType<typeof getTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24832,9 +24800,9 @@ export function useGetTestSheetLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only a stored sheet has one: a sheet the pass could not draw up answers 404 (reason `test_sheet_not_available`) and is drawn up by the PDF route. The link names the sheet's version at the time, with every signature given so far. Valid for ten minutes.
  * @summary A short-lived link to a result's stored test sheet
  */
-
 export function useGetTestSheetLink<
   TData = Awaited<ReturnType<typeof getTestSheetLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24876,31 +24844,12 @@ export const markTestSheetPaperSignature = async (
   testSheetPaperSignatureRequest: TestSheetPaperSignatureRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TestSheetResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<TestSheetResponse>(
     getMarkTestSheetPaperSignatureUrl(clientId, employeeId, resultId),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(testSheetPaperSignatureRequest),
     }
   );
@@ -24958,6 +24907,7 @@ export type MarkTestSheetPaperSignatureMutationVariables = {
 };
 
 /**
+ * For a slot whose person has no account, or who signed the printed sheet: the trainee, whom the evidence names as the employee, or the examiner, named as the result's. A pending request of the slot is voided (`signed_on_paper`). A paper examiner fixes the result's examiner, as an electronic one does.
  * @summary Mark a slot of a test sheet as signed on paper
  */
 export const useMarkTestSheetPaperSignature = <
@@ -25035,6 +24985,10 @@ export const getListJobPositionsQueryOptions = <
 export type ListJobPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof listJobPositions>>>;
 export type ListJobPositionsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The posts the client employs people in (ADR 006), by name, each with the number of current employees in it. Archived positions are left out. Not paginated: a client has a handful.
+ * @summary List a client's job positions
+ */
 export function useListJobPositions<
   TData = Awaited<ReturnType<typeof listJobPositions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25054,6 +25008,10 @@ export function useListJobPositions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The posts the client employs people in (ADR 006), by name, each with the number of current employees in it. Archived positions are left out. Not paginated: a client has a handful.
+ * @summary List a client's job positions
+ */
 export function useListJobPositions<
   TData = Awaited<ReturnType<typeof listJobPositions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25073,6 +25031,10 @@ export function useListJobPositions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The posts the client employs people in (ADR 006), by name, each with the number of current employees in it. Archived positions are left out. Not paginated: a client has a handful.
+ * @summary List a client's job positions
+ */
 export function useListJobPositions<
   TData = Awaited<ReturnType<typeof listJobPositions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25085,9 +25047,9 @@ export function useListJobPositions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The posts the client employs people in (ADR 006), by name, each with the number of current employees in it. Archived positions are left out. Not paginated: a client has a handful.
  * @summary List a client's job positions
  */
-
 export function useListJobPositions<
   TData = Awaited<ReturnType<typeof listJobPositions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25120,29 +25082,10 @@ export const createJobPosition = async (
   jobPositionRequest: JobPositionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<JobPositionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<JobPositionResponse>(getCreateJobPositionUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(jobPositionRequest),
   });
 };
@@ -25192,9 +25135,7 @@ export type CreateJobPositionMutationBody = JobPositionRequest;
 export type CreateJobPositionMutationError = ErrorType<ApiErrorResponse>;
 export type CreateJobPositionMutationVariables = { clientId: string; data: JobPositionRequest };
 
-/**
- * @summary Add a job position to a client
- */
+/** @summary Add a job position to a client */
 export const useCreateJobPosition = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -25229,29 +25170,10 @@ export const updateJobPosition = async (
   jobPositionRequest: JobPositionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<JobPositionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<JobPositionResponse>(getUpdateJobPositionUrl(clientId, jobPositionId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(jobPositionRequest),
   });
 };
@@ -25306,6 +25228,7 @@ export type UpdateJobPositionMutationVariables = {
 };
 
 /**
+ * Renaming a position never rewrites the contract title of the employees in it: their contracts have not changed.
  * @summary Replace a job position
  */
 export const useUpdateJobPosition = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -25393,6 +25316,7 @@ export type RemoveJobPositionMutationError = ErrorType<ApiErrorResponse>;
 export type RemoveJobPositionMutationVariables = { clientId: string; jobPositionId: string };
 
 /**
+ * A position no employee points at is deleted. One that people who have left still point at is archived instead: it leaves the lists and releases its name, and their history keeps it. Refused with the reason `job_position_held` while current employees are in it.
  * @summary Remove a job position
  */
 export const useRemoveJobPosition = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -25473,6 +25397,10 @@ export const getListEquipmentQueryOptions = <
 export type ListEquipmentQueryResult = NonNullable<Awaited<ReturnType<typeof listEquipment>>>;
 export type ListEquipmentQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The entries of the position in the order they were added, with the position’s decision: `needsProtectiveEquipment` is null until decided, false when the post needs none, true while it has entries (ADR 011).
+ * @summary List a job position's protective equipment
+ */
 export function useListEquipment<
   TData = Awaited<ReturnType<typeof listEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25493,6 +25421,10 @@ export function useListEquipment<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The entries of the position in the order they were added, with the position’s decision: `needsProtectiveEquipment` is null until decided, false when the post needs none, true while it has entries (ADR 011).
+ * @summary List a job position's protective equipment
+ */
 export function useListEquipment<
   TData = Awaited<ReturnType<typeof listEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25513,6 +25445,10 @@ export function useListEquipment<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The entries of the position in the order they were added, with the position’s decision: `needsProtectiveEquipment` is null until decided, false when the post needs none, true while it has entries (ADR 011).
+ * @summary List a job position's protective equipment
+ */
 export function useListEquipment<
   TData = Awaited<ReturnType<typeof listEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25526,9 +25462,9 @@ export function useListEquipment<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The entries of the position in the order they were added, with the position’s decision: `needsProtectiveEquipment` is null until decided, false when the post needs none, true while it has entries (ADR 011).
  * @summary List a job position's protective equipment
  */
-
 export function useListEquipment<
   TData = Awaited<ReturnType<typeof listEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -25564,29 +25500,10 @@ export const createEquipmentEntry = async (
   equipmentEntryRequest: EquipmentEntryRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EquipmentEntryResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EquipmentEntryResponse>(getCreateEquipmentEntryUrl(clientId, jobPositionId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(equipmentEntryRequest),
   });
 };
@@ -25641,6 +25558,7 @@ export type CreateEquipmentEntryMutationVariables = {
 };
 
 /**
+ * The first entry decides that the position needs equipment. Inventory carries a duration of use in months; a consumable carries none.
  * @summary Add an equipment entry to a job position
  */
 export const useCreateEquipmentEntry = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -25677,29 +25595,10 @@ export const copyEquipment = async (
   copyEquipmentRequest: CopyEquipmentRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EquipmentListResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EquipmentListResponse>(getCopyEquipmentUrl(clientId, jobPositionId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(copyEquipmentRequest),
   });
 };
@@ -25752,6 +25651,7 @@ export type CopyEquipmentMutationVariables = {
 };
 
 /**
+ * Adds copies of the entries of `fromJobPositionId`, another position of the same client, after the entries the position already has.
  * @summary Copy the entries of another job position
  */
 export const useCopyEquipment = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -25792,31 +25692,12 @@ export const updateEquipmentEntry = async (
   equipmentEntryRequest: EquipmentEntryRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EquipmentEntryResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EquipmentEntryResponse>(
     getUpdateEquipmentEntryUrl(clientId, jobPositionId, entryId),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(equipmentEntryRequest),
     }
   );
@@ -25872,9 +25753,7 @@ export type UpdateEquipmentEntryMutationVariables = {
   data: EquipmentEntryRequest;
 };
 
-/**
- * @summary Replace an equipment entry
- */
+/** @summary Replace an equipment entry */
 export const useUpdateEquipmentEntry = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -25969,6 +25848,7 @@ export type RemoveEquipmentEntryMutationVariables = {
 };
 
 /**
+ * Removing the last entry leaves the position undecided again.
  * @summary Remove an equipment entry
  */
 export const useRemoveEquipmentEntry = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -26005,29 +25885,10 @@ export const decideProtectiveEquipment = async (
   protectiveEquipmentDecision: ProtectiveEquipmentDecision,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<JobPositionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<JobPositionResponse>(getDecideProtectiveEquipmentUrl(clientId, jobPositionId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(protectiveEquipmentDecision),
   });
 };
@@ -26082,6 +25943,7 @@ export type DecideProtectiveEquipmentMutationVariables = {
 };
 
 /**
+ * `needsProtectiveEquipment: false` marks the post as needing none; `null` leaves the question open again. `true` is refused with the reason `equipment_decided_by_entries`: adding an entry says it. Refused with the reason `equipment_entries_exist` while the position has entries.
  * @summary Say that a job position needs no equipment, or take that back
  */
 export const useDecideProtectiveEquipment = <
@@ -26173,6 +26035,10 @@ export type ListEquipmentSuggestionsQueryResult = NonNullable<
 >;
 export type ListEquipmentSuggestionsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The distinct values of `field` across the organization’s equipment entries that contain `query`, most recently used first, at most twenty.
+ * @summary Risks or items typed before, for autocomplete
+ */
 export function useListEquipmentSuggestions<
   TData = Awaited<ReturnType<typeof listEquipmentSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26194,6 +26060,10 @@ export function useListEquipmentSuggestions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The distinct values of `field` across the organization’s equipment entries that contain `query`, most recently used first, at most twenty.
+ * @summary Risks or items typed before, for autocomplete
+ */
 export function useListEquipmentSuggestions<
   TData = Awaited<ReturnType<typeof listEquipmentSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26215,6 +26085,10 @@ export function useListEquipmentSuggestions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The distinct values of `field` across the organization’s equipment entries that contain `query`, most recently used first, at most twenty.
+ * @summary Risks or items typed before, for autocomplete
+ */
 export function useListEquipmentSuggestions<
   TData = Awaited<ReturnType<typeof listEquipmentSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26229,9 +26103,9 @@ export function useListEquipmentSuggestions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The distinct values of `field` across the organization’s equipment entries that contain `query`, most recently used first, at most twenty.
  * @summary Risks or items typed before, for autocomplete
  */
-
 export function useListEquipmentSuggestions<
   TData = Awaited<ReturnType<typeof listEquipmentSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26328,6 +26202,10 @@ export type ListInstructionModulesQueryResult = NonNullable<
 >;
 export type ListInstructionModulesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * A page of the library (ADR 012, ADR 034), each module with its current version, `appliedCount` (current positions applying it, archived clients’ included) and `positionCount` and `clientCount` (the active clients’ current positions applying it, and those clients). `status=active` (the default) lists the modules in use, `status=archived` only the archived ones; `domain` lists the modules of one set only, `ssm` or `su`. `q` matches the title, every term somewhere in it, ignoring case and diacritics; `category` (repeated) keeps the categories named, and `usage=unused` the modules no active client’s position applies (`positionCount` 0). Sorted by `title` by default, or by `group` (the categories in their order), `version` (when the current version was saved) or `appliedCount` (`positionCount`, then `clientCount`); the title and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals. Modules without a version are left out.
+ * @summary List the organization's instruction modules
+ */
 export function useListInstructionModules<
   TData = Awaited<ReturnType<typeof listInstructionModules>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26349,6 +26227,10 @@ export function useListInstructionModules<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A page of the library (ADR 012, ADR 034), each module with its current version, `appliedCount` (current positions applying it, archived clients’ included) and `positionCount` and `clientCount` (the active clients’ current positions applying it, and those clients). `status=active` (the default) lists the modules in use, `status=archived` only the archived ones; `domain` lists the modules of one set only, `ssm` or `su`. `q` matches the title, every term somewhere in it, ignoring case and diacritics; `category` (repeated) keeps the categories named, and `usage=unused` the modules no active client’s position applies (`positionCount` 0). Sorted by `title` by default, or by `group` (the categories in their order), `version` (when the current version was saved) or `appliedCount` (`positionCount`, then `clientCount`); the title and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals. Modules without a version are left out.
+ * @summary List the organization's instruction modules
+ */
 export function useListInstructionModules<
   TData = Awaited<ReturnType<typeof listInstructionModules>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26370,6 +26252,10 @@ export function useListInstructionModules<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A page of the library (ADR 012, ADR 034), each module with its current version, `appliedCount` (current positions applying it, archived clients’ included) and `positionCount` and `clientCount` (the active clients’ current positions applying it, and those clients). `status=active` (the default) lists the modules in use, `status=archived` only the archived ones; `domain` lists the modules of one set only, `ssm` or `su`. `q` matches the title, every term somewhere in it, ignoring case and diacritics; `category` (repeated) keeps the categories named, and `usage=unused` the modules no active client’s position applies (`positionCount` 0). Sorted by `title` by default, or by `group` (the categories in their order), `version` (when the current version was saved) or `appliedCount` (`positionCount`, then `clientCount`); the title and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals. Modules without a version are left out.
+ * @summary List the organization's instruction modules
+ */
 export function useListInstructionModules<
   TData = Awaited<ReturnType<typeof listInstructionModules>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26384,9 +26270,9 @@ export function useListInstructionModules<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * A page of the library (ADR 012, ADR 034), each module with its current version, `appliedCount` (current positions applying it, archived clients’ included) and `positionCount` and `clientCount` (the active clients’ current positions applying it, and those clients). `status=active` (the default) lists the modules in use, `status=archived` only the archived ones; `domain` lists the modules of one set only, `ssm` or `su`. `q` matches the title, every term somewhere in it, ignoring case and diacritics; `category` (repeated) keeps the categories named, and `usage=unused` the modules no active client’s position applies (`positionCount` 0). Sorted by `title` by default, or by `group` (the categories in their order), `version` (when the current version was saved) or `appliedCount` (`positionCount`, then `clientCount`); the title and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals. Modules without a version are left out.
  * @summary List the organization's instruction modules
  */
-
 export function useListInstructionModules<
   TData = Awaited<ReturnType<typeof listInstructionModules>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26421,29 +26307,10 @@ export const createInstructionModule = async (
   createInstructionModuleRequest: CreateInstructionModuleRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<InstructionModuleResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<InstructionModuleResponse>(getCreateInstructionModuleUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createInstructionModuleRequest),
   });
 };
@@ -26494,6 +26361,7 @@ export type CreateInstructionModuleMutationError = ErrorType<ApiErrorResponse>;
 export type CreateInstructionModuleMutationVariables = { data: CreateInstructionModuleRequest };
 
 /**
+ * A new module of the `domain` given, an occupational safety one by default, whose first version is `body` (ADR 034): a module is stored on its first save, never empty. The category (`group`) is one of the domain's (reason `instruction_module_category_domain`). Titles are unique within the organization, ignoring case and across both domains (reason `instruction_module_title_taken`).
  * @summary Create a module with its first version
  */
 export const useCreateInstructionModule = <
@@ -26531,29 +26399,10 @@ export const previewInstruction = async (
   instructionPreviewRequest: InstructionPreviewRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<Blob> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<Blob>(getPreviewInstructionUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(instructionPreviewRequest),
   });
 };
@@ -26604,6 +26453,7 @@ export type PreviewInstructionMutationError = ErrorType<ApiErrorResponse>;
 export type PreviewInstructionMutationVariables = { data: InstructionPreviewRequest };
 
 /**
+ * For the Word viewer while a module is written: the posted title, domain and body rendered by the annex template as annex 1, with the organization as the provider, today's date and a placeholder where a client's name goes. Nothing is stored.
  * @summary Render a body as the annex it would print, without saving it
  */
 export const usePreviewInstruction = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -26694,6 +26544,10 @@ export type ListInstructionModuleChoicesQueryResult = NonNullable<
 >;
 export type ListInstructionModuleChoicesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The library's modules in use, unpaged, for a picker: each with its title, category (`group`) and domain, by domain, category and title. `domain` lists the modules of one set only, `ssm` or `su`.
+ * @summary List every active instruction module to choose from
+ */
 export function useListInstructionModuleChoices<
   TData = Awaited<ReturnType<typeof listInstructionModuleChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26715,6 +26569,10 @@ export function useListInstructionModuleChoices<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The library's modules in use, unpaged, for a picker: each with its title, category (`group`) and domain, by domain, category and title. `domain` lists the modules of one set only, `ssm` or `su`.
+ * @summary List every active instruction module to choose from
+ */
 export function useListInstructionModuleChoices<
   TData = Awaited<ReturnType<typeof listInstructionModuleChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26736,6 +26594,10 @@ export function useListInstructionModuleChoices<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The library's modules in use, unpaged, for a picker: each with its title, category (`group`) and domain, by domain, category and title. `domain` lists the modules of one set only, `ssm` or `su`.
+ * @summary List every active instruction module to choose from
+ */
 export function useListInstructionModuleChoices<
   TData = Awaited<ReturnType<typeof listInstructionModuleChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26750,9 +26612,9 @@ export function useListInstructionModuleChoices<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The library's modules in use, unpaged, for a picker: each with its title, category (`group`) and domain, by domain, category and title. `domain` lists the modules of one set only, `ssm` or `su`.
  * @summary List every active instruction module to choose from
  */
-
 export function useListInstructionModuleChoices<
   TData = Awaited<ReturnType<typeof listInstructionModuleChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26830,6 +26692,7 @@ export type GetInstructionModuleQueryResult = NonNullable<
 >;
 export type GetInstructionModuleQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Read one module with its current body */
 export function useGetInstructionModule<
   TData = Awaited<ReturnType<typeof getInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26851,6 +26714,7 @@ export function useGetInstructionModule<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read one module with its current body */
 export function useGetInstructionModule<
   TData = Awaited<ReturnType<typeof getInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26872,6 +26736,7 @@ export function useGetInstructionModule<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read one module with its current body */
 export function useGetInstructionModule<
   TData = Awaited<ReturnType<typeof getInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26885,10 +26750,7 @@ export function useGetInstructionModule<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Read one module with its current body
- */
-
+/** @summary Read one module with its current body */
 export function useGetInstructionModule<
   TData = Awaited<ReturnType<typeof getInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -26924,29 +26786,10 @@ export const updateInstructionModule = async (
   updateInstructionModuleRequest: UpdateInstructionModuleRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<InstructionModuleResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<InstructionModuleResponse>(getUpdateInstructionModuleUrl(moduleId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateInstructionModuleRequest),
   });
 };
@@ -27000,6 +26843,7 @@ export type UpdateInstructionModuleMutationVariables = {
 };
 
 /**
+ * Archiving is refused while a current position of any client applies the module (reason `instruction_module_applied`); an archived module leaves the pickers and takes no new version. Changing the domain is refused while a current position applies the module (reason `instruction_module_domain_applied`), since the position applied it as part of its decision for the other set. The category after the change must be one of the domain after it (reason `instruction_module_category_domain`): moving a module to the other domain names its new category too.
  * @summary Rename, recategorize, move to the other domain, archive or restore a module
  */
 export const useUpdateInstructionModule = <
@@ -27038,29 +26882,10 @@ export const saveInstructionBody = async (
   instructionBody: InstructionBody,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SaveInstructionBodyResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SaveInstructionBodyResponse>(getSaveInstructionBodyUrl(moduleId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(instructionBody),
   });
 };
@@ -27111,6 +26936,7 @@ export type SaveInstructionBodyMutationError = ErrorType<ApiErrorResponse>;
 export type SaveInstructionBodyMutationVariables = { moduleId: string; data: InstructionBody };
 
 /**
+ * Stores the body as the next version; nothing changes in place, and documents generated before keep citing the version they annexed. The body is stored with each run of whitespace made one space; one that differs from the current version only in whitespace stores nothing and answers `changed: false` with the current version, so that it marks no document behind (ADR 034). Refused on an archived module (reason `instruction_module_archived`).
  * @summary Save a module's text as its next version
  */
 export const useSaveInstructionBody = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -27197,6 +27023,10 @@ export type GetInstructionModuleVersionQueryResult = NonNullable<
 >;
 export type GetInstructionModuleVersionQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * An earlier version is what a document annexed; it never changes.
+ * @summary Read one version of a module with its body
+ */
 export function useGetInstructionModuleVersion<
   TData = Awaited<ReturnType<typeof getInstructionModuleVersion>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27219,6 +27049,10 @@ export function useGetInstructionModuleVersion<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * An earlier version is what a document annexed; it never changes.
+ * @summary Read one version of a module with its body
+ */
 export function useGetInstructionModuleVersion<
   TData = Awaited<ReturnType<typeof getInstructionModuleVersion>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27241,6 +27075,10 @@ export function useGetInstructionModuleVersion<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * An earlier version is what a document annexed; it never changes.
+ * @summary Read one version of a module with its body
+ */
 export function useGetInstructionModuleVersion<
   TData = Awaited<ReturnType<typeof getInstructionModuleVersion>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27256,9 +27094,9 @@ export function useGetInstructionModuleVersion<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * An earlier version is what a document annexed; it never changes.
  * @summary Read one version of a module with its body
  */
-
 export function useGetInstructionModuleVersion<
   TData = Awaited<ReturnType<typeof getInstructionModuleVersion>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27359,6 +27197,10 @@ export type DownloadInstructionModuleQueryResult = NonNullable<
 >;
 export type DownloadInstructionModuleQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The current version, or `versionId`, rendered by the annex template as annex 1: its title page, then its text under the header of the own instructions, with the organization as the provider and a placeholder where a client's name goes. A client's revision prints its annexes as in the binder at `GET /documents/{documentId}/revisions/{revisionId}/annexes/{number}`.
+ * @summary Download a version as the annex it prints
+ */
 export function useDownloadInstructionModule<
   TData = Awaited<ReturnType<typeof downloadInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27381,6 +27223,10 @@ export function useDownloadInstructionModule<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The current version, or `versionId`, rendered by the annex template as annex 1: its title page, then its text under the header of the own instructions, with the organization as the provider and a placeholder where a client's name goes. A client's revision prints its annexes as in the binder at `GET /documents/{documentId}/revisions/{revisionId}/annexes/{number}`.
+ * @summary Download a version as the annex it prints
+ */
 export function useDownloadInstructionModule<
   TData = Awaited<ReturnType<typeof downloadInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27403,6 +27249,10 @@ export function useDownloadInstructionModule<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The current version, or `versionId`, rendered by the annex template as annex 1: its title page, then its text under the header of the own instructions, with the organization as the provider and a placeholder where a client's name goes. A client's revision prints its annexes as in the binder at `GET /documents/{documentId}/revisions/{revisionId}/annexes/{number}`.
+ * @summary Download a version as the annex it prints
+ */
 export function useDownloadInstructionModule<
   TData = Awaited<ReturnType<typeof downloadInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27418,9 +27268,9 @@ export function useDownloadInstructionModule<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The current version, or `versionId`, rendered by the annex template as annex 1: its title page, then its text under the header of the own instructions, with the organization as the provider and a placeholder where a client's name goes. A client's revision prints its annexes as in the binder at `GET /documents/{documentId}/revisions/{revisionId}/annexes/{number}`.
  * @summary Download a version as the annex it prints
  */
-
 export function useDownloadInstructionModule<
   TData = Awaited<ReturnType<typeof downloadInstructionModule>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27536,6 +27386,10 @@ export type ListPositionInstructionsQueryResult = NonNullable<
 >;
 export type ListPositionInstructionsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The modules of `domain`, occupational safety by default, by group and title (ADR 012). Every post applies at least one module of each domain; until it does, the documents of that domain cannot be generated.
+ * @summary List the modules a job position applies in one domain
+ */
 export function useListPositionInstructions<
   TData = Awaited<ReturnType<typeof listPositionInstructions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27559,6 +27413,10 @@ export function useListPositionInstructions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The modules of `domain`, occupational safety by default, by group and title (ADR 012). Every post applies at least one module of each domain; until it does, the documents of that domain cannot be generated.
+ * @summary List the modules a job position applies in one domain
+ */
 export function useListPositionInstructions<
   TData = Awaited<ReturnType<typeof listPositionInstructions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27582,6 +27440,10 @@ export function useListPositionInstructions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The modules of `domain`, occupational safety by default, by group and title (ADR 012). Every post applies at least one module of each domain; until it does, the documents of that domain cannot be generated.
+ * @summary List the modules a job position applies in one domain
+ */
 export function useListPositionInstructions<
   TData = Awaited<ReturnType<typeof listPositionInstructions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27598,9 +27460,9 @@ export function useListPositionInstructions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The modules of `domain`, occupational safety by default, by group and title (ADR 012). Every post applies at least one module of each domain; until it does, the documents of that domain cannot be generated.
  * @summary List the modules a job position applies in one domain
  */
-
 export function useListPositionInstructions<
   TData = Awaited<ReturnType<typeof listPositionInstructions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27644,31 +27506,12 @@ export const applyPositionInstructions = async (
   applyInstructionsRequest: ApplyInstructionsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<PositionInstructionsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<PositionInstructionsResponse>(
     getApplyPositionInstructionsUrl(clientId, jobPositionId),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(applyInstructionsRequest),
     }
   );
@@ -27724,6 +27567,7 @@ export type ApplyPositionInstructionsMutationVariables = {
 };
 
 /**
+ * Replaces the set of `domain`, occupational safety by default, and leaves the other domain’s as it is. An empty set leaves the position without instructions in that domain, which blocks generating its documents. A module of the other domain is refused (reason `instruction_module_other_domain`), and so is an archived module (reason `instruction_module_archived`).
  * @summary Set the modules a job position applies in one domain
  */
 export const useApplyPositionInstructions = <
@@ -27763,31 +27607,12 @@ export const copyPositionInstructions = async (
   copyInstructionsRequest: CopyInstructionsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<PositionInstructionsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<PositionInstructionsResponse>(
     getCopyPositionInstructionsUrl(clientId, jobPositionId),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(copyInstructionsRequest),
     }
   );
@@ -27843,6 +27668,7 @@ export type CopyPositionInstructionsMutationVariables = {
 };
 
 /**
+ * Adds the modules of `domain`, occupational safety by default, of another position of the same client to this one’s.
  * @summary Apply another position's modules too
  */
 export const useCopyPositionInstructions = <
@@ -27924,6 +27750,10 @@ export type ListRiskEvaluationsQueryResult = NonNullable<
 >;
 export type ListRiskEvaluationsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every evaluation of the client without its factors: those of its positions in the order of the positions, then the sensitive groups, then the other ones by name. Evaluations of archived positions are left out. Each carries `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` (ADR 015).
+ * @summary List a client's risk evaluations
+ */
 export function useListRiskEvaluations<
   TData = Awaited<ReturnType<typeof listRiskEvaluations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27945,6 +27775,10 @@ export function useListRiskEvaluations<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every evaluation of the client without its factors: those of its positions in the order of the positions, then the sensitive groups, then the other ones by name. Evaluations of archived positions are left out. Each carries `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` (ADR 015).
+ * @summary List a client's risk evaluations
+ */
 export function useListRiskEvaluations<
   TData = Awaited<ReturnType<typeof listRiskEvaluations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27966,6 +27800,10 @@ export function useListRiskEvaluations<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every evaluation of the client without its factors: those of its positions in the order of the positions, then the sensitive groups, then the other ones by name. Evaluations of archived positions are left out. Each carries `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` (ADR 015).
+ * @summary List a client's risk evaluations
+ */
 export function useListRiskEvaluations<
   TData = Awaited<ReturnType<typeof listRiskEvaluations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -27980,9 +27818,9 @@ export function useListRiskEvaluations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every evaluation of the client without its factors: those of its positions in the order of the positions, then the sensitive groups, then the other ones by name. Evaluations of archived positions are left out. Each carries `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` (ADR 015).
  * @summary List a client's risk evaluations
  */
-
 export function useListRiskEvaluations<
   TData = Awaited<ReturnType<typeof listRiskEvaluations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -28018,29 +27856,10 @@ export const createRiskEvaluation = async (
   createRiskEvaluationRequest: CreateRiskEvaluationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskEvaluationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskEvaluationResponse>(getCreateRiskEvaluationUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createRiskEvaluationRequest),
   });
 };
@@ -28094,6 +27913,7 @@ export type CreateRiskEvaluationMutationVariables = {
 };
 
 /**
+ * For one of the client’s positions (`kind: job_position`), for its sensitive groups, or for another named work system (`kind: other`). A position and the sensitive groups have one evaluation at most (reason `risk_evaluation_exists`); two other evaluations of a client differ in name (reason `risk_evaluation_name_taken`). `exposure` defaults to "8 h / schimb". `workTask` and `exposedPersons` are for an evaluation that is not of a position, which reads them from the position; sent for one, they answer `400`.
  * @summary Start a risk evaluation
  */
 export const useCreateRiskEvaluation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -28176,6 +27996,10 @@ export type GetRiskEvaluationQueryResult = NonNullable<
 >;
 export type GetRiskEvaluationQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures in their order, and the evaluation’s `globalRiskLevel`, null without factors.
+ * @summary Read a risk evaluation with its factors
+ */
 export function useGetRiskEvaluation<
   TData = Awaited<ReturnType<typeof getRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -28196,6 +28020,10 @@ export function useGetRiskEvaluation<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures in their order, and the evaluation’s `globalRiskLevel`, null without factors.
+ * @summary Read a risk evaluation with its factors
+ */
 export function useGetRiskEvaluation<
   TData = Awaited<ReturnType<typeof getRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -28216,6 +28044,10 @@ export function useGetRiskEvaluation<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures in their order, and the evaluation’s `globalRiskLevel`, null without factors.
+ * @summary Read a risk evaluation with its factors
+ */
 export function useGetRiskEvaluation<
   TData = Awaited<ReturnType<typeof getRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -28229,9 +28061,9 @@ export function useGetRiskEvaluation<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures in their order, and the evaluation’s `globalRiskLevel`, null without factors.
  * @summary Read a risk evaluation with its factors
  */
-
 export function useGetRiskEvaluation<
   TData = Awaited<ReturnType<typeof getRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -28267,29 +28099,10 @@ export const updateRiskEvaluation = async (
   updateRiskEvaluationRequest: UpdateRiskEvaluationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskEvaluationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskEvaluationResponse>(getUpdateRiskEvaluationUrl(clientId, evaluationId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateRiskEvaluationRequest),
   });
 };
@@ -28344,6 +28157,7 @@ export type UpdateRiskEvaluationMutationVariables = {
 };
 
 /**
+ * A field left out stays as it is; `null` clears `meansOfProduction` or `workEnvironment`. Only an evaluation of kind `other` takes a `name`, and only one that is not of a position a `workTask` or `exposedPersons`.
  * @summary Change what a risk evaluation says about its work system
  */
 export const useUpdateRiskEvaluation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -28429,9 +28243,7 @@ export type RemoveRiskEvaluationMutationResult = NonNullable<
 export type RemoveRiskEvaluationMutationError = ErrorType<ApiErrorResponse>;
 export type RemoveRiskEvaluationMutationVariables = { clientId: string; evaluationId: string };
 
-/**
- * @summary Delete a risk evaluation with its factors
- */
+/** @summary Delete a risk evaluation with its factors */
 export const useRemoveRiskEvaluation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -28466,29 +28278,10 @@ export const createRiskFactor = async (
   riskFactorRequest: RiskFactorRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskEvaluationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskEvaluationResponse>(getCreateRiskFactorUrl(clientId, evaluationId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskFactorRequest),
   });
 };
@@ -28543,6 +28336,7 @@ export type CreateRiskFactorMutationVariables = {
 };
 
 /**
+ * The factor goes after the others, with its prevention measures in the order sent. Answers with the whole evaluation, since the global level changes with every factor.
  * @summary Add a risk factor to an evaluation
  */
 export const useCreateRiskFactor = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -28579,29 +28373,10 @@ export const copyRiskFactors = async (
   copyRiskFactorsRequest: CopyRiskFactorsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskEvaluationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskEvaluationResponse>(getCopyRiskFactorsUrl(clientId, evaluationId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(copyRiskFactorsRequest),
   });
 };
@@ -28656,6 +28431,7 @@ export type CopyRiskFactorsMutationVariables = {
 };
 
 /**
+ * Adds copies of the factors of `fromEvaluationId`, with their classes, measures, plan fields and `sourceProfile`, after the factors the evaluation already has.
  * @summary Copy the factors of another evaluation of the client
  */
 export const useCopyRiskFactors = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -28697,31 +28473,12 @@ export const updateRiskFactor = async (
   riskFactorRequest: RiskFactorRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskEvaluationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskEvaluationResponse>(
     getUpdateRiskFactorUrl(clientId, evaluationId, factorId),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(riskFactorRequest),
     }
   );
@@ -28778,6 +28535,7 @@ export type UpdateRiskFactorMutationVariables = {
 };
 
 /**
+ * The factor keeps its place. Answers with the whole evaluation.
  * @summary Replace a risk factor and its prevention measures
  */
 export const useUpdateRiskFactor = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -28877,6 +28635,7 @@ export type RemoveRiskFactorMutationVariables = {
 };
 
 /**
+ * Answers with the whole evaluation.
  * @summary Remove a risk factor
  */
 export const useRemoveRiskFactor = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -28913,29 +28672,10 @@ export const reorderRiskFactors = async (
   riskFactorOrderRequest: RiskFactorOrderRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskEvaluationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskEvaluationResponse>(getReorderRiskFactorsUrl(clientId, evaluationId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskFactorOrderRequest),
   });
 };
@@ -28990,6 +28730,7 @@ export type ReorderRiskFactorsMutationVariables = {
 };
 
 /**
+ * `factorIds` names every factor of the evaluation once, in the new order; anything else answers `400` on `factorIds`.
  * @summary Reorder an evaluation's risk factors
  */
 export const useReorderRiskFactors = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -29082,6 +28823,10 @@ export type GetJobPositionRiskEvaluationQueryResult = NonNullable<
 >;
 export type GetJobPositionRiskEvaluationQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The same as reading the evaluation by its id; `evaluation` is null until one is started.
+ * @summary Read a job position's risk evaluation
+ */
 export function useGetJobPositionRiskEvaluation<
   TData = Awaited<ReturnType<typeof getJobPositionRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29104,6 +28849,10 @@ export function useGetJobPositionRiskEvaluation<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The same as reading the evaluation by its id; `evaluation` is null until one is started.
+ * @summary Read a job position's risk evaluation
+ */
 export function useGetJobPositionRiskEvaluation<
   TData = Awaited<ReturnType<typeof getJobPositionRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29126,6 +28875,10 @@ export function useGetJobPositionRiskEvaluation<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The same as reading the evaluation by its id; `evaluation` is null until one is started.
+ * @summary Read a job position's risk evaluation
+ */
 export function useGetJobPositionRiskEvaluation<
   TData = Awaited<ReturnType<typeof getJobPositionRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29141,9 +28894,9 @@ export function useGetJobPositionRiskEvaluation<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The same as reading the evaluation by its id; `evaluation` is null until one is started.
  * @summary Read a job position's risk evaluation
  */
-
 export function useGetJobPositionRiskEvaluation<
   TData = Awaited<ReturnType<typeof getJobPositionRiskEvaluation>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29237,6 +28990,10 @@ export type ListRiskFactorSuggestionsQueryResult = NonNullable<
 >;
 export type ListRiskFactorSuggestionsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The distinct values of `field` across the organization’s risk factors that contain `query`, most recently used first, at most twenty.
+ * @summary Groups, plan fields or observations typed before, for autocomplete
+ */
 export function useListRiskFactorSuggestions<
   TData = Awaited<ReturnType<typeof listRiskFactorSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29258,6 +29015,10 @@ export function useListRiskFactorSuggestions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The distinct values of `field` across the organization’s risk factors that contain `query`, most recently used first, at most twenty.
+ * @summary Groups, plan fields or observations typed before, for autocomplete
+ */
 export function useListRiskFactorSuggestions<
   TData = Awaited<ReturnType<typeof listRiskFactorSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29279,6 +29040,10 @@ export function useListRiskFactorSuggestions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The distinct values of `field` across the organization’s risk factors that contain `query`, most recently used first, at most twenty.
+ * @summary Groups, plan fields or observations typed before, for autocomplete
+ */
 export function useListRiskFactorSuggestions<
   TData = Awaited<ReturnType<typeof listRiskFactorSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29293,9 +29058,9 @@ export function useListRiskFactorSuggestions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The distinct values of `field` across the organization’s risk factors that contain `query`, most recently used first, at most twenty.
  * @summary Groups, plan fields or observations typed before, for autocomplete
  */
-
 export function useListRiskFactorSuggestions<
   TData = Awaited<ReturnType<typeof listRiskFactorSuggestions>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29331,29 +29096,10 @@ export const updateSensitiveGroupsState = async (
   updateSensitiveGroupsStateRequest: UpdateSensitiveGroupsStateRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SensitiveGroupsStateResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SensitiveGroupsStateResponse>(getUpdateSensitiveGroupsStateUrl(clientId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateSensitiveGroupsStateRequest),
   });
 };
@@ -29408,6 +29154,7 @@ export type UpdateSensitiveGroupsStateMutationVariables = {
 };
 
 /**
+ * `none` declares that the client has no workers from the sensitive groups (pregnant, post-natal or breastfeeding women, young workers, people with disabilities), so the documents are generated without their evaluation; `undecided` leaves the question open again. `evaluated` is never sent: the database sets it while the sensitive groups evaluation exists, and `none` is refused meanwhile (`409`, reason `sensitive_groups_evaluated`).
  * @summary Say whether a client has workers from the sensitive groups
  */
 export const useUpdateSensitiveGroupsState = <
@@ -29485,6 +29232,10 @@ export const getListRiskZonesQueryOptions = <
 export type ListRiskZonesQueryResult = NonNullable<Awaited<ReturnType<typeof listRiskZones>>>;
 export type ListRiskZonesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The zones in the order they were added, each with its workplace and its linked factors, the highest level first, with their level, evaluation and prevention measures as the evaluation holds them now; the client’s `state`; `factors`, every factor of current posts and client-level evaluations a zone may link, whatever its level, in the evaluations’ order; and the `suggestions` (ADR 045): the unacceptable factors (level above 3) of current posts and client-level evaluations that no zone links yet, grouped by the position’s work zone (`origin` `work_zone`), or the position’s name without one, or the evaluation’s title outside the posts (`evaluation`), each offered as a zone named after its group. `existingZoneId` names a zone of the client with that name already. The factors whose suggestion was ignored are left out of `suggestions` and grouped the same way under `ignoredSuggestions`. Nothing is saved until a zone is added.
+ * @summary Read a client's zones of high and specific risk
+ */
 export function useListRiskZones<
   TData = Awaited<ReturnType<typeof listRiskZones>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29504,6 +29255,10 @@ export function useListRiskZones<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The zones in the order they were added, each with its workplace and its linked factors, the highest level first, with their level, evaluation and prevention measures as the evaluation holds them now; the client’s `state`; `factors`, every factor of current posts and client-level evaluations a zone may link, whatever its level, in the evaluations’ order; and the `suggestions` (ADR 045): the unacceptable factors (level above 3) of current posts and client-level evaluations that no zone links yet, grouped by the position’s work zone (`origin` `work_zone`), or the position’s name without one, or the evaluation’s title outside the posts (`evaluation`), each offered as a zone named after its group. `existingZoneId` names a zone of the client with that name already. The factors whose suggestion was ignored are left out of `suggestions` and grouped the same way under `ignoredSuggestions`. Nothing is saved until a zone is added.
+ * @summary Read a client's zones of high and specific risk
+ */
 export function useListRiskZones<
   TData = Awaited<ReturnType<typeof listRiskZones>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29523,6 +29278,10 @@ export function useListRiskZones<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The zones in the order they were added, each with its workplace and its linked factors, the highest level first, with their level, evaluation and prevention measures as the evaluation holds them now; the client’s `state`; `factors`, every factor of current posts and client-level evaluations a zone may link, whatever its level, in the evaluations’ order; and the `suggestions` (ADR 045): the unacceptable factors (level above 3) of current posts and client-level evaluations that no zone links yet, grouped by the position’s work zone (`origin` `work_zone`), or the position’s name without one, or the evaluation’s title outside the posts (`evaluation`), each offered as a zone named after its group. `existingZoneId` names a zone of the client with that name already. The factors whose suggestion was ignored are left out of `suggestions` and grouped the same way under `ignoredSuggestions`. Nothing is saved until a zone is added.
+ * @summary Read a client's zones of high and specific risk
+ */
 export function useListRiskZones<
   TData = Awaited<ReturnType<typeof listRiskZones>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29535,9 +29294,9 @@ export function useListRiskZones<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The zones in the order they were added, each with its workplace and its linked factors, the highest level first, with their level, evaluation and prevention measures as the evaluation holds them now; the client’s `state`; `factors`, every factor of current posts and client-level evaluations a zone may link, whatever its level, in the evaluations’ order; and the `suggestions` (ADR 045): the unacceptable factors (level above 3) of current posts and client-level evaluations that no zone links yet, grouped by the position’s work zone (`origin` `work_zone`), or the position’s name without one, or the evaluation’s title outside the posts (`evaluation`), each offered as a zone named after its group. `existingZoneId` names a zone of the client with that name already. The factors whose suggestion was ignored are left out of `suggestions` and grouped the same way under `ignoredSuggestions`. Nothing is saved until a zone is added.
  * @summary Read a client's zones of high and specific risk
  */
-
 export function useListRiskZones<
   TData = Awaited<ReturnType<typeof listRiskZones>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -29571,29 +29330,10 @@ export const createRiskZone = async (
   riskZoneRequest: RiskZoneRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskZonesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskZonesResponse>(getCreateRiskZoneUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskZoneRequest),
   });
 };
@@ -29642,6 +29382,7 @@ export type CreateRiskZoneMutationError = ErrorType<ApiErrorResponse>;
 export type CreateRiskZoneMutationVariables = { clientId: string; data: RiskZoneRequest };
 
 /**
+ * A zone links at least one of the client’s risk factors or has measures of its own. Adding one sets the state to `listed`, replacing a declaration that there are none. Two zones of a client differ in name, ignoring case and spaces (reason `risk_zone_name_taken`). Answers with all of the client’s zones, its state and the suggestions, as reading them does.
  * @summary Add a zone of high and specific risk
  */
 export const useCreateRiskZone = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -29678,29 +29419,10 @@ export const updateRiskZone = async (
   riskZoneRequest: RiskZoneRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskZonesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskZonesResponse>(getUpdateRiskZoneUrl(clientId, zoneId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskZoneRequest),
   });
 };
@@ -29753,6 +29475,7 @@ export type UpdateRiskZoneMutationVariables = {
 };
 
 /**
+ * Every field is replaced, and `factorIds` becomes the zone’s whole set of linked factors. A workplace archived after the zone named it may be sent again. Answers with all of the client’s zones, its state and the suggestions, as reading them does.
  * @summary Replace a zone and its linked factors
  */
 export const useUpdateRiskZone = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -29838,6 +29561,7 @@ export type RemoveRiskZoneMutationError = ErrorType<ApiErrorResponse>;
 export type RemoveRiskZoneMutationVariables = { clientId: string; zoneId: string };
 
 /**
+ * Its links go with it; the factors stay. Deleting the last zone sets the state back to `undecided`. Answers with all of the client’s zones, its state and the suggestions, as reading them does.
  * @summary Delete a zone
  */
 export const useRemoveRiskZone = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -29873,29 +29597,10 @@ export const updateRiskZonesState = async (
   updateRiskZonesStateRequest: UpdateRiskZonesStateRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskZonesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskZonesResponse>(getUpdateRiskZonesStateUrl(clientId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateRiskZonesStateRequest),
   });
 };
@@ -29949,6 +29654,7 @@ export type UpdateRiskZonesStateMutationVariables = {
 };
 
 /**
+ * `none` declares that the client has no zones of high and specific risk, so document 9.2 says so; `undecided` withdraws the declaration. `listed` is never sent: the database sets it while the client has a zone, and both values are refused meanwhile (`409`, reason `risk_zones_listed`). Answers with all of the client’s zones, its state and the suggestions, as reading them does.
  * @summary Say whether a client has zones of high and specific risk
  */
 export const useUpdateRiskZonesState = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -30034,6 +29740,10 @@ export type ListRiskZoneNamesQueryResult = NonNullable<
 >;
 export type ListRiskZoneNamesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The distinct names of the organization’s zones under clients that are not archived, leaving out those of `exceptClientId`, ignoring case and spaces, each with the own measures of its most recently changed zone, in Romanian alphabetical order, at most 200. The zone dialog offers them as the name, and the measures to start from.
+ * @summary The zone names the organization used before
+ */
 export function useListRiskZoneNames<
   TData = Awaited<ReturnType<typeof listRiskZoneNames>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30053,6 +29763,10 @@ export function useListRiskZoneNames<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The distinct names of the organization’s zones under clients that are not archived, leaving out those of `exceptClientId`, ignoring case and spaces, each with the own measures of its most recently changed zone, in Romanian alphabetical order, at most 200. The zone dialog offers them as the name, and the measures to start from.
+ * @summary The zone names the organization used before
+ */
 export function useListRiskZoneNames<
   TData = Awaited<ReturnType<typeof listRiskZoneNames>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30072,6 +29786,10 @@ export function useListRiskZoneNames<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The distinct names of the organization’s zones under clients that are not archived, leaving out those of `exceptClientId`, ignoring case and spaces, each with the own measures of its most recently changed zone, in Romanian alphabetical order, at most 200. The zone dialog offers them as the name, and the measures to start from.
+ * @summary The zone names the organization used before
+ */
 export function useListRiskZoneNames<
   TData = Awaited<ReturnType<typeof listRiskZoneNames>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30084,9 +29802,9 @@ export function useListRiskZoneNames<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The distinct names of the organization’s zones under clients that are not archived, leaving out those of `exceptClientId`, ignoring case and spaces, each with the own measures of its most recently changed zone, in Romanian alphabetical order, at most 200. The zone dialog offers them as the name, and the measures to start from.
  * @summary The zone names the organization used before
  */
-
 export function useListRiskZoneNames<
   TData = Awaited<ReturnType<typeof listRiskZoneNames>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30120,29 +29838,10 @@ export const ignoreRiskZoneSuggestion = async (
   riskZoneSuggestionFactorsRequest: RiskZoneSuggestionFactorsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskZonesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskZonesResponse>(getIgnoreRiskZoneSuggestionUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskZoneSuggestionFactorsRequest),
   });
 };
@@ -30196,6 +29895,7 @@ export type IgnoreRiskZoneSuggestionMutationVariables = {
 };
 
 /**
+ * Keeps the factors out of the suggestions, each on its own: a factor that becomes unacceptable later is suggested again, without those ignored before. Ignoring a factor twice changes nothing. Answers with all of the client’s zones, its state and the suggestions, as reading them does.
  * @summary Ignore a suggested zone
  */
 export const useIgnoreRiskZoneSuggestion = <
@@ -30234,29 +29934,10 @@ export const restoreRiskZoneSuggestion = async (
   riskZoneSuggestionFactorsRequest: RiskZoneSuggestionFactorsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RiskZonesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RiskZonesResponse>(getRestoreRiskZoneSuggestionUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskZoneSuggestionFactorsRequest),
   });
 };
@@ -30310,6 +29991,7 @@ export type RestoreRiskZoneSuggestionMutationVariables = {
 };
 
 /**
+ * A factor that was not ignored is left as it is. Answers with all of the client’s zones, its state and the suggestions, as reading them does.
  * @summary Return ignored factors to the suggestions
  */
 export const useRestoreRiskZoneSuggestion = <
@@ -30409,6 +30091,10 @@ export type ListEvaluationProfilesQueryResult = NonNullable<
 >;
 export type ListEvaluationProfilesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * A page of the risk library (ADR 015, ADR 036), each profile without its factors but with `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` as the entry stores them, `sheetCount` and `clientCount` (the active clients’ sheets holding one of its factors, a post’s or one outside the posts, archived posts’ left out, and those clients) and `inUse` (any client’s factor points at it, archived ones included). `status=active` (the default) lists the profiles in use, `status=archived` only the archived ones. `q` matches the name, every term somewhere in it, ignoring case and diacritics. `level` (repeated) keeps the profiles `over` the acceptable global level of 3.5, `within` it, or with `none` for want of factors; `usage=unused` keeps those no active client’s sheet uses (`sheetCount` 0). Sorted by `name` by default, or by `globalRiskLevel` (those without factors last in either order, then the unacceptable count), `usage` (`sheetCount`, then `clientCount`) or `updatedAt`; the name and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals.
+ * @summary List the organization's evaluation profiles
+ */
 export function useListEvaluationProfiles<
   TData = Awaited<ReturnType<typeof listEvaluationProfiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30430,6 +30116,10 @@ export function useListEvaluationProfiles<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A page of the risk library (ADR 015, ADR 036), each profile without its factors but with `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` as the entry stores them, `sheetCount` and `clientCount` (the active clients’ sheets holding one of its factors, a post’s or one outside the posts, archived posts’ left out, and those clients) and `inUse` (any client’s factor points at it, archived ones included). `status=active` (the default) lists the profiles in use, `status=archived` only the archived ones. `q` matches the name, every term somewhere in it, ignoring case and diacritics. `level` (repeated) keeps the profiles `over` the acceptable global level of 3.5, `within` it, or with `none` for want of factors; `usage=unused` keeps those no active client’s sheet uses (`sheetCount` 0). Sorted by `name` by default, or by `globalRiskLevel` (those without factors last in either order, then the unacceptable count), `usage` (`sheetCount`, then `clientCount`) or `updatedAt`; the name and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals.
+ * @summary List the organization's evaluation profiles
+ */
 export function useListEvaluationProfiles<
   TData = Awaited<ReturnType<typeof listEvaluationProfiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30451,6 +30141,10 @@ export function useListEvaluationProfiles<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A page of the risk library (ADR 015, ADR 036), each profile without its factors but with `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` as the entry stores them, `sheetCount` and `clientCount` (the active clients’ sheets holding one of its factors, a post’s or one outside the posts, archived posts’ left out, and those clients) and `inUse` (any client’s factor points at it, archived ones included). `status=active` (the default) lists the profiles in use, `status=archived` only the archived ones. `q` matches the name, every term somewhere in it, ignoring case and diacritics. `level` (repeated) keeps the profiles `over` the acceptable global level of 3.5, `within` it, or with `none` for want of factors; `usage=unused` keeps those no active client’s sheet uses (`sheetCount` 0). Sorted by `name` by default, or by `globalRiskLevel` (those without factors last in either order, then the unacceptable count), `usage` (`sheetCount`, then `clientCount`) or `updatedAt`; the name and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals.
+ * @summary List the organization's evaluation profiles
+ */
 export function useListEvaluationProfiles<
   TData = Awaited<ReturnType<typeof listEvaluationProfiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30465,9 +30159,9 @@ export function useListEvaluationProfiles<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * A page of the risk library (ADR 015, ADR 036), each profile without its factors but with `factorCount`, `unacceptableFactorCount` and `globalRiskLevel` as the entry stores them, `sheetCount` and `clientCount` (the active clients’ sheets holding one of its factors, a post’s or one outside the posts, archived posts’ left out, and those clients) and `inUse` (any client’s factor points at it, archived ones included). `status=active` (the default) lists the profiles in use, `status=archived` only the archived ones. `q` matches the name, every term somewhere in it, ignoring case and diacritics. `level` (repeated) keeps the profiles `over` the acceptable global level of 3.5, `within` it, or with `none` for want of factors; `usage=unused` keeps those no active client’s sheet uses (`sheetCount` 0). Sorted by `name` by default, or by `globalRiskLevel` (those without factors last in either order, then the unacceptable count), `usage` (`sheetCount`, then `clientCount`) or `updatedAt`; the name and then the id break ties so pages never overlap. `unfilteredTotal` counts the tab without the search and filters. A page past the end comes back empty with the real totals.
  * @summary List the organization's evaluation profiles
  */
-
 export function useListEvaluationProfiles<
   TData = Awaited<ReturnType<typeof listEvaluationProfiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30502,29 +30196,10 @@ export const createEvaluationProfile = async (
   evaluationProfileNameRequest: EvaluationProfileNameRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EvaluationProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EvaluationProfileResponse>(getCreateEvaluationProfileUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(evaluationProfileNameRequest),
   });
 };
@@ -30575,6 +30250,7 @@ export type CreateEvaluationProfileMutationError = ErrorType<ApiErrorResponse>;
 export type CreateEvaluationProfileMutationVariables = { data: EvaluationProfileNameRequest };
 
 /**
+ * Two profiles of the organization differ in more than case and the spaces around the name.
  * @summary Start an empty evaluation profile
  */
 export const useCreateEvaluationProfile = <
@@ -30650,6 +30326,10 @@ export type ListEvaluationProfileChoicesQueryResult = NonNullable<
 >;
 export type ListEvaluationProfileChoicesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The library’s active profiles with at least one factor, unpaged, for “Aplică din bibliotecă”: each with its name, `factorCount`, `unacceptableFactorCount` and `globalRiskLevel`, by name.
+ * @summary List every evaluation profile that can be applied
+ */
 export function useListEvaluationProfileChoices<
   TData = Awaited<ReturnType<typeof listEvaluationProfileChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30670,6 +30350,10 @@ export function useListEvaluationProfileChoices<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The library’s active profiles with at least one factor, unpaged, for “Aplică din bibliotecă”: each with its name, `factorCount`, `unacceptableFactorCount` and `globalRiskLevel`, by name.
+ * @summary List every evaluation profile that can be applied
+ */
 export function useListEvaluationProfileChoices<
   TData = Awaited<ReturnType<typeof listEvaluationProfileChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30690,6 +30374,10 @@ export function useListEvaluationProfileChoices<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The library’s active profiles with at least one factor, unpaged, for “Aplică din bibliotecă”: each with its name, `factorCount`, `unacceptableFactorCount` and `globalRiskLevel`, by name.
+ * @summary List every evaluation profile that can be applied
+ */
 export function useListEvaluationProfileChoices<
   TData = Awaited<ReturnType<typeof listEvaluationProfileChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30703,9 +30391,9 @@ export function useListEvaluationProfileChoices<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The library’s active profiles with at least one factor, unpaged, for “Aplică din bibliotecă”: each with its name, `factorCount`, `unacceptableFactorCount` and `globalRiskLevel`, by name.
  * @summary List every evaluation profile that can be applied
  */
-
 export function useListEvaluationProfileChoices<
   TData = Awaited<ReturnType<typeof listEvaluationProfileChoices>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30783,6 +30471,10 @@ export type GetEvaluationProfileQueryResult = NonNullable<
 >;
 export type GetEvaluationProfileQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures, and the profile’s `globalRiskLevel`, null without factors.
+ * @summary Read an evaluation profile with its factors
+ */
 export function useGetEvaluationProfile<
   TData = Awaited<ReturnType<typeof getEvaluationProfile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30804,6 +30496,10 @@ export function useGetEvaluationProfile<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures, and the profile’s `globalRiskLevel`, null without factors.
+ * @summary Read an evaluation profile with its factors
+ */
 export function useGetEvaluationProfile<
   TData = Awaited<ReturnType<typeof getEvaluationProfile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30825,6 +30521,10 @@ export function useGetEvaluationProfile<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures, and the profile’s `globalRiskLevel`, null without factors.
+ * @summary Read an evaluation profile with its factors
+ */
 export function useGetEvaluationProfile<
   TData = Awaited<ReturnType<typeof getEvaluationProfile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30839,9 +30539,9 @@ export function useGetEvaluationProfile<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The factors in their order, each with its `riskLevel` from the method’s grid and its prevention measures, and the profile’s `globalRiskLevel`, null without factors.
  * @summary Read an evaluation profile with its factors
  */
-
 export function useGetEvaluationProfile<
   TData = Awaited<ReturnType<typeof getEvaluationProfile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -30877,29 +30577,10 @@ export const updateEvaluationProfile = async (
   updateEvaluationProfileRequest: UpdateEvaluationProfileRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EvaluationProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EvaluationProfileResponse>(getUpdateEvaluationProfileUrl(profileId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateEvaluationProfileRequest),
   });
 };
@@ -30953,6 +30634,7 @@ export type UpdateEvaluationProfileMutationVariables = {
 };
 
 /**
+ * A field left out stays as it is; `null` clears `meansOfProduction`, `workEnvironment` or `exposure`, which a profile may leave empty. An archived profile keeps its page, its factors and its usage, and is refused by `applyEvaluationProfile` until restored. Archiving is allowed while clients use the profile, since they hold copies (ADR 036). Names stay unique across active and archived profiles.
  * @summary Rename, archive or restore an evaluation profile, or change its work-system texts
  */
 export const useUpdateEvaluationProfile = <
@@ -31042,6 +30724,7 @@ export type RemoveEvaluationProfileMutationError = ErrorType<ApiErrorResponse>;
 export type RemoveEvaluationProfileMutationVariables = { profileId: string };
 
 /**
+ * Refused while any client’s factor, archived posts’ and clients’ included, points at one of its factors (reason `evaluation_profile_in_use`): such a profile is archived instead (ADR 036).
  * @summary Delete an evaluation profile no client uses
  */
 export const useRemoveEvaluationProfile = <
@@ -31124,6 +30807,10 @@ export type GetEvaluationProfileUsageQueryResult = NonNullable<
 >;
 export type GetEvaluationProfileUsageQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every evaluation, archived clients’ included, with at least one factor whose `sourceProfile` is this profile, and `linkedFactorCount` of them. By client name, then as the client’s evaluations are listed. Evaluations of archived positions are left out, as from that list.
+ * @summary List the risk evaluations that hold copies of a profile’s factors
+ */
 export function useGetEvaluationProfileUsage<
   TData = Awaited<ReturnType<typeof getEvaluationProfileUsage>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31145,6 +30832,10 @@ export function useGetEvaluationProfileUsage<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every evaluation, archived clients’ included, with at least one factor whose `sourceProfile` is this profile, and `linkedFactorCount` of them. By client name, then as the client’s evaluations are listed. Evaluations of archived positions are left out, as from that list.
+ * @summary List the risk evaluations that hold copies of a profile’s factors
+ */
 export function useGetEvaluationProfileUsage<
   TData = Awaited<ReturnType<typeof getEvaluationProfileUsage>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31166,6 +30857,10 @@ export function useGetEvaluationProfileUsage<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every evaluation, archived clients’ included, with at least one factor whose `sourceProfile` is this profile, and `linkedFactorCount` of them. By client name, then as the client’s evaluations are listed. Evaluations of archived positions are left out, as from that list.
+ * @summary List the risk evaluations that hold copies of a profile’s factors
+ */
 export function useGetEvaluationProfileUsage<
   TData = Awaited<ReturnType<typeof getEvaluationProfileUsage>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31180,9 +30875,9 @@ export function useGetEvaluationProfileUsage<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every evaluation, archived clients’ included, with at least one factor whose `sourceProfile` is this profile, and `linkedFactorCount` of them. By client name, then as the client’s evaluations are listed. Evaluations of archived positions are left out, as from that list.
  * @summary List the risk evaluations that hold copies of a profile’s factors
  */
-
 export function useGetEvaluationProfileUsage<
   TData = Awaited<ReturnType<typeof getEvaluationProfileUsage>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31218,29 +30913,10 @@ export const createEvaluationProfileFactor = async (
   riskFactorRequest: RiskFactorRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EvaluationProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EvaluationProfileResponse>(getCreateEvaluationProfileFactorUrl(profileId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(riskFactorRequest),
   });
 };
@@ -31295,6 +30971,7 @@ export type CreateEvaluationProfileFactorMutationVariables = {
 };
 
 /**
+ * The same body as a factor of an evaluation. The factor goes after the others, with its prevention measures in the order sent. Answers with the whole profile.
  * @summary Add a risk factor to a profile
  */
 export const useCreateEvaluationProfileFactor = <
@@ -31334,31 +31011,12 @@ export const updateEvaluationProfileFactor = async (
   riskFactorRequest: RiskFactorRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EvaluationProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EvaluationProfileResponse>(
     getUpdateEvaluationProfileFactorUrl(profileId, factorId),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(riskFactorRequest),
     }
   );
@@ -31415,6 +31073,7 @@ export type UpdateEvaluationProfileFactorMutationVariables = {
 };
 
 /**
+ * The factor keeps its place. Copies already made in evaluations stay as they are, still pointing at it. Answers with the whole profile.
  * @summary Replace a profile's risk factor and its prevention measures
  */
 export const useUpdateEvaluationProfileFactor = <
@@ -31512,6 +31171,7 @@ export type RemoveEvaluationProfileFactorMutationVariables = {
 };
 
 /**
+ * Allowed while clients use the profile: their copies of the factor stay and their `sourceProfile` becomes null. Answers with the whole profile.
  * @summary Remove a profile's risk factor
  */
 export const useRemoveEvaluationProfileFactor = <
@@ -31551,31 +31211,12 @@ export const saveRiskEvaluationAsProfile = async (
   evaluationProfileNameRequest: EvaluationProfileNameRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<EvaluationProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<EvaluationProfileResponse>(
     getSaveRiskEvaluationAsProfileUrl(clientId, evaluationId),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(evaluationProfileNameRequest),
     }
   );
@@ -31632,6 +31273,7 @@ export type SaveRiskEvaluationAsProfileMutationVariables = {
 };
 
 /**
+ * A new profile named `name` with copies of the evaluation’s factors, their classes, measures and plan fields, in their order, and its work-system texts, the exposure only once it is no longer "8 h / schimb". Each factor without a `sourceProfile` gets the new profile as its own; one copied from another profile keeps that. An archived client’s evaluation can be saved too, and its factors stay as they were.
  * @summary Save a risk evaluation as a profile of the library
  */
 export const useSaveRiskEvaluationAsProfile = <
@@ -31671,31 +31313,12 @@ export const applyEvaluationProfile = async (
   applyEvaluationProfileRequest: ApplyEvaluationProfileRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ApplyEvaluationProfileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ApplyEvaluationProfileResponse>(
     getApplyEvaluationProfileUrl(clientId, evaluationId),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(applyEvaluationProfileRequest),
     }
   );
@@ -31751,6 +31374,7 @@ export type ApplyEvaluationProfileMutationVariables = {
 };
 
 /**
+ * Adds copies of the profile’s factors, with their classes, measures and plan fields, after the factors the evaluation already has, each with the profile as its `sourceProfile`. `addedFactorCount` says how many. The profile’s work-system texts fill only the evaluation’s empty ones, the exposure while it is still "8 h / schimb", and never overwrite a text. Later changes to the profile do not reach the copies.
  * @summary Copy the factors of a profile into a risk evaluation
  */
 export const useApplyEvaluationProfile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -31823,6 +31447,10 @@ export type GetOrganizationCompanyDetailsQueryResult = NonNullable<
 >;
 export type GetOrganizationCompanyDetailsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * @summary Read what documents print about the organization as a company
+ */
 export function useGetOrganizationCompanyDetails<
   TData = Awaited<ReturnType<typeof getOrganizationCompanyDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31843,6 +31471,10 @@ export function useGetOrganizationCompanyDetails<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * @summary Read what documents print about the organization as a company
+ */
 export function useGetOrganizationCompanyDetails<
   TData = Awaited<ReturnType<typeof getOrganizationCompanyDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31863,6 +31495,10 @@ export function useGetOrganizationCompanyDetails<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * @summary Read what documents print about the organization as a company
+ */
 export function useGetOrganizationCompanyDetails<
   TData = Awaited<ReturnType<typeof getOrganizationCompanyDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31876,9 +31512,9 @@ export function useGetOrganizationCompanyDetails<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
  * @summary Read what documents print about the organization as a company
  */
-
 export function useGetOrganizationCompanyDetails<
   TData = Awaited<ReturnType<typeof getOrganizationCompanyDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -31912,29 +31548,10 @@ export const updateOrganizationCompanyDetails = async (
   updateOrganizationCompanyDetailsRequest: UpdateOrganizationCompanyDetailsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<OrganizationCompanyDetailsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<OrganizationCompanyDetailsResponse>(getUpdateOrganizationCompanyDetailsUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateOrganizationCompanyDetailsRequest),
   });
 };
@@ -31988,6 +31605,7 @@ export type UpdateOrganizationCompanyDetailsMutationVariables = {
 };
 
 /**
+ * Owners only. A field left out or null is cleared. The IBAN is taken with or without spaces, checked, and stored without them.
  * @summary Replace what documents print about the organization as a company
  */
 export const useUpdateOrganizationCompanyDetails = <
@@ -32063,6 +31681,10 @@ export type GetOrganizationAuthorizationsQueryResult = NonNullable<
 >;
 export type GetOrganizationAuthorizationsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * @summary Read the organization's authorizations
+ */
 export function useGetOrganizationAuthorizations<
   TData = Awaited<ReturnType<typeof getOrganizationAuthorizations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32083,6 +31705,10 @@ export function useGetOrganizationAuthorizations<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * @summary Read the organization's authorizations
+ */
 export function useGetOrganizationAuthorizations<
   TData = Awaited<ReturnType<typeof getOrganizationAuthorizations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32103,6 +31729,10 @@ export function useGetOrganizationAuthorizations<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * @summary Read the organization's authorizations
+ */
 export function useGetOrganizationAuthorizations<
   TData = Awaited<ReturnType<typeof getOrganizationAuthorizations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32116,9 +31746,9 @@ export function useGetOrganizationAuthorizations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
  * @summary Read the organization's authorizations
  */
-
 export function useGetOrganizationAuthorizations<
   TData = Awaited<ReturnType<typeof getOrganizationAuthorizations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32152,29 +31782,10 @@ export const updateOrganizationAuthorizations = async (
   updateOrganizationAuthorizationsRequest: UpdateOrganizationAuthorizationsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<OrganizationAuthorizationsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<OrganizationAuthorizationsResponse>(getUpdateOrganizationAuthorizationsUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateOrganizationAuthorizationsRequest),
   });
 };
@@ -32228,6 +31839,7 @@ export type UpdateOrganizationAuthorizationsMutationVariables = {
 };
 
 /**
+ * Owners only. A field left out or null is cleared.
  * @summary Replace the organization's authorizations
  */
 export const useUpdateOrganizationAuthorizations = <
@@ -32309,6 +31921,7 @@ export type GetClientDocumentDetailsQueryResult = NonNullable<
 >;
 export type GetClientDocumentDetailsQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary Read the representative's role and the training schedule of a client */
 export function useGetClientDocumentDetails<
   TData = Awaited<ReturnType<typeof getClientDocumentDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32330,6 +31943,7 @@ export function useGetClientDocumentDetails<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read the representative's role and the training schedule of a client */
 export function useGetClientDocumentDetails<
   TData = Awaited<ReturnType<typeof getClientDocumentDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32351,6 +31965,7 @@ export function useGetClientDocumentDetails<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read the representative's role and the training schedule of a client */
 export function useGetClientDocumentDetails<
   TData = Awaited<ReturnType<typeof getClientDocumentDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32364,10 +31979,7 @@ export function useGetClientDocumentDetails<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Read the representative's role and the training schedule of a client
- */
-
+/** @summary Read the representative's role and the training schedule of a client */
 export function useGetClientDocumentDetails<
   TData = Awaited<ReturnType<typeof getClientDocumentDetails>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32403,29 +32015,10 @@ export const updateClientDocumentDetails = async (
   updateClientDocumentDetailsRequest: UpdateClientDocumentDetailsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientDocumentDetailsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientDocumentDetailsResponse>(getUpdateClientDocumentDetailsUrl(clientId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateClientDocumentDetailsRequest),
   });
 };
@@ -32480,6 +32073,7 @@ export type UpdateClientDocumentDetailsMutationVariables = {
 };
 
 /**
+ * Changes only the fields sent: a field left out stays as saved, and null clears it. At least one field is sent. The two days are sent together, and so are a category's interval and its not-applicable choice. Each staff category has a training interval, an explicit not-applicable choice, or an undecided blank. An interval outside the list the app offers for its category is refused, even the one already saved. The first month and the days say when in the year trainings fall.
  * @summary Change the representative and the training schedule of a client
  */
 export const useUpdateClientDocumentDetails = <
@@ -32557,6 +32151,10 @@ export const getListWorkplacesQueryOptions = <
 export type ListWorkplacesQueryResult = NonNullable<Awaited<ReturnType<typeof listWorkplaces>>>;
 export type ListWorkplacesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The registered office first, then by name. Archived workplaces are not listed. Each carries how many current employees work there, and the list how many current employees have no workplace.
+ * @summary List a client's workplaces
+ */
 export function useListWorkplaces<
   TData = Awaited<ReturnType<typeof listWorkplaces>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32576,6 +32174,10 @@ export function useListWorkplaces<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The registered office first, then by name. Archived workplaces are not listed. Each carries how many current employees work there, and the list how many current employees have no workplace.
+ * @summary List a client's workplaces
+ */
 export function useListWorkplaces<
   TData = Awaited<ReturnType<typeof listWorkplaces>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32595,6 +32197,10 @@ export function useListWorkplaces<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The registered office first, then by name. Archived workplaces are not listed. Each carries how many current employees work there, and the list how many current employees have no workplace.
+ * @summary List a client's workplaces
+ */
 export function useListWorkplaces<
   TData = Awaited<ReturnType<typeof listWorkplaces>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32607,9 +32213,9 @@ export function useListWorkplaces<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The registered office first, then by name. Archived workplaces are not listed. Each carries how many current employees work there, and the list how many current employees have no workplace.
  * @summary List a client's workplaces
  */
-
 export function useListWorkplaces<
   TData = Awaited<ReturnType<typeof listWorkplaces>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -32642,29 +32248,10 @@ export const createWorkplace = async (
   workplaceRequest: WorkplaceRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WorkplaceResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<WorkplaceResponse>(getCreateWorkplaceUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(workplaceRequest),
   });
 };
@@ -32714,9 +32301,7 @@ export type CreateWorkplaceMutationBody = WorkplaceRequest;
 export type CreateWorkplaceMutationError = ErrorType<ApiErrorResponse>;
 export type CreateWorkplaceMutationVariables = { clientId: string; data: WorkplaceRequest };
 
-/**
- * @summary Add a workplace to a client
- */
+/** @summary Add a workplace to a client */
 export const useCreateWorkplace = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -32750,29 +32335,10 @@ export const updateWorkplace = async (
   workplaceRequest: WorkplaceRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WorkplaceResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<WorkplaceResponse>(getUpdateWorkplaceUrl(clientId, workplaceId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(workplaceRequest),
   });
 };
@@ -32826,9 +32392,7 @@ export type UpdateWorkplaceMutationVariables = {
   data: WorkplaceRequest;
 };
 
-/**
- * @summary Replace a workplace
- */
+/** @summary Replace a workplace */
 export const useUpdateWorkplace = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -32914,6 +32478,7 @@ export type ArchiveWorkplaceMutationError = ErrorType<ApiErrorResponse>;
 export type ArchiveWorkplaceMutationVariables = { clientId: string; workplaceId: string };
 
 /**
+ * A soft delete: the row stays, and lists and documents leave it out.
  * @summary Archive a workplace
  */
 export const useArchiveWorkplace = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -32992,6 +32557,10 @@ export type ListResponsiblePersonsQueryResult = NonNullable<
 >;
 export type ListResponsiblePersonsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * By name. Archived rows are not listed.
+ * @summary List the people a client designates by decision
+ */
 export function useListResponsiblePersons<
   TData = Awaited<ReturnType<typeof listResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33013,6 +32582,10 @@ export function useListResponsiblePersons<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * By name. Archived rows are not listed.
+ * @summary List the people a client designates by decision
+ */
 export function useListResponsiblePersons<
   TData = Awaited<ReturnType<typeof listResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33034,6 +32607,10 @@ export function useListResponsiblePersons<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * By name. Archived rows are not listed.
+ * @summary List the people a client designates by decision
+ */
 export function useListResponsiblePersons<
   TData = Awaited<ReturnType<typeof listResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33048,9 +32625,9 @@ export function useListResponsiblePersons<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * By name. Archived rows are not listed.
  * @summary List the people a client designates by decision
  */
-
 export function useListResponsiblePersons<
   TData = Awaited<ReturnType<typeof listResponsiblePersons>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33086,29 +32663,10 @@ export const createResponsiblePerson = async (
   responsiblePersonRequest: ResponsiblePersonRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ResponsiblePersonResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ResponsiblePersonResponse>(getCreateResponsiblePersonUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(responsiblePersonRequest),
   });
 };
@@ -33162,6 +32720,7 @@ export type CreateResponsiblePersonMutationVariables = {
 };
 
 /**
+ * A name, a job title, and one or more roles. `employeeId` is optional, since the administrator is often designated without being an employee, except for a workers' representative. `workplaceId` ties the person to one active workplace of the client; null means every workplace.
  * @summary Add a responsible person to a client
  */
 export const useCreateResponsiblePerson = <
@@ -33200,31 +32759,12 @@ export const updateResponsiblePerson = async (
   responsiblePersonRequest: ResponsiblePersonRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ResponsiblePersonResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ResponsiblePersonResponse>(
     getUpdateResponsiblePersonUrl(clientId, responsiblePersonId),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(responsiblePersonRequest),
     }
   );
@@ -33279,9 +32819,7 @@ export type UpdateResponsiblePersonMutationVariables = {
   data: ResponsiblePersonRequest;
 };
 
-/**
- * @summary Replace a responsible person
- */
+/** @summary Replace a responsible person */
 export const useUpdateResponsiblePerson = <
   TError = ErrorType<ApiErrorResponse>,
   TContext = unknown,
@@ -33373,6 +32911,7 @@ export type ArchiveResponsiblePersonMutationVariables = {
 };
 
 /**
+ * A soft delete: the row stays, and lists and documents leave it out.
  * @summary Archive a responsible person
  */
 export const useArchiveResponsiblePerson = <
@@ -33454,6 +32993,10 @@ export type GetClientFireSafetyQueryResult = NonNullable<
 >;
 export type GetClientFireSafetyQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every field is null and `exists` false until the first save, so the app can open the form on its starting values (ADR 018). A row the substances state alone created does not count as saved.
+ * @summary Read a client's fire-safety training schedule, smoking policy and waste
+ */
 export function useGetClientFireSafety<
   TData = Awaited<ReturnType<typeof getClientFireSafety>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33475,6 +33018,10 @@ export function useGetClientFireSafety<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every field is null and `exists` false until the first save, so the app can open the form on its starting values (ADR 018). A row the substances state alone created does not count as saved.
+ * @summary Read a client's fire-safety training schedule, smoking policy and waste
+ */
 export function useGetClientFireSafety<
   TData = Awaited<ReturnType<typeof getClientFireSafety>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33496,6 +33043,10 @@ export function useGetClientFireSafety<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every field is null and `exists` false until the first save, so the app can open the form on its starting values (ADR 018). A row the substances state alone created does not count as saved.
+ * @summary Read a client's fire-safety training schedule, smoking policy and waste
+ */
 export function useGetClientFireSafety<
   TData = Awaited<ReturnType<typeof getClientFireSafety>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33510,9 +33061,9 @@ export function useGetClientFireSafety<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every field is null and `exists` false until the first save, so the app can open the form on its starting values (ADR 018). A row the substances state alone created does not count as saved.
  * @summary Read a client's fire-safety training schedule, smoking policy and waste
  */
-
 export function useGetClientFireSafety<
   TData = Awaited<ReturnType<typeof getClientFireSafety>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33548,29 +33099,10 @@ export const updateClientFireSafety = async (
   updateClientFireSafetyRequest: UpdateClientFireSafetyRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientFireSafetyResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientFireSafetyResponse>(getUpdateClientFireSafetyUrl(clientId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateClientFireSafetyRequest),
   });
 };
@@ -33624,6 +33156,7 @@ export type UpdateClientFireSafetyMutationVariables = {
 };
 
 /**
+ * Created on the first save, with what is not sent empty. Changes only the fields sent: a field left out stays as saved, and null clears it. At least one field is sent. The two days are sent together, and the smoking place only with the smoking policy; a policy other than designated places clears the place.
  * @summary Change a client's fire-safety training schedule, smoking policy and waste
  */
 export const useUpdateClientFireSafety = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -33700,6 +33233,10 @@ export type ListFireEquipmentQueryResult = NonNullable<
 >;
 export type ListFireEquipmentQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every unit on an active workplace, by workplace in the order of the workplaces list, then by kind, agent, capacity and label.
+ * @summary List a client's fire-fighting equipment
+ */
 export function useListFireEquipment<
   TData = Awaited<ReturnType<typeof listFireEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33719,6 +33256,10 @@ export function useListFireEquipment<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every unit on an active workplace, by workplace in the order of the workplaces list, then by kind, agent, capacity and label.
+ * @summary List a client's fire-fighting equipment
+ */
 export function useListFireEquipment<
   TData = Awaited<ReturnType<typeof listFireEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33738,6 +33279,10 @@ export function useListFireEquipment<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every unit on an active workplace, by workplace in the order of the workplaces list, then by kind, agent, capacity and label.
+ * @summary List a client's fire-fighting equipment
+ */
 export function useListFireEquipment<
   TData = Awaited<ReturnType<typeof listFireEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33750,9 +33295,9 @@ export function useListFireEquipment<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every unit on an active workplace, by workplace in the order of the workplaces list, then by kind, agent, capacity and label.
  * @summary List a client's fire-fighting equipment
  */
-
 export function useListFireEquipment<
   TData = Awaited<ReturnType<typeof listFireEquipment>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -33786,29 +33331,10 @@ export const createFireEquipment = async (
   fireEquipmentRequest: FireEquipmentRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireEquipmentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireEquipmentResponse>(getCreateFireEquipmentUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireEquipmentRequest),
   });
 };
@@ -33859,6 +33385,7 @@ export type CreateFireEquipmentMutationError = ErrorType<ApiErrorResponse>;
 export type CreateFireEquipmentMutationVariables = { clientId: string; data: FireEquipmentRequest };
 
 /**
+ * An extinguisher carries its agent and its capacity in kilograms or litres, and may be wheeled; other equipment carries neither.
  * @summary Add a unit of fire-fighting equipment to a workplace
  */
 export const useCreateFireEquipment = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -33895,29 +33422,10 @@ export const updateFireEquipment = async (
   fireEquipmentRequest: FireEquipmentRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireEquipmentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireEquipmentResponse>(getUpdateFireEquipmentUrl(clientId, equipmentId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireEquipmentRequest),
   });
 };
@@ -33972,6 +33480,7 @@ export type UpdateFireEquipmentMutationVariables = {
 };
 
 /**
+ * The unit may move to another active workplace of the same client.
  * @summary Replace a unit of fire-fighting equipment
  */
 export const useUpdateFireEquipment = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -34059,6 +33568,7 @@ export type DeleteFireEquipmentMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteFireEquipmentMutationVariables = { clientId: string; equipmentId: string };
 
 /**
+ * A unit taken away is deleted, not archived; issued documents keep what they printed.
  * @summary Delete a unit of fire-fighting equipment
  */
 export const useDeleteFireEquipment = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -34137,6 +33647,10 @@ export type ListFireInstallationsQueryResult = NonNullable<
 >;
 export type ListFireInstallationsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every installation on an active workplace, by workplace in the order of the workplaces list, then by kind and description.
+ * @summary List a client's fire-safety installations
+ */
 export function useListFireInstallations<
   TData = Awaited<ReturnType<typeof listFireInstallations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34158,6 +33672,10 @@ export function useListFireInstallations<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every installation on an active workplace, by workplace in the order of the workplaces list, then by kind and description.
+ * @summary List a client's fire-safety installations
+ */
 export function useListFireInstallations<
   TData = Awaited<ReturnType<typeof listFireInstallations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34179,6 +33697,10 @@ export function useListFireInstallations<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every installation on an active workplace, by workplace in the order of the workplaces list, then by kind and description.
+ * @summary List a client's fire-safety installations
+ */
 export function useListFireInstallations<
   TData = Awaited<ReturnType<typeof listFireInstallations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34193,9 +33715,9 @@ export function useListFireInstallations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every installation on an active workplace, by workplace in the order of the workplaces list, then by kind and description.
  * @summary List a client's fire-safety installations
  */
-
 export function useListFireInstallations<
   TData = Awaited<ReturnType<typeof listFireInstallations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34231,29 +33753,10 @@ export const createFireInstallation = async (
   fireInstallationRequest: FireInstallationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireInstallationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireInstallationResponse>(getCreateFireInstallationUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireInstallationRequest),
   });
 };
@@ -34307,6 +33810,7 @@ export type CreateFireInstallationMutationVariables = {
 };
 
 /**
+ * An installation of the kind `other` needs a description.
  * @summary Add a fire-safety installation to a workplace
  */
 export const useCreateFireInstallation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -34343,31 +33847,12 @@ export const updateFireInstallation = async (
   fireInstallationRequest: FireInstallationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireInstallationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireInstallationResponse>(
     getUpdateFireInstallationUrl(clientId, installationId),
     {
       ...options,
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(fireInstallationRequest),
     }
   );
@@ -34423,6 +33908,7 @@ export type UpdateFireInstallationMutationVariables = {
 };
 
 /**
+ * The installation may move to another active workplace of the same client.
  * @summary Replace a fire-safety installation
  */
 export const useUpdateFireInstallation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -34508,9 +33994,7 @@ export type DeleteFireInstallationMutationResult = NonNullable<
 export type DeleteFireInstallationMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteFireInstallationMutationVariables = { clientId: string; installationId: string };
 
-/**
- * @summary Delete a fire-safety installation
- */
+/** @summary Delete a fire-safety installation */
 export const useDeleteFireInstallation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -34588,6 +34072,10 @@ export type ListFireMaintenanceItemsQueryResult = NonNullable<
 >;
 export type ListFireMaintenanceItemsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every row on an active workplace, by workplace in the order of the workplaces list, then in the order they were added. The schedules 5.4 print them below the rows derived from the equipment and the installations (ADR 018).
+ * @summary List the free rows of a client's maintenance and check schedules
+ */
 export function useListFireMaintenanceItems<
   TData = Awaited<ReturnType<typeof listFireMaintenanceItems>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34609,6 +34097,10 @@ export function useListFireMaintenanceItems<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every row on an active workplace, by workplace in the order of the workplaces list, then in the order they were added. The schedules 5.4 print them below the rows derived from the equipment and the installations (ADR 018).
+ * @summary List the free rows of a client's maintenance and check schedules
+ */
 export function useListFireMaintenanceItems<
   TData = Awaited<ReturnType<typeof listFireMaintenanceItems>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34630,6 +34122,10 @@ export function useListFireMaintenanceItems<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every row on an active workplace, by workplace in the order of the workplaces list, then in the order they were added. The schedules 5.4 print them below the rows derived from the equipment and the installations (ADR 018).
+ * @summary List the free rows of a client's maintenance and check schedules
+ */
 export function useListFireMaintenanceItems<
   TData = Awaited<ReturnType<typeof listFireMaintenanceItems>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34644,9 +34140,9 @@ export function useListFireMaintenanceItems<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every row on an active workplace, by workplace in the order of the workplaces list, then in the order they were added. The schedules 5.4 print them below the rows derived from the equipment and the installations (ADR 018).
  * @summary List the free rows of a client's maintenance and check schedules
  */
-
 export function useListFireMaintenanceItems<
   TData = Awaited<ReturnType<typeof listFireMaintenanceItems>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -34682,29 +34178,10 @@ export const createFireMaintenanceItem = async (
   fireMaintenanceItemRequest: FireMaintenanceItemRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireMaintenanceItemResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireMaintenanceItemResponse>(getCreateFireMaintenanceItemUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireMaintenanceItemRequest),
   });
 };
@@ -34758,6 +34235,7 @@ export type CreateFireMaintenanceItemMutationVariables = {
 };
 
 /**
+ * What is checked, how often as a label ("anual", "la 6 luni") and who checks it, added after the workplace's last row.
  * @summary Add a free row to a workplace's maintenance and check schedule
  */
 export const useCreateFireMaintenanceItem = <
@@ -34797,29 +34275,10 @@ export const updateFireMaintenanceItem = async (
   fireMaintenanceItemRequest: FireMaintenanceItemRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireMaintenanceItemResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireMaintenanceItemResponse>(getUpdateFireMaintenanceItemUrl(clientId, itemId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireMaintenanceItemRequest),
   });
 };
@@ -34874,6 +34333,7 @@ export type UpdateFireMaintenanceItemMutationVariables = {
 };
 
 /**
+ * The row may move to another active workplace of the same client.
  * @summary Replace a free row of the maintenance and check schedules
  */
 export const useUpdateFireMaintenanceItem = <
@@ -34962,9 +34422,7 @@ export type DeleteFireMaintenanceItemMutationResult = NonNullable<
 export type DeleteFireMaintenanceItemMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteFireMaintenanceItemMutationVariables = { clientId: string; itemId: string };
 
-/**
- * @summary Delete a free row of the maintenance and check schedules
- */
+/** @summary Delete a free row of the maintenance and check schedules */
 export const useDeleteFireMaintenanceItem = <
   TError = ErrorType<ApiErrorResponse>,
   TContext = unknown,
@@ -35042,6 +34500,10 @@ export type ListFireBuildingsQueryResult = NonNullable<
 >;
 export type ListFireBuildingsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * One per active fixed-space workplace that has any, in the order of the workplaces list. A mobile site has none; one kept from when the workplace was a fixed space is left out. The site sheet 7.1 prints them (ADR 020).
+ * @summary List the buildings of a client's fixed-space workplaces
+ */
 export function useListFireBuildings<
   TData = Awaited<ReturnType<typeof listFireBuildings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35061,6 +34523,10 @@ export function useListFireBuildings<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * One per active fixed-space workplace that has any, in the order of the workplaces list. A mobile site has none; one kept from when the workplace was a fixed space is left out. The site sheet 7.1 prints them (ADR 020).
+ * @summary List the buildings of a client's fixed-space workplaces
+ */
 export function useListFireBuildings<
   TData = Awaited<ReturnType<typeof listFireBuildings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35080,6 +34546,10 @@ export function useListFireBuildings<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * One per active fixed-space workplace that has any, in the order of the workplaces list. A mobile site has none; one kept from when the workplace was a fixed space is left out. The site sheet 7.1 prints them (ADR 020).
+ * @summary List the buildings of a client's fixed-space workplaces
+ */
 export function useListFireBuildings<
   TData = Awaited<ReturnType<typeof listFireBuildings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35092,9 +34562,9 @@ export function useListFireBuildings<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * One per active fixed-space workplace that has any, in the order of the workplaces list. A mobile site has none; one kept from when the workplace was a fixed space is left out. The site sheet 7.1 prints them (ADR 020).
  * @summary List the buildings of a client's fixed-space workplaces
  */
-
 export function useListFireBuildings<
   TData = Awaited<ReturnType<typeof listFireBuildings>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35129,29 +34599,10 @@ export const updateFireBuilding = async (
   fireBuildingRequest: FireBuildingRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireBuildingResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireBuildingResponse>(getUpdateFireBuildingUrl(clientId, workplaceId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireBuildingRequest),
   });
 };
@@ -35206,6 +34657,7 @@ export type UpdateFireBuildingMutationVariables = {
 };
 
 /**
+ * Creates the building the first time. Every fact is optional, and a fact left out or null is cleared; readiness never asks for any of them.
  * @summary Replace the facts of a workplace's building
  */
 export const useUpdateFireBuilding = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -35293,6 +34745,7 @@ export type DeleteFireBuildingMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteFireBuildingMutationVariables = { clientId: string; workplaceId: string };
 
 /**
+ * Answers 204 whether or not the workplace had a building.
  * @summary Clear the facts of a workplace's building
  */
 export const useDeleteFireBuilding = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -35369,6 +34822,10 @@ export type ListFireSubstancesQueryResult = NonNullable<
 >;
 export type ListFireSubstancesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * `state` is `undecided` until a member says the client uses none (`none`) or lists them (`listed`); the entries are in the order they were added (ADR 018).
+ * @summary Read a client's dangerous substances and whether it uses any
+ */
 export function useListFireSubstances<
   TData = Awaited<ReturnType<typeof listFireSubstances>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35388,6 +34845,10 @@ export function useListFireSubstances<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `state` is `undecided` until a member says the client uses none (`none`) or lists them (`listed`); the entries are in the order they were added (ADR 018).
+ * @summary Read a client's dangerous substances and whether it uses any
+ */
 export function useListFireSubstances<
   TData = Awaited<ReturnType<typeof listFireSubstances>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35409,6 +34870,10 @@ export function useListFireSubstances<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `state` is `undecided` until a member says the client uses none (`none`) or lists them (`listed`); the entries are in the order they were added (ADR 018).
+ * @summary Read a client's dangerous substances and whether it uses any
+ */
 export function useListFireSubstances<
   TData = Awaited<ReturnType<typeof listFireSubstances>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35421,9 +34886,9 @@ export function useListFireSubstances<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * `state` is `undecided` until a member says the client uses none (`none`) or lists them (`listed`); the entries are in the order they were added (ADR 018).
  * @summary Read a client's dangerous substances and whether it uses any
  */
-
 export function useListFireSubstances<
   TData = Awaited<ReturnType<typeof listFireSubstances>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -35457,29 +34922,10 @@ export const createFireSubstance = async (
   fireSubstanceRequest: FireSubstanceRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireSubstanceResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireSubstanceResponse>(getCreateFireSubstanceUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireSubstanceRequest),
   });
 };
@@ -35530,6 +34976,7 @@ export type CreateFireSubstanceMutationError = ErrorType<ApiErrorResponse>;
 export type CreateFireSubstanceMutationVariables = { clientId: string; data: FireSubstanceRequest };
 
 /**
+ * The name, the CLP classification and the quantity are required; the other texts are copied from the safety data sheet and may be left out. Only under a client whose state is `listed`.
  * @summary Add a dangerous substance to a client's list
  */
 export const useCreateFireSubstance = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -35565,29 +35012,10 @@ export const updateFireSubstancesState = async (
   updateFireSubstancesStateRequest: UpdateFireSubstancesStateRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireSubstancesStateResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireSubstancesStateResponse>(getUpdateFireSubstancesStateUrl(clientId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateFireSubstancesStateRequest),
   });
 };
@@ -35641,6 +35069,7 @@ export type UpdateFireSubstancesStateMutationVariables = {
 };
 
 /**
+ * `none` declares that the client uses none, `listed` that it lists them below, `undecided` leaves the question open again. Only `listed` is accepted while the client has entries (`409`, reason `substances_listed`).
  * @summary Say whether a client uses dangerous substances
  */
 export const useUpdateFireSubstancesState = <
@@ -35679,29 +35108,10 @@ export const readSafetySheet = async (
   readSafetySheetBody: Blob,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ReadSafetySheetResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ReadSafetySheetResponse>(getReadSafetySheetUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
     body: readSafetySheetBody,
   });
 };
@@ -35752,6 +35162,7 @@ export type ReadSafetySheetMutationError = ErrorType<ApiErrorResponse>;
 export type ReadSafetySheetMutationVariables = { clientId: string; data: Blob };
 
 /**
+ * Takes one PDF with a text layer as the body, at most 10 MiB and 40 pages: the safety data sheet of one product. A model reads it and the answer is a draft of the substance's fields; nothing is saved, and the file is not kept (ADR 018). The quantity and the storage place are never in the draft. Every H statement, CAS, EC and UN number the reading wrote that the file does not hold is left out, and `droppedCodes` counts them. A reading takes 3 credits, refused with `409` and `credits_insufficient` (and `credits`) when what is left does not cover it, and given back when the reading fails or the file is refused; such an answer carries `creditsRefunded` (`true` once given back, `false` if that failed), and a refusal before the charge carries none. A body over the limit is refused by its `Content-Length` before anything else, and one without the header is read no further than the limit. Refused with `422`: `safety_sheet_not_pdf`, `safety_sheet_too_large`, `safety_sheet_too_many_pages`, `safety_sheet_scanned` for a PDF whose pages are mostly scans, `safety_sheet_unreadable` for a damaged or protected file, `safety_sheet_not_a_sheet` for a file that is not a safety data sheet. `503` with `safety_sheet_failed` when the reading fails, and `safety_sheet_unavailable` where the model gateway or the extractor is not configured.
  * @summary Read a product's safety data sheet into a draft substance
  */
 export const useReadSafetySheet = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -35788,29 +35199,10 @@ export const updateFireSubstance = async (
   fireSubstanceRequest: FireSubstanceRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<FireSubstanceResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<FireSubstanceResponse>(getUpdateFireSubstanceUrl(clientId, substanceId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(fireSubstanceRequest),
   });
 };
@@ -35865,6 +35257,7 @@ export type UpdateFireSubstanceMutationVariables = {
 };
 
 /**
+ * A text left out or null is cleared.
  * @summary Replace a dangerous substance
  */
 export const useUpdateFireSubstance = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -35952,6 +35345,7 @@ export type DeleteFireSubstanceMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteFireSubstanceMutationVariables = { clientId: string; substanceId: string };
 
 /**
+ * Deleting the last entry leaves the state `listed`, which blocks the fire-safety set until an entry is added or the client declares it uses none.
  * @summary Delete a dangerous substance
  */
 export const useDeleteFireSubstance = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -36021,6 +35415,10 @@ export type ListDocumentsBehindQueryResult = NonNullable<
 >;
 export type ListDocumentsBehindQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * A document is behind when its newest revision was generated from a template version older than a `legal` or `correction` version of the same template (ADR 017); a `layout` version alone prompts nothing, and an uploaded file is never behind. The own instructions and the training themes of either set are also behind when the library holds a newer version of an instruction module they were built from, or when the client's current positions apply another set of modules than they cite (ADR 012, ADR 014): an issued revision is frozen, so only regenerating brings the change in. Only active clients count, and the service contract, regenerated from its own page, never does. Per type: its set, the template's newest version, every version newer than the oldest one a client's document came from (newest first, each with the legal changes it answers and the act's name, so a client's reason to regenerate is read from the versions newer than its own), the regeneration under way if there is one, and the clients behind, each with the version their newest revision came from, whether that revision is a `draft` or `issued` and the date it carries, whether it is a draft edited by hand, `behindTemplate`, and the `instructionChanges` per module (`module_version` with the date of the library's newest version, `module_added`, `module_removed`). Types with nobody behind are left out.
+ * @summary List the organization's documents behind their template or their instructions, by document type
+ */
 export function useListDocumentsBehind<
   TData = Awaited<ReturnType<typeof listDocumentsBehind>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36041,6 +35439,10 @@ export function useListDocumentsBehind<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A document is behind when its newest revision was generated from a template version older than a `legal` or `correction` version of the same template (ADR 017); a `layout` version alone prompts nothing, and an uploaded file is never behind. The own instructions and the training themes of either set are also behind when the library holds a newer version of an instruction module they were built from, or when the client's current positions apply another set of modules than they cite (ADR 012, ADR 014): an issued revision is frozen, so only regenerating brings the change in. Only active clients count, and the service contract, regenerated from its own page, never does. Per type: its set, the template's newest version, every version newer than the oldest one a client's document came from (newest first, each with the legal changes it answers and the act's name, so a client's reason to regenerate is read from the versions newer than its own), the regeneration under way if there is one, and the clients behind, each with the version their newest revision came from, whether that revision is a `draft` or `issued` and the date it carries, whether it is a draft edited by hand, `behindTemplate`, and the `instructionChanges` per module (`module_version` with the date of the library's newest version, `module_added`, `module_removed`). Types with nobody behind are left out.
+ * @summary List the organization's documents behind their template or their instructions, by document type
+ */
 export function useListDocumentsBehind<
   TData = Awaited<ReturnType<typeof listDocumentsBehind>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36061,6 +35463,10 @@ export function useListDocumentsBehind<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * A document is behind when its newest revision was generated from a template version older than a `legal` or `correction` version of the same template (ADR 017); a `layout` version alone prompts nothing, and an uploaded file is never behind. The own instructions and the training themes of either set are also behind when the library holds a newer version of an instruction module they were built from, or when the client's current positions apply another set of modules than they cite (ADR 012, ADR 014): an issued revision is frozen, so only regenerating brings the change in. Only active clients count, and the service contract, regenerated from its own page, never does. Per type: its set, the template's newest version, every version newer than the oldest one a client's document came from (newest first, each with the legal changes it answers and the act's name, so a client's reason to regenerate is read from the versions newer than its own), the regeneration under way if there is one, and the clients behind, each with the version their newest revision came from, whether that revision is a `draft` or `issued` and the date it carries, whether it is a draft edited by hand, `behindTemplate`, and the `instructionChanges` per module (`module_version` with the date of the library's newest version, `module_added`, `module_removed`). Types with nobody behind are left out.
+ * @summary List the organization's documents behind their template or their instructions, by document type
+ */
 export function useListDocumentsBehind<
   TData = Awaited<ReturnType<typeof listDocumentsBehind>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36074,9 +35480,9 @@ export function useListDocumentsBehind<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * A document is behind when its newest revision was generated from a template version older than a `legal` or `correction` version of the same template (ADR 017); a `layout` version alone prompts nothing, and an uploaded file is never behind. The own instructions and the training themes of either set are also behind when the library holds a newer version of an instruction module they were built from, or when the client's current positions apply another set of modules than they cite (ADR 012, ADR 014): an issued revision is frozen, so only regenerating brings the change in. Only active clients count, and the service contract, regenerated from its own page, never does. Per type: its set, the template's newest version, every version newer than the oldest one a client's document came from (newest first, each with the legal changes it answers and the act's name, so a client's reason to regenerate is read from the versions newer than its own), the regeneration under way if there is one, and the clients behind, each with the version their newest revision came from, whether that revision is a `draft` or `issued` and the date it carries, whether it is a draft edited by hand, `behindTemplate`, and the `instructionChanges` per module (`module_version` with the date of the library's newest version, `module_added`, `module_removed`). Types with nobody behind are left out.
  * @summary List the organization's documents behind their template or their instructions, by document type
  */
-
 export function useListDocumentsBehind<
   TData = Awaited<ReturnType<typeof listDocumentsBehind>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36148,6 +35554,10 @@ export type GetDocumentsBehindSummaryQueryResult = NonNullable<
 >;
 export type GetDocumentsBehindSummaryQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * What the navigation and the dashboard show on every page, without the list: the count per set of the rows `GET /documents/behind` lists (one per client and document type, drafts edited by hand included), and the organization's unfinished regeneration jobs of the last hour, each with its type, its set, the member who started it and its counts, so a page can follow every job with this one request.
+ * @summary Count the documents behind per set, and list the regenerations under way
+ */
 export function useGetDocumentsBehindSummary<
   TData = Awaited<ReturnType<typeof getDocumentsBehindSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36168,6 +35578,10 @@ export function useGetDocumentsBehindSummary<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * What the navigation and the dashboard show on every page, without the list: the count per set of the rows `GET /documents/behind` lists (one per client and document type, drafts edited by hand included), and the organization's unfinished regeneration jobs of the last hour, each with its type, its set, the member who started it and its counts, so a page can follow every job with this one request.
+ * @summary Count the documents behind per set, and list the regenerations under way
+ */
 export function useGetDocumentsBehindSummary<
   TData = Awaited<ReturnType<typeof getDocumentsBehindSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36188,6 +35602,10 @@ export function useGetDocumentsBehindSummary<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * What the navigation and the dashboard show on every page, without the list: the count per set of the rows `GET /documents/behind` lists (one per client and document type, drafts edited by hand included), and the organization's unfinished regeneration jobs of the last hour, each with its type, its set, the member who started it and its counts, so a page can follow every job with this one request.
+ * @summary Count the documents behind per set, and list the regenerations under way
+ */
 export function useGetDocumentsBehindSummary<
   TData = Awaited<ReturnType<typeof getDocumentsBehindSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36201,9 +35619,9 @@ export function useGetDocumentsBehindSummary<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * What the navigation and the dashboard show on every page, without the list: the count per set of the rows `GET /documents/behind` lists (one per client and document type, drafts edited by hand included), and the organization's unfinished regeneration jobs of the last hour, each with its type, its set, the member who started it and its counts, so a page can follow every job with this one request.
  * @summary Count the documents behind per set, and list the regenerations under way
  */
-
 export function useGetDocumentsBehindSummary<
   TData = Awaited<ReturnType<typeof getDocumentsBehindSummary>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36237,29 +35655,10 @@ export const startDocumentRegeneration = async (
   startRegenerationRequest: StartRegenerationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RegenerationJobResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RegenerationJobResponse>(getStartDocumentRegenerationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(startRegenerationRequest),
   });
 };
@@ -36310,6 +35709,7 @@ export type StartDocumentRegenerationMutationError = ErrorType<ApiErrorResponse>
 export type StartDocumentRegenerationMutationVariables = { data: StartRegenerationRequest };
 
 /**
+ * Starts a regeneration job with one queued item per client behind, each regenerated in the background as `POST /documents/{documentId}/regenerate` would, with the caller as the specialist. A draft edited by hand is left out, since regenerating would discard the edits, and skipped should it be edited before its turn; an issued document gets a new draft, and issuing stays per client. Follow the progress with `GET /documents/regeneration-jobs/{jobId}`. `409` with the reason `nothing_behind` when no client is behind or every one behind is a draft edited by hand, and `regeneration_running` while a job of the same type is under way.
  * @summary Regenerate one document type for every client behind it
  */
 export const useStartDocumentRegeneration = <
@@ -36347,29 +35747,10 @@ export const startSetRegeneration = async (
   startSetRegenerationRequest: StartSetRegenerationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SetRegenerationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SetRegenerationResponse>(getStartSetRegenerationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(startSetRegenerationRequest),
   });
 };
@@ -36420,6 +35801,7 @@ export type StartSetRegenerationMutationError = ErrorType<ApiErrorResponse>;
 export type StartSetRegenerationMutationVariables = { data: StartSetRegenerationRequest };
 
 /**
+ * Starts one job per document type of the set with a client to regenerate, as `POST /documents/behind/regenerate` does for one type; a type already regenerating keeps its job. Answers every job of the set under way afterwards, with its counts, and in `notStarted` the types that did not start because the queue failed after some jobs had; those stay behind. A job unfinished after an hour no longer counts as under way: starting closes it, as `start_regeneration_job` does. `409` with the reason `nothing_behind` when nothing in the set can be regenerated, only drafts edited by hand, and `regeneration_running` when every type that could be is already regenerating; `503` when no job could be queued.
  * @summary Regenerate every document type of a set for every client behind it
  */
 export const useStartSetRegeneration = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -36496,6 +35878,10 @@ export type GetRegenerationJobQueryResult = NonNullable<
 >;
 export type GetRegenerationJobQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Each client is `queued`, `done`, `skipped` or `failed`, with a `detail` in Romanian for the last two. `finishedAt` is set once no client is queued.
+ * @summary Get a regeneration job, with its counts and what became of each client
+ */
 export function useGetRegenerationJob<
   TData = Awaited<ReturnType<typeof getRegenerationJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36515,6 +35901,10 @@ export function useGetRegenerationJob<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Each client is `queued`, `done`, `skipped` or `failed`, with a `detail` in Romanian for the last two. `finishedAt` is set once no client is queued.
+ * @summary Get a regeneration job, with its counts and what became of each client
+ */
 export function useGetRegenerationJob<
   TData = Awaited<ReturnType<typeof getRegenerationJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36536,6 +35926,10 @@ export function useGetRegenerationJob<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Each client is `queued`, `done`, `skipped` or `failed`, with a `detail` in Romanian for the last two. `finishedAt` is set once no client is queued.
+ * @summary Get a regeneration job, with its counts and what became of each client
+ */
 export function useGetRegenerationJob<
   TData = Awaited<ReturnType<typeof getRegenerationJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36548,9 +35942,9 @@ export function useGetRegenerationJob<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Each client is `queued`, `done`, `skipped` or `failed`, with a `detail` in Romanian for the last two. `finishedAt` is set once no client is queued.
  * @summary Get a regeneration job, with its counts and what became of each client
  */
-
 export function useGetRegenerationJob<
   TData = Awaited<ReturnType<typeof getRegenerationJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36647,6 +36041,10 @@ export type GetDocumentReadinessQueryResult = NonNullable<
 >;
 export type GetDocumentReadinessQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Documents never leave a data field blank, so generating is refused until the list is empty. `set` picks the documentation set, the occupational safety one when left out; each set asks only what its own documents print, so one set's gaps never block the other. The specialist is the caller: their name and professional title come from their profile.
+ * @summary Whether one of a client's documentation sets can be generated, and what is missing
+ */
 export function useGetDocumentReadiness<
   TData = Awaited<ReturnType<typeof getDocumentReadiness>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36669,6 +36067,10 @@ export function useGetDocumentReadiness<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Documents never leave a data field blank, so generating is refused until the list is empty. `set` picks the documentation set, the occupational safety one when left out; each set asks only what its own documents print, so one set's gaps never block the other. The specialist is the caller: their name and professional title come from their profile.
+ * @summary Whether one of a client's documentation sets can be generated, and what is missing
+ */
 export function useGetDocumentReadiness<
   TData = Awaited<ReturnType<typeof getDocumentReadiness>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36691,6 +36093,10 @@ export function useGetDocumentReadiness<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Documents never leave a data field blank, so generating is refused until the list is empty. `set` picks the documentation set, the occupational safety one when left out; each set asks only what its own documents print, so one set's gaps never block the other. The specialist is the caller: their name and professional title come from their profile.
+ * @summary Whether one of a client's documentation sets can be generated, and what is missing
+ */
 export function useGetDocumentReadiness<
   TData = Awaited<ReturnType<typeof getDocumentReadiness>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36706,9 +36112,9 @@ export function useGetDocumentReadiness<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Documents never leave a data field blank, so generating is refused until the list is empty. `set` picks the documentation set, the occupational safety one when left out; each set asks only what its own documents print, so one set's gaps never block the other. The specialist is the caller: their name and professional title come from their profile.
  * @summary Whether one of a client's documentation sets can be generated, and what is missing
  */
-
 export function useGetDocumentReadiness<
   TData = Awaited<ReturnType<typeof getDocumentReadiness>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36805,6 +36211,10 @@ export type ListClientDocumentsQueryResult = NonNullable<
 >;
 export type ListClientDocumentsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
+ */
 export function useListClientDocuments<
   TData = Awaited<ReturnType<typeof listClientDocuments>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36827,6 +36237,10 @@ export function useListClientDocuments<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
+ */
 export function useListClientDocuments<
   TData = Awaited<ReturnType<typeof listClientDocuments>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36849,6 +36263,10 @@ export function useListClientDocuments<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
+ */
 export function useListClientDocuments<
   TData = Awaited<ReturnType<typeof listClientDocuments>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36864,9 +36282,9 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
-
 export function useListClientDocuments<
   TData = Awaited<ReturnType<typeof listClientDocuments>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -36919,29 +36337,10 @@ export const generateClientDocuments = async (
   params?: GenerateClientDocumentsParams,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<GenerateDocumentsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<GenerateDocumentsResponse>(getGenerateClientDocumentsUrl(clientId, params), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(generateDocumentsRequest),
   });
 };
@@ -36996,6 +36395,7 @@ export type GenerateClientDocumentsMutationVariables = {
 };
 
 /**
+ * Every built-in document type of the set named by `set` (the occupational safety one when left out) that the client lacks is merged from its template and stored as revision 1, in draft. Documents that exist are left as they are and listed under `skipped`; the other set is never touched. Refused with the reason `missing_document_data` while the set's readiness list is not empty, which `missing` repeats. `firstDecisionNumber` numbers the decisions: left out, the occupational safety set starts from 1, and the fire-safety set is refused with `validation_error`; each fire-safety decision prints the first number plus its place in the binder minus one. `period` is the year the set's dated types report on (ADR 020), the current year in Romania when left out: a dated type is generated once per period, so another year makes another document of it beside the earlier ones, merged after the rest of the run so that it reads the set as the run leaves it.
  * @summary Generate the documents one of a client's documentation sets does not have yet
  */
 export const useGenerateClientDocuments = <
@@ -37092,6 +36492,10 @@ export type GetDocumentArchiveQueryResult = NonNullable<
 >;
 export type GetDocumentArchiveQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * @summary Download one of a client's documentation sets as a zip archive
+ */
 export function useGetDocumentArchive<
   TData = Awaited<ReturnType<typeof getDocumentArchive>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37112,6 +36516,10 @@ export function useGetDocumentArchive<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * @summary Download one of a client's documentation sets as a zip archive
+ */
 export function useGetDocumentArchive<
   TData = Awaited<ReturnType<typeof getDocumentArchive>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37134,6 +36542,10 @@ export function useGetDocumentArchive<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * @summary Download one of a client's documentation sets as a zip archive
+ */
 export function useGetDocumentArchive<
   TData = Awaited<ReturnType<typeof getDocumentArchive>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37147,9 +36559,9 @@ export function useGetDocumentArchive<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
  * @summary Download one of a client's documentation sets as a zip archive
  */
-
 export function useGetDocumentArchive<
   TData = Awaited<ReturnType<typeof getDocumentArchive>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37262,6 +36674,10 @@ export type GetDocumentDownloadQueryResult = NonNullable<
 >;
 export type GetDocumentDownloadQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * `format=pdf` links to the PDF made when the revision was issued. A draft has none, and neither has a revision issued where no converter was configured: `404`.
+ * @summary Get a short-lived link to a revision's Word file, or to its PDF
+ */
 export function useGetDocumentDownload<
   TData = Awaited<ReturnType<typeof getDocumentDownload>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37285,6 +36701,10 @@ export function useGetDocumentDownload<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `format=pdf` links to the PDF made when the revision was issued. A draft has none, and neither has a revision issued where no converter was configured: `404`.
+ * @summary Get a short-lived link to a revision's Word file, or to its PDF
+ */
 export function useGetDocumentDownload<
   TData = Awaited<ReturnType<typeof getDocumentDownload>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37308,6 +36728,10 @@ export function useGetDocumentDownload<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `format=pdf` links to the PDF made when the revision was issued. A draft has none, and neither has a revision issued where no converter was configured: `404`.
+ * @summary Get a short-lived link to a revision's Word file, or to its PDF
+ */
 export function useGetDocumentDownload<
   TData = Awaited<ReturnType<typeof getDocumentDownload>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37324,9 +36748,9 @@ export function useGetDocumentDownload<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * `format=pdf` links to the PDF made when the revision was issued. A draft has none, and neither has a revision issued where no converter was configured: `404`.
  * @summary Get a short-lived link to a revision's Word file, or to its PDF
  */
-
 export function useGetDocumentDownload<
   TData = Awaited<ReturnType<typeof getDocumentDownload>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37409,6 +36833,10 @@ export const getGetDocumentWordQueryOptions = <
 export type GetDocumentWordQueryResult = NonNullable<Awaited<ReturnType<typeof getDocumentWord>>>;
 export type GetDocumentWordQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The revision's Word file, followed for either set's own instructions by each annexed instruction module as a section of its own, rendered from the version the revision annexed (ADR 034), as the PDF holds them. The draft the editor opens stays the common part alone. `409` with the reason `annex_not_in_library` when an annexed version no longer exists: the draft is generated again.
+ * @summary Download a revision's Word file with its annexes
+ */
 export function useGetDocumentWord<
   TData = Awaited<ReturnType<typeof getDocumentWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37429,6 +36857,10 @@ export function useGetDocumentWord<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The revision's Word file, followed for either set's own instructions by each annexed instruction module as a section of its own, rendered from the version the revision annexed (ADR 034), as the PDF holds them. The draft the editor opens stays the common part alone. `409` with the reason `annex_not_in_library` when an annexed version no longer exists: the draft is generated again.
+ * @summary Download a revision's Word file with its annexes
+ */
 export function useGetDocumentWord<
   TData = Awaited<ReturnType<typeof getDocumentWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37449,6 +36881,10 @@ export function useGetDocumentWord<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The revision's Word file, followed for either set's own instructions by each annexed instruction module as a section of its own, rendered from the version the revision annexed (ADR 034), as the PDF holds them. The draft the editor opens stays the common part alone. `409` with the reason `annex_not_in_library` when an annexed version no longer exists: the draft is generated again.
+ * @summary Download a revision's Word file with its annexes
+ */
 export function useGetDocumentWord<
   TData = Awaited<ReturnType<typeof getDocumentWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37462,9 +36898,9 @@ export function useGetDocumentWord<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The revision's Word file, followed for either set's own instructions by each annexed instruction module as a section of its own, rendered from the version the revision annexed (ADR 034), as the PDF holds them. The draft the editor opens stays the common part alone. `409` with the reason `annex_not_in_library` when an annexed version no longer exists: the draft is generated again.
  * @summary Download a revision's Word file with its annexes
  */
-
 export function useGetDocumentWord<
   TData = Awaited<ReturnType<typeof getDocumentWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37553,6 +36989,10 @@ export const getGetDocumentAnnexQueryOptions = <
 export type GetDocumentAnnexQueryResult = NonNullable<Awaited<ReturnType<typeof getDocumentAnnex>>>;
 export type GetDocumentAnnexQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The annex numbered `number` of either set's own instructions, as the binder prints it: its title page and its text under the header of the client's own instructions, rendered from the version the revision annexed.
+ * @summary Download one annex of a revision as a Word file
+ */
 export function useGetDocumentAnnex<
   TData = Awaited<ReturnType<typeof getDocumentAnnex>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37574,6 +37014,10 @@ export function useGetDocumentAnnex<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The annex numbered `number` of either set's own instructions, as the binder prints it: its title page and its text under the header of the client's own instructions, rendered from the version the revision annexed.
+ * @summary Download one annex of a revision as a Word file
+ */
 export function useGetDocumentAnnex<
   TData = Awaited<ReturnType<typeof getDocumentAnnex>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37595,6 +37039,10 @@ export function useGetDocumentAnnex<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The annex numbered `number` of either set's own instructions, as the binder prints it: its title page and its text under the header of the client's own instructions, rendered from the version the revision annexed.
+ * @summary Download one annex of a revision as a Word file
+ */
 export function useGetDocumentAnnex<
   TData = Awaited<ReturnType<typeof getDocumentAnnex>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37609,9 +37057,9 @@ export function useGetDocumentAnnex<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The annex numbered `number` of either set's own instructions, as the binder prints it: its title page and its text under the header of the client's own instructions, rendered from the version the revision annexed.
  * @summary Download one annex of a revision as a Word file
  */
-
 export function useGetDocumentAnnex<
   TData = Awaited<ReturnType<typeof getDocumentAnnex>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -37647,29 +37095,10 @@ export const regenerateDocument = async (
   regenerateDocumentRequest: RegenerateDocumentRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientDocumentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientDocumentResponse>(getRegenerateDocumentUrl(documentId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(regenerateDocumentRequest),
   });
 };
@@ -37723,6 +37152,7 @@ export type RegenerateDocumentMutationVariables = {
 };
 
 /**
+ * A draft is overwritten, hand edits included. An issued document gets a new draft revision and stays in force until that one is issued. A decision keeps its number. Refused with the reason `missing_document_data`, the codes listed under `missing`, only for missing data its template prints: what the rest of the set lacks does not stop it.
  * @summary Merge one document again from the stored facts
  */
 export const useRegenerateDocument = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -37758,29 +37188,10 @@ export const issueDocument = async (
   issueDocumentRequest?: IssueDocumentRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientDocumentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientDocumentResponse>(getIssueDocumentUrl(documentId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(issueDocumentRequest),
   });
 };
@@ -37829,6 +37240,7 @@ export type IssueDocumentMutationError = ErrorType<ApiErrorResponse>;
 export type IssueDocumentMutationVariables = { documentId: string; data?: IssueDocumentRequest };
 
 /**
+ * Locks the draft with the hash of its file and supersedes the revision issued before, which stays downloadable. An issued revision never changes; a correction is a new draft. Where a converter is configured, the PDF of the file is made and stored first, and issuing locks both. A draft whose file still reads "DE COMPLETAT" is refused with the reason `unfilled_text` unless `acceptUnfilled` is set.
  * @summary Issue the draft of a document
  */
 export const useIssueDocument = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -37915,6 +37327,7 @@ export type StartDocumentDraftMutationError = ErrorType<ApiErrorResponse>;
 export type StartDocumentDraftMutationVariables = { documentId: string };
 
 /**
+ * The new draft is a copy of the issued file, hand edits included, and the issued revision stays in force until the draft is issued. Regenerating is the way to a draft from the template and the facts of today.
  * @summary Start a draft from the issued revision of a document
  */
 export const useStartDocumentDraft = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -37999,9 +37412,7 @@ export type DeleteDocumentDraftMutationResult = NonNullable<
 export type DeleteDocumentDraftMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteDocumentDraftMutationVariables = { documentId: string };
 
-/**
- * @summary Delete the draft of a document, with its file
- */
+/** @summary Delete the draft of a document, with its file */
 export const useDeleteDocumentDraft = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -38035,32 +37446,13 @@ export const saveDocumentDraftFile = async (
   saveDocumentDraftFileBody: Blob,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientDocumentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientDocumentResponse>(getSaveDocumentDraftFileUrl(documentId), {
     ...options,
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+      options?.headers
+    ),
     body: saveDocumentDraftFileBody,
   });
 };
@@ -38111,6 +37503,7 @@ export type SaveDocumentDraftFileMutationError = ErrorType<ApiErrorResponse>;
 export type SaveDocumentDraftFileMutationVariables = { documentId: string; data: Blob };
 
 /**
+ * Takes the bytes of a `.docx`, as the in-app editor saves them or as edited elsewhere, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.
  * @summary Replace the Word file of a document's draft
  */
 export const useSaveDocumentDraftFile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -38146,32 +37539,13 @@ export const printDocument = async (
   printDocumentBody: Blob,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<Blob> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<Blob>(getPrintDocumentUrl(documentId), {
     ...options,
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+      options?.headers
+    ),
     body: printDocumentBody,
   });
 };
@@ -38220,6 +37594,7 @@ export type PrintDocumentMutationError = ErrorType<ApiErrorResponse>;
 export type PrintDocumentMutationVariables = { documentId: string; data: Blob };
 
 /**
+ * Takes the bytes of a `.docx`, up to 15 MB, as the editor shows it, unsaved edits included, and answers with its PDF, made by the converter that makes the PDF at issuing. Nothing is stored. The PDF made at issuing is at the download link of the revision.
  * @summary Make a PDF of a Word file of the document, to print it
  */
 export const usePrintDocument = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -38255,29 +37630,10 @@ export const attachDocumentSignedCopy = async (
   attachDocumentSignedCopyBody: Blob,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientDocumentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientDocumentResponse>(getAttachDocumentSignedCopyUrl(documentId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/pdf', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/pdf' }, options?.headers),
     body: attachDocumentSignedCopyBody,
   });
 };
@@ -38328,6 +37684,7 @@ export type AttachDocumentSignedCopyMutationError = ErrorType<ApiErrorResponse>;
 export type AttachDocumentSignedCopyMutationVariables = { documentId: string; data: Blob };
 
 /**
+ * Takes the bytes of a PDF, up to 15 MB: a scan of the signed paper, or the file signed with the signer's own certificate. It is kept beside the issued revision with its hash. The app records that a file was attached, not that it is signed. A revision that is later superseded keeps its copy.
  * @summary Attach the signed copy of the issued revision, or replace it
  */
 export const useAttachDocumentSignedCopy = <
@@ -38415,9 +37772,7 @@ export type RemoveDocumentSignedCopyMutationResult = NonNullable<
 export type RemoveDocumentSignedCopyMutationError = ErrorType<ApiErrorResponse>;
 export type RemoveDocumentSignedCopyMutationVariables = { documentId: string };
 
-/**
- * @summary Remove the signed copy of the issued revision, with its file
- */
+/** @summary Remove the signed copy of the issued revision, with its file */
 export const useRemoveDocumentSignedCopy = <
   TError = ErrorType<ApiErrorResponse>,
   TContext = unknown,
@@ -38505,6 +37860,7 @@ export type ConfirmDocumentSignedCopyMutationError = ErrorType<ApiErrorResponse>
 export type ConfirmDocumentSignedCopyMutationVariables = { documentId: string };
 
 /**
+ * A copy the client uploaded through the return link is a received copy until an owner opens it and confirms it here; only then is the contract signed and the link closed.
  * @summary Accept the copy received through the return link as the signed copy
  */
 export const useConfirmDocumentSignedCopy = <
@@ -38669,32 +38025,13 @@ export const uploadClientDocument = async (
   params?: UploadClientDocumentParams,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientDocumentResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientDocumentResponse>(getUploadClientDocumentUrl(clientId, typeKey, params), {
     ...options,
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+      options?.headers
+    ),
     body: uploadClientDocumentBody,
   });
 };
@@ -38804,6 +38141,7 @@ export type UploadClientDocumentMutationVariables = {
 };
 
 /**
+ * Takes the bytes of a `.docx`, up to 15 MB. The file replaces the draft, or starts the next draft beside the issued revision. A document that was not generated yet is refused with the reason `not_generated_yet`. For a dated type (ADR 020), `period` names the year's document; left out, the newest year's.
  * @summary Take a Word file written elsewhere as a document's draft
  */
 export const useUploadClientDocument = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -38892,6 +38230,10 @@ export const getListClientFilesQueryOptions = <
 export type ListClientFilesQueryResult = NonNullable<Awaited<ReturnType<typeof listClientFiles>>>;
 export type ListClientFilesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The files the caller can see, newest first (ADR 013). A specialist does not see the files for owners only, so a count shown to them counts only theirs. Without `employeeId` the list holds the client's own files only; with it, only that employee's files, each naming the employee (ADR 021).
+ * @summary List a client's files
+ */
 export function useListClientFiles<
   TData = Awaited<ReturnType<typeof listClientFiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -38912,6 +38254,10 @@ export function useListClientFiles<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The files the caller can see, newest first (ADR 013). A specialist does not see the files for owners only, so a count shown to them counts only theirs. Without `employeeId` the list holds the client's own files only; with it, only that employee's files, each naming the employee (ADR 021).
+ * @summary List a client's files
+ */
 export function useListClientFiles<
   TData = Awaited<ReturnType<typeof listClientFiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -38932,6 +38278,10 @@ export function useListClientFiles<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The files the caller can see, newest first (ADR 013). A specialist does not see the files for owners only, so a count shown to them counts only theirs. Without `employeeId` the list holds the client's own files only; with it, only that employee's files, each naming the employee (ADR 021).
+ * @summary List a client's files
+ */
 export function useListClientFiles<
   TData = Awaited<ReturnType<typeof listClientFiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -38945,9 +38295,9 @@ export function useListClientFiles<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The files the caller can see, newest first (ADR 013). A specialist does not see the files for owners only, so a count shown to them counts only theirs. Without `employeeId` the list holds the client's own files only; with it, only that employee's files, each naming the employee (ADR 021).
  * @summary List a client's files
  */
-
 export function useListClientFiles<
   TData = Awaited<ReturnType<typeof listClientFiles>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -38995,29 +38345,10 @@ export const uploadClientFile = async (
   params: UploadClientFileParams,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientFileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientFileResponse>(getUploadClientFileUrl(clientId, params), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
     body: uploadClientFileBody,
   });
 };
@@ -39072,6 +38403,7 @@ export type UploadClientFileMutationVariables = {
 };
 
 /**
+ * Takes the bytes of the file, up to 25 MiB, as the body; one file per request. `fileName` is the file's own name, whose extension decides the type: PDF, JPEG, PNG, Word (`.docx`, `.doc`) or Excel (`.xlsx`, `.xls`); any other is refused (reason `client_file_type_not_allowed`), and so is content that is not of that type (reason `client_file_content_mismatch`). An empty file answers the reason `client_file_empty`, a larger one `client_file_too_large`. The name defaults to the file name without its extension. Only an owner uploads a file for owners only (`403`); a lead's files are always for owners only. `employeeId` makes the file one of an employee of this client (ADR 021), and an employee the client does not have answers `400` on `employeeId`; it cannot be changed after the upload.
  * @summary Upload one file about a client
  */
 export const useUploadClientFile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -39108,29 +38440,10 @@ export const updateClientFile = async (
   updateClientFileRequest: UpdateClientFileRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientFileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientFileResponse>(getUpdateClientFileUrl(clientId, fileId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateClientFileRequest),
   });
 };
@@ -39185,6 +38498,7 @@ export type UpdateClientFileMutationVariables = {
 };
 
 /**
+ * By the member who uploaded it or by an owner; anyone else's attempt is `403`.
  * @summary Rename or annotate a file
  */
 export const useUpdateClientFile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -39272,6 +38586,7 @@ export type DeleteClientFileMutationError = ErrorType<ApiErrorResponse>;
 export type DeleteClientFileMutationVariables = { clientId: string; fileId: string };
 
 /**
+ * The row and the stored file together, by the member who uploaded it or by an owner; anyone else's attempt is `403`. There is no recycle bin.
  * @summary Delete a file for good
  */
 export const useDeleteClientFile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -39308,29 +38623,10 @@ export const setClientFileOwnersOnly = async (
   setClientFileOwnersOnlyRequest: SetClientFileOwnersOnlyRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ClientFileResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ClientFileResponse>(getSetClientFileOwnersOnlyUrl(clientId, fileId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setClientFileOwnersOnlyRequest),
   });
 };
@@ -39385,6 +38681,7 @@ export type SetClientFileOwnersOnlyMutationVariables = {
 };
 
 /**
+ * Owners only. A lead's files stay for owners only until the lead is promoted (reason `client_file_lead_owners_only`).
  * @summary Keep a file for owners only, or open it to the team
  */
 export const useSetClientFileOwnersOnly = <
@@ -39469,6 +38766,10 @@ export const getDownloadFileQueryOptions = <
 export type DownloadFileQueryResult = NonNullable<Awaited<ReturnType<typeof downloadFile>>>;
 export type DownloadFileQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Opened by the browser, not fetched. `attachment` downloads the file; `inline` shows a PDF, a JPEG or a PNG in the browser, and any other type is still downloaded. The signed link authorizes the read and expires on its own.
+ * @summary Download or show a file from a signed Storage link, under its own name
+ */
 export function useDownloadFile<
   TData = Awaited<ReturnType<typeof downloadFile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39488,6 +38789,10 @@ export function useDownloadFile<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Opened by the browser, not fetched. `attachment` downloads the file; `inline` shows a PDF, a JPEG or a PNG in the browser, and any other type is still downloaded. The signed link authorizes the read and expires on its own.
+ * @summary Download or show a file from a signed Storage link, under its own name
+ */
 export function useDownloadFile<
   TData = Awaited<ReturnType<typeof downloadFile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39507,6 +38812,10 @@ export function useDownloadFile<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Opened by the browser, not fetched. `attachment` downloads the file; `inline` shows a PDF, a JPEG or a PNG in the browser, and any other type is still downloaded. The signed link authorizes the read and expires on its own.
+ * @summary Download or show a file from a signed Storage link, under its own name
+ */
 export function useDownloadFile<
   TData = Awaited<ReturnType<typeof downloadFile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39519,9 +38828,9 @@ export function useDownloadFile<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Opened by the browser, not fetched. `attachment` downloads the file; `inline` shows a PDF, a JPEG or a PNG in the browser, and any other type is still downloaded. The signed link authorizes the read and expires on its own.
  * @summary Download or show a file from a signed Storage link, under its own name
  */
-
 export function useDownloadFile<
   TData = Awaited<ReturnType<typeof downloadFile>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39554,29 +38863,10 @@ export const createImport = async (
   createImportRequest: CreateImportRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ImportSummaryResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ImportSummaryResponse>(getCreateImportUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createImportRequest),
   });
 };
@@ -39625,6 +38915,7 @@ export type CreateImportMutationError = ErrorType<ApiErrorResponse>;
 export type CreateImportMutationVariables = { data: CreateImportRequest };
 
 /**
+ * A client import (ADR 030) for a new client, or with `clientId` for an existing one, which must be an active client, not a lead. With `kind` `employees`, an employee import (ADR 032) for `clientId`, which then is required; with `addFoundSheets`, it starts holding every training sheet photograph the client's documentation pack held that no employee import has taken, copied from the client's files (`422` with `import_no_found_sheets` when there is none). It starts `uploading`: register its files, upload them, then start the reading. Answers `503` with the reason `import_unavailable` where the model gateway, the extractor or the queue is not configured.
  * @summary Start an import from documents
  */
 export const useCreateImport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -39706,6 +38997,10 @@ export const getListImportsQueryOptions = <
 export type ListImportsQueryResult = NonNullable<Awaited<ReturnType<typeof listImports>>>;
 export type ListImportsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every import of `kind` (client imports when left out, both kinds with `all`) neither confirmed nor abandoned, failed ones included, newest first: the rows the client list and a client's page show, with `all` those the app watches to say when a member's import finishes reading, or with `kind` `employees` and `clientId` the open import a client's Angajați tab shows. `expiresAt` is when an import uploading or ready for review fails if nobody changes it, and `people` an employee import's people by state once it is ready. Not paginated; an organization has a handful at a time. With `status` `confirmed`, the last ones confirmed instead, latest first: the last ten, or every one of a client's client imports with `clientId`, which its Detalii tab lists with what is left of each; with `kind` `employees` and `clientId` each counts in `uninvited` the current employees it brought who are neither participants nor invited, and the Angajați tab offers to invite the people of the latest with someone left. With `withOpenParts` and the open imports of `client` or `all`, also the confirmed client imports confirmed less than 14 days ago with a library part not yet confirmed, among the others newest first by when they were created: the open rows of the imports page. Such an import is in `GET /imports/closed` too: it is confirmed, and its parts are still open.
+ * @summary List the organization's open or last confirmed imports
+ */
 export function useListImports<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39725,6 +39020,10 @@ export function useListImports<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every import of `kind` (client imports when left out, both kinds with `all`) neither confirmed nor abandoned, failed ones included, newest first: the rows the client list and a client's page show, with `all` those the app watches to say when a member's import finishes reading, or with `kind` `employees` and `clientId` the open import a client's Angajați tab shows. `expiresAt` is when an import uploading or ready for review fails if nobody changes it, and `people` an employee import's people by state once it is ready. Not paginated; an organization has a handful at a time. With `status` `confirmed`, the last ones confirmed instead, latest first: the last ten, or every one of a client's client imports with `clientId`, which its Detalii tab lists with what is left of each; with `kind` `employees` and `clientId` each counts in `uninvited` the current employees it brought who are neither participants nor invited, and the Angajați tab offers to invite the people of the latest with someone left. With `withOpenParts` and the open imports of `client` or `all`, also the confirmed client imports confirmed less than 14 days ago with a library part not yet confirmed, among the others newest first by when they were created: the open rows of the imports page. Such an import is in `GET /imports/closed` too: it is confirmed, and its parts are still open.
+ * @summary List the organization's open or last confirmed imports
+ */
 export function useListImports<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39744,6 +39043,10 @@ export function useListImports<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every import of `kind` (client imports when left out, both kinds with `all`) neither confirmed nor abandoned, failed ones included, newest first: the rows the client list and a client's page show, with `all` those the app watches to say when a member's import finishes reading, or with `kind` `employees` and `clientId` the open import a client's Angajați tab shows. `expiresAt` is when an import uploading or ready for review fails if nobody changes it, and `people` an employee import's people by state once it is ready. Not paginated; an organization has a handful at a time. With `status` `confirmed`, the last ones confirmed instead, latest first: the last ten, or every one of a client's client imports with `clientId`, which its Detalii tab lists with what is left of each; with `kind` `employees` and `clientId` each counts in `uninvited` the current employees it brought who are neither participants nor invited, and the Angajați tab offers to invite the people of the latest with someone left. With `withOpenParts` and the open imports of `client` or `all`, also the confirmed client imports confirmed less than 14 days ago with a library part not yet confirmed, among the others newest first by when they were created: the open rows of the imports page. Such an import is in `GET /imports/closed` too: it is confirmed, and its parts are still open.
+ * @summary List the organization's open or last confirmed imports
+ */
 export function useListImports<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39756,9 +39059,9 @@ export function useListImports<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every import of `kind` (client imports when left out, both kinds with `all`) neither confirmed nor abandoned, failed ones included, newest first: the rows the client list and a client's page show, with `all` those the app watches to say when a member's import finishes reading, or with `kind` `employees` and `clientId` the open import a client's Angajați tab shows. `expiresAt` is when an import uploading or ready for review fails if nobody changes it, and `people` an employee import's people by state once it is ready. Not paginated; an organization has a handful at a time. With `status` `confirmed`, the last ones confirmed instead, latest first: the last ten, or every one of a client's client imports with `clientId`, which its Detalii tab lists with what is left of each; with `kind` `employees` and `clientId` each counts in `uninvited` the current employees it brought who are neither participants nor invited, and the Angajați tab offers to invite the people of the latest with someone left. With `withOpenParts` and the open imports of `client` or `all`, also the confirmed client imports confirmed less than 14 days ago with a library part not yet confirmed, among the others newest first by when they were created: the open rows of the imports page. Such an import is in `GET /imports/closed` too: it is confirmed, and its parts are still open.
  * @summary List the organization's open or last confirmed imports
  */
-
 export function useListImports<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39840,6 +39143,10 @@ export type ListClosedImportsQueryResult = NonNullable<
 >;
 export type ListClosedImportsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The confirmed and abandoned imports of `kind`, latest first by when they ended (when they were confirmed or abandoned, or, for one abandoned after it failed, when it failed), ties by id: the history the imports page shows under Încheiate. An abandoned import is listed until the clean-up deletes it, 14 days after it was abandoned. A confirmed client import with a library part still open is also among the open rows of `GET /imports` with `withOpenParts`: it is confirmed, and its parts are still open.
+ * @summary List a page of the organization's confirmed and abandoned imports
+ */
 export function useListClosedImports<
   TData = Awaited<ReturnType<typeof listClosedImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39859,6 +39166,10 @@ export function useListClosedImports<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The confirmed and abandoned imports of `kind`, latest first by when they ended (when they were confirmed or abandoned, or, for one abandoned after it failed, when it failed), ties by id: the history the imports page shows under Încheiate. An abandoned import is listed until the clean-up deletes it, 14 days after it was abandoned. A confirmed client import with a library part still open is also among the open rows of `GET /imports` with `withOpenParts`: it is confirmed, and its parts are still open.
+ * @summary List a page of the organization's confirmed and abandoned imports
+ */
 export function useListClosedImports<
   TData = Awaited<ReturnType<typeof listClosedImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39878,6 +39189,10 @@ export function useListClosedImports<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The confirmed and abandoned imports of `kind`, latest first by when they ended (when they were confirmed or abandoned, or, for one abandoned after it failed, when it failed), ties by id: the history the imports page shows under Încheiate. An abandoned import is listed until the clean-up deletes it, 14 days after it was abandoned. A confirmed client import with a library part still open is also among the open rows of `GET /imports` with `withOpenParts`: it is confirmed, and its parts are still open.
+ * @summary List a page of the organization's confirmed and abandoned imports
+ */
 export function useListClosedImports<
   TData = Awaited<ReturnType<typeof listClosedImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39890,9 +39205,9 @@ export function useListClosedImports<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The confirmed and abandoned imports of `kind`, latest first by when they ended (when they were confirmed or abandoned, or, for one abandoned after it failed, when it failed), ties by id: the history the imports page shows under Încheiate. An abandoned import is listed until the clean-up deletes it, 14 days after it was abandoned. A confirmed client import with a library part still open is also among the open rows of `GET /imports` with `withOpenParts`: it is confirmed, and its parts are still open.
  * @summary List a page of the organization's confirmed and abandoned imports
  */
-
 export function useListClosedImports<
   TData = Awaited<ReturnType<typeof listClosedImports>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39965,6 +39280,10 @@ export const getGetImportQueryOptions = <
 export type GetImportQueryResult = NonNullable<Awaited<ReturnType<typeof getImport>>>;
 export type GetImportQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Its step, every file with its state and reason, the progress counts, the other companies the documents named, and from `ready` on the proposal with its flags, the member's changes, the version to save on, and what still blocks confirming. The proposal is null before `ready` and once dropped, 30 days after confirming. An employee import's proposal, changes and each person's state are in `employees` instead, `proposal` and `changes` being a client import's; its `blockers` count only the people marked checked. `usage`, a debugging aid, is the models' cost at list price and tokens for the whole import and for each step, and the characters read; it is served outside production and, in production, only to a platform admin.
+ * @summary Get an import with its files and proposal
+ */
 export function useGetImport<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -39984,6 +39303,10 @@ export function useGetImport<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Its step, every file with its state and reason, the progress counts, the other companies the documents named, and from `ready` on the proposal with its flags, the member's changes, the version to save on, and what still blocks confirming. The proposal is null before `ready` and once dropped, 30 days after confirming. An employee import's proposal, changes and each person's state are in `employees` instead, `proposal` and `changes` being a client import's; its `blockers` count only the people marked checked. `usage`, a debugging aid, is the models' cost at list price and tokens for the whole import and for each step, and the characters read; it is served outside production and, in production, only to a platform admin.
+ * @summary Get an import with its files and proposal
+ */
 export function useGetImport<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40003,6 +39326,10 @@ export function useGetImport<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Its step, every file with its state and reason, the progress counts, the other companies the documents named, and from `ready` on the proposal with its flags, the member's changes, the version to save on, and what still blocks confirming. The proposal is null before `ready` and once dropped, 30 days after confirming. An employee import's proposal, changes and each person's state are in `employees` instead, `proposal` and `changes` being a client import's; its `blockers` count only the people marked checked. `usage`, a debugging aid, is the models' cost at list price and tokens for the whole import and for each step, and the characters read; it is served outside production and, in production, only to a platform admin.
+ * @summary Get an import with its files and proposal
+ */
 export function useGetImport<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40015,9 +39342,9 @@ export function useGetImport<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Its step, every file with its state and reason, the progress counts, the other companies the documents named, and from `ready` on the proposal with its flags, the member's changes, the version to save on, and what still blocks confirming. The proposal is null before `ready` and once dropped, 30 days after confirming. An employee import's proposal, changes and each person's state are in `employees` instead, `proposal` and `changes` being a client import's; its `blockers` count only the people marked checked. `usage`, a debugging aid, is the models' cost at list price and tokens for the whole import and for each step, and the characters read; it is served outside production and, in production, only to a platform admin.
  * @summary Get an import with its files and proposal
  */
-
 export function useGetImport<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40051,29 +39378,10 @@ export const registerImportFiles = async (
   registerImportFilesRequest: RegisterImportFilesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RegisterImportFilesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RegisterImportFilesResponse>(getRegisterImportFilesUrl(importId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(registerImportFilesRequest),
   });
 };
@@ -40127,6 +39435,7 @@ export type RegisterImportFilesMutationVariables = {
 };
 
 /**
+ * One row per file, while the import is `uploading` (else `409` with `import_not_uploading`). An employee import takes only photographs and PDFs (else `400` with `import_photos_only`). Each answer names the bucket and the path the browser uploads the file to in Supabase Storage with the member's own session; the bucket's policy takes only that path, only while the file is uploading. A file whose SHA-256 is that of a file the import holds, a found sheet or one registered before it in the same request included, is not registered: it gets no row and no path, and is listed under `skipped` with the path of the file it repeats. A path the import already has, or twice in one request, answers `409` with `import_duplicate_path`; an extension that is not the type's, `400` with `import_type_mismatch`; a file the system or Word leaves beside the documents (a name starting `~$` or `._`, `.DS_Store`, anything under `__MACOSX`), `400` with `import_system_file`; past the caps of the import's kind, `422` with `import_too_large`: a client import holds at most 150 files and 100 MiB, each at most 20 MiB, an employee import 500 files and 1 GiB, each at most 25 MiB. Registering can be repeated in batches.
  * @summary Register the files the browser is about to upload
  */
 export const useRegisterImportFiles = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40211,6 +39520,7 @@ export type StartImportMutationError = ErrorType<ApiErrorResponse>;
 export type StartImportMutationVariables = { importId: string };
 
 /**
+ * Files whose upload never arrived are dropped; with none left the answer is `422` with `import_empty`. The import's known part is charged in credits (ADR 030): 25 for a client import and one per photograph, every photograph and PDF page the browser counted for an employee import. When what is left does not cover it, `409` with `credits_insufficient` and `credits` (`needed`, `left`, `renewsAt`), and nothing starts. The import moves to `preparing` and one message per file goes to the import queue. `409` with `import_not_uploading` once started; `503` with `import_unavailable` where the gateway, the extractor or the queue is missing.
  * @summary Start reading the uploaded files
  */
 export const useStartImport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40246,29 +39556,10 @@ export const saveImportChanges = async (
   saveImportChangesRequest: SaveImportChangesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SaveClientImportChangesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SaveClientImportChangesResponse>(getSaveImportChangesUrl(importId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveImportChangesRequest),
   });
 };
@@ -40322,6 +39613,7 @@ export type SaveImportChangesMutationVariables = {
 };
 
 /**
+ * A client import's: replaces the changes, on the `version` the caller read, and answers the next version with what still blocks confirming, the `blockers` the import's detail gives for these changes. `409` with `import_changed` when someone saved since, `import_not_ready` when the import is not `ready`, `import_wrong_kind` for an employee import.
  * @summary Save the member's review
  */
 export const useSaveImportChanges = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40410,6 +39702,10 @@ export const getGetImportSourceQueryOptions = <
 export type GetImportSourceQueryResult = NonNullable<Awaited<ReturnType<typeof getImportSource>>>;
 export type GetImportSourceQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * `file` is a source's `file` exactly as the proposal names it: a file's upload path, or `<upload path> (pagina N)` for a page read as an image; for an employee import, a page's `label`. The answer links to the original and to the converted file, carries the text taken out of a Word file or the pages of a PDF, none for a page read as an image, and where `quote` is in them: when it is in several places, the one `near` (the post a table row is for) precedes most closely, or else the first.
+ * @summary Get the file a value was quoted from
+ */
 export function useGetImportSource<
   TData = Awaited<ReturnType<typeof getImportSource>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40430,6 +39726,10 @@ export function useGetImportSource<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `file` is a source's `file` exactly as the proposal names it: a file's upload path, or `<upload path> (pagina N)` for a page read as an image; for an employee import, a page's `label`. The answer links to the original and to the converted file, carries the text taken out of a Word file or the pages of a PDF, none for a page read as an image, and where `quote` is in them: when it is in several places, the one `near` (the post a table row is for) precedes most closely, or else the first.
+ * @summary Get the file a value was quoted from
+ */
 export function useGetImportSource<
   TData = Awaited<ReturnType<typeof getImportSource>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40450,6 +39750,10 @@ export function useGetImportSource<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `file` is a source's `file` exactly as the proposal names it: a file's upload path, or `<upload path> (pagina N)` for a page read as an image; for an employee import, a page's `label`. The answer links to the original and to the converted file, carries the text taken out of a Word file or the pages of a PDF, none for a page read as an image, and where `quote` is in them: when it is in several places, the one `near` (the post a table row is for) precedes most closely, or else the first.
+ * @summary Get the file a value was quoted from
+ */
 export function useGetImportSource<
   TData = Awaited<ReturnType<typeof getImportSource>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40463,9 +39767,9 @@ export function useGetImportSource<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * `file` is a source's `file` exactly as the proposal names it: a file's upload path, or `<upload path> (pagina N)` for a page read as an image; for an employee import, a page's `label`. The answer links to the original and to the converted file, carries the text taken out of a Word file or the pages of a PDF, none for a page read as an image, and where `quote` is in them: when it is in several places, the one `near` (the post a table row is for) precedes most closely, or else the first.
  * @summary Get the file a value was quoted from
  */
-
 export function useGetImportSource<
   TData = Awaited<ReturnType<typeof getImportSource>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -40500,29 +39804,10 @@ export const confirmImport = async (
   confirmImportRequest: ConfirmImportRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ConfirmImportResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ConfirmImportResponse>(getConfirmImportUrl(importId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmImportRequest),
   });
 };
@@ -40571,6 +39856,7 @@ export type ConfirmImportMutationError = ErrorType<ApiErrorResponse>;
 export type ConfirmImportMutationVariables = { importId: string; data: ConfirmImportRequest };
 
 /**
+ * Writes the proposal with the member's changes into the client, its workplaces, positions, people and fire-safety data in one transaction, and the import folder into its files, on the `version` the caller read. An employee import writes the people marked checked, created or completed, with their paper trainings, test results and sheets as their files (`apply_employee_import`), then brings their stored signed sheets up to date, and answers their `employeeIds`; with nobody checked it is `422` with `import_incomplete` on `people`, and a CNP or employee number another employee of the client took since is `422` with `import_refused` on that person's field. `422` with `import_incomplete` lists in `issues` what still blocks (a choice, a missing or invalid value, a second registered office, an unknown reference). `409` with `import_changed`, `import_not_ready`, `import_other_company` (an existing client's CUI is not the documents'), `import_client_exists` (a new client's CUI is the organization's already) or `import_outdated` (a workplace, position or employee the review named is no longer the client's). `422` with `import_refused` when a table still refuses a value, as a registered office beside the one an existing client has: one issue with the proposal's list or group as `path` and the constraint's name as `message`. The files are copied into the client's files by the queue after the answer.
  * @summary Confirm the proposal
  */
 export const useConfirmImport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40655,6 +39941,7 @@ export type AbandonImportMutationError = ErrorType<ApiErrorResponse>;
 export type AbandonImportMutationVariables = { importId: string };
 
 /**
+ * Any import not confirmed or abandoned yet; `409` with `import_ended` otherwise. It is deleted with its files 14 days later.
  * @summary Abandon an import
  */
 export const useAbandonImport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40690,29 +39977,10 @@ export const splitImport = async (
   splitImportRequest: SplitImportRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ImportSummaryResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ImportSummaryResponse>(getSplitImportUrl(importId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(splitImportRequest),
   });
 };
@@ -40761,6 +40029,7 @@ export type SplitImportMutationError = ErrorType<ApiErrorResponse>;
 export type SplitImportMutationVariables = { importId: string; data: SplitImportRequest };
 
 /**
+ * Takes files the sorting found to be about another company, as `otherCompanies` lists them, into a new import for a new client, without uploading them again, and starts reading it. Every file must be `other_company` (else `422` with `import_not_other_company`), and none already split from this import into one not abandoned (`409` with `import_already_split`). The new import is a client import of its own and starts on 25 credits and one per photograph, refused as the start is with `409` and `credits_insufficient`.
  * @summary Import another company's files on their own
  */
 export const useSplitImport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40846,6 +40115,7 @@ export type ReadImportFileMutationError = ErrorType<ApiErrorResponse>;
 export type ReadImportFileMutationVariables = { importId: string; fileId: string };
 
 /**
+ * Only while the import is `ready` (else `409` with `import_not_ready`) and only a file `set_aside` (else `422` with `import_file_not_set_aside`) whose text and scanned pages, with the files already read, fit one import (else `422` with `import_too_much_text` or `import_too_many_scans`). The file joins the files to read, the import goes back to `reading` with its proposal and the member's changes dropped and its version moved on, and the reading and the checks run again over every file to read.
  * @summary Read a file the sorting set aside
  */
 export const useReadImportFile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -40881,29 +40151,10 @@ export const saveEmployeeImportChanges = async (
   saveEmployeeImportChangesRequest: SaveEmployeeImportChangesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SaveImportChangesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SaveImportChangesResponse>(getSaveEmployeeImportChangesUrl(importId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveEmployeeImportChangesRequest),
   });
 };
@@ -40957,6 +40208,7 @@ export type SaveEmployeeImportChangesMutationVariables = {
 };
 
 /**
+ * An employee import's: replaces the changes (people's states, choices and values, a post per job title, a workplace per text, rows, pages), on the `version` the caller read, and answers the next version. Each save restarts the 14 days an import untouched is kept. `409` with `import_changed` when someone saved since, `import_not_ready` when the import is not `ready`, `import_wrong_kind` for a client import.
  * @summary Save the member's review of an employee import
  */
 export const useSaveEmployeeImportChanges = <
@@ -41034,6 +40286,10 @@ export const getListFoundSheetsQueryOptions = <
 export type ListFoundSheetsQueryResult = NonNullable<Awaited<ReturnType<typeof listFoundSheets>>>;
 export type ListFoundSheetsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The training sheet photographs and PDFs a confirmed client import of the client set aside for the employee import (ADR 032), once they are in the client's files, that no employee import not abandoned or failed has taken: one taken by an import that is abandoned or fails is offered again. By the client import that found them, newest first. A photograph found twice, or one an import holds a copy of, is listed once or not at all. A file only owners see is never listed, since its copy would be an import file every member reads.
+ * @summary The sheet photographs a client's documentation pack held
+ */
 export function useListFoundSheets<
   TData = Awaited<ReturnType<typeof listFoundSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41053,6 +40309,10 @@ export function useListFoundSheets<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The training sheet photographs and PDFs a confirmed client import of the client set aside for the employee import (ADR 032), once they are in the client's files, that no employee import not abandoned or failed has taken: one taken by an import that is abandoned or fails is offered again. By the client import that found them, newest first. A photograph found twice, or one an import holds a copy of, is listed once or not at all. A file only owners see is never listed, since its copy would be an import file every member reads.
+ * @summary The sheet photographs a client's documentation pack held
+ */
 export function useListFoundSheets<
   TData = Awaited<ReturnType<typeof listFoundSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41072,6 +40332,10 @@ export function useListFoundSheets<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The training sheet photographs and PDFs a confirmed client import of the client set aside for the employee import (ADR 032), once they are in the client's files, that no employee import not abandoned or failed has taken: one taken by an import that is abandoned or fails is offered again. By the client import that found them, newest first. A photograph found twice, or one an import holds a copy of, is listed once or not at all. A file only owners see is never listed, since its copy would be an import file every member reads.
+ * @summary The sheet photographs a client's documentation pack held
+ */
 export function useListFoundSheets<
   TData = Awaited<ReturnType<typeof listFoundSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41084,9 +40348,9 @@ export function useListFoundSheets<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The training sheet photographs and PDFs a confirmed client import of the client set aside for the employee import (ADR 032), once they are in the client's files, that no employee import not abandoned or failed has taken: one taken by an import that is abandoned or fails is offered again. By the client import that found them, newest first. A photograph found twice, or one an import holds a copy of, is listed once or not at all. A file only owners see is never listed, since its copy would be an import file every member reads.
  * @summary The sheet photographs a client's documentation pack held
  */
-
 export function useListFoundSheets<
   TData = Awaited<ReturnType<typeof listFoundSheets>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41120,29 +40384,10 @@ export const addFoundSheets = async (
   addFoundSheetsRequest: AddFoundSheetsRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ImportSummaryResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ImportSummaryResponse>(getAddFoundSheetsUrl(importId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(addFoundSheetsRequest),
   });
 };
@@ -41191,6 +40436,7 @@ export type AddFoundSheetsMutationError = ErrorType<ApiErrorResponse>;
 export type AddFoundSheetsMutationVariables = { importId: string; data: AddFoundSheetsRequest };
 
 /**
+ * To an employee import still `uploading` (else `409` with `import_not_uploading`; a client import is `409` with `import_wrong_kind`): copies the found sheets `fileIds` names, or every one offered, from the client's files into the import's own, server side, as if uploaded. A file not offered, or none to add, is `422` with `import_no_found_sheets`; past the import's caps `422` with `import_too_large`.
  * @summary Add the sheet photographs the client's documentation pack held
  */
 export const useAddFoundSheets = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -41269,6 +40515,10 @@ export type ListImportLibraryPartsQueryResult = NonNullable<
 >;
 export type ListImportLibraryPartsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * One part per domain whose own instructions the sorting found (ADR 034), `instructions_ssm` and `instructions_su`, and `risk_evaluations` when it found a risk assessment (ADR 036), each read by a request of its own once the client proposal is ready: its status (`reading`, `to_review`, `nothing_new`, `failed` with `failureReason`, `confirmed`), the proposal from `to_review` on (null before, and once dropped with the import's, 30 days after the client), the member's changes and the version to save on, the counts of identical, similar, new and unread instructions, `positionPosts` (the client post each post the themes name is, as the changes name posts), `expiresAt` (14 days after the client's confirmation, past which a part is no longer confirmed), and `credits`, its readings net of those given back. `posts` are the posts an instruction can apply to: the client proposal's, by their id, with the job position each became once the client is confirmed, and the client's other active posts by their id. The risk evaluations' part, discriminated by `part`, has no `domain`; its proposal is a `RisksProposal`, its changes are by sheet, its counts are of sheets (`unread`, those with no factor read), and `postReferences` gives, by a post's name as the sheets write it, the client post it is, as the changes name posts; `existingFactors` gives the factors the client's sheets have now, by job position and, for a client-level sheet, by the sheet's key, which confirming follows where the member made no choice (null while the import has no client); and `libraryNames` gives every entry of the risk library, archived ones included, by id, name and whether it is archived, since a new entry's name is none of theirs (empty without a proposal). `usage`, the models' cost at list price and tokens, is served outside production and, in production, only to a platform admin. An empty list for an employee import or a pack with neither own instructions nor a risk assessment.
+ * @summary A client import's proposals for the library
+ */
 export function useListImportLibraryParts<
   TData = Awaited<ReturnType<typeof listImportLibraryParts>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41290,6 +40540,10 @@ export function useListImportLibraryParts<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * One part per domain whose own instructions the sorting found (ADR 034), `instructions_ssm` and `instructions_su`, and `risk_evaluations` when it found a risk assessment (ADR 036), each read by a request of its own once the client proposal is ready: its status (`reading`, `to_review`, `nothing_new`, `failed` with `failureReason`, `confirmed`), the proposal from `to_review` on (null before, and once dropped with the import's, 30 days after the client), the member's changes and the version to save on, the counts of identical, similar, new and unread instructions, `positionPosts` (the client post each post the themes name is, as the changes name posts), `expiresAt` (14 days after the client's confirmation, past which a part is no longer confirmed), and `credits`, its readings net of those given back. `posts` are the posts an instruction can apply to: the client proposal's, by their id, with the job position each became once the client is confirmed, and the client's other active posts by their id. The risk evaluations' part, discriminated by `part`, has no `domain`; its proposal is a `RisksProposal`, its changes are by sheet, its counts are of sheets (`unread`, those with no factor read), and `postReferences` gives, by a post's name as the sheets write it, the client post it is, as the changes name posts; `existingFactors` gives the factors the client's sheets have now, by job position and, for a client-level sheet, by the sheet's key, which confirming follows where the member made no choice (null while the import has no client); and `libraryNames` gives every entry of the risk library, archived ones included, by id, name and whether it is archived, since a new entry's name is none of theirs (empty without a proposal). `usage`, the models' cost at list price and tokens, is served outside production and, in production, only to a platform admin. An empty list for an employee import or a pack with neither own instructions nor a risk assessment.
+ * @summary A client import's proposals for the library
+ */
 export function useListImportLibraryParts<
   TData = Awaited<ReturnType<typeof listImportLibraryParts>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41311,6 +40565,10 @@ export function useListImportLibraryParts<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * One part per domain whose own instructions the sorting found (ADR 034), `instructions_ssm` and `instructions_su`, and `risk_evaluations` when it found a risk assessment (ADR 036), each read by a request of its own once the client proposal is ready: its status (`reading`, `to_review`, `nothing_new`, `failed` with `failureReason`, `confirmed`), the proposal from `to_review` on (null before, and once dropped with the import's, 30 days after the client), the member's changes and the version to save on, the counts of identical, similar, new and unread instructions, `positionPosts` (the client post each post the themes name is, as the changes name posts), `expiresAt` (14 days after the client's confirmation, past which a part is no longer confirmed), and `credits`, its readings net of those given back. `posts` are the posts an instruction can apply to: the client proposal's, by their id, with the job position each became once the client is confirmed, and the client's other active posts by their id. The risk evaluations' part, discriminated by `part`, has no `domain`; its proposal is a `RisksProposal`, its changes are by sheet, its counts are of sheets (`unread`, those with no factor read), and `postReferences` gives, by a post's name as the sheets write it, the client post it is, as the changes name posts; `existingFactors` gives the factors the client's sheets have now, by job position and, for a client-level sheet, by the sheet's key, which confirming follows where the member made no choice (null while the import has no client); and `libraryNames` gives every entry of the risk library, archived ones included, by id, name and whether it is archived, since a new entry's name is none of theirs (empty without a proposal). `usage`, the models' cost at list price and tokens, is served outside production and, in production, only to a platform admin. An empty list for an employee import or a pack with neither own instructions nor a risk assessment.
+ * @summary A client import's proposals for the library
+ */
 export function useListImportLibraryParts<
   TData = Awaited<ReturnType<typeof listImportLibraryParts>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41325,9 +40583,9 @@ export function useListImportLibraryParts<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * One part per domain whose own instructions the sorting found (ADR 034), `instructions_ssm` and `instructions_su`, and `risk_evaluations` when it found a risk assessment (ADR 036), each read by a request of its own once the client proposal is ready: its status (`reading`, `to_review`, `nothing_new`, `failed` with `failureReason`, `confirmed`), the proposal from `to_review` on (null before, and once dropped with the import's, 30 days after the client), the member's changes and the version to save on, the counts of identical, similar, new and unread instructions, `positionPosts` (the client post each post the themes name is, as the changes name posts), `expiresAt` (14 days after the client's confirmation, past which a part is no longer confirmed), and `credits`, its readings net of those given back. `posts` are the posts an instruction can apply to: the client proposal's, by their id, with the job position each became once the client is confirmed, and the client's other active posts by their id. The risk evaluations' part, discriminated by `part`, has no `domain`; its proposal is a `RisksProposal`, its changes are by sheet, its counts are of sheets (`unread`, those with no factor read), and `postReferences` gives, by a post's name as the sheets write it, the client post it is, as the changes name posts; `existingFactors` gives the factors the client's sheets have now, by job position and, for a client-level sheet, by the sheet's key, which confirming follows where the member made no choice (null while the import has no client); and `libraryNames` gives every entry of the risk library, archived ones included, by id, name and whether it is archived, since a new entry's name is none of theirs (empty without a proposal). `usage`, the models' cost at list price and tokens, is served outside production and, in production, only to a platform admin. An empty list for an employee import or a pack with neither own instructions nor a risk assessment.
  * @summary A client import's proposals for the library
  */
-
 export function useListImportLibraryParts<
   TData = Awaited<ReturnType<typeof listImportLibraryParts>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41367,29 +40625,10 @@ export const saveImportLibraryPartChanges = async (
   saveImportLibraryPartChangesRequest: SaveImportLibraryPartChangesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SaveImportChangesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SaveImportChangesResponse>(getSaveImportLibraryPartChangesUrl(importId, part), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveImportLibraryPartChangesRequest),
   });
 };
@@ -41445,6 +40684,7 @@ export type SaveImportLibraryPartChangesMutationVariables = {
 };
 
 /**
+ * Replaces the part's changes. An instructions part's are by the proposed instruction's key: `included` false leaves it out, `title`, `category` (one of the part's domain), `choice` for a similar instruction (`use_existing` or `add_new`), `posts` in place of those the themes give, and `body`, the text edited, held to the body's schema. The risk evaluations' are `sheets`, by the sheet's key (`RiskImportChanges`): `libraryName`, `library` (`use_existing` or `add_new`, only for a post's sheet similar to an entry: a post's new sheet always goes to the library and a client-level one never does), `posts`, `postChoices` and `existingChoice` (`append`, `replace`, `keep`), the three texts, and `factors` by the factor's key, a sheet's own or that of a plan row the reading placed on it (`unmatchedPlanRows[].sheet`), written only once `included` is true. Before the client is confirmed too. On the `version` the caller read, and answers the next. `400` for a key the proposal does not have, a category of the other domain, `library` for any other sheet, or another part's changes; `409` with `import_changed` when someone saved since, `import_part_not_ready` when the part is not `to_review` or `nothing_new`, `import_part_expired` 14 days after the client's confirmation.
  * @summary Save the member's review of a library part
  */
 export const useSaveImportLibraryPartChanges = <
@@ -41487,31 +40727,12 @@ export const confirmImportLibraryPart = async (
   confirmImportLibraryPartRequest: ConfirmImportLibraryPartRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ConfirmImportLibraryPartResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ConfirmImportLibraryPartResponse>(
     getConfirmImportLibraryPartUrl(importId, part),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(confirmImportLibraryPartRequest),
     }
   );
@@ -41567,6 +40788,7 @@ export type ConfirmImportLibraryPartMutationVariables = {
 };
 
 /**
+ * For the risk evaluations, in one transaction (`apply_risk_import`): creates the chosen library entries with their factors, measures, plan fields as defaults (a person named in one goes to the client only) and texts, creates each missing evaluation of the client, fills only its empty texts, and writes the reviewed factors, followed by the plan rows the member added as factors, onto each sheet's posts as the post's choice says, each pointing at the entry's factor it was added to or matched; it answers `createdProfileIds`, `evaluationIds` and `factors`. `409` with `evaluation_profile_name_taken` when a new entry's name is any entry's, archived ones included (with `issues` on `sheets.<key>.libraryName`); `422` with `import_incomplete` for a ticked factor without its component or classes (with `issues` on `sheets.<key>.factors.<key>`). For instructions, in one transaction (`apply_instruction_import`): creates a module with its first version for every new instruction and every similar one the member chose to add as new, takes the identical ones and the similar ones kept as they are, and applies each to its posts, skipping a post that applies it already, all as the member. Only after the client is confirmed: `409` with `import_client_unconfirmed` before (the app says "Confirmă întâi clientul"). The client import's own confirm never waits for its parts. `409` with `import_part_expired` 14 days after the client's confirmation, `import_part_not_ready`, `import_changed`, `instruction_title_taken` when a new module's title is an active module's (with `issues` on `instructions.<key>.title`), or `import_outdated` when a post or module the review named is gone. `422` with `import_incomplete` for a category of the other domain.
  * @summary Confirm a library part
  */
 export const useConfirmImportLibraryPart = <
@@ -41663,6 +40885,7 @@ export type RetryImportLibraryPartMutationVariables = {
 };
 
 /**
+ * "Citește din nou": a `failed` part of an import ready for review or confirmed goes back to `reading` under its next `attempt` and its message is sent again; the reading is charged again when its request is sent (25 credits for SSM, 10 for SU, 15 for the risk evaluations), and given back if it fails. The client proposal and the other part are untouched. `409` with `import_part_expired` 14 days after the client was confirmed, when it could no longer be confirmed, and `import_part_not_failed` otherwise; `503` with `import_unavailable` where the gateway, the extractor or the queue is missing.
  * @summary Read a failed library part again
  */
 export const useRetryImportLibraryPart = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -41747,6 +40970,7 @@ export type ReportImportMutationError = ErrorType<ApiErrorResponse>;
 export type ReportImportMutationVariables = { importId: string };
 
 /**
+ * "Raportează o problemă cu importul" (ADR 037): records when and by whom, a report again replacing both, and tells support, at most once in 10 minutes for the same import. What the member writes goes to the support widget, not here.
  * @summary Report a problem with an import
  */
 export const useReportImport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -41840,6 +41064,7 @@ export type ReportImportLibraryPartMutationVariables = {
 };
 
 /**
+ * As for the import: records when and by whom on the part, and tells support at most once in 10 minutes for the same part.
  * @summary Report a problem with a library part of an import
  */
 export const useReportImportLibraryPart = <
@@ -41919,6 +41144,10 @@ export type GetServiceContractQueryResult = NonNullable<
 >;
 export type GetServiceContractQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Owners only, before and after promotion (ADR 007). `contract` is null until its details are saved, and `suggestedNumber` then continues the organization's register. `readiness` lists what generating the contract is waiting for, by where it is filled in. `document` is the contract as a document, with its draft and issued revisions, once generated.
+ * @summary Read the service contract of a client or a lead
+ */
 export function useGetServiceContract<
   TData = Awaited<ReturnType<typeof getServiceContract>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41938,6 +41167,10 @@ export function useGetServiceContract<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, before and after promotion (ADR 007). `contract` is null until its details are saved, and `suggestedNumber` then continues the organization's register. `readiness` lists what generating the contract is waiting for, by where it is filled in. `document` is the contract as a document, with its draft and issued revisions, once generated.
+ * @summary Read the service contract of a client or a lead
+ */
 export function useGetServiceContract<
   TData = Awaited<ReturnType<typeof getServiceContract>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41959,6 +41192,10 @@ export function useGetServiceContract<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, before and after promotion (ADR 007). `contract` is null until its details are saved, and `suggestedNumber` then continues the organization's register. `readiness` lists what generating the contract is waiting for, by where it is filled in. `document` is the contract as a document, with its draft and issued revisions, once generated.
+ * @summary Read the service contract of a client or a lead
+ */
 export function useGetServiceContract<
   TData = Awaited<ReturnType<typeof getServiceContract>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -41971,9 +41208,9 @@ export function useGetServiceContract<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Owners only, before and after promotion (ADR 007). `contract` is null until its details are saved, and `suggestedNumber` then continues the organization's register. `readiness` lists what generating the contract is waiting for, by where it is filled in. `document` is the contract as a document, with its draft and issued revisions, once generated.
  * @summary Read the service contract of a client or a lead
  */
-
 export function useGetServiceContract<
   TData = Awaited<ReturnType<typeof getServiceContract>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42007,29 +41244,10 @@ export const saveServiceContract = async (
   saveServiceContractRequest: SaveServiceContractRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ServiceContractResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ServiceContractResponse>(getSaveServiceContractUrl(clientId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveServiceContractRequest),
   });
 };
@@ -42083,6 +41301,7 @@ export type SaveServiceContractMutationVariables = {
 };
 
 /**
+ * Owners only. The number, the dates and the renewal; the contract always covers both services. Prices are not kept, they are written in the file. `clientRepresentativeName` and `clientRepresentativeRole` are saved on the client, which a lead has no other form for; left out, they stay as they are. Nothing already generated changes: the file is the document.
  * @summary Save the details of the service contract of a client or a lead
  */
 export const useSaveServiceContract = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -42169,6 +41388,7 @@ export type GenerateServiceContractMutationError = ErrorType<ApiErrorResponse>;
 export type GenerateServiceContractMutationVariables = { clientId: string };
 
 /**
+ * Owners only. Merges the starter template with the organization, the client and the saved details. A draft is overwritten, hand edits included; beside an issued contract the next revision starts as a draft and the issued one stays in force. Prices are printed as "DE COMPLETAT" for the owner to write in the editor, and issuing warns while one is left. From then on the contract is a document like the others: saving, issuing, starting a draft from the issued file, deleting a draft and downloading go through `/documents/{documentId}`.
  * @summary Generate the service contract from its template, or generate it again
  */
 export const useGenerateServiceContract = <
@@ -42207,29 +41427,10 @@ export const sendServiceContract = async (
   sendServiceContractRequest: SendServiceContractRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ServiceContractResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ServiceContractResponse>(getSendServiceContractUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(sendServiceContractRequest),
   });
 };
@@ -42283,6 +41484,7 @@ export type SendServiceContractMutationVariables = {
 };
 
 /**
+ * Owners only, and never by itself: issuing sends nothing. The PDF of the issued revision is attached; the email goes out in the owner's name, replies go to the owner, who is copied. Each send is recorded with its address and revision, and `lastSend` is about the revision in force. A contract can be sent again.
  * @summary Email the issued contract to the company's contact
  */
 export const useSendServiceContract = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -42317,29 +41519,10 @@ export const lookupContractReturn = async (
   contractReturnRequest: ContractReturnRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ContractReturnResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ContractReturnResponse>(getLookupContractReturnUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(contractReturnRequest),
   });
 };
@@ -42390,6 +41573,7 @@ export type LookupContractReturnMutationError = ErrorType<ApiErrorResponse>;
 export type LookupContractReturnMutationVariables = { data: ContractReturnRequest };
 
 /**
+ * Public, and changes nothing. Says which contract the link is for, from whom, and whether it still takes a signed copy: `open`, `received` (one arrived and can be replaced), `confirmed`, `superseded` by a newer revision, or `expired`.
  * @summary Describe the contract behind a return link
  */
 export const useLookupContractReturn = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -42424,29 +41608,10 @@ export const downloadContractReturn = async (
   contractReturnRequest: ContractReturnRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<DocumentDownloadResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<DocumentDownloadResponse>(getDownloadContractReturnUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(contractReturnRequest),
   });
 };
@@ -42497,6 +41662,7 @@ export type DownloadContractReturnMutationError = ErrorType<ApiErrorResponse>;
 export type DownloadContractReturnMutationVariables = { data: ContractReturnRequest };
 
 /**
+ * The same revision the email carried, for a link that is `open` or `received`. A closed link answers 409 with the reason `return_link_closed`.
  * @summary A short-lived link to the PDF that was sent
  */
 export const useDownloadContractReturn = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -42588,6 +41754,7 @@ export type UploadContractReturnMutationError = ErrorType<ApiErrorResponse>;
 export type UploadContractReturnMutationVariables = { data: ContractReturnUploadRequest };
 
 /**
+ * One PDF of at most 15 MB, signed with a qualified certificate or scanned. It is kept as the received copy of the revision that was sent, replacing an earlier one that no owner has confirmed yet; the owner is told. Refused with `return_link_closed` once a copy is confirmed, a newer revision is issued or the link expired, and with `return_link_too_many_uploads` past a bounded number of tries.
  * @summary Send the signed copy back through the link
  */
 export const useUploadContractReturn = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -42622,29 +41789,10 @@ export const createOrganization = async (
   createOrganizationRequest: CreateOrganizationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<MembershipResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<MembershipResponse>(getCreateOrganizationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createOrganizationRequest),
   });
 };
@@ -42695,6 +41843,7 @@ export type CreateOrganizationMutationError = ErrorType<ApiErrorResponse>;
 export type CreateOrganizationMutationVariables = { data: CreateOrganizationRequest };
 
 /**
+ * Onboarding. For a signed-in account with a confirmed email and no membership. Names the caller and records their acceptance of the terms on the organization.
  * @summary Create an organization and become its owner
  */
 export const useCreateOrganization = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -42767,6 +41916,10 @@ export type ListOrganizationMembersQueryResult = NonNullable<
 >;
 export type ListOrganizationMembersQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every member may read it. Ordered by when people joined; not paginated. `lastActiveAt` is an owner's only.
+ * @summary List the organization's members
+ */
 export function useListOrganizationMembers<
   TData = Awaited<ReturnType<typeof listOrganizationMembers>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42787,6 +41940,10 @@ export function useListOrganizationMembers<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every member may read it. Ordered by when people joined; not paginated. `lastActiveAt` is an owner's only.
+ * @summary List the organization's members
+ */
 export function useListOrganizationMembers<
   TData = Awaited<ReturnType<typeof listOrganizationMembers>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42807,6 +41964,10 @@ export function useListOrganizationMembers<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every member may read it. Ordered by when people joined; not paginated. `lastActiveAt` is an owner's only.
+ * @summary List the organization's members
+ */
 export function useListOrganizationMembers<
   TData = Awaited<ReturnType<typeof listOrganizationMembers>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42820,9 +41981,9 @@ export function useListOrganizationMembers<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every member may read it. Ordered by when people joined; not paginated. `lastActiveAt` is an owner's only.
  * @summary List the organization's members
  */
-
 export function useListOrganizationMembers<
   TData = Awaited<ReturnType<typeof listOrganizationMembers>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42891,6 +42052,10 @@ export type GetOrganizationSeatsQueryResult = NonNullable<
 >;
 export type GetOrganizationSeatsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every member may read it. The counts the invite check applies, read without Stripe, so the team page does not wait on it.
+ * @summary The plan's users: members, open invitations and the limit
+ */
 export function useGetOrganizationSeats<
   TData = Awaited<ReturnType<typeof getOrganizationSeats>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42911,6 +42076,10 @@ export function useGetOrganizationSeats<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every member may read it. The counts the invite check applies, read without Stripe, so the team page does not wait on it.
+ * @summary The plan's users: members, open invitations and the limit
+ */
 export function useGetOrganizationSeats<
   TData = Awaited<ReturnType<typeof getOrganizationSeats>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42931,6 +42100,10 @@ export function useGetOrganizationSeats<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every member may read it. The counts the invite check applies, read without Stripe, so the team page does not wait on it.
+ * @summary The plan's users: members, open invitations and the limit
+ */
 export function useGetOrganizationSeats<
   TData = Awaited<ReturnType<typeof getOrganizationSeats>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42944,9 +42117,9 @@ export function useGetOrganizationSeats<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every member may read it. The counts the invite check applies, read without Stripe, so the team page does not wait on it.
  * @summary The plan's users: members, open invitations and the limit
  */
-
 export function useGetOrganizationSeats<
   TData = Awaited<ReturnType<typeof getOrganizationSeats>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -42981,29 +42154,10 @@ export const changeMemberRole = async (
   changeMemberRoleRequest: ChangeMemberRoleRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<void>(getChangeMemberRoleUrl(userId), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(changeMemberRoleRequest),
   });
 };
@@ -43054,6 +42208,7 @@ export type ChangeMemberRoleMutationError = ErrorType<ApiErrorResponse>;
 export type ChangeMemberRoleMutationVariables = { userId: string; data: ChangeMemberRoleRequest };
 
 /**
+ * Owners only, and never on their own membership, which is what keeps an organization from ending up without an owner.
  * @summary Change a member's role
  */
 export const useChangeMemberRole = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -43138,6 +42293,7 @@ export type RemoveMemberMutationError = ErrorType<ApiErrorResponse>;
 export type RemoveMemberMutationVariables = { userId: string };
 
 /**
+ * Owners only, and never themselves. Only the membership is deleted: the account, the profile, and what the person created stay, and they can be invited again.
  * @summary Remove a member from the organization
  */
 export const useRemoveMember = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -43205,6 +42361,10 @@ export const getGetBillingQueryOptions = <
 export type GetBillingQueryResult = NonNullable<Awaited<ReturnType<typeof getBilling>>>;
 export type GetBillingQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every member reads the plan, its status, the usage against the limits and the list prices. `owner` carries the next payment, the card, the email for invoices, a change waiting for the renewal and the invoices, for the owner in person only.
+ * @summary The organization's subscription, usage and, for the owner, its payments
+ */
 export function useGetBilling<
   TData = Awaited<ReturnType<typeof getBilling>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -43223,6 +42383,10 @@ export function useGetBilling<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every member reads the plan, its status, the usage against the limits and the list prices. `owner` carries the next payment, the card, the email for invoices, a change waiting for the renewal and the invoices, for the owner in person only.
+ * @summary The organization's subscription, usage and, for the owner, its payments
+ */
 export function useGetBilling<
   TData = Awaited<ReturnType<typeof getBilling>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -43241,6 +42405,10 @@ export function useGetBilling<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every member reads the plan, its status, the usage against the limits and the list prices. `owner` carries the next payment, the card, the email for invoices, a change waiting for the renewal and the invoices, for the owner in person only.
+ * @summary The organization's subscription, usage and, for the owner, its payments
+ */
 export function useGetBilling<
   TData = Awaited<ReturnType<typeof getBilling>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -43252,9 +42420,9 @@ export function useGetBilling<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every member reads the plan, its status, the usage against the limits and the list prices. `owner` carries the next payment, the card, the email for invoices, a change waiting for the renewal and the invoices, for the owner in person only.
  * @summary The organization's subscription, usage and, for the owner, its payments
  */
-
 export function useGetBilling<
   TData = Awaited<ReturnType<typeof getBilling>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -43286,29 +42454,10 @@ export const previewBilling = async (
   billingChoice: BillingChoice,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<BillingPreview> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<BillingPreview>(getPreviewBillingUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(billingChoice),
   });
 };
@@ -43357,6 +42506,7 @@ export type PreviewBillingMutationError = ErrorType<ApiErrorResponse>;
 export type PreviewBillingMutationVariables = { data: BillingChoice };
 
 /**
+ * Changes nothing. Prices a new subscription from the catalogue and a change of the current one with Stripe's prorations, and lists what keeps the choice out.
  * @summary What a plan choice costs today and at the renewal
  */
 export const usePreviewBilling = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -43391,29 +42541,10 @@ export const createSubscription = async (
   billingChoice: BillingChoice,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<BillingCheckoutResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<BillingCheckoutResponse>(getCreateSubscriptionUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(billingChoice),
   });
 };
@@ -43464,6 +42595,7 @@ export type CreateSubscriptionMutationError = ErrorType<ApiErrorResponse>;
 export type CreateSubscriptionMutationVariables = { data: BillingChoice };
 
 /**
+ * Creates the Stripe customer and subscription, charged now: the answer carries the first payment's secret for the browser to confirm. During a trial, the trial ends when that payment succeeds and its days left are not kept; until then, and if it fails or is never confirmed, the organization stays in its trial and nothing changes. Also how a read-only organization subscribes again.
  * @summary Choose a plan
  */
 export const useCreateSubscription = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -43498,29 +42630,10 @@ export const changeSubscription = async (
   changeSubscriptionRequest: ChangeSubscriptionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<BillingCheckoutResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<BillingCheckoutResponse>(getChangeSubscriptionUrl(), {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(changeSubscriptionRequest),
   });
 };
@@ -43571,6 +42684,7 @@ export type ChangeSubscriptionMutationError = ErrorType<ApiErrorResponse>;
 export type ChangeSubscriptionMutationVariables = { data: ChangeSubscriptionRequest };
 
 /**
+ * A change to a higher monthly price, a higher step or Profesional, and monthly to annual apply at once: on a monthly plan the difference goes on the next invoice, on an annual one it is charged now and may need the payment secret confirmed. A lower step, Profesional to Start and annual to monthly wait for the renewal. During a trial everything applies at once. A change that waits for the renewal while an annual payment for an earlier one is still pending is refused with `split_change`. `prorationDate`, from the preview, makes Stripe prorate as it showed.
  * @summary Change the plan, the step or the interval
  */
 export const useChangeSubscription = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -43605,29 +42719,10 @@ export const cancelSubscription = async (
   cancelSubscriptionRequest: CancelSubscriptionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<void>(getCancelSubscriptionUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(cancelSubscriptionRequest),
   });
 };
@@ -43678,6 +42773,7 @@ export type CancelSubscriptionMutationError = ErrorType<ApiErrorResponse>;
 export type CancelSubscriptionMutationVariables = { data: CancelSubscriptionRequest };
 
 /**
+ * The plan runs to the end of the period paid, then the organization is read-only for 30 days. A plan chosen during a trial before 2026-11-14, still unpaid until the trial's end, goes at once and the trial carries on.
  * @summary Cancel the subscription
  */
 export const useCancelSubscription = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -43750,9 +42846,7 @@ export type ResumeSubscriptionMutationResult = NonNullable<
 
 export type ResumeSubscriptionMutationError = ErrorType<ApiErrorResponse>;
 
-/**
- * @summary Withdraw a cancellation that waits for the end of the period
- */
+/** @summary Withdraw a cancellation that waits for the end of the period */
 export const useResumeSubscription = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -43829,6 +42923,7 @@ export type CreateBillingPortalSessionMutationResult = NonNullable<
 export type CreateBillingPortalSessionMutationError = ErrorType<ApiErrorResponse>;
 
 /**
+ * The page offers the card alone and returns to the subscription tab. A card saved there pays an invoice left open by a failed renewal.
  * @summary A link to Stripe's page for changing the card
  */
 export const useCreateBillingPortalSession = <
@@ -43866,29 +42961,10 @@ export const updateInvoiceEmail = async (
   invoiceEmail: InvoiceEmail,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<UpdateInvoiceEmail200> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<UpdateInvoiceEmail200>(getUpdateInvoiceEmailUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(invoiceEmail),
   });
 };
@@ -43939,6 +43015,7 @@ export type UpdateInvoiceEmailMutationError = ErrorType<ApiErrorResponse>;
 export type UpdateInvoiceEmailMutationVariables = { data: InvoiceEmail };
 
 /**
+ * Null sends them to the owner's email.
  * @summary Where the invoices are emailed
  */
 export const useUpdateInvoiceEmail = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -44016,6 +43093,7 @@ export type GetBillingInvoicePdfQueryResult = NonNullable<
 >;
 export type GetBillingInvoicePdfQueryError = ErrorType<ApiErrorResponse>;
 
+/** @summary A short-lived link to our copy of an invoice's PDF */
 export function useGetBillingInvoicePdf<
   TData = Awaited<ReturnType<typeof getBillingInvoicePdf>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44037,6 +43115,7 @@ export function useGetBillingInvoicePdf<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A short-lived link to our copy of an invoice's PDF */
 export function useGetBillingInvoicePdf<
   TData = Awaited<ReturnType<typeof getBillingInvoicePdf>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44058,6 +43137,7 @@ export function useGetBillingInvoicePdf<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A short-lived link to our copy of an invoice's PDF */
 export function useGetBillingInvoicePdf<
   TData = Awaited<ReturnType<typeof getBillingInvoicePdf>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44071,10 +43151,7 @@ export function useGetBillingInvoicePdf<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary A short-lived link to our copy of an invoice's PDF
- */
-
+/** @summary A short-lived link to our copy of an invoice's PDF */
 export function useGetBillingInvoicePdf<
   TData = Awaited<ReturnType<typeof getBillingInvoicePdf>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44110,29 +43187,10 @@ export const setBillingExtra = async (
   setExtraRequest: SetExtraRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<BillingExtras> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<BillingExtras>(getSetBillingExtraUrl(kind), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setExtraRequest),
   });
 };
@@ -44183,6 +43241,7 @@ export type SetBillingExtraMutationError = ErrorType<ApiErrorResponse>;
 export type SetBillingExtraMutationVariables = { kind: 'sms' | 'credits'; data: SetExtraRequest };
 
 /**
+ * Past what the plan includes, signing codes go on by SMS at 0.10 € each (`sms`), or AI credits are bought in blocks of 100 at 1.50 € each (`credits`), up to the ceiling in whole euro, on the next invoice. A new ceiling or `null` applies at once; what was already used stays on the invoice. Only on a paid subscription in good standing; otherwise 409 `extras_unavailable`. The owner in person only.
  * @summary Turn an extra on with a monthly ceiling, change the ceiling, or turn it off
  */
 export const useSetBillingExtra = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -44250,6 +43309,10 @@ export const getListLegalActsQueryOptions = <
 export type ListLegalActsQueryResult = NonNullable<Awaited<ReturnType<typeof listLegalActs>>>;
 export type ListLegalActsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The acts the built-in templates cite, by name, with what the Portal Legislativ showed when last checked (ADR 017), the subject of each, the documents that cite it and its newest open legal change. The same for every organization; not paginated.
+ * @summary List the watched legal acts
+ */
 export function useListLegalActs<
   TData = Awaited<ReturnType<typeof listLegalActs>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44268,6 +43331,10 @@ export function useListLegalActs<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The acts the built-in templates cite, by name, with what the Portal Legislativ showed when last checked (ADR 017), the subject of each, the documents that cite it and its newest open legal change. The same for every organization; not paginated.
+ * @summary List the watched legal acts
+ */
 export function useListLegalActs<
   TData = Awaited<ReturnType<typeof listLegalActs>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44286,6 +43353,10 @@ export function useListLegalActs<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The acts the built-in templates cite, by name, with what the Portal Legislativ showed when last checked (ADR 017), the subject of each, the documents that cite it and its newest open legal change. The same for every organization; not paginated.
+ * @summary List the watched legal acts
+ */
 export function useListLegalActs<
   TData = Awaited<ReturnType<typeof listLegalActs>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44297,9 +43368,9 @@ export function useListLegalActs<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The acts the built-in templates cite, by name, with what the Portal Legislativ showed when last checked (ADR 017), the subject of each, the documents that cite it and its newest open legal change. The same for every organization; not paginated.
  * @summary List the watched legal acts
  */
-
 export function useListLegalActs<
   TData = Awaited<ReturnType<typeof listLegalActs>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44366,6 +43437,10 @@ export type ListOpenLegalChangesQueryResult = NonNullable<
 >;
 export type ListOpenLegalChangesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The open legal changes, newest consolidated form first, each with its act and subject, the outcome of the comparison (null while unassessed), the documents and units of the cited passages it touched, and every document type citing the act. The same for every organization; not paginated.
+ * @summary List the legal changes under review
+ */
 export function useListOpenLegalChanges<
   TData = Awaited<ReturnType<typeof listOpenLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44386,6 +43461,10 @@ export function useListOpenLegalChanges<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The open legal changes, newest consolidated form first, each with its act and subject, the outcome of the comparison (null while unassessed), the documents and units of the cited passages it touched, and every document type citing the act. The same for every organization; not paginated.
+ * @summary List the legal changes under review
+ */
 export function useListOpenLegalChanges<
   TData = Awaited<ReturnType<typeof listOpenLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44406,6 +43485,10 @@ export function useListOpenLegalChanges<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The open legal changes, newest consolidated form first, each with its act and subject, the outcome of the comparison (null while unassessed), the documents and units of the cited passages it touched, and every document type citing the act. The same for every organization; not paginated.
+ * @summary List the legal changes under review
+ */
 export function useListOpenLegalChanges<
   TData = Awaited<ReturnType<typeof listOpenLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44419,9 +43502,9 @@ export function useListOpenLegalChanges<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The open legal changes, newest consolidated form first, each with its act and subject, the outcome of the comparison (null while unassessed), the documents and units of the cited passages it touched, and every document type citing the act. The same for every organization; not paginated.
  * @summary List the legal changes under review
  */
-
 export function useListOpenLegalChanges<
   TData = Awaited<ReturnType<typeof listOpenLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44509,6 +43592,10 @@ export type ListAppliedLegalChangesQueryResult = NonNullable<
 >;
 export type ListAppliedLegalChangesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The legal changes a template version answers, newest consolidated form first, 20 a page by default; changes resolved with no impact are left out. Each with its act and subject, when it was applied, the note of the version that answered it first and every document type whose template it updated, with that version and its note. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
+ * @summary List the legal changes applied in documents
+ */
 export function useListAppliedLegalChanges<
   TData = Awaited<ReturnType<typeof listAppliedLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44530,6 +43617,10 @@ export function useListAppliedLegalChanges<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The legal changes a template version answers, newest consolidated form first, 20 a page by default; changes resolved with no impact are left out. Each with its act and subject, when it was applied, the note of the version that answered it first and every document type whose template it updated, with that version and its note. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
+ * @summary List the legal changes applied in documents
+ */
 export function useListAppliedLegalChanges<
   TData = Awaited<ReturnType<typeof listAppliedLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44551,6 +43642,10 @@ export function useListAppliedLegalChanges<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The legal changes a template version answers, newest consolidated form first, 20 a page by default; changes resolved with no impact are left out. Each with its act and subject, when it was applied, the note of the version that answered it first and every document type whose template it updated, with that version and its note. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
+ * @summary List the legal changes applied in documents
+ */
 export function useListAppliedLegalChanges<
   TData = Awaited<ReturnType<typeof listAppliedLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44565,9 +43660,9 @@ export function useListAppliedLegalChanges<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The legal changes a template version answers, newest consolidated form first, 20 a page by default; changes resolved with no impact are left out. Each with its act and subject, when it was applied, the note of the version that answered it first and every document type whose template it updated, with that version and its note. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
  * @summary List the legal changes applied in documents
  */
-
 export function useListAppliedLegalChanges<
   TData = Awaited<ReturnType<typeof listAppliedLegalChanges>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44642,6 +43737,10 @@ export const getGetLegalChangeQueryOptions = <
 export type GetLegalChangeQueryResult = NonNullable<Awaited<ReturnType<typeof getLegalChange>>>;
 export type GetLegalChangeQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * One legal change: its act and subject, how it was resolved, the outcome of comparing it with the form the templates were verified against, the units it amended with each amending act's portal page, the cited passages it touched with the law's text before and after, every document type citing the act, and the template versions that answer it with their notes. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
+ * @summary Get a legal change
+ */
 export function useGetLegalChange<
   TData = Awaited<ReturnType<typeof getLegalChange>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44661,6 +43760,10 @@ export function useGetLegalChange<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * One legal change: its act and subject, how it was resolved, the outcome of comparing it with the form the templates were verified against, the units it amended with each amending act's portal page, the cited passages it touched with the law's text before and after, every document type citing the act, and the template versions that answer it with their notes. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
+ * @summary Get a legal change
+ */
 export function useGetLegalChange<
   TData = Awaited<ReturnType<typeof getLegalChange>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44680,6 +43783,10 @@ export function useGetLegalChange<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * One legal change: its act and subject, how it was resolved, the outcome of comparing it with the form the templates were verified against, the units it amended with each amending act's portal page, the cited passages it touched with the law's text before and after, every document type citing the act, and the template versions that answer it with their notes. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
+ * @summary Get a legal change
+ */
 export function useGetLegalChange<
   TData = Awaited<ReturnType<typeof getLegalChange>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44692,9 +43799,9 @@ export function useGetLegalChange<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * One legal change: its act and subject, how it was resolved, the outcome of comparing it with the form the templates were verified against, the units it amended with each amending act's portal page, the cited passages it touched with the law's text before and after, every document type citing the act, and the template versions that answer it with their notes. `behind` counts the organization's documents of active clients still made from a template version older than the one that answers the change (a draft edited by hand included), in all and per document type with its set; regenerating those types, `POST /documents/behind/regenerate` for each, brings the change in.
  * @summary Get a legal change
  */
-
 export function useGetLegalChange<
   TData = Awaited<ReturnType<typeof getLegalChange>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44764,6 +43871,10 @@ export type GetLatestLegalCheckRunQueryResult = NonNullable<
 >;
 export type GetLatestLegalCheckRunQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The run of the daily check that started last, or null before the first. A run still "running" long after it started was cut off. The same for every organization.
+ * @summary Get the latest run of the legislation check
+ */
 export function useGetLatestLegalCheckRun<
   TData = Awaited<ReturnType<typeof getLatestLegalCheckRun>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44784,6 +43895,10 @@ export function useGetLatestLegalCheckRun<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The run of the daily check that started last, or null before the first. A run still "running" long after it started was cut off. The same for every organization.
+ * @summary Get the latest run of the legislation check
+ */
 export function useGetLatestLegalCheckRun<
   TData = Awaited<ReturnType<typeof getLatestLegalCheckRun>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44804,6 +43919,10 @@ export function useGetLatestLegalCheckRun<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The run of the daily check that started last, or null before the first. A run still "running" long after it started was cut off. The same for every organization.
+ * @summary Get the latest run of the legislation check
+ */
 export function useGetLatestLegalCheckRun<
   TData = Awaited<ReturnType<typeof getLatestLegalCheckRun>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44817,9 +43936,9 @@ export function useGetLatestLegalCheckRun<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The run of the daily check that started last, or null before the first. A run still "running" long after it started was cut off. The same for every organization.
  * @summary Get the latest run of the legislation check
  */
-
 export function useGetLatestLegalCheckRun<
   TData = Awaited<ReturnType<typeof getLatestLegalCheckRun>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44886,6 +44005,10 @@ export const getListInvitationsQueryOptions = <
 export type ListInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof listInvitations>>>;
 export type ListInvitationsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Owners only. Open and expired invitations, newest first; accepted and revoked ones are left out.
+ * @summary List the organization's pending invitations
+ */
 export function useListInvitations<
   TData = Awaited<ReturnType<typeof listInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44904,6 +44027,10 @@ export function useListInvitations<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. Open and expired invitations, newest first; accepted and revoked ones are left out.
+ * @summary List the organization's pending invitations
+ */
 export function useListInvitations<
   TData = Awaited<ReturnType<typeof listInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44922,6 +44049,10 @@ export function useListInvitations<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. Open and expired invitations, newest first; accepted and revoked ones are left out.
+ * @summary List the organization's pending invitations
+ */
 export function useListInvitations<
   TData = Awaited<ReturnType<typeof listInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44933,9 +44064,9 @@ export function useListInvitations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Owners only. Open and expired invitations, newest first; accepted and revoked ones are left out.
  * @summary List the organization's pending invitations
  */
-
 export function useListInvitations<
   TData = Awaited<ReturnType<typeof listInvitations>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -44967,29 +44098,10 @@ export const createInvitation = async (
   createInvitationRequest: CreateInvitationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<InvitationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<InvitationResponse>(getCreateInvitationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createInvitationRequest),
   });
 };
@@ -45040,6 +44152,7 @@ export type CreateInvitationMutationError = ErrorType<ApiErrorResponse>;
 export type CreateInvitationMutationVariables = { data: CreateInvitationRequest };
 
 /**
+ * Owners only. Inviting an address that already has a pending invitation renews it and sends a fresh link. The response never says whether the address has an account.
  * @summary Invite a person into the organization by email
  */
 export const useCreateInvitation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -45126,6 +44239,7 @@ export type ResendInvitationMutationError = ErrorType<ApiErrorResponse>;
 export type ResendInvitationMutationVariables = { invitationId: string };
 
 /**
+ * Owners only. The earlier link stops working.
  * @summary Renew a pending invitation and email a fresh link
  */
 export const useResendInvitation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -45212,6 +44326,7 @@ export type RevokeInvitationMutationError = ErrorType<ApiErrorResponse>;
 export type RevokeInvitationMutationVariables = { invitationId: string };
 
 /**
+ * Owners only. The emailed link stops working.
  * @summary Revoke a pending invitation
  */
 export const useRevokeInvitation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -45246,29 +44361,10 @@ export const lookupInvitation = async (
   invitationLookupRequest: InvitationLookupRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<InvitationLookupResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<InvitationLookupResponse>(getLookupInvitationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(invitationLookupRequest),
   });
 };
@@ -45319,6 +44415,7 @@ export type LookupInvitationMutationError = ErrorType<ApiErrorResponse>;
 export type LookupInvitationMutationVariables = { data: InvitationLookupRequest };
 
 /**
+ * Public, and changes nothing, so a mail scanner opening the link cannot accept. A POST keeps the token out of URLs.
  * @summary Describe the invitation behind an emailed token
  */
 export const useLookupInvitation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -45353,29 +44450,10 @@ export const acceptInvitation = async (
   acceptInvitationRequest: AcceptInvitationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<InvitationAcceptedResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<InvitationAcceptedResponse>(getAcceptInvitationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(acceptInvitationRequest),
   });
 };
@@ -45426,6 +44504,7 @@ export type AcceptInvitationMutationError = ErrorType<ApiErrorResponse>;
 export type AcceptInvitationMutationVariables = { data: AcceptInvitationRequest };
 
 /**
+ * Public. For an address without an account; the token proves control of the mailbox, so the account is created confirmed. Sign in with the chosen password afterwards.
  * @summary Create an account from an invitation and join the organization
  */
 export const useAcceptInvitation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -45460,29 +44539,10 @@ export const joinWithInvitation = async (
   joinWithInvitationRequest: JoinWithInvitationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<InvitationAcceptedResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<InvitationAcceptedResponse>(getJoinWithInvitationUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(joinWithInvitationRequest),
   });
 };
@@ -45533,6 +44593,7 @@ export type JoinWithInvitationMutationError = ErrorType<ApiErrorResponse>;
 export type JoinWithInvitationMutationVariables = { data: JoinWithInvitationRequest };
 
 /**
+ * For an account without a membership whose confirmed email is the invited address. `fullName` is required only when the account has no profile.
  * @summary Join the organization with the signed-in account
  */
 export const useJoinWithInvitation = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -45618,6 +44679,10 @@ export type GetEmployeeParticipantQueryResult = NonNullable<
 >;
 export type GetEmployeeParticipantQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The active participant the employee is, or else the newest invitation neither accepted nor revoked, open or expired (ADR 022).
+ * @summary An employee's standing on the portal
+ */
 export function useGetEmployeeParticipant<
   TData = Awaited<ReturnType<typeof getEmployeeParticipant>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -45640,6 +44705,10 @@ export function useGetEmployeeParticipant<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The active participant the employee is, or else the newest invitation neither accepted nor revoked, open or expired (ADR 022).
+ * @summary An employee's standing on the portal
+ */
 export function useGetEmployeeParticipant<
   TData = Awaited<ReturnType<typeof getEmployeeParticipant>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -45662,6 +44731,10 @@ export function useGetEmployeeParticipant<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The active participant the employee is, or else the newest invitation neither accepted nor revoked, open or expired (ADR 022).
+ * @summary An employee's standing on the portal
+ */
 export function useGetEmployeeParticipant<
   TData = Awaited<ReturnType<typeof getEmployeeParticipant>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -45677,9 +44750,9 @@ export function useGetEmployeeParticipant<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The active participant the employee is, or else the newest invitation neither accepted nor revoked, open or expired (ADR 022).
  * @summary An employee's standing on the portal
  */
-
 export function useGetEmployeeParticipant<
   TData = Awaited<ReturnType<typeof getEmployeeParticipant>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -45717,31 +44790,12 @@ export const inviteEmployeeParticipant = async (
   participantInvitationRequest: ParticipantInvitationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ParticipantInvitationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ParticipantInvitationResponse>(
     getInviteEmployeeParticipantUrl(clientId, employeeId),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(participantInvitationRequest),
     }
   );
@@ -45797,6 +44851,7 @@ export type InviteEmployeeParticipantMutationVariables = {
 };
 
 /**
+ * Every member invites. The address is the employee's own email or phone, as their record holds it. Inviting the same address again renews its invitation and resends the message. The account the person signs in with is created now, unconfirmed, or the address's existing account is reused; the response never says which.
  * @summary Invite an employee to the portal by email or SMS
  */
 export const useInviteEmployeeParticipant = <
@@ -45835,29 +44890,10 @@ export const inviteEmployeeParticipants = async (
   bulkEmployeeInvitationRequest: BulkEmployeeInvitationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<BulkEmployeeInvitationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<BulkEmployeeInvitationResponse>(getInviteEmployeeParticipantsUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(bulkEmployeeInvitationRequest),
   });
 };
@@ -45912,6 +44948,7 @@ export type InviteEmployeeParticipantsMutationVariables = {
 };
 
 /**
+ * Up to 25 employees, one after the other (ADR 032). An address with `@` goes by email, any other as a phone by SMS, normalized to E.164 with Romania as the default country. A typed address the employee's row does not hold is saved to it in the same transaction as the invitation, so an invitation refused leaves the row as it was. Each invitation is the one `inviteEmployeeParticipant` sends, under the same rules. A former employee, a participant and an employee with an open invitation are skipped with nothing saved or sent. One result per row, in order: `invited`, `skipped` or `failed` with its `reason`; a row failing never stops the next. A failed message leaves the invitation saved, in `invitation`, for a resend 10 minutes after it.
  * @summary Invite several employees to the portal, each at an address typed for them
  */
 export const useInviteEmployeeParticipants = <
@@ -45950,29 +44987,10 @@ export const inviteClientAdministrator = async (
   clientAdministratorInvitationRequest: ClientAdministratorInvitationRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<ParticipantInvitationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<ParticipantInvitationResponse>(getInviteClientAdministratorUrl(clientId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(clientAdministratorInvitationRequest),
   });
 };
@@ -46026,6 +45044,7 @@ export type InviteClientAdministratorMutationVariables = {
 };
 
 /**
+ * The person who runs the safety records on the employer's side: an employee of the client (`employeeId`), whose name is read from their record, or a person named in `fullName`. The address is typed. Otherwise as inviting an employee.
  * @summary Invite the client administrator to the portal by email or SMS
  */
 export const useInviteClientAdministrator = <
@@ -46107,6 +45126,10 @@ export type ListClientParticipantsQueryResult = NonNullable<
 >;
 export type ListClientParticipantsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The active participants, oldest first, and the invitations neither accepted nor revoked, open or expired, newest first.
+ * @summary A client's participants and pending invitations
+ */
 export function useListClientParticipants<
   TData = Awaited<ReturnType<typeof listClientParticipants>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46128,6 +45151,10 @@ export function useListClientParticipants<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The active participants, oldest first, and the invitations neither accepted nor revoked, open or expired, newest first.
+ * @summary A client's participants and pending invitations
+ */
 export function useListClientParticipants<
   TData = Awaited<ReturnType<typeof listClientParticipants>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46149,6 +45176,10 @@ export function useListClientParticipants<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The active participants, oldest first, and the invitations neither accepted nor revoked, open or expired, newest first.
+ * @summary A client's participants and pending invitations
+ */
 export function useListClientParticipants<
   TData = Awaited<ReturnType<typeof listClientParticipants>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46163,9 +45194,9 @@ export function useListClientParticipants<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The active participants, oldest first, and the invitations neither accepted nor revoked, open or expired, newest first.
  * @summary A client's participants and pending invitations
  */
-
 export function useListClientParticipants<
   TData = Awaited<ReturnType<typeof listClientParticipants>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46249,6 +45280,10 @@ export type ListImportPortalInviteesQueryResult = NonNullable<
 >;
 export type ListImportPortalInviteesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Every employee a confirmed employee import of the client created or completed (ADR 032), the ones whose sheets it filed among the employee's files, by name: their email and phone as their row holds them, whether they are current, and whether they are a participant or hold an invitation neither accepted, revoked nor expired.
+ * @summary The employees a confirmed employee import brought, with their standing on the portal
+ */
 export function useListImportPortalInvitees<
   TData = Awaited<ReturnType<typeof listImportPortalInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46271,6 +45306,10 @@ export function useListImportPortalInvitees<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every employee a confirmed employee import of the client created or completed (ADR 032), the ones whose sheets it filed among the employee's files, by name: their email and phone as their row holds them, whether they are current, and whether they are a participant or hold an invitation neither accepted, revoked nor expired.
+ * @summary The employees a confirmed employee import brought, with their standing on the portal
+ */
 export function useListImportPortalInvitees<
   TData = Awaited<ReturnType<typeof listImportPortalInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46293,6 +45332,10 @@ export function useListImportPortalInvitees<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every employee a confirmed employee import of the client created or completed (ADR 032), the ones whose sheets it filed among the employee's files, by name: their email and phone as their row holds them, whether they are current, and whether they are a participant or hold an invitation neither accepted, revoked nor expired.
+ * @summary The employees a confirmed employee import brought, with their standing on the portal
+ */
 export function useListImportPortalInvitees<
   TData = Awaited<ReturnType<typeof listImportPortalInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46308,9 +45351,9 @@ export function useListImportPortalInvitees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every employee a confirmed employee import of the client created or completed (ADR 032), the ones whose sheets it filed among the employee's files, by name: their email and phone as their row holds them, whether they are current, and whether they are a participant or hold an invitation neither accepted, revoked nor expired.
  * @summary The employees a confirmed employee import brought, with their standing on the portal
  */
-
 export function useListImportPortalInvitees<
   TData = Awaited<ReturnType<typeof listImportPortalInvitees>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46399,6 +45442,7 @@ export type ResendParticipantInvitationMutationError = ErrorType<ApiErrorRespons
 export type ResendParticipantInvitationMutationVariables = { invitationId: string };
 
 /**
+ * At most one message per 10 minutes. An expired invitation can be resent.
  * @summary Renew a participant invitation for 30 days and send its message again
  */
 export const useResendParticipantInvitation = <
@@ -46489,6 +45533,7 @@ export type RevokeParticipantInvitationMutationError = ErrorType<ApiErrorRespons
 export type RevokeParticipantInvitationMutationVariables = { invitationId: string };
 
 /**
+ * A code received at the address no longer makes the person a participant. The account stays.
  * @summary Revoke a participant invitation
  */
 export const useRevokeParticipantInvitation = <
@@ -46578,6 +45623,7 @@ export type RevokeClientParticipantMutationError = ErrorType<ApiErrorResponse>;
 export type RevokeClientParticipantMutationVariables = { participantId: string };
 
 /**
+ * The person no longer sees the client in the portal. Their records stay, and they can be invited again.
  * @summary Revoke a participant
  */
 export const useRevokeClientParticipant = <
@@ -46659,6 +45705,10 @@ export type ListSignerCandidatesQueryResult = NonNullable<
 >;
 export type ListSignerCandidatesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The organization's members, then the client's active participants, each once by account (a member who is also a participant is listed as a member). The app proposes a signer for each slot of a training from these (ADR 023); the trainee's is always the employee's own participant, which the API finds itself.
+ * @summary Who may be asked to sign a client's training records
+ */
 export function useListSignerCandidates<
   TData = Awaited<ReturnType<typeof listSignerCandidates>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46680,6 +45730,10 @@ export function useListSignerCandidates<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The organization's members, then the client's active participants, each once by account (a member who is also a participant is listed as a member). The app proposes a signer for each slot of a training from these (ADR 023); the trainee's is always the employee's own participant, which the API finds itself.
+ * @summary Who may be asked to sign a client's training records
+ */
 export function useListSignerCandidates<
   TData = Awaited<ReturnType<typeof listSignerCandidates>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46701,6 +45755,10 @@ export function useListSignerCandidates<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The organization's members, then the client's active participants, each once by account (a member who is also a participant is listed as a member). The app proposes a signer for each slot of a training from these (ADR 023); the trainee's is always the employee's own participant, which the API finds itself.
+ * @summary Who may be asked to sign a client's training records
+ */
 export function useListSignerCandidates<
   TData = Awaited<ReturnType<typeof listSignerCandidates>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46715,9 +45773,9 @@ export function useListSignerCandidates<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The organization's members, then the client's active participants, each once by account (a member who is also a participant is listed as a member). The app proposes a signer for each slot of a training from these (ADR 023); the trainee's is always the employee's own participant, which the API finds itself.
  * @summary Who may be asked to sign a client's training records
  */
-
 export function useListSignerCandidates<
   TData = Awaited<ReturnType<typeof listSignerCandidates>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46799,6 +45857,10 @@ export type GetRecordSignaturesQueryResult = NonNullable<
 >;
 export type GetRecordSignaturesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The trainee and the trainer always, the verifier when the training has one, the admitter when the record admits to work. A slot is `pending` with the signer addressed, `signed` electronically or `paper` with the name and function as printed, `void` when its request or signature was voided and nothing replaced it, or `unassigned`.
+ * @summary The signature slots of a training record and each one's state
+ */
 export function useGetRecordSignatures<
   TData = Awaited<ReturnType<typeof getRecordSignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46821,6 +45883,10 @@ export function useGetRecordSignatures<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The trainee and the trainer always, the verifier when the training has one, the admitter when the record admits to work. A slot is `pending` with the signer addressed, `signed` electronically or `paper` with the name and function as printed, `void` when its request or signature was voided and nothing replaced it, or `unassigned`.
+ * @summary The signature slots of a training record and each one's state
+ */
 export function useGetRecordSignatures<
   TData = Awaited<ReturnType<typeof getRecordSignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46843,6 +45909,10 @@ export function useGetRecordSignatures<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The trainee and the trainer always, the verifier when the training has one, the admitter when the record admits to work. A slot is `pending` with the signer addressed, `signed` electronically or `paper` with the name and function as printed, `void` when its request or signature was voided and nothing replaced it, or `unassigned`.
+ * @summary The signature slots of a training record and each one's state
+ */
 export function useGetRecordSignatures<
   TData = Awaited<ReturnType<typeof getRecordSignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46858,9 +45928,9 @@ export function useGetRecordSignatures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The trainee and the trainer always, the verifier when the training has one, the admitter when the record admits to work. A slot is `pending` with the signer addressed, `signed` electronically or `paper` with the name and function as printed, `void` when its request or signature was voided and nothing replaced it, or `unassigned`.
  * @summary The signature slots of a training record and each one's state
  */
-
 export function useGetRecordSignatures<
   TData = Awaited<ReturnType<typeof getRecordSignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46898,29 +45968,10 @@ export const markPaperSignature = async (
   paperSignatureRequest: PaperSignatureRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RecordSignaturesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RecordSignaturesResponse>(getMarkPaperSignatureUrl(clientId, recordId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(paperSignatureRequest),
   });
 };
@@ -46975,6 +46026,7 @@ export type MarkPaperSignatureMutationVariables = {
 };
 
 /**
+ * For a person without an account, or one who signed the paper instead: a pending request of the slot is voided with `signed_on_paper` and the slot gets a paper signature that records the member who marked it. The record is not frozen by it.
  * @summary Mark a slot as signed by hand
  */
 export const useMarkPaperSignature = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -47011,29 +46063,10 @@ export const voidRecordSignatures = async (
   voidSignaturesRequest: VoidSignaturesRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<RecordSignaturesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<RecordSignaturesResponse>(getVoidRecordSignaturesUrl(clientId, recordId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(voidSignaturesRequest),
   });
 };
@@ -47088,6 +46121,7 @@ export type VoidRecordSignaturesMutationVariables = {
 };
 
 /**
+ * Every live signature of the record, paper ones included, and every request that is not void, with the reason given and the caller as the void's actor. When an electronic signature was among them, the record's row on its stored sheet is struck: the database voids it and the API writes _anulat_ into its note, then or on the sheet's next write. The record is editable again; saving the corrected training with its signers issues the requests again and gives the record a new row. The evidence rows stay, marked void.
  * @summary Void a training record's signatures, to correct it
  */
 export const useVoidRecordSignatures = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -47178,6 +46212,10 @@ export const getListMySignaturesQueryOptions = <
 export type ListMySignaturesQueryResult = NonNullable<Awaited<ReturnType<typeof listMySignatures>>>;
 export type ListMySignaturesQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * @summary The signed-in member's pending signatures, one row per training or test sheet
+ */
 export function useListMySignatures<
   TData = Awaited<ReturnType<typeof listMySignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47197,6 +46235,10 @@ export function useListMySignatures<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * @summary The signed-in member's pending signatures, one row per training or test sheet
+ */
 export function useListMySignatures<
   TData = Awaited<ReturnType<typeof listMySignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47216,6 +46258,10 @@ export function useListMySignatures<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * @summary The signed-in member's pending signatures, one row per training or test sheet
+ */
 export function useListMySignatures<
   TData = Awaited<ReturnType<typeof listMySignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47228,9 +46274,9 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
-
 export function useListMySignatures<
   TData = Awaited<ReturnType<typeof listMySignatures>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47332,6 +46378,10 @@ export type ListClientSignatureRequestsQueryResult = NonNullable<
 >;
 export type ListClientSignatureRequestsQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For the specialist: who still has to sign what, oldest first, with the signer's name as the app knows it.
+ * @summary A client's signature requests in one state, pending by default
+ */
 export function useListClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47354,6 +46404,10 @@ export function useListClientSignatureRequests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For the specialist: who still has to sign what, oldest first, with the signer's name as the app knows it.
+ * @summary A client's signature requests in one state, pending by default
+ */
 export function useListClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47376,6 +46430,10 @@ export function useListClientSignatureRequests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For the specialist: who still has to sign what, oldest first, with the signer's name as the app knows it.
+ * @summary A client's signature requests in one state, pending by default
+ */
 export function useListClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47391,9 +46449,9 @@ export function useListClientSignatureRequests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For the specialist: who still has to sign what, oldest first, with the signer's name as the app knows it.
  * @summary A client's signature requests in one state, pending by default
  */
-
 export function useListClientSignatureRequests<
   TData = Awaited<ReturnType<typeof listClientSignatureRequests>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47479,6 +46537,10 @@ export type GetSigningAgreementQueryResult = NonNullable<
 >;
 export type GetSigningAgreementQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Drawn up on the spot from the template, the employee, the client and the provider, nothing stored; the channel it names is email when the employee has one, otherwise the phone. Recording that it was handed out or signed on paper is the state route.
+ * @summary An employee's signing agreement (act adițional) as a PDF
+ */
 export function useGetSigningAgreement<
   TData = Awaited<ReturnType<typeof getSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47501,6 +46563,10 @@ export function useGetSigningAgreement<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Drawn up on the spot from the template, the employee, the client and the provider, nothing stored; the channel it names is email when the employee has one, otherwise the phone. Recording that it was handed out or signed on paper is the state route.
+ * @summary An employee's signing agreement (act adițional) as a PDF
+ */
 export function useGetSigningAgreement<
   TData = Awaited<ReturnType<typeof getSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47523,6 +46589,10 @@ export function useGetSigningAgreement<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Drawn up on the spot from the template, the employee, the client and the provider, nothing stored; the channel it names is email when the employee has one, otherwise the phone. Recording that it was handed out or signed on paper is the state route.
+ * @summary An employee's signing agreement (act adițional) as a PDF
+ */
 export function useGetSigningAgreement<
   TData = Awaited<ReturnType<typeof getSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47538,9 +46608,9 @@ export function useGetSigningAgreement<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Drawn up on the spot from the template, the employee, the client and the provider, nothing stored; the channel it names is email when the employee has one, otherwise the phone. Recording that it was handed out or signed on paper is the state route.
  * @summary An employee's signing agreement (act adițional) as a PDF
  */
-
 export function useGetSigningAgreement<
   TData = Awaited<ReturnType<typeof getSigningAgreement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47628,6 +46698,10 @@ export type GetSigningAgreementLinkQueryResult = NonNullable<
 >;
 export type GetSigningAgreementLinkQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only an agreement a party has signed electronically has a stored file; before that, the PDF route draws it up. Valid for ten minutes.
+ * @summary A short-lived link to an employee's stored signing agreement
+ */
 export function useGetSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47650,6 +46724,10 @@ export function useGetSigningAgreementLink<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only an agreement a party has signed electronically has a stored file; before that, the PDF route draws it up. Valid for ten minutes.
+ * @summary A short-lived link to an employee's stored signing agreement
+ */
 export function useGetSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47672,6 +46750,10 @@ export function useGetSigningAgreementLink<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only an agreement a party has signed electronically has a stored file; before that, the PDF route draws it up. Valid for ten minutes.
+ * @summary A short-lived link to an employee's stored signing agreement
+ */
 export function useGetSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47687,9 +46769,9 @@ export function useGetSigningAgreementLink<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Only an agreement a party has signed electronically has a stored file; before that, the PDF route draws it up. Valid for ten minutes.
  * @summary A short-lived link to an employee's stored signing agreement
  */
-
 export function useGetSigningAgreementLink<
   TData = Awaited<ReturnType<typeof getSigningAgreementLink>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47777,6 +46859,10 @@ export type GetSigningAgreementStateQueryResult = NonNullable<
 >;
 export type GetSigningAgreementStateQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * @summary An employee's signing agreement state
+ */
 export function useGetSigningAgreementState<
   TData = Awaited<ReturnType<typeof getSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47799,6 +46885,10 @@ export function useGetSigningAgreementState<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * @summary An employee's signing agreement state
+ */
 export function useGetSigningAgreementState<
   TData = Awaited<ReturnType<typeof getSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47821,6 +46911,10 @@ export function useGetSigningAgreementState<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * @summary An employee's signing agreement state
+ */
 export function useGetSigningAgreementState<
   TData = Awaited<ReturnType<typeof getSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47836,9 +46930,9 @@ export function useGetSigningAgreementState<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
  * @summary An employee's signing agreement state
  */
-
 export function useGetSigningAgreementState<
   TData = Awaited<ReturnType<typeof getSigningAgreementState>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -47876,29 +46970,10 @@ export const putSigningAgreementState = async (
   signingAgreementStateRequest: SigningAgreementStateRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SigningAgreementResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SigningAgreementResponse>(getPutSigningAgreementStateUrl(clientId, employeeId), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(signingAgreementStateRequest),
   });
 };
@@ -47953,6 +47028,7 @@ export type PutSigningAgreementStateMutationVariables = {
 };
 
 /**
+ * `generated` when it was handed to the employee; `signed_on_paper` when it came back signed by hand, on `signedOn` (today in Romania by default, not in the future, stored as noon in Romania), with the scan as a file of the client in `clientFileId`; `withdrawn` when the employee went back to signing by hand, with the day of their written request in `requestedOn` (today by default, not in the future, not before the Romanian day the agreement was signed, or else handed out) and its scan, a file of the client, in `requestFileId`: the withdrawal takes effect now, whatever the request's day, and the database records the moment as `withdrawal.recordedAt`; their pending trainee requests are voided and none is issued while it stands, and the agreement keeps how it was signed. An agreement withdrawn before its request was kept takes `requestedOn` and `requestFileId` once, with `withdrawn` again, and nothing else changes; `in_contract` for a new hire whose contract carries the clause. `signedOn`, `requestedOn` and `requestFileId` are refused for any other state, and `clientFileId` for `withdrawn`. The database records the member signed in as `marked_by`. `signed_electronically` is set by the signing flow alone, and an agreement in that state is not changed here.
  * @summary Record an employee's signing agreement as handed out or signed on paper
  */
 export const usePutSigningAgreementState = <
@@ -47990,29 +47066,10 @@ export const createMySigningSession = async (
   signingSessionRequest: SigningSessionRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SigningSessionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SigningSessionResponse>(getCreateMySigningSessionUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(signingSessionRequest),
   });
 };
@@ -48063,6 +47120,7 @@ export type CreateMySigningSessionMutationError = ErrorType<ApiErrorResponse>;
 export type CreateMySigningSessionMutationVariables = { data: SigningSessionRequest };
 
 /**
+ * The member's pending requests in the membership's organization, at most 30, to sign in one go with one code (ADR 023), sent to the account's email. A trainee's request is signed in the portal and is refused here, as is any agreement (reason `agreement_signed_in_portal`). The code is valid for ten minutes and three attempts.
  * @summary Ask for a signing code for the listed requests
  */
 export const useCreateMySigningSession = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -48098,29 +47156,10 @@ export const signMySigningSession = async (
   signCodeRequest: SignCodeRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<SignSessionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<SignSessionResponse>(getSignMySigningSessionUrl(sessionId), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(signCodeRequest),
   });
 };
@@ -48171,6 +47210,7 @@ export type SignMySigningSessionMutationError = ErrorType<ApiErrorResponse>;
 export type SignMySigningSessionMutationVariables = { sessionId: string; data: SignCodeRequest };
 
 /**
+ * Each request's record gets its row on the employee's signed sheet, the slot's signature (PAdES, with the signer's own certificate, naming the account), and the evidence row, which signs the request in the same write. One item failing does not stop the others.
  * @summary Type the code and sign everything the session lists
  */
 export const useSignMySigningSession = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -48205,29 +47245,10 @@ export const subscribeToWaitlist = async (
   waitlistSubscribeRequest: WaitlistSubscribeRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WaitlistSubscribeResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<WaitlistSubscribeResponse>(getSubscribeToWaitlistUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(waitlistSubscribeRequest),
   });
 };
@@ -48278,6 +47299,7 @@ export type SubscribeToWaitlistMutationError = ErrorType<ApiErrorResponse>;
 export type SubscribeToWaitlistMutationVariables = { data: WaitlistSubscribeRequest };
 
 /**
+ * Public. Stores the address as pending and emails a confirmation link. The response is the same whether or not the address was already known.
  * @summary Ask to be told when accounts open
  */
 export const useSubscribeToWaitlist = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -48368,6 +47390,10 @@ export type ConfirmWaitlistSubscriptionQueryResult = NonNullable<
 >;
 export type ConfirmWaitlistSubscriptionQueryError = ErrorType<void>;
 
+/**
+ * Opened in a browser. Always redirects to a page on the marketing site.
+ * @summary Confirm a waitlist subscription from the emailed link
+ */
 export function useConfirmWaitlistSubscription<
   TData = Awaited<ReturnType<typeof confirmWaitlistSubscription>>,
   TError = ErrorType<void>,
@@ -48389,6 +47415,10 @@ export function useConfirmWaitlistSubscription<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Opened in a browser. Always redirects to a page on the marketing site.
+ * @summary Confirm a waitlist subscription from the emailed link
+ */
 export function useConfirmWaitlistSubscription<
   TData = Awaited<ReturnType<typeof confirmWaitlistSubscription>>,
   TError = ErrorType<void>,
@@ -48410,6 +47440,10 @@ export function useConfirmWaitlistSubscription<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Opened in a browser. Always redirects to a page on the marketing site.
+ * @summary Confirm a waitlist subscription from the emailed link
+ */
 export function useConfirmWaitlistSubscription<
   TData = Awaited<ReturnType<typeof confirmWaitlistSubscription>>,
   TError = ErrorType<void>,
@@ -48424,9 +47458,9 @@ export function useConfirmWaitlistSubscription<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Opened in a browser. Always redirects to a page on the marketing site.
  * @summary Confirm a waitlist subscription from the emailed link
  */
-
 export function useConfirmWaitlistSubscription<
   TData = Awaited<ReturnType<typeof confirmWaitlistSubscription>>,
   TError = ErrorType<void>,
