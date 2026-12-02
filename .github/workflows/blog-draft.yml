@@ -66,6 +66,8 @@ jobs:
           private-key: ${{ secrets.LEGISLATION_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          # The label the pull request carries, created on the first run.
+          permission-issues: write
 
       - name: Find the App's user
         id: app-user

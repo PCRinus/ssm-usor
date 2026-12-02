@@ -525,7 +525,8 @@ on the branch `blog/<slug>`. The pull request, labelled `blog`, carries the sear
 review, the sources and the run's cost, and opens as a draft when anything is still flagged.
 A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
 entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
-pushes, opens and posts nothing; both are paid, about $0.20 a post. The run's files (the law
+pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by the number of articles it
+rests on. The run's files (the law
 text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
 
 | Name                              | Kind                | Value                                                                      |
