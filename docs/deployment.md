@@ -594,6 +594,60 @@ marketing site differs from the release rolled back to, which after a rollback i
 release started after Blog publish decided, and deployed after Blog deploy, can do the same if
 its commit is older than the post: the post is back with the next merge.
 
+## Blog news scan
+
+`.github/workflows/blog-news.yml` (**Blog news**) reads the week's news for the blog's
+„Noutăți” topic every Friday at 06:00 UTC, and when started by hand from `main`
+([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md)).
+It runs `pnpm --filter @ssm-usor/blog news` in the `production` environment. The sources are a
+fixed list in `packages/blog/src/news/sources.ts`, in the ADR's order of trust:
+
+1. production's legal changes seen by the legislation monitor;
+2. the labour ministry's consultations (transparență decizională), with the documents each one
+   links;
+3. the bills before the Senate and the Chamber of Deputies whose title names Legea 319/2006,
+   Legea 307/2006, H.G. 1425/2006 or those laws by name, dated by their latest step;
+4. the press releases of Inspecția Muncii, of the 29 inspectorates whose sites share the
+   `/ro/articole/` page, and of IGSU;
+5. a few Google News searches in Romanian, kept in the same file.
+
+It keeps the items dated in the last eight days, today included, and drops the copies of an item
+by its link and its title. Claude Haiku 5.5 says which matter to an external service and why, in
+batches of 25; the monitor's changes are shown without asking it. The digest goes to the blog's
+Discord channel: each item that matters with its link, date, source, reason and official
+document, the sources that failed or were skipped, and the run's cost, a few tenths of a cent.
+A source that fails never stops the run. Nothing joins the backlog on its own. By hand it takes
+`dry_run`, which prints the digest and posts nothing.
+
+| Name                              | Kind                  | Value                                                                          |
+| --------------------------------- | --------------------- | ------------------------------------------------------------------------------ |
+| `AI_GATEWAY_URL`                  | Repository variable   | The [gateway](#ai-gateway-for-the-update-draft)                                |
+| `AI_GATEWAY_TOKEN`                | Repository secret     | Its token                                                                      |
+| `VITE_SUPABASE_URL`               | `production` variable | Production's project, whose legal changes are read, as for the legislation fix |
+| `SUPABASE_SECRET_KEY`             | `production` secret   | Its secret key                                                                 |
+| `NEWS_RELAY_MMUNCII_ORIGIN`       | `production` variable | Optional: the relay for `mmuncii.gov.ro`; without it the ministry is skipped   |
+| `NEWS_RELAY_CDEP_ORIGIN`          | `production` variable | Optional: the relay for `www.cdep.ro`; without it the Chamber is skipped       |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret   | The relays' Access service token, as for the [Worker](#legislation-worker)     |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret   | Its secret                                                                     |
+| `DISCORD_BLOG_WEBHOOK`            | `production` secret   | Optional: the blog channel's webhook; without it the digest is only printed    |
+
+**The two relays do not exist yet.** The ministry and the Chamber refuse GitHub's runners or
+time out there, so they are read through the home server, as the law portal is. The relay at
+`legislation-relay.home-server.me` forwards to `legislatie.just.ro` only (its nginx
+configuration names the portal), so each of the two hosts needs its own hostname in the homelab
+repository: an nginx server block that forwards to `https://mmuncii.gov.ro` or
+`https://www.cdep.ro` as the portal's does, a tunnel route and DNS record, and the same Access
+application and service token. The scan keeps the path and query and swaps only the origin, and
+it refuses a redirect from a relay. Then set the two variables above; until then both sources
+are skipped with a line in the digest.
+
+On a laptop every source answers directly:
+`node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts
+news --dry-run --direct` from `packages/blog` prints the digest and, under it, the items left
+out with the model's reason, for tuning `prompts/news-classify.md`. `--direct` reads the ministry
+and the Chamber without a relay; without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` the monitor
+is skipped. `--max-items <n>` asks the model about the first `n` items only.
+
 ## Local development and preview
 
 For normal landing-page work, use Astro's development server for the fastest feedback loop:

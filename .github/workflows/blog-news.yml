@@ -1,0 +1,69 @@
+name: Blog news
+
+# Every Friday, and by hand: reads the week's news for the blog's „Noutăți” topic from a fixed list
+# of sources, has a cheap model sort out the items that matter to an external service, and posts
+# them to the blog's Discord channel as a digest (ADR 047). Nothing joins the backlog on its own:
+# Mircea picks. Fridays, so the week's news reach him away from Monday's draft.
+on:
+  schedule:
+    - cron: '0 6 * * 5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the digest and post nothing (the model is still paid, a few cents at most)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blog-news
+  cancel-in-progress: false
+
+jobs:
+  news:
+    name: Scan the news for the blog
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Check the branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::The blog news scan runs from main only, not from $GITHUB_REF."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build the blog's workspace packages
+        run: pnpm --filter "@ssm-usor/blog^..." build
+
+      # The ministry and the Chamber refuse GitHub's network, so they are read through relays on
+      # Mircea's home server, one host each; until a relay's variable is set, its source is
+      # skipped and the digest says so. The legislation monitor's changes are production's.
+      # The install sets up the developer hooks, whose nvm step fails on the runner.
+      - name: Scan the news
+        env:
+          LEFTHOOK: '0'
+          AI_GATEWAY_URL: ${{ vars.AI_GATEWAY_URL }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          NEWS_RELAY_MMUNCII_ORIGIN: ${{ vars.NEWS_RELAY_MMUNCII_ORIGIN }}
+          NEWS_RELAY_CDEP_ORIGIN: ${{ vars.NEWS_RELAY_CDEP_ORIGIN }}
+          LEGISLATION_RELAY_CLIENT_ID: ${{ secrets.LEGISLATION_RELAY_CLIENT_ID }}
+          LEGISLATION_RELAY_CLIENT_SECRET: ${{ secrets.LEGISLATION_RELAY_CLIENT_SECRET }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          pnpm --filter @ssm-usor/blog news "${args[@]}"
