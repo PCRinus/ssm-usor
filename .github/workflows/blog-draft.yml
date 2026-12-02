@@ -118,8 +118,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           LEGISLATION_APP_TOKEN: ${{ steps.app-token.outputs.token }}
           DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
-          # Optional: without it the post goes out without a photo, and its pull request says so.
+          # Optional: Unsplash is searched when Pixabay finds nothing that fits; without either key
+          # the post goes out without a photo, and its pull request says so.
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
           SLUG: ${{ inputs.slug }}
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash

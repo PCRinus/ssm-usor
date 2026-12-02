@@ -16,7 +16,13 @@ export type Candidate = {
   height: number;
 };
 
+export const providers = ['pixabay', 'unsplash'] as const;
+export type Provider = (typeof providers)[number];
+export const isProvider = (value: string): value is Provider =>
+  providers.some((each) => each === value);
+
 export interface PhotoSource {
+  provider: Provider;
   name: string;
   search(query: string): Promise<Candidate[]>;
   byId(id: string): Promise<Candidate | null>;
@@ -87,6 +93,7 @@ export function pixabaySource(key: string, { fetcher = fetch } = {}): PhotoSourc
     return parsed.data.hits.map(pixabayCandidate);
   }
   return {
+    provider: 'pixabay',
     name: 'Pixabay',
     search: (query) =>
       hits(
@@ -109,6 +116,161 @@ export function pixabaySource(key: string, { fetcher = fetch } = {}): PhotoSourc
   };
 }
 
+const unsplashPhoto = z.object({
+  id: z.string(),
+  width: z.number(),
+  height: z.number(),
+  premium: z.boolean().nullish(),
+  plus: z.boolean().nullish(),
+  urls: z.object({ raw: z.url() }),
+  links: z.object({ html: z.url() }),
+  user: z.object({ name: z.string() }),
+});
+const unsplashAnswer = z.object({ results: z.array(unsplashPhoto) });
+const unsplashLargeSide = 1280;
+const unsplashPreviewWidth = 640;
+
+// Unsplash+ photos come under a paid licence that an API key does not grant.
+const isUnsplashPlus = (photo: z.infer<typeof unsplashPhoto>) =>
+  photo.premium === true ||
+  photo.plus === true ||
+  new URL(photo.urls.raw).hostname === 'plus.unsplash.com';
+
+// urls.raw is an imgix address whose ixid parameter Unsplash asks to keep; fit=max stops imgix
+// from enlarging a photo narrower than the width asked.
+function unsplashSized(raw: string, width: number) {
+  const url = new URL(raw);
+  for (const [name, value] of Object.entries({
+    w: String(width),
+    fm: 'jpg',
+    q: '80',
+    fit: 'max',
+  })) {
+    url.searchParams.set(name, value);
+  }
+  return url.toString();
+}
+
+// Unsplash asks that every link back to it carry these.
+export function unsplashReferral(pageUrl: string) {
+  const url = new URL(pageUrl);
+  url.searchParams.set('utm_source', 'ssm_usor');
+  url.searchParams.set('utm_medium', 'referral');
+  return url.toString();
+}
+
+function unsplashCandidate(photo: z.infer<typeof unsplashPhoto>): Candidate {
+  const scale = Math.min(1, unsplashLargeSide / photo.width);
+  return {
+    id: photo.id,
+    pageUrl: unsplashReferral(photo.links.html),
+    author: photo.user.name.trim(),
+    previewUrl: unsplashSized(photo.urls.raw, unsplashPreviewWidth),
+    downloadUrl: unsplashSized(photo.urls.raw, unsplashLargeSide),
+    width: Math.round(photo.width * scale),
+    height: Math.round(photo.height * scale),
+  };
+}
+
+// Unsplash's API guidelines ask for hotlinked images and a download-tracking call; its photos are
+// downloaded and served from the site like Pixabay's instead, a risk accepted in ADR 047 step 9.
+export function unsplashSource(key: string, { fetcher = fetch } = {}): PhotoSource {
+  async function get(url: string, what: string, { api = false, missingIsNull = false } = {}) {
+    let response: Response;
+    try {
+      response = await fetcher(url, {
+        // The key goes to the API only: image addresses come from the answer's body.
+        headers: {
+          'User-Agent': 'ssm-usor-blog',
+          ...(api ? { Authorization: `Client-ID ${key}`, 'Accept-Version': 'v1' } : {}),
+        },
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch {
+      throw new PhotoSourceError(`Unsplash could not be reached for ${what}.`);
+    }
+    if (response.ok) return response;
+    if (response.status === 404 && missingIsNull) return null;
+    throw new PhotoSourceError(
+      response.headers.get('X-Ratelimit-Remaining') === '0'
+        ? `Unsplash limited the requests (${response.status}) for ${what}.`
+        : response.status === 401
+          ? `Unsplash refused the access key (401) for ${what}.`
+          : `Unsplash answered ${response.status} for ${what}.`
+    );
+  }
+  async function json<T>(response: Response, schema: z.ZodType<T>, what: string) {
+    const parsed = schema.safeParse(await response.json().catch(() => null));
+    if (!parsed.success) throw new PhotoSourceError(`Unsplash's answer for ${what} was not read.`);
+    return parsed.data;
+  }
+  return {
+    provider: 'unsplash',
+    name: 'Unsplash',
+    async search(query) {
+      const what = `„${query}”`;
+      const url = new URL('https://api.unsplash.com/search/photos');
+      url.search = new URLSearchParams({
+        query: query.slice(0, 100),
+        orientation: 'landscape',
+        per_page: '10',
+        content_filter: 'high',
+      }).toString();
+      const response = (await get(url.toString(), what, { api: true }))!;
+      const { results } = await json(response, unsplashAnswer, what);
+      return results.filter((photo) => !isUnsplashPlus(photo)).map(unsplashCandidate);
+    },
+    async byId(id) {
+      const what = `photo ${id}`;
+      const url = `https://api.unsplash.com/photos/${encodeURIComponent(id)}`;
+      const response = await get(url, what, { api: true, missingIsNull: true });
+      if (!response) return null;
+      const photo = await json(response, unsplashPhoto, what);
+      if (isUnsplashPlus(photo)) {
+        throw new PhotoSourceError(`Unsplash photo ${id} is an Unsplash+ photo, which is paid.`);
+      }
+      return unsplashCandidate(photo);
+    },
+    async download(url) {
+      return new Uint8Array(await (await get(url, 'the image'))!.arrayBuffer());
+    },
+  };
+}
+
+export type SourceSlot = PhotoSource | { provider: Provider; name: string; missing: string };
+
+const keyNames: Record<Provider, string> = {
+  pixabay: 'PIXABAY_API_KEY',
+  unsplash: 'UNSPLASH_ACCESS_KEY',
+};
+const sourceNames: Record<Provider, string> = { pixabay: 'Pixabay', unsplash: 'Unsplash' };
+
+export function photoSources(
+  keys: Partial<Record<Provider, string>>,
+  { only, fetcher }: { only?: Provider; fetcher?: typeof fetch } = {}
+): SourceSlot[] {
+  return (only ? [only] : providers).map((provider) => {
+    const key = keys[provider];
+    if (!key) {
+      return { provider, name: sourceNames[provider], missing: `${keyNames[provider]} is not set` };
+    }
+    return provider === 'pixabay'
+      ? pixabaySource(key, { fetcher })
+      : unsplashSource(key, { fetcher });
+  });
+}
+
+export function parsePick(ref: string): { provider: Provider; id: string } {
+  const colon = ref.indexOf(':');
+  if (colon === -1) return { provider: 'pixabay', id: ref.trim() };
+  const provider = ref.slice(0, colon).trim().toLowerCase();
+  const id = ref.slice(colon + 1).trim();
+  if (!isProvider(provider) || !id) {
+    throw new Error(`--pick takes <id>, pixabay:<id> or unsplash:<id>, not „${ref}”.`);
+  }
+  return { provider, id };
+}
+
 export type ImageKind = { ext: 'jpg' | 'png' | 'webp'; mediaType: ImageInput['mediaType'] };
 
 export function imageKind(bytes: Uint8Array): ImageKind | null {
@@ -129,9 +291,8 @@ export type PhotoPrompts = { phrases: string; pick: string; alt: string };
 
 export type PhotoDeps = {
   models: Models;
-  source: PhotoSource | null;
-  // Why there is no source, for the log and the pull request.
-  noSource?: string;
+  // Tried in this order: the next is searched only when one finds nothing that fits.
+  sources: SourceSlot[];
   prompts: PhotoPrompts;
   log: (line: string) => void;
   clock?: () => number;
@@ -139,6 +300,10 @@ export type PhotoDeps = {
 
 export type FoundPhoto = {
   source: string;
+  // Absent for a photo found by hand.
+  provider?: Provider;
+  // Why the sources tried before this one gave no photo.
+  fallback?: string;
   candidate: Candidate;
   alt: string;
   image: Uint8Array;
@@ -210,13 +375,8 @@ async function asImageInput(source: PhotoSource, candidate: Candidate, label: st
   return { label, mediaType: kind.mediaType, data: base64(bytes) } satisfies ImageInput;
 }
 
-async function searchAndPick(
-  deps: PhotoDeps & { source: PhotoSource },
-  post: PostSummary,
-  run: ReturnType<typeof stepper>
-): Promise<PhotoOutcome> {
-  const { source } = deps;
-  const phrasesAnswer = await run('photo phrases', () =>
+async function writePhrases(deps: PhotoDeps, post: PostSummary, run: ReturnType<typeof stepper>) {
+  const answer = await run('photo phrases', () =>
     deps.models.structured({
       model: photoModel,
       system: deps.prompts.phrases,
@@ -226,15 +386,23 @@ async function searchAndPick(
       step: 'photo phrases',
     })
   );
-  const phrases = [
+  return [
     ...new Set(
       phrasesSchema
-        .parse(JSON.parse(phrasesAnswer.raw))
+        .parse(JSON.parse(answer.raw))
         .phrases.map((phrase) => phrase.trim())
         .filter(Boolean)
     ),
   ].slice(0, 3);
-  if (phrases.length === 0) return { missing: 'the model wrote no search phrase' };
+}
+
+async function searchAndPick(
+  deps: PhotoDeps,
+  source: PhotoSource,
+  post: PostSummary,
+  phrases: string[],
+  run: ReturnType<typeof stepper>
+): Promise<PhotoOutcome> {
   deps.log(`Searching ${source.name} for ${phrases.map((phrase) => `„${phrase}”`).join(', ')}.`);
 
   const found: Candidate[][] = [];
@@ -273,11 +441,11 @@ async function searchAndPick(
   const chosen = at(pick.choice);
   if (!chosen) {
     return {
-      missing: `no candidate shows the subject (${pick.reason.trim() || 'no reason given'})`,
+      missing: `no ${source.name} candidate shows the subject (${pick.reason.trim() || 'no reason given'})`,
     };
   }
   const alt = cleanAlt(pick.alt);
-  if (!alt) return { missing: 'the picker gave no alt text' };
+  if (!alt) return { missing: `the picker gave no alt text for the ${source.name} photo` };
 
   const named = pick.runnersUp.map(at).filter((each): each is Candidate => each !== null);
   const runnersUp = [...new Set([...named, ...shown.map((each) => each.candidate)])]
@@ -295,11 +463,13 @@ async function fetchChosen(
   const image = await source.download(candidate.downloadUrl);
   const kind = imageKind(image);
   if (!kind) throw new PhotoSourceError(`${source.name} photo ${candidate.id} is not an image.`);
-  return { source: source.name, candidate, alt, image, kind, runnersUp };
+  return { source: source.name, provider: source.provider, candidate, alt, image, kind, runnersUp };
 }
 
 const reasonOf = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 200);
+
+const isSource = (slot: SourceSlot): slot is PhotoSource => !('missing' in slot);
 
 // Nothing in this step fails a run: a post without a photo shows its topic's drawing.
 export async function findPhoto(
@@ -307,14 +477,49 @@ export async function findPhoto(
   post: PostSummary
 ): Promise<{ outcome: PhotoOutcome; steps: StepCost[] }> {
   const steps: StepCost[] = [];
-  const { source } = deps;
-  if (!source) return { outcome: { missing: deps.noSource ?? 'no photo source is set up' }, steps };
+  const passedOver: string[] = [];
+  const gaveNone = () => ({
+    outcome: { missing: passedOver.join('; ') || 'no photo source is set up' },
+    steps,
+  });
+  if (!deps.sources.some(isSource)) {
+    passedOver.push(...deps.sources.flatMap((slot) => ('missing' in slot ? [slot.missing] : [])));
+    return gaveNone();
+  }
+  const run = stepper(deps, steps);
+  let phrases: string[];
   try {
-    const outcome = await searchAndPick({ ...deps, source }, post, stepper(deps, steps));
-    return { outcome, steps };
+    phrases = await writePhrases(deps, post, run);
   } catch (error) {
     return { outcome: { missing: `the photo step failed: ${reasonOf(error)}` }, steps };
   }
+  if (phrases.length === 0)
+    return { outcome: { missing: 'the model wrote no search phrase' }, steps };
+
+  for (const slot of deps.sources) {
+    if (!isSource(slot)) {
+      passedOver.push(slot.missing);
+      continue;
+    }
+    let outcome: PhotoOutcome;
+    try {
+      outcome = await searchAndPick(deps, slot, post, phrases, run);
+    } catch (error) {
+      outcome = {
+        missing:
+          error instanceof PhotoSourceError
+            ? error.message.replace(/\.$/, '')
+            : `the ${slot.name} search failed: ${reasonOf(error)}`,
+      };
+    }
+    if ('photo' in outcome) {
+      const fallback = passedOver.join('; ');
+      return { outcome: fallback ? { photo: { ...outcome.photo, fallback } } : outcome, steps };
+    }
+    deps.log(`No ${slot.name} photo: ${outcome.missing}.`);
+    passedOver.push(outcome.missing);
+  }
+  return gaveNone();
 }
 
 export async function describePhoto(
@@ -341,14 +546,18 @@ export async function describePhoto(
   return { alt, steps };
 }
 
-export async function pickPhoto(source: PhotoSource, id: string) {
-  const candidate = await source.byId(id);
-  if (!candidate) throw new Error(`${source.name} has no photo ${id}.`);
-  return fetchChosen(source, candidate, '', []);
+export async function pickPhoto(sources: SourceSlot[], ref: string) {
+  const { provider, id } = parsePick(ref);
+  const slot = sources.find((each) => each.provider === provider);
+  if (!slot) throw new Error(`No ${provider} source to pick from.`);
+  if (!isSource(slot)) throw new Error(`No ${slot.name} photo to pick: ${slot.missing}.`);
+  const candidate = await slot.byId(id);
+  if (!candidate) throw new Error(`${slot.name} has no photo ${id}.`);
+  return fetchChosen(slot, candidate, '', []);
 }
 
-export const swapCommand = (postPath: string) =>
-  `pnpm --filter @ssm-usor/blog photo ${postPath} --pick <id>`;
+export const swapCommand = (postPath: string, provider: Provider) =>
+  `pnpm --filter @ssm-usor/blog photo ${postPath} --pick ${provider}:<id>`;
 
 export function photoReport(
   outcome: PhotoOutcome,
@@ -363,7 +572,8 @@ export function photoReport(
     author: photo.candidate.author,
     alt: photo.alt,
     preview,
-    swapCommand: swapCommand(postPath),
+    ...(photo.fallback ? { fallback: photo.fallback } : {}),
+    swapCommand: swapCommand(postPath, photo.provider ?? 'pixabay'),
     runnersUp: photo.runnersUp.map((each) => ({ id: each.id, pageUrl: each.pageUrl })),
   };
 }
@@ -423,11 +633,9 @@ export async function photoForPost(
       runnersUp: [],
     };
   } else if (request.pick) {
-    if (!deps.source) throw new Error(`No photo to pick: ${deps.noSource ?? 'no source'}.`);
-    const picked = await pickPhoto(deps.source, request.pick);
+    const picked = await pickPhoto(deps.sources, request.pick);
     photo = { ...picked, alt: await altFor(picked.image) };
   } else {
-    if (!deps.source) throw new Error(`No photo to search: ${deps.noSource ?? 'no source'}.`);
     const { outcome, steps: searched } = await findPhoto(deps, summary);
     steps.push(...searched);
     if ('missing' in outcome) throw new Error(`No photo: ${outcome.missing}.`);

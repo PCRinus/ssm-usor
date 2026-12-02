@@ -131,7 +131,7 @@ describe('pullRequestBody with a photo', () => {
       preview:
         'https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/assets/blog/posts/x.jpg',
       swapCommand:
-        'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/x.md --pick <id>',
+        'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/x.md --pick pixabay:<id>',
       runnersUp: [
         { id: '2', pageUrl: 'https://pixabay.com/photos/two-2/' },
         { id: '3', pageUrl: 'https://pixabay.com/photos/three-3/' },
@@ -150,8 +150,25 @@ describe('pullRequestBody with a photo', () => {
     expect(body).toContain(
       'Runners-up: [2](https://pixabay.com/photos/two-2/), [3](https://pixabay.com/photos/three-3/).'
     );
-    expect(body).toContain('--pick <id>');
+    expect(body).toContain('--pick pixabay:<id>');
     expect(body).not.toContain('Fără fotografie');
+  });
+
+  it('says why a photo comes from the fallback source', () => {
+    const fromUnsplash = pullRequestBody({
+      ...withPhoto,
+      photo: {
+        ...withPhoto.photo!,
+        source: 'Unsplash',
+        id: 'aB3xY',
+        pageUrl: 'https://unsplash.com/photos/aB3xY?utm_source=ssm_usor&utm_medium=referral',
+        fallback: 'no Pixabay candidate shows the subject (All show food.)',
+      } as ChainResult['photo'],
+    });
+    expect(fromUnsplash).toContain(
+      'Unsplash was searched because no Pixabay candidate shows the subject (All show food.).'
+    );
+    expect(body).not.toContain('was searched because');
   });
 
   it("counts the photo's calls in the cost", () => {

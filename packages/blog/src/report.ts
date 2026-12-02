@@ -29,8 +29,10 @@ export type PhotoReport =
       author: string;
       alt: string;
       // The committed file's address on the branch; the source's own image URLs are not
-      // hotlinked (Pixabay's terms).
+      // hotlinked (Pixabay's terms, and for Unsplash ADR 047 step 9).
       preview: string | null;
+      // Why the sources searched before this one gave no photo.
+      fallback?: string;
       swapCommand: string;
       runnersUp: { id: string; pageUrl: string }[];
     };
@@ -150,6 +152,9 @@ export function pullRequestBody(result: ChainResult) {
       `[${photo.source} ${photo.id}](${photo.pageUrl}), „Foto: ${photo.author}, ${photo.source}”. Alt: „${photo.alt}”.`,
       ''
     );
+    if (photo.fallback) {
+      lines.push(`${photo.source} was searched because ${photo.fallback.replace(/\.$/, '')}.`, '');
+    }
     if (photo.runnersUp.length > 0) {
       lines.push(
         `Runners-up: ${photo.runnersUp.map((each) => `[${each.id}](${each.pageUrl})`).join(', ')}. To swap, run from the repository root:`,

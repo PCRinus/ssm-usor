@@ -6,10 +6,15 @@ import type { Models, StructuredRequest } from './gateway';
 import {
   findPhoto,
   imageKind,
+  parsePick,
   type PhotoDeps,
   photoForPost,
   photoReport,
+  type PhotoSource,
+  photoSources,
   pixabaySource,
+  type SourceSlot,
+  unsplashSource,
 } from './photo';
 import { readFrontMatter } from './post';
 
@@ -48,7 +53,7 @@ function pixabay({
   return { source: pixabaySource(key, { fetcher }), requests };
 }
 
-type Answers = { phrases?: unknown; pick?: unknown; alt?: unknown };
+type Answers = { phrases?: unknown; pick?: unknown; picks?: unknown[]; alt?: unknown };
 
 function fakeModels(answers: Answers) {
   const calls: StructuredRequest<unknown>[] = [];
@@ -58,11 +63,14 @@ function fakeModels(answers: Answers) {
     },
     async structured(request) {
       calls.push(request as StructuredRequest<unknown>);
-      const answer = {
-        'photo phrases': answers.phrases,
-        'photo pick': answers.pick,
-        'photo alt': answers.alt,
-      }[request.step];
+      const answer =
+        request.step === 'photo pick' && answers.picks
+          ? answers.picks.shift()
+          : {
+              'photo phrases': answers.phrases,
+              'photo pick': answers.pick,
+              'photo alt': answers.alt,
+            }[request.step];
       if (answer === undefined) throw new Error(`unexpected ${request.step}`);
       return { raw: JSON.stringify(answer), usage: { input: 10_000, output: 200 } };
     },
@@ -80,13 +88,13 @@ const pickThird = {
   reason: 'A checklist fits an inspection post.',
 };
 
-function deps(models: Models, source: PhotoDeps['source']) {
+function deps(models: Models, ...sources: SourceSlot[]) {
   const logs: string[] = [];
   return {
     logs,
     deps: {
       models,
-      source,
+      sources,
       prompts: { phrases: 'PHRASES', pick: 'PICK', alt: 'ALT' },
       log: (line: string) => logs.push(line),
       clock: () => 0,
@@ -165,7 +173,7 @@ describe('findPhoto', () => {
   it('skips a preview that cannot be downloaded instead of giving up', async () => {
     const fake = fakeModels({ phrases, pick: { ...pickThird, choice: 1, runnersUp: [] } });
     const { source } = pixabay();
-    const flaky: PhotoDeps['source'] = {
+    const flaky: PhotoSource = {
       ...source,
       download: (url) =>
         url.includes('g4083472_640')
@@ -180,7 +188,7 @@ describe('findPhoto', () => {
   it('goes without a photo, asking nothing, when there is no key', async () => {
     const fake = fakeModels({ phrases, pick: pickThird });
     const { outcome, steps } = await findPhoto(
-      { ...deps(fake.models, null).deps, noSource: 'PIXABAY_API_KEY is not set' },
+      deps(fake.models, ...photoSources({}, { only: 'pixabay' })).deps,
       post
     );
     expect(outcome).toEqual({ missing: 'PIXABAY_API_KEY is not set' });
@@ -194,14 +202,16 @@ describe('findPhoto', () => {
       pick: { choice: null, runnersUp: [], alt: '', reason: 'All show food.' },
     });
     const { outcome, steps } = await findPhoto(deps(fake.models, pixabay().source).deps, post);
-    expect(outcome).toEqual({ missing: 'no candidate shows the subject (All show food.)' });
+    expect(outcome).toEqual({
+      missing: 'no Pixabay candidate shows the subject (All show food.)',
+    });
     expect(steps).toHaveLength(2);
   });
 
   it('takes a choice outside the photos shown as none fitting', async () => {
     const fake = fakeModels({ phrases, pick: { ...pickThird, choice: 9 } });
     const { outcome } = await findPhoto(deps(fake.models, pixabay().source).deps, post);
-    expect(outcome).toMatchObject({ missing: expect.stringMatching(/^no candidate/) });
+    expect(outcome).toMatchObject({ missing: expect.stringMatching(/^no Pixabay candidate/) });
   });
 
   it.each([
@@ -290,7 +300,7 @@ describe('photoForPost', () => {
 
   it('takes a photo found by hand, keeping its type, with the alt from the model', async () => {
     const fake = fakeModels({ alt: { alt: 'Un perete verde-salvie.' } });
-    const result = await photoForPost(deps(fake.models, null).deps, {
+    const result = await photoForPost(deps(fake.models).deps, {
       slug: 'abilitarea-serviciului-extern-ssm',
       post: postFile,
       file: { image: png, credit: 'Ana Pop', pageUrl: 'https://unsplash.com/photos/abc' },
@@ -307,7 +317,7 @@ describe('photoForPost', () => {
 
   it('refuses a file that is not an image', async () => {
     await expect(
-      photoForPost(deps(fakeModels({}).models, null).deps, {
+      photoForPost(deps(fakeModels({}).models).deps, {
         slug: 's',
         post: postFile,
         file: { image: new TextEncoder().encode('GIF89a'), credit: 'A', pageUrl: 'https://x.ro/p' },
@@ -345,11 +355,297 @@ describe('photoReport', () => {
       alt: 'Un clipboard cu o listă de verificare, pe un birou de lucru cu fișe.',
       preview: null,
       swapCommand:
-        'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/a.md --pick <id>',
+        'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/a.md --pick pixabay:<id>',
       runnersUp: [
         { id: '1867751', pageUrl: 'https://pixabay.com/photos/office-documents-desk-1867751/' },
         { id: '3205567', pageUrl: 'https://pixabay.com/photos/signature-contract-pen-3205567/' },
       ],
     });
+  });
+});
+
+const unsplashKey = 'unsplash-key-must-not-leak';
+
+function unsplashHit(id: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    width: 6000,
+    height: 4000,
+    premium: false,
+    plus: false,
+    urls: { raw: `https://images.unsplash.com/photo-${id}?ixid=M3w${id}&ixlib=rb-4.1.0` },
+    links: {
+      html: `https://unsplash.com/photos/${id}`,
+      download_location: `https://api.unsplash.com/photos/${id}/download?ixid=M3w${id}`,
+    },
+    user: { name: `Ana ${id}`, username: `ana${id}` },
+    ...extra,
+  };
+}
+
+const unsplashResults = [
+  unsplashHit('wideOne'),
+  unsplashHit('paid1', { premium: true }),
+  unsplashHit('paid2', { plus: true }),
+  unsplashHit('paid3', {
+    urls: { raw: 'https://plus.unsplash.com/premium_photo-paid3?ixid=M3wpaid3' },
+  }),
+  unsplashHit('narrow', { width: 1000, height: 667 }),
+  unsplashHit('wideTwo', { width: 1200, height: 800 }),
+];
+
+function unsplash({
+  status = 200,
+  headers = {},
+  image = jpeg(3),
+}: { status?: number; headers?: Record<string, string>; image?: Uint8Array<ArrayBuffer> } = {}) {
+  const requests: { url: URL; headers: Headers }[] = [];
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    requests.push({ url, headers: new Headers(init?.headers) });
+    if (url.hostname === 'api.unsplash.com') {
+      if (status !== 200) return Response.json({ errors: ['No'] }, { status, headers });
+      if (url.pathname === '/search/photos') {
+        return Response.json({ total: 6, total_pages: 1, results: unsplashResults });
+      }
+      const id = decodeURIComponent(url.pathname.replace('/photos/', ''));
+      const hit = unsplashResults.find((each) => each.id === id);
+      return hit ? Response.json(hit) : Response.json({ errors: ['Not found'] }, { status: 404 });
+    }
+    return new Response(url.searchParams.get('w') === '1280' ? image : jpeg(4));
+  };
+  return { source: unsplashSource(unsplashKey, { fetcher }), requests };
+}
+
+const unsplashPick = {
+  choice: 1,
+  runnersUp: [2],
+  alt: 'O listă de verificare pe un birou.',
+  reason: 'Shows an inspection.',
+};
+const pixabayMissing = photoSources({}, { only: 'pixabay' })[0]!;
+const unsplashMissing = photoSources({}, { only: 'unsplash' })[0]!;
+
+describe('findPhoto with Unsplash as the fallback', () => {
+  it('searches Unsplash when there is no Pixabay key, leaving out paid and narrow photos', async () => {
+    const fake = fakeModels({ phrases, pick: unsplashPick });
+    const { source, requests } = unsplash();
+    const { deps: photoDeps, logs } = deps(fake.models, pixabayMissing, source);
+    const { outcome, steps } = await findPhoto(photoDeps, post);
+
+    const searches = requests.filter((each) => each.url.pathname === '/search/photos');
+    expect(searches.map((each) => each.url.searchParams.get('query'))).toEqual(phrases.phrases);
+    expect(Object.fromEntries(searches[0]!.url.searchParams)).toEqual({
+      query: 'office documents desk',
+      orientation: 'landscape',
+      per_page: '10',
+      content_filter: 'high',
+    });
+    expect(searches[0]!.headers.get('Authorization')).toBe(`Client-ID ${unsplashKey}`);
+    expect(searches[0]!.headers.get('Accept-Version')).toBe('v1');
+    const images = requests.filter((each) => each.url.hostname !== 'api.unsplash.com');
+    expect(images.every((each) => !each.headers.has('Authorization'))).toBe(true);
+    expect(requests.some((each) => each.url.hostname === 'plus.unsplash.com')).toBe(false);
+    expect(fake.calls[1]!.images).toHaveLength(2);
+    expect(logs.join('\n')).toContain('3 photos found, 2 at least 1200 px wide.');
+
+    if (!('photo' in outcome)) throw new Error(outcome.missing);
+    expect(outcome.photo).toMatchObject({
+      source: 'Unsplash',
+      provider: 'unsplash',
+      fallback: 'PIXABAY_API_KEY is not set',
+      alt: 'O listă de verificare pe un birou.',
+    });
+    expect(outcome.photo.candidate).toEqual({
+      id: 'wideOne',
+      pageUrl: 'https://unsplash.com/photos/wideOne?utm_source=ssm_usor&utm_medium=referral',
+      author: 'Ana wideOne',
+      previewUrl:
+        'https://images.unsplash.com/photo-wideOne?ixid=M3wwideOne&ixlib=rb-4.1.0&w=640&fm=jpg&q=80&fit=max',
+      downloadUrl:
+        'https://images.unsplash.com/photo-wideOne?ixid=M3wwideOne&ixlib=rb-4.1.0&w=1280&fm=jpg&q=80&fit=max',
+      width: 1280,
+      height: 853,
+    });
+    expect(outcome.photo.image).toEqual(jpeg(3));
+    expect(outcome.photo.runnersUp.map((each) => each.id)).toEqual(['wideTwo']);
+    expect(steps.map((step) => step.step)).toEqual(['photo phrases', 'photo pick']);
+    expect(JSON.stringify(requests.map((each) => each.url.toString()))).not.toContain(unsplashKey);
+  });
+
+  it('searches Unsplash when Pixabay fails', async () => {
+    const fake = fakeModels({ phrases, pick: unsplashPick });
+    const { outcome, steps } = await findPhoto(
+      deps(fake.models, pixabay({ status: 500 }).source, unsplash().source).deps,
+      post
+    );
+    expect(outcome).toMatchObject({
+      photo: { source: 'Unsplash', fallback: 'Pixabay answered 500 for „office documents desk”' },
+    });
+    expect(steps.map((step) => step.step)).toEqual(['photo phrases', 'photo pick']);
+  });
+
+  it('searches Unsplash when Pixabay has no photo for the phrases', async () => {
+    const fake = fakeModels({ phrases: { phrases: ['hard hat'] }, pick: unsplashPick });
+    const { outcome } = await findPhoto(
+      deps(fake.models, pixabay().source, unsplash().source).deps,
+      post
+    );
+    expect(outcome).toMatchObject({
+      photo: {
+        source: 'Unsplash',
+        fallback: 'Pixabay had no photo at least 1200 px wide for hard hat',
+      },
+    });
+  });
+
+  it('picks once more among Unsplash photos when no Pixabay photo fits', async () => {
+    const fake = fakeModels({
+      phrases,
+      picks: [
+        { choice: null, runnersUp: [], alt: '', reason: 'All show food.' },
+        { ...unsplashPick, choice: 2, runnersUp: [] },
+      ],
+    });
+    const { outcome, steps } = await findPhoto(
+      deps(fake.models, pixabay().source, unsplash().source).deps,
+      post
+    );
+    expect(fake.calls.map((call) => call.images?.length ?? 0)).toEqual([0, 3, 2]);
+    if (!('photo' in outcome)) throw new Error(outcome.missing);
+    expect(outcome.photo.candidate.id).toBe('wideTwo');
+    expect(outcome.photo.candidate.width).toBe(1200);
+    expect(outcome.photo.fallback).toBe('no Pixabay candidate shows the subject (All show food.)');
+    expect(steps.map((step) => step.step)).toEqual(['photo phrases', 'photo pick', 'photo pick']);
+    expect(
+      photoReport(outcome, { preview: null, postPath: 'apps/marketing/src/content/blog/a.md' })
+    ).toMatchObject({
+      source: 'Unsplash',
+      fallback: 'no Pixabay candidate shows the subject (All show food.)',
+      swapCommand:
+        'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/a.md --pick unsplash:<id>',
+    });
+  });
+
+  it('never asks Unsplash when Pixabay finds a photo that fits', async () => {
+    const fake = fakeModels({ phrases, pick: pickThird });
+    const fallback = unsplash();
+    const { outcome } = await findPhoto(
+      deps(fake.models, pixabay().source, fallback.source).deps,
+      post
+    );
+    expect(outcome).toMatchObject({ photo: { source: 'Pixabay' } });
+    expect('fallback' in (outcome as { photo: object }).photo).toBe(false);
+    expect(fallback.requests).toEqual([]);
+  });
+
+  it.each([
+    [401, {}, 'Unsplash refused the access key (401)'],
+    [403, { 'X-Ratelimit-Remaining': '0' }, 'Unsplash limited the requests (403)'],
+  ])(
+    'goes without a photo when Unsplash answers %i too, naming both reasons and no key',
+    async (status, headers, why) => {
+      const fake = fakeModels({ phrases, pick: pickThird });
+      const { deps: photoDeps, logs } = deps(
+        fake.models,
+        pixabay({ status: 429 }).source,
+        unsplash({ status, headers }).source
+      );
+      const { outcome } = await findPhoto(photoDeps, post);
+      expect(outcome).toEqual({
+        missing: `Pixabay limited the requests (429) for „office documents desk”; ${why} for „office documents desk”`,
+      });
+      for (const text of [JSON.stringify(outcome), logs.join('\n')]) {
+        expect(text).not.toContain(key);
+        expect(text).not.toContain(unsplashKey);
+      }
+    }
+  );
+
+  it('goes without a photo, asking nothing, when neither source has a key', async () => {
+    const fake = fakeModels({});
+    const { outcome } = await findPhoto(deps(fake.models, ...photoSources({})).deps, post);
+    expect(outcome).toEqual({
+      missing: 'PIXABAY_API_KEY is not set; UNSPLASH_ACCESS_KEY is not set',
+    });
+    expect(fake.calls).toEqual([]);
+  });
+
+  it('names only the sources tried before when the last one has no key', async () => {
+    const fake = fakeModels({
+      phrases,
+      pick: { choice: null, runnersUp: [], alt: '', reason: 'All show food.' },
+    });
+    const { outcome } = await findPhoto(
+      deps(fake.models, pixabay().source, unsplashMissing).deps,
+      post
+    );
+    expect(outcome).toEqual({
+      missing:
+        'no Pixabay candidate shows the subject (All show food.); UNSPLASH_ACCESS_KEY is not set',
+    });
+  });
+});
+
+describe('photoForPost with an Unsplash pick', () => {
+  it('takes the picked Unsplash photo, crediting its author with a referral link', async () => {
+    const fake = fakeModels({});
+    const { source, requests } = unsplash();
+    const result = await photoForPost(deps(fake.models, pixabayMissing, source).deps, {
+      slug: 'abilitarea-serviciului-extern-ssm',
+      post: postFile,
+      pick: 'unsplash:wideOne',
+      alt: 'O listă pe un birou.',
+    });
+    expect(requests.map((each) => `${each.url.hostname}${each.url.pathname}`)).toEqual([
+      'api.unsplash.com/photos/wideOne',
+      'images.unsplash.com/photo-wideOne',
+    ]);
+    expect(requests[1]!.url.searchParams.get('w')).toBe('1280');
+    expect(readFrontMatter(result.post).image).toEqual({
+      src: '../../assets/blog/posts/abilitarea-serviciului-extern-ssm.jpg',
+      alt: 'O listă pe un birou.',
+      credit: 'Ana wideOne',
+      sourceUrl: 'https://unsplash.com/photos/wideOne?utm_source=ssm_usor&utm_medium=referral',
+    });
+  });
+
+  it.each([
+    ['unsplash:paid1', /Unsplash\+ photo/],
+    ['unsplash:gone', /Unsplash has no photo gone/],
+  ])('refuses %s', async (pick, why) => {
+    await expect(
+      photoForPost(deps(fakeModels({}).models, unsplash().source).deps, {
+        slug: 's',
+        post: postFile,
+        pick,
+        alt: 'x',
+      })
+    ).rejects.toThrow(why);
+  });
+
+  it('says which key is missing for a pick from a source without one', async () => {
+    await expect(
+      photoForPost(deps(fakeModels({}).models, pixabay().source, unsplashMissing).deps, {
+        slug: 's',
+        post: postFile,
+        pick: 'unsplash:wideOne',
+        alt: 'x',
+      })
+    ).rejects.toThrow('No Unsplash photo to pick: UNSPLASH_ACCESS_KEY is not set.');
+  });
+});
+
+describe('parsePick', () => {
+  it.each([
+    ['4083472', { provider: 'pixabay', id: '4083472' }],
+    ['pixabay:4083472', { provider: 'pixabay', id: '4083472' }],
+    ['unsplash:a-B_3xY', { provider: 'unsplash', id: 'a-B_3xY' }],
+  ])('reads %s', (ref, expected) => {
+    expect(parsePick(ref)).toEqual(expected);
+  });
+
+  it.each(['flickr:1', 'unsplash:'])('refuses %s', (ref) => {
+    expect(() => parsePick(ref)).toThrow(/--pick takes/);
   });
 });

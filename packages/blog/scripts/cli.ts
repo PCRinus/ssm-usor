@@ -59,11 +59,14 @@ import { createReader, relayedHosts, relaysFromEnv } from '../src/news/reader';
 import { scanSources } from '../src/news/sources';
 import {
   findPhoto,
+  isProvider,
   type PhotoDeps,
   photoForPost,
   photoReport,
-  pixabaySource,
+  photoSources,
   postImage,
+  type Provider,
+  providers,
 } from '../src/photo';
 import {
   bodyOf,
@@ -92,8 +95,9 @@ import { flaggedClaims } from '../src/review';
 // blog-draft.yml runs this weekly and by hand (ADR 047):
 //   pnpm --filter @ssm-usor/blog draft [--slug <slug>] [--dry-run] [--no-pr] [--out <dir>]
 //   pnpm --filter @ssm-usor/blog review <draft.md> --slug <slug> [--out <dir>]
-//   pnpm --filter @ssm-usor/blog photo <post.md> [--pick <id> | --file <path or url> --credit
-//     <author> --source <page url>] [--alt <text>]
+//   pnpm --filter @ssm-usor/blog photo <post.md> [--provider pixabay|unsplash | --pick
+//     [pixabay:|unsplash:]<id> | --file <path or url> --credit <author> --source <page url>]
+//     [--alt <text>]
 //   pnpm --filter @ssm-usor/blog draw <post.md> [--dry-run] [--out <dir>]
 // blog-news.yml runs this weekly and by hand:
 //   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
@@ -126,6 +130,7 @@ const env = z
     NEWS_RELAY_MMUNCII_ORIGIN: z.url().optional(),
     NEWS_RELAY_CDEP_ORIGIN: z.url().optional(),
     PIXABAY_API_KEY: z.string().min(1).optional(),
+    UNSPLASH_ACCESS_KEY: z.string().min(1).optional(),
   })
   .parse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value?.trim())));
 
@@ -218,11 +223,13 @@ const lazyModels: Models = {
   structured: (request) => gateway().structured(request),
 };
 
-function photoDeps(): PhotoDeps {
+function photoDeps(only?: Provider): PhotoDeps {
   return {
     models: lazyModels,
-    source: env.PIXABAY_API_KEY ? pixabaySource(env.PIXABAY_API_KEY) : null,
-    noSource: 'PIXABAY_API_KEY is not set',
+    sources: photoSources(
+      { pixabay: env.PIXABAY_API_KEY, unsplash: env.UNSPLASH_ACCESS_KEY },
+      { only }
+    ),
     prompts: photoPrompts(),
     log,
   };
@@ -369,6 +376,7 @@ async function draft(args: string[]) {
     log(
       `photo: ${photo.source} ${photo.candidate.id} by ${photo.candidate.author}, „${photo.alt}”.`
     );
+    if (photo.fallback) log(`photo: from ${photo.source} because ${photo.fallback}.`);
     writeFileSync(join(out, photoFile(entry.slug, photo.kind.ext)), photo.image);
   } else if ('missing' in outcome) {
     log(`photo: none, because ${outcome.missing}.`);
@@ -554,6 +562,7 @@ async function photo(args: string[]) {
     args,
     allowPositionals: true,
     options: {
+      provider: { type: 'string' },
       pick: { type: 'string' },
       file: { type: 'string' },
       credit: { type: 'string' },
@@ -564,10 +573,18 @@ async function photo(args: string[]) {
   const file = positionals[0];
   if (!file) {
     throw new Error(
-      'Usage: photo <post.md> [--pick <id> | --file <path or https url> --credit <author> --source <page url>] [--alt <text>]'
+      'Usage: photo <post.md> [--provider pixabay|unsplash | --pick [pixabay:|unsplash:]<id> | --file <path or https url> --credit <author> --source <page url>] [--alt <text>]'
     );
   }
-  if (values.pick && values.file) throw new Error('Pass --pick or --file, not both.');
+  if ([values.provider, values.pick, values.file].filter(Boolean).length > 1) {
+    throw new Error(
+      'Pass one of --provider, --pick and --file; --pick names its own, as unsplash:<id>.'
+    );
+  }
+  const provider = values.provider?.trim().toLowerCase();
+  if (provider !== undefined && !isProvider(provider)) {
+    throw new Error(`--provider takes ${providers.join(' or ')}.`);
+  }
   if (values.file && (!values.credit?.trim() || !values.source?.trim())) {
     throw new Error('--file needs --credit <author> and --source <the photo page>.');
   }
@@ -580,7 +597,7 @@ async function photo(args: string[]) {
     photo: found,
     post,
     steps,
-  } = await photoForPost(photoDeps(), {
+  } = await photoForPost(photoDeps(provider), {
     slug,
     post: readFileSync(path, 'utf8'),
     pick: values.pick?.trim(),
@@ -606,7 +623,10 @@ async function photo(args: string[]) {
   log(
     `${shownPath(imageFile)}: ${found.source} ${found.candidate.id} by ${found.candidate.author}, „${found.alt}”.`
   );
-  for (const each of found.runnersUp) log(`Runner-up: ${each.id} ${each.pageUrl}`);
+  if (found.fallback) log(`From ${found.source} because ${found.fallback}.`);
+  for (const each of found.runnersUp) {
+    log(`Runner-up: ${found.provider}:${each.id} ${each.pageUrl}`);
+  }
   if (steps.length > 0) logCost(steps);
 }
 
