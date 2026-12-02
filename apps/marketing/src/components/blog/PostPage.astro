@@ -259,7 +259,7 @@ const hasContents = sections.length >= 3;
     bar.addEventListener('click', (event) => {
       if ((event.target as Element).closest('a')) bar.open = false;
     });
-    bar.addEventListener('keydown', (event) => {
+    document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && bar.open) {
         bar.open = false;
         bar.querySelector('summary')?.focus();
@@ -480,6 +480,8 @@ const hasContents = sections.length >= 3;
       grid-column: 1;
       align-self: start;
       max-width: min(220px, 100% - 40px);
+      max-height: calc(100dvh - 140px);
+      overflow-y: auto;
     }
     .contents-bar {
       display: none;
