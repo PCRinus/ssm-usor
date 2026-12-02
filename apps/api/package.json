@@ -37,7 +37,7 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
     "@peculiar/x509": "2.1.0",
-    "@scalar/hono-api-reference": "^0.12.14",
+    "@scalar/hono-api-reference": "^0.12.26",
     "@ssm-usor/contracts": "workspace:*",
     "@ssm-usor/discord": "workspace:*",
     "@ssm-usor/document-engine": "workspace:*",
@@ -51,13 +51,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261029.1",
+    "@cloudflare/workers-types": "^5.20261128.1",
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^24.19.2",
     "pizzip": "^3.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5",
-    "wrangler": "^4.155.0"
+    "wrangler": "^4.169.0"
   }
 }

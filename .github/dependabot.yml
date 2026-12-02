@@ -11,6 +11,11 @@ updates:
     rebase-strategy: auto
     commit-message:
       prefix: chore(deps)
+    ignore:
+      # `astro check` refuses TypeScript 7, so the help and marketing sites stay on 6 until Astro
+      # moves its checker; a TypeScript major is taken by hand for the workspaces that can.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       astro:
         patterns:
