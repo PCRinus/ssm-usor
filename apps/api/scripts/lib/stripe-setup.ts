@@ -399,13 +399,12 @@ export function describeAction(action: Action): string {
     case 'enable_domain':
       return `enable payment method domain ${action.domainName} (${action.id})`;
     case 'set_payment_methods':
-      return [
-        `in payment method configuration ${action.id}`,
+      return `set payment method configuration ${action.id}: ${[
         action.turnOn.length > 0 && `turn on ${action.turnOn.join(', ')}`,
         action.turnOff.length > 0 && `turn off ${action.turnOff.join(', ')}`,
       ]
         .filter(Boolean)
-        .join(', ');
+        .join('; ')}`;
     case 'update_webhook':
       return `set the events of webhook endpoint ${action.id} (${action.url}) to ${webhookEvents.join(', ')}`;
   }
