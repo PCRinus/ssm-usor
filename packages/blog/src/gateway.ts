@@ -5,13 +5,18 @@ import type { z } from 'zod';
 export const factSheetModel = 'gpt-6.1-sol';
 export const writerModel = 'gpt-6.1-sol';
 export const reviewerModel = 'claude-sonnet-5-5';
+// The news scan's classifier: Haiku answers through the structured path below, so its verdicts
+// are decoded against the schema, at Luna's price.
+export const newsModel = 'claude-haiku-5-5';
 
-export type ModelId = typeof factSheetModel | typeof writerModel | typeof reviewerModel;
+export type ModelId =
+  typeof factSheetModel | typeof writerModel | typeof reviewerModel | typeof newsModel;
 
 // USD per million tokens at list price.
 export const modelRates: Record<ModelId, { input: number; output: number }> = {
   'gpt-6.1-sol': { input: 2, output: 10 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
 };
 
 export type Usage = { input: number; output: number };

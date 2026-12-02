@@ -6,7 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { discordWebhook } from '@ssm-usor/discord';
-import { fetchActText, portalOptionsFromEnv, portalPauseMs } from '@ssm-usor/legislation-check';
+import {
+  createLegislationClient,
+  fetchActText,
+  portalOptionsFromEnv,
+  portalPauseMs,
+} from '@ssm-usor/legislation-check';
 import { z } from 'zod';
 
 import { type LawSource, pickEntry, postExistsIn, postFile, readBacklog } from '../src/backlog';
@@ -21,6 +26,12 @@ import { describeFinding } from '../src/checks';
 import { gatewayModels } from '../src/gateway';
 import { branchOf, createGitHub, gitAt } from '../src/github';
 import { type ActReading, resolveSource } from '../src/law';
+import { classifyItems, maxItems } from '../src/news/classify';
+import { digestMessage, digestText } from '../src/news/digest';
+import { dedupe } from '../src/news/items';
+import { monitorItems, readMonitorChanges } from '../src/news/monitor';
+import { createReader, relayedHosts, relaysFromEnv } from '../src/news/reader';
+import { scanSources } from '../src/news/sources';
 import { formatPost, postMarkdown } from '../src/post';
 import {
   type ChainResult,
@@ -36,9 +47,13 @@ import { flaggedClaims } from '../src/review';
 // blog-draft.yml runs this weekly and by hand (ADR 047):
 //   pnpm --filter @ssm-usor/blog draft [--slug <slug>] [--dry-run] [--no-pr] [--out <dir>]
 //   pnpm --filter @ssm-usor/blog review <draft.md> --slug <slug> [--out <dir>]
-// Both ask the models, which is paid. --no-pr writes the post into --out (a new temporary folder
-// by default) and touches neither git nor GitHub; --dry-run does the same and also prints the pull
-// request and the Discord message it would send.
+// blog-news.yml runs this weekly and by hand:
+//   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
+// All three ask the models, which is paid. --no-pr writes the post into --out (a new temporary
+// folder by default) and touches neither git nor GitHub; --dry-run does the same and also prints
+// the pull request and the Discord message it would send. news --dry-run prints the digest and
+// posts nothing; --direct reads the ministry and the Chamber without their relay, which works
+// only from a network they answer, such as a laptop at home.
 
 const packageRoot = new URL('../', import.meta.url);
 const repositoryRoot = new URL('../../', packageRoot);
@@ -55,6 +70,10 @@ const env = z
     GITHUB_TOKEN: z.string().min(1).optional(),
     LEGISLATION_APP_TOKEN: z.string().min(1).optional(),
     DISCORD_BLOG_WEBHOOK: z.string().optional(),
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_SECRET_KEY: z.string().min(1).optional(),
+    NEWS_RELAY_MMUNCII_ORIGIN: z.url().optional(),
+    NEWS_RELAY_CDEP_ORIGIN: z.url().optional(),
   })
   .parse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value?.trim())));
 
@@ -244,11 +263,80 @@ async function review(args: string[]) {
   summarize(result);
 }
 
+async function news(args: string[]) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      'dry-run': { type: 'boolean', default: false },
+      direct: { type: 'boolean', default: false },
+      'max-items': { type: 'string' },
+    },
+  });
+  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
+    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
+  }
+  const today = bucharestDate(new Date());
+  const relays = relaysFromEnv(env);
+  for (const [host, variable] of Object.entries(relayedHosts)) {
+    if (relays[host as keyof typeof relays]) log(`${host}: through the relay in ${variable}.`);
+    else if (values.direct) log(`${host}: read directly (--direct).`);
+    else log(`${host}: skipped until ${variable} names its relay.`);
+  }
+  const db =
+    env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
+      ? createLegislationClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY)
+      : null;
+  if (!db) {
+    log("SUPABASE_URL and SUPABASE_SECRET_KEY are not set, so the monitor's changes are skipped.");
+  }
+
+  const scan = await scanSources(
+    {
+      read: createReader({ relays, direct: values.direct }),
+      today,
+      toDate: bucharestDate,
+      monitor: db
+        ? async (since) => monitorItems(await readMonitorChanges(db, since), bucharestDate)
+        : null,
+    },
+    log
+  );
+  const items = dedupe(scan.items);
+  log(`${scan.items.length} items in the window, ${items.length} once copies are removed.`);
+  const { results, steps } = await classifyItems({
+    models: gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN }),
+    system: readFileSync(new URL('prompts/news-classify.md', packageRoot), 'utf8'),
+    items,
+    log,
+    cap: values['max-items'] ? Number(values['max-items']) : maxItems,
+  });
+  const message = digestMessage({ today, reports: scan.reports, results, steps });
+  log(`Total $${totalCost(steps).toFixed(4)}.`);
+  if (values['dry-run']) {
+    log(`\n${digestText(message)}`);
+    log('\n--- Left out of the digest, for tuning the prompt');
+    for (const result of results) {
+      if ('verdict' in result && !result.verdict.relevant) {
+        log(`- ${result.item.date} ${result.item.title}: ${result.verdict.reason}`);
+      }
+    }
+    return;
+  }
+  const discord = discordWebhook(env.DISCORD_BLOG_WEBHOOK, { what: 'The news digest' });
+  if (!discord.enabled) {
+    log(`DISCORD_BLOG_WEBHOOK is not set; no Discord message.\n\n${digestText(message)}`);
+    return;
+  }
+  if (!(await discord.send(message))) throw new Error('The digest was not posted to Discord.');
+  log('The digest was posted to Discord.');
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'draft') await draft(args);
   else if (command === 'review') await review(args);
-  else throw new Error('Usage: cli.ts draft|review …');
+  else if (command === 'news') await news(args);
+  else throw new Error('Usage: cli.ts draft|review|news …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
