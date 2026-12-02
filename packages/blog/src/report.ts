@@ -1,0 +1,175 @@
+import { type BacklogEntry } from './backlog';
+import {
+  type Correction,
+  describeCorrection,
+  describeFinding,
+  type Draft,
+  type Finding,
+  limits,
+  wordCount,
+} from './checks';
+import { type ModelId, type Usage } from './gateway';
+import { actName, type ActReading } from './law';
+import { flaggedClaims, type Review } from './review';
+
+export type StepCost = {
+  step: string;
+  model: ModelId;
+  usage: Usage;
+  cost: number;
+  seconds: number;
+};
+
+export type ChainResult = {
+  entry: BacklogEntry;
+  readOn: string;
+  readings: ActReading[];
+  lawSeconds: number;
+  draft: Draft;
+  corrections: Correction[];
+  findings: Finding[];
+  review: Review;
+  revised: boolean;
+  steps: StepCost[];
+};
+
+export const totalCost = (steps: StepCost[]) => steps.reduce((sum, step) => sum + step.cost, 0);
+
+export const isFlagged = (result: ChainResult) =>
+  flaggedClaims(result.review).length > 0 || result.findings.length > 0;
+
+const cell = (text: string) =>
+  text
+    .replace(/\|/g, '\\|')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim() || '–';
+
+const dollars = (amount: number) => `$${amount.toFixed(4)}`;
+
+export function verdictLine(result: ChainResult) {
+  const flagged = flaggedClaims(result.review).length;
+  const claims = result.review.claims.length;
+  const checks = result.findings.length;
+  const parts = [
+    flagged === 0
+      ? `all ${claims} claims supported by the law`
+      : `${flagged} of ${claims} claims flagged`,
+    checks === 0 ? 'mechanical checks passed' : `${checks} mechanical check(s) failed`,
+  ];
+  if (result.review.language.length > 0) {
+    parts.push(`${result.review.language.length} language note(s)`);
+  }
+  if (result.revised) parts.push('revised once');
+  return parts.join('; ');
+}
+
+export function pullRequestTitle(result: ChainResult) {
+  return `feat(blog): ${result.draft.title}`;
+}
+
+export function pullRequestBody(result: ChainResult) {
+  const { entry, draft, review } = result;
+  const flagged = flaggedClaims(review);
+  const lines: string[] = [];
+
+  lines.push(
+    `A draft post for the blog (ADR 047), \`${entry.slug}\`, on the topic \`${entry.topic}\`, for the search "${entry.phrase}". Merging it publishes it.`,
+    ''
+  );
+  if (flagged.length > 0 || result.findings.length > 0) {
+    lines.push('## Still flagged', '');
+    lines.push(
+      result.revised
+        ? 'The writer revised the post once with the review; these remain. Fix them on this branch, or close the pull request.'
+        : 'These need a fix on this branch before merging.',
+      ''
+    );
+    for (const claim of flagged) {
+      lines.push(
+        `- **${claim.verdict}**${claim.article ? ` (${claim.article})` : ''}: „${claim.claim}”${claim.note ? `. ${claim.note}` : ''}`
+      );
+    }
+    for (const finding of result.findings) lines.push(`- ${describeFinding(finding)}`);
+    lines.push('');
+  }
+
+  lines.push('## Search preview', '');
+  lines.push(
+    `**${draft.title}** (${[...draft.title].length}/${limits.title})`,
+    `ssmusor.ro/blog/${entry.slug}/`,
+    `${draft.description} (${[...draft.description].length}/${limits.description})`,
+    '',
+    `${wordCount(draft.body)} words.`,
+    ''
+  );
+
+  lines.push('## Review', '');
+  lines.push(
+    `Claude checked every claim against the law's text as read on ${result.readOn}: ${verdictLine(result)}.`,
+    ''
+  );
+  lines.push('| # | Claim | Verdict | Article |', '| - | ----- | ------- | ------- |');
+  review.claims.forEach((claim, index) => {
+    lines.push(
+      `| ${index + 1} | ${cell(claim.claim)} | ${claim.verdict} | ${cell(claim.article)} |`
+    );
+  });
+  lines.push('');
+  if (review.language.length > 0) {
+    lines.push('Romanian:', '');
+    for (const finding of review.language) {
+      lines.push(`- „${finding.text}”: ${finding.problem} → „${finding.suggestion}”`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## Mechanical checks', '');
+  if (result.findings.length === 0) lines.push('- Every check passed.');
+  for (const finding of result.findings) lines.push(`- ${describeFinding(finding)}`);
+  for (const correction of result.corrections) {
+    lines.push(`- Corrected: ${describeCorrection(correction)}.`);
+  }
+  lines.push('');
+
+  lines.push('## Sources', '');
+  for (const reading of result.readings) {
+    const form = reading.consolidatedOn
+      ? `consolidated form of ${reading.consolidatedOn}`
+      : 'as published';
+    const articles = reading.passages.map((passage) => passage.reference).join(', ');
+    lines.push(
+      `- [${actName(reading.act)}](https://legislatie.just.ro/Public/DetaliiDocument/${reading.portalId}), ${form}: ${articles}`
+    );
+  }
+  lines.push('');
+
+  lines.push('## Cost', '');
+  lines.push(
+    '| Step | Model | Input tokens | Output tokens | Seconds | Cost |',
+    '| ---- | ----- | -----------: | ------------: | ------: | ---: |'
+  );
+  lines.push(`| law text | legislatie.just.ro | | | ${Math.round(result.lawSeconds)} | |`);
+  for (const step of result.steps) {
+    lines.push(
+      `| ${step.step} | ${step.model} | ${step.usage.input} | ${step.usage.output} | ${Math.round(step.seconds)} | ${dollars(step.cost)} |`
+    );
+  }
+  lines.push(`| **Total** | | | | | **${dollars(totalCost(result.steps))}** |`);
+  return lines.join('\n');
+}
+
+export function discordMessage(result: ChainResult, url: string, draft: boolean) {
+  return {
+    embeds: [
+      {
+        title: result.draft.title.slice(0, 256),
+        url,
+        description: [
+          `${draft ? 'A draft pull request' : 'A pull request'} for the blog: ${verdictLine(result)}.`,
+          `Cost ${dollars(totalCost(result.steps))}.`,
+        ].join('\n'),
+        color: draft ? 0xd97706 : 0x16a34a,
+      },
+    ],
+  };
+}

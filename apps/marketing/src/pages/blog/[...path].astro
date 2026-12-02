@@ -1,0 +1,21 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+
+import PostIndex from '../../components/blog/PostIndex.astro';
+import PostPage from '../../components/blog/PostPage.astro';
+import { getPosts } from '../../lib/blog/posts';
+import { blogRoutes } from '../../lib/blog/routes';
+
+export const getStaticPaths = (async () => blogRoutes(await getPosts())) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const route = Astro.props as Props;
+const posts = await getPosts();
+---
+
+{route.kind === 'post' ? (
+  <PostPage post={route.post} />
+) : (
+  <PostIndex posts={posts} topic={route.kind === 'topic' ? route.topic : undefined} />
+)}

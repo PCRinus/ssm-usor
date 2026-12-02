@@ -1,0 +1,61 @@
+[
+  {
+    "id": "7c0d6f0e-2f4a-4c55-9d0b-1f6f2f0b8a11",
+    "consolidated_on": "2026-11-27",
+    "seen_at": "2026-11-28T01:17:42.512+00:00",
+    "outcome": "quote_differs",
+    "resolution": "open",
+    "resolved_at": null,
+    "amending_acts": [
+      { "name": "HOTĂRÂRE nr. 955 din 20 noiembrie 2026", "date": "2026-11-20", "portalId": 301234 }
+    ],
+    "amended_units": [
+      {
+        "unit": "art. 34",
+        "subject": null,
+        "operation": "modified",
+        "date": "2026-11-27",
+        "amendingAct": "HOTĂRÂRE nr. 955 din 20 noiembrie 2026"
+      },
+      {
+        "unit": "anexa nr. 10",
+        "subject": null,
+        "operation": "modified",
+        "date": "2026-11-27",
+        "amendingAct": "HOTĂRÂRE nr. 955 din 20 noiembrie 2026"
+      }
+    ],
+    "act": {
+      "name": "Normele metodologice de aplicare a Legii securității și sănătății în muncă nr. 319/2006",
+      "portal_id": 76337
+    }
+  },
+  {
+    "id": "0b9a2e57-5d7e-4f1b-8f34-0c2b8d1e9e02",
+    "consolidated_on": "2026-11-24",
+    "seen_at": "2026-11-24T22:30:05+00:00",
+    "outcome": null,
+    "resolution": "open",
+    "resolved_at": null,
+    "amending_acts": null,
+    "amended_units": null,
+    "act": {
+      "name": "Legea nr. 307/2006 privind apărarea împotriva incendiilor",
+      "portal_id": null
+    }
+  },
+  {
+    "id": "3f1e9c20-8a6b-4b7e-9c55-6d2a0e4b7f13",
+    "consolidated_on": "2026-10-30",
+    "seen_at": "2026-11-26T09:12:00+00:00",
+    "outcome": null,
+    "resolution": "template_version",
+    "resolved_at": "2026-11-26T09:12:00+00:00",
+    "amending_acts": null,
+    "amended_units": null,
+    "act": {
+      "name": "Ordonanța de urgență a Guvernului nr. 195/2002 privind circulația pe drumurile publice",
+      "portal_id": 38492
+    }
+  }
+]

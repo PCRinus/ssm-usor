@@ -1,0 +1,73 @@
+# The blog's coming topics, in order (ADR 047). The drafting chain takes the first entry whose
+# post (apps/marketing/src/content/blog/<slug>.md) does not exist yet, or the one named by
+# --slug. Each source is an act by its legislation id and portal id, with the articles the post
+# rests on: "art. 34", "art. 76–100" (80¹ included), "art. 41 alin. (1)" (the whole article is
+# read) or "anexa nr. 10". The reader, outcome and outline are the writer's brief.
+
+- slug: abilitarea-serviciului-extern-ssm
+  topic: servicii-externe
+  phrase: abilitare serviciu extern SSM
+  related:
+    - cerere abilitare serviciu extern
+    - condiții abilitare serviciu extern SSM
+    - documente abilitare serviciu extern
+  reader: An SSM specialist who wants to open their own external service, or a company that wants to become one. Secondary, a service that is already abilitat and wants to keep its certificate.
+  outcome: Whether they qualify, what goes in the file, how and when to send it, what happens after, and what keeps the certificate valid.
+  outline:
+    - who needs the certificate and who issues it
+    - who can work in an external service and who can lead it
+    - the file, document by document
+    - sending it and the commission's decision
+    - after abilitare (semi-annual report, renewal, withdrawal)
+  sources:
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 28', 'art. 31–45', 'art. 49–51']
+
+- slug: instruirea-periodica-ssm
+  topic: ssm
+  phrase: instruirea periodică SSM
+  related:
+    - la cât timp se face instruirea periodică
+    - instruire periodică suplimentară
+    - instruire periodică personal tehnico-administrativ
+    - cine face instruirea periodică
+  reader: An SSM specialist in an external service who sets up and checks training for client companies. Secondary, an employer or team leader who has to run the training.
+  outcome: Who runs periodic training and who checks it, the maximum intervals, the minimum duration, when an extra (suplimentară) training is required, what goes in the individual training sheet and who signs it, and how long the sheet is kept.
+  outline:
+    - where periodic training sits among the three phases
+    - who does it and on what themes
+    - how often and how long
+    - the extra training and its seven cases
+    - recording, signing and keeping the sheet (paper or electronic)
+    - what the external service checks
+  sources:
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 76–100', 'art. 80¹']
+
+# Annex 10, the report's form, has no text on the portal (only its title), so it is not a source:
+# the post can say the form exists but not what it holds.
+- slug: raportul-semestrial-serviciu-extern-ssm
+  topic: servicii-externe
+  phrase: raport semestrial serviciu extern SSM
+  related:
+    - raport activitate semestrial ITM
+    - termen raport semestrial serviciu extern
+    - anexa 10 HG 1425/2006
+  reader: An external service (its leader, or the specialist who writes its reports) that has to send the semi-annual activity report.
+  outcome: What the report is and on which model, when it is due and where it goes, the fine for not sending it, and how two late reports in a row cost the service its certificate, with what follows a withdrawal.
+  outline:
+    - what the semi-annual report is and who writes it
+    - the deadline and where to send it
+    - the fine for a missing report
+    - two late reports in a row and the withdrawal of the certificate
+    - after a withdrawal (when the right to work ends, when to apply again, the public list)
+    - how to never miss the deadline
+  sources:
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 34', 'art. 36', 'art. 41', 'art. 45']
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 40']

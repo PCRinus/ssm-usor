@@ -2,9 +2,13 @@
 import { Image } from 'astro:assets';
 
 import logo from '../../assets/brand/logo.png';
+import { blogCopy } from '../../lib/blog/copy';
+import { hasPosts } from '../../lib/blog/posts';
+import { blogPath } from '../../lib/blog/routes';
 import { footer, links } from './copy';
 
 const year = new Date().getFullYear();
+const blog = await hasPosts();
 const commitSha = import.meta.env.PUBLIC_COMMIT_SHA ?? 'local';
 const shortCommitSha = commitSha.slice(0, 7);
 ---
@@ -12,7 +16,8 @@ const shortCommitSha = commitSha.slice(0, 7);
 <footer class="foot">
   <div class="wrap">
     <Image src={logo} alt="SSM Ușor" height={40} densities={[1, 2, 3]} />
-    <nav aria-label="Legal">
+    <nav aria-label={blog ? 'Pagini' : 'Legal'}>
+      {blog && <a href={blogPath}>{blogCopy.name}</a>}
       {footer.legal.map((item) => (
         <a href={item.href}>{item.label}</a>
       ))}

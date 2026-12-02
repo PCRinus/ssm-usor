@@ -1,19 +1,8 @@
 ---
 import FluxLayout from '../../layouts/FluxLayout.astro';
+import AccessSection from './AccessSection.astro';
 import BrowserFrame from './BrowserFrame.astro';
-import {
-  access,
-  contract,
-  cta,
-  day,
-  faq,
-  hero,
-  legislation,
-  library,
-  links,
-  page,
-  portal,
-} from './copy';
+import { contract, cta, day, faq, hero, legislation, library, links, page, portal } from './copy';
 import FaqAnswer from './FaqAnswer.astro';
 import ImportSection from './ImportSection.astro';
 import IPhone from './IPhone.astro';
@@ -25,7 +14,6 @@ import { screens } from './screens';
 import StepsCarousel from './StepsCarousel.astro';
 import { homeStructuredData, jsonForScript } from './structuredData';
 import TrustFacts from './TrustFacts.astro';
-import WaitlistForm from './WaitlistForm.astro';
 
 const address = 'app.ssmusor.ro';
 const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url));
@@ -226,31 +214,7 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     </div>
   </section>
 
-  <section class="sec" id="cont">
-    <div class="wrap access">
-      <div>
-        <h2>{access.title}</h2>
-        <p class="intro">{access.intro}</p>
-        <WaitlistForm />
-        <p class="have-account">
-          {cta.haveAccount}{' '}
-          <a
-            href={links.login}
-            data-track="cta_clicked"
-            data-track-prop-target="login"
-            data-track-prop-placement="access"
-          >
-            {cta.login}
-          </a>
-        </p>
-      </div>
-      <ul class="facts2">
-        {access.trust.map((line) => (
-          <li>{line}</li>
-        ))}
-      </ul>
-    </div>
-  </section>
+  <AccessSection placement="access" />
 
   <section class="sec flush" id="intrebari">
     <div class="wrap">
@@ -521,26 +485,6 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     margin-top: 56px;
   }
 
-  .access {
-    display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: 64px;
-    align-items: start;
-  }
-  .have-account {
-    margin-top: 8px;
-    color: var(--ink-2);
-    font-size: 14px;
-  }
-  .facts2 {
-    border-top: 1px solid var(--line);
-  }
-  .facts2 li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 16px;
-  }
-
   .faq {
     max-width: 860px;
     margin-top: 36px;
@@ -596,7 +540,6 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     .row,
     .portalgrid,
     .dayband,
-    .access,
     .lib {
       grid-template-columns: minmax(0, 1fr);
     }

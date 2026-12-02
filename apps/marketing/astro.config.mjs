@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
+
+import { postLastmods, withPostLastmod } from './src/lib/blog/sitemap.ts';
 
 function commitSha() {
   const configuredSha = process.env.GIT_COMMIT_SHA?.trim();
@@ -14,11 +17,18 @@ function commitSha() {
   }
 }
 
+const postDates = postLastmods(fileURLToPath(new URL('./src/content/blog', import.meta.url)));
+
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://ssmusor.ro',
   output: 'static',
   // Pages reached only from an emailed link stay out of the sitemap.
-  integrations: [sitemap({ filter: (page) => !page.includes('/abonare/') })],
+  integrations: [
+    sitemap({
+      filter: (page) => !page.includes('/abonare/'),
+      serialize: (item) => withPostLastmod(item, postDates),
+    }),
+  ],
   // Fetched from Google at build time and served from our own domain: no render-blocking
   // third-party stylesheet, and visitors' addresses no longer reach Google. Astro's own fallback
   // metrics come from the first file Google lists, the Latin Extended subset, which sized the

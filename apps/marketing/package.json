@@ -16,14 +16,24 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/inter-tight": "^5.3.0",
     "@ssm-usor/design-tokens": "workspace:*",
     "astro": "^7.4.4",
-    "posthog-js": "1.433.0"
+    "posthog-js": "1.433.0",
+    "satori": "^0.64.2",
+    "sharp": "^0.35.5",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@ssm-usor/contracts": "workspace:*",
+    "@ssm-usor/discord": "workspace:*",
     "@types/node": "^24.19.2",
+    "@types/picomatch": "^4.0.3",
+    "picomatch": "^4.0.7",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.0.5",
     "wrangler": "^4.155.0"

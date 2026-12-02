@@ -37,7 +37,7 @@ function software(site: URL) {
     inLanguage: 'ro',
     url: home,
     description: page.description,
-    publisher: { '@id': `${home}#organization` },
+    publisher: { '@id': organizationId(site) },
     offers: offers(site),
   };
 }
@@ -56,44 +56,52 @@ function faqPage(id: string, url: string, items: Faq[]) {
   };
 }
 
+export function organizationId(site: URL): string {
+  return `${new URL('/', site).href}#organization`;
+}
+
+export function organization(site: URL) {
+  const home = new URL('/', site).href;
+  return {
+    '@type': 'Organization',
+    '@id': organizationId(site),
+    name: page.siteName,
+    legalName: legalEntity.name,
+    url: home,
+    logo: new URL('/brand/logo.png', site).href,
+    email: links.email,
+    vatID: legalEntity.cui,
+    ...(legalEntity.city && {
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: legalEntity.city,
+        addressCountry: 'RO',
+      },
+    }),
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: links.email,
+      availableLanguage: 'ro',
+    },
+    sameAs: links.social.map((profile) => profile.href),
+  };
+}
+
 export function homeStructuredData(site: URL) {
   const home = new URL('/', site).href;
-  const organizationId = `${home}#organization`;
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': organizationId,
-        name: page.siteName,
-        legalName: legalEntity.name,
-        url: home,
-        logo: new URL('/brand/logo.png', site).href,
-        email: links.email,
-        vatID: legalEntity.cui,
-        ...(legalEntity.city && {
-          address: {
-            '@type': 'PostalAddress',
-            addressLocality: legalEntity.city,
-            addressCountry: 'RO',
-          },
-        }),
-        contactPoint: {
-          '@type': 'ContactPoint',
-          contactType: 'customer support',
-          email: links.email,
-          availableLanguage: 'ro',
-        },
-        sameAs: links.social.map((profile) => profile.href),
-      },
+      organization(site),
       {
         '@type': 'WebSite',
         '@id': `${home}#website`,
         name: page.siteName,
         url: home,
         inLanguage: 'ro',
-        publisher: { '@id': organizationId },
+        publisher: { '@id': organizationId(site) },
       },
       software(site),
       faqPage(`${home}#intrebari`, home, faq.items),

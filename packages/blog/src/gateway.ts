@@ -1,0 +1,156 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type { z } from 'zod';
+
+export const factSheetModel = 'gpt-6.1-sol';
+export const writerModel = 'gpt-6.1-sol';
+export const reviewerModel = 'claude-sonnet-5-5';
+// The news scan's classifier: Haiku answers through the structured path below, so its verdicts
+// are decoded against the schema, at Luna's price.
+export const newsModel = 'claude-haiku-5-5';
+
+export type ModelId =
+  typeof factSheetModel | typeof writerModel | typeof reviewerModel | typeof newsModel;
+
+// USD per million tokens at list price.
+export const modelRates: Record<ModelId, { input: number; output: number }> = {
+  'gpt-6.1-sol': { input: 2, output: 10 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+};
+
+export type Usage = { input: number; output: number };
+
+export const costOf = (model: ModelId, usage: Usage) =>
+  (usage.input * modelRates[model].input + usage.output * modelRates[model].output) / 1_000_000;
+
+export type Gateway = { url: string; token: string };
+
+export type Message = { role: 'user' | 'assistant'; content: string };
+
+export type TextRequest = {
+  model: ModelId;
+  system: string;
+  messages: Message[];
+  effort: 'low' | 'medium' | 'high';
+  step: string;
+};
+
+export type TextAnswer = { text: string; usage: Usage };
+
+export type StructuredRequest<T> = {
+  model: ModelId;
+  system: string;
+  user: string;
+  schema: z.ZodType<T>;
+  effort: 'low' | 'medium' | 'high';
+  step: string;
+};
+
+export type StructuredAnswer = { raw: string; usage: Usage };
+
+export interface Models {
+  text(request: TextRequest): Promise<TextAnswer>;
+  structured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer>;
+}
+
+// Reasoning tokens count toward the cap; Haiku spent 12,700 on one draft in the voice test, and
+// an answer cut off is paid for and lost.
+const maxTokens = 48_000;
+const retries = 3;
+
+const metadata = (step: string) => JSON.stringify({ purpose: 'blog', step });
+
+export function gatewayModels(
+  gateway: Gateway,
+  { fetcher = fetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)) } = {}
+): Models {
+  const base = gateway.url.replace(/\/+$/, '');
+
+  async function openai(request: TextRequest): Promise<TextAnswer> {
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetcher(`${base}/openai/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'cf-aig-authorization': `Bearer ${gateway.token}`,
+          'cf-aig-metadata': metadata(request.step),
+        },
+        body: JSON.stringify({
+          model: request.model,
+          reasoning_effort: request.effort,
+          max_completion_tokens: maxTokens,
+          messages: [{ role: 'system', content: request.system }, ...request.messages],
+        }),
+        signal: AbortSignal.timeout(600_000),
+      });
+      if (!response.ok) {
+        const text = (await response.text()).slice(0, 400);
+        if ((response.status === 429 || response.status >= 500) && attempt < retries) {
+          await sleep(2_000 * 2 ** attempt);
+          continue;
+        }
+        throw new Error(`${request.step}: the gateway answered ${response.status}: ${text}`);
+      }
+      const body = (await response.json()) as {
+        choices?: { finish_reason?: string; message?: { content?: string; refusal?: string } }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
+      const choice = body.choices?.[0];
+      if (choice?.message?.refusal) {
+        throw new Error(`${request.step}: the model refused: ${choice.message.refusal}`);
+      }
+      if (choice?.finish_reason !== 'stop') {
+        throw new Error(`${request.step}: the answer stopped early (${choice?.finish_reason}).`);
+      }
+      return {
+        text: choice.message?.content ?? '',
+        usage: {
+          input: body.usage?.prompt_tokens ?? 0,
+          output: body.usage?.completion_tokens ?? 0,
+        },
+      };
+    }
+  }
+
+  const anthropic = new Anthropic({
+    baseURL: `${base}/anthropic`,
+    apiKey: 'unified-billing',
+    defaultHeaders: { 'cf-aig-authorization': `Bearer ${gateway.token}` },
+    fetch: withoutProviderKey(fetcher),
+    timeout: 600_000,
+  });
+
+  return {
+    text: openai,
+    async structured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer> {
+      const message = await anthropic.beta.messages.create(
+        {
+          model: request.model,
+          max_tokens: maxTokens,
+          output_config: { effort: request.effort, format: betaZodOutputFormat(request.schema) },
+          system: request.system,
+          messages: [{ role: 'user', content: request.user }],
+        },
+        { headers: { 'cf-aig-metadata': metadata(request.step) } }
+      );
+      if (message.stop_reason !== 'end_turn') {
+        throw new Error(`${request.step}: the answer stopped early (${message.stop_reason}).`);
+      }
+      const text = message.content.find((block) => block.type === 'text');
+      if (text?.type !== 'text') throw new Error(`${request.step}: the answer holds no text.`);
+      const usage = { input: message.usage.input_tokens, output: message.usage.output_tokens };
+      return { raw: text.text, usage };
+    },
+  };
+}
+
+// AI Gateway forwards any provider credential it finds on the request and only then falls back
+// to Unified Billing, so the SDK's placeholder key must not reach it.
+export function withoutProviderKey(inner: typeof fetch): typeof fetch {
+  return (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.delete('x-api-key');
+    return inner(input, { ...init, headers });
+  };
+}

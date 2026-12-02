@@ -511,6 +511,143 @@ App's, as `<app slug>[bot]`.
 The model is the imports' reading model, GPT-6.1 Terra, at medium effort: one request per change,
 which costs about a cent.
 
+## Blog drafts
+
+`.github/workflows/blog-draft.yml` (**Blog draft**) drafts one post of the blog every Monday at
+05:00 UTC, and when started by hand from `main`
+([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md)). It runs
+`pnpm --filter @ssm-usor/blog draft` in the `production` environment: it takes the first entry of
+`packages/blog/backlog.yaml` that has no post yet, reads the articles it cites through the
+legislation relay, asks GPT-6.1 Sol for a fact sheet and the post, checks the post in code,
+has Claude Sonnet 5.5 check every claim against the law's text, lets Sol revise once when a
+claim is unsupported or wrong, and commits the post as `apps/marketing/src/content/blog/<slug>.md`
+on the branch `blog/<slug>`. The pull request, labelled `blog`, carries the search preview, the
+review, the sources and the run's cost, and opens as a draft when anything is still flagged.
+A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
+entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
+pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by the number of articles it
+rests on. The run's files (the law
+text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
+
+| Name                              | Kind                | Value                                                                      |
+| --------------------------------- | ------------------- | -------------------------------------------------------------------------- |
+| `LEGISLATION_APP_ID`              | Repository variable | The legislation App, which opens the pull request so that CI runs on it    |
+| `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                            |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                            |
+| `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                  |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret | The relay's Access service token, as for the [Worker](#legislation-worker) |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret | Its secret                                                                 |
+| `DISCORD_BLOG_WEBHOOK`            | `production` secret | Optional: the blog channel's webhook; without it nothing is posted         |
+
+The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
+laptop the same command reads the portal directly, which answers home networks:
+`node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts
+draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post and the run's
+files to the folder and touches neither git nor GitHub. `review <draft.md> --slug <slug>` reads
+the law and reviews a draft written elsewhere, without the writer.
+
+## Blog posts without a release
+
+A merged blog post reaches production without a release when nothing else of the marketing site
+has changed since what production runs
+([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md#publishing-without-a-release)).
+Two workflows do it:
+
+- **Blog publish** (`.github/workflows/blog-publish.yml`) runs after every successful **Deploy
+  non-prod** on `main`, so production only gets a commit non-prod has run. It finds the commit
+  production's marketing site runs: the later of the last successful **Deploy production** run's
+  release and the last **Blog deploy** run that deployed the marketing site. A run that failed,
+  or that deployed nothing, does not count. It then compares that commit with the new one under
+  the `marketing` filter of `.github/filters.yml`, its shared and `packages/ui` parts included:
+  - **No file differs under `apps/marketing/src/content/blog/`:** nothing happens.
+  - **Only files under it differ:** it starts **Blog deploy** for the commit.
+  - **Anything else under the filter differs too:** the posts wait for the next release, which
+    deploys them with everything else. Discord says so once, for the merge that brought the
+    post. The `*shared` part holds `pnpm-lock.yaml` and `.github/workflows/**`, so a dependency
+    bump or a workflow change merged since the last release holds every post back until the
+    next one.
+  - **A Deploy production run is in progress or waiting for approval:** the posts wait, and go
+    out with the release if it includes them, or with the next merge after it.
+- **Blog deploy** (`.github/workflows/blog-deploy.yml`) runs one at a time and checks again before
+  it deploys, against what the run before it left. It runs `deploy-environment.yml` for
+  production with `only: marketing`: validation, tests and the marketing build, then the
+  marketing Worker alone. Then it sends the new, changed and removed posts' addresses and
+  `/blog/` to IndexNow, and posts their titles and links to Discord. A failure of either is a
+  warning; the posts are live by then.
+
+By hand, **Actions → Blog publish → Run workflow** on `main` checks the latest commit non-prod
+has run. With `dry_run` it prints the decision, the commit it compared with and the addresses,
+and starts and posts nothing. The script is `apps/marketing/scripts/blog-publish.ts`.
+
+| Name                   | Kind                | Value                                                         |
+| ---------------------- | ------------------- | ------------------------------------------------------------- |
+| `DISCORD_BLOG_WEBHOOK` | `production` secret | Optional: the blog channel's webhook; without it, only logged |
+
+IndexNow needs no secret. Its key is the name and the content of the file in
+`apps/marketing/public/`, served at `https://ssmusor.ro/<key>.txt`, and is public by design.
+Bing and Yandex read the address the same day; Google does not take part and reads the sitemap.
+
+**Rolling back:** deploying an earlier release again with **Deploy production** also takes the
+marketing site back to that release. Posts published after it disappear until the next blog
+deploy or release; the next merge to `main` publishes them again when nothing else of the
+marketing site differs from the release rolled back to, which after a rollback is rare. A
+release started after Blog publish decided, and deployed after Blog deploy, can do the same if
+its commit is older than the post: the post is back with the next merge.
+
+## Blog news scan
+
+`.github/workflows/blog-news.yml` (**Blog news**) reads the week's news for the blog's
+„Noutăți” topic every Friday at 06:00 UTC, and when started by hand from `main`
+([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md)).
+It runs `pnpm --filter @ssm-usor/blog news` in the `production` environment. The sources are a
+fixed list in `packages/blog/src/news/sources.ts`, in the ADR's order of trust:
+
+1. production's legal changes seen by the legislation monitor;
+2. the labour ministry's consultations (transparență decizională), with the documents each one
+   links;
+3. the bills before the Senate and the Chamber of Deputies whose title names Legea 319/2006,
+   Legea 307/2006, H.G. 1425/2006 or those laws by name, dated by their latest step;
+4. the press releases of Inspecția Muncii, of the 29 inspectorates whose sites share the
+   `/ro/articole/` page, and of IGSU;
+5. a few Google News searches in Romanian, kept in the same file.
+
+It keeps the items dated in the last eight days, today included, and drops the copies of an item
+by its link and its title. Claude Haiku 5.5 says which matter to an external service and why, in
+batches of 25; the monitor's changes are shown without asking it. The digest goes to the blog's
+Discord channel: each item that matters with its link, date, source, reason and official
+document, the sources that failed or were skipped, and the run's cost, a few tenths of a cent.
+A source that fails never stops the run. Nothing joins the backlog on its own. By hand it takes
+`dry_run`, which prints the digest and posts nothing.
+
+| Name                              | Kind                  | Value                                                                          |
+| --------------------------------- | --------------------- | ------------------------------------------------------------------------------ |
+| `AI_GATEWAY_URL`                  | Repository variable   | The [gateway](#ai-gateway-for-the-update-draft)                                |
+| `AI_GATEWAY_TOKEN`                | Repository secret     | Its token                                                                      |
+| `VITE_SUPABASE_URL`               | `production` variable | Production's project, whose legal changes are read, as for the legislation fix |
+| `SUPABASE_SECRET_KEY`             | `production` secret   | Its secret key                                                                 |
+| `NEWS_RELAY_MMUNCII_ORIGIN`       | `production` variable | Optional: the relay for `mmuncii.gov.ro`; without it the ministry is skipped   |
+| `NEWS_RELAY_CDEP_ORIGIN`          | `production` variable | Optional: the relay for `www.cdep.ro`; without it the Chamber is skipped       |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret   | The relays' Access service token, as for the [Worker](#legislation-worker)     |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret   | Its secret                                                                     |
+| `DISCORD_BLOG_WEBHOOK`            | `production` secret   | Optional: the blog channel's webhook; without it the digest is only printed    |
+
+**The two relays do not exist yet.** The ministry and the Chamber refuse GitHub's runners or
+time out there, so they are read through the home server, as the law portal is. The relay at
+`legislation-relay.home-server.me` forwards to `legislatie.just.ro` only (its nginx
+configuration names the portal), so each of the two hosts needs its own hostname in the homelab
+repository: an nginx server block that forwards to `https://mmuncii.gov.ro` or
+`https://www.cdep.ro` as the portal's does, a tunnel route and DNS record, and the same Access
+application and service token. The scan keeps the path and query and swaps only the origin, and
+it refuses a redirect from a relay. Then set the two variables above; until then both sources
+are skipped with a line in the digest.
+
+On a laptop every source answers directly:
+`node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts
+news --dry-run --direct` from `packages/blog` prints the copies it dropped, the digest and, under
+it, the items left out with the model's reason, for tuning `prompts/news-classify.md`. `--direct` reads the ministry
+and the Chamber without a relay; without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` the monitor
+is skipped. `--max-items <n>` asks the model about the first `n` items only.
+
 ## Local development and preview
 
 For normal landing-page work, use Astro's development server for the fastest feedback loop:

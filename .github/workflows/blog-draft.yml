@@ -1,0 +1,140 @@
+name: Blog draft
+
+# Every Monday, and by hand: drafts the next post of packages/blog/backlog.yaml, or the one
+# named, and opens its pull request with the label `blog` (ADR 047). Merging it is Mircea's
+# approval. A scheduled run skips while an earlier draft's pull request is still open, so drafts
+# never pile up; a run by hand drafts all the same, which is how the launch batch is made.
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: The backlog entry to draft (instruirea-periodica-ssm); empty takes the next one without a post
+        type: string
+        required: false
+      dry_run:
+        description: Draft the post and print its pull request and Discord message, but push, open and post nothing (the models are still paid)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  # Whether a draft's pull request is open; the App's token opens them.
+  pull-requests: read
+
+concurrency:
+  group: blog-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Draft a blog post
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Check the branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::The blog draft runs from main only, not from $GITHUB_REF."
+            exit 1
+          fi
+
+      - name: Skip while a draft is open
+        id: open
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --label blog --state open --json number --jq length)
+          if [[ "$count" != 0 ]]; then
+            echo "A blog pull request is still open; this week's draft waits for it."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A pull request opened, or a branch pushed, with this workflow's own token starts no
+      # workflow, so the post would reach review without CI.
+      - name: Create the legislation App's token
+        id: app-token
+        if: steps.open.outputs.skip != 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.LEGISLATION_APP_ID }}
+          private-key: ${{ secrets.LEGISLATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # The label the pull request carries, created on the first run.
+          permission-issues: write
+
+      - name: Find the App's user
+        id: app-user
+        if: steps.open.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+        shell: bash
+        run: echo "id=$(gh api "/users/${SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
+
+      # No credentials stay in the checkout: the App's token reaches git only for the push, so
+      # the build and the script never hold it in the repository's config.
+      - uses: actions/checkout@v7
+        if: steps.open.outputs.skip != 'true'
+        with:
+          persist-credentials: false
+
+      - name: Commit as the App
+        if: steps.open.outputs.skip != 'true'
+        env:
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+          USER_ID: ${{ steps.app-user.outputs.id }}
+        shell: bash
+        run: |
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${USER_ID}+${SLUG}[bot]@users.noreply.github.com"
+
+      - uses: ./.github/actions/setup
+        if: steps.open.outputs.skip != 'true'
+
+      - name: Build the blog's workspace packages
+        if: steps.open.outputs.skip != 'true'
+        run: pnpm --filter "@ssm-usor/blog^..." build
+
+      # The portal refuses GitHub's network, so the law is read through the home relay, whose
+      # address is the legislation Worker's (apps/legislation/wrangler.jsonc). The inputs reach
+      # the script as environment variables, never spliced into the command. The install sets up
+      # the developer hooks, whose nvm step fails on the runner.
+      - name: Draft the post
+        if: steps.open.outputs.skip != 'true'
+        env:
+          LEFTHOOK: '0'
+          AI_GATEWAY_URL: ${{ vars.AI_GATEWAY_URL }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          LEGISLATION_RELAY_ORIGIN: https://legislation-relay.home-server.me
+          LEGISLATION_RELAY_CLIENT_ID: ${{ secrets.LEGISLATION_RELAY_CLIENT_ID }}
+          LEGISLATION_RELAY_CLIENT_SECRET: ${{ secrets.LEGISLATION_RELAY_CLIENT_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LEGISLATION_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          SLUG: ${{ inputs.slug }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          : "${LEGISLATION_RELAY_CLIENT_ID:?Set LEGISLATION_RELAY_CLIENT_ID in the production environment, as for the legislation Worker}"
+          args=(--out "$RUNNER_TEMP/blog")
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          if [[ -n "$SLUG" ]]; then args+=(--slug "$SLUG"); fi
+          pnpm --filter @ssm-usor/blog draft "${args[@]}"
+
+      # The law text, the fact sheet, every model answer and both reviews, for a post that needs
+      # a closer look than its pull request gives.
+      - name: Keep the run's files
+        if: always() && steps.open.outputs.skip != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: blog-draft
+          path: ${{ runner.temp }}/blog/
+          retention-days: 30
+          if-no-files-found: ignore

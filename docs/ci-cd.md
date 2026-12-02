@@ -31,6 +31,12 @@ request or an issue for each of production's open legal changes, and its pull re
 CI like any other because the legislation GitHub App opens them. A late or skipped schedule only
 delays a fix that waits for a review anyway. See the
 [deployment guide](deployment.md#the-fix-workflow).
+**Blog draft** (`.github/workflows/blog-draft.yml`) drafts a blog post every Monday and by hand,
+and opens its pull request with the same App, so that this CI runs on it too. See the
+[deployment guide](deployment.md#blog-drafts).
+**Blog news** (`.github/workflows/blog-news.yml`) posts the week's news for the blog to Discord
+every Friday and by hand; it opens nothing. See the
+[deployment guide](deployment.md#blog-news-scan).
 
 ## Change selection
 

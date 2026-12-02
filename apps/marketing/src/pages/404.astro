@@ -1,6 +1,13 @@
 ---
 import { notFound } from '../components/site/copy';
 import FluxLayout from '../layouts/FluxLayout.astro';
+import { blogCopy } from '../lib/blog/copy';
+import { hasPosts } from '../lib/blog/posts';
+import { blogPath } from '../lib/blog/routes';
+
+const pages = (await hasPosts())
+  ? [...notFound.pages, { href: blogPath, ...blogCopy.notFoundCard }]
+  : notFound.pages;
 ---
 
 <FluxLayout title={notFound.title} description={notFound.description} noindex>
@@ -26,7 +33,7 @@ import FluxLayout from '../layouts/FluxLayout.astro';
         })();
       </script>
       <ul class="pages">
-        {notFound.pages.map((item) => (
+        {pages.map((item) => (
           <li>
             <a href={item.href}>
               <span class="title">
