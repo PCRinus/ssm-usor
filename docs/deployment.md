@@ -520,9 +520,14 @@ which costs about a cent.
 `packages/blog/backlog.yaml` that has no post yet, reads the articles it cites through the
 legislation relay, asks GPT-6.1 Sol for a fact sheet and the post, checks the post in code,
 has Claude Sonnet 5.5 check every claim against the law's text, lets Sol revise once when a
-claim is unsupported or wrong, and commits the post as `apps/marketing/src/content/blog/<slug>.md`
-on the branch `blog/<slug>`. The pull request, labelled `blog`, carries the search preview, the
-review, the sources and the run's cost, and opens as a draft when anything is still flagged.
+claim is unsupported or wrong, then has Claude Haiku 5.5 find a photo on Pixabay: it writes three
+English search phrases, looks at the landscape results at least 1,200 px wide and picks one with
+its Romanian alt text. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, and the
+photo as `images/<slug>.jpg` beside it, on the branch `blog/<slug>`. The pull request, labelled
+`blog`, carries the search preview, the photo with two runners-up, the review, the sources and
+the run's cost, and opens as a draft when anything is still flagged. A missing photo flags
+nothing: without the key, when no result fits or when Pixabay fails, the post goes out without
+one, the site draws its topic instead, and the pull request starts with „Fără fotografie”.
 A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
 entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
 pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by the number of articles it
@@ -538,6 +543,7 @@ text, the fact sheet, every answer and review) are kept as the run's `blog-draft
 | `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret | The relay's Access service token, as for the [Worker](#legislation-worker) |
 | `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret | Its secret                                                                 |
 | `DISCORD_BLOG_WEBHOOK`            | `production` secret | Optional: the blog channel's webhook; without it nothing is posted         |
+| `PIXABAY_API_KEY`                 | `production` secret | Optional: the Pixabay API key; without it no post gets a photo             |
 
 The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
 laptop the same command reads the portal directly, which answers home networks:
@@ -545,6 +551,19 @@ laptop the same command reads the portal directly, which answers home networks:
 draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post and the run's
 files to the folder and touches neither git nor GitHub. `review <draft.md> --slug <slug>` reads
 the law and reviews a draft written elsewhere, without the writer.
+
+The Pixabay key is free with a Pixabay account, on <https://pixabay.com/api/docs/>; the API
+allows 100 requests a minute, and a post makes about four. Photos are downloaded and served from
+the site with their author's credit, as Pixabay's terms ask: never linked from Pixabay.
+
+`pnpm --filter @ssm-usor/blog photo <post.md>` adds or replaces the photo of a post already
+written, with the same search (it needs `PIXABAY_API_KEY` and the gateway). `--pick <id>` takes
+that Pixabay photo instead, as a pull request's runners-up suggest; `--file <path or https URL>
+--credit "<author>" --source <photo page>` takes one found by hand, for example on Unsplash's
+site, whose licence allows it (JPEG, PNG or WebP, kept as it is). Either way `--alt "<text>"`
+gives the alt text; without it Haiku writes it from the image. The photo is saved as
+`images/<slug>.<jpg|png|webp>` next to the post and its `image` is written into the front
+matter; commit both.
 
 ## Blog posts without a release
 
