@@ -1114,7 +1114,11 @@ describe('POST /billing/stripe-webhook', () => {
         object: {
           id: 'cus_1Test',
           object: 'customer',
-          invoice_settings: { default_payment_method: 'pm_new' },
+          invoice_settings: {
+            default_payment_method: 'pm_new',
+            'payment_settings[payment_method_types][0]': 'card',
+            'payment_settings[payment_method_types][1]': 'revolut_pay',
+          },
         },
         previous_attributes: previous,
       },
@@ -1156,7 +1160,11 @@ describe('POST /billing/stripe-webhook', () => {
 
       expect(response.status).toBe(200);
       expect(stripeWrites(fake, '/v1/subscriptions/sub_1Test')).toEqual([
-        { default_payment_method: 'pm_new' },
+        {
+          default_payment_method: 'pm_new',
+          'payment_settings[payment_method_types][0]': 'card',
+          'payment_settings[payment_method_types][1]': 'revolut_pay',
+        },
       ]);
       expect(stripeWrites(fake, '/v1/invoices/in_1Open/pay')).toEqual([
         { payment_method: 'pm_new' },
@@ -1172,7 +1180,11 @@ describe('POST /billing/stripe-webhook', () => {
       await deliver(cardEvent({ invoice_settings: { default_payment_method: 'pm_old' } }));
 
       expect(stripeWrites(fake, '/v1/subscriptions/sub_1Test')).toEqual([
-        { default_payment_method: 'pm_newest' },
+        {
+          default_payment_method: 'pm_newest',
+          'payment_settings[payment_method_types][0]': 'card',
+          'payment_settings[payment_method_types][1]': 'revolut_pay',
+        },
       ]);
     });
 

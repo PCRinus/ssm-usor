@@ -148,7 +148,8 @@ export interface OwnerAction {
 
 export function ownerActionFor(subscription: SubscriptionSummary): OwnerAction {
   const ended = subscription.access === 'read_only';
-  if (subscription.status === 'past_due') return { label: 'Actualizează cardul', urgent: true };
+  if (subscription.status === 'past_due')
+    return { label: 'Actualizează metoda de plată', urgent: true };
   if (subscription.status === 'trialing' && !subscription.planChosen) {
     return { label: 'Alege un plan', urgent: true };
   }

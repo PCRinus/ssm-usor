@@ -146,10 +146,11 @@ function ChoosePlanForm({
   const [busy, setBusy] = useState(false);
   const employees = overview.usage.employees.used ?? 0;
   const members = overview.usage.members.used ?? 0;
-  // A plan chosen with a trial end whose card never confirmed is chosen again with the card form; the mode stays as it opened, so the card form never disappears while the bank
+  // A plan chosen with a trial end whose payment method never confirmed is chosen again with the
+  // payment form; the mode stays as it opened, so the form never disappears while the payment
   // confirms.
   const [mode] = useState(() =>
-    live && current && !(view === 'trialChosen' && owner.card === null) ? 'change' : 'new'
+    live && current && !(view === 'trialChosen' && owner.paymentMethod === null) ? 'change' : 'new'
   );
 
   const welcomeAhead = mode === 'new' && subscription?.status === 'trialing';

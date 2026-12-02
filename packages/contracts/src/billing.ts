@@ -17,6 +17,9 @@ export type PaidPlan = z.infer<typeof paidPlanSchema>;
 
 export const billingCurrency = 'eur';
 
+// Apple Pay and Google Pay are cards to Stripe. Link stays off (ADR 029).
+export const paymentMethodTypes = ['card', 'revolut_pay'] as const;
+
 // Added on top of every price, never included in it.
 export const vatPercent = 21;
 
@@ -554,8 +557,17 @@ export const billingOverviewSchema = z.object({
       // The extras already on Stripe's preview of the next payment, without VAT; its meters lag
       // behind the extras counted here by a little. Null without a renewing subscription.
       extrasInPreviewCents: cents.nullable(),
-      card: z
-        .object({ brand: z.string(), last4: z.string(), expMonth: z.int(), expYear: z.int() })
+      paymentMethod: z
+        .discriminatedUnion('type', [
+          z.object({
+            type: z.literal('card'),
+            brand: z.string(),
+            last4: z.string(),
+            expMonth: z.int(),
+            expYear: z.int(),
+          }),
+          z.object({ type: z.literal('revolut_pay') }),
+        ])
         .nullable(),
       invoiceEmail: z.email().nullable(),
       // Where the invoices go while `invoiceEmail` is null.

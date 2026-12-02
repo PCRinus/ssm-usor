@@ -91,7 +91,9 @@ describe('the Abonament tab', () => {
     expect(screen.getByTestId('meter-employees').textContent).toContain(
       'Pentru 312 lucrători, treapta potrivită e de 500 pe Start sau de 500 pe Profesional.'
     );
-    expect(screen.getByTestId('payment-card').textContent).toContain('Nu ai salvat un card');
+    expect(screen.getByTestId('payment-card').textContent).toContain(
+      'Nu ai salvat o metodă de plată'
+    );
     const invoices = screen.getByTestId('invoices-card');
     expect(within(invoices).getByTestId('invoices-empty').textContent).toBe(
       'Nicio factură încăPrima factură apare aici după prima plată.'
@@ -141,7 +143,7 @@ describe('the Abonament tab', () => {
         subscription,
         limits: { employees: 5000, members: 10, sms: null },
         owner: ownerPart({
-          card: { brand: 'visa', last4: '4242', expMonth: 8, expYear: 2028 },
+          paymentMethod: { type: 'card', brand: 'visa', last4: '4242', expMonth: 8, expYear: 2028 },
           nextPayment: {
             at: subscription.trialEndsAt!,
             subtotalCents: 5900,
@@ -220,11 +222,11 @@ describe('the Abonament tab', () => {
     mount();
 
     const notice = await screen.findByTestId('subscription-notice');
-    expect(notice.textContent).toContain('Cardul nu a fost confirmat.');
+    expect(notice.textContent).toContain('Metoda de plată nu a fost confirmată.');
     expect(notice.textContent).not.toContain('Cardul e salvat');
-    expect(within(notice).getByRole('link', { name: 'Adaugă cardul' }).getAttribute('href')).toBe(
-      '/organizatie/abonament/alege'
-    );
+    expect(
+      within(notice).getByRole('link', { name: 'Adaugă metoda de plată' }).getAttribute('href')
+    ).toBe('/organizatie/abonament/alege');
   });
 
   it('shows an annual Profesional with its step, renewal and invoices, and no SMS extras', async () => {
@@ -236,7 +238,13 @@ describe('the Abonament tab', () => {
         members: 4,
         limits: { employees: 1500, members: 10, sms: 300 },
         owner: ownerPart({
-          card: { brand: 'mastercard', last4: '8817', expMonth: 11, expYear: 2027 },
+          paymentMethod: {
+            type: 'card',
+            brand: 'mastercard',
+            last4: '8817',
+            expMonth: 11,
+            expYear: 2027,
+          },
           smsOverageCents: 0,
           nextPayment: { at: inDays(6), subtotalCents: 0, vatCents: 0, totalCents: 0 },
           choices: {
@@ -553,7 +561,15 @@ describe('the Abonament tab', () => {
           interval: 'month',
           accessUntil: inDays(14),
         }),
-        owner: ownerPart({ card: { brand: 'visa', last4: '0341', expMonth: 10, expYear: 2026 } }),
+        owner: ownerPart({
+          paymentMethod: {
+            type: 'card',
+            brand: 'visa',
+            last4: '0341',
+            expMonth: 10,
+            expYear: 2026,
+          },
+        }),
       }),
       routes: {
         'POST /billing/portal-session': () =>
@@ -1474,5 +1490,49 @@ describe('the Facturi list', () => {
     expect(screen.getByTestId('sort-issuedAt').closest('th')!.getAttribute('aria-sort')).toBe(
       'descending'
     );
+  });
+});
+
+describe('paying with Revolut Pay', () => {
+  it('shows Revolut Pay as the saved payment method', async () => {
+    mockApi({
+      overview: overviewWith({
+        subscription: activeSubscription(),
+        owner: ownerPart({ paymentMethod: { type: 'revolut_pay' } }),
+      }),
+    });
+    mount();
+
+    expect((await screen.findByTestId('payment-card-number')).textContent).toBe('Revolut Pay');
+    expect(screen.getByTestId('payment-card').textContent).toContain('Plătești din contul Revolut');
+    expect(screen.getByTestId('revolut-pay-mark')).toBeTruthy();
+  });
+
+  it('says the payment went through when Revolut sends the owner back, and drops what Stripe added to the address', async () => {
+    mockApi({ overview: overviewWith({ subscription: activeSubscription(), owner: ownerPart() }) });
+    const runtime = mountApp(
+      authFixture(makeSession()).client,
+      '/organizatie/abonament?payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_2&redirect_status=succeeded'
+    );
+
+    expect(
+      await screen.findByText(
+        'Plata a fost confirmată. Abonamentul se actualizează în câteva momente.'
+      )
+    ).toBeTruthy();
+    await waitFor(() => expect(runtime.router.state.location.searchStr).toBe(''));
+  });
+
+  it('says so when the owner turned the payment down in Revolut', async () => {
+    mockApi({ overview: overviewWith({ subscription: activeSubscription(), owner: ownerPart() }) });
+    const runtime = mountApp(
+      authFixture(makeSession()).client,
+      '/organizatie/abonament?setup_intent=seti_1&setup_intent_client_secret=seti_1_secret_2&redirect_status=failed'
+    );
+
+    expect(
+      await screen.findByText('Plata nu a fost confirmată. Poți încerca din nou.')
+    ).toBeTruthy();
+    await waitFor(() => expect(runtime.router.state.location.searchStr).toBe(''));
   });
 });

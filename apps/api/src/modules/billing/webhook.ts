@@ -1,3 +1,4 @@
+import { paymentMethodTypes } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 import type Stripe from 'stripe';
 
@@ -96,11 +97,11 @@ async function paymentActionRequired(handling: Handling, invoice: Stripe.Invoice
   });
 }
 
-// Stripe's portal makes a new card the customer's default only, and the subscription's own
-// default, which the checkout set, would win over it: the subscription takes the new card too,
-// and an invoice left open by a failed renewal is paid with it at once (ADR 029). The card is
-// read from the customer as it is now, since an older event delivered late names a card that
-// has since been replaced.
+// Stripe's portal makes a new payment method the customer's default only, and the subscription's
+// own default, which the checkout set, would win over it: the subscription takes the new method
+// too, and an invoice left open by a failed renewal is paid with it at once (ADR 029). The method
+// is read from the customer as it is now, since an older event delivered late names one that has
+// since been replaced.
 async function defaultCardChanged(handling: Handling, changed: Stripe.Customer) {
   const previous = (handling.event.data.previous_attributes ?? {}) as {
     invoice_settings?: { default_payment_method?: unknown };
@@ -118,6 +119,8 @@ async function defaultCardChanged(handling: Handling, changed: Stripe.Customer) 
   const customerId = customer.id;
   await stripe.subscriptions.update(row.stripe_subscription_id, {
     default_payment_method: paymentMethod,
+    // A subscription made while the checkout took cards alone would refuse to charge Revolut Pay.
+    payment_settings: { payment_method_types: [...paymentMethodTypes] },
   });
   if (row.status !== 'past_due') return;
 

@@ -134,7 +134,7 @@ export function PlanCard({
       data-testid="subscription-change-card"
       onClick={actions.changeCard}
     >
-      Schimbă cardul
+      Schimbă metoda de plată
     </Button>
   );
 

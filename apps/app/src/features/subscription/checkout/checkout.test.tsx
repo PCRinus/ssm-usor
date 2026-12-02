@@ -101,7 +101,13 @@ beforeEach(() => {
   stripe.elementsOptions.length = 0;
 });
 
-const savedCard = { brand: 'visa', last4: '4242', expMonth: 8, expYear: 2028 };
+const savedCard = {
+  type: 'card' as const,
+  brand: 'visa',
+  last4: '4242',
+  expMonth: 8,
+  expYear: 2028,
+};
 
 function purchasePreview(choice: BillingChoice) {
   const now = new Date().toISOString();
@@ -116,7 +122,7 @@ function purchasePreview(choice: BillingChoice) {
 const paidStart = () =>
   overviewWith({
     subscription: activeSubscription({ plan: 'start', interval: 'month', step: 500 }),
-    owner: ownerPart({ card: savedCard }),
+    owner: ownerPart({ paymentMethod: savedCard }),
   });
 
 const chosenTrial = (): NonNullable<BillingOverview['subscription']> => ({
@@ -178,7 +184,7 @@ describe('choosing a plan', () => {
       amount: 71148,
       currency: 'eur',
       locale: 'ro',
-      allowedPaymentMethodTypes: ['card'],
+      allowedPaymentMethodTypes: ['card', 'revolut_pay'],
     });
 
     const user = userEvent.setup();
@@ -329,12 +335,18 @@ describe('choosing a plan', () => {
   });
 
   it('offers the card form again, charging now, for a plan chosen in the trial before 2026-11-14 whose card never confirmed, and keeps it while the bank confirms', async () => {
-    const card = { brand: 'visa', last4: '4242', expMonth: 8, expYear: 2028 };
+    const card = {
+      type: 'card' as const,
+      brand: 'visa',
+      last4: '4242',
+      expMonth: 8,
+      expYear: 2028,
+    };
     mockApi({
       overview: overviewWith({ subscription: chosenTrial(), owner: ownerPart() }),
       after: overviewWith({
         subscription: activeSubscription({ plan: 'start', interval: 'month', step: 500 }),
-        owner: ownerPart({ card }),
+        owner: ownerPart({ paymentMethod: card }),
       }),
       routes: {
         'POST /billing/subscription': () =>

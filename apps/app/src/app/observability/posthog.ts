@@ -67,6 +67,20 @@ export function maskReplayAttribute(name: string, value: string, element?: Eleme
   return masked ? '*'.repeat(value.length) : value;
 }
 
+// Stripe sends the owner back from Revolut Pay with the payment's client secret in the address,
+// which can confirm that payment; the page drops it at once, but not before the page view.
+export function withoutClientSecrets(address: string) {
+  try {
+    const url = new URL(address);
+    for (const key of [...url.searchParams.keys()]) {
+      if (key.endsWith('client_secret')) url.searchParams.delete(key);
+    }
+    return url.href;
+  } catch {
+    return address;
+  }
+}
+
 export function loadPostHog(): Promise<PostHog | null> {
   const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN?.trim();
   if (!token) return Promise.resolve(null);
@@ -88,6 +102,19 @@ export function loadPostHog(): Promise<PostHog | null> {
         ui_host: 'https://eu.posthog.com',
         defaults: '2026-05-30',
         capture_pageview: false,
+        before_send: (event) => {
+          if (!event) return event;
+          // The address also lands in the entry and initial URLs PostHog keeps on the person.
+          for (const bag of [event.properties, event.$set, event.$set_once]) {
+            if (!bag) continue;
+            for (const [key, value] of Object.entries(bag)) {
+              if (typeof value === 'string' && value.includes('client_secret')) {
+                bag[key] = withoutClientSecrets(value);
+              }
+            }
+          }
+          return event;
+        },
         capture_pageleave: false,
         autocapture: { dom_event_allowlist: ['click', 'submit'] },
         mask_all_element_attributes: true,

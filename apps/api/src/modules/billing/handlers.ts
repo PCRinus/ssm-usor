@@ -149,26 +149,34 @@ function invoiceView(row: InvoiceRow): BillingInvoice {
   };
 }
 
-function cardOf(method: string | Stripe.PaymentMethod | null | undefined) {
-  if (!method || typeof method === 'string' || !method.card) return null;
+type PaymentMethodView = NonNullable<BillingOverview['owner']>['paymentMethod'];
+
+function paymentMethodOf(
+  method: string | Stripe.PaymentMethod | null | undefined
+): PaymentMethodView {
+  if (!method || typeof method === 'string') return null;
+  if (method.type === 'revolut_pay') return { type: 'revolut_pay' };
+  if (!method.card) return null;
   const { brand, last4, exp_month, exp_year } = method.card;
-  return { brand, last4, expMonth: exp_month, expYear: exp_year };
+  return { type: 'card', brand, last4, expMonth: exp_month, expYear: exp_year };
 }
 
 async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: SubscriptionRow) {
   const stripeBilling = await withStripe(c, billing);
   const { stripe } = stripeBilling.access;
   const subscription = await retrieveSubscription(stripeBilling, row.stripe_subscription_id!);
-  let card = cardOf(
+  let paymentMethod = paymentMethodOf(
     typeof subscription.default_payment_method === 'string'
       ? await stripe.paymentMethods.retrieve(subscription.default_payment_method)
       : subscription.default_payment_method
   );
-  if (!card && row.stripe_customer_id) {
+  if (!paymentMethod && row.stripe_customer_id) {
     const customer = await stripe.customers.retrieve(row.stripe_customer_id, {
       expand: ['invoice_settings.default_payment_method'],
     });
-    if (!customer.deleted) card = cardOf(customer.invoice_settings.default_payment_method);
+    if (!customer.deleted) {
+      paymentMethod = paymentMethodOf(customer.invoice_settings.default_payment_method);
+    }
   }
 
   let nextPayment: NonNullable<BillingOverview['owner']>['nextPayment'] = null;
@@ -196,7 +204,7 @@ async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: Subscrip
 
   const scheduled = await scheduledChoice(stripeBilling, subscription);
   return {
-    card,
+    paymentMethod,
     cancelAt: subscription.cancel_at ? fromSeconds(subscription.cancel_at) : null,
     nextPayment,
     smsOverageCents,
@@ -241,7 +249,7 @@ export const getBilling: RouteHandler<typeof getBillingRoute, ApiEnv> = async (c
       nextPayment: details?.nextPayment ?? null,
       smsOverageCents: details?.smsOverageCents ?? null,
       extrasInPreviewCents: details?.extrasInPreviewCents ?? null,
-      card: details?.card ?? null,
+      paymentMethod: details?.paymentMethod ?? null,
       invoiceEmail: row?.invoice_email ?? null,
       ownerEmail: email,
       scheduledChange: details?.scheduledChange ?? null,

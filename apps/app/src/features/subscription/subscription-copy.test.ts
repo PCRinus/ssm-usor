@@ -131,7 +131,9 @@ describe("the owner's next step", () => {
     const paid = { ...trial(0), status: 'active', planChosen: true, trialEndsAt: null } as const;
     expect(ownerActionFor(trial(5))).toEqual({ label: 'Alege un plan', urgent: true });
     expect(ownerActionFor({ ...trial(-1), access: 'read_only' }).label).toBe('Alege un plan');
-    expect(ownerActionFor({ ...paid, status: 'past_due' }).label).toBe('Actualizează cardul');
+    expect(ownerActionFor({ ...paid, status: 'past_due' }).label).toBe(
+      'Actualizează metoda de plată'
+    );
     expect(ownerActionFor({ ...paid, status: 'canceled', access: 'read_only' }).label).toBe(
       'Reactivează abonamentul'
     );

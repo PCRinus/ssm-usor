@@ -1,3 +1,4 @@
+import { paymentMethodTypes } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
@@ -27,12 +28,12 @@ async function waitForSubscription(request: ApiRequestOptions) {
   for (let attempt = 0; attempt < pollTries; attempt += 1) {
     const overview = await getBilling(request);
     const subscription = overview.subscription;
-    // Stripe puts the card on the subscription a moment after the bank confirms it; until then
-    // the tab would warn that the card was never confirmed.
+    // Stripe puts the payment method on the subscription a moment after the payment confirms;
+    // until then the tab would warn that it was never confirmed.
     if (
       hasLiveSubscription(subscription) &&
       subscription?.access === 'full' &&
-      overview.owner?.card
+      overview.owner?.paymentMethod
     ) {
       return true;
     }
@@ -64,7 +65,7 @@ export default function StripeCheckout({
           mode: 'subscription',
           amount: dueNow,
           currency: 'eur',
-          allowedPaymentMethodTypes: ['card'],
+          allowedPaymentMethodTypes: [...paymentMethodTypes],
           locale: 'ro',
           appearance,
           fonts,
@@ -72,7 +73,7 @@ export default function StripeCheckout({
       : {
           mode: 'setup',
           currency: 'eur',
-          allowedPaymentMethodTypes: ['card'],
+          allowedPaymentMethodTypes: [...paymentMethodTypes],
           locale: 'ro',
           appearance,
           fonts,
@@ -84,9 +85,9 @@ export default function StripeCheckout({
         heading={heading}
         picker={picker}
         card={
-          <BillingCard title="Cardul">
+          <BillingCard title="Metoda de plată">
             <Notice variant="warning">
-              Plata cu cardul nu este disponibilă acum. Încearcă din nou mai târziu.
+              Plata nu este disponibilă acum. Încearcă din nou mai târziu.
             </Notice>
           </BillingCard>
         }
@@ -165,7 +166,7 @@ function CheckoutForm({
     try {
       const { error: invalid } = await elements.submit();
       if (invalid) {
-        setError(invalid.message ?? 'Verifică datele cardului.');
+        setError(invalid.message ?? 'Verifică datele de plată.');
         return;
       }
       const { clientSecret, intent } = await createSubscription(choice, request);
@@ -193,7 +194,7 @@ function CheckoutForm({
         if (refused) {
           setError(
             refused.message ??
-              'Banca nu a confirmat plata. Încearcă din nou sau folosește alt card.'
+              'Plata nu a fost confirmată. Încearcă din nou sau folosește altă metodă de plată.'
           );
           return;
         }
@@ -230,7 +231,7 @@ function CheckoutForm({
       heading={heading}
       picker={picker}
       card={
-        <BillingCard title="Cardul" data-testid="card-section">
+        <BillingCard title="Metoda de plată" data-testid="card-section">
           <PaymentElement
             options={{
               layout: 'tabs',
@@ -238,7 +239,7 @@ function CheckoutForm({
             }}
             onReady={() => setReady(true)}
             onLoadError={() =>
-              setError('Formularul cardului nu s-a încărcat. Reîncarcă pagina și încearcă din nou.')
+              setError('Formularul de plată nu s-a încărcat. Reîncarcă pagina și încearcă din nou.')
             }
           />
         </BillingCard>

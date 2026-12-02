@@ -1,6 +1,6 @@
 ---
 title: Abonamentul
-description: Perioada de probă, alegerea și schimbarea planului, plata cu cardul, facturile, anularea și ce se întâmplă cu contul după aceea.
+description: Perioada de probă, alegerea și schimbarea planului, plata cu cardul sau cu Revolut Pay, facturile, anularea și ce se întâmplă cu contul după aceea.
 topics:
   - id: organizatie.abonament
     heading: Pagina Abonament
@@ -67,7 +67,7 @@ Pagina are patru părți:
 - **planul**: numele lui, treapta de lucrători, dacă e lunar sau anual, starea și următoarea plată, plus TVA;
 - **Cât folosești**: lucrătorii, utilizatorii, codurile de semnare prin SMS și creditele AI, față de cât include planul (vezi [Cât folosești](#cât-folosești));
 - **Extra**: codurile SMS și creditele AI de peste plan, pe care le pornești tu, fiecare cu plafonul lui lunar (vezi [Extra](#extra)). Pe telefon apare sub **Cât folosești**;
-- **Plată și facturi**: cardul, adresa la care pleacă facturile și lista facturilor (vezi [Plata și facturile](#plata-și-facturile)).
+- **Plată și facturi**: metoda de plată, adresa la care pleacă facturile și lista facturilor (vezi [Plata și facturile](#plata-și-facturile)).
 
 Prețurile din aplicație sunt fără TVA, la care se adaugă TVA de 21 %. Totalurile arată și suma cu TVA.
 
@@ -79,7 +79,7 @@ Insigna planului arată câte zile mai ai. În ultima săptămână apare și o 
 
 Poți alege un plan oricând în perioada de probă. Plătești atunci, iar plata încheie perioada de probă: zilele de probă rămase nu se păstrează. De la plată ai tot ce include treapta aleasă: codurile de semnare prin SMS și creditele AI ale lunii, plus creditele AI de bun venit (vezi [Creditele AI](#creditele-ai)). Insigna arată de atunci numele planului, iar banda probei nu mai apare.
 
-Dacă banca refuză cardul sau nu confirmi plata, nu se plătește nimic și perioada de probă continuă ca înainte, până la data ei de sfârșit. Poți încerca din nou oricând, cu același card sau cu altul.
+Dacă plata e refuzată sau nu o confirmi, nu se plătește nimic și perioada de probă continuă ca înainte, până la data ei de sfârșit. Poți încerca din nou oricând, cu aceeași metodă de plată sau cu alta.
 
 Dacă proba se încheie fără un plan, contul rămâne 30 de zile doar pentru citire (vezi [Contul doar pentru citire](#contul-doar-pentru-citire)).
 
@@ -90,11 +90,13 @@ Apasă **Alege un plan**. Pe pagina care se deschide:
 1. Alegi perioada de plată: **Anual** sau **Lunar**. Pe an, o lună costă zece douăsprezecimi din prețul lunar, rotunjit în jos la euro întreg: două luni gratuite. Pagina pornește pe **Anual**, ca pagina de prețuri; dacă ai deja un abonament, pornește pe perioada lui.
 2. Alegi câți lucrători au clienții tăi, cu butoanele minus și plus de lângă **Lucrători la clienții tăi** (vezi mai jos).
 3. Alegi planul: **Start** sau **Profesional**. Fiecare card arată prețul la treapta aleasă și ce include.
-4. Completezi cardul. Poți plăti și cu Apple Pay sau Google Pay, dacă telefonul sau browserul tău le are.
+4. Alegi cum plătești: cu cardul, cu Apple Pay sau Google Pay, dacă telefonul sau browserul tău le are, ori cu Revolut Pay, dacă ai cont Revolut.
 
 În dreapta, **Rezumat** arată prețul pe lună sau pe an, TVA-ul și totalul, iar dedesubt suma pe care o plătești azi și când se reînnoiește abonamentul. Un plan lunar se reînnoiește în fiecare lună în ziua în care l-ai plătit; în lunile care nu au acea zi, de exemplu în februarie pentru un plan plătit pe 31 ianuarie, se reînnoiește în ultima zi a lunii. În perioada de probă, tot acolo scrie că plata încheie perioada de probă și că zilele rămase din ea nu se păstrează.
 
 Banca îți poate cere să confirmi plata în aplicația ei sau printr-un cod. Fereastra băncii apare peste pagină; după confirmare, te întorci la pagina **Abonament**. Dacă banca refuză cardul, mesajul apare deasupra butonului și poți încerca alt card.
+
+Cu **Revolut Pay** confirmi plata în aplicația Revolut: pe telefon se deschide aplicația, iar pe calculator scanezi cu ea un cod QR. După confirmare te întorci la pagina **Abonament**, unde un mesaj îți spune că plata a fost confirmată; abonamentul apare în câteva momente. Plățile următoare, cu reînnoirea și extra, se iau din contul Revolut fără să mai confirmi ceva. Doar trecerea la o treaptă sau la un plan mai mare pe un abonament anual, care se plătește pe loc, o confirmi din nou în aplicația Revolut.
 
 Uneori plata are nevoie de un minut până apare abonamentul. Atunci pagina îți spune că plata se procesează; nu alege din nou un plan. Dacă o faci totuși, nu plătești a doua oară: aplicația găsește abonamentul deja plătit și te duce la el.
 
@@ -222,7 +224,7 @@ O schimbare programată pentru reînnoire apare pe pagină, cu data ei. O poți 
 
 ## Plata și facturile
 
-**Schimbă cardul** deschide o pagină sigură a procesatorului de plăți, unde înlocuiești cardul. Când termini, te întorci în aplicație. Datele cardului nu ajung niciodată la noi.
+**Schimbă metoda de plată** deschide o pagină sigură a procesatorului de plăți, unde salvezi alt card sau Revolut Pay. Când termini, te întorci în aplicație. Datele cardului nu ajung niciodată la noi.
 
 **Email pentru facturi** e opțional. Dacă îl completezi, de exemplu cu adresa contabilității, facturile pleacă acolo. Dacă îl lași gol, pleacă la adresa ta.
 
@@ -234,9 +236,9 @@ Fiecare factură vine și pe email, după ce plata a reușit. Tot atunci apare �
 
 ## Când plata nu reușește
 
-Dacă banca refuză o plată de reînnoire, pagina arată cardul refuzat, iar insigna planului primește un punct. Reîncercăm plata automat în zilele următoare. Ai acces complet încă 14 zile de la prima plată nereușită; data apare pe pagină.
+Dacă o plată de reînnoire e refuzată, pagina arată metoda de plată refuzată, iar insigna planului primește un punct. Reîncercăm plata automat în zilele următoare. Ai acces complet încă 14 zile de la prima plată nereușită; data apare pe pagină.
 
-Cel mai repede rezolvi cu **Schimbă cardul**: când salvezi un card nou, plata restantă se reîncearcă pe loc. Dacă plata nu reușește în cele 14 zile, contul devine doar pentru citire.
+Cel mai repede rezolvi cu **Schimbă metoda de plată**: când salvezi o metodă de plată nouă, plata restantă se reîncearcă pe loc. Dacă plata nu reușește în cele 14 zile, contul devine doar pentru citire.
 
 ## Anularea abonamentului
 
@@ -260,8 +262,8 @@ Un plan ales în perioada de probă înainte de 14 noiembrie 2026 se plătește 
 
 Contul devine doar pentru citire când proba se încheie fără un plan, când se încheie un abonament anulat sau după 14 zile de plată nereușită. Tu, colegii și clienții vedeți și descărcați tot, dar nimeni nu mai poate schimba nimic. Nu se mai trimit SMS-uri. Dacă salvezi ceva dintr-o pagină deschisă dinainte, salvarea nu trece, iar în cele mai multe ferestre mesajul este „Contul este doar pentru citire, așa că nu se mai pot face modificări.” Pagina **Abonament** arată data la care se șterg datele.
 
-Pagina **Abonament** funcționează și în acest timp. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Schimbă cardul**: plata se reîncearcă, iar după ce reușește contul revine la acces complet.
+Pagina **Abonament** funcționează și în acest timp. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Schimbă metoda de plată**: plata se reîncearcă, iar după ce reușește contul revine la acces complet.
 
 ## Ce văd colegii
 
-Colegii care nu sunt admini văd tabul **Abonament** cu planul, starea lui și cât folosiți, plus prețurile planurilor și dacă Extra e pornit sau oprit. Când sunteți peste treaptă, văd și până în ce zi se mai pot adăuga lucrători noi, sau că nu se mai pot. Nu văd sumele organizației, plafoanele, cardul sau facturile, și nu pot schimba nimic. Văd și banda codurilor de semnare prin SMS. Dacă aveți nevoie de o treaptă cu mai mulți lucrători sau de mai mulți utilizatori, adminul schimbă planul din pagina lui.
+Colegii care nu sunt admini văd tabul **Abonament** cu planul, starea lui și cât folosiți, plus prețurile planurilor și dacă Extra e pornit sau oprit. Când sunteți peste treaptă, văd și până în ce zi se mai pot adăuga lucrători noi, sau că nu se mai pot. Nu văd sumele organizației, plafoanele, metoda de plată sau facturile, și nu pot schimba nimic. Văd și banda codurilor de semnare prin SMS. Dacă aveți nevoie de o treaptă cu mai mulți lucrători sau de mai mulți utilizatori, adminul schimbă planul din pagina lui.
