@@ -165,7 +165,7 @@ The ministry and the Chamber of Deputies are therefore read through the home ser
 - **The ITMs:** 29 inspectorates share one news page, `/ro/articole/`, and are read. Of the other thirteen, eight moved to pages on inspectiamuncii.ro, four answer 404 there and Mehedinți gave no answer over https; they are left out.
 - **Google News:** each search asks for the last eight days itself (`when:8d`). A plain search returns its 100 most relevant articles, and none of the 100 for „Inspecția Muncii” was a week old.
 
-**Cost:** the classifier reads titles and short summaries. Runs from a laptop on 2 December 2026 read 45 items in the window, 42 after copies, and cost $0.0022 each.
+**Cost:** the classifier reads titles and short summaries. Runs from a laptop on 2 December 2026 read 43 to 45 items in the window, 40 to 42 after copies, and cost $0.0022 each.
 
 ### Publishing without a release
 
