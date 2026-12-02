@@ -453,6 +453,18 @@ describe('client employees list', () => {
     expect(screen.queryByRole('columnheader', { name: /Atribuții/ })).toBeNull();
   });
 
+  it("shows no duties line in an archived client's list, whose sheets are no longer signed", async () => {
+    mockApi({
+      client: () =>
+        Response.json({ client: { ...sampleClient, archivedAt: '2026-01-01T00:00:00+00:00' } }),
+      list: () =>
+        Response.json(page([employeeListItem({ ...person, dutiesAcknowledgement: 'to_sign' })])),
+    });
+    mountApp(authFixture(makeSession()).client, employeesPage);
+    const row = await screen.findByTestId('employees-row');
+    expect(within(row).queryByTestId('employees-duties')).toBeNull();
+  });
+
   it('filters by the state of the SSM duties acknowledgement', async () => {
     mockApi({ list: () => Response.json(page([sampleEmployee])) });
     const runtime = mountApp(authFixture(makeSession()).client, employeesPage);

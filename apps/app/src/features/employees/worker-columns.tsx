@@ -63,30 +63,32 @@ export function workerColumns<TData extends WorkerRow>(
         </>
       ),
     }),
-    // The post the person fills; the contract title is on their page (ADR 006).
-    jobPosition: helper.accessor((row) => row.jobPosition.name, {
-      id: 'jobPosition',
-      header: 'Post de lucru',
-      enableSorting: true,
-      meta: { cellClassName: 'max-w-48', skeletonClassName: 'w-28' },
-      cell: ({ row, getValue }) => {
-        const status = row.original.dutiesAcknowledgement;
-        const line = status ? dutiesListLines[status] : undefined;
-        return (
-          <>
-            <span className="block truncate">{getValue()}</span>
-            {line && (
-              <CellNote
-                data-testid={`${testIdPrefix}-duties`}
-                className="whitespace-nowrap text-warning-foreground"
-              >
-                {line}
-              </CellNote>
-            )}
-          </>
-        );
-      },
-    }),
+    // The post the person fills; the contract title is on their page (ADR 006). The duties line
+    // only where the filter on it is offered: an archived client's sheets are no longer signed.
+    jobPosition: (withDuties: boolean) =>
+      helper.accessor((row) => row.jobPosition.name, {
+        id: 'jobPosition',
+        header: 'Post de lucru',
+        enableSorting: true,
+        meta: { cellClassName: 'max-w-48', skeletonClassName: 'w-28' },
+        cell: ({ row, getValue }) => {
+          const status = withDuties ? row.original.dutiesAcknowledgement : null;
+          const line = status ? dutiesListLines[status] : undefined;
+          return (
+            <>
+              <span className="block truncate">{getValue()}</span>
+              {line && (
+                <CellNote
+                  data-testid={`${testIdPrefix}-duties`}
+                  className="whitespace-nowrap text-warning-foreground"
+                >
+                  {line}
+                </CellNote>
+              )}
+            </>
+          );
+        },
+      }),
     // Sorted only where the employees have a state: current employees of an active client.
     training: (sortable: boolean) =>
       trainingDomains.map((domain) =>
