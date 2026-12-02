@@ -27,7 +27,16 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
 - **The cheaper models made legal errors.** In both rounds Haiku turned an appeal against a certificate's withdrawal into an appeal against the inspectorate's proposal, and added claims the law does not make. Luna gave the law's lettered list new letters. Sonnet and Sol made no legal error on either topic.
 - **A second topic** (instruirea periodică, norms art. 76–100) kept Sol accurate and its voice consistent.
 
-**Measured so far:** the writer call alone, about $0.04 per post with Sol at high effort. **Not yet measured:** every other step of the pipeline below.
+**Measured:** the writer call alone, about $0.04 per post with Sol at high effort. The whole chain was then measured on one hand run (see [Cost and limits](#cost-and-limits)).
+
+- **The reviewer on Haiku's draft.** The review step was run on Haiku's round-two draft of the accreditation post, against the articles read from the portal. It caught five of its six known errors:
+  - the art. 44 appeal described as being against the inspectorate's proposal rather than the withdrawal (wrong);
+  - "your" ITM, which the law does not name (unsupported);
+  - a late file waiting for the next meeting (unsupported);
+  - "most" certificates being lost (unsupported, and its grammar);
+  - the typos ("ți lipsesc", "toate trei condițiile", "cei mai mulți certificate").
+
+  It missed „nu e valabil pe vecie”, in two runs. It also found three errors nobody had listed: the three conditions of art. 42 alin. (4) turned into alternatives, the 10-working-day deadline widened to "any change", and the exception of art. 45¹–45⁴ left out. Mircea still reads every post.
 
 ## Decision
 
@@ -166,8 +175,20 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 ### Cost and limits
 
 - **The cap:** spend is capped by the AI Gateway's prepaid credits, with automatic top-up off. There is no separate monthly limit.
-- **Estimated cost per post:** $0.15–$0.30, from the token counts of the test. Most of it is the fact sheet's long input and two reviews.
-- **To be measured:** the first hand run of the whole chain replaces this estimate with measured numbers.
+- **Measured on one post:** $0.18 and 3 minutes 14 seconds, on 2 December 2026, for the semi-annual report post. It rests on five articles of two acts. The first review flagged one claim, so the writer revised once and the second review passed all 20 claims:
+
+  | Step          | Model             | Tokens in | Tokens out | Seconds |  Cost |
+  | ------------- | ----------------- | --------: | ---------: | ------: | ----: |
+  | Law text      | the portal        |           |            |       8 |       |
+  | Fact sheet    | GPT-6.1 Sol       |     2,149 |      1,753 |      30 | $0.02 |
+  | Draft         | GPT-6.1 Sol       |     2,282 |      3,789 |      87 | $0.04 |
+  | Review        | Claude Sonnet 5.5 |     6,268 |      3,071 |      16 | $0.04 |
+  | Revision      | GPT-6.1 Sol       |     4,507 |      2,323 |      38 | $0.03 |
+  | Second review | Claude Sonnet 5.5 |     6,196 |      2,934 |      15 | $0.04 |
+  | **Total**     |                   |           |            |     194 | $0.18 |
+
+- **A post on many articles costs more.** The review of the accreditation draft read 25 articles: 15,149 tokens in, 12,096 out, $0.15. A post that long, revised once, costs about $0.45, two thirds of it the reviews. One that passes the first review costs about half.
+- **The fact sheet:** $0.02 with Sol, so a cheaper model would save almost nothing.
 
 ## Confirmed with Mircea
 
