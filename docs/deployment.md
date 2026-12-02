@@ -511,6 +511,40 @@ App's, as `<app slug>[bot]`.
 The model is the imports' reading model, GPT-6.1 Terra, at medium effort: one request per change,
 which costs about a cent.
 
+## Blog drafts
+
+`.github/workflows/blog-draft.yml` (**Blog draft**) drafts one post of the blog every Monday at
+05:00 UTC, and when started by hand from `main`
+([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md)). It runs
+`pnpm --filter @ssm-usor/blog draft` in the `production` environment: it takes the first entry of
+`packages/blog/backlog.yaml` that has no post yet, reads the articles it cites through the
+legislation relay, asks GPT-6.1 Sol for a fact sheet and the post, checks the post in code,
+has Claude Sonnet 5.5 check every claim against the law's text, lets Sol revise once when a
+claim is unsupported or wrong, and commits the post as `apps/marketing/src/content/blog/<slug>.md`
+on the branch `blog/<slug>`. The pull request, labelled `blog`, carries the search preview, the
+review, the sources and the run's cost, and opens as a draft when anything is still flagged.
+A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
+entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
+pushes, opens and posts nothing; both are paid, about $0.20 a post. The run's files (the law
+text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
+
+| Name                              | Kind                | Value                                                                      |
+| --------------------------------- | ------------------- | -------------------------------------------------------------------------- |
+| `LEGISLATION_APP_ID`              | Repository variable | The legislation App, which opens the pull request so that CI runs on it    |
+| `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                            |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                            |
+| `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                  |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret | The relay's Access service token, as for the [Worker](#legislation-worker) |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret | Its secret                                                                 |
+| `DISCORD_BLOG_WEBHOOK`            | `production` secret | Optional: the blog channel's webhook; without it nothing is posted         |
+
+The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
+laptop the same command reads the portal directly, which answers home networks:
+`node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts
+draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post and the run's
+files to the folder and touches neither git nor GitHub. `review <draft.md> --slug <slug>` reads
+the law and reviews a draft written elsewhere, without the writer.
+
 ## Local development and preview
 
 For normal landing-page work, use Astro's development server for the fastest feedback loop:
