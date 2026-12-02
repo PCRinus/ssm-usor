@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { markdownToMdast } from 'satteri';
+
 import { cleanDrawing, UnsafeDrawingError } from './drawingSvg';
 
 export const drawingFolder = '../../assets/blog/posts/';
@@ -62,8 +64,8 @@ export function readDrawing(postFile: string, slug: string, image: DrawingImage)
     name,
     alt,
     caption: image.title?.trim() || undefined,
-    wide: readSvg(slug, wide, name),
-    narrow: existsSync(narrow) ? readSvg(slug, narrow, `${name}-narrow`) : undefined,
+    wide: readSvg(slug, wide, `${name}--w`),
+    narrow: existsSync(narrow) ? readSvg(slug, narrow, `${name}--n`) : undefined,
   };
 }
 
@@ -94,6 +96,15 @@ interface VisitContext {
   replaceNode(node: Node, replacement: { type: 'html'; value: string }): void;
 }
 
+function soleImage(paragraph: Node): (Node & { url: string }) | null {
+  const [image, ...rest] = (paragraph.children ?? []).filter(
+    (child) => !(child.type === 'text' && !child.value?.trim())
+  );
+  return rest.length === 0 && image?.type === 'image' && image.url
+    ? { ...image, url: image.url }
+    : null;
+}
+
 export function drawingsPlugin({ fileURL }: { fileURL: URL | undefined }) {
   const postFile = fileURL ? fileURLToPath(fileURL) : undefined;
   const slug = postFile ? basename(postFile, '.md') : undefined;
@@ -101,31 +112,33 @@ export function drawingsPlugin({ fileURL }: { fileURL: URL | undefined }) {
     name: 'blog-drawings',
     paragraph(node: Node, ctx: VisitContext) {
       if (!postFile || !slug) return;
-      const [image, ...rest] = (node.children ?? []).filter(
-        (child) => !(child.type === 'text' && !child.value?.trim())
-      );
-      if (rest.length > 0 || image?.type !== 'image' || !image.url) return;
-      const drawing = readDrawing(postFile, slug, { ...image, url: image.url });
+      const image = soleImage(node);
+      const drawing = image && readDrawing(postFile, slug, image);
       if (drawing) ctx.replaceNode(node, { type: 'html', value: drawingHtml(drawing) });
     },
   };
 }
 
-// Prettier writes an image's title in single quotes; Markdown also allows double quotes.
-const drawingReference = /!\[([^\]]*)\]\((\S+?\.svg)(?:\s+(?:"([^"]*)"|'([^']*)'))?\)/g;
+function drawingImages(markdown: string): (Node & { url: string })[] {
+  const images: (Node & { url: string })[] = [];
+  const walk = (node: Node) => {
+    const image = node.type === 'paragraph' ? soleImage(node) : null;
+    if (image?.url.endsWith('.svg')) images.push(image);
+    node.children?.forEach(walk);
+  };
+  walk(markdownToMdast(markdown) as Node);
+  return images;
+}
 
 export function postDrawings(postFile: string, slug: string, markdown: string): Drawing[] {
-  return [...markdown.matchAll(drawingReference)].flatMap(
-    ([, alt, url, double, single]) =>
-      readDrawing(postFile, slug, { url: url!, alt, title: double ?? single }) ?? []
-  );
+  return drawingImages(markdown).flatMap((image) => readDrawing(postFile, slug, image) ?? []);
 }
 
 // Astro keeps a post's rendered HTML until the Markdown file changes, so a post's digest takes in
 // the drawings it names too: otherwise a redrawn or unsafe SVG would ship the old rendering.
 export function withDrawings(postDirectory: string, markdown: string): string {
-  const files = [...markdown.matchAll(drawingReference)].flatMap(([, , url]) => {
-    const wide = resolve(postDirectory, url!);
+  const files = drawingImages(markdown).flatMap(({ url }) => {
+    const wide = resolve(postDirectory, url);
     return [wide, wide.replace(/\.svg$/, '-narrow.svg')];
   });
   return [

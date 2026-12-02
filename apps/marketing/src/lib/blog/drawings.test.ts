@@ -37,8 +37,10 @@ describe('drawingsPlugin', () => {
     );
     expect(figure).toMatch(/<svg class="drawing-wide" aria-hidden="true" viewBox="0 0 680 232"/);
     expect(figure).toMatch(/<svg class="drawing-narrow" aria-hidden="true" viewBox="0 0 360 404"/);
-    expect(figure).toContain('id="proba-1-arrow"');
-    expect(figure).toContain('id="proba-1-narrow-arrow"');
+    expect(figure).toContain('id="proba-1--w-arrow"');
+    expect(figure).toContain('marker-end="url(#proba-1--w-arrow)"');
+    expect(figure).toContain('id="proba-1--n-arrow"');
+    expect(figure).toContain('marker-end="url(#proba-1--n-arrow)"');
     expect(figure).toContain(
       '<figcaption>De la anunțul comisiei la certificat, după art. 38 și 39 din norme.</figcaption>'
     );
@@ -49,7 +51,7 @@ describe('drawingsPlugin', () => {
     const { code } = await render(readFileSync(postFile, 'utf8'));
     const second = [...code.matchAll(/<figure class="drawing">.*?<\/figure>/gs)][1]?.[0] ?? '';
     expect(second).toMatch(/<svg class="drawing-only" aria-hidden="true" viewBox="0 0 680 220"/);
-    expect(second).toContain('fill="url(#proba-2-soft)"');
+    expect(second).toContain('fill="url(#proba-2--w-soft)"');
     expect(second).not.toContain('figcaption');
   });
 
@@ -81,11 +83,10 @@ describe('drawingsPlugin', () => {
 });
 
 describe('postDrawings', () => {
-  it('reads every drawing a post names, with or without a narrow version', () => {
+  it('reads every drawing a post shows, with or without a narrow version, and not an image inside a sentence', () => {
     const drawings = postDrawings(postFile, 'proba', readFileSync(postFile, 'utf8'));
     expect(drawings.map(({ name, narrow }) => [name, Boolean(narrow)])).toEqual([
       ['proba-1', true],
-      ['proba-2', false],
       ['proba-2', false],
     ]);
   });
@@ -99,6 +100,24 @@ describe('postDrawings', () => {
     expect(captions('![Axa](../../assets/blog/posts/proba-1.svg "Termenele")')).toEqual([
       'Termenele',
     ]);
+  });
+
+  it('finds a drawing whatever the Markdown escapes or title form, as the page renders it', () => {
+    const markdown = [
+      '![Axa \\[2026\\]](../../assets/blog/posts/proba-1.svg "Art. \\"38\\" și \'39\'")',
+      "![Axa](../../assets/blog/posts/proba-2.svg (Art. „38” și 'mai departe'))",
+    ].join('\n\n');
+    expect(
+      postDrawings(postFile, 'proba', markdown).map(({ name, alt, caption }) => [
+        name,
+        alt,
+        caption,
+      ])
+    ).toEqual([
+      ['proba-1', 'Axa [2026]', 'Art. "38" și \'39\''],
+      ['proba-2', 'Axa', "Art. „38” și 'mai departe'"],
+    ]);
+    expect(withDrawings(dirname(postFile), markdown)).toContain('viewBox="0 0 680 220"');
   });
 });
 
