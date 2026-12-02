@@ -3,7 +3,7 @@ title: 'Documente PSI obligatorii: ce pregătești pentru o firmă'
 description: Listele de documente PSI pentru firme, obligațiile administratorului, condițiile pentru cadrul tehnic și amenzile pentru principalele încălcări.
 lede: Afli ce pui în dosarul PSI al clientului, ce responsabilități păstrează administratorul și când trebuie angajat un cadru tehnic.
 topic: su-psi
-published: 2026-12-02
+published: 2026-11-05
 sources:
   - act: lege-307-2006
     portalId: 73657
