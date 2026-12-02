@@ -277,6 +277,8 @@ Cardul fișei e pe tabul **Instruire SSM**, sub starea instruirii:
 
 Fișa se întocmește din ultimul document 13 emis; o ciornă nu contează. Nu se păstrează în aplicație: o primești ca PDF în momentul în care o descarci.
 
+Când se schimbă textul atribuțiilor SSM din documentul 13 după ce l-ai emis, fișa nu se mai descarcă până nu generezi și emiți din nou documentul 13: altfel ar spune altceva decât documentul emis.
+
 ### Fișa semnată pe hârtie
 
 Deocamdată fișa se semnează de mână, chiar și de un lucrător care semnează electronic instruirile, pentru că actul adițional privind semnarea electronică acoperă doar fișele de instruire. Alege **Descarcă fișa pentru semnare pe hârtie** și dă-o lucrătorului s-o semneze. Apoi alege **Înregistrează fișa semnată pe hârtie…** și completează:

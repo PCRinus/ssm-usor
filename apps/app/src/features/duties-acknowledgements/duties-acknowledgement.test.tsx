@@ -253,6 +253,29 @@ describe('the acknowledgement sheet on the Instruire SSM tab', () => {
     await waitFor(() => expect(requestsTo(`${dutiesPath}/sheet`)).toHaveLength(1));
   });
 
+  it('says to issue document 13 again when the wording of the duties changed since', async () => {
+    mockApi({
+      duties: () => toSign,
+      routes: {
+        [`GET ${dutiesPath}/sheet`]: () =>
+          Response.json(
+            { error: 'conflict', message: 'Changed.', reason: 'duties_wording_changed' },
+            { status: 409 }
+          ),
+      },
+    });
+    open();
+    const section = await card();
+    await userEvent
+      .setup()
+      .click(await within(section).findByTestId('duties-acknowledgement-download'));
+    expect(
+      await screen.findByText(
+        'Textul atribuțiilor SSM s-a schimbat de la emiterea documentului 13. Generează și emite din nou documentul 13, apoi descarcă fișa.'
+      )
+    ).toBeTruthy();
+  });
+
   it('shows a sheet signed on paper with its day and scan', async () => {
     mockApi({
       duties: () => ({

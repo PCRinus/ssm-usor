@@ -134,8 +134,12 @@ function TodoAction({ phone, children }: { phone: boolean; children: ReactNode }
 }
 
 function downloadFailure(cause: unknown) {
-  if (apiErrorReason(cause) === 'pdf_unavailable') {
+  const reason = apiErrorReason(cause);
+  if (reason === 'pdf_unavailable') {
     return 'Convertorul PDF nu este disponibil. Încearcă din nou peste câteva minute.';
+  }
+  if (reason === dutiesAcknowledgementErrorReasons.wordingChanged) {
+    return 'Textul atribuțiilor SSM s-a schimbat de la emiterea documentului 13. Generează și emite din nou documentul 13, apoi descarcă fișa.';
   }
   return (
     commonFailure(cause) ?? 'Nu am putut descărca fișa. Verifică conexiunea și încearcă din nou.'
