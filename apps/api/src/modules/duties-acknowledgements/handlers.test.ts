@@ -22,6 +22,7 @@ import {
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const employeeId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const positionId = '5d0f1a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f';
+const otherPositionId = '5d0f1a9e-2a6b-4c3d-8e7f-1a2b3c4d5e70';
 const documentId = 'd1d1d1d1-0000-4000-8000-000000000001';
 const revisionId = 'd2d2d2d2-0000-4000-8000-000000000002';
 const olderRevisionId = 'd2d2d2d2-0000-4000-8000-000000000001';
@@ -254,7 +255,12 @@ describe('POST …/duties-acknowledgement/records', () => {
         'POST /rest/v1/employee_duty_acknowledgements': () => new Response(null, { status: 201 }),
       })
     );
-    const response = await record({ revisionId, signedOn: '2026-11-25', clientFileId: fileId });
+    const response = await record({
+      revisionId,
+      positionId,
+      signedOn: '2026-11-25',
+      clientFileId: fileId,
+    });
     expect(response.status).toBe(200);
     dutiesAcknowledgementResponseSchema.parse(await response.json());
     const [insert] = callsTo('/rest/v1/employee_duty_acknowledgements', 'POST');
@@ -275,15 +281,16 @@ describe('POST …/duties-acknowledgement/records', () => {
 
   it('refuses a revision no longer in force, a day in the future or before the issue', async () => {
     mockUpstream(upstream());
-    const stale = await record({ revisionId: olderRevisionId, signedOn: '2026-11-25' });
+    const stale = await record({ revisionId: olderRevisionId, positionId, signedOn: '2026-11-25' });
     expect(stale.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await stale.json()).reason).toBe(
       'duties_revision_not_current'
     );
     const tomorrow = romanianDay(new Date(Date.now() + 36 * 3_600_000));
-    expect((await record({ revisionId, signedOn: tomorrow })).status).toBe(400);
-    expect((await record({ revisionId, signedOn: '2026-11-23' })).status).toBe(400);
-    expect((await record({ revisionId })).status).toBe(400);
+    expect((await record({ revisionId, positionId, signedOn: tomorrow })).status).toBe(400);
+    expect((await record({ revisionId, positionId, signedOn: '2026-11-23' })).status).toBe(400);
+    expect((await record({ revisionId, positionId })).status).toBe(400);
+    expect((await record({ revisionId, signedOn: '2026-11-25' })).status).toBe(400);
     expect(callsTo('/rest/v1/employee_duty_acknowledgements', 'POST')).toHaveLength(0);
   });
 
@@ -293,9 +300,37 @@ describe('POST …/duties-acknowledgement/records', () => {
         '/rest/v1/employee_duty_acknowledgement_states': () => [{ ...stateRow, state: 'no_annex' }],
       })
     );
-    const response = await record({ revisionId, signedOn: '2026-11-25' });
+    const response = await record({ revisionId, positionId, signedOn: '2026-11-25' });
     expect(response.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('duties_no_annex');
+  });
+
+  it("refuses a sheet printed for the post the worker has since left, the revision's being the same", async () => {
+    mockUpstream(upstream());
+    const response = await record({
+      revisionId,
+      positionId: otherPositionId,
+      signedOn: '2026-11-25',
+    });
+    expect(response.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+      'duties_annex_not_current'
+    );
+    expect(callsTo('/rest/v1/employee_duty_acknowledgements', 'POST')).toHaveLength(0);
+  });
+
+  it('says the worker moved, rather than that there is no sheet, when the new post has no annex', async () => {
+    mockUpstream(
+      upstream({
+        '/rest/v1/employees': () => [{ ...employeeRow, job_position_id: otherPositionId }],
+        '/rest/v1/employee_duty_acknowledgement_states': () => [{ ...stateRow, state: 'no_annex' }],
+      })
+    );
+    const response = await record({ revisionId, positionId, signedOn: '2026-11-25' });
+    expect(response.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+      'duties_annex_not_current'
+    );
   });
 
   it('refuses a scan that is not a file of the client', async () => {
@@ -306,7 +341,8 @@ describe('POST …/duties-acknowledgement/records', () => {
       })
     );
     expect(
-      (await record({ revisionId, signedOn: '2026-11-25', clientFileId: fileId })).status
+      (await record({ revisionId, positionId, signedOn: '2026-11-25', clientFileId: fileId }))
+        .status
     ).toBe(409);
   });
 });

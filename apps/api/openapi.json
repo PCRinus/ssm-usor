@@ -4430,6 +4430,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "positionId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "signedOn": {
             "type": "string",
             "format": "date"
@@ -4440,7 +4444,7 @@
             "format": "uuid"
           }
         },
-        "required": ["revisionId", "signedOn"]
+        "required": ["revisionId", "positionId", "signedOn"]
       },
       "TestBankResponse": {
         "type": "object",
@@ -33974,7 +33978,7 @@
             }
           },
           "409": {
-            "description": "The client has no issued document 13 (reason `duties_not_issued`), it has no annex for the employee's post (reason `duties_no_annex`), `revisionId` is not its latest issued revision (reason `duties_revision_not_current`), the file is not of the client, or the client is archived (reason `client_archived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The client has no issued document 13 (reason `duties_not_issued`), it has no annex for the employee's post (reason `duties_no_annex`), `revisionId` is not its latest issued revision (reason `duties_revision_not_current`), `positionId` is not the employee's post (reason `duties_annex_not_current`), the file is not of the client, or the client is archived (reason `client_archived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

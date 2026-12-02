@@ -49,6 +49,7 @@ export const dutiesAcknowledgementErrorReasons = {
   notIssued: 'duties_not_issued',
   noAnnex: 'duties_no_annex',
   revisionNotCurrent: 'duties_revision_not_current',
+  annexNotCurrent: 'duties_annex_not_current',
   documentNotEditable: 'document_not_editable',
 } as const;
 
@@ -102,6 +103,8 @@ export type DutiesAcknowledgementResponse = z.infer<typeof dutiesAcknowledgement
 export const recordDutiesAcknowledgementRequestSchema = z.object({
   // The revision whose sheet came back signed; refused once a newer one is issued.
   revisionId: z.uuid(),
+  // The post whose annex the sheet printed; refused once the worker holds another post.
+  positionId: z.uuid(),
   signedOn: z.iso.date(),
   clientFileId: z.uuid().nullish(),
 });

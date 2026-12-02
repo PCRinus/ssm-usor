@@ -137,7 +137,7 @@ export const recordDutiesAcknowledgementRoute = createRoute({
     404: noSuchEmployee,
     409: {
       description:
-        "The client has no issued document 13 (reason `duties_not_issued`), it has no annex for the employee's post (reason `duties_no_annex`), `revisionId` is not its latest issued revision (reason `duties_revision_not_current`), the file is not of the client, or the client is archived (reason `client_archived`)",
+        "The client has no issued document 13 (reason `duties_not_issued`), it has no annex for the employee's post (reason `duties_no_annex`), `revisionId` is not its latest issued revision (reason `duties_revision_not_current`), `positionId` is not the employee's post (reason `duties_annex_not_current`), the file is not of the client, or the client is archived (reason `client_archived`)",
       content: errorContent,
     },
     ...membershipErrors,

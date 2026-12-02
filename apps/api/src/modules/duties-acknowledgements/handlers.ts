@@ -220,6 +220,12 @@ export const recordDutiesAcknowledgement: RouteHandler<
   const body = c.req.valid('json');
   const db = createDataClient(c);
   const { employee, state } = await sourcesOf(db, ids);
+  if (body.positionId !== employee.job_position_id) {
+    throw ApiError.conflict(
+      dutiesAcknowledgementErrorReasons.annexNotCurrent,
+      "The employee holds another post since; that post's annex is the sheet to sign."
+    );
+  }
   if (!withSheet(state.state)) throw noSheet(state.state);
   if (body.revisionId !== state.revision_id) {
     throw ApiError.conflict(

@@ -3398,6 +3398,7 @@ export interface DutiesAcknowledgementResponse {
 
 export interface RecordDutiesAcknowledgementRequest {
   revisionId: string;
+  positionId: string;
   signedOn: string;
   /** @nullable */
   clientFileId?: string | null;
