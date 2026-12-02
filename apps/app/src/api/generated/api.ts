@@ -24013,7 +24013,7 @@ export const getGetDutiesAcknowledgementSheetUrl = (clientId: string, employeeId
 };
 
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
  */
 export const getDutiesAcknowledgementSheet = async (
@@ -24073,7 +24073,7 @@ export type GetDutiesAcknowledgementSheetQueryResult = NonNullable<
 export type GetDutiesAcknowledgementSheetQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
  */
 export function useGetDutiesAcknowledgementSheet<
@@ -24099,7 +24099,7 @@ export function useGetDutiesAcknowledgementSheet<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
  */
 export function useGetDutiesAcknowledgementSheet<
@@ -24125,7 +24125,7 @@ export function useGetDutiesAcknowledgementSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
  */
 export function useGetDutiesAcknowledgementSheet<
@@ -24143,7 +24143,7 @@ export function useGetDutiesAcknowledgementSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
  */
 export function useGetDutiesAcknowledgementSheet<
@@ -24174,7 +24174,7 @@ export const getGetDutiesAcknowledgementSheetWordUrl = (clientId: string, employ
 };
 
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
  */
 export const getDutiesAcknowledgementSheetWord = async (
@@ -24241,7 +24241,7 @@ export type GetDutiesAcknowledgementSheetWordQueryResult = NonNullable<
 export type GetDutiesAcknowledgementSheetWordQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
  */
 export function useGetDutiesAcknowledgementSheetWord<
@@ -24267,7 +24267,7 @@ export function useGetDutiesAcknowledgementSheetWord<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
  */
 export function useGetDutiesAcknowledgementSheetWord<
@@ -24293,7 +24293,7 @@ export function useGetDutiesAcknowledgementSheetWord<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
  */
 export function useGetDutiesAcknowledgementSheetWord<
@@ -24311,7 +24311,7 @@ export function useGetDutiesAcknowledgementSheetWord<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
  */
 export function useGetDutiesAcknowledgementSheetWord<

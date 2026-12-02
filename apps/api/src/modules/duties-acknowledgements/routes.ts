@@ -21,7 +21,7 @@ const noSuchEmployee = {
 
 const noSheet = {
   description:
-    "The client has no issued document 13 (reason `duties_not_issued`), or its latest issued revision has no annex for the employee's post (reason `duties_no_annex`)",
+    "The client has no issued document 13 (reason `duties_not_issued`), its latest issued revision has no annex for the employee's post (reason `duties_no_annex`), or the duties' wording has changed since that revision was issued, which is regenerated to print it (reason `duties_wording_changed`)",
   content: errorContent,
 };
 
@@ -32,7 +32,7 @@ const sheetUnavailable = {
 };
 
 const sheetDescription =
-  "The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.";
+  "The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; the duties' fixed wording is the template's, so it is drawn up only while the revision's fingerprints match it. Nothing is stored. A former employee's sheet is drawn up too.";
 
 export const getDutiesAcknowledgementRoute = createRoute({
   method: 'get',

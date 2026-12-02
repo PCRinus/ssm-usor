@@ -18,6 +18,7 @@ import {
   testUser,
   type UpstreamRoutes,
 } from '../../test/upstream';
+import { type DutyAnnexContext, ssmDutiesFingerprints } from '../documents/ssm-duties';
 
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const employeeId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -113,6 +114,13 @@ const snapshot = {
       workersRepresentativeDuties: null,
     },
   ],
+};
+
+const issued = await ssmDutiesFingerprints(snapshot.dutyAnnexes as unknown as DutyAnnexContext[]);
+const issuedState = {
+  ...stateRow,
+  annex_fingerprint: issued.annexes[0]!.fingerprint,
+  roles: issued.roles.filter((role) => roles.some((held) => held.role === role.role)),
 };
 
 function upstream(overrides: UpstreamRoutes = {}): UpstreamRoutes {
@@ -369,6 +377,7 @@ describe('DELETE …/duties-acknowledgement/records/{recordId}', () => {
 describe('the acknowledgement sheet', () => {
   const sheetUpstream = (overrides: UpstreamRoutes = {}) =>
     upstream({
+      '/rest/v1/employee_duty_acknowledgement_states': () => [issuedState],
       '/rest/v1/document_revisions': () => [{ data_snapshot: snapshot }],
       '/rest/v1/document_templates': () => [
         {
@@ -425,5 +434,26 @@ describe('the acknowledgement sheet', () => {
     const response = await request(`${basePath}/sheet/word`);
     expect(response.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('duties_not_issued');
+  });
+
+  it('is not drawn up once the wording of the duties differs from what the revision issued', async () => {
+    for (const changed of [
+      { ...issuedState, annex_fingerprint: 'older post wording' },
+      {
+        ...issuedState,
+        roles: issuedState.roles.map((held, index) =>
+          index === 0 ? { ...held, fingerprint: 'older role wording' } : held
+        ),
+      },
+    ]) {
+      mockUpstream(
+        sheetUpstream({ '/rest/v1/employee_duty_acknowledgement_states': () => [changed] })
+      );
+      const response = await request(`${basePath}/sheet/word`);
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+        'duties_wording_changed'
+      );
+    }
   });
 });

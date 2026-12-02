@@ -50,6 +50,7 @@ export const dutiesAcknowledgementErrorReasons = {
   noAnnex: 'duties_no_annex',
   revisionNotCurrent: 'duties_revision_not_current',
   annexNotCurrent: 'duties_annex_not_current',
+  wordingChanged: 'duties_wording_changed',
   documentNotEditable: 'document_not_editable',
 } as const;
 

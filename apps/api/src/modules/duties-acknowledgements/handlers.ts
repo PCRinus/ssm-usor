@@ -26,6 +26,7 @@ import { printedNames } from '../../lib/printed-names';
 import { romanianDay, romanianNoon } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { toIso } from '../../lib/timestamps';
+import { type DutyAnnexContext, ssmDutiesFingerprints } from '../documents/ssm-duties';
 import type {
   deleteDutiesAcknowledgementRecordRoute,
   getDutiesAcknowledgementRoute,
@@ -288,6 +289,22 @@ type PrintedSnapshot = {
   dutyAnnexes?: PrintedDutyAnnex[];
 };
 
+// The template holds the duties' fixed wording, which the snapshot does not: once a deploy changes
+// it, the sheet would print duties the issued revision never said.
+async function requireIssuedWording(annex: PrintedDutyAnnex, state: StateRow) {
+  const today = await ssmDutiesFingerprints([annex as unknown as DutyAnnexContext]);
+  const roleToday = new Map(today.roles.map((role) => [role.role, role.fingerprint]));
+  const unchanged =
+    today.annexes[0]?.fingerprint === state.annex_fingerprint &&
+    heldRoles(state.roles).every((held) => roleToday.get(held.role) === held.fingerprint);
+  if (!unchanged) {
+    throw ApiError.conflict(
+      dutiesAcknowledgementErrorReasons.wordingChanged,
+      'The wording of the duties has changed since document 13 was issued: regenerate and issue it to draw up the sheet.'
+    );
+  }
+}
+
 async function sheetDocx(c: Context<ApiEnv>, ids: Ids) {
   const db = createDataClient(c);
   const { employee, state } = await sourcesOf(db, ids);
@@ -303,6 +320,7 @@ async function sheetDocx(c: Context<ApiEnv>, ids: Ids) {
     (printed) => printed.positionId === employee.job_position_id
   );
   if (!annex) throw noSheet('no_annex');
+  await requireIssuedWording(annex, state);
   const name = `${employee.first_name} ${employee.last_name}`;
   const data = buildDutiesAcknowledgementData({
     branding: snapshot.branding === true,
