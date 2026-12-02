@@ -11,7 +11,7 @@
     "news": "node --import tsx scripts/cli.ts news"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.3.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@ssm-usor/discord": "workspace:*",
     "@ssm-usor/legislation-check": "workspace:*",
     "prettier": "^3.9.10",
