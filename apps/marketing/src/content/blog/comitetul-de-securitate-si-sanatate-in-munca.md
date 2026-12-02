@@ -61,7 +61,7 @@ Chiar dacă vii dintr-un serviciu extern și participi la ședințe, secretarul 
 
 Reprezentanții în CSSM sunt desemnați de către lucrători, dintre reprezentanții lor cu răspunderi specifice SSM. Pentru modalitatea de desemnare, te uiți în contractul colectiv de muncă, regulamentul intern sau regulamentul de organizare și funcționare (art. 60 alin. (1)–(2)).
 
-Notează mandatul de **2 ani**. Dacă un reprezentant se retrage, trebuie înlocuit imediat prin alt reprezentant ales. Președintele nominalizează membrii prin decizie scrisă, iar componența trebuie adusă la cunoștința tuturor lucrătorilor (art. 59; art. 63). Decizia președintelui nu înlocuiește alegerea făcută de lucrători.
+Notează mandatul de **2 ani**. Dacă un reprezentant se retrage, trebuie înlocuit imediat prin alt reprezentant ales. Președintele nominalizează membrii prin decizie scrisă, iar componența trebuie adusă la cunoștința tuturor lucrătorilor (art. 59; art. 63).
 
 Angajatorul trebuie să acorde fiecărui reprezentant timpul necesar atribuțiilor, considerat timp de muncă, de cel puțin (art. 61 alin. (1)–(2)):
 

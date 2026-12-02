@@ -101,7 +101,7 @@ Instructajul periodic îl fac persoanele desemnate de conducere, după această 
 - pentru personalul tehnic și administrativ din producție și din compartimentele de cercetare, proiectare, întreținere, reparații, controlul calității, aprovizionare tehnico-materială și desfacere: șefii compartimentelor respective;
 - pentru șefii de secții, sectoare, compartimente funcționale și departamente: conducătorul tehnic.
 
-La un client cu **cel mult 9 salariați**, instructajul periodic este **sarcina exclusivă a patronului sau a conducătorului instituției** (art. 31 alin. (2)). Un contract cu un specialist extern nu mută această sarcină de la patron.
+La un client cu **cel mult 9 salariați**, instructajul periodic este **sarcina exclusivă a patronului sau a conducătorului instituției** (art. 31 alin. (2)).
 
 ## Fișa individuală: completare, semnături, păstrare
 

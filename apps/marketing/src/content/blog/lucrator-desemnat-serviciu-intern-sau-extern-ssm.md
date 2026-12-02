@@ -81,8 +81,6 @@ Dacă ai **50–249 de lucrători**, trebuie să desemnezi unul sau mai mulți l
 
 Dacă ai **peste 250 de lucrători**, trebuie să organizezi unul sau mai multe servicii interne de prevenire și protecție (art. 19 alin. (1)).
 
-La aceste praguri, un contract extern nu înlocuiește organizarea cerută în interiorul firmei.
-
 ![Schemă pe patru categorii de lucrători: până la 9 și 10–49, angajatorul poate face singur SSM dacă îndeplinește condițiile; 50–249 lucrător desemnat sau serviciu intern, intern obligatoriu cu anexa nr. 5; peste 250 serviciu intern.](../../assets/blog/posts/lucrator-desemnat-serviciu-intern-sau-extern-ssm-1.svg 'Ce impune legea la fiecare prag de lucrători, cu serviciul extern pentru activitățile neacoperite (art. 16–19 din norme).')
 
 Serviciul intern îl organizezi ca structură distinctă, în subordinea ta directă. Oamenii lui desfășoară numai activități de prevenire și protecție și, cel mult, activități complementare, precum prevenirea și stingerea incendiilor sau protecția mediului. Activitățile pentru care serviciul are capacitate și mijloace adecvate le consemnezi în regulamentul intern sau în regulamentul de organizare și funcționare (art. 24).
