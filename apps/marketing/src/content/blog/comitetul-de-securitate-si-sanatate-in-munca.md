@@ -3,7 +3,7 @@ title: 'Comitetul de securitate și sănătate în muncă: ghid CSSM'
 description: 'Când este obligatoriu CSSM, cine participă, cum organizezi ședințele și ce trimiți la ITM: reguli, termene și amenda pentru neînființare.'
 lede: Afli cum constitui CSSM, cum pregătești ședințele și ce responsabilități au angajatorul, reprezentanții lucrătorilor și secretarul.
 topic: ssm
-published: 2026-12-02
+published: 2026-11-20
 sources:
   - act: hg-1425-2006
     portalId: 76337
