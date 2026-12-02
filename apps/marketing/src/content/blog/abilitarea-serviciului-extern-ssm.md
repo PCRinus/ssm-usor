@@ -3,7 +3,7 @@ title: 'Abilitare serviciu extern SSM: condiții, dosar și termene'
 description: 'Află ce condiții îndeplinești pentru abilitare serviciu extern SSM, ce documente pregătești și cum păstrezi valabilitatea certificatului.'
 lede: 'Ce condiții îndeplinești, ce pui în dosar și ce termene ai, de la anunțul comisiei până primești certificatul de abilitare.'
 topic: servicii-externe
-published: 2026-12-02
+published: 2026-10-07
 sources:
   - act: hg-1425-2006
     portalId: 76337
