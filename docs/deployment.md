@@ -577,7 +577,7 @@ The Unsplash key is the Access Key of an application created at
 <https://unsplash.com/oauth/applications> with an Unsplash account. The demo tier, 50 requests an
 hour, is enough: a post that falls back to Unsplash makes three. Unsplash+ photos, which are paid,
 are left out. Its photos are downloaded and served from the site like Pixabay's, with „Foto:
-<author>, Unsplash” linked to the photo's page. That is Mircea's choice and goes against
+<author> / Unsplash”, the site's name linked to the photo's page. That is Mircea's choice and goes against
 Unsplash's API guidelines, which ask apps to show its images from its own servers and to report
 each download; Unsplash may revoke the key for it, and the pipeline then goes on with Pixabay
 alone ([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md), step 9).
