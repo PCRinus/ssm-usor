@@ -61,7 +61,6 @@ describe('correctDraft', () => {
     });
     expect(corrections).toContainEqual({ kind: 'cedilla', count: 2 });
   });
-
 });
 
 describe('citedArticles', () => {
@@ -89,7 +88,6 @@ describe('wordCount', () => {
   it('skips list markers and heading signs', () => {
     expect(wordCount('## Cine face?\n\n- primul punct\n1. al doilea')).toBe(6);
   });
-
 });
 
 describe('checkDraft', () => {

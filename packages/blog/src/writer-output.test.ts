@@ -26,7 +26,6 @@ describe('parseWriterOutput', () => {
     expect(parseWriterOutput(writerText(draft))).toEqual(draft);
   });
 
-
   it.each([
     ['a missing title', 'DESCRIERE: D\n\nB'],
     ['a bold label', '**TITLU:** T\nDESCRIERE: D\n\nB'],
