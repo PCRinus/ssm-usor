@@ -167,6 +167,15 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 
 **The exception:** a merge that changes blog posts deploys the marketing site alone to production, provided nothing else under the deploy's `marketing` filter differs from the last production deployment. The filter's shared parts and `packages/ui` count. When anything else in it differs, the post waits for the next release, and the Discord message says so.
 
+**How it runs** ([deployment guide](../deployment.md#blog-posts-without-a-release)):
+
+- **Non-prod first:** the check runs after each successful non-prod deploy, so production only gets a commit non-prod has run.
+- **The comparison:** with the commit production's marketing site runs, the later of the last successful release and the last blog deploy that deployed it. A run that failed or deployed nothing does not count.
+- **The deploy:** the release's own path, validation and tests included, limited to the marketing site.
+- **What else holds a post back:**
+  - a release that is running or waiting for approval;
+  - since the shared part of the filter counts, a dependency bump or a workflow change merged since the last release.
+
 **After a production deploy that brings a new or changed post:**
 
 - the post's address is sent to IndexNow, so Bing reads it the same day;

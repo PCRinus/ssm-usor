@@ -546,6 +546,54 @@ draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post
 files to the folder and touches neither git nor GitHub. `review <draft.md> --slug <slug>` reads
 the law and reviews a draft written elsewhere, without the writer.
 
+## Blog posts without a release
+
+A merged blog post reaches production without a release when nothing else of the marketing site
+has changed since what production runs
+([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md#publishing-without-a-release)).
+Two workflows do it:
+
+- **Blog publish** (`.github/workflows/blog-publish.yml`) runs after every successful **Deploy
+  non-prod** on `main`, so production only gets a commit non-prod has run. It finds the commit
+  production's marketing site runs: the later of the last successful **Deploy production** run's
+  release and the last **Blog deploy** run that deployed the marketing site. A run that failed,
+  or that deployed nothing, does not count. It then compares that commit with the new one under
+  the `marketing` filter of `.github/filters.yml`, its shared and `packages/ui` parts included:
+  - **No file differs under `apps/marketing/src/content/blog/`:** nothing happens.
+  - **Only files under it differ:** it starts **Blog deploy** for the commit.
+  - **Anything else under the filter differs too:** the posts wait for the next release, which
+    deploys them with everything else. Discord says so once, for the merge that brought the
+    post. The `*shared` part holds `pnpm-lock.yaml` and `.github/workflows/**`, so a dependency
+    bump or a workflow change merged since the last release holds every post back until the
+    next one.
+  - **A Deploy production run is in progress or waiting for approval:** the posts wait, and go
+    out with the release if it includes them, or with the next merge after it.
+- **Blog deploy** (`.github/workflows/blog-deploy.yml`) runs one at a time and checks again before
+  it deploys, against what the run before it left. It runs `deploy-environment.yml` for
+  production with `only: marketing`: validation, tests and the marketing build, then the
+  marketing Worker alone. Then it sends the new, changed and removed posts' addresses and
+  `/blog/` to IndexNow, and posts their titles and links to Discord. A failure of either is a
+  warning; the posts are live by then.
+
+By hand, **Actions → Blog publish → Run workflow** on `main` checks the latest commit non-prod
+has run. With `dry_run` it prints the decision, the commit it compared with and the addresses,
+and starts and posts nothing. The script is `apps/marketing/scripts/blog-publish.ts`.
+
+| Name                   | Kind                | Value                                                         |
+| ---------------------- | ------------------- | ------------------------------------------------------------- |
+| `DISCORD_BLOG_WEBHOOK` | `production` secret | Optional: the blog channel's webhook; without it, only logged |
+
+IndexNow needs no secret. Its key is the name and the content of the file in
+`apps/marketing/public/`, served at `https://ssmusor.ro/<key>.txt`, and is public by design.
+Bing and Yandex read the address the same day; Google does not take part and reads the sitemap.
+
+**Rolling back:** deploying an earlier release again with **Deploy production** also takes the
+marketing site back to that release. Posts published after it disappear until the next blog
+deploy or release; the next merge to `main` publishes them again when nothing else of the
+marketing site differs from the release rolled back to, which after a rollback is rare. A
+release started after Blog publish decided, and deployed after Blog deploy, can do the same if
+its commit is older than the post: the post is back with the next merge.
+
 ## Local development and preview
 
 For normal landing-page work, use Astro's development server for the fastest feedback loop:
