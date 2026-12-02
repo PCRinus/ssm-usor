@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 404" font-family="Inter, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 1.5 L9.5 6 L2 10.5" fill="none" stroke="#18342e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <line x1="24" y1="10" x2="24" y2="396" stroke="#18342e" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <g stroke="#18342e" stroke-width="3" fill="#ffffff">
+    <circle cx="24" cy="30" r="10"/>
+    <circle cx="24" cy="128" r="10"/>
+    <circle cx="24" cy="246" r="14" fill="#b6d86f"/>
+    <circle cx="24" cy="344" r="10"/>
+  </g>
+  <g fill="#18342e" font-size="15" font-weight="600">
+    <text x="52" y="35">Anunțul comisiei</text>
+    <text x="52" y="133">Trimiți dosarul</text>
+    <text x="52" y="251">Întrunirea comisiei</text>
+    <text x="52" y="349">Certificatul</text>
+  </g>
+  <g fill="#56645e" font-size="14">
+    <text x="52" y="57">cu cel puțin 15 zile înainte</text>
+    <text x="52" y="75">de întrunire</text>
+    <text x="52" y="155">prin poștă, cu confirmare, cu cel</text>
+    <text x="52" y="173">puțin 10 zile înainte de întrunire</text>
+    <text x="52" y="273">ia decizia asupra dosarului</text>
+    <text x="52" y="371">îți este trimis prin poștă, în</text>
+    <text x="52" y="389">10 zile de la întrunire</text>
+  </g>
+</svg>

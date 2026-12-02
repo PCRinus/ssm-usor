@@ -544,6 +544,9 @@ importers:
       astro:
         specifier: ^7.4.13
         version: 7.4.13(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      fast-xml-parser:
+        specifier: ^5.12.1
+        version: 5.12.1
       posthog-js:
         specifier: 1.455.4
         version: 1.455.4(@types/react@19.3.3)(react@19.3.1)

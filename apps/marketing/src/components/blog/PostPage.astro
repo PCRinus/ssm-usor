@@ -319,6 +319,37 @@ const related = relatedPosts(post, await getPosts());
     font-weight: 600;
   }
 
+  .prose :global(.drawing) {
+    margin: 8px 0 28px;
+    padding: 24px 24px 20px;
+    border-radius: 14px;
+    background: var(--cream);
+  }
+  .prose :global(.drawing svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--sans);
+  }
+  /* Astro names the site's fonts with a hash, so a model's font-family="Inter" would only find an
+     Inter the visitor has installed; a page rule outranks the presentation attribute. */
+  .prose :global(.drawing svg [font-family]) {
+    font-family: var(--sans);
+  }
+  .prose :global(.drawing svg [font-family*='Tight' i]) {
+    font-family: var(--display);
+  }
+  .prose :global(.drawing .drawing-narrow) {
+    display: none;
+  }
+  .prose :global(.drawing figcaption) {
+    margin-top: 18px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
   .sources {
     margin-top: 48px;
     padding-top: 24px;
@@ -481,6 +512,19 @@ const related = relatedPosts(post, await getPosts());
     .prose :global(ul),
     .prose :global(ol) {
       padding-left: 22px;
+    }
+    .prose :global(.drawing) {
+      padding: 16px 16px 14px;
+    }
+    .prose :global(.drawing .drawing-wide) {
+      display: none;
+    }
+    .prose :global(.drawing .drawing-narrow) {
+      display: block;
+    }
+    .prose :global(.drawing figcaption) {
+      margin-top: 12px;
+      font-size: 13px;
     }
     .signup {
       flex-direction: column;
