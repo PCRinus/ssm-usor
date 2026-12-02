@@ -9,14 +9,7 @@ import { actName, actUrl } from '../../lib/blog/acts';
 import { blogCopy, postTitle, reviewerLinkedIn } from '../../lib/blog/copy';
 import { formatDate, isoDay, postDates } from '../../lib/blog/dates';
 import type { Post } from '../../lib/blog/posts';
-import {
-  blogPath,
-  cardPngPath,
-  cardSvgPath,
-  feedPath,
-  topicName,
-  topicPath,
-} from '../../lib/blog/routes';
+import { blogPath, cardPngPath, feedPath, topicName, topicPath } from '../../lib/blog/routes';
 import { postStructuredData } from '../../lib/blog/structuredData';
 
 interface Props {
@@ -84,10 +77,6 @@ const photoSite =
         </p>
       </div>
     </header>
-
-    <figure class="cover">
-      <img src={cardSvgPath(post.id)} width="1200" height="630" alt="" />
-    </figure>
 
     {data.image && (
       <figure class="photo">
@@ -181,18 +170,13 @@ const photoSite =
     text-underline-offset: 3px;
   }
 
-  .cover,
   .photo {
     margin-top: 36px;
   }
-  .cover img,
   .photo :global(img) {
     width: 100%;
     height: auto;
     border-radius: 14px;
-  }
-  .cover img {
-    border: 1px solid var(--line);
   }
   figcaption {
     margin-top: 10px;
@@ -330,7 +314,6 @@ const photoSite =
     .post {
       padding: 40px 0 64px;
     }
-    .cover,
     .photo {
       margin-top: 28px;
     }
