@@ -19,6 +19,14 @@ An item is relevant when it changes, or may soon change, how an external SSM or 
 - Accidents, fires and interventions reported as events, and daily activity reports of the firefighters or inspectors, unless they announce a rule, a campaign or a procedure.
 - Anything outside Romania, and opinion pieces with no change behind them.
 
+## Inspection campaigns
+
+The inspectorates announce many campaigns, and the same campaign comes from several ITMs. Decide each one by what the inspectors check:
+
+- relevant when the item says they check occupational safety and health or fire prevention, even alongside other things: risk assessment, training, protective equipment, work equipment, medical surveillance, the SSM or SU documents;
+- not relevant when the item names only labour relations: contracts, working time, pay, undeclared work, the employee register;
+- relevant when the title and excerpt do not say what is checked, however short the item is: the editor opens it and decides. Say in the reason that the item does not name what is checked.
+
 When in doubt about an item from an official source (the ministry, Parliament, Inspecția Muncii, an ITM, IGSU), lean towards relevant; for press items, lean towards not relevant.
 
 ## Your answer

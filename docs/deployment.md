@@ -643,8 +643,8 @@ are skipped with a line in the digest.
 
 On a laptop every source answers directly:
 `node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts
-news --dry-run --direct` from `packages/blog` prints the digest and, under it, the items left
-out with the model's reason, for tuning `prompts/news-classify.md`. `--direct` reads the ministry
+news --dry-run --direct` from `packages/blog` prints the copies it dropped, the digest and, under
+it, the items left out with the model's reason, for tuning `prompts/news-classify.md`. `--direct` reads the ministry
 and the Chamber without a relay; without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` the monitor
 is skipped. `--max-items <n>` asks the model about the first `n` items only.
 

@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { bucharestDate } from '../chain';
 import type { NewsItem } from './items';
+import { chamberYearList } from './parsers';
 import { NeedsRelay, type Reader } from './reader';
-import { type ScanContext, scanSources, Skipped, sources } from './sources';
+import { itmSites, type ScanContext, scanSources, Skipped, sources } from './sources';
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../../fixtures/news/${name}`, import.meta.url), 'utf8');
@@ -96,6 +97,41 @@ describe('scanSources', () => {
       undefined,
       only('igsu')
     );
+    expect(reports[0]).toMatchObject({ status: 'failed', note: expect.stringMatching(/layout/) });
+  });
+
+  it("reads the Chamber's previous year while the new year's list is still empty", async () => {
+    const empty = '<html><body><table></table></body></html>';
+    const january = (lastYear: string) =>
+      scanSources(
+        {
+          ...context(
+            reader({
+              [chamberYearList(2027)]: empty,
+              [chamberYearList(2026)]: lastYear,
+            })
+          ),
+          today: '2027-01-02',
+        },
+        undefined,
+        only('chamber')
+      );
+    const ok = await january(fixture('chamber.html'));
+    expect(ok.reports[0]!.status).toBe('ok');
+    expect(ok.reports[0]!.read).toBeGreaterThan(0);
+    const failed = await january(empty);
+    expect(failed.reports[0]).toMatchObject({
+      status: 'failed',
+      note: expect.stringMatching(/layout/),
+    });
+  });
+
+  it('fails the inspectorates when every site answers with no articles', async () => {
+    const empty = '<html><body>nou</body></html>';
+    const known = Object.fromEntries(
+      Object.keys(itmSites).map((slug) => [`https://www.itm${slug}.ro/ro/articole/`, empty])
+    );
+    const { reports } = await scanSources(context(reader(known)), undefined, only('itm'));
     expect(reports[0]).toMatchObject({ status: 'failed', note: expect.stringMatching(/layout/) });
   });
 

@@ -142,10 +142,9 @@ async function chamber(context: ScanContext): Promise<SourceResult> {
   const year = Number(context.today.slice(0, 4));
   const all: NewsItem[] = [];
   for (const each of [year, year - 1]) {
-    const listed = parseChamberList(await context.read(chamberYearList(each)));
-    if (listed.length === 0 && each === year) throw new LayoutChanged(`The Chamber's ${each} list`);
-    all.push(...listed);
+    all.push(...parseChamberList(await context.read(chamberYearList(each))));
   }
+  if (all.length === 0) throw new LayoutChanged(`The Chamber's ${year} and ${year - 1} lists`);
   const items = all.filter((item) => touchesWatchedLaw(item.title));
   return { items, read: all.length, note: `${items.length} bill(s) on the watched laws` };
 }
@@ -156,8 +155,9 @@ async function inspectiaMuncii(context: ScanContext): Promise<SourceResult> {
   return { items, read: items.length };
 }
 
-// The inspectorates whose sites share the /ro/articole/ page (checked 2 December 2026). Eight
-// others moved to inspectiamuncii.ro/web/itm-* and four answer 404 there; they are left out.
+// The inspectorates whose sites share the /ro/articole/ page (checked 2 December 2026). Of the
+// other thirteen, eight moved to inspectiamuncii.ro/web/itm-*, four answer 404 there and Mehedinți
+// gave no answer over https; they are left out.
 export const itmSites: Record<string, string> = {
   alba: 'Alba',
   arad: 'Arad',
@@ -211,6 +211,7 @@ async function itm(context: ScanContext): Promise<SourceResult> {
   const failed = results.filter((each) => each.items === null).map((each) => each.county);
   if (failed.length === results.length) throw new Error('No inspectorate site answered.');
   const items = results.flatMap((each) => each.items ?? []);
+  if (items.length === 0) throw new LayoutChanged('Every inspectorate articles page');
   return {
     items,
     read: items.length,
@@ -252,6 +253,7 @@ async function googleNews(context: ScanContext): Promise<SourceResult> {
     }
   }
   if (failed.length === googleNewsQueries.length) throw new Error('No search answered.');
+  if (items.length === 0) throw new LayoutChanged('Every news search');
   return {
     items,
     read: items.length,

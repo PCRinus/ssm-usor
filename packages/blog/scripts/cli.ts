@@ -272,6 +272,8 @@ async function news(args: string[]) {
       'max-items': { type: 'string' },
     },
   });
+  const cap = values['max-items'] === undefined ? maxItems : Number(values['max-items']);
+  if (!Number.isInteger(cap) || cap < 0) throw new Error('--max-items takes a whole number.');
   if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
     throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
   }
@@ -303,12 +305,17 @@ async function news(args: string[]) {
   );
   const items = dedupe(scan.items);
   log(`${scan.items.length} items in the window, ${items.length} once copies are removed.`);
+  if (values['dry-run']) {
+    for (const copy of scan.items.filter((item) => !items.includes(item))) {
+      log(`- copy left out: ${copy.source} ${copy.date} ${copy.title} ${copy.url}`);
+    }
+  }
   const { results, steps } = await classifyItems({
     models: gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN }),
     system: readFileSync(new URL('prompts/news-classify.md', packageRoot), 'utf8'),
     items,
     log,
-    cap: values['max-items'] ? Number(values['max-items']) : maxItems,
+    cap,
   });
   const message = digestMessage({ today, reports: scan.reports, results, steps });
   log(`Total $${totalCost(steps).toFixed(4)}.`);

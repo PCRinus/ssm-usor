@@ -180,4 +180,11 @@ describe('monitorItems', () => {
     expect(second.excerpt).toBeUndefined();
     expect(second.official).toBeUndefined();
   });
+
+  it('leaves out a form only a template registration recorded, but keeps one it answered later', () => {
+    expect(monitorItems(rows, bucharestDate)).toHaveLength(2);
+    const registered = rows[2]!;
+    const answeredLater = { ...registered, seen_at: '2026-11-25T03:00:00+00:00' };
+    expect(monitorItems([answeredLater], bucharestDate)).toHaveLength(1);
+  });
 });
