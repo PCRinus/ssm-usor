@@ -71,3 +71,117 @@
     - act: lege-319-2006
       portalId: 73772
       articles: ['art. 40']
+
+# Ordinul 163/2007 is read from the order's own page, which carries the norms as its annex. The
+# order's art. 1–3 share their numbers with the norms' art. 1–3, so the norms are cited from art. 5.
+# Neither it nor Ordinul 106/2007 has a consolidated form on the portal. Legea 307/2006 art. 12 (2)
+# sends the criteria for employing a cadru tehnic to the general norms, but they are in Ordinul
+# 106/2007 instead; its "art. 1" reads both the order's art. 1 and the criteria's. Art. 20 (1) of
+# the norms sets its short list by the headcount of a small enterprise without a number, and no
+# source here defines one. Art. 6 (2) still says "atestată" where Legea 307/2006 art. 12 (3) and
+# art. 12² now say "autorizată"; the law's word is the current one.
+- slug: documente-psi-obligatorii
+  topic: su-psi
+  phrase: documente PSI obligatorii
+  related:
+    - obligațiile administratorului apărarea împotriva incendiilor
+    - dosar PSI firmă
+    - cadru tehnic PSI
+    - documente PSI firmă mică
+  reader: An SSM and SU specialist in an external service who sets up and keeps the fire-safety file of client companies. Secondary, an administrator who wants to know what the law asks of them and what a fire inspection will look for.
+  outcome: The administrator's main fire-safety duties, the written acts and the documents and records the general norms ask of a company (the full list, and the shorter list for one below the headcount of a small enterprise, which these texts give no number for), who must employ a cadru tehnic and who may instead name an employee or contract an authorized person, what the cadru tehnic does, and the fines that attach to the main duties.
+  outline:
+    - what the law asks of the administrator
+    - the written acts (dispoziții) the administrator signs
+    - the documents and records, full list and short list
+    - who must employ a cadru tehnic, and who may name an employee or contract an authorized person
+    - what the cadru tehnic does through the year
+    - the fines for the duties most often missed
+  sources:
+    - act: lege-307-2006
+      portalId: 73657
+      articles: ['art. 12', 'art. 12²', 'art. 19', 'art. 22', 'art. 27', 'art. 27¹', 'art. 45']
+    - act: omai-163-2007
+      portalId: 80730
+      articles: ['art. 5–9', 'art. 17–21']
+    - act: omai-106-2007
+      portalId: 78704
+      articles: ['art. 1', 'art. 3']
+
+# Ordinul 712/2005 is read from its consolidated form of 2005-09-19 (Ordinul 786/2005 included),
+# which renamed the instruction "în domeniul situațiilor de urgență"; the act's title on the portal
+# keeps the old wording. Its dispositions are the order's annex, numbered from 1 like the order's
+# own four articles, so they are cited from art. 6. Art. 3 of the dispositions cites the repealed
+# O.G. 60/1997, and the portal gives no art. 27. The model of the individual sheet is a nested
+# annex the portal gives as a blank form, not text to rest on.
+- slug: instruirea-salariatilor-situatii-de-urgenta
+  topic: su-psi
+  phrase: instruirea PSI a salariaților
+  related:
+    - instructaj situații de urgență
+    - la cât timp se face instruirea periodică PSI
+    - fișa individuală de instructaj SU
+    - cine poate face instruirea PSI
+  reader: An SSM and SU specialist in an external service who runs or checks emergency-situations training for client companies. Secondary, an employer or team leader who has to hold the briefings.
+  outcome: The seven kinds of briefing and when each is due, the minimum length of the general and periodic ones, the intervals between periodic briefings by category of staff, who may hold them (and that a firm of up to 9 employees has the employer do the periodic one), the yearly test, and how the individual sheet is filled, signed and kept.
+  outline:
+    - the seven kinds of briefing and who goes through each
+    - the introductory general briefing (at least 8 hours, groups of at most 20)
+    - the briefing specific to the workplace and when it is repeated
+    - the periodic briefing, its length and intervals, and the yearly test
+    - who may hold the briefings, staff or a contracted specialist
+    - the individual sheet, signing and keeping
+  sources:
+    - act: omai-712-2005
+      portalId: 63056
+      articles: ['art. 6–31', 'art. 45–50', 'art. 53–54', 'art. 64']
+
+- slug: comitetul-de-securitate-si-sanatate-in-munca
+  topic: ssm
+  phrase: comitetul de securitate și sănătate în muncă
+  related:
+    - CSSM obligatoriu de la câți angajați
+    - componența CSSM
+    - proces verbal ședință CSSM
+    - de câte ori se întrunește CSSM
+  reader: An SSM specialist in an external service or an internal service who sets up the committee for a client with 50 or more workers and acts as its secretary. Secondary, an employer who has just passed 50 workers.
+  outcome: When the committee is required (and when the labour inspector can ask for it below 50), who sits on it and in what numbers, how the workers' representatives are chosen and the time they get, how often it meets and how a meeting runs from the agenda to the minutes sent to the ITM, what it does, the yearly report, and the fine for not having one.
+  outline:
+    - when the committee is required, and what happens below 50 workers
+    - members, president, secretary and the number of workers' representatives
+    - the representatives' term and their monthly hours
+    - the quarterly meeting, agenda, quorum, vote and minutes to the ITM within 10 days
+    - what the committee analyses, and the employer's yearly report
+    - the fine for not setting it up
+  sources:
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 57–73']
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 18', 'art. 19', 'art. 39']
+
+- slug: lucrator-desemnat-serviciu-intern-sau-extern-ssm
+  topic: servicii-externe
+  phrase: lucrător desemnat sau serviciu extern SSM
+  related:
+    - când poate angajatorul face singur SSM
+    - serviciu intern de prevenire și protecție
+    - obligații SSM firmă cu sub 10 angajați
+    - cerințe lucrător desemnat SSM
+  reader: An employer who wants to know whether they may handle SSM themselves, name an employee or must hire an external service. Secondary, an external-service specialist explaining the choice to a prospective client.
+  outcome: The four ways prevention can be organised, which ones a company may use at 1–9, 10–49, 50–249 and over 250 workers, the conditions for the employer doing it alone (no annex 5 activity, working on site, a 40-hour course), what a designated worker needs (full-time contract, written decision, the training level), when an internal service is required, when an external service has to step in, and the fines for getting it wrong.
+  outline:
+    - the four ways, from the employer alone to an external service
+    - the employer alone, below 10 and below 50 workers, and its three conditions
+    - the designated worker, the decision, the job description and the training level
+    - the internal service, and when it is required (50–249 workers in annex 5 activities, over 250)
+    - when an external service is required for what your own people cannot do
+    - the fines
+  sources:
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 14–30', 'art. 49–50', 'anexa nr. 5']
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 8', 'art. 9', 'art. 39']
