@@ -36,7 +36,7 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
   - "most" certificates being lost (unsupported, and its grammar);
   - the typos ("ți lipsesc", "toate trei condițiile", "cei mai mulți certificate").
 
-  It missed „nu e valabil pe vecie”, in two runs. It also found three errors nobody had listed: the three conditions of art. 42 alin. (4) turned into alternatives, the 10-working-day deadline widened to "any change", and the exception of art. 45¹–45⁴ left out. Mircea still reads every post.
+  It missed „nu e valabil pe vecie”. A second run, after the prompt was told to read figures of speech for the rule they imply, caught the same five and missed it again. Both runs flagged three more points: the three conditions of art. 42 alin. (4) turned into alternatives, the 10-working-day deadline widened to "any change", and the exception of art. 45¹–45⁴ left out, which the fact sheet had left out on purpose. The reviewer flags a deliberate omission too, so Mircea still reads every post.
 
 ## Decision
 
@@ -179,7 +179,6 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 
   | Step          | Model             | Tokens in | Tokens out | Seconds |  Cost |
   | ------------- | ----------------- | --------: | ---------: | ------: | ----: |
-  | Law text      | the portal        |           |            |       8 |       |
   | Fact sheet    | GPT-6.1 Sol       |     2,149 |      1,753 |      30 | $0.02 |
   | Draft         | GPT-6.1 Sol       |     2,282 |      3,789 |      87 | $0.04 |
   | Review        | Claude Sonnet 5.5 |     6,268 |      3,071 |      16 | $0.04 |
@@ -189,6 +188,7 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 
 - **A post on many articles costs more.** The review of the accreditation draft read 25 articles: 15,149 tokens in, 12,096 out, $0.15. A post that long, revised once, costs about $0.45, two thirds of it the reviews. One that passes the first review costs about half.
 - **The fact sheet:** $0.02 with Sol, so a cheaper model would save almost nothing.
+- **Reading the law:** 7.9 seconds for those five articles, straight from the portal on a home network; the total above includes it.
 
 ## Confirmed with Mircea
 
