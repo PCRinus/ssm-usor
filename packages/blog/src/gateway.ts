@@ -2,7 +2,6 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 
-// One constant per step, so that moving a step to another model is one change.
 export const factSheetModel = 'gpt-6.1-sol';
 export const writerModel = 'gpt-6.1-sol';
 export const reviewerModel = 'claude-sonnet-5-5';
