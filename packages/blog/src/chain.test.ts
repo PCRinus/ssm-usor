@@ -309,6 +309,17 @@ describe('styleExisting', () => {
     expect(result.draft).toEqual(post);
     expect(result.findings.map((finding) => finding.kind)).toEqual(['em_dash', 'em_dash']);
   });
+
+  it("leaves dashes in a drawing's line out of the findings, since the pass may not touch it", async () => {
+    const dashed = drawingLine(entry.slug, 1, 'Axa — pași', 'Pașii (art. 34).');
+    const fake = fakeModels([]);
+    const result = await styleExisting(deps(fake.models).deps, {
+      ...post,
+      lede: 'L',
+      body: `Text (art. 34).\n\n${dashed}`,
+    });
+    expect(result.findings).toEqual([]);
+  });
 });
 
 describe('stylePost', () => {

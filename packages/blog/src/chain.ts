@@ -298,12 +298,14 @@ export async function reviewExisting(
   };
 }
 
+const isImageLine = (line: string) => /^\s*!\[/.test(line);
+
 // Corrections stop at image lines: a drawing's caption is its Markdown title, written in straight
 // quotes, which the quote correction would turn into „…” and so break the image.
 const correctedOutsideImages = (body: string) =>
   body
     .split('\n')
-    .map((line) => (/^\s*!\[/.test(line) ? line : correctText(line).text))
+    .map((line) => (isImageLine(line) ? line : correctText(line).text))
     .join('\n');
 
 export type StyledPost = {
@@ -326,7 +328,11 @@ export async function styleExisting(deps: StyleDeps, draft: Draft): Promise<Styl
           lede: correctText(styled.lede).text,
           body: correctedOutsideImages(styled.body),
         };
-  return { draft: corrected, pass, findings: dashFindings(corrected), steps };
+  const text = corrected.body
+    .split('\n')
+    .filter((line) => !isImageLine(line))
+    .join('\n');
+  return { draft: corrected, pass, findings: dashFindings({ ...corrected, body: text }), steps };
 }
 
 export async function stylePost(

@@ -137,6 +137,12 @@ describe('withLede', () => {
     expect(readFrontMatter(updated).lede).toBe('Afli ce faci și ce n-ai voie să uiți: „la timp”.');
   });
 
+  it('quotes a lede with an apostrophe so that it reads back the same', () => {
+    expect(readFrontMatter(withLede(post, "Afli ce-i cere ITM-ul 'la zi'.")).lede).toBe(
+      "Afli ce-i cere ITM-ul 'la zi'."
+    );
+  });
+
   it('gives the post back as it was when the lede is the same', () => {
     expect(withLede(post, 'Afli — repede — tot.')).toBe(post);
   });

@@ -49,6 +49,13 @@ describe('styleChanges', () => {
     expect(styleChanges(before, edit(`${image}\n`, ''))).toContain(
       'the image lines differ (1 before, 0 after)'
     );
+    const second = "![Al doilea.](../../assets/blog/posts/x-2.svg 'Doi.')";
+    const two = { ...before, body: `${before.body}\n\n${second}` };
+    const swapped = {
+      ...two,
+      body: two.body.replace(image, '@').replace(second, image).replace('@', second),
+    };
+    expect(styleChanges(two, swapped)).toEqual(['the image lines differ (2 before, 2 after)']);
   });
 
   it('refuses a cited article lost or added', () => {
