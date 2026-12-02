@@ -9,4 +9,4 @@ Rewrite the whole post with each problem fixed:
 - Fix every Romanian error listed, and the format problems.
 - Keep everything else as it is: the voice, the structure, the facts that were not flagged.
 
-Return the post in the same shape as before: TITLU, DESCRIERE, an empty line, then the body.
+Return the post in the same shape as before: TITLU, DESCRIERE, LEAD, an empty line, then the body.

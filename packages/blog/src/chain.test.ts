@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
 import { draftPost, readDraftFile, reviewExisting } from './chain';
+import { drawingLine } from './drawings';
 import type { Models, StructuredRequest, TextRequest } from './gateway';
 import type { ActReading } from './law';
 import type { Review } from './review';
@@ -49,13 +50,13 @@ const wrong: Review = {
   language: [{ text: 'fişă', problem: 'cedilla', suggestion: 'fișă' }],
 };
 
-function fakeModels(reviews: Review[]) {
+function fakeModels(reviews: Review[], revisionLead = 'LEAD: L\n') {
   const texts: TextRequest[] = [];
   const structured: StructuredRequest<unknown>[] = [];
   const answers = [
     'FIȘĂ',
-    `TITLU: Titlu "nou"\nDESCRIERE: D\n\n${body('prima')}`,
-    `TITLU: Titlu\nDESCRIERE: D\n\n${body('a doua')}`,
+    `TITLU: Titlu "nou"\nDESCRIERE: D\nLEAD: L\n\n${body('prima')}`,
+    `TITLU: Titlu\nDESCRIERE: D\n${revisionLead}\n${body('a doua')}`,
   ];
   const models: Models = {
     async text(request) {
@@ -132,6 +133,19 @@ describe('draftPost', () => {
     expect(fake.structured).toHaveLength(2);
   });
 
+  it('carries the lede to the revision', async () => {
+    const fake = fakeModels([wrong, supported]);
+    await draftPost(deps(fake.models).deps, entry);
+    expect(fake.texts[2]!.messages[1]!.content).toContain(`LEAD: L\n\n`);
+  });
+
+  it('keeps the first lede when the revision leaves it out', async () => {
+    const fake = fakeModels([wrong, supported], '');
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(result.draft.lede).toBe('L');
+    expect(result.findings).toEqual([]);
+  });
+
   it('hands the findings to the writer as written, even with a dollar sign in the law', async () => {
     const priced: Review = {
       claims: [{ claim: 'c', verdict: 'wrong', article: 'art. 34', quote: "$& $'", note: 'n' }],
@@ -160,6 +174,7 @@ describe('reviewExisting', () => {
     const result = await reviewExisting(deps(fake.models).deps, entry, {
       title: 'T',
       description: 'D',
+      lede: 'L',
       body: 'scurt (art. 44)',
     });
     expect(fake.texts).toEqual([]);
@@ -168,22 +183,38 @@ describe('reviewExisting', () => {
       'unfetched_article',
     ]);
   });
+
+  it("checks and reviews the text without its drawings' lines", async () => {
+    const fake = fakeModels([supported]);
+    const drawing = drawingLine(entry.slug, 1, 'Axa', 'Pașii (art. 99).');
+    const result = await reviewExisting(deps(fake.models).deps, entry, {
+      title: 'T',
+      description: 'D',
+      lede: 'L',
+      body: `${body('x')}\n\n${drawing}\n\nFinal.`,
+    });
+    expect(result.findings).toEqual([]);
+    expect(fake.structured[0]!.user).not.toContain('Pașii');
+  });
 });
 
 describe('readDraftFile', () => {
   it('reads a writer answer', () => {
-    expect(readDraftFile('TITLU: T\nDESCRIERE: D\n\nB')).toEqual({
+    expect(readDraftFile('TITLU: T\nDESCRIERE: D\nLEAD: L\n\nB')).toEqual({
       title: 'T',
       description: 'D',
+      lede: 'L',
       body: 'B',
     });
   });
 
   it('reads a post file', () => {
-    expect(readDraftFile('---\ntitle: "T: t"\ndescription: D\ntopic: ssm\n---\n\nB\n')).toEqual({
-      title: 'T: t',
-      description: 'D',
-      body: 'B',
-    });
+    expect(
+      readDraftFile('---\ntitle: "T: t"\ndescription: D\nlede: L\ntopic: ssm\n---\n\nB\n')
+    ).toEqual({ title: 'T: t', description: 'D', lede: 'L', body: 'B' });
+  });
+
+  it('reads a post file written before ledes, leaving the lede for the checks to report', () => {
+    expect(readDraftFile('---\ntitle: T\ndescription: D\n---\n\nB\n').lede).toBe('');
   });
 });

@@ -118,6 +118,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           LEGISLATION_APP_TOKEN: ${{ steps.app-token.outputs.token }}
           DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          # Optional: Unsplash is searched when Pixabay finds nothing that fits; without either key
+          # the post goes out without a photo, and its pull request says so.
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
           SLUG: ${{ inputs.slug }}
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
@@ -128,8 +132,9 @@ jobs:
           if [[ -n "$SLUG" ]]; then args+=(--slug "$SLUG"); fi
           pnpm --filter @ssm-usor/blog draft "${args[@]}"
 
-      # The law text, the fact sheet, every model answer and both reviews, for a post that needs
-      # a closer look than its pull request gives.
+      # The law text, the fact sheet, every model answer, the reviews, the photo and the drawings
+      # with their rendered pictures, for a post that needs a closer look than its pull request
+      # gives.
       - name: Keep the run's files
         if: always() && steps.open.outputs.skip != 'true'
         uses: actions/upload-artifact@v7

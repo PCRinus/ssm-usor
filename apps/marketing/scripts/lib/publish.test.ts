@@ -107,7 +107,7 @@ describe('planPublish', () => {
   });
 
   it('deploys a changed photo alone', () => {
-    expect(plan([modified('apps/marketing/src/content/blog/images/birou.jpg')])).toMatchObject({
+    expect(plan([modified('apps/marketing/src/assets/blog/posts/birou.jpg')])).toMatchObject({
       kind: 'deploy',
     });
   });
@@ -140,7 +140,7 @@ describe('planPublish', () => {
   it('counts a file moved out of the blog as a change outside it', () => {
     expect(
       plan([
-        deleted('apps/marketing/src/content/blog/images/birou.jpg'),
+        deleted('apps/marketing/src/assets/blog/posts/birou.jpg'),
         added('apps/marketing/src/assets/birou.jpg'),
       ])
     ).toMatchObject({ kind: 'wait', others: ['apps/marketing/src/assets/birou.jpg'] });
@@ -241,7 +241,7 @@ describe('frontMatterTitle', () => {
 describe('decide', () => {
   const files = {
     [post('abilitarea')]: postText('Abilitarea'),
-    [post('instruirea')]: postText('Instruirea', '![Birou](./images/birou.jpg)'),
+    [post('instruirea')]: postText('Instruirea', '![Birou](../../assets/blog/posts/birou.jpg)'),
     [post('raportul')]: postText('Raportul'),
   };
 
@@ -251,7 +251,7 @@ describe('decide', () => {
         kind: 'deploy',
         blog: [
           added(post('abilitarea')),
-          modified('apps/marketing/src/content/blog/images/birou.jpg'),
+          modified('apps/marketing/src/assets/blog/posts/birou.jpg'),
           deleted(post('vechi')),
         ],
       },
@@ -297,7 +297,7 @@ describe('decide', () => {
 
   it('sends nothing for a photo no post shows', () => {
     const decision = decide(
-      { kind: 'deploy', blog: [added('apps/marketing/src/content/blog/images/unused.jpg')] },
+      { kind: 'deploy', blog: [added('apps/marketing/src/assets/blog/posts/unused.jpg')] },
       newSha,
       release,
       source(files)
@@ -305,6 +305,27 @@ describe('decide', () => {
     expect(decision).toMatchObject({ posts: [], urls: [] });
     if (decision.kind !== 'deploy') throw new Error('Expected a deployment');
     expect(liveMessage(decision)).toBeNull();
+  });
+
+  it('counts a redrawn phone version as a change to the post that shows the drawing', () => {
+    const decision = decide(
+      {
+        kind: 'deploy',
+        blog: [modified('apps/marketing/src/assets/blog/posts/raportul-1-narrow.svg')],
+      },
+      newSha,
+      release,
+      source({
+        ...files,
+        [post('raportul')]: postText(
+          'Raportul',
+          '![Axa](../../assets/blog/posts/raportul-1.svg "Termenele")'
+        ),
+      })
+    );
+    expect(decision).toMatchObject({
+      posts: [{ slug: 'raportul', change: 'updated' }],
+    });
   });
 
   it('says why a post waits, once', () => {

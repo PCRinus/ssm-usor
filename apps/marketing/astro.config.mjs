@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
 
+import { drawingsPlugin } from './src/lib/blog/drawings.ts';
 import { postLastmods, withPostLastmod } from './src/lib/blog/sitemap.ts';
 
 function commitSha() {
@@ -22,6 +24,7 @@ const postDates = postLastmods(fileURLToPath(new URL('./src/content/blog', impor
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://ssmusor.ro',
   output: 'static',
+  markdown: { processor: satteri({ mdastPlugins: [drawingsPlugin] }) },
   // Pages reached only from an emailed link stay out of the sitemap.
   integrations: [
     sitemap({

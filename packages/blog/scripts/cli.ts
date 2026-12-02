@@ -1,6 +1,14 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -14,7 +22,15 @@ import {
 } from '@ssm-usor/legislation-check';
 import { z } from 'zod';
 
-import { type LawSource, pickEntry, postExistsIn, postFile, readBacklog } from '../src/backlog';
+import {
+  briefOf,
+  type LawSource,
+  lawSourceSchema,
+  pickEntry,
+  postExistsIn,
+  postFile,
+  readBacklog,
+} from '../src/backlog';
 import {
   bucharestDate,
   type ChainDeps,
@@ -23,19 +39,51 @@ import {
   reviewExisting,
 } from '../src/chain';
 import { describeFinding } from '../src/checks';
-import { gatewayModels } from '../src/gateway';
+import {
+  type DrawingDeps,
+  drawingFile,
+  drawingFilePattern,
+  type DrawingOutcome,
+  drawingsReport,
+  drawPost,
+  maxDrawings,
+} from '../src/drawings';
+import { gatewayModels, type Models } from '../src/gateway';
 import { branchOf, createGitHub, gitAt } from '../src/github';
-import { type ActReading, resolveSource } from '../src/law';
+import { type ActReading, lawText, resolveSource } from '../src/law';
 import { classifyItems, maxItems } from '../src/news/classify';
 import { digestMessage, digestText } from '../src/news/digest';
 import { dedupe } from '../src/news/items';
 import { monitorItems, readMonitorChanges } from '../src/news/monitor';
 import { createReader, relayedHosts, relaysFromEnv } from '../src/news/reader';
 import { scanSources } from '../src/news/sources';
-import { formatPost, postMarkdown } from '../src/post';
+import {
+  findPhoto,
+  isProvider,
+  type PhotoDeps,
+  photoForPost,
+  photoReport,
+  photoSources,
+  postImage,
+  type Provider,
+  providers,
+} from '../src/photo';
+import {
+  bodyOf,
+  formatPost,
+  fromPost,
+  photoFile,
+  postAssetsPath,
+  postMarkdown,
+  readFrontMatter,
+  withBody,
+} from '../src/post';
+import { renderSvg } from '../src/render';
+import type { StepCost } from '../src/report';
 import {
   type ChainResult,
   discordMessage,
+  drawingsSection,
   isFlagged,
   pullRequestBody,
   pullRequestTitle,
@@ -47,17 +95,24 @@ import { flaggedClaims } from '../src/review';
 // blog-draft.yml runs this weekly and by hand (ADR 047):
 //   pnpm --filter @ssm-usor/blog draft [--slug <slug>] [--dry-run] [--no-pr] [--out <dir>]
 //   pnpm --filter @ssm-usor/blog review <draft.md> --slug <slug> [--out <dir>]
+//   pnpm --filter @ssm-usor/blog photo <post.md> [--provider pixabay|unsplash | --pick
+//     [pixabay:|unsplash:]<id> | --file <path or url> --credit <author> --source <page url>]
+//     [--alt <text>]
+//   pnpm --filter @ssm-usor/blog draw <post.md> [--dry-run] [--out <dir>]
 // blog-news.yml runs this weekly and by hand:
 //   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
-// All three ask the models, which is paid. --no-pr writes the post into --out (a new temporary
-// folder by default) and touches neither git nor GitHub; --dry-run does the same and also prints
-// the pull request and the Discord message it would send. news --dry-run prints the digest and
+// All of them ask the models, which is paid; photo with --pick or --file and --alt asks none.
+// --no-pr writes the post into --out (a new temporary folder by default) and touches neither git
+// nor GitHub; --dry-run does the same and also prints the pull request and the Discord message it
+// would send. draw --dry-run writes the drawings and the post into --out instead of the site. news --dry-run prints the digest and
 // posts nothing; --direct reads the ministry and the Chamber without their relay, which works
 // only from a network they answer, such as a laptop at home.
 
 const packageRoot = new URL('../', import.meta.url);
 const repositoryRoot = new URL('../../', packageRoot);
 const contentDir = new URL('apps/marketing/src/content/blog/', repositoryRoot);
+const assetsDir = new URL(`${postAssetsPath}/`, repositoryRoot);
+const photoExts = ['jpg', 'png', 'webp'] as const;
 
 const env = z
   .object({
@@ -74,6 +129,8 @@ const env = z
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),
     NEWS_RELAY_MMUNCII_ORIGIN: z.url().optional(),
     NEWS_RELAY_CDEP_ORIGIN: z.url().optional(),
+    PIXABAY_API_KEY: z.string().min(1).optional(),
+    UNSPLASH_ACCESS_KEY: z.string().min(1).optional(),
   })
   .parse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value?.trim())));
 
@@ -87,6 +144,104 @@ function prompts() {
     reviewer: read('reviewer'),
     revision: read('revision'),
   };
+}
+
+function photoPrompts() {
+  const read = (name: string) => readFileSync(new URL(`prompts/${name}.md`, packageRoot), 'utf8');
+  return { phrases: read('photo-phrases'), pick: read('photo-pick'), alt: read('photo-alt') };
+}
+
+function drawingPrompts() {
+  const read = (name: string) => readFileSync(new URL(`prompts/${name}.md`, packageRoot), 'utf8');
+  return {
+    illustrator: read('illustrator'),
+    look: read('illustrator-look'),
+    reviewer: read('reviewer'),
+  };
+}
+
+function drawingDeps(out: string): DrawingDeps {
+  mkdirSync(out, { recursive: true });
+  return {
+    models: gateway(),
+    render: renderSvg,
+    prompts: drawingPrompts(),
+    save: (name, content) => writeFileSync(join(out, name), content),
+    log,
+  };
+}
+
+const drawingFiles = (slug: string) =>
+  Array.from({ length: maxDrawings }, (_, index) => index + 1).flatMap((n) => [
+    drawingFile(slug, n, 'wide'),
+    drawingFile(slug, n, 'narrow'),
+  ]);
+
+function writeDrawings(dir: string, slug: string, outcome: DrawingOutcome) {
+  mkdirSync(dir, { recursive: true });
+  const written: string[] = [];
+  for (const drawing of outcome.kept) {
+    for (const variant of ['wide', 'narrow'] as const) {
+      const file = drawingFile(slug, drawing.n, variant);
+      writeFileSync(join(dir, file), drawing[variant].svg);
+      written.push(file);
+    }
+  }
+  return written;
+}
+
+function savePngs(out: string, slug: string, outcome: DrawingOutcome) {
+  for (const drawing of outcome.kept) {
+    for (const variant of ['wide', 'narrow'] as const) {
+      const file = drawingFile(slug, drawing.n, variant).replace(/\.svg$/, '.png');
+      writeFileSync(join(out, file), drawing[variant].png);
+    }
+  }
+}
+
+function logDrawings(outcome: DrawingOutcome) {
+  if (outcome.kept.length === 0 && outcome.dropped.length === 0) {
+    log(`drawings: none, because ${outcome.reason}`);
+  }
+  for (const drawing of outcome.kept)
+    log(`drawing ${drawing.n}: „${drawing.caption}” (${drawing.look})`);
+  for (const drawing of outcome.dropped) {
+    log(`drawing ${drawing.proposed} dropped: ${drawing.reason}`);
+  }
+}
+
+function gateway() {
+  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
+    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
+  }
+  return gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN });
+}
+
+// photo --pick and --file with --alt ask no model, so they run without the gateway.
+const lazyModels: Models = {
+  text: (request) => gateway().text(request),
+  structured: (request) => gateway().structured(request),
+};
+
+function photoDeps(only?: Provider): PhotoDeps {
+  return {
+    models: lazyModels,
+    sources: photoSources(
+      { pixabay: env.PIXABAY_API_KEY, unsplash: env.UNSPLASH_ACCESS_KEY },
+      { only }
+    ),
+    prompts: photoPrompts(),
+    log,
+  };
+}
+
+function logCost(steps: StepCost[]) {
+  for (const step of steps) {
+    log(
+      `${step.step.padEnd(14)} ${step.model.padEnd(18)} ${String(step.usage.input).padStart(7)} in ${String(step.usage.output).padStart(7)} out ${step.seconds.toFixed(1).padStart(6)} s  $${step.cost.toFixed(4)}`
+    );
+  }
+  log(`Total $${totalCost(steps).toFixed(4)}.`);
 }
 
 // A law that cannot be read stops the run: nothing legal is written from a model's memory.
@@ -111,12 +266,10 @@ async function readLaw(sources: LawSource[]): Promise<ActReading[]> {
 }
 
 function chainDeps(out: string): ChainDeps {
-  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
-    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
-  }
+  const models = gateway();
   mkdirSync(out, { recursive: true });
   return {
-    models: gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN }),
+    models,
     readLaw,
     prompts: prompts(),
     save: (name, content) => writeFileSync(join(out, name), content),
@@ -172,6 +325,7 @@ async function draft(args: string[]) {
   log(`Drafting ${entry.slug}.`);
   const target = postFile(contentDir, entry.slug);
   const relativeTarget = `apps/marketing/src/content/blog/${entry.slug}.md`;
+  const relativeAsset = (file: string) => `${postAssetsPath}/${file}`;
   const branch = branchOf(entry.slug);
 
   const github =
@@ -185,7 +339,11 @@ async function draft(args: string[]) {
   const git = gitAt(repositoryRoot, env.LEGISLATION_APP_TOKEN);
   if (openPr) {
     if (!github) throw new Error('Set GITHUB_TOKEN and LEGISLATION_APP_TOKEN, or pass --no-pr.');
-    git.assertClean(relativeTarget);
+    git.assertClean(
+      relativeTarget,
+      ...photoExts.map((ext) => relativeAsset(photoFile(entry.slug, ext))),
+      ...drawingFiles(entry.slug).map(relativeAsset)
+    );
     const open = await github.openPullFor(branch);
     if (open) throw new Error(`${branch} already has an open pull request: ${open.url}`);
   }
@@ -193,8 +351,47 @@ async function draft(args: string[]) {
   const out = outDir(values.out, entry.slug);
   log(`The run's files go to ${out}.`);
   const result = await draftPost(chainDeps(out), entry);
+  const drawn = await drawPost(drawingDeps(out), {
+    slug: entry.slug,
+    draft: result.draft,
+    facts: { kind: 'fact sheet', text: result.factSheet ?? '' },
+    law: lawText(result.readings, result.readOn),
+    brief: briefOf(entry),
+  });
+  result.steps.push(...drawn.steps);
+  logDrawings(drawn);
+  writeDrawings(out, entry.slug, drawn);
+  savePngs(out, entry.slug, drawn);
+  const preview = (file: string) =>
+    `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeAsset(file)}`;
+  result.drawings = drawingsReport(entry.slug, drawn, openPr ? preview : null);
+  log('photo: searching…');
+  const { outcome, steps: photoSteps } = await findPhoto(photoDeps(), {
+    title: result.draft.title,
+    lede: result.draft.lede || result.draft.description,
+  });
+  result.steps.push(...photoSteps);
+  const photo = 'photo' in outcome ? outcome.photo : null;
+  if (photo) {
+    log(
+      `photo: ${photo.source} ${photo.candidate.id} by ${photo.candidate.author}, „${photo.alt}”.`
+    );
+    if (photo.fallback) log(`photo: from ${photo.source} because ${photo.fallback}.`);
+    writeFileSync(join(out, photoFile(entry.slug, photo.kind.ext)), photo.image);
+  } else if ('missing' in outcome) {
+    log(`photo: none, because ${outcome.missing}.`);
+  }
+  result.photo = photoReport(outcome, {
+    preview: photo && openPr ? preview(photoFile(entry.slug, photo.kind.ext)) : null,
+    postPath: relativeTarget,
+  });
   const post = await formatPost(
-    postMarkdown(entry, result.draft, result.readOn),
+    postMarkdown(
+      entry,
+      { ...result.draft, body: drawn.body },
+      result.readOn,
+      photo ? postImage(entry.slug, photo) : undefined
+    ),
     fileURLToPath(target)
   );
   const body = pullRequestBody(result);
@@ -219,8 +416,15 @@ async function draft(args: string[]) {
   const expected = git.remoteHead(branch);
   mkdirSync(contentDir, { recursive: true });
   writeFileSync(target, post);
+  const paths = [relativeTarget];
+  if (photo) {
+    mkdirSync(assetsDir, { recursive: true });
+    writeFileSync(new URL(photoFile(entry.slug, photo.kind.ext), assetsDir), photo.image);
+    paths.push(relativeAsset(photoFile(entry.slug, photo.kind.ext)));
+  }
+  paths.push(...writeDrawings(fileURLToPath(assetsDir), entry.slug, drawn).map(relativeAsset));
   try {
-    git.commit(branch, relativeTarget, `feat(blog): draft „${result.draft.title}”`);
+    git.commit(branch, paths, `feat(blog): draft „${result.draft.title}”`);
     git.push(branch, expected);
   } finally {
     git.switchTo(base);
@@ -274,9 +478,7 @@ async function news(args: string[]) {
   });
   const cap = values['max-items'] === undefined ? maxItems : Number(values['max-items']);
   if (!Number.isInteger(cap) || cap < 0) throw new Error('--max-items takes a whole number.');
-  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
-    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
-  }
+  const models = gateway();
   const today = bucharestDate(new Date());
   const relays = relaysFromEnv(env);
   for (const [host, variable] of Object.entries(relayedHosts)) {
@@ -311,7 +513,7 @@ async function news(args: string[]) {
     }
   }
   const { results, steps } = await classifyItems({
-    models: gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN }),
+    models,
     system: readFileSync(new URL('prompts/news-classify.md', packageRoot), 'utf8'),
     items,
     log,
@@ -338,12 +540,173 @@ async function news(args: string[]) {
   log('The digest was posted to Discord.');
 }
 
+async function readImage(file: string): Promise<Uint8Array> {
+  if (/^https:\/\//.test(file)) {
+    const response = await fetch(file, {
+      headers: { 'User-Agent': 'ssm-usor-blog' },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) throw new Error(`The image answered ${response.status}.`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  return new Uint8Array(readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), file)));
+}
+
+function shownPath(path: string) {
+  const inRepository = relative(fileURLToPath(repositoryRoot), path);
+  return inRepository.startsWith('..') ? path : inRepository;
+}
+
+async function photo(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      provider: { type: 'string' },
+      pick: { type: 'string' },
+      file: { type: 'string' },
+      credit: { type: 'string' },
+      source: { type: 'string' },
+      alt: { type: 'string' },
+    },
+  });
+  const file = positionals[0];
+  if (!file) {
+    throw new Error(
+      'Usage: photo <post.md> [--provider pixabay|unsplash | --pick [pixabay:|unsplash:]<id> | --file <path or https url> --credit <author> --source <page url>] [--alt <text>]'
+    );
+  }
+  if ([values.provider, values.pick, values.file].filter(Boolean).length > 1) {
+    throw new Error(
+      'Pass one of --provider, --pick and --file; --pick names its own, as unsplash:<id>.'
+    );
+  }
+  const provider = values.provider?.trim().toLowerCase();
+  if (provider !== undefined && !isProvider(provider)) {
+    throw new Error(`--provider takes ${providers.join(' or ')}.`);
+  }
+  if (values.file && (!values.credit?.trim() || !values.source?.trim())) {
+    throw new Error('--file needs --credit <author> and --source <the photo page>.');
+  }
+  if (values.file && !z.url({ protocol: /^https$/ }).safeParse(values.source).success) {
+    throw new Error('--source must be the https address of the photo page.');
+  }
+  const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
+  const slug = basename(path, '.md');
+  const {
+    photo: found,
+    post,
+    steps,
+  } = await photoForPost(photoDeps(provider), {
+    slug,
+    post: readFileSync(path, 'utf8'),
+    pick: values.pick?.trim(),
+    file: values.file
+      ? {
+          image: await readImage(values.file),
+          credit: values.credit!.trim(),
+          pageUrl: values.source!.trim(),
+        }
+      : undefined,
+    alt: values.alt,
+  });
+
+  const imageDir = resolve(dirname(path), fromPost(''));
+  mkdirSync(imageDir, { recursive: true });
+  for (const ext of photoExts) {
+    const old = join(imageDir, photoFile(slug, ext));
+    if (ext !== found.kind.ext && existsSync(old)) rmSync(old);
+  }
+  const imageFile = join(imageDir, photoFile(slug, found.kind.ext));
+  writeFileSync(imageFile, found.image);
+  writeFileSync(path, await formatPost(post, path));
+  log(
+    `${shownPath(imageFile)}: ${found.source} ${found.candidate.id} by ${found.candidate.author}, „${found.alt}”.`
+  );
+  if (found.fallback) log(`From ${found.source} because ${found.fallback}.`);
+  for (const each of found.runnersUp) {
+    log(`Runner-up: ${found.provider}:${each.id} ${each.pageUrl}`);
+  }
+  if (steps.length > 0) logCost(steps);
+}
+
+async function draw(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { 'dry-run': { type: 'boolean', default: false }, out: { type: 'string' } },
+  });
+  const file = positionals[0];
+  if (!file) throw new Error('Usage: draw <post.md> [--dry-run] [--out <dir>]');
+  const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
+  const slug = basename(path, '.md');
+  const post = readFileSync(path, 'utf8');
+  const front = readFrontMatter(post);
+  const sources = (Array.isArray(front.sources) ? front.sources : []).flatMap((source) => {
+    const parsed = lawSourceSchema.safeParse(source);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (sources.length === 0) {
+    throw new Error(`${file} cites no act, so its drawings cannot be checked.`);
+  }
+  const entry = readBacklog(new URL('backlog.yaml', packageRoot)).find(
+    (each) => each.slug === slug
+  );
+  const out = outDir(values.out, slug);
+  mkdirSync(out, { recursive: true });
+  log(`The run's files go to ${out}.`);
+
+  const today = bucharestDate(new Date());
+  log(`Reading ${sources.map((source) => source.act).join(', ')} from the portal…`);
+  const law = lawText(await readLaw(sources), today);
+  writeFileSync(join(out, 'law.md'), `${law}\n`);
+  const outcome = await drawPost(drawingDeps(out), {
+    slug,
+    draft: {
+      title: String(front.title ?? slug),
+      description: String(front.description ?? ''),
+      lede: String(front.lede ?? ''),
+      body: bodyOf(post),
+    },
+    facts: { kind: 'law', text: law },
+    law,
+    brief: entry ? briefOf(entry) : '',
+  });
+  logDrawings(outcome);
+  savePngs(out, slug, outcome);
+  if (!outcome.replacesDrawings && !values['dry-run']) {
+    logCost(outcome.steps);
+    throw new Error("No new drawing was kept, so the post's drawings are left as they were.");
+  }
+  const updated = await formatPost(withBody(post, outcome.body), path);
+  writeFileSync(
+    join(out, 'drawings.md'),
+    `${drawingsSection(drawingsReport(slug, outcome, null)).join('\n')}\n`
+  );
+
+  const target = values['dry-run'] ? out : resolve(dirname(path), fromPost(''));
+  if (!values['dry-run'] && existsSync(target)) {
+    for (const old of readdirSync(target)) {
+      if (drawingFilePattern(slug).test(old)) rmSync(join(target, old));
+    }
+  }
+  for (const written of writeDrawings(target, slug, outcome)) {
+    log(`Wrote ${shownPath(join(target, written))}.`);
+  }
+  const postTarget = values['dry-run'] ? join(out, `${slug}.md`) : path;
+  writeFileSync(postTarget, updated);
+  log(`Wrote ${shownPath(postTarget)}.`);
+  logCost(outcome.steps);
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'draft') await draft(args);
   else if (command === 'review') await review(args);
   else if (command === 'news') await news(args);
-  else throw new Error('Usage: cli.ts draft|review|news …');
+  else if (command === 'photo') await photo(args);
+  else if (command === 'draw') await draw(args);
+  else throw new Error('Usage: cli.ts draft|review|news|photo|draw …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

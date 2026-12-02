@@ -8,6 +8,7 @@ const schema = postSchema(z.string());
 const valid = {
   title: 'Abilitarea serviciului extern SSM: condiții, dosar și termene',
   description: 'Ce condiții îndeplinești, ce pui în dosar și ce termene urmărești.',
+  lede: 'Ce condiții îndeplinești, ce pui în dosar și ce ai de făcut ca să-ți păstrezi certificatul.',
   topic: 'servicii-externe',
   published: new Date('2026-12-03T00:00:00Z'),
   sources: [{ act: 'hg-1425-2006', portalId: 76337, articles: ['art. 34'] }],
@@ -25,7 +26,7 @@ describe('blog post front matter', () => {
         { url: 'https://www.inspectiamuncii.ro/anunt', title: 'Anunț', date: '2026-11-17' },
       ],
       image: {
-        src: './images/birou.jpg',
+        src: '../../assets/blog/posts/birou.jpg',
         alt: 'Un birou',
         credit: 'Ana Pop',
         sourceUrl: 'https://unsplash.com/photos/x',
@@ -39,6 +40,13 @@ describe('blog post front matter', () => {
     fails({ ...valid, title: 'ă'.repeat(66) });
     expect(schema.safeParse({ ...valid, description: 'ș'.repeat(155) }).success).toBe(true);
     fails({ ...valid, description: 'ș'.repeat(156) });
+  });
+
+  it('needs a lede of at most 160 characters', () => {
+    expect(schema.safeParse({ ...valid, lede: 'ț'.repeat(160) }).success).toBe(true);
+    fails({ ...valid, lede: 'ț'.repeat(161) });
+    fails({ ...valid, lede: '   ' });
+    fails({ ...valid, lede: undefined });
   });
 
   it('knows only the four topics', () => {

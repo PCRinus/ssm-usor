@@ -8,13 +8,17 @@
     "test": "vitest run",
     "draft": "node --import tsx scripts/cli.ts draft",
     "review": "node --import tsx scripts/cli.ts review",
-    "news": "node --import tsx scripts/cli.ts news"
+    "news": "node --import tsx scripts/cli.ts news",
+    "photo": "node --import tsx scripts/cli.ts photo",
+    "draw": "node --import tsx scripts/cli.ts draw"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@ssm-usor/discord": "workspace:*",
     "@ssm-usor/legislation-check": "workspace:*",
     "prettier": "^3.10.1",
+    "saxes": "^6.0.0",
+    "sharp": "^0.35.5",
     "tsx": "^4.23.15",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

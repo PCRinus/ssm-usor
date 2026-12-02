@@ -43,9 +43,15 @@ describe('correctDraft', () => {
     const { draft, corrections } = correctDraft({
       title: 'Fişa "nouă"',
       description: 'art. 80^1',
+      lede: 'Ce "contează"',
       body: 'ţ',
     });
-    expect(draft).toEqual({ title: 'Fișa „nouă”', description: 'art. 80¹', body: 'ț' });
+    expect(draft).toEqual({
+      title: 'Fișa „nouă”',
+      description: 'art. 80¹',
+      lede: 'Ce „contează”',
+      body: 'ț',
+    });
     expect(corrections).toContainEqual({ kind: 'cedilla', count: 2 });
   });
 });
@@ -82,6 +88,7 @@ describe('checkDraft', () => {
   const clean = {
     title: 'Raportul semestrial al serviciului extern',
     description: 'Ce trimiți, când și unde.',
+    lede: 'Afli ce trimiți la inspectorat și până când, ca să nu pierzi certificatul.',
     body: `${words(1000)} (art. 34) (art. 80¹)`,
   };
 
@@ -129,6 +136,14 @@ describe('checkDraft', () => {
   ])('reports %s', (_, text, kind) => {
     const findings = checkDraft({ ...clean, body: `${clean.body}\n\n${text}` }, fetched);
     expect(findings.map((finding) => finding.kind)).toEqual([kind]);
+  });
+
+  it('reports a missing lede and one over 160 characters', () => {
+    expect(checkDraft({ ...clean, lede: ' ' }, fetched)).toEqual([{ kind: 'lede_missing' }]);
+    expect(checkDraft({ ...clean, lede: 'ă'.repeat(161) }, fetched)).toEqual([
+      { kind: 'lede_length', length: 161 },
+    ]);
+    expect(checkDraft({ ...clean, lede: 'ă'.repeat(160) }, fetched)).toEqual([]);
   });
 
   it('takes ## and ### headings', () => {

@@ -4,6 +4,8 @@ export class WriterOutputError extends Error {
   override name = 'WriterOutputError';
 }
 
+// A missing lede is reported by the checks rather than refused here, so a draft without one
+// still reaches the review it was paid for.
 export function parseWriterOutput(text: string): Draft {
   const lines = text.replace(/\r\n/g, '\n').trim().split('\n');
   const field = (index: number, name: string) => {
@@ -17,16 +19,24 @@ export function parseWriterOutput(text: string): Draft {
   };
   const title = field(0, 'TITLU');
   const description = field(1, 'DESCRIERE');
-  if (lines[2]?.trim() !== '') {
-    throw new WriterOutputError("The writer's answer needs an empty line after DESCRIERE.");
+  const hasLede = /^LEAD:/.test(lines[2] ?? '');
+  const lede = hasLede ? lines[2]!.slice('LEAD:'.length).trim() : '';
+  const blank = hasLede ? 3 : 2;
+  if (lines[blank]?.trim() !== '') {
+    throw new WriterOutputError(
+      `The writer's answer needs an empty line after ${hasLede ? 'LEAD' : 'DESCRIERE'}.`
+    );
   }
-  const body = lines.slice(3).join('\n').trim();
+  const body = lines
+    .slice(blank + 1)
+    .join('\n')
+    .trim();
   if (!body) throw new WriterOutputError("The writer's answer has no body.");
   if (/^```/m.test(body)) {
     throw new WriterOutputError("The writer's answer holds a code fence.");
   }
-  return { title, description, body };
+  return { title, description, lede, body };
 }
 
 export const writerText = (draft: Draft) =>
-  `TITLU: ${draft.title}\nDESCRIERE: ${draft.description}\n\n${draft.body}\n`;
+  `TITLU: ${draft.title}\nDESCRIERE: ${draft.description}\nLEAD: ${draft.lede}\n\n${draft.body}\n`;

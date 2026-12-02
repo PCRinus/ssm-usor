@@ -20,6 +20,38 @@ export type StepCost = {
   seconds: number;
 };
 
+export type PhotoReport =
+  | { missing: string }
+  | {
+      source: string;
+      id: string;
+      pageUrl: string;
+      author: string;
+      alt: string;
+      // The committed file's address on the branch; the source's own image URLs are not
+      // hotlinked (Pixabay's terms, and for Unsplash ADR 047 step 9).
+      preview: string | null;
+      // Why the sources searched before this one gave no photo.
+      fallback?: string;
+      swapCommand: string;
+      runnersUp: { id: string; pageUrl: string }[];
+    };
+
+export type DrawingsReport = {
+  reason: string;
+  kept: {
+    n: number;
+    alt: string;
+    caption: string;
+    after: string;
+    look: string;
+    claims: number;
+    language: { text: string; problem: string; suggestion: string }[];
+    previews: { wide: string; narrow: string } | null;
+  }[];
+  dropped: { proposed: number; caption: string; reason: string }[];
+};
+
 export type ChainResult = {
   entry: BacklogEntry;
   readOn: string;
@@ -31,6 +63,9 @@ export type ChainResult = {
   review: Review;
   revised: boolean;
   steps: StepCost[];
+  factSheet?: string;
+  photo?: PhotoReport;
+  drawings?: DrawingsReport;
 };
 
 export const totalCost = (steps: StepCost[]) => steps.reduce((sum, step) => sum + step.cost, 0);
@@ -76,6 +111,10 @@ export function pullRequestBody(result: ChainResult) {
     `A draft post for the blog (ADR 047), \`${entry.slug}\`, on the topic \`${entry.topic}\`, for the search "${entry.phrase}". Merging it publishes it.`,
     ''
   );
+  if (result.photo && 'missing' in result.photo) {
+    lines.push(`**Fără fotografie:** ${result.photo.missing.replace(/\.$/, '')}.`, '');
+  }
+
   if (flagged.length > 0 || result.findings.length > 0) {
     lines.push('## Still flagged', '');
     lines.push(
@@ -99,9 +138,36 @@ export function pullRequestBody(result: ChainResult) {
     `ssmusor.ro/blog/${entry.slug}/`,
     `${draft.description} (${[...draft.description].length}/${limits.description})`,
     '',
+    `Lede: ${draft.lede || '–'} (${[...draft.lede].length}/${limits.lede})`,
+    '',
     `${wordCount(draft.body)} words.`,
     ''
   );
+
+  if (result.photo && !('missing' in result.photo)) {
+    const photo = result.photo;
+    lines.push('## Photo', '');
+    if (photo.preview) lines.push(`![${photo.alt}](${photo.preview})`, '');
+    lines.push(
+      `[${photo.source} ${photo.id}](${photo.pageUrl}), „Foto: ${photo.author}, ${photo.source}”. Alt: „${photo.alt}”.`,
+      ''
+    );
+    if (photo.fallback) {
+      lines.push(`${photo.source} was searched because ${photo.fallback.replace(/\.$/, '')}.`, '');
+    }
+    if (photo.runnersUp.length > 0) {
+      lines.push(
+        `Runners-up: ${photo.runnersUp.map((each) => `[${each.id}](${each.pageUrl})`).join(', ')}. To swap, run from the repository root:`,
+        '',
+        '```sh',
+        photo.swapCommand,
+        '```',
+        ''
+      );
+    }
+  }
+
+  if (result.drawings) lines.push(...drawingsSection(result.drawings));
 
   lines.push('## Review', '');
   lines.push(
@@ -156,6 +222,45 @@ export function pullRequestBody(result: ChainResult) {
   }
   lines.push(`| **Total** | | | | | **${dollars(totalCost(result.steps))}** |`);
   return lines.join('\n');
+}
+
+const excerpt = (text: string, length = 90) => {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return [...flat].length > length ? `${[...flat].slice(0, length).join('').trimEnd()}…` : flat;
+};
+
+export function drawingsSection(drawings: DrawingsReport) {
+  const lines = ['## Desene', ''];
+  if (drawings.kept.length === 0 && drawings.dropped.length === 0) {
+    lines.push(`No drawing: ${drawings.reason || 'the illustrator gave no reason'}`, '');
+    return lines;
+  }
+  if (drawings.reason) lines.push(drawings.reason, '');
+  for (const drawing of drawings.kept) {
+    lines.push(`### ${drawing.n}. ${drawing.caption}`, '');
+    if (drawing.previews) {
+      lines.push(`![${drawing.alt}](${drawing.previews.wide})`, '');
+      lines.push(`Narrow: ![${drawing.alt}](${drawing.previews.narrow})`, '');
+    }
+    lines.push(
+      `After „${excerpt(drawing.after)}”. Alt: „${drawing.alt}”. The look: ${drawing.look}. The reviewer found its ${drawing.claims} claim(s) supported.`,
+      ''
+    );
+    for (const finding of drawing.language) {
+      lines.push(`- „${finding.text}”: ${finding.problem} → „${finding.suggestion}”`);
+    }
+    if (drawing.language.length > 0) lines.push('');
+  }
+  if (drawings.dropped.length > 0) {
+    lines.push('Dropped:', '');
+    for (const drawing of drawings.dropped) {
+      lines.push(
+        `- Drawing ${drawing.proposed}${drawing.caption ? `, „${drawing.caption}”` : ''}: ${drawing.reason}`
+      );
+    }
+    lines.push('');
+  }
+  return lines;
 }
 
 export function discordMessage(result: ChainResult, url: string, draft: boolean) {

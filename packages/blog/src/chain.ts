@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { type BacklogEntry, briefOf, type LawSource } from './backlog';
 import { checkDraft, correctDraft, describeFinding, type Draft } from './checks';
+import { withoutDrawings } from './drawings';
 import {
   costOf,
   factSheetModel,
@@ -159,7 +160,11 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
       })
     );
     deps.save('revision.raw.md', second.text);
-    checked = check(parseWriterOutput(second.text), readings);
+    const revision = parseWriterOutput(second.text);
+    checked = check(
+      { ...revision, lede: revision.lede.trim() ? revision.lede : checked.draft.lede },
+      readings
+    );
     deps.save('revision.md', writerText(checked.draft));
     review = await reviewStep(deps, run, 'second review', { law, brief, draft: checked.draft });
     revised = true;
@@ -174,16 +179,21 @@ export async function draftPost(deps: ChainDeps, entry: BacklogEntry): Promise<C
     review,
     revised,
     steps,
+    factSheet: sheet.text,
   };
 }
 
-const frontMatterSchema = z.object({ title: z.string(), description: z.string() });
+const frontMatterSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  lede: z.string().default(''),
+});
 
 export function readDraftFile(text: string): Draft {
   const frontMatter = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text.replace(/\r\n/g, '\n'));
   if (!frontMatter) return parseWriterOutput(text);
-  const { title, description } = frontMatterSchema.parse(parse(frontMatter[1]!));
-  return { title, description, body: frontMatter[2]!.trim() };
+  const { title, description, lede } = frontMatterSchema.parse(parse(frontMatter[1]!));
+  return { title, description, lede, body: frontMatter[2]!.trim() };
 }
 
 export async function reviewExisting(
@@ -193,7 +203,7 @@ export async function reviewExisting(
 ): Promise<ChainResult> {
   const { steps, run } = tracker(deps);
   const { readings, law, lawSeconds } = await readLaw(deps, entry);
-  const checked = check(draft, readings);
+  const checked = check({ ...draft, body: withoutDrawings(draft.body, entry.slug) }, readings);
   const review = await reviewStep(deps, run, 'review', {
     law,
     brief: briefOf(entry),

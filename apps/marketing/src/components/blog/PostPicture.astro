@@ -1,0 +1,95 @@
+---
+import { Image } from 'astro:assets';
+
+import noutati from '../../assets/blog/noutati.svg?url';
+import serviciiExterne from '../../assets/blog/servicii-externe.svg?url';
+import ssm from '../../assets/blog/ssm.svg?url';
+import suPsi from '../../assets/blog/su-psi.svg?url';
+import { fitWidths } from '../../lib/blog/images';
+import type { Post } from '../../lib/blog/posts';
+import type { Topic } from '../../lib/blog/topics';
+
+interface Props {
+  post: Post;
+  frame: 'banner' | 'card' | 'thumb';
+  sizes?: string;
+}
+
+const drawings: Record<Topic, string> = {
+  'servicii-externe': serviciiExterne,
+  ssm,
+  'su-psi': suPsi,
+  noutati,
+};
+
+const frames = {
+  banner: {
+    widths: [640, 960, 1280, 1920, 2400],
+    sizes: '(max-width: 760px) 100vw, min(1200px, 100vw - 32px)',
+  },
+  card: {
+    widths: [400, 600, 800, 1200],
+    sizes: '(max-width: 760px) calc(100vw - 32px), (max-width: 1080px) calc(50vw - 40px), 370px',
+  },
+  thumb: { widths: [240, 400], sizes: '(max-width: 760px) 112px, 200px' },
+};
+
+const { post, frame, sizes = frames[frame].sizes } = Astro.props;
+const image = post.data.image;
+const banner = frame === 'banner';
+---
+
+<div class:list={['pic', frame, { drawing: !image }]}>
+  {image ? (
+    <Image
+      src={image.src}
+      alt={frame === 'thumb' ? '' : image.alt}
+      widths={fitWidths(frames[frame].widths, image.src.width)}
+      sizes={sizes}
+      loading={banner ? 'eager' : 'lazy'}
+      fetchpriority={banner ? 'high' : undefined}
+    />
+  ) : (
+    <img
+      src={drawings[post.data.topic]}
+      alt=""
+      width="640"
+      height="400"
+      loading={banner ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  )}
+</div>
+
+<style>
+  .pic {
+    overflow: hidden;
+    background: var(--cream);
+  }
+  .pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .drawing img {
+    object-fit: contain;
+  }
+  .banner {
+    aspect-ratio: 12 / 5;
+    border-radius: 14px;
+  }
+  .card {
+    aspect-ratio: 3 / 2;
+    border-radius: 14px;
+  }
+  .thumb {
+    aspect-ratio: 16 / 10;
+    border-radius: 12px;
+  }
+  @media (max-width: 760px) {
+    .banner {
+      aspect-ratio: 13 / 8;
+      border-radius: 0;
+    }
+  }
+</style>

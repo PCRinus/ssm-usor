@@ -1,10 +1,16 @@
+import { resolve } from 'node:path';
+
 import { getCollection } from 'astro:content';
 
+import { postDrawings } from './drawings';
 import { checkSlug } from './routes';
 
 async function loadPosts() {
   const posts = await getCollection('blog');
-  for (const post of posts) checkSlug(post.id);
+  for (const post of posts) {
+    checkSlug(post.id);
+    if (post.filePath) postDrawings(resolve(post.filePath), post.id, post.body ?? '');
+  }
   return posts.sort(
     (a, b) =>
       b.data.published.getTime() - a.data.published.getTime() ||

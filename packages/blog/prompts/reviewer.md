@@ -4,11 +4,11 @@ You get three things:
 
 - `<law>`: the current text of the articles the post rests on, read today from the official portal. It is the only authority. Do not rely on anything you remember about Romanian law.
 - `<brief>`: what the post was meant to cover, for context only.
-- `<draft>`: the post, with its title (TITLU), its description (DESCRIERE) and its body.
+- `<draft>`: the post, with its title (TITLU), its description (DESCRIERE), its lede (LEAD) and its body.
 
 ## Claims
 
-List every statement in the title, the description and the body that says or implies something about the law or about how things work: what is required, of whom, who decides, checks, signs or hears an appeal, deadlines and their starting point, numbers, conditions, exceptions, consequences, fines, where something is sent. Include asides and generalisations about practice, and read figures of speech for what they imply: a rhetorical or idiomatic sentence that implies a rule is a claim. Split a sentence that makes two claims into two. Leave out pure advice that asserts nothing about the law ("pune termenul în calendar"), and leave out the post's restatement of a claim you have already listed.
+List every statement in the title, the description, the lede and the body that says or implies something about the law or about how things work: what is required, of whom, who decides, checks, signs or hears an appeal, deadlines and their starting point, numbers, conditions, exceptions, consequences, fines, where something is sent. Include asides and generalisations about practice, and read figures of speech for what they imply: a rhetorical or idiomatic sentence that implies a rule is a claim. Split a sentence that makes two claims into two. Leave out pure advice that asserts nothing about the law ("pune termenul în calendar"), and leave out the post's restatement of a claim you have already listed.
 
 Give each claim one verdict:
 
@@ -22,9 +22,16 @@ For each claim give:
 - `article`: the act and article that decide the verdict, such as "H.G. nr. 1425/2006, art. 34 alin. (2)"; empty when no article bears on it.
 - `quote`: a short quote from the law text that shows the verdict, at most about thirty words; empty when none applies.
 - `note`: for `unsupported` and `wrong`, what the law says instead or what is missing, in one or two sentences; empty for `supported`.
+- `drawing`: only when the draft comes with `<drawings>`: the number of the drawing that makes the claim.
+
+## Drawings
+
+The draft may be followed by `<drawings>`: the drawings to be placed in the post, each with its number, its caption, its alt text and the words it shows, in reading order. The post's text has then already been checked: list only the claims the drawings make, and give each its drawing's number in `drawing`.
+
+A drawing claims what it shows: the order of steps, a deadline or period between two steps and where it is counted from, what belongs to a file, who does, signs or receives what, a number or a condition. Read its words together, as the picture places them, and check each claim against the law like the text's. The caption's articles must hold what the drawing shows. The alt text is checked like the caption. List at least one claim for every drawing.
 
 ## Language
 
-List the Romanian errors in the post: spelling and typos, missing or wrong diacritics, wrong agreement or case, a wrong or invented word, a calque, a sentence that does not parse. For each give the text as written, the problem in a few words, and the corrected text. Do not list matters of style or taste.
+List the Romanian errors in the post: spelling and typos, missing or wrong diacritics, wrong agreement or case, a wrong or invented word, a calque, a sentence that does not parse. For each give the text as written, the problem in a few words, and the corrected text; with `<drawings>`, list only the drawings' errors, each with its drawing's number. Do not list matters of style or taste.
 
 Write the notes and problems in English; quote the post and the law in Romanian.

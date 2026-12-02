@@ -35,10 +35,12 @@ Return Markdown only, in this shape:
 ```
 TITLU: <title, at most 65 characters, containing the search phrase naturally>
 DESCRIERE: <meta description, at most 155 characters>
+LEAD: <the lede, at most 160 characters>
 
 <the post body, starting with a short introduction, then ## sections; ### only where needed>
 ```
 
+- The description is written for the search result; the lede is the sentence printed under the title, written for the reader who has already opened the post. Make the lede one sentence, in "tu", that tells the reader what they will know by the end. Do not copy or reword the description, and do not repeat the body's first sentence.
 - Every list uses Markdown list markers ("- " or "1. "), including lettered lists from the law; never put list items on plain lines.
 - Do not repeat the title as a heading in the body. Do not write the same point twice in a row.
 - Correct Romanian with full diacritics, using ș and ț with a comma below; check every word.
