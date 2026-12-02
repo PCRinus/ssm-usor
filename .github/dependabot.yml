@@ -16,6 +16,10 @@ updates:
       # moves its checker; a TypeScript major is taken by hand for the workspaces that can.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Each stripe-node minor moves the pinned API version, and a webhook endpoint keeps the
+      # version it was made with, so Stripe is bumped by hand together with a billing round.
+      - dependency-name: stripe
+        update-types: ['version-update:semver-minor']
     groups:
       astro:
         patterns:
@@ -25,6 +29,10 @@ updates:
         patterns:
           - '@cloudflare/*'
           - wrangler
+      # Fonts ship in lockstep with the editor, and an editor bump is a deliberate layout trial.
+      docx-editor:
+        patterns:
+          - '@docx-editor.dev/*'
       react:
         patterns:
           - '@types/react*'
