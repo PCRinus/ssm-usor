@@ -65,6 +65,7 @@ describe('actName', () => {
     ['hg-1425-2006', 'H.G. nr. 1425/2006'],
     ['lege-319-2006', 'Legea nr. 319/2006'],
     ['oug-195-2002', 'O.U.G. nr. 195/2002'],
+    ['omai-712-2005', 'O.M.A.I. nr. 712/2005'],
   ])('names %s', (id, name) => {
     expect(actName(id)).toBe(name);
   });

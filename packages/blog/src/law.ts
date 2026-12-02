@@ -14,6 +14,7 @@ const actKinds: Record<string, string> = {
   oug: 'O.U.G. nr.',
   og: 'O.G. nr.',
   ord: 'Ordinul nr.',
+  omai: 'O.M.A.I. nr.',
 };
 
 export function actName(act: string) {
