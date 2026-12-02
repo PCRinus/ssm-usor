@@ -14814,15 +14814,18 @@ export type BillingOverviewOwnerNextPayment = {
   at: string;
 } | null;
 
-/**
- * @nullable
- */
-export type BillingOverviewOwnerCard = {
-  brand: string;
-  last4: string;
-  expMonth: number;
-  expYear: number;
-} | null;
+export type BillingOverviewOwnerPaymentMethod =
+  | {
+      type: 'card';
+      brand: string;
+      last4: string;
+      expMonth: number;
+      expYear: number;
+    }
+  | {
+      type: 'revolut_pay';
+    }
+  | null;
 
 export type BillingOverviewOwnerScheduledChangePlan =
   (typeof BillingOverviewOwnerScheduledChangePlan)[keyof typeof BillingOverviewOwnerScheduledChangePlan];
@@ -14938,8 +14941,7 @@ export type BillingOverviewOwner = {
   smsOverageCents: number | null;
   /** @nullable */
   extrasInPreviewCents: number | null;
-  /** @nullable */
-  card: BillingOverviewOwnerCard;
+  paymentMethod: BillingOverviewOwnerPaymentMethod;
   /** @nullable */
   invoiceEmail: string | null;
   /** @nullable */

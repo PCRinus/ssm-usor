@@ -173,7 +173,7 @@ describe('GET /billing', () => {
 
     expect(body.owner).toMatchObject({
       nextPayment: null,
-      card: null,
+      paymentMethod: null,
       invoiceEmail: null,
       ownerEmail: owner.email,
       invoices: [],
@@ -226,6 +226,7 @@ describe('GET /billing', () => {
       default_payment_method: {
         id: 'pm_1',
         object: 'payment_method',
+        type: 'card',
         card: { brand: 'visa', last4: '4242', exp_month: 4, exp_year: 2029 },
       },
     });
@@ -259,7 +260,13 @@ describe('GET /billing', () => {
     expect(body.usage.members.limit).toBe(10);
     expect(body.usage.employees.limit).toBe(1500);
     expect(body.owner).toMatchObject({
-      card: { brand: 'visa', last4: '4242', expMonth: 4, expYear: 2029 },
+      paymentMethod: {
+        type: 'card',
+        brand: 'visa',
+        last4: '4242',
+        expMonth: 4,
+        expYear: 2029,
+      },
       nextPayment: {
         totalCents: 19844,
         vatCents: 3444,
@@ -628,6 +635,7 @@ describe('POST /billing/subscription', () => {
       payment_behavior: 'default_incomplete',
       'payment_settings[save_default_payment_method]': 'on_subscription',
       'payment_settings[payment_method_types][0]': 'card',
+      'payment_settings[payment_method_types][1]': 'revolut_pay',
       'billing_mode[type]': 'flexible',
       'metadata[organization_id]': organizationId,
     });

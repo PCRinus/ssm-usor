@@ -44,9 +44,9 @@ export const fonts = [
 
 export type ConfirmOutcome = { ok: true } | { ok: false; message: string | null };
 
-// An annual change is charged at once with the saved card; the bank may still ask the owner to
-// confirm it, which only the browser can do.
-export async function confirmSavedCardPayment(clientSecret: string): Promise<ConfirmOutcome> {
+// An annual change is charged at once with the saved payment method; the bank may still ask the
+// owner to confirm it, and Revolut always does, which only the browser can do.
+export async function confirmSavedPayment(clientSecret: string): Promise<ConfirmOutcome> {
   const client = await getStripe();
   if (!client) return { ok: false, message: null };
   const { paymentIntent, error } = await client.retrievePaymentIntent(clientSecret);
@@ -54,8 +54,11 @@ export async function confirmSavedCardPayment(clientSecret: string): Promise<Con
   if (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing') {
     return { ok: true };
   }
+  // The API charged it without a return address, which Revolut's redirect needs; confirming it
+  // again gives it one.
+  const redirects = paymentIntent.next_action?.type === 'redirect_to_url';
   const result =
-    paymentIntent.status === 'requires_action'
+    paymentIntent.status === 'requires_action' && !redirects
       ? await client.handleNextAction({ clientSecret })
       : await client.confirmPayment({
           clientSecret,

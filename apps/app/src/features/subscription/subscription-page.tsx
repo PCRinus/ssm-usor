@@ -37,6 +37,7 @@ import { ExtrasCard } from './extras-card';
 import { InvoicesCard } from './invoices-card';
 import { leaveFor } from './leave';
 import { PaymentCard } from './payment-card';
+import { usePaymentReturn } from './payment-return';
 import { type ActionsMode, PlanCard } from './plan-card';
 import { contactEmail, endedSentence, pricingUrl, roDate } from './subscription-copy';
 import { UsageCard } from './usage-card';
@@ -52,6 +53,7 @@ import {
 export function SubscriptionPage() {
   const me = useMe();
   const billing = useBilling();
+  usePaymentReturn();
 
   if (billing.isPending || !me.data) {
     return (
@@ -274,16 +276,16 @@ function noticeFor(
       if (!choice || !subscription.trialEndsAt) return null;
       const first = owner.nextPayment;
       const amount = first ? `, de ${formatEuro(first.totalCents)} cu TVA,` : '';
-      if (!owner.card) {
+      if (!owner.paymentMethod) {
         return (
           <Notice
             variant="warning"
             data-testid="subscription-notice"
-            title="Cardul nu a fost confirmat."
-            action={chooseLink('Adaugă cardul')}
+            title="Metoda de plată nu a fost confirmată."
+            action={chooseLink('Adaugă metoda de plată')}
           >
-            Ai ales {choice.plan === 'start' ? 'Start' : 'Profesional'}, dar banca nu a confirmat
-            cardul, așa că nu e salvat. Fără card, prima plată{amount} din{' '}
+            Ai ales {choice.plan === 'start' ? 'Start' : 'Profesional'}, dar plata nu a fost
+            confirmată, așa că metoda de plată nu e salvată. Fără ea, prima plată{amount} din{' '}
             {roDate(subscription.trialEndsAt)} nu reușește. Azi nu plătești nimic.
           </Notice>
         );
@@ -294,25 +296,32 @@ function noticeFor(
           data-testid="subscription-notice"
           title={`Ai ales ${choice.plan === 'start' ? 'Start' : 'Profesional'}. Azi nu ai plătit nimic.`}
         >
-          Cardul e salvat. Prima plată{amount} se face pe {roDate(subscription.trialEndsAt)}, când
-          se încheie perioada de probă. Până atunci lucrezi exact ca acum.
+          {owner.paymentMethod.type === 'revolut_pay' ? 'Revolut Pay e salvat' : 'Cardul e salvat'}.
+          Prima plată{amount} se face pe {roDate(subscription.trialEndsAt)}, când se încheie
+          perioada de probă. Până atunci lucrezi exact ca acum.
         </Notice>
       );
     }
     case 'pastDue': {
-      const card = owner.card ? cardBrand(owner.card.brand) : null;
+      const method = owner.paymentMethod;
       return (
         <Notice
           variant="destructive"
           data-testid="subscription-notice"
           title="Plata abonamentului nu a reușit."
-          action={actionButton('Schimbă cardul', () => void actions.changeCard(), 'notice-card')}
+          action={actionButton(
+            'Schimbă metoda de plată',
+            () => void actions.changeCard(),
+            'notice-card'
+          )}
         >
-          {card && owner.card
-            ? `Banca a refuzat cardul ${card.name} •••• ${owner.card.last4}. `
-            : ''}
-          Reîncercăm automat în zilele următoare; când salvezi un card nou, plata se reîncearcă pe
-          loc.
+          {method?.type === 'card'
+            ? `Banca a refuzat cardul ${cardBrand(method.brand).name} •••• ${method.last4}. `
+            : method?.type === 'revolut_pay'
+              ? 'Revolut a refuzat plata. '
+              : ''}
+          Reîncercăm automat în zilele următoare; când salvezi o metodă de plată nouă, plata se
+          reîncearcă pe loc.
           {subscription.accessUntil
             ? ` Dacă plata nu reușește până pe ${roDate(subscription.accessUntil)}, contul trece în modul doar citire.`
             : ''}
@@ -355,7 +364,11 @@ function noticeFor(
           }
           action={
             live
-              ? actionButton('Schimbă cardul', () => void actions.changeCard(), 'notice-card')
+              ? actionButton(
+                  'Schimbă metoda de plată',
+                  () => void actions.changeCard(),
+                  'notice-card'
+                )
               : chooseLink(trialEnded ? 'Alege un plan' : 'Reactivează abonamentul')
           }
         >

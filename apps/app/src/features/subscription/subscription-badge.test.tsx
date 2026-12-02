@@ -188,7 +188,7 @@ describe('SubscriptionBar', () => {
   it('sends the owner to the tab to update the card after a failed payment', async () => {
     await renderRouted(<SubscriptionBar subscription={pastDue} sms={null} isOwner canAct />);
     const action = await screen.findByTestId('subscription-bar-action');
-    expect(action.textContent).toBe('Actualizează cardul');
+    expect(action.textContent).toBe('Actualizează metoda de plată');
     expect(action.getAttribute('href')).toBe('/organizatie/abonament');
   });
 });

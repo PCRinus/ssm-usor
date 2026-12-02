@@ -27,8 +27,16 @@ export function PaymentCard({
   changingCard: boolean;
   onChangeCard: () => void;
 }) {
-  const card = owner.card;
-  const brand = card ? cardBrand(card.brand) : null;
+  const method = owner.paymentMethod;
+  const label = method
+    ? method.type === 'card'
+      ? {
+          short: cardBrand(method.brand).short,
+          name: `${cardBrand(method.brand).name} •••• ${method.last4}`,
+          detail: `Expiră în ${String(method.expMonth).padStart(2, '0')}/${method.expYear}`,
+        }
+      : { short: 'REV', name: 'Revolut Pay', detail: 'Plătești din contul Revolut' }
+    : null;
 
   return (
     <BillingCard
@@ -36,22 +44,20 @@ export function PaymentCard({
       help="organizatie.plata-si-facturi"
       data-testid="payment-card"
     >
-      {card && brand ? (
+      {label ? (
         <div className="grid gap-2.5">
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
               className="grid h-[30px] w-11 shrink-0 place-items-center rounded-md border bg-muted/60 text-[10px] font-bold tracking-wide"
             >
-              {brand.short}
+              {label.short}
             </span>
             <div className="grid min-w-0 flex-1 gap-0.5">
               <span data-testid="payment-card-number" className="text-sm font-medium">
-                {brand.name} •••• {card.last4}
+                {label.name}
               </span>
-              <span className="text-[13px] text-muted-foreground">
-                Expiră în {String(card.expMonth).padStart(2, '0')}/{card.expYear}
-              </span>
+              <span className="text-[13px] text-muted-foreground">{label.detail}</span>
             </div>
             {refused && (
               <span className="rounded-full border border-destructive-border bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
@@ -65,13 +71,13 @@ export function PaymentCard({
             disabled={!canAct || changingCard}
             onClick={onChangeCard}
           >
-            {changingCard ? 'Se deschide…' : 'Schimbă cardul'}
+            {changingCard ? 'Se deschide…' : 'Schimbă metoda de plată'}
             <ExternalLink aria-hidden="true" />
           </Button>
         </div>
       ) : (
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Nu ai salvat un card. Îl adaugi când alegi planul.
+          Nu ai salvat o metodă de plată. O adaugi când alegi planul.
         </p>
       )}
       <InvoiceEmailForm

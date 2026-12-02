@@ -7,6 +7,7 @@ import {
   createStripe,
   planDomain,
   planMeters,
+  planPaymentMethods,
   planPortal,
   planPrices,
   planProducts,
@@ -232,6 +233,63 @@ describe('planning the payment method domain', () => {
   });
 });
 
+describe('planning the payment methods', () => {
+  const configuration = {
+    id: 'pmc_1',
+    isDefault: true,
+    methods: [
+      { type: 'card', on: true, available: true },
+      { type: 'apple_pay', on: true, available: true },
+      { type: 'google_pay', on: true, available: true },
+      { type: 'revolut_pay', on: false, available: false },
+      { type: 'klarna', on: true, available: true },
+      { type: 'satispay', on: false, available: false },
+    ],
+  };
+
+  it('turns Revolut Pay on and what Stripe turned on unasked off, in the default configuration', () => {
+    expect(planPaymentMethods([configuration])).toEqual({
+      actions: [
+        { kind: 'set_payment_methods', id: 'pmc_1', turnOn: ['revolut_pay'], turnOff: ['klarna'] },
+      ],
+      warnings: [],
+    });
+  });
+
+  it('leaves a matching configuration alone', () => {
+    const matching = {
+      ...configuration,
+      methods: configuration.methods.map((method) => ({
+        ...method,
+        on: method.type !== 'klarna' && method.type !== 'satispay',
+        available: method.type !== 'satispay',
+      })),
+    };
+    expect(planPaymentMethods([matching])).toEqual({ actions: [], warnings: [] });
+  });
+
+  it('warns when a method is on but Stripe has not activated it', () => {
+    const waiting = {
+      ...configuration,
+      methods: [
+        { type: 'card', on: true, available: true },
+        { type: 'apple_pay', on: true, available: true },
+        { type: 'google_pay', on: true, available: true },
+        { type: 'revolut_pay', on: true, available: false },
+      ],
+    };
+    const plan = planPaymentMethods([waiting]);
+    expect(plan.actions).toEqual([]);
+    expect(plan.warnings).toEqual([expect.stringContaining('revolut_pay is on but')]);
+  });
+
+  it('changes no configuration but the default', () => {
+    const plan = planPaymentMethods([{ ...configuration, isDefault: false }]);
+    expect(plan.actions).toEqual([]);
+    expect(plan.warnings).toEqual([expect.stringContaining('no default payment method')]);
+  });
+});
+
 describe('planning the webhook endpoint', () => {
   it('never creates the endpoint, and says how to', () => {
     const plan = planWebhook([], 'https://api.non-prod.ssmusor.ro', 'non-prod');
@@ -268,6 +326,7 @@ function fakeStripe(
     prices?: Stored[];
     products?: Stored[];
     portals?: Stored[];
+    paymentMethodConfigurations?: Stored[];
   } = {}
 ) {
   const livemode = options.livemode ?? false;
@@ -278,6 +337,7 @@ function fakeStripe(
     '/v1/tax_rates': [],
     '/v1/billing_portal/configurations': options.portals ?? [],
     '/v1/payment_method_domains': [],
+    '/v1/payment_method_configurations': options.paymentMethodConfigurations ?? [],
     '/v1/webhook_endpoints': options.webhooks ?? [],
   };
   const writes: { method: string; path: string; body: URLSearchParams }[] = [];
@@ -441,6 +501,39 @@ describe('a run against Stripe', () => {
     const state = await readStripeState(stripe, 'non-prod');
 
     expect(state.portals).toEqual([]);
+  });
+
+  it('turns the default payment methods to the offered ones', async () => {
+    const setting = (value: 'on' | 'off', available = value === 'on') => ({
+      available,
+      display_preference: { overridable: null, preference: value, value },
+    });
+    const configuration = {
+      id: 'pmc_1',
+      object: 'payment_method_configuration',
+      livemode: false,
+      active: true,
+      is_default: true,
+      parent: null,
+      name: 'Default',
+      card: setting('on'),
+      apple_pay: setting('on'),
+      google_pay: setting('on'),
+      revolut_pay: setting('off'),
+      satispay: setting('on'),
+    };
+    const { stripe, writes } = fakeStripe({
+      webhooks: [webhook],
+      paymentMethodConfigurations: [configuration],
+    });
+    const state = await readStripeState(stripe, 'non-prod');
+    await applyPlan(stripe, planSetup(state, options), state, () => {});
+
+    const update = writes.find((write) => write.path === '/v1/payment_method_configurations/pmc_1');
+    expect(Object.fromEntries(update!.body)).toEqual({
+      'revolut_pay[display_preference][preference]': 'on',
+      'satispay[display_preference][preference]': 'off',
+    });
   });
 
   it('refuses live data on non-prod', async () => {

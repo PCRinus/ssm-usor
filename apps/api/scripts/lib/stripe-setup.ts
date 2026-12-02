@@ -5,6 +5,7 @@ import {
   cataloguePrices,
   catalogueProducts,
   meteredProducts,
+  paymentMethodTypes,
   vatPercent,
 } from '@ssm-usor/contracts';
 import type Stripe from 'stripe';
@@ -111,6 +112,12 @@ export interface DomainState {
   enabled: boolean;
 }
 
+export interface PaymentMethodsState {
+  id: string;
+  isDefault: boolean;
+  methods: { type: string; on: boolean; available: boolean }[];
+}
+
 export interface WebhookState {
   id: string;
   url: string;
@@ -126,6 +133,7 @@ export interface StripeState {
   taxRates: TaxRateState[];
   portals: PortalState[];
   domains: DomainState[];
+  paymentMethods: PaymentMethodsState[];
   webhooks: WebhookState[];
 }
 
@@ -141,6 +149,7 @@ export type Action =
   | { kind: 'create_portal' }
   | { kind: 'create_domain'; domainName: string }
   | { kind: 'enable_domain'; id: string; domainName: string }
+  | { kind: 'set_payment_methods'; id: string; turnOn: string[]; turnOff: string[] }
   | { kind: 'update_webhook'; id: string; url: string };
 
 export interface SetupPlan {
@@ -236,7 +245,7 @@ function samePortalFeatures(features: PortalFeatures) {
 }
 
 // The API hands out the marked configuration and falls back to the default, so this keeps the same
-// one card-only. The API cannot make a configuration the default; the dashboard makes one the first
+// one to payment method updates alone. The API cannot make a configuration the default; the dashboard makes one the first
 // time its portal settings are saved.
 export function planPortal(portals: PortalState[]): { actions: Action[]; warnings: string[] } {
   const found =
@@ -258,6 +267,51 @@ export function planDomain(domains: DomainState[], appUrl: string): Action[] {
   const found = domains.find((domain) => domain.domainName === domainName);
   if (!found) return [{ kind: 'create_domain', domainName }];
   return found.enabled ? [] : [{ kind: 'enable_domain', id: found.id, domainName }];
+}
+
+// Apple Pay and Google Pay are offered as cards; the account's other methods stay off.
+export const offeredPaymentMethods: readonly string[] = [
+  ...paymentMethodTypes,
+  'apple_pay',
+  'google_pay',
+];
+
+// The checkout and the customer portal both offer what the account's default configuration has
+// on: the checkout narrows it to the types it allows, the portal does not, and would otherwise
+// offer whatever Stripe turned on for a new account.
+export function planPaymentMethods(configurations: PaymentMethodsState[]): {
+  actions: Action[];
+  warnings: string[];
+} {
+  const found = configurations.find((configuration) => configuration.isDefault);
+  if (!found) {
+    return {
+      actions: [],
+      warnings: [
+        'The account has no default payment method configuration. Open Settings → Payment methods in the dashboard once, and run this again.',
+      ],
+    };
+  }
+  const wanted = (type: string) => offeredPaymentMethods.includes(type);
+  const turnOn = offeredPaymentMethods.filter(
+    (type) => !found.methods.some((method) => method.type === type && method.on)
+  );
+  const turnOff = found.methods
+    .filter((method) => method.on && !wanted(method.type))
+    .map((method) => method.type);
+  const unavailable = found.methods
+    .filter((method) => method.on && wanted(method.type) && !method.available)
+    .map((method) => method.type);
+  return {
+    actions:
+      turnOn.length > 0 || turnOff.length > 0
+        ? [{ kind: 'set_payment_methods', id: found.id, turnOn, turnOff }]
+        : [],
+    warnings: unavailable.map(
+      (type) =>
+        `${type} is on but Stripe has not activated it for this account, so the checkout cannot offer it. Open Settings → Payment methods in the dashboard to see what Stripe is waiting for.`
+    ),
+  };
 }
 
 export function webhookUrl(apiUrl: string) {
@@ -300,6 +354,7 @@ export function planSetup(
   options: { apiUrl: string; appUrl: string; environment: StripeEnvironment }
 ): SetupPlan {
   const portal = planPortal(state.portals);
+  const paymentMethods = planPaymentMethods(state.paymentMethods);
   const webhook = planWebhook(state.webhooks, options.apiUrl, options.environment);
   return {
     actions: [
@@ -309,9 +364,10 @@ export function planSetup(
       ...planTaxRate(state.taxRates),
       ...portal.actions,
       ...planDomain(state.domains, options.appUrl),
+      ...paymentMethods.actions,
       ...webhook.actions,
     ],
-    warnings: [...portal.warnings, ...webhook.warnings],
+    warnings: [...portal.warnings, ...paymentMethods.warnings, ...webhook.warnings],
     blockers: webhook.blockers,
   };
 }
@@ -335,16 +391,41 @@ export function describeAction(action: Action): string {
     case 'create_tax_rate':
       return `create tax rate TVA ${vatPercent} %, added to the price, RO`;
     case 'update_portal':
-      return `set customer portal ${action.id} to card updates only`;
+      return `set customer portal ${action.id} to payment method updates only`;
     case 'create_portal':
-      return 'create a customer portal configuration with card updates only';
+      return 'create a customer portal configuration with payment method updates only';
     case 'create_domain':
       return `register payment method domain ${action.domainName}`;
     case 'enable_domain':
       return `enable payment method domain ${action.domainName} (${action.id})`;
+    case 'set_payment_methods':
+      return [
+        `in payment method configuration ${action.id}`,
+        action.turnOn.length > 0 && `turn on ${action.turnOn.join(', ')}`,
+        action.turnOff.length > 0 && `turn off ${action.turnOff.join(', ')}`,
+      ]
+        .filter(Boolean)
+        .join(', ');
     case 'update_webhook':
       return `set the events of webhook endpoint ${action.id} (${action.url}) to ${webhookEvents.join(', ')}`;
   }
+}
+
+function methodsOf(configuration: Stripe.PaymentMethodConfiguration) {
+  return Object.entries(configuration).flatMap(([type, value]) => {
+    const setting = value as {
+      available?: boolean;
+      display_preference?: { value?: string };
+    } | null;
+    if (!setting || typeof setting !== 'object' || !setting.display_preference) return [];
+    return [
+      {
+        type,
+        on: setting.display_preference.value === 'on',
+        available: Boolean(setting.available),
+      },
+    ];
+  });
 }
 
 function idOf(value: string | { id: string }) {
@@ -365,6 +446,7 @@ export async function readStripeState(
     taxRates,
     portals,
     domains,
+    paymentMethodConfigurations,
     webhooks,
   ] = await Promise.all([
     // Listing without a filter is not documented to include archived products and prices, and an
@@ -378,6 +460,7 @@ export async function readStripeState(
     // The API ignores an inactive configuration, so this must too.
     stripe.billingPortal.configurations.list({ limit: 100, active: true }).autoPagingToArray(limit),
     stripe.paymentMethodDomains.list({ limit: 100 }).autoPagingToArray(limit),
+    stripe.paymentMethodConfigurations.list({ limit: 100 }).autoPagingToArray(limit),
     stripe.webhookEndpoints.list({ limit: 100 }).autoPagingToArray(limit),
   ]);
   const byId = <T extends { id: string }>(items: T[]) => [
@@ -386,7 +469,16 @@ export async function readStripeState(
   const products = byId([...activeProducts, ...archivedProducts]);
   const prices = byId([...activePrices, ...archivedPrices]);
   assertLivemode(
-    [...products, ...prices, ...meters, ...taxRates, ...portals, ...domains, ...webhooks],
+    [
+      ...products,
+      ...prices,
+      ...meters,
+      ...taxRates,
+      ...portals,
+      ...domains,
+      ...paymentMethodConfigurations,
+      ...webhooks,
+    ],
     environment
   );
   return {
@@ -428,6 +520,13 @@ export async function readStripeState(
       domainName: domain_name,
       enabled,
     })),
+    paymentMethods: paymentMethodConfigurations
+      .filter((configuration) => configuration.active && !configuration.parent)
+      .map((configuration) => ({
+        id: configuration.id,
+        isDefault: configuration.is_default,
+        methods: methodsOf(configuration),
+      })),
     webhooks: webhooks.map((webhook) => ({
       id: webhook.id,
       url: webhook.url,
@@ -519,7 +618,7 @@ export async function applyAction(
     case 'create_portal':
       await stripe.billingPortal.configurations.create({
         ...portalParams,
-        name: 'SSM Ușor: doar cardul',
+        name: 'SSM Ușor: doar metoda de plată',
         metadata: { [metadataKey]: 'portal' },
       });
       return;
@@ -529,6 +628,14 @@ export async function applyAction(
     case 'enable_domain':
       await stripe.paymentMethodDomains.update(action.id, { enabled: true });
       return;
+    case 'set_payment_methods': {
+      const preference = (value: 'on' | 'off') => ({ display_preference: { preference: value } });
+      await stripe.paymentMethodConfigurations.update(action.id, {
+        ...Object.fromEntries(action.turnOn.map((type) => [type, preference('on')])),
+        ...Object.fromEntries(action.turnOff.map((type) => [type, preference('off')])),
+      });
+      return;
+    }
     case 'update_webhook':
       await stripe.webhookEndpoints.update(action.id, { enabled_events: [...webhookEvents] });
       return;

@@ -5,6 +5,7 @@ import {
   type BillingProductKey,
   type CancellationReason,
   meteredProducts,
+  paymentMethodTypes,
 } from '@ssm-usor/contracts';
 import type Stripe from 'stripe';
 
@@ -483,10 +484,9 @@ export async function createSubscription(
     items: phaseItems(choice, billing.catalogue),
     default_tax_rates: [billing.catalogue.taxRateId],
     payment_behavior: 'default_incomplete',
-    // Card only: Apple Pay and Google Pay come through it, and Link stays off (ADR 029).
     payment_settings: {
       save_default_payment_method: 'on_subscription',
-      payment_method_types: ['card'],
+      payment_method_types: [...paymentMethodTypes],
     },
     billing_mode: { type: 'flexible' },
     metadata: { organization_id: billing.organizationId },

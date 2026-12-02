@@ -129,7 +129,7 @@ function copyFor(kind: ChangeKind, current: BillingChoice, preview: BillingPrevi
   };
   const prorationNote =
     preview.proration?.chargedNow || preview.dueToday.totalCents > 0
-      ? 'Diferența se plătește azi cu cardul salvat; partea nefolosită din ce ai acum se scade din ea.'
+      ? 'Diferența se plătește azi cu metoda de plată salvată; partea nefolosită din ce ai acum se scade din ea.'
       : `Diferența apare pe factura din ${renewal}, alături de perioada următoare.`;
   const chargedBeforeRenewal =
     preview.dueToday.totalCents > 0 ||
@@ -287,12 +287,12 @@ function ChangeForm({
         request
       );
       if (result.clientSecret && result.intent === 'payment') {
-        const { confirmSavedCardPayment } = await import('./checkout/stripe');
-        const outcome = await confirmSavedCardPayment(result.clientSecret);
+        const { confirmSavedPayment } = await import('./checkout/stripe');
+        const outcome = await confirmSavedPayment(result.clientSecret);
         if (!outcome.ok) {
           setError(
             outcome.message ??
-              'Plata nu s-a confirmat. Schimbarea se aplică după ce plata reușește; poți încerca din nou sau schimba cardul.'
+              'Plata nu s-a confirmat. Schimbarea se aplică după ce plata reușește; poți încerca din nou sau schimba metoda de plată.'
           );
           await refreshBilling(queryClient);
           return;
