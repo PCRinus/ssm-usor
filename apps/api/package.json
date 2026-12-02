@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
-    "@peculiar/x509": "2.1.0",
+    "@peculiar/x509": "3.1.0",
     "@scalar/hono-api-reference": "^0.12.26",
     "@ssm-usor/contracts": "workspace:*",
     "@ssm-usor/discord": "workspace:*",
