@@ -13,6 +13,7 @@ import {
   type Usage,
   writerModel,
 } from './gateway';
+import { withoutDrawings } from './drawings';
 import { type ActReading, fetchedArticleNumbers, lawText } from './law';
 import { type ChainResult, type StepCost, totalCost } from './report';
 import { flaggedClaims, type Review, reviewSchema, reviewUser, revisionFindings } from './review';
@@ -202,7 +203,7 @@ export async function reviewExisting(
 ): Promise<ChainResult> {
   const { steps, run } = tracker(deps);
   const { readings, law, lawSeconds } = await readLaw(deps, entry);
-  const checked = check(draft, readings);
+  const checked = check({ ...draft, body: withoutDrawings(draft.body, entry.slug) }, readings);
   const review = await reviewStep(deps, run, 'review', {
     law,
     brief: briefOf(entry),

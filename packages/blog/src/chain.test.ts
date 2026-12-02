@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
 import { draftPost, readDraftFile, reviewExisting } from './chain';
+import { drawingLine } from './drawings';
 import type { Models, StructuredRequest, TextRequest } from './gateway';
 import type { ActReading } from './law';
 import type { Review } from './review';
@@ -181,6 +182,19 @@ describe('reviewExisting', () => {
       'word_count',
       'unfetched_article',
     ]);
+  });
+
+  it("checks and reviews the text without its drawings' lines", async () => {
+    const fake = fakeModels([supported]);
+    const drawing = drawingLine(entry.slug, 1, 'Axa', 'Pașii (art. 99).');
+    const result = await reviewExisting(deps(fake.models).deps, entry, {
+      title: 'T',
+      description: 'D',
+      lede: 'L',
+      body: `${body('x')}\n\n${drawing}\n\nFinal.`,
+    });
+    expect(result.findings).toEqual([]);
+    expect(fake.structured[0]!.user).not.toContain('Pașii');
   });
 });
 

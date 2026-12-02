@@ -103,11 +103,17 @@ export type DroppedDrawing = { proposed: number; caption: string; reason: string
 
 export type DrawingOutcome = {
   reason: string;
+  // A model call failed, so no drawing does not mean the illustrator saw no need for one.
+  failed: boolean;
   kept: KeptDrawing[];
   dropped: DroppedDrawing[];
   body: string;
   steps: StepCost[];
 };
+
+class DrawingRejected extends Error {
+  override name = 'DrawingRejected';
+}
 
 export const drawingFile = (slug: string, n: number, variant: Variant) =>
   variant === 'wide' ? `${slug}-${n}.svg` : `${slug}-${n}-narrow.svg`;
@@ -230,7 +236,9 @@ function sanitizeBoth(slug: string, proposed: number, svg: Record<Variant, strin
         idPrefix: idPrefix(slug, proposed, variant),
       });
     } catch (error) {
-      throw new Error(`its ${variant} SVG was rejected: ${reasonOf(error)}`, { cause: error });
+      throw new DrawingRejected(`its ${variant} SVG was rejected: ${reasonOf(error)}`, {
+        cause: error,
+      });
     }
   }
   return sanitized;
@@ -243,7 +251,7 @@ async function renderBoth(deps: DrawingDeps, sanitized: Record<Variant, Sanitize
     try {
       png = await deps.render(sanitized[variant].svg);
     } catch (error) {
-      throw new Error(`its ${variant} SVG could not be rendered: ${reasonOf(error)}`, {
+      throw new DrawingRejected(`its ${variant} SVG could not be rendered: ${reasonOf(error)}`, {
         cause: error,
       });
     }
@@ -380,8 +388,10 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
   const run = stepper(deps, steps);
   const body = withoutDrawings(input.draft.body, input.slug);
   const draft = { ...input.draft, body };
+  let failed = false;
   const none = (reason: string, dropped: DroppedDrawing[] = []): DrawingOutcome => ({
     reason,
+    failed,
     kept: [],
     dropped,
     body,
@@ -403,6 +413,7 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
     deps.save('drawings.raw.json', answer.raw);
     proposals = illustratorSchema.parse(JSON.parse(answer.raw));
   } catch (error) {
+    failed = true;
     return none(`the drawing step failed: ${reasonOf(error)}`);
   }
   const reason = proposals.reason.trim();
@@ -445,9 +456,12 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
       const small = variants.flatMap((variant) =>
         rendered[variant].smallText.map(({ text, size }) => `„${text}” at ${size} (${variant})`)
       );
-      if (small.length > 0) throw new Error(`text is still too small to read: ${small.join(', ')}`);
+      if (small.length > 0) {
+        throw new DrawingRejected(`text is still too small to read: ${small.join(', ')}`);
+      }
       looked.push({ ...candidate, rendered, look });
     } catch (error) {
+      if (!(error instanceof DrawingRejected)) failed = true;
       dropped.push({
         proposed: candidate.proposed,
         caption: candidate.caption,
@@ -472,6 +486,7 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
       }))
     );
   } catch (error) {
+    failed = true;
     const why = `the legal review of the drawings failed: ${reasonOf(error)}`;
     return none(reason, [
       ...dropped,
@@ -522,6 +537,7 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
   const anchors = new Map(looked.map((each) => [each.proposed, each.anchor]));
   return {
     reason,
+    failed,
     kept,
     dropped,
     body: insertDrawings(

@@ -288,6 +288,7 @@ describe('drawPost', () => {
       }),
     ]);
     expect(outcome.kept.map((drawing) => [drawing.n, drawing.proposed])).toEqual([[1, 2]]);
+    expect(outcome.failed).toBe(false);
     expect(outcome.body.split('\n\n')[2]).toMatch(
       new RegExp(`^!\\[.*\\]\\(../../assets/blog/posts/${slug}-1\\.svg "Al doilea`)
     );
@@ -342,6 +343,7 @@ describe('drawPost', () => {
     const outcome = await drawPost(unreviewed.deps, input);
     expect(outcome.kept).toEqual([]);
     expect(outcome.dropped[0]!.reason).toBe('the legal review of the drawings failed: timeout');
+    expect(outcome.failed).toBe(true);
   });
 
   it('replaces the drawings a post already has', async () => {
