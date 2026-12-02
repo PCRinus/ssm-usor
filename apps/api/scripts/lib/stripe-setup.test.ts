@@ -283,6 +283,18 @@ describe('planning the payment methods', () => {
     expect(plan.warnings).toEqual([expect.stringContaining('revolut_pay is on but')]);
   });
 
+  it('leaves out a method the configuration does not list, which Stripe would refuse', () => {
+    const withoutRevolut = {
+      ...configuration,
+      methods: configuration.methods.filter((method) => method.type !== 'revolut_pay'),
+    };
+    const plan = planPaymentMethods([withoutRevolut]);
+    expect(plan.actions).toEqual([
+      { kind: 'set_payment_methods', id: 'pmc_1', turnOn: [], turnOff: ['klarna'] },
+    ]);
+    expect(plan.warnings).toEqual([expect.stringContaining('revolut_pay is not offered')]);
+  });
+
   it('changes no configuration but the default', () => {
     const plan = planPaymentMethods([{ ...configuration, isDefault: false }]);
     expect(plan.actions).toEqual([]);

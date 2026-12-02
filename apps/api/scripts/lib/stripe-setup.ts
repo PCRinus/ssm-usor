@@ -293,8 +293,11 @@ export function planPaymentMethods(configurations: PaymentMethodsState[]): {
     };
   }
   const wanted = (type: string) => offeredPaymentMethods.includes(type);
+  const listed = (type: string) => found.methods.some((method) => method.type === type);
+  // Stripe refuses the whole update over a method the configuration does not list.
+  const missing = offeredPaymentMethods.filter((type) => !listed(type));
   const turnOn = offeredPaymentMethods.filter(
-    (type) => !found.methods.some((method) => method.type === type && method.on)
+    (type) => listed(type) && !found.methods.some((method) => method.type === type && method.on)
   );
   const turnOff = found.methods
     .filter((method) => method.on && !wanted(method.type))
@@ -307,10 +310,16 @@ export function planPaymentMethods(configurations: PaymentMethodsState[]): {
       turnOn.length > 0 || turnOff.length > 0
         ? [{ kind: 'set_payment_methods', id: found.id, turnOn, turnOff }]
         : [],
-    warnings: unavailable.map(
-      (type) =>
-        `${type} is on but Stripe has not activated it for this account, so the checkout cannot offer it. Open Settings → Payment methods in the dashboard to see what Stripe is waiting for.`
-    ),
+    warnings: [
+      ...missing.map(
+        (type) =>
+          `${type} is not offered to this account at all, so it was left out. Open Settings → Payment methods in the dashboard to check.`
+      ),
+      ...unavailable.map(
+        (type) =>
+          `${type} is on but Stripe has not activated it for this account, so the checkout cannot offer it. Open Settings → Payment methods in the dashboard to see what Stripe is waiting for.`
+      ),
+    ],
   };
 }
 

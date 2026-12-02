@@ -103,9 +103,15 @@ export function loadPostHog(): Promise<PostHog | null> {
         defaults: '2026-05-30',
         capture_pageview: false,
         before_send: (event) => {
-          const address = event?.properties.$current_url as unknown;
-          if (event && typeof address === 'string') {
-            event.properties.$current_url = withoutClientSecrets(address);
+          if (!event) return event;
+          // The address also lands in the entry and initial URLs PostHog keeps on the person.
+          for (const bag of [event.properties, event.$set, event.$set_once]) {
+            if (!bag) continue;
+            for (const [key, value] of Object.entries(bag)) {
+              if (typeof value === 'string' && value.includes('client_secret')) {
+                bag[key] = withoutClientSecrets(value);
+              }
+            }
           }
           return event;
         },
