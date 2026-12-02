@@ -219,10 +219,11 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
         kept.push(['href', `#${localId(target[1]!)}`]);
         continue;
       }
-      if (/url\(/i.test(value)) {
-        if (value.replace(localUrl, '').match(/url\(/i)) {
-          throw new SvgRejected(`<${node.name}> ${name} points outside the drawing: „${value}”`);
-        }
+      if (/url\s*\(/i.test(value.replace(localUrl, ''))) {
+        throw new SvgRejected(`<${node.name}> ${name} points outside the drawing: „${value}”`);
+      }
+      if (/[\\@]|expression\s*\(|javascript:|data:/i.test(value)) {
+        throw new SvgRejected(`<${node.name}> ${name} holds more than a drawing value: „${value}”`);
       }
       if (rawName === 'xmlns' || rawName === 'xmlns:xlink' || name === 'font-family') continue;
       if (isRoot && (name === 'width' || name === 'height' || name === 'viewBox')) continue;
@@ -248,6 +249,7 @@ export function sanitizeSvg(input: string, { variant, idPrefix }: SanitizeOption
       throw new SvgRejected(`it holds a <${node.name}> element`);
     }
     const isRoot = depth === 0;
+    if (!isRoot && node.name === 'svg') throw new SvgRejected('it nests an <svg>');
     const attributes = attributesOf(node, isRoot);
     const ownSize = node.attributes.find(([name]) => name === 'font-size')?.[1];
     const size = (ownSize && fontSizeOf(ownSize)) || fontSize;
