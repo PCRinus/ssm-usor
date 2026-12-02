@@ -124,7 +124,7 @@ const unsplashPhoto = z.object({
   plus: z.boolean().nullish(),
   urls: z.object({ raw: z.url() }),
   links: z.object({ html: z.url() }),
-  user: z.object({ name: z.string() }),
+  user: z.object({ name: z.string().nullish(), username: z.string().nullish() }),
 });
 const unsplashAnswer = z.object({ results: z.array(unsplashPhoto) });
 const unsplashLargeSide = 1280;
@@ -164,7 +164,7 @@ function unsplashCandidate(photo: z.infer<typeof unsplashPhoto>): Candidate {
   return {
     id: photo.id,
     pageUrl: unsplashReferral(photo.links.html),
-    author: photo.user.name.trim(),
+    author: photo.user.name?.trim() || photo.user.username?.trim() || 'Unsplash',
     previewUrl: unsplashSized(photo.urls.raw, unsplashPreviewWidth),
     downloadUrl: unsplashSized(photo.urls.raw, unsplashLargeSide),
     width: Math.round(photo.width * scale),
@@ -441,7 +441,7 @@ async function searchAndPick(
   const chosen = at(pick.choice);
   if (!chosen) {
     return {
-      missing: `no ${source.name} candidate shows the subject (${pick.reason.trim() || 'no reason given'})`,
+      missing: `no ${source.name} candidate shows the subject (${reasonOf(pick.reason).trim() || 'no reason given'})`,
     };
   }
   const alt = cleanAlt(pick.alt);
