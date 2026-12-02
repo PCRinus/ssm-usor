@@ -559,8 +559,9 @@ Two workflows do it:
   release and the last **Blog deploy** run that deployed the marketing site. A run that failed,
   or that deployed nothing, does not count. It then compares that commit with the new one under
   the `marketing` filter of `.github/filters.yml`, its shared and `packages/ui` parts included:
-  - **No file differs under `apps/marketing/src/content/blog/`:** nothing happens.
-  - **Only files under it differ:** it starts **Blog deploy** for the commit.
+  - **No file differs under `apps/marketing/src/content/blog/` (the posts) or
+    `apps/marketing/src/assets/blog/posts/` (their photos and drawings):** nothing happens.
+  - **Only files under them differ:** it starts **Blog deploy** for the commit.
   - **Anything else under the filter differs too:** the posts wait for the next release, which
     deploys them with everything else. Discord says so once, for the merge that brought the
     post. The `*shared` part holds `pnpm-lock.yaml` and `.github/workflows/**`, so a dependency

@@ -3,6 +3,7 @@ import picomatch from 'picomatch';
 import { parse } from 'yaml';
 
 export const blogDirectory = 'apps/marketing/src/content/blog/';
+export const blogImageDirectory = 'apps/marketing/src/assets/blog/posts/';
 export const siteOrigin = 'https://ssmusor.ro';
 export const blogUrl = `${siteOrigin}/blog/`;
 
@@ -88,7 +89,8 @@ export function parseNameStatus(output: string): FileChange[] {
   return changes;
 }
 
-export const isBlogFile = (path: string) => path.startsWith(blogDirectory);
+export const isBlogFile = (path: string) =>
+  path.startsWith(blogDirectory) || path.startsWith(blogImageDirectory);
 
 const postPattern = /^apps\/marketing\/src\/content\/blog\/([^/]+)\.md$/;
 
@@ -163,11 +165,12 @@ export function frontMatterTitle(text: string): string | null {
   return typeof title === 'string' && title.trim() !== '' ? title.trim() : null;
 }
 
-// A post names its photo relative to itself (`./images/<file>`), so a changed photo changes the
-// posts whose text names that path.
+// A post names its photo and drawings by their path (`../../assets/blog/posts/<file>`), and a
+// drawing's phone version only by the drawing it belongs to.
 export function postsShowing(asset: string, posts: { path: string; text: string }[]): string[] {
-  const relative = asset.slice(blogDirectory.length);
-  return posts.filter(({ text }) => text.includes(relative)).map(({ path }) => path);
+  if (!asset.startsWith(blogImageDirectory)) return [];
+  const named = `assets/blog/posts/${asset.slice(blogImageDirectory.length).replace(/-narrow\.svg$/, '.svg')}`;
+  return posts.filter(({ text }) => text.includes(named)).map(({ path }) => path);
 }
 
 export function resolvePosts(blog: FileChange[], source: PostSource): Post[] {
