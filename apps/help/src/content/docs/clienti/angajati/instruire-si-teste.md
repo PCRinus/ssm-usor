@@ -284,13 +284,19 @@ Deocamdată fișa se semnează de mână, chiar și de un lucrător care semneaz
 - **Data semnării**, care nu poate fi în viitor și nici înaintea zilei în care a fost emis documentul 13;
 - **Scanul fișei**, opțional: îl încarci sau îl alegi dintre fișierele lucrătorului. Un scan nou se salvează în tabul **Documente** al lucrătorului.
 
-Dacă între timp documentul 13 a fost emis din nou, înregistrarea nu se face: descarcă fișa nouă și dă-o la semnat. O fișă înregistrată din greșeală o ștergi cu **Șterge înregistrarea…**; scanul ei rămâne în **Documente**.
+Dacă între timp documentul 13 a fost emis din nou sau lucrătorul a trecut pe alt post, înregistrarea nu se face: descarcă fișa nouă și dă-o la semnat. O fișă înregistrată din greșeală, chiar și una care trebuie semnată din nou, o ștergi cu **Șterge înregistrarea…**; scanul ei rămâne în **Documente**.
 
 Starea fișei o vezi și în lista lucrătorilor, sub post, iar filtrul **Atribuții SSM** îi găsește pe cei care au de semnat (vezi [Filtrele](/clienti/angajati/#filtrele)).
 
 ### De semnat din nou
 
-Fișa semnată rămâne valabilă cât timp anexa postului și rolurile lucrătorului sunt cele de la semnare. Devine **De semnat din nou** când un document 13 emis mai târziu schimbă anexa postului, când lucrătorul trece pe un post cu alte atribuții sau când primește ori pierde un rol. Un document 13 generat și emis din nou fără să schimbe anexa postului nu schimbă nimic: se compară doar atribuțiile, nu numele și datele din ele. Fișa semnată înainte rămâne la dosar și o vezi la **Semnată anterior**, cu scanul ei.
+Fișa semnată rămâne valabilă cât timp anexa postului și rolurile lucrătorului sunt cele de la semnare. Devine **De semnat din nou**:
+
+- de îndată, când lucrătorul trece pe un post cu alte atribuții;
+- când un document 13 emis mai târziu schimbă anexa postului;
+- când lucrătorul primește ori pierde un rol, dar abia după ce documentul 13 este generat și emis din nou, pentru că rolurile se iau din documentul 13 emis.
+
+Un document 13 generat și emis din nou fără să schimbe anexa postului nu schimbă nimic: se compară doar atribuțiile, nu numele și datele din ele. Fișa semnată înainte rămâne la dosar și o vezi la **Semnată anterior**, cu scanul ei.
 
 ### Când nu există fișă
 
