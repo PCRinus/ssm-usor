@@ -1255,6 +1255,8 @@
     },
     "workplaceNames": "Sediul social, Atelier Ghiroda"
   },
+  "fromTenEmployees": false,
+  "hasDetectionOrSprinklers": true,
   "installationRegister": true,
   "installationSheets": [
     {

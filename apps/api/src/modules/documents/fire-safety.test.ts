@@ -812,6 +812,31 @@ describe('the fire-safety context', () => {
     );
   });
 
+  it('says from ten current employees, for the decisions and the IPSU to cite OMAI 163/2007 art. 17 or art. 20', () => {
+    const atCount = (currentEmployeeCount: number) =>
+      buildFireSafetyContext({ ...facts, currentEmployeeCount }).fromTenEmployees;
+    expect(atCount(9)).toBe(false);
+    expect(atCount(10)).toBe(true);
+    expect(atCount(48)).toBe(true);
+  });
+
+  it('says whether an active workplace has a detection or a sprinkler installation, whose failure decision 1 reports', () => {
+    const withInstallations = (
+      installations: DocumentFacts['fireSafety']['installations']
+    ): DocumentFacts => ({ ...facts, fireSafety: { ...facts.fireSafety, installations } });
+    const [hydrants, detection] = facts.fireSafety.installations as [
+      DocumentFacts['fireSafety']['installations'][number],
+      DocumentFacts['fireSafety']['installations'][number],
+    ];
+    const reported = (installations: DocumentFacts['fireSafety']['installations']) =>
+      buildFireSafetyContext(withInstallations(installations)).hasDetectionOrSprinklers;
+    expect(reported(facts.fireSafety.installations)).toBe(true);
+    expect(reported([hydrants])).toBe(false);
+    expect(reported([hydrants, { ...detection, kind: 'sprinklers' }])).toBe(true);
+    expect(reported([hydrants, { ...detection, kind: 'gas_detection' }])).toBe(false);
+    expect(reported([{ ...detection, workplaceId: 'archived-workplace' }])).toBe(false);
+  });
+
   it('leaves who collects the waste null when it is blank, for decision 7 to name the workers on duty', () => {
     expect(buildFireSafetyContext(withCard({ wasteCollectors: '  ' })).fire.waste.collectors).toBe(
       null
@@ -1342,6 +1367,7 @@ describe('a fire-safety document generated again', () => {
       extinguisherRegister: expect.any(Object),
       installationRegister: true,
       installationSheets: expect.any(Array),
+      hasDetectionOrSprinklers: true,
     });
   });
 

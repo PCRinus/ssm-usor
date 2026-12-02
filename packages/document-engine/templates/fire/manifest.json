@@ -20,8 +20,8 @@
       "title": "Decizia privind organizarea apărării împotriva incendiilor",
       "file": "1.1_fire_decision_organization.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. a) de la 10 salariați, art. 20 alin. (2) sub 10, și în preambul, și la elaborarea actelor de autoritate. Un client cu instalație de detectare, semnalizare și alarmare la incendiu sau cu sprinklere primește un punct nou: coordonatorul anunță inspectoratul, în scris și prin poșta electronică, în cel mult 24 de ore de la constatare, când instalația nu funcționează (Legea 307/2006 art. 19 alin. (1) lit. r¹))."
       }
     },
     {
@@ -32,8 +32,8 @@
       "title": "Decizia privind instruirea în domeniul situațiilor de urgență",
       "file": "1.2_fire_decision_training.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. d) de la 10 salariați, art. 20 alin. (2) lit. c) sub 10."
       }
     },
     {
@@ -44,8 +44,8 @@
       "title": "Decizia privind lucrul cu foc deschis",
       "file": "1.3_fire_decision_open_fire.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10."
       }
     },
     {
@@ -56,8 +56,8 @@
       "title": "Decizia privind fumatul",
       "file": "1.4_fire_decision_smoking.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10."
       }
     },
     {
@@ -68,8 +68,8 @@
       "title": "Decizia privind cadrul tehnic PSI",
       "file": "1.5_fire_decision_technician.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "correction",
+        "note": "Sub 10 salariați temeiul nu mai trimite la OMAI 163/2007 art. 17 lit. i), care se aplică de la 10 salariați; rămâne Legea 307/2006."
       }
     },
     {
@@ -82,8 +82,8 @@
       "title": "Decizia privind instrucțiunile de apărare împotriva incendiilor",
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. b) de la 10 salariați, art. 20 alin. (2) lit. a) sub 10."
       }
     },
     {
@@ -142,8 +142,8 @@
       "title": "Instrucțiuni proprii în domeniul situațiilor de urgență",
       "file": "2.1_fire_own_instructions.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Nota de la început trimite la OMAI 163/2007 art. 17 lit. b) de la 10 salariați și la art. 20 alin. (2) lit. a) sub 10, nu la amândouă."
       }
     },
     {
@@ -250,8 +250,8 @@
       "title": "Graficele de întreținere și verificare",
       "file": "5.4_fire_maintenance_schedules.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați; sub 10, Legea 307/2006 art. 27 alin. (1) lit. e), care cere cadrului tehnic graficele de verificare la orice client."
       }
     },
     {

@@ -2240,6 +2240,11 @@ only its draft. Issuing 2.1 renders, like the occupational safety set's 3.1, eac
 own and merges them into one PDF, the fire-safety annex naming the technician in its box. It is
 never merged with the occupational safety set's names, so an edit to positions or equipment never
 marks a fire-safety draft; renaming a post, which decision 2 prints in `fire.staff`, does.
+The context also holds `fromTenEmployees`, 10 current employees or more by the count alone:
+decisions 1 to 6 and the note of 2.1 cite OMAI 163/2007 art. 17 then and art. 20 alin. (2)
+below ten, and the schedules 5.4 art. 18 lit. q) then and Legea 307/2006 art. 27 alin. (1)
+lit. e) below ten. It also holds `hasDetectionOrSprinklers`, for decision 1 to assign the
+report of a failed detection or sprinkler installation to the inspectorate within 24 hours.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in
 `datedDocumentTypeKeys`, today only `fire_annual_report`, is held once per client and
