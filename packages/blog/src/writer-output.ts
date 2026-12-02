@@ -20,7 +20,7 @@ export function parseWriterOutput(text: string): Draft {
   const title = field(0, 'TITLU');
   const description = field(1, 'DESCRIERE');
   const hasLede = /^LEAD:/.test(lines[2] ?? '');
-  const lede = hasLede ? field(2, 'LEAD') : '';
+  const lede = hasLede ? lines[2]!.slice('LEAD:'.length).trim() : '';
   const blank = hasLede ? 3 : 2;
   if (lines[blank]?.trim() !== '') {
     throw new WriterOutputError(

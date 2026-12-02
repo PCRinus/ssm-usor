@@ -38,7 +38,7 @@ const draft = {
 const image = {
   src: './images/raportul-semestrial-serviciu-extern-ssm.jpg',
   alt: 'Un dosar cu acte pe un birou.',
-  credit: 'Pexels',
+  credit: 'Hans',
   sourceUrl: 'https://pixabay.com/photos/office-documents-1867751/',
 };
 

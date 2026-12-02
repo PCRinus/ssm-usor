@@ -130,6 +130,8 @@ export type PhotoPrompts = { phrases: string; pick: string; alt: string };
 export type PhotoDeps = {
   models: Models;
   source: PhotoSource | null;
+  // Why there is no source, for the log and the pull request.
+  noSource?: string;
   prompts: PhotoPrompts;
   log: (line: string) => void;
   clock?: () => number;
@@ -301,7 +303,7 @@ export async function findPhoto(
 ): Promise<{ outcome: PhotoOutcome; steps: StepCost[] }> {
   const steps: StepCost[] = [];
   const { source } = deps;
-  if (!source) return { outcome: { missing: 'PIXABAY_API_KEY is not set' }, steps };
+  if (!source) return { outcome: { missing: deps.noSource ?? 'no photo source is set up' }, steps };
   try {
     const outcome = await searchAndPick({ ...deps, source }, post, stepper(deps, steps));
     return { outcome, steps };
@@ -416,11 +418,11 @@ export async function photoForPost(
       runnersUp: [],
     };
   } else if (request.pick) {
-    if (!deps.source) throw new Error('Set PIXABAY_API_KEY, or pass --file.');
+    if (!deps.source) throw new Error(`No photo to pick: ${deps.noSource ?? 'no source'}.`);
     const picked = await pickPhoto(deps.source, request.pick);
     photo = { ...picked, alt: await altFor(picked.image) };
   } else {
-    if (!deps.source) throw new Error('Set PIXABAY_API_KEY, or pass --file.');
+    if (!deps.source) throw new Error(`No photo to search: ${deps.noSource ?? 'no source'}.`);
     const { outcome, steps: searched } = await findPhoto(deps, summary);
     steps.push(...searched);
     if ('missing' in outcome) throw new Error(`No photo: ${outcome.missing}.`);

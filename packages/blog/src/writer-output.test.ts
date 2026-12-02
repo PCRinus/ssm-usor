@@ -16,8 +16,9 @@ describe('parseWriterOutput', () => {
     });
   });
 
-  it('leaves a missing lede empty, for the checks to report', () => {
+  it('leaves a missing or empty lede empty, for the checks to report', () => {
     expect(parseWriterOutput('TITLU: T\nDESCRIERE: D\n\nB').lede).toBe('');
+    expect(parseWriterOutput('TITLU: T\nDESCRIERE: D\nLEAD:\n\nB').lede).toBe('');
   });
 
   it('round-trips through writerText, a timeline included', () => {

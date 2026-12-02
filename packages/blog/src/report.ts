@@ -94,7 +94,7 @@ export function pullRequestBody(result: ChainResult) {
     ''
   );
   if (result.photo && 'missing' in result.photo) {
-    lines.push(`**Fără fotografie:** ${result.photo.missing}.`, '');
+    lines.push(`**Fără fotografie:** ${result.photo.missing.replace(/\.$/, '')}.`, '');
   }
 
   if (flagged.length > 0 || result.findings.length > 0) {

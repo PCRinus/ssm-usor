@@ -123,6 +123,7 @@ function photoDeps(): PhotoDeps {
   return {
     models: lazyModels,
     source: env.PIXABAY_API_KEY ? pixabaySource(env.PIXABAY_API_KEY) : null,
+    noSource: 'PIXABAY_API_KEY is not set',
     prompts: photoPrompts(),
     log,
   };
@@ -265,7 +266,7 @@ async function draft(args: string[]) {
   result.photo = photoReport(outcome, {
     preview:
       photo && openPr
-        ? `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/${branch}/${relativeImage(photo.kind.ext)}`
+        ? `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeImage(photo.kind.ext)}`
         : null,
     postPath: relativeTarget,
   });

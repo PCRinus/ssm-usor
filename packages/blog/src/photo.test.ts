@@ -164,7 +164,10 @@ describe('findPhoto', () => {
 
   it('goes without a photo, asking nothing, when there is no key', async () => {
     const fake = fakeModels({ phrases, pick: pickThird });
-    const { outcome, steps } = await findPhoto(deps(fake.models, null).deps, post);
+    const { outcome, steps } = await findPhoto(
+      { ...deps(fake.models, null).deps, noSource: 'PIXABAY_API_KEY is not set' },
+      post
+    );
     expect(outcome).toEqual({ missing: 'PIXABAY_API_KEY is not set' });
     expect(fake.calls).toEqual([]);
     expect(steps).toEqual([]);

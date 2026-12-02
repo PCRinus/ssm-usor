@@ -80,3 +80,4 @@ caption: De la anunțul comisiei la certificat (art. 38 și 39 din norme).
 - `caption`: required, at most 160 characters, naming the articles in parentheses. Never "conform art." or "potrivit art.".
 - No quotes around the values, no colon followed by a space inside a value (write „Termen 15 zile”, not „Termen: 15 zile”), no other keys, no comments. Every step and span is a legal claim and is checked against the law like the text: only what the fact sheet states.
 - The text around it still explains the steps in words; the timeline only shows their order.
+- The four backticks above only frame the example here: in the post, write the block from its ` ```timeline ` line to its closing ` ``` `, with nothing around it.

@@ -126,7 +126,7 @@ describe('pullRequestBody with a photo', () => {
       source: 'Pixabay',
       id: '1867751',
       pageUrl: 'https://pixabay.com/photos/office-documents-1867751/',
-      author: 'Pexels',
+      author: 'Hans',
       alt: 'Un dosar cu acte pe un birou.',
       preview:
         'https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/content/blog/images/x.jpg',
@@ -145,7 +145,7 @@ describe('pullRequestBody with a photo', () => {
       '![Un dosar cu acte pe un birou.](https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/content/blog/images/x.jpg)'
     );
     expect(body).toContain(
-      '[Pixabay 1867751](https://pixabay.com/photos/office-documents-1867751/), „Foto: Pexels, Pixabay”.'
+      '[Pixabay 1867751](https://pixabay.com/photos/office-documents-1867751/), „Foto: Hans, Pixabay”.'
     );
     expect(body).toContain(
       'Runners-up: [2](https://pixabay.com/photos/two-2/), [3](https://pixabay.com/photos/three-3/).'
@@ -160,7 +160,7 @@ describe('pullRequestBody with a photo', () => {
   });
 
   it('says at the top when the post has no photo', () => {
-    const none = pullRequestBody({ ...result, photo: { missing: 'PIXABAY_API_KEY is not set' } });
+    const none = pullRequestBody({ ...result, photo: { missing: 'PIXABAY_API_KEY is not set.' } });
     expect(none).toContain('**Fără fotografie:** PIXABAY_API_KEY is not set.');
     expect(none.indexOf('Fără fotografie')).toBeLessThan(none.indexOf('## Still flagged'));
     expect(none).not.toContain('## Photo');
