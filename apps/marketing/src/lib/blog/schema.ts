@@ -3,7 +3,7 @@ import { z } from 'astro/zod';
 import { actIdPattern } from './acts';
 import { topicSlugs } from './topics';
 
-export const limits = { title: 65, description: 155 } as const;
+export const limits = { title: 65, description: 155, lede: 160 } as const;
 
 // YAML reads an unquoted 2026-12-03 as a Date at UTC midnight; a quoted one arrives as a string.
 const isoDate = z.union([
@@ -31,6 +31,7 @@ export function postSchema<Image extends z.ZodType>(image: Image) {
     .strictObject({
       title: z.string().trim().min(1).max(limits.title),
       description: z.string().trim().min(1).max(limits.description),
+      lede: z.string().trim().min(1).max(limits.lede),
       topic: z.enum(topicSlugs),
       published: isoDate,
       updated: isoDate.optional(),
