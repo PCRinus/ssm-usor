@@ -616,9 +616,7 @@ export function buildSiteSheet({
       (installation) =>
         `– ${runOn(fireInstallationKindLabels[installation.kind])}${installation.kind === 'other' && trimmed(installation.description) ? ` (${installation.description!.trim()})` : ''}: ${trimmed(installation.maintainer) ?? unfilledMark}`
     ),
-    ...(inSet('fire_maintenance_schedules')
-      ? ['Verificările se fac după graficele de întreținere și verificare.']
-      : []),
+    'Verificările se fac după graficele de întreținere și verificare.',
   ];
 
   const organizationRows = [

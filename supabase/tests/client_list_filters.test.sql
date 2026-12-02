@@ -130,6 +130,22 @@ from day d, (values
 
 update public.clients set archived_at = now() where id = 'c1c1c1c1-0000-4000-8000-000000000005';
 
+-- Under ten, the installation register counts with an installation it keeps on a listed workplace:
+-- Beta's hydrants do; Delta's emergency lighting does not, nor Alfa's on an office without
+-- activity or on an archived workplace.
+insert into public.client_workplaces (id, organization_id, client_id, name, is_registered_office, office_has_activity, archived_at) values
+  ('f1f1f1f1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Sediu social', true, false, null),
+  ('f1f1f1f1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Depozit vechi', false, true, now()),
+  ('f1f1f1f1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'Sediu social', true, true, null),
+  ('f1f1f1f1-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000004', 'Sediu social', true, true, null);
+
+insert into public.fire_installations (organization_id, client_id, workplace_id, kind) values
+  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'f1f1f1f1-0000-4000-8000-000000000001', 'sprinklers'),
+  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'f1f1f1f1-0000-4000-8000-000000000002', 'interior_hydrants'),
+  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'f1f1f1f1-0000-4000-8000-000000000003', 'interior_hydrants'),
+  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'f1f1f1f1-0000-4000-8000-000000000003', 'detection_alarm'),
+  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000004', 'f1f1f1f1-0000-4000-8000-000000000004', 'emergency_lighting');
+
 create or replace function pg_temp.act_as(user_id text)
 returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -153,11 +169,11 @@ select results_eq(
   $$ select legal_name, fire_safety_state::text, fire_safety_issued_count, fire_safety_total_count
      from public.client_list where archived_at is null order by legal_name $$,
   $$ values
-    ('Alfa Construct S.R.L.', 'in_progress', 2, 23),
-    ('Beta', 'none', 0, 22),
-    ('Delta', 'none', 0, 22),
+    ('Alfa Construct S.R.L.', 'in_progress', 2, 24),
+    ('Beta', 'none', 0, 24),
+    ('Delta', 'none', 0, 23),
     ('Gama', 'none', 0, 28) $$,
-  'the fire-safety set counts a document no list names, and the six of ten employees from ten'
+  'the fire-safety set counts a document no list names, the five of ten employees from ten, and the installation register under ten with an installation it keeps'
 );
 
 select results_eq(

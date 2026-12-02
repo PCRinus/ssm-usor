@@ -334,12 +334,17 @@ describe('the fire-safety context', () => {
   });
 
   it('holds the documents required from ten employees only from ten, or once they exist', () => {
-    const held = (currentEmployeeCount: number, generatedFromTenEmployees: string[] = []) => {
+    const held = (
+      currentEmployeeCount: number,
+      generatedFromTenEmployees: string[] = [],
+      installations: typeof facts.fireSafety.installations = []
+    ) => {
       const context = buildFireSafetyContext({
         ...facts,
         currentEmployeeCount,
         fireSafety: {
           ...facts.fireSafety,
+          installations,
           generatedFromTenEmployees: generatedFromTenEmployees as never[],
         },
       });
@@ -356,6 +361,22 @@ describe('the fire-safety context', () => {
       control: true,
       register: false,
     });
+    expect(held(4, ['fire_installation_register'])).toMatchObject({ register: true });
+  });
+
+  it('holds the installation register under ten while the client has an installation it keeps', () => {
+    expect(facts.currentEmployeeCount).toBeLessThan(10);
+    expect(buildFireSafetyContext(facts).installationRegister).toBe(true);
+    const onlyLighting = facts.fireSafety.installations.map((installation) => ({
+      ...installation,
+      kind: 'emergency_lighting' as const,
+    }));
+    expect(
+      buildFireSafetyContext({
+        ...facts,
+        fireSafety: { ...facts.fireSafety, installations: onlyLighting },
+      }).installationRegister
+    ).toBe(false);
   });
 
   it('words the training schedule as the decisions print it', () => {
@@ -1319,6 +1340,7 @@ describe('a fire-safety document generated again', () => {
       annexes: expect.any(Array),
       noAnnexes: false,
       extinguisherRegister: expect.any(Object),
+      installationRegister: true,
       installationSheets: expect.any(Array),
     });
   });

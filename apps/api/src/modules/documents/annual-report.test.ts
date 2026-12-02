@@ -152,7 +152,13 @@ describe('the annual report', () => {
       allGenerated: false,
       documentsSummary: 'Documente neîntocmite încă: 19.',
     });
-    expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(17);
+    expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(19);
+    expect(
+      reportOf({
+        currentEmployeeCount: 4,
+        fireSafety: { ...facts.fireSafety, installations: [] },
+      }).documents
+    ).toHaveLength(18);
   });
 
   it('says the documents are issued only when every one is, and drawn up otherwise', () => {

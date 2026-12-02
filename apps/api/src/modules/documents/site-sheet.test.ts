@@ -336,16 +336,31 @@ describe('the site sheet', () => {
     );
   });
 
-  it('under ten employees lists only the documents the set holds and the daily and monthly checks', () => {
+  it('under ten employees lists only the documents the set holds, the schedules and the register with installations, and the daily and monthly checks', () => {
     const { organization } = sheetOf({ currentEmployeeCount: 4 });
     expect(valueOf(organization, 'Control intern de prevenire')).toBe(
       'da, de persoanele desemnate prin Decizia nr.\u00a05 SU: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu'
     );
     expect(valueOf(organization, 'Ordinea interioară')).not.toContain('sezonul rece');
     const documents = valueOf(organization, 'Documente specifice de apărare împotriva incendiilor');
-    expect(documents!.split('\n')).toHaveLength(17);
+    expect(documents!.split('\n')).toHaveLength(19);
     expect(documents).not.toContain('controlul propriu');
-    expect(documents).not.toContain('Graficele');
+    expect(documents).toContain('Graficele de întreținere și verificare');
+    expect(documents).toContain('Registru de control pentru instalațiile');
+    expect(
+      valueOf(
+        organization,
+        'Reglementarea modului de întreținere, verificare, reparare a mijloacelor tehnice de apărare împotriva incendiilor'
+      )
+    ).toContain('Verificările se fac după graficele de întreținere și verificare.');
+
+    const withoutInstallations = sheetOf({
+      currentEmployeeCount: 4,
+      fireSafety: { ...facts.fireSafety, installations: [] },
+    }).organization;
+    expect(
+      valueOf(withoutInstallations, 'Documente specifice de apărare împotriva incendiilor')
+    ).not.toContain('Registru de control pentru instalațiile');
   });
 
   it('gives every gap the instruction of the model', () => {
