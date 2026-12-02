@@ -339,6 +339,7 @@ describe('the acknowledgement sheet on the Instruire SSM tab', () => {
       expect(actionLabels(section)).toEqual([
         'Descarcă fișa pentru semnare pe hârtie',
         'Înregistrează fișa semnată pe hârtie…',
+        'Șterge înregistrarea…',
       ]);
     }
   );
@@ -374,6 +375,16 @@ describe('the acknowledgement sheet on the Instruire SSM tab', () => {
     expect(within(missing).getByRole('link', { name: 'Deschide Documentație SSM' })).toBeTruthy();
   });
 
+  it('offers to remove the record of a sheet signed before the post lost its annex', async () => {
+    mockApi({
+      duties: () => ({ ...dutiesNotIssued, status: 'no_annex', revision, current: record() }),
+    });
+    open();
+    const section = await card();
+    await within(section).findByTestId('duties-acknowledgement-missing');
+    expect(actionLabels(section)).toEqual(['Șterge înregistrarea…']);
+  });
+
   it('offers to move a worker whose post is archived', async () => {
     mockApi({
       duties: () => ({ ...dutiesNotIssued, status: 'no_annex', revision }),
@@ -401,6 +412,32 @@ describe('the acknowledgement sheet on the Instruire SSM tab', () => {
       'Clientul e arhivat: fișa nu se mai semnează.'
     );
     expect(within(section).queryByTestId('duties-acknowledgement-next')).toBeNull();
+    expect(actionLabels(section)).toEqual([]);
+  });
+
+  it.each([
+    ['an archived client', true, worker],
+    [
+      'a former worker',
+      false,
+      { ...worker, status: 'terminated' as const, terminatedAt: '2026-11-20' },
+    ],
+  ])('names no step for a missing annex of %s', async (_, archived, employee) => {
+    mockApi({
+      duties: () => ({ ...dutiesNotIssued, status: 'no_annex', revision, current: record() }),
+      archived,
+      employee: {
+        ...employee,
+        jobPosition: { id: jobPositionId, name: 'Ajutor brutar', archived: true },
+      },
+    });
+    open();
+    const section = await card();
+    const missing = await within(section).findByTestId('duties-acknowledgement-missing');
+    expect(missing.textContent).toBe(
+      'Postul lucrătorului, Ajutor brutar, e arhivat, deci nu are anexă în documentul 13.'
+    );
+    expect(within(section).queryByTestId('duties-acknowledgement-move-post')).toBeNull();
     expect(actionLabels(section)).toEqual([]);
   });
 
@@ -452,7 +489,9 @@ describe('the dialog of a sheet signed on paper', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('duties-acknowledgement-paper-dialog')).toBeNull()
     );
-    expect(posts()).toEqual([{ revisionId, signedOn, clientFileId: fileId }]);
+    expect(posts()).toEqual([
+      { revisionId, positionId: jobPositionId, signedOn, clientFileId: fileId },
+    ]);
     await waitFor(() =>
       expect(within(section).getByTestId('duties-acknowledgement-state').textContent).toBe(
         'Semnată pe hârtie'
@@ -490,7 +529,9 @@ describe('the dialog of a sheet signed on paper', () => {
     const url = new URL(String(upload![0]));
     expect(url.searchParams.get('employeeId')).toBe(employeeId);
     expect(url.searchParams.get('fileName')).toBe('fisa-semnata.pdf');
-    expect(posts()).toEqual([{ revisionId, signedOn: isoDaysAgo(0), clientFileId: fileId }]);
+    expect(posts()).toEqual([
+      { revisionId, positionId: jobPositionId, signedOn: isoDaysAgo(0), clientFileId: fileId },
+    ]);
   });
 
   it('refuses a day in the future or before document 13 was issued, without asking the API', async () => {
@@ -579,7 +620,9 @@ describe('the dialog of a sheet signed on paper', () => {
       'disabled',
       true
     );
-    expect(posts()).toEqual([{ revisionId, signedOn: isoDaysAgo(0), clientFileId: null }]);
+    expect(posts()).toEqual([
+      { revisionId, positionId: jobPositionId, signedOn: isoDaysAgo(0), clientFileId: null },
+    ]);
   });
 
   it('says so when document 13 was issued again meanwhile, and stays open', async () => {
@@ -607,6 +650,43 @@ describe('the dialog of a sheet signed on paper', () => {
       'Documentul 13 a fost emis din nou între timp. Descarcă fișa nouă și dă-o lucrătorului la semnat.'
     );
     expect(screen.getByTestId('duties-acknowledgement-paper-dialog')).toBeTruthy();
+  });
+
+  it('says so when the worker moved to another post meanwhile, keeping the post it opened with', async () => {
+    const otherPositionId = '9bcf607c-8dae-4f10-9b2c-5d6e7f8091a2';
+    let moved = false;
+    mockApi({
+      duties: () =>
+        moved
+          ? { ...toSign, annex: annex({ position: { id: otherPositionId, name: 'Casier' } }) }
+          : toSign,
+      routes: {
+        [`POST ${dutiesPath}/records`]: () => {
+          moved = true;
+          return Response.json(
+            { error: 'conflict', message: 'Moved.', reason: 'duties_annex_not_current' },
+            { status: 409 }
+          );
+        },
+      },
+    });
+    const user = userEvent.setup();
+    open();
+    const section = await card();
+    await user.click(await within(section).findByTestId('duties-acknowledgement-paper'));
+    const dialog = await screen.findByTestId('duties-acknowledgement-paper-dialog');
+    await user.click(within(dialog).getByTestId('duties-acknowledgement-paper-submit'));
+    expect((await within(dialog).findByTestId('duties-acknowledgement-error')).textContent).toBe(
+      'Lucrătorul a trecut pe alt post între timp. Descarcă fișa noului post și dă-o lucrătorului la semnat.'
+    );
+    await waitFor(() => expect(requestsTo(dutiesPath).length).toBeGreaterThan(1));
+    expect(within(dialog).getByTestId('duties-acknowledgement-paper-submit')).toHaveProperty(
+      'disabled',
+      true
+    );
+    expect(posts()).toEqual([
+      { revisionId, positionId: jobPositionId, signedOn: isoDaysAgo(0), clientFileId: null },
+    ]);
   });
 
   it('removes a record made by mistake, after asking', async () => {

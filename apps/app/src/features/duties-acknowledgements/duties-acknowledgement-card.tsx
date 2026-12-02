@@ -1,4 +1,5 @@
 import {
+  type ApiErrorReason,
   dutiesAcknowledgementErrorReasons,
   type DutiesAcknowledgementStatus,
   formatEmployeeName,
@@ -221,21 +222,21 @@ export function DutiesAcknowledgementCard({
     }
   } else if (status === 'signed' && data?.current) {
     buttons.push(downloadButton('Descarcă fișa'));
-    if (!locked) {
-      const current = data.current;
-      buttons.push(
-        <Button
-          key="remove"
-          variant="secondary"
-          size="sm"
-          data-testid="duties-acknowledgement-remove"
-          onClick={() => setRemoving(current)}
-        >
-          <Trash2 aria-hidden="true" />
-          Șterge înregistrarea…
-        </Button>
-      );
-    }
+  }
+  const current = data?.current;
+  if (current && !locked) {
+    buttons.push(
+      <Button
+        key="remove"
+        variant="secondary"
+        size="sm"
+        data-testid="duties-acknowledgement-remove"
+        onClick={() => setRemoving(current)}
+      >
+        <Trash2 aria-hidden="true" />
+        Șterge înregistrarea…
+      </Button>
+    );
   }
 
   return (
@@ -414,6 +415,7 @@ function MissingAnnex({
   );
   const archivedPost = data.status === 'no_annex' && employee.jobPosition.archived;
   let text: ReactNode;
+  let todo: string | null = null;
   let action: ReactNode;
   if (data.status === 'not_issued') {
     text =
@@ -423,9 +425,10 @@ function MissingAnnex({
     text = (
       <>
         Postul lucrătorului, {employee.jobPosition.name}, e arhivat, deci nu are anexă în documentul
-        13. Mută lucrătorul pe un post curent.
+        13.
       </>
     );
+    todo = 'Mută lucrătorul pe un post curent.';
     action = (
       <Button
         variant="secondary"
@@ -447,9 +450,10 @@ function MissingAnnex({
             , emis la <span className="tabular-nums">{formatRoDate(data.revision.issueDate)}</span>
           </>
         )}
-        , înaintea postului. Emite din nou documentul 13.
+        , înaintea postului.
       </>
     );
+    todo = 'Emite din nou documentul 13.';
     action = documents;
   }
   return (
@@ -461,6 +465,7 @@ function MissingAnnex({
       ) : (
         <TodoLine data-testid="duties-acknowledgement-missing" action={action}>
           {text}
+          {todo && ` ${todo}`}
         </TodoLine>
       )}
       {data.current && (
@@ -475,9 +480,15 @@ function MissingAnnex({
 const saveFailed = 'Nu am putut salva starea fișei. Verifică conexiunea și încearcă din nou.';
 const revisionMoved =
   'Documentul 13 a fost emis din nou între timp. Descarcă fișa nouă și dă-o lucrătorului la semnat.';
+const postMoved =
+  'Lucrătorul a trecut pe alt post între timp. Descarcă fișa noului post și dă-o lucrătorului la semnat.';
+const supersededMessages: Partial<Record<ApiErrorReason, string>> = {
+  [dutiesAcknowledgementErrorReasons.revisionNotCurrent]: revisionMoved,
+  [dutiesAcknowledgementErrorReasons.annexNotCurrent]: postMoved,
+};
 
 // The annex is the one shown when the dialog opened: a refetch while it is open must not make the
-// paper signed on one revision count for another.
+// paper signed on one revision, or one post's annex, count for another.
 function PaperSheetDialog({
   employee,
   annex,
@@ -540,7 +551,7 @@ function PaperSheetForm({
       await recordDutiesAcknowledgement(
         employee.clientId,
         employee.id,
-        { revisionId: annex.revisionId, signedOn, clientFileId },
+        { revisionId: annex.revisionId, positionId: annex.position.id, signedOn, clientFileId },
         request
       );
       await invalidateDutiesAcknowledgement(queryClient, employee.clientId, employee.id);
@@ -553,8 +564,10 @@ function PaperSheetForm({
         setDateError(signedOn > todayIso() ? future : early);
         return;
       }
-      if (apiErrorReason(cause) === dutiesAcknowledgementErrorReasons.revisionNotCurrent) {
-        setError(revisionMoved);
+      const reason = apiErrorReason(cause);
+      const moved = reason && supersededMessages[reason];
+      if (moved) {
+        setError(moved);
         setSuperseded(true);
         void invalidateDutiesAcknowledgement(queryClient, employee.clientId, employee.id);
         return;
