@@ -11,7 +11,7 @@ export const reviewerModel = 'claude-sonnet-5-5';
 export const newsModel = 'claude-haiku-5-5';
 export const photoModel = 'claude-haiku-5-5';
 export const illustratorModel = 'claude-sonnet-5-5';
-export const styleModel = 'claude-sonnet-5-5';
+export const styleModel = 'gpt-6.1-sol';
 
 export type ModelId =
   | typeof factSheetModel
@@ -134,19 +134,23 @@ export function gatewayModels(
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const choice = body.choices?.[0];
+      const usage = {
+        input: body.usage?.prompt_tokens ?? 0,
+        output: body.usage?.completion_tokens ?? 0,
+      };
       if (choice?.message?.refusal) {
-        throw new Error(`${request.step}: the model refused: ${choice.message.refusal}`);
+        throw new PaidAnswerError(
+          `${request.step}: the model refused: ${choice.message.refusal}`,
+          usage
+        );
       }
       if (choice?.finish_reason !== 'stop') {
-        throw new Error(`${request.step}: the answer stopped early (${choice?.finish_reason}).`);
+        throw new PaidAnswerError(
+          `${request.step}: the answer stopped early (${choice?.finish_reason}).`,
+          usage
+        );
       }
-      return {
-        text: choice.message?.content ?? '',
-        usage: {
-          input: body.usage?.prompt_tokens ?? 0,
-          output: body.usage?.completion_tokens ?? 0,
-        },
-      };
+      return { text: choice.message?.content ?? '', usage };
     }
   }
 

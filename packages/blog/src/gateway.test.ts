@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { costOf, gatewayModels } from './gateway';
+import { costOf, gatewayModels, PaidAnswerError } from './gateway';
 
 const gateway = { url: 'https://gateway.example/v1/account/ssm-usor/', token: 'secret' };
 
@@ -72,7 +72,9 @@ describe('gatewayModels().text', () => {
     const models = gatewayModels(gateway, {
       fetcher: async () => reply(200, completion('half', 'length')),
     });
-    await expect(models.text(request)).rejects.toThrow(/stopped early \(length\)/);
+    const failure = models.text(request);
+    await expect(failure).rejects.toThrow(/stopped early \(length\)/);
+    await expect(failure).rejects.toBeInstanceOf(PaidAnswerError);
   });
 });
 

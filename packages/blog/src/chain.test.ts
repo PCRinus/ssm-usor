@@ -127,7 +127,7 @@ describe('draftPost', () => {
       ['style', 0.007],
       ['review', 0.014],
     ]);
-    expect(result.steps[2]!.model).toBe('claude-sonnet-5-5');
+    expect(result.steps[2]!.model).toBe('gpt-6.1-sol');
     expect([...saved.keys()]).toEqual(
       expect.arrayContaining([
         'law.md',
@@ -218,7 +218,7 @@ describe('the style pass', () => {
     const fake = fakeModels([supported], undefined, reword);
     const result = await draftPost(deps(fake.models).deps, entry);
     const style = fake.step('style');
-    expect(style).toMatchObject({ model: 'claude-sonnet-5-5', system: 'STYLE' });
+    expect(style).toMatchObject({ model: 'gpt-6.1-sol', system: 'STYLE' });
     expect(style.messages).toHaveLength(1);
     expect(style.messages[0]!.content).toContain('TITLU: Titlu „nou”');
     expect(fake.structured[0]!.user).toContain('întâia');
@@ -281,7 +281,7 @@ describe('the style pass', () => {
     expect(result.draft.body).toContain('prima');
     expect(fake.order.at(-1)).toBe('review');
     expect(result.steps.find((step) => step.step === 'style')).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'gpt-6.1-sol',
       usage: { input: 4_000, output: 100 },
       cost: 0.009,
     });
