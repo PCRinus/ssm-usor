@@ -21439,7 +21439,7 @@ export type ListEmployeesQueryResult = NonNullable<Awaited<ReturnType<typeof lis
 export type ListEmployeesQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal, `dutiesAcknowledgement` the state of the acknowledgement of SSM duties. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. Each current employee carries `dutiesAcknowledgement`, the state of their acknowledgement of SSM duties against the latest issued document 13 (ADR 046), as `GET …/duties-acknowledgement` reads it; a former employee carries null and is matched by no value of its filter. The CNP is only returned by the detail route.
  * @summary List a client's employees
  */
 export function useListEmployees<
@@ -21463,7 +21463,7 @@ export function useListEmployees<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal, `dutiesAcknowledgement` the state of the acknowledgement of SSM duties. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. Each current employee carries `dutiesAcknowledgement`, the state of their acknowledgement of SSM duties against the latest issued document 13 (ADR 046), as `GET …/duties-acknowledgement` reads it; a former employee carries null and is matched by no value of its filter. The CNP is only returned by the detail route.
  * @summary List a client's employees
  */
 export function useListEmployees<
@@ -21487,7 +21487,7 @@ export function useListEmployees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal, `dutiesAcknowledgement` the state of the acknowledgement of SSM duties. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. Each current employee carries `dutiesAcknowledgement`, the state of their acknowledgement of SSM duties against the latest issued document 13 (ADR 046), as `GET …/duties-acknowledgement` reads it; a former employee carries null and is matched by no value of its filter. The CNP is only returned by the detail route.
  * @summary List a client's employees
  */
 export function useListEmployees<
@@ -21503,7 +21503,7 @@ export function useListEmployees<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. The CNP is only returned by the detail route.
+ * Paginated. Without a status filter the list holds current employees. Archived rows are never listed. One sort key at a time; "name" orders by last name then first name, and a training by its state (overdue, untrained, due, current) then its due date, employees without a state last either way. `q` keeps the employees whose name or employee number contains every word of it, regardless of case and diacritics; never the CNP. Each filter takes repeated values, any of which matches, and every filter given must match: `ssmTraining` and `suTraining` the training state in that domain ("attention" untrained or overdue), `test` the test state in either domain ("passed" in both), `attention` the needs ("toTrain" untrained or overdue in either domain and "trainingDue" due in either, as the clients list counts them), `jobPosition` and `workplace` the client's own, `portal` the standing on the portal, `dutiesAcknowledgement` the state of the acknowledgement of SSM duties. The states are those of current employees of active clients, so an archived client refuses the state filters (`ssmTraining`, `suTraining`, `test`, the training needs of `attention`) and the training sorts with `400`. `unfilteredTotal` counts the status asked for without the search and the filters. Each employee carries their standing on the portal (ADR 022): the active participant, else the newest invitation neither accepted nor revoked ("invited", or "expired" past its 30 days), else the latest revoked one, else "none"; with the ids its actions need. "portal" sorts by it in that order, then by name, and is read for an archived client too, whose access can still be revoked. Each current employee carries `dutiesAcknowledgement`, the state of their acknowledgement of SSM duties against the latest issued document 13 (ADR 046), as `GET …/duties-acknowledgement` reads it; a former employee carries null and is matched by no value of its filter. The CNP is only returned by the detail route.
  * @summary List a client's employees
  */
 export function useListEmployees<
@@ -23910,6 +23910,10 @@ export type GetDutiesAcknowledgementQueryResult = NonNullable<
 >;
 export type GetDutiesAcknowledgementQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * Against the latest issued revision of document 13 (ADR 046); a draft does not count. `status`: `not_issued` while the client has none; `no_annex` when it has no annex for the employee's post (archived, or created after it was issued); `to_sign` with nothing recorded; `signed` when the newest record was signed on the post's annex as it now reads and on the roles the employee holds in it; `sign_again` otherwise, `reasons` saying whether the annex (`annex_changed`) or the roles (`roles_changed`) differ. `annex` is the sheet to sign now. `current` is the newest record and `history` the earlier ones, newest first. Read the same way for a former employee.
+ * @summary An employee's acknowledgement of their SSM duties
+ */
 export function useGetDutiesAcknowledgement<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23932,6 +23936,10 @@ export function useGetDutiesAcknowledgement<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Against the latest issued revision of document 13 (ADR 046); a draft does not count. `status`: `not_issued` while the client has none; `no_annex` when it has no annex for the employee's post (archived, or created after it was issued); `to_sign` with nothing recorded; `signed` when the newest record was signed on the post's annex as it now reads and on the roles the employee holds in it; `sign_again` otherwise, `reasons` saying whether the annex (`annex_changed`) or the roles (`roles_changed`) differ. `annex` is the sheet to sign now. `current` is the newest record and `history` the earlier ones, newest first. Read the same way for a former employee.
+ * @summary An employee's acknowledgement of their SSM duties
+ */
 export function useGetDutiesAcknowledgement<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23954,6 +23962,10 @@ export function useGetDutiesAcknowledgement<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Against the latest issued revision of document 13 (ADR 046); a draft does not count. `status`: `not_issued` while the client has none; `no_annex` when it has no annex for the employee's post (archived, or created after it was issued); `to_sign` with nothing recorded; `signed` when the newest record was signed on the post's annex as it now reads and on the roles the employee holds in it; `sign_again` otherwise, `reasons` saying whether the annex (`annex_changed`) or the roles (`roles_changed`) differ. `annex` is the sheet to sign now. `current` is the newest record and `history` the earlier ones, newest first. Read the same way for a former employee.
+ * @summary An employee's acknowledgement of their SSM duties
+ */
 export function useGetDutiesAcknowledgement<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -23969,9 +23981,9 @@ export function useGetDutiesAcknowledgement<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Against the latest issued revision of document 13 (ADR 046); a draft does not count. `status`: `not_issued` while the client has none; `no_annex` when it has no annex for the employee's post (archived, or created after it was issued); `to_sign` with nothing recorded; `signed` when the newest record was signed on the post's annex as it now reads and on the roles the employee holds in it; `sign_again` otherwise, `reasons` saying whether the annex (`annex_changed`) or the roles (`roles_changed`) differ. `annex` is the sheet to sign now. `current` is the newest record and `history` the earlier ones, newest first. Read the same way for a former employee.
  * @summary An employee's acknowledgement of their SSM duties
  */
-
 export function useGetDutiesAcknowledgement<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgement>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24059,6 +24071,10 @@ export type GetDutiesAcknowledgementSheetQueryResult = NonNullable<
 >;
 export type GetDutiesAcknowledgementSheetQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
+ */
 export function useGetDutiesAcknowledgementSheet<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24081,6 +24097,10 @@ export function useGetDutiesAcknowledgementSheet<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
+ */
 export function useGetDutiesAcknowledgementSheet<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24103,6 +24123,10 @@ export function useGetDutiesAcknowledgementSheet<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
+ * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
+ */
 export function useGetDutiesAcknowledgementSheet<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24118,9 +24142,9 @@ export function useGetDutiesAcknowledgementSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too. Converted by the converter that makes the PDFs at issuing.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a PDF
  */
-
 export function useGetDutiesAcknowledgementSheet<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheet>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24215,6 +24239,10 @@ export type GetDutiesAcknowledgementSheetWordQueryResult = NonNullable<
 >;
 export type GetDutiesAcknowledgementSheetWordQueryError = ErrorType<ApiErrorResponse>;
 
+/**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
+ */
 export function useGetDutiesAcknowledgementSheetWord<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheetWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24237,6 +24265,10 @@ export function useGetDutiesAcknowledgementSheetWord<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
+ */
 export function useGetDutiesAcknowledgementSheetWord<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheetWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24259,6 +24291,10 @@ export function useGetDutiesAcknowledgementSheetWord<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
+ * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
+ */
 export function useGetDutiesAcknowledgementSheetWord<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheetWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24274,9 +24310,9 @@ export function useGetDutiesAcknowledgementSheetWord<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * The acknowledgement sheet (_fișa de luare la cunoștință a atribuțiilor SSM_, ADR 046): the annex of the employee's post in the latest issued revision of document 13, with only the role blocks naming this employee and only their name in them, and the employee's statement, name, date and signature lines. Built from that revision's snapshot, so it says what the revision says; nothing is stored. A former employee's sheet is drawn up too.
  * @summary Download an employee's acknowledgement sheet of SSM duties as a Word file
  */
-
 export function useGetDutiesAcknowledgementSheetWord<
   TData = Awaited<ReturnType<typeof getDutiesAcknowledgementSheetWord>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -24318,31 +24354,12 @@ export const recordDutiesAcknowledgement = async (
   recordDutiesAcknowledgementRequest: RecordDutiesAcknowledgementRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<DutiesAcknowledgementResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiFetch<DutiesAcknowledgementResponse>(
     getRecordDutiesAcknowledgementUrl(clientId, employeeId),
     {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
       body: JSON.stringify(recordDutiesAcknowledgementRequest),
     }
   );
@@ -24399,6 +24416,7 @@ export type RecordDutiesAcknowledgementMutationVariables = {
 };
 
 /**
+ * The sheet of `revisionId`, which must still be the latest issued revision of document 13, came back signed by hand on `signedOn`: not in the future, nor before the day the revision carries; stored as noon in Romania. `clientFileId` is the scan, a file of the client. The record keeps the revision, the post and the number of its annex, the annex's fingerprint and the roles the employee holds in it with theirs, so it shows as out of date once they change. Earlier records stay as history. The database records the member signed in and the moment.
  * @summary Record an employee's acknowledgement sheet as signed on paper
  */
 export const useRecordDutiesAcknowledgement = <
@@ -24502,6 +24520,7 @@ export type DeleteDutiesAcknowledgementRecordMutationVariables = {
 };
 
 /**
+ * The record goes; its scan stays among the files of the client. The record before it, if any, becomes the current one.
  * @summary Remove a record of an acknowledgement sheet made by mistake
  */
 export const useDeleteDutiesAcknowledgementRecord = <
@@ -37160,7 +37179,7 @@ export type ListClientDocumentsQueryResult = NonNullable<
 export type ListClientDocumentsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -37186,7 +37205,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -37212,7 +37231,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -37230,7 +37249,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
