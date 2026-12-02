@@ -527,14 +527,17 @@ only plain drawing elements, renders each to a picture for Sonnet to fix once wh
 too small, and the reviewer checks the drawings' words against the law; a drawing that fails any
 of it is dropped, never the run. Then Claude Haiku 5.5 finds a photo on Pixabay: it writes three
 English search phrases, looks at the landscape results at least 1,200 px wide and picks one with
-its Romanian alt text. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, the
+its Romanian alt text. When Pixabay has no key, fails, finds nothing that wide or has nothing that
+fits, the same phrases search Unsplash and Haiku picks once more among its photos; the pull
+request then says why. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, the
 photo as `apps/marketing/src/assets/blog/posts/<slug>.jpg` and the drawings beside it as
 `<slug>-<n>.svg` and `<slug>-<n>-narrow.svg`, on the branch `blog/<slug>`. The pull request,
 labelled `blog`, carries the search preview, the drawings (or why there are none, and why any was
 dropped), the photo with two runners-up, the review, the sources and the run's cost, and opens as
 a draft when anything is still flagged; a dropped drawing flags nothing. A missing photo flags
-nothing: without the key, when no result fits or when Pixabay fails, the post goes out without
-one, the site draws its topic instead, and the pull request starts with „Fără fotografie”.
+nothing: without either key, or when neither source has a photo that fits, the post goes out
+without one, the site draws its topic instead, and the pull request starts with „Fără fotografie”
+and the reason from each source.
 A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
 entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
 pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by the number of articles it
@@ -550,7 +553,8 @@ text, the fact sheet, every answer and review) are kept as the run's `blog-draft
 | `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret | The relay's Access service token, as for the [Worker](#legislation-worker) |
 | `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret | Its secret                                                                 |
 | `DISCORD_BLOG_WEBHOOK`            | `production` secret | Optional: the blog channel's webhook; without it nothing is posted         |
-| `PIXABAY_API_KEY`                 | `production` secret | Optional: the Pixabay API key; without it no post gets a photo             |
+| `PIXABAY_API_KEY`                 | `production` secret | Optional: the Pixabay API key, the first source searched for a photo       |
+| `UNSPLASH_ACCESS_KEY`             | `production` secret | Optional: the Unsplash Access Key, searched when Pixabay gives no photo    |
 
 The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
 laptop the same command reads the portal directly, which answers home networks:
@@ -569,11 +573,22 @@ The Pixabay key is free with a Pixabay account, on <https://pixabay.com/api/docs
 allows 100 requests a minute, and a post makes about four. Photos are downloaded and served from
 the site with their author's credit, as Pixabay's terms ask: never linked from Pixabay.
 
+The Unsplash key is the Access Key of an application created at
+<https://unsplash.com/oauth/applications> with an Unsplash account. The demo tier, 50 requests an
+hour, is enough: a post that falls back to Unsplash makes three. Unsplash+ photos, which are paid,
+are left out. Its photos are downloaded and served from the site like Pixabay's, with „Foto:
+<author>, Unsplash” linked to the photo's page. That is Mircea's choice and goes against
+Unsplash's API guidelines, which ask apps to show its images from its own servers and to report
+each download; Unsplash may revoke the key for it, and the pipeline then goes on with Pixabay
+alone ([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md), step 9).
+
 `pnpm --filter @ssm-usor/blog photo <post.md>` adds or replaces the photo of a post already
-written, with the same search (it needs `PIXABAY_API_KEY` and the gateway). `--pick <id>` takes
-that Pixabay photo instead, as a pull request's runners-up suggest; `--file <path or https URL>
---credit "<author>" --source <photo page>` takes one found by hand, for example on Unsplash's
-site, whose licence allows it (JPEG, PNG or WebP, kept as it is). Either way `--alt "<text>"`
+written, with the same search and fallback (it needs a photo key and the gateway);
+`--provider unsplash` (or `pixabay`) searches that source alone. `--pick <id>` takes that Pixabay
+photo instead, as a pull request's runners-up suggest; `--pick pixabay:<id>` is the same, and
+`--pick unsplash:<id>` takes an Unsplash photo, by the id a pull request's runners-up show.
+The pull request's swap command names the source. `--file <path or https URL> --credit "<author>"
+--source <photo page>` takes one found by hand (JPEG, PNG or WebP, kept as it is). Either way `--alt "<text>"`
 gives the alt text; without it Haiku writes it from the image. The photo is saved as
 `apps/marketing/src/assets/blog/posts/<slug>.<jpg|png|webp>`, replacing one of the slug's with
 another extension, and its `image` is written into the front matter; commit both.
