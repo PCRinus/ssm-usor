@@ -1,7 +1,7 @@
 /* Timelines are drawn into post Markdown at build time (src/lib/blog/timeline.ts), outside any
    component's scope; grid positions arrive as custom properties on each element. */
 .tl {
-  --tl-rule: #9fb5a8;
+  --tl-rule: var(--folder-border-hover);
   container-type: inline-size;
   margin: 8px 0 28px;
   padding: 24px 24px 20px;
