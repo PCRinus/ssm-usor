@@ -26,7 +26,7 @@ describe('blog post front matter', () => {
         { url: 'https://www.inspectiamuncii.ro/anunt', title: 'Anunț', date: '2026-11-17' },
       ],
       image: {
-        src: './images/birou.jpg',
+        src: '../../assets/blog/posts/birou.jpg',
         alt: 'Un birou',
         credit: 'Ana Pop',
         sourceUrl: 'https://unsplash.com/photos/x',

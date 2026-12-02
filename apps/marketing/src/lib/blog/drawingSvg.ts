@@ -104,7 +104,6 @@ const attributes = new Set([
   'vector-effect',
   'shape-rendering',
   'text-rendering',
-  'style',
   'xml:space',
 ]);
 
