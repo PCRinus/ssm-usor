@@ -435,6 +435,19 @@ export type FireSafetyContext = {
    */
   officeWithoutActivity: { address: string } | null;
   /**
+   * Ten or more current employees: the decisions and the IPSU cite OMAI 163/2007 art. 17 and the
+   * schedules art. 18 lit. q); below ten, art. 20 alin. (2) and Legea 307/2006 art. 27. Top level, not in `fire`, so that the IPSU, which prints no
+   * `fire`, does not wait for its facts nor change with them.
+   */
+  fromTenEmployees: boolean;
+  /**
+   * A listed workplace has a detection and alarm or a sprinkler installation, whose failure the
+   * administrator reports to the inspectorate within 24 hours (Legea 307/2006 art. 19 alin. (1)
+   * lit. r¹)), which decision 1 assigns. Outside `fire`, as a key a stored `fire` lacks would mark
+   * every draft that prints it as changed.
+   */
+  hasDetectionOrSprinklers: boolean;
+  /**
    * The fire-safety modules the positions apply, each once, in group and title order: what the
    * own instructions 2.1 annex (ADR 012, amendment of 2026-10-11). Top level, as in the other
    * set, so only the document that prints them holds them in its snapshot.
@@ -654,6 +667,15 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
       registeredOffice && !registeredOffice.officeHasActivity
         ? { address: printedAddress(registeredOffice) || printedAddress(client) || '—' }
         : null,
+    fromTenEmployees: () => facts.currentEmployeeCount >= 10,
+    hasDetectionOrSprinklers: () => {
+      const listedIds = new Set(listed.workplaces.map((workplace) => workplace.id));
+      return facts.fireSafety.installations.some(
+        (installation) =>
+          listedIds.has(installation.workplaceId) &&
+          (installation.kind === 'detection_alarm' || installation.kind === 'sprinklers')
+      );
+    },
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
     fireThemes: () => fireThemes(listed),

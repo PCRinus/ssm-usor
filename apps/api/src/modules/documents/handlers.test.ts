@@ -3561,7 +3561,6 @@ describe('the fire-safety set', () => {
     expect(body.notApplicable).toEqual([
       'fire_decision_seasons',
       'fire_decision_control',
-      'fire_maintenance_schedules',
       'fire_installation_register',
       'fire_site_sheet',
       'fire_annual_report',
@@ -3749,7 +3748,7 @@ describe('the fire-safety set', () => {
     });
   });
 
-  it('generates the documents required from ten employees only from ten, and the cover lists them then', async () => {
+  it('generates the documents required from ten employees only from ten, the schedules always and the installation register with an installation it keeps, and the cover lists them then', async () => {
     const fromTenTemplates = [
       'fire_decision_control',
       'fire_maintenance_schedules',
@@ -3762,13 +3761,28 @@ describe('the fire-safety set', () => {
         { id: typeKey, version: 1, storage_path: `built-in/${typeKey}/one.docx` },
       ],
     }));
-    const generated = async (employees: number) => {
+    const generated = async (employees: number, installationKind?: string) => {
       fetchMock.mockClear();
       mockUpstream({
         templates: () => Response.json([...fireTemplateRows, ...fromTenTemplates]),
         documents: (init) =>
           init?.method === 'POST' ? Response.json({ id: fireDocumentId }) : Response.json([]),
         employees: currentEmployees(employees),
+        fireInstallations: () =>
+          Response.json(
+            installationKind
+              ? [
+                  {
+                    workplace_id: workplaceRow.id,
+                    kind: installationKind,
+                    description: null,
+                    maintainer: null,
+                    last_check_on: null,
+                    next_check_on: null,
+                  },
+                ]
+              : []
+          ),
       });
       expect((await generate('fire_safety')).status).toBe(201);
       const documents = calls('/rest/v1/client_documents', 'POST').map((_, index) =>
@@ -3786,8 +3800,17 @@ describe('the fire-safety set', () => {
       };
     };
     expect(await generated(9)).toEqual({
-      typeKeys: ['fire_cover_registers', 'fire_registers'],
+      typeKeys: ['fire_cover_registers', 'fire_maintenance_schedules', 'fire_registers'],
       listed: false,
+    });
+    expect(await generated(9, 'sprinklers')).toEqual({
+      typeKeys: [
+        'fire_cover_registers',
+        'fire_installation_register',
+        'fire_maintenance_schedules',
+        'fire_registers',
+      ],
+      listed: true,
     });
     expect(await generated(10)).toEqual({
       typeKeys: [
@@ -3832,11 +3855,40 @@ describe('the fire-safety set', () => {
     expect(body.notApplicable).toEqual([
       'fire_decision_seasons',
       'fire_decision_control',
-      'fire_maintenance_schedules',
       'fire_site_sheet',
       'fire_annual_report',
     ]);
     expect(body.items[0]!.draft!.dataChanged).toBe(true);
+  });
+
+  it('lists the installation register under ten employees once the client has an installation it keeps', async () => {
+    const notApplicableWith = async (kind: string) => {
+      mockUpstream({
+        fireInstallations: () =>
+          Response.json([
+            {
+              workplace_id: workplaceRow.id,
+              kind,
+              description: null,
+              maintainer: null,
+              last_check_on: null,
+              next_check_on: null,
+            },
+          ]),
+      });
+      const body = clientDocumentListResponseSchema.parse(
+        await (await request(`/clients/${clientId}/documents?set=fire_safety`)).json()
+      );
+      expect(body.currentEmployeeCount).toBe(1);
+      return body.notApplicable;
+    };
+    expect(await notApplicableWith('interior_hydrants')).toEqual([
+      'fire_decision_seasons',
+      'fire_decision_control',
+      'fire_site_sheet',
+      'fire_annual_report',
+    ]);
+    expect(await notApplicableWith('emergency_lighting')).toContain('fire_installation_register');
   });
 
   it('asks for the fire-safety data of the client, its workplaces and its people', async () => {

@@ -334,12 +334,17 @@ describe('the fire-safety context', () => {
   });
 
   it('holds the documents required from ten employees only from ten, or once they exist', () => {
-    const held = (currentEmployeeCount: number, generatedFromTenEmployees: string[] = []) => {
+    const held = (
+      currentEmployeeCount: number,
+      generatedFromTenEmployees: string[] = [],
+      installations: typeof facts.fireSafety.installations = []
+    ) => {
       const context = buildFireSafetyContext({
         ...facts,
         currentEmployeeCount,
         fireSafety: {
           ...facts.fireSafety,
+          installations,
           generatedFromTenEmployees: generatedFromTenEmployees as never[],
         },
       });
@@ -356,6 +361,22 @@ describe('the fire-safety context', () => {
       control: true,
       register: false,
     });
+    expect(held(4, ['fire_installation_register'])).toMatchObject({ register: true });
+  });
+
+  it('holds the installation register under ten while the client has an installation it keeps', () => {
+    expect(facts.currentEmployeeCount).toBeLessThan(10);
+    expect(buildFireSafetyContext(facts).installationRegister).toBe(true);
+    const onlyLighting = facts.fireSafety.installations.map((installation) => ({
+      ...installation,
+      kind: 'emergency_lighting' as const,
+    }));
+    expect(
+      buildFireSafetyContext({
+        ...facts,
+        fireSafety: { ...facts.fireSafety, installations: onlyLighting },
+      }).installationRegister
+    ).toBe(false);
   });
 
   it('words the training schedule as the decisions print it', () => {
@@ -789,6 +810,40 @@ describe('the fire-safety context', () => {
     expect(buildFireSafetyContext(withCard({ hasThirdParties: false })).fire.hasThirdParties).toBe(
       false
     );
+  });
+
+  it('says from ten current employees, for the decisions and the IPSU to cite OMAI 163/2007 art. 17 or art. 20', () => {
+    const atCount = (currentEmployeeCount: number) =>
+      buildFireSafetyContext({ ...facts, currentEmployeeCount }).fromTenEmployees;
+    expect(atCount(9)).toBe(false);
+    expect(atCount(10)).toBe(true);
+    expect(atCount(48)).toBe(true);
+  });
+
+  it('says whether an active workplace has a detection or a sprinkler installation, whose failure decision 1 reports', () => {
+    const withInstallations = (
+      installations: DocumentFacts['fireSafety']['installations']
+    ): DocumentFacts => ({ ...facts, fireSafety: { ...facts.fireSafety, installations } });
+    const [hydrants, detection] = facts.fireSafety.installations as [
+      DocumentFacts['fireSafety']['installations'][number],
+      DocumentFacts['fireSafety']['installations'][number],
+    ];
+    const reported = (installations: DocumentFacts['fireSafety']['installations']) =>
+      buildFireSafetyContext(withInstallations(installations)).hasDetectionOrSprinklers;
+    expect(reported(facts.fireSafety.installations)).toBe(true);
+    expect(reported([hydrants])).toBe(false);
+    expect(reported([hydrants, { ...detection, kind: 'sprinklers' }])).toBe(true);
+    expect(reported([hydrants, { ...detection, kind: 'gas_detection' }])).toBe(false);
+    expect(reported([{ ...detection, workplaceId: 'archived-workplace' }])).toBe(false);
+    const atOffice = (officeHasActivity: boolean) =>
+      buildFireSafetyContext({
+        ...withInstallations([{ ...detection, workplaceId: officeId }]),
+        workplaces: facts.workplaces.map((workplace) =>
+          workplace.id === officeId ? { ...workplace, officeHasActivity } : workplace
+        ),
+      }).hasDetectionOrSprinklers;
+    expect(atOffice(true)).toBe(true);
+    expect(atOffice(false)).toBe(false);
   });
 
   it('leaves who collects the waste null when it is blank, for decision 7 to name the workers on duty', () => {
@@ -1319,7 +1374,9 @@ describe('a fire-safety document generated again', () => {
       annexes: expect.any(Array),
       noAnnexes: false,
       extinguisherRegister: expect.any(Object),
+      installationRegister: true,
       installationSheets: expect.any(Array),
+      hasDetectionOrSprinklers: true,
     });
   });
 

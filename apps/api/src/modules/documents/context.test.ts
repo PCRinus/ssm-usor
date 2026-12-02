@@ -1,4 +1,4 @@
-import { riskLevel, type StaffCategory } from '@ssm-usor/contracts';
+import { type FireInstallationKind, riskLevel, type StaffCategory } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -980,7 +980,11 @@ describe('decision 1.5', () => {
   };
 
   it('belongs in the set from 10 current employees', () => {
-    const at = (currentEmployeeCount: number) => ({ currentEmployeeCount, hasParticipants: false });
+    const at = (currentEmployeeCount: number) => ({
+      currentEmployeeCount,
+      hasParticipants: false,
+      workplaces: [],
+    });
     expect(documentApplies(at(9), 'decision_workers_representative')).toBe(false);
     expect(documentApplies(at(10), 'decision_workers_representative')).toBe(true);
     expect(documentApplies(at(0), 'decision_training')).toBe(true);
@@ -1157,9 +1161,83 @@ describe('a document generated again', () => {
 describe('the annex on the electronic signature', () => {
   it('belongs in the set once the client has someone who signs in the portal', () => {
     const typeKey = 'signing_regulation_annex';
-    expect(documentApplies({ currentEmployeeCount: 40, hasParticipants: false }, typeKey)).toBe(
+    expect(
+      documentApplies({ currentEmployeeCount: 40, hasParticipants: false, workplaces: [] }, typeKey)
+    ).toBe(false);
+    expect(
+      documentApplies({ currentEmployeeCount: 1, hasParticipants: true, workplaces: [] }, typeKey)
+    ).toBe(true);
+  });
+});
+
+describe('the fire-safety documents asked by headcount', () => {
+  const shop = { id: 'shop', officeHasActivity: true };
+  const office = { id: 'office', officeHasActivity: false };
+  const at = (
+    currentEmployeeCount: number,
+    installations: { workplaceId: string; kind: FireInstallationKind }[] = []
+  ) => ({
+    currentEmployeeCount,
+    hasParticipants: false,
+    workplaces: [shop, office],
+    fireSafety: {
+      installations: installations.map((installation) => ({
+        ...installation,
+        description: null,
+        maintainer: null,
+        lastCheckOn: null,
+        nextCheckOn: null,
+      })),
+    },
+  });
+
+  it('give every client the maintenance and check schedules', () => {
+    expect(documentApplies(at(1), 'fire_maintenance_schedules')).toBe(true);
+    expect(documentApplies(at(10), 'fire_maintenance_schedules')).toBe(true);
+  });
+
+  it('give the installation register from ten employees, or below with an installation it keeps', () => {
+    const register = 'fire_installation_register';
+    expect(documentApplies(at(10), register)).toBe(true);
+    expect(documentApplies(at(9), register)).toBe(false);
+    expect(
+      documentApplies(at(9, [{ workplaceId: 'shop', kind: 'interior_hydrants' }]), register)
+    ).toBe(true);
+    expect(documentApplies(at(9, [{ workplaceId: 'shop', kind: 'gas_detection' }]), register)).toBe(
+      true
+    );
+    expect(
+      documentApplies(
+        at(9, [
+          { workplaceId: 'shop', kind: 'emergency_lighting' },
+          { workplaceId: 'shop', kind: 'lightning_protection' },
+          { workplaceId: 'shop', kind: 'other' },
+        ]),
+        register
+      )
+    ).toBe(false);
+  });
+
+  it('leave out an installation on an office the set does not list, or on an archived workplace', () => {
+    const register = 'fire_installation_register';
+    expect(documentApplies(at(9, [{ workplaceId: 'office', kind: 'sprinklers' }]), register)).toBe(
       false
     );
-    expect(documentApplies({ currentEmployeeCount: 1, hasParticipants: true }, typeKey)).toBe(true);
+    expect(
+      documentApplies(at(9, [{ workplaceId: 'archived', kind: 'sprinklers' }]), register)
+    ).toBe(false);
+  });
+
+  it('keep the other four from ten employees, whatever the installations', () => {
+    const hydrants = [{ workplaceId: 'shop', kind: 'interior_hydrants' as const }];
+    for (const typeKey of [
+      'fire_decision_seasons',
+      'fire_decision_control',
+      'fire_site_sheet',
+      'fire_annual_report',
+    ]) {
+      expect(documentApplies(at(9, hydrants), typeKey)).toBe(false);
+      expect(documentApplies(at(10), typeKey)).toBe(true);
+    }
   });
 });

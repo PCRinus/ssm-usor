@@ -170,6 +170,20 @@ export const fireInstallationKinds = [
 
 export const fireInstallationKindSchema = z.enum(fireInstallationKinds);
 
+/**
+ * The installations whose checks the installation register keeps (OMAI 163/2007 art. 142), so
+ * that a client under ten employees with one gets the register. The client list counts the same
+ * kinds in SQL; a test holds the two together.
+ */
+export const fireInstallationKindsWithRegister = [
+  'detection_alarm',
+  'interior_hydrants',
+  'exterior_hydrants',
+  'sprinklers',
+  'smoke_exhaust',
+  'gas_detection',
+] as const satisfies readonly (typeof fireInstallationKinds)[number][];
+
 export type FireInstallationKind = z.infer<typeof fireInstallationKindSchema>;
 
 export const fireInstallationKindLabels: Record<FireInstallationKind, string> = {

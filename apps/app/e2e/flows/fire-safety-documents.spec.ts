@@ -59,7 +59,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await page.getByTestId('generate-issue-date').fill('19.01.2026');
   await page.getByTestId('generate-first-number').fill('4');
   await page.getByTestId('generate-submit').click();
-  await expect(page.getByText('Au fost generate 22 de documente.')).toBeVisible({
+  await expect(page.getByText('Au fost generate 23 de documente.')).toBeVisible({
     timeout: 30_000,
   });
 
@@ -77,9 +77,12 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await openDocumentSection(page, '4');
   await expect(page.getByTestId('document-row')).toHaveCount(3);
   await openDocumentSection(page, '5');
-  await expect(page.getByTestId('document-row')).toHaveCount(3);
+  await expect(page.getByTestId('document-row')).toHaveCount(4);
   await expect(page.getByTestId('document-row').nth(2)).toContainText(
     'Lista substanțelor periculoase'
+  );
+  await expect(page.getByTestId('document-row').nth(3)).toContainText(
+    'Graficele de întreținere și verificare'
   );
   await openDocumentSection(page, '6');
   const rows = page.getByTestId('document-row');
@@ -125,7 +128,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await expect(page.getByTestId('generate-period')).toBeVisible();
   await page.getByTestId('generate-period').fill('2026');
   await page.getByTestId('generate-submit').click();
-  await expect(page.getByText('Au fost generate 6 documente.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Au fost generate 5 documente.')).toBeVisible({ timeout: 30_000 });
   await openDocumentSection(page, '1');
   await expect(decisions).toHaveCount(10);
   await expect(decisions.nth(8)).toContainText('Decizia nr. 11 SU');

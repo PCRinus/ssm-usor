@@ -1099,13 +1099,22 @@ describe('the fire-safety templates', () => {
     }
   });
 
-  it('list decisions 8 and 9 and the installation register, and cite decision 9, only from ten employees', () => {
+  it('list decisions 8 and 9, and cite decision 9, only from ten employees, and the installation register from ten or with installations', () => {
     const file = (typeKey: string) =>
       readFileSync(
         new URL(fireManifest.templates.find((each) => each.typeKey === typeKey)!.file, fireUrl)
       );
-    const printed = (currentEmployeeCount: number) => {
-      const data = { ...buildFireSafetyContext({ ...facts, currentEmployeeCount }) };
+    const printed = (
+      currentEmployeeCount: number,
+      installations: DocumentFacts['fireSafety']['installations'] = []
+    ) => {
+      const data = {
+        ...buildFireSafetyContext({
+          ...facts,
+          currentEmployeeCount,
+          fireSafety: { ...facts.fireSafety, installations },
+        }),
+      };
       return {
         decisions: documentText(renderDocument(file('fire_cover_decisions'), data)).match(
           /^\d\. /gm
@@ -1126,6 +1135,9 @@ describe('the fire-safety templates', () => {
     expect(large.instructions).toContain(
       'a) executarea controalelor interne conform planificării, Decizia nr. 13 SU;'
     );
+    const smallWithHydrants = printed(9, facts.fireSafety.installations);
+    expect(smallWithHydrants.decisions).toHaveLength(7);
+    expect(smallWithHydrants.registers).toHaveLength(6);
   });
 
   it('print the workplaces, their means and their people', () => {

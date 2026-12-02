@@ -2222,9 +2222,11 @@ decision generated again keeps it. The two decisions required only from ten empl
 (ADR 020): 1 organization, 2 training, 3 open fire, 4 smoking, 5 technician, 6 instructions, 7
 waste, 8 seasons, 9 control. Under 10 current employees (`currentEmployeeCount`, the same count
 as decision 1.5's) `fire_decision_seasons`, `fire_decision_control`,
-`fire_maintenance_schedules`, `fire_installation_register`, `fire_site_sheet` and
-`fire_annual_report` (`fireSafetyTypeKeysFromTenEmployees`) are not generated and the
-list names them under `notApplicable`; one that exists stays in the list and in the set, and
+`fire_installation_register`, `fire_site_sheet` and `fire_annual_report`
+(`fireSafetyTypeKeysFromTenEmployees`) are not generated and the list names them under
+`notApplicable`, save the installation register while the client has, on a workplace the set
+lists, an installation of `fireInstallationKindsWithRegister` (OMAI 163/2007 art. 142, ADR 020
+note of 2026-12-03); `fire_maintenance_schedules` is for every client. One that exists stays in the list and in the set, and
 generating it again works as for any document. No readiness code belongs to them alone, so the
 readiness is the same either side of ten. Its templates are merged with a context of their own,
 `client`, `provider`, `fireSafetyTechnician` (`name`, `certificate`, `authorization`),
@@ -2238,6 +2240,11 @@ only its draft. Issuing 2.1 renders, like the occupational safety set's 3.1, eac
 own and merges them into one PDF, the fire-safety annex naming the technician in its box. It is
 never merged with the occupational safety set's names, so an edit to positions or equipment never
 marks a fire-safety draft; renaming a post, which decision 2 prints in `fire.staff`, does.
+The context also holds `fromTenEmployees`, 10 current employees or more by the count alone:
+decisions 1 to 6 and the note of 2.1 cite OMAI 163/2007 art. 17 then and art. 20 alin. (2)
+below ten, and the schedules 5.4 art. 18 lit. q) then and Legea 307/2006 art. 27 alin. (1)
+lit. e) below ten. It also holds `hasDetectionOrSprinklers`, for decision 1 to assign the
+report of a failed detection or sprinkler installation to the inspectorate within 24 hours.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in
 `datedDocumentTypeKeys`, today only `fire_annual_report`, is held once per client and

@@ -118,6 +118,10 @@
         },
         {
           "state": "negenerat",
+          "title": "Graficele de întreținere și verificare"
+        },
+        {
+          "state": "negenerat",
           "title": "Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc"
         },
         {
@@ -126,15 +130,19 @@
         },
         {
           "state": "negenerat",
+          "title": "Registru de control pentru instalațiile de apărare împotriva incendiilor"
+        },
+        {
+          "state": "negenerat",
           "title": "Registru de evidență a controlului stingătoarelor de incendiu"
         }
       ],
-      "documentsSummary": "Documente neîntocmite încă: 14.",
+      "documentsSummary": "Documente neîntocmite încă: 16.",
       "hasControls": false,
       "hasYearDecisions": true,
       "headcount": "6 angajați",
       "interventionLeader": "Ioana PETRE, Șef de echipă",
-      "missingCount": 14,
+      "missingCount": 16,
       "nextYear": 2027,
       "noControls": true,
       "noTrainingRecords": true,
@@ -833,7 +841,7 @@
         {
           "hint": "potrivit reglementărilor în domeniu",
           "title": "Documente specifice de apărare împotriva incendiilor",
-          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI\n– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Test la angajare\n– Test anual\n– Lista mijloacelor de apărare împotriva incendiilor\n– Organizarea apărării împotriva incendiilor la locul de muncă\n– Lista substanțelor periculoase\n– Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc\n– Permis de lucru cu foc\n– Registru de evidență a controlului stingătoarelor de incendiu"
+          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI\n– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Test la angajare\n– Test anual\n– Lista mijloacelor de apărare împotriva incendiilor\n– Organizarea apărării împotriva incendiilor la locul de muncă\n– Lista substanțelor periculoase\n– Graficele de întreținere și verificare\n– Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc\n– Permis de lucru cu foc\n– Registru de control pentru instalațiile de apărare împotriva incendiilor\n– Registru de evidență a controlului stingătoarelor de incendiu"
         },
         {
           "hint": "potrivit reglementărilor în domeniu",
@@ -843,7 +851,7 @@
         {
           "hint": "persoana juridică atestată care întreține, verifică și repară fiecare mijloc",
           "title": "Reglementarea modului de întreținere, verificare, reparare a mijloacelor tehnice de apărare împotriva incendiilor",
-          "value": "– stingătoarele: S.C. FOC STOP S.R.L.\n– hidranți exteriori: DE COMPLETAT\n– instalație de detectare, semnalizare și avertizare la incendiu: S.C. ALARM SERVICE S.R.L.\n– hidranți interiori: DE COMPLETAT"
+          "value": "– stingătoarele: S.C. FOC STOP S.R.L.\n– hidranți exteriori: DE COMPLETAT\n– instalație de detectare, semnalizare și avertizare la incendiu: S.C. ALARM SERVICE S.R.L.\n– hidranți interiori: DE COMPLETAT\nVerificările se fac după graficele de întreținere și verificare."
         },
         {
           "hint": "incendiile produse, pe fiecare clădire, cu cauzele lor",
@@ -1247,7 +1255,9 @@
     },
     "workplaceNames": "Sediul social, Atelier Ghiroda"
   },
-  "installationRegister": false,
+  "fromTenEmployees": false,
+  "hasDetectionOrSprinklers": true,
+  "installationRegister": true,
   "installationSheets": [
     {
       "first": true,

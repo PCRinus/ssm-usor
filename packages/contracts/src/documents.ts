@@ -153,12 +153,12 @@ export const fireDecisionTypeKeys = {
 
 /**
  * The fire-safety documents that rest on OMAI 163/2007 art. 17 or 18 alone, which art. 20 does
- * not ask of an operator under ten employees (ADR 020).
+ * not ask of an operator under ten employees (ADR 020). The installation register is also asked
+ * below ten, of a client with an installation it keeps (`fireInstallationKindsWithRegister`).
  */
 export const fireSafetyTypeKeysFromTenEmployees = [
   'fire_decision_seasons',
   'fire_decision_control',
-  'fire_maintenance_schedules',
   'fire_installation_register',
   'fire_site_sheet',
   'fire_annual_report',

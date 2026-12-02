@@ -48,6 +48,8 @@ describe('fire-safety set', () => {
     provider: { legalName: 'S.C. SERVICIU EXTERN S.R.L.' },
     fireSafetyTechnician: { name: 'Dan MARIN' },
     seasonsDecision: true,
+    fromTenEmployees: true,
+    hasDetectionOrSprinklers: true,
     controlDecision: true,
     installationRegister: true,
     extinguisherRegister: {
@@ -693,6 +695,85 @@ describe('fire-safety set', () => {
     const contracts = numbering('Pentru stabilirea răspunderilor');
     expect(contracts[0]).toBe('0');
     expect(contracts).toEqual(numbering('Pentru analiza evenimentelor'));
+  });
+
+  it.each([
+    [
+      'fire/1.1_fire_decision_organization.docx',
+      'lit. a) și ale OMAI 163/2007 – art. 17 lit. a), Maria POPESCU',
+      'lit. a) și ale OMAI 163/2007 – art. 20 alin. (2), Maria POPESCU',
+    ],
+    [
+      'fire/1.1_fire_decision_organization.docx',
+      'conform OMAI 163/2007 – art. 17, se desemnează:',
+      'conform OMAI 163/2007 – art. 20 alin. (2), se desemnează:',
+    ],
+    [
+      'fire/1.2_fire_decision_training.docx',
+      'OMAI 163/2007 – art. 5 lit. b) și art. 17 lit. d), Maria POPESCU',
+      'OMAI 163/2007 – art. 5 lit. b) și art. 20 alin. (2) lit. c), Maria POPESCU',
+    ],
+    [
+      'fire/1.3_fire_decision_open_fire.docx',
+      'OMAI 163/2007 – art. 5 lit. b), art. 17 lit. c) și art. 97–105, Maria POPESCU',
+      'OMAI 163/2007 – art. 5 lit. b), art. 20 alin. (2) lit. b) și art. 97–105, Maria POPESCU',
+    ],
+    [
+      'fire/1.4_fire_decision_smoking.docx',
+      'OMAI 163/2007 – art. 5 lit. b), art. 17 lit. c) și art. 106 și ale Legii 349/2002',
+      'OMAI 163/2007 – art. 5 lit. b), art. 20 alin. (2) lit. b) și art. 106 și ale Legii 349/2002',
+    ],
+    [
+      'fire/1.5_fire_decision_technician.docx',
+      'art. 19 alin. (1) lit. a) și art. 27 și ale OMAI 163/2007 – art. 17 lit. i), Maria POPESCU',
+      'art. 19 alin. (1) lit. a) și art. 27, Maria POPESCU',
+    ],
+    [
+      'fire/1.6_fire_decision_instructions.docx',
+      'ale OMAI 163/2007 – art. 17 lit. b), art. 23 lit. c) și art. 33–35, Maria POPESCU',
+      'ale OMAI 163/2007 – art. 20 alin. (2) lit. a), art. 23 lit. c) și art. 33–35, Maria POPESCU',
+    ],
+    [
+      'fire/5.4_fire_maintenance_schedules.docx',
+      'în baza prevederilor OMAI 163/2007 – art. 18 lit. q) și ale OMAI 135/2023 – art. 8, art. 9 și art. 12.',
+      'în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. e) și ale OMAI 135/2023 – art. 8, art. 9 și art. 12.',
+    ],
+    [
+      'fire/2.1_fire_own_instructions.docx',
+      'în conformitate cu art. 17 lit. b) din Normele generale',
+      'în conformitate cu art. 20 alin. (2) lit. a) din Normele generale',
+    ],
+  ])(
+    '%s cites OMAI 163/2007 art. 17 or 18 from ten employees, and what applies below',
+    (name, fromTen, underTen) => {
+      const textAt = (fromTenEmployees: boolean) =>
+        documentText(
+          renderDocument(read(name), { ...stageTwoData, ...questionsOf(name), fromTenEmployees })
+        );
+      const [large, small] = [textAt(true), textAt(false)];
+      expect(large).toContain(fromTen);
+      expect(large).not.toContain(underTen);
+      expect(small).toContain(underTen);
+      expect(small).not.toContain(fromTen);
+    },
+    30_000
+  );
+
+  it('has decision 1 assign the 24-hour report of a failed detection or sprinkler installation only to a client that has one', () => {
+    const decision = read('fire/1.1_fire_decision_organization.docx');
+    const rendered = (hasDetectionOrSprinklers: boolean) =>
+      renderDocument(decision, { ...stageTwoData, hasDetectionOrSprinklers });
+    const paragraphs = (source: Uint8Array) =>
+      new PizZip(source)
+        .file('word/document.xml')!
+        .asText()
+        .match(/<w:p[ >]/g)!.length;
+    const text = documentText(rendered(true));
+    expect(text).toMatch(
+      /^Pentru asigurarea funcționării .+\n.+\nPentru informarea inspectoratului pentru situații de urgență, în scris și, operativ, prin poșta electronică, cu privire la nefuncționarea instalațiilor de detectare, semnalizare și alarmare la incendiu sau a instalațiilor automate de stingere ale S\.C\. CLIENT DEMO S\.R\.L\., în cel mult 24 de ore de la constatare, conform Legii 307\/2006 – art\. 19 alin\. \(1\) lit\. r¹\), se desemnează Ion VLAD, având funcția de șef magazin în cadrul S\.C\. CLIENT DEMO S\.R\.L\.;\nPentru analiza evenimentelor/m
+    );
+    expect(documentText(rendered(false))).not.toContain('Pentru informarea inspectoratului');
+    expect(paragraphs(rendered(true)) - paragraphs(rendered(false))).toBe(1);
   });
 
   it('prints the interval of a staff category in decision 2 only when it has posts', () => {

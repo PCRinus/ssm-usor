@@ -420,14 +420,13 @@ describe('client fire-safety documents', () => {
     );
   });
 
-  it("leaves the documents required from ten employees out of a smaller client's binder", async () => {
+  it("leaves the documents required from ten employees out of a smaller client's binder, but not the schedules", async () => {
     mockApi({
       fireItems: [registers],
       currentEmployeeCount: 6,
       notApplicable: [
         'fire_decision_seasons',
         'fire_decision_control',
-        'fire_maintenance_schedules',
         'fire_installation_register',
         'fire_site_sheet',
         'fire_annual_report',
@@ -452,6 +451,7 @@ describe('client fire-safety documents', () => {
       'Lista mijloacelor de apărare împotriva incendiilor',
       'Organizarea apărării împotriva incendiilor la locul de muncă',
       'Lista substanțelor periculoase',
+      'Graficele de întreținere și verificare',
     ]);
 
     await openSection(user, '6');
@@ -465,11 +465,11 @@ describe('client fire-safety documents', () => {
     await showFolders();
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, graficele de întreținere și verificare, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători.'
+      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
-  it('says that the documents required from ten employees stay once they exist', async () => {
+  it('says that the documents required from ten employees stay once they exist, and that the installation register follows the installations', async () => {
     const control = fireDocument(
       'bd6e7f9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
       'fire_decision_control',
@@ -478,20 +478,14 @@ describe('client fire-safety documents', () => {
     mockApi({
       fireItems: [registers, control],
       currentEmployeeCount: 9,
-      notApplicable: [
-        'fire_decision_seasons',
-        'fire_maintenance_schedules',
-        'fire_installation_register',
-        'fire_site_sheet',
-        'fire_annual_report',
-      ],
+      notApplicable: ['fire_decision_seasons', 'fire_site_sheet', 'fire_annual_report'],
     });
     mount();
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, graficele de întreținere și verificare, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
+      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
@@ -652,7 +646,7 @@ describe('client fire-safety documents', () => {
     const period = screen.getByTestId<HTMLInputElement>('generate-period');
     expect(period.value).toBe(String(new Date().getFullYear()));
     expect(screen.getByTestId('generate-headcount').textContent).toBe(
-      '12 lucrători în lista clientului, așa că se generează și decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, graficele de întreținere și verificare, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare.'
+      '12 lucrători în lista clientului, așa că se generează și decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare.'
     );
 
     await user.clear(number);
@@ -830,9 +824,9 @@ describe('client fire-safety documents', () => {
 });
 
 describe('fireSafetyHeadcountRule', () => {
-  it('speaks of the schedules in the plural, even when they are the only document kept', () => {
-    expect(fireSafetyHeadcountRule(4, ['fire_maintenance_schedules'])).toBe(
-      '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Graficele de întreținere și verificare există deja și rămân în documentație, deși se cer doar de la 10 lucrători.'
+  it('says nothing of an existing installation register under ten, which may follow the installations', () => {
+    expect(fireSafetyHeadcountRule(4, ['fire_installation_register', 'fire_site_sheet'], [])).toBe(
+      '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
     );
   });
 });

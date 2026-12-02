@@ -273,80 +273,76 @@ export function WorkplaceMeansCard({
         )}
       </section>
 
-      {(fromTen || maintenanceItems.length > 0) && (
-        <section
-          className="grid gap-3 border-t pt-5"
-          aria-label={`Alte verificări periodice, ${workplace.name}`}
-        >
-          <BlockHeading
-            title="Alte verificări periodice"
-            action={
-              !readOnly && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  data-testid="fire-maintenance-add"
-                  onClick={onAddMaintenanceItem}
+      <section
+        className="grid gap-3 border-t pt-5"
+        aria-label={`Alte verificări periodice, ${workplace.name}`}
+      >
+        <BlockHeading
+          title="Alte verificări periodice"
+          action={
+            !readOnly && (
+              <Button
+                variant="secondary"
+                size="sm"
+                data-testid="fire-maintenance-add"
+                onClick={onAddMaintenanceItem}
+              >
+                <Plus aria-hidden="true" />
+                Adaugă
+              </Button>
+            )
+          }
+        />
+        {maintenanceItems.length === 0 ? (
+          <p data-testid="fire-maintenance-empty" className="text-sm text-muted-foreground">
+            Opțional: ce nu reiese din stingătoare și instalații, de exemplu instalația de gaze sau
+            coșul de fum. Apar în graficele de întreținere și verificare.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className={columns.what}>Ce se verifică</TableHead>
+                <TableHead className={columns.which}>Periodicitatea</TableHead>
+                <TableHead>Cine efectuează</TableHead>
+                {!readOnly && (
+                  <TableHead className="w-12">
+                    <span className="sr-only">Acțiuni</span>
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {maintenanceItems.map((item) => (
+                <TableRow
+                  key={item.id}
+                  data-testid="fire-maintenance-row"
+                  {...rowClickProps(readOnly ? undefined : () => onEditMaintenanceItem(item))}
+                  className={cn(!readOnly && 'cursor-pointer')}
                 >
-                  <Plus aria-hidden="true" />
-                  Adaugă
-                </Button>
-              )
-            }
-          />
-          {maintenanceItems.length === 0 ? (
-            <p data-testid="fire-maintenance-empty" className="text-sm text-muted-foreground">
-              Opțional: ce nu reiese din stingătoare și instalații, de exemplu instalația de gaze
-              sau coșul de fum. Apar în graficele de întreținere și verificare.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={columns.what}>Ce se verifică</TableHead>
-                  <TableHead className={columns.which}>Periodicitatea</TableHead>
-                  <TableHead>Cine efectuează</TableHead>
+                  <TableCell className="min-w-40 font-medium whitespace-normal">
+                    {item.subject}
+                  </TableCell>
+                  <TableCell className="min-w-40 whitespace-normal">{item.intervalLabel}</TableCell>
+                  <TableCell className="min-w-40 whitespace-normal text-muted-foreground">
+                    {item.checkedBy}
+                  </TableCell>
                   {!readOnly && (
-                    <TableHead className="w-12">
-                      <span className="sr-only">Acțiuni</span>
-                    </TableHead>
+                    <TableCell>
+                      <RowActionsMenu
+                        name={item.subject}
+                        testId="fire-maintenance"
+                        onEdit={() => onEditMaintenanceItem(item)}
+                        onDelete={() => onDeleteMaintenanceItem(item)}
+                      />
+                    </TableCell>
                   )}
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {maintenanceItems.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    data-testid="fire-maintenance-row"
-                    {...rowClickProps(readOnly ? undefined : () => onEditMaintenanceItem(item))}
-                    className={cn(!readOnly && 'cursor-pointer')}
-                  >
-                    <TableCell className="min-w-40 font-medium whitespace-normal">
-                      {item.subject}
-                    </TableCell>
-                    <TableCell className="min-w-40 whitespace-normal">
-                      {item.intervalLabel}
-                    </TableCell>
-                    <TableCell className="min-w-40 whitespace-normal text-muted-foreground">
-                      {item.checkedBy}
-                    </TableCell>
-                    {!readOnly && (
-                      <TableCell>
-                        <RowActionsMenu
-                          name={item.subject}
-                          testId="fire-maintenance"
-                          onEdit={() => onEditMaintenanceItem(item)}
-                          onDelete={() => onDeleteMaintenanceItem(item)}
-                        />
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </section>
-      )}
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
       {workplace.kind === 'fixed_space' && (fromTen || building) && (
         <section className="grid gap-3 border-t pt-5" aria-label={`Clădirea, ${workplace.name}`}>
           <BlockHeading

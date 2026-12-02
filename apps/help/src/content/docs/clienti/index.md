@@ -106,7 +106,7 @@ Fiecare dintre cele două coloane arată unde se află un set de documente al cl
 
 Un document se numără ca emis de când are o versiune emisă, chiar dacă i-ai generat între timp o versiune nouă, încă ciornă.
 
-Câte documente i se aplică depinde de client. De exemplu, de la 10 lucrători actuali ambele seturi cer documente în plus (vezi [De ce contează numărul de lucrători](/clienti/angajati/#de-ce-contează-numărul-de-lucrători)). Când clientul ajunge la 10 lucrători, un set **Emisă** poate trece înapoi la **În lucru**.
+Câte documente i se aplică depinde de client. De exemplu, de la 10 lucrători actuali ambele seturi cer documente în plus (vezi [De ce contează numărul de lucrători](/clienti/angajati/#de-ce-contează-numărul-de-lucrători)). Registrul instalațiilor din setul SU se numără și sub 10 lucrători, când clientul are instalații care îl cer (vezi [Documentația SU](/clienti/documente-su/#documentele-cerute-de-la-10-lucrători)). Când clientul ajunge la 10 lucrători, un set **Emisă** poate trece înapoi la **În lucru**.
 
 Poți ordona lista după aceste coloane ca să vezi întâi clienții la care mai ai de lucru.
 

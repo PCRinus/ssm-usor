@@ -3,6 +3,7 @@ import {
   countOf,
   decisionTypeKeys,
   type EquipmentAllocation,
+  fireInstallationKindsWithRegister,
   fireSafetyTypeKeysFromTenEmployees,
   formatTrainingDuration,
   instructionCategories,
@@ -939,20 +940,38 @@ export function annexedModules(
 const intervalLabel = (months: number | null) =>
   months === null ? '—' : trainingIntervalLabel(months);
 
+export type ApplicabilityFacts = Pick<DocumentFacts, 'currentEmployeeCount' | 'hasParticipants'> & {
+  workplaces: readonly Pick<FireWorkplaceFacts, 'id' | 'officeHasActivity'>[];
+  /** Absent from the occupational safety set's facts, which never ask of a fire-safety type. */
+  fireSafety?: Pick<FireSafetyClientFacts, 'installations'>;
+};
+
+const kindsWithRegister: ReadonlySet<string> = new Set(fireInstallationKindsWithRegister);
+
+/** On a workplace the set lists, since the register prints a sheet for each of those only. */
+function hasInstallationWithRegister({ workplaces, fireSafety }: ApplicabilityFacts) {
+  const listed = new Set(
+    workplaces.filter((workplace) => workplace.officeHasActivity).map((workplace) => workplace.id)
+  );
+  return (fireSafety?.installations ?? []).some(
+    (installation) =>
+      kindsWithRegister.has(installation.kind) && listed.has(installation.workplaceId)
+  );
+}
+
 /**
  * Whether a document belongs in this client's set. Decision 1.5 only does from 10 current
  * employees (ADR 010), and so do the fire-safety documents of OMAI 163/2007 art. 17 or 18 alone
- * (ADR 020); the annex on the electronic signature only once the client has participants, who
- * are the ones who sign (ADR 023). A document that already exists is kept regardless.
+ * (ADR 020), the installation register also below ten once the client has an installation it
+ * keeps (art. 142); the annex on the electronic signature only once the client has participants,
+ * who are the ones who sign (ADR 023). A document that already exists is kept regardless.
  */
-export function documentApplies(
-  facts: Pick<DocumentFacts, 'currentEmployeeCount' | 'hasParticipants'>,
-  typeKey: string
-): boolean {
+export function documentApplies(facts: ApplicabilityFacts, typeKey: string): boolean {
   if (typeKey === 'signing_regulation_annex') return facts.hasParticipants;
   if (typeKey === 'decision_workers_representative') {
     return requiredWorkersRepresentatives(facts.currentEmployeeCount) > 0;
   }
+  if (typeKey === 'fire_installation_register' && hasInstallationWithRegister(facts)) return true;
   if ((fireSafetyTypeKeysFromTenEmployees as readonly string[]).includes(typeKey)) {
     return facts.currentEmployeeCount >= 10;
   }
