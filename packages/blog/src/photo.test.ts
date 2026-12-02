@@ -248,7 +248,7 @@ describe('photoForPost', () => {
       '<lede>Afli ce depui, unde și în cât timp primești certificatul.</lede>'
     );
     expect(readFrontMatter(result.post).image).toEqual({
-      src: './images/abilitarea-serviciului-extern-ssm.jpg',
+      src: '../../assets/blog/posts/abilitarea-serviciului-extern-ssm.jpg',
       alt: 'Un clipboard cu o listă de verificare, pe un birou de lucru cu fișe.',
       credit: 'Firmbee',
       sourceUrl: 'https://pixabay.com/photos/inspection-clipboard-checklist-4083472/',
@@ -298,7 +298,7 @@ describe('photoForPost', () => {
     expect(fake.calls[0]!.images![0]!.mediaType).toBe('image/png');
     expect(result.photo.kind.ext).toBe('png');
     expect(readFrontMatter(result.post).image).toEqual({
-      src: './images/abilitarea-serviciului-extern-ssm.png',
+      src: '../../assets/blog/posts/abilitarea-serviciului-extern-ssm.png',
       alt: 'Un perete verde-salvie.',
       credit: 'Ana Pop',
       sourceUrl: 'https://unsplash.com/photos/abc',

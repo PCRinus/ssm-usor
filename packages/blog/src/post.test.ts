@@ -27,7 +27,7 @@ const draft = {
 };
 
 const image = {
-  src: './images/raportul-semestrial-serviciu-extern-ssm.jpg',
+  src: '../../assets/blog/posts/raportul-semestrial-serviciu-extern-ssm.jpg',
   alt: 'Un dosar cu acte pe un birou.',
   credit: 'Hans',
   sourceUrl: 'https://pixabay.com/photos/office-documents-1867751/',
@@ -96,7 +96,7 @@ describe('withImage', () => {
     expect(post).toContain('# kept as written\n');
     expect(post).toContain('\npublished: 2026-12-02\nupdated: 2026-12-05\n');
     expect(post).toMatch(
-      /\nimage:\n {2}src: \.\/images\/raportul-semestrial-serviciu-extern-ssm\.jpg\n/
+      /\nimage:\n {2}src: \.\.\/\.\.\/assets\/blog\/posts\/raportul-semestrial-serviciu-extern-ssm\.jpg\n/
     );
     expect(post.endsWith('---\n\nCorpul.\n')).toBe(true);
     expect(readFrontMatter(post).image).toEqual(image);

@@ -6,7 +6,10 @@ import type { Draft } from './checks';
 
 export type PostImage = { src: string; alt: string; credit: string; sourceUrl: string };
 
-export const imagePath = (slug: string, ext: string) => `images/${slug}.${ext}`;
+// The repository's guard allows images only under an app's public/ or src/assets/.
+export const postAssetsPath = 'apps/marketing/src/assets/blog/posts';
+export const fromPost = (file: string) => `../../assets/blog/posts/${file}`;
+export const photoFile = (slug: string, ext: string) => `${slug}.${ext}`;
 
 export function postMarkdown(
   entry: BacklogEntry,

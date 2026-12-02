@@ -523,7 +523,7 @@ has Claude Sonnet 5.5 check every claim against the law's text, lets Sol revise 
 claim is unsupported or wrong, then has Claude Haiku 5.5 find a photo on Pixabay: it writes three
 English search phrases, looks at the landscape results at least 1,200 px wide and picks one with
 its Romanian alt text. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, and the
-photo as `images/<slug>.jpg` beside it, on the branch `blog/<slug>`. The pull request, labelled
+photo as `apps/marketing/src/assets/blog/posts/<slug>.jpg`, on the branch `blog/<slug>`. The pull request, labelled
 `blog`, carries the search preview, the photo with two runners-up, the review, the sources and
 the run's cost, and opens as a draft when anything is still flagged. A missing photo flags
 nothing: without the key, when no result fits or when Pixabay fails, the post goes out without
@@ -562,8 +562,8 @@ that Pixabay photo instead, as a pull request's runners-up suggest; `--file <pat
 --credit "<author>" --source <photo page>` takes one found by hand, for example on Unsplash's
 site, whose licence allows it (JPEG, PNG or WebP, kept as it is). Either way `--alt "<text>"`
 gives the alt text; without it Haiku writes it from the image. The photo is saved as
-`images/<slug>.<jpg|png|webp>` next to the post and its `image` is written into the front
-matter; commit both.
+`apps/marketing/src/assets/blog/posts/<slug>.<jpg|png|webp>`, replacing one of the slug's with
+another extension, and its `image` is written into the front matter; commit both.
 
 ## Blog posts without a release
 

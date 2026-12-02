@@ -32,19 +32,20 @@ describe('gitAt', () => {
     const repo = repository();
     const git = gitAt(repo.root);
     const path = 'apps/marketing/src/content/blog/a.md';
-    const photo = 'apps/marketing/src/content/blog/images/a.jpg';
-    mkdirSync(join(repo.work, 'apps/marketing/src/content/blog/images'), { recursive: true });
+    const photo = 'apps/marketing/src/assets/blog/posts/a.jpg';
+    mkdirSync(join(repo.work, 'apps/marketing/src/content/blog'), { recursive: true });
+    mkdirSync(join(repo.work, 'apps/marketing/src/assets/blog/posts'), { recursive: true });
     writeFileSync(join(repo.work, path), '---\ntitle: A\n---\n');
     writeFileSync(join(repo.work, photo), 'jpeg');
     git.assertClean('apps/marketing/src/content/blog/b.md');
     expect(() => git.assertClean('apps/marketing/src/content/blog/b.md', photo)).toThrow(
-      /images\/a\.jpg has uncommitted/
+      /posts\/a\.jpg has uncommitted/
     );
     expect(git.remoteHead('blog/a')).toBeNull();
     git.commit('blog/a', [path, photo], 'feat(blog): draft „A”');
     expect(repo.git('show', '--name-only', '--format=', 'blog/a').split('\n').sort()).toEqual([
-      path,
       photo,
+      path,
     ]);
     git.push('blog/a', null);
     git.switchTo('main');

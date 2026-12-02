@@ -40,7 +40,7 @@ import {
   pixabaySource,
   postImage,
 } from '../src/photo';
-import { formatPost, imagePath, postMarkdown } from '../src/post';
+import { formatPost, fromPost, photoFile, postAssetsPath, postMarkdown } from '../src/post';
 import type { StepCost } from '../src/report';
 import {
   type ChainResult,
@@ -69,6 +69,8 @@ import { flaggedClaims } from '../src/review';
 const packageRoot = new URL('../', import.meta.url);
 const repositoryRoot = new URL('../../', packageRoot);
 const contentDir = new URL('apps/marketing/src/content/blog/', repositoryRoot);
+const assetsDir = new URL(`${postAssetsPath}/`, repositoryRoot);
+const photoExts = ['jpg', 'png', 'webp'] as const;
 
 const env = z
   .object({
@@ -219,8 +221,7 @@ async function draft(args: string[]) {
   log(`Drafting ${entry.slug}.`);
   const target = postFile(contentDir, entry.slug);
   const relativeTarget = `apps/marketing/src/content/blog/${entry.slug}.md`;
-  const relativeImage = (ext: string) =>
-    `apps/marketing/src/content/blog/${imagePath(entry.slug, ext)}`;
+  const relativeAsset = (file: string) => `${postAssetsPath}/${file}`;
   const branch = branchOf(entry.slug);
 
   const github =
@@ -236,9 +237,7 @@ async function draft(args: string[]) {
     if (!github) throw new Error('Set GITHUB_TOKEN and LEGISLATION_APP_TOKEN, or pass --no-pr.');
     git.assertClean(
       relativeTarget,
-      relativeImage('jpg'),
-      relativeImage('png'),
-      relativeImage('webp')
+      ...photoExts.map((ext) => relativeAsset(photoFile(entry.slug, ext)))
     );
     const open = await github.openPullFor(branch);
     if (open) throw new Error(`${branch} already has an open pull request: ${open.url}`);
@@ -258,15 +257,14 @@ async function draft(args: string[]) {
     log(
       `photo: ${photo.source} ${photo.candidate.id} by ${photo.candidate.author}, „${photo.alt}”.`
     );
-    mkdirSync(join(out, 'images'), { recursive: true });
-    writeFileSync(join(out, imagePath(entry.slug, photo.kind.ext)), photo.image);
+    writeFileSync(join(out, photoFile(entry.slug, photo.kind.ext)), photo.image);
   } else if ('missing' in outcome) {
     log(`photo: none, because ${outcome.missing}.`);
   }
   result.photo = photoReport(outcome, {
     preview:
       photo && openPr
-        ? `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeImage(photo.kind.ext)}`
+        ? `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeAsset(photoFile(entry.slug, photo.kind.ext))}`
         : null,
     postPath: relativeTarget,
   });
@@ -303,9 +301,9 @@ async function draft(args: string[]) {
   writeFileSync(target, post);
   const paths = [relativeTarget];
   if (photo) {
-    mkdirSync(new URL('images/', contentDir), { recursive: true });
-    writeFileSync(new URL(imagePath(entry.slug, photo.kind.ext), contentDir), photo.image);
-    paths.push(relativeImage(photo.kind.ext));
+    mkdirSync(assetsDir, { recursive: true });
+    writeFileSync(new URL(photoFile(entry.slug, photo.kind.ext), assetsDir), photo.image);
+    paths.push(relativeAsset(photoFile(entry.slug, photo.kind.ext)));
   }
   try {
     git.commit(branch, paths, `feat(blog): draft „${result.draft.title}”`);
@@ -486,12 +484,13 @@ async function photo(args: string[]) {
     alt: values.alt,
   });
 
-  mkdirSync(join(dirname(path), 'images'), { recursive: true });
-  for (const ext of ['jpg', 'png', 'webp']) {
-    const old = join(dirname(path), imagePath(slug, ext));
+  const imageDir = resolve(dirname(path), fromPost(''));
+  mkdirSync(imageDir, { recursive: true });
+  for (const ext of photoExts) {
+    const old = join(imageDir, photoFile(slug, ext));
     if (ext !== found.kind.ext && existsSync(old)) rmSync(old);
   }
-  const imageFile = join(dirname(path), imagePath(slug, found.kind.ext));
+  const imageFile = join(imageDir, photoFile(slug, found.kind.ext));
   writeFileSync(imageFile, found.image);
   writeFileSync(path, await formatPost(post, path));
   log(

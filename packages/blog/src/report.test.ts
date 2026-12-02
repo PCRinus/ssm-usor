@@ -129,7 +129,7 @@ describe('pullRequestBody with a photo', () => {
       author: 'Hans',
       alt: 'Un dosar cu acte pe un birou.',
       preview:
-        'https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/content/blog/images/x.jpg',
+        'https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/assets/blog/posts/x.jpg',
       swapCommand:
         'pnpm --filter @ssm-usor/blog photo apps/marketing/src/content/blog/x.md --pick <id>',
       runnersUp: [
@@ -142,7 +142,7 @@ describe('pullRequestBody with a photo', () => {
 
   it('shows the committed photo, its credit and the runners-up with the swap command', () => {
     expect(body).toContain(
-      '![Un dosar cu acte pe un birou.](https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/content/blog/images/x.jpg)'
+      '![Un dosar cu acte pe un birou.](https://raw.githubusercontent.com/PCRinus/ssm-usor/blog/x/apps/marketing/src/assets/blog/posts/x.jpg)'
     );
     expect(body).toContain(
       '[Pixabay 1867751](https://pixabay.com/photos/office-documents-1867751/), „Foto: Hans, Pixabay”.'

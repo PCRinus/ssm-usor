@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { correctText } from './checks';
 import { costOf, type ImageInput, type Models, photoModel } from './gateway';
-import { imagePath, type PostImage, readFrontMatter, withImage } from './post';
+import { fromPost, photoFile, type PostImage, readFrontMatter, withImage } from './post';
 import type { PhotoReport, StepCost } from './report';
 
 export type Candidate = {
@@ -369,7 +369,7 @@ export function photoReport(
 }
 
 export const postImage = (slug: string, photo: FoundPhoto): PostImage => ({
-  src: `./${imagePath(slug, photo.kind.ext)}`,
+  src: fromPost(photoFile(slug, photo.kind.ext)),
   alt: photo.alt,
   credit: photo.candidate.author,
   sourceUrl: photo.candidate.pageUrl,
