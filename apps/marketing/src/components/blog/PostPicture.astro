@@ -43,7 +43,7 @@ const banner = frame === 'banner';
   {image ? (
     <Image
       src={image.src}
-      alt={image.alt}
+      alt={frame === 'thumb' ? '' : image.alt}
       widths={fitWidths(frames[frame].widths, image.src.width)}
       sizes={sizes}
       loading={banner ? 'eager' : 'lazy'}
