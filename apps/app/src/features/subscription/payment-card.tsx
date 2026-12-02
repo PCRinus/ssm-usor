@@ -31,11 +31,11 @@ export function PaymentCard({
   const label = method
     ? method.type === 'card'
       ? {
-          short: cardBrand(method.brand).short,
+          badge: cardBrand(method.brand).short,
           name: `${cardBrand(method.brand).name} •••• ${method.last4}`,
           detail: `Expiră în ${String(method.expMonth).padStart(2, '0')}/${method.expYear}`,
         }
-      : { short: 'REV', name: 'Revolut Pay', detail: 'Plătești din contul Revolut' }
+      : { badge: <RevolutPayMark />, name: 'Revolut Pay', detail: 'Plătești din contul Revolut' }
     : null;
 
   return (
@@ -51,7 +51,7 @@ export function PaymentCard({
               aria-hidden="true"
               className="grid h-[30px] w-11 shrink-0 place-items-center rounded-md border bg-muted/60 text-[10px] font-bold tracking-wide"
             >
-              {label.short}
+              {label.badge}
             </span>
             <div className="grid min-w-0 flex-1 gap-0.5">
               <span data-testid="payment-card-number" className="text-sm font-medium">
@@ -87,6 +87,26 @@ export function PaymentCard({
         canAct={canAct}
       />
     </BillingCard>
+  );
+}
+
+// Copied from the icon Stripe's payment form shows for Revolut Pay: a brand mark, never redrawn or recoloured.
+function RevolutPayMark() {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      className="size-[22px]"
+      focusable="false"
+      data-testid="revolut-pay-mark"
+    >
+      <rect width="32" height="32" rx="2" fill="#191C1F" />
+      <path
+        fill="#fff"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M11.7254 10.9357H8V25.9999H11.7254V10.9357ZM23.408 11.7971C23.408 8.60061 20.805 6 17.6054 6H8V9.21707H17.1486C18.5967 9.21707 19.7961 10.3547 19.8227 11.7528C19.8359 12.4529 19.5731 13.1137 19.0828 13.6133C18.5923 14.113 17.937 14.3885 17.2375 14.3885H13.6736C13.547 14.3885 13.4441 14.4913 13.4441 14.6178V17.477C13.4441 17.5257 13.4591 17.5722 13.4873 17.6113L19.534 26H23.9602L17.8995 17.5884C20.9517 17.4351 23.408 14.8707 23.408 11.7971Z"
+      />
+    </svg>
   );
 }
 

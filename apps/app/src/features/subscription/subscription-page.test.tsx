@@ -1505,6 +1505,7 @@ describe('paying with Revolut Pay', () => {
 
     expect((await screen.findByTestId('payment-card-number')).textContent).toBe('Revolut Pay');
     expect(screen.getByTestId('payment-card').textContent).toContain('Plătești din contul Revolut');
+    expect(screen.getByTestId('revolut-pay-mark')).toBeTruthy();
   });
 
   it('says the payment went through when Revolut sends the owner back, and drops what Stripe added to the address', async () => {
