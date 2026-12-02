@@ -15,7 +15,6 @@ export interface FileChange {
   path: string;
 }
 
-/** A commit the production marketing site received, and when it got there. */
 export interface Deployment {
   kind: 'release' | 'blog';
   sha: string;
@@ -76,7 +75,6 @@ const nameStatus: Record<string, FileChange['status']> = {
   D: 'deleted',
 };
 
-/** Reads `git diff --name-status --no-renames -z`. */
 export function parseNameStatus(output: string): FileChange[] {
   const fields = output.split('\0').filter(Boolean);
   const changes: FileChange[] = [];
