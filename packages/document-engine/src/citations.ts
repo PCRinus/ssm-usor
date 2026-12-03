@@ -255,6 +255,37 @@ function articlesAround(
   return /^[^;]*\sdin\s$/.test(between) ? [{ article: last.article, offset: start }] : [];
 }
 
+const annexNumbers = String.raw`\d+(?:(?: \([^)]*\))?(?:, | și | – |–|-)\d+)*(?!\d)`;
+const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})(?: lit\. [A-Z])?`;
+// "anexele nr. 1 și 2 din", "anexa nr. 11 la normele metodologice aprobate prin".
+const annexesBefore = new RegExp(
+  String.raw`(?<!\p{L})${annexes}(?:, (?:punctul|pct\.) \d+)? (?:din|la|ale)(?: normele metodologice aprobate prin)? $`,
+  'u'
+);
+// " – Art. 2, 3, Anexele 1, 2", ", anexa 6". One followed by "la" or "din" belongs to the next act.
+const annexesAfter = new RegExp(
+  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?! (?:din|la|ale)\s)`,
+  'u'
+);
+
+const spaced = (text: string) => text.replaceAll('\u00a0', ' ');
+
+function annexesAround(text: string, start: number, end: number, from: number) {
+  const numbers = [
+    annexesBefore.exec(spaced(text.slice(from, start))),
+    annexesAfter.exec(spaced(text.slice(end))),
+  ].flatMap((match) =>
+    [
+      ...(match?.groups?.numbers ?? '')
+        .replace(/ \([^)]*\)/g, '')
+        .matchAll(/(\d+)(?:(?: – |–|-)(\d+))?/g),
+    ].flatMap(([, first, last = first]) =>
+      Array.from({ length: Number(last) - Number(first) + 1 }, (_, at) => Number(first) + at)
+    )
+  );
+  return [...new Set(numbers)].map((number) => `Anexa ${number}`);
+}
+
 class Sections {
   private stack: string[] = [];
 
@@ -326,12 +357,17 @@ export function templateCitations(template: TemplateSource): Citation[] {
       previousEnd = end;
       if (quoted && start === markerPrefix.length + 1) continue;
       const act = parseAct(mention[0])!;
-      const annex =
-        start === 0 ? /^ – anexa (\d+)$/u.exec(referenceText.slice(end))?.[1] : undefined;
-      const articles = annex ? [] : articlesAround(act.id, referenceText, start, end, from);
-      const locator = annex ? `Anexa ${annex}` : null;
-      const named = articles.length > 0 ? articles : [{ article: null, offset: start }];
-      for (const { article, offset } of named) {
+      const articles = articlesAround(act.id, referenceText, start, end, from);
+      const annexLocators = annexesAround(referenceText, start, end, from);
+      const units = [
+        ...(articles.length > 0 || annexLocators.length === 0
+          ? (articles.length > 0 ? articles : [{ article: null, offset: start }]).map(
+              ({ article, offset }) => ({ article, locator: null, offset })
+            )
+          : []),
+        ...annexLocators.map((locator) => ({ article: null, locator, offset: start })),
+      ];
+      for (const { article, locator, offset } of units) {
         const block = sections.at(text, offset);
         const key = `${act.id} ${article} ${locator} ${block}`;
         if (seen.has(key)) continue;

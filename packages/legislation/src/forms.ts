@@ -94,7 +94,10 @@ export function citedUnits(forms: Forms, citation: CitedPassage): CitedUnit[] {
   const locator = citation.locator ? parseLocator(citation.locator) : null;
   if (locator?.annex) return [cited({ ...blank, annex: locator.annex })];
   if (citation.form === 'reference' || !citation.text?.trim()) {
-    if (citation.article === null) return [];
+    if (citation.article === null) {
+      const annex = citation.locator ? parseLocator(citation.locator)?.annex : null;
+      return annex ? [cited({ ...blank, annex })] : [];
+    }
     const article = plainLabel(citation.article);
     const annexes = annexesHolding(forms, article);
     return (annexes.length > 0 ? annexes : [null]).map((annex) =>
