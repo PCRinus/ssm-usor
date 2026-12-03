@@ -350,14 +350,30 @@ describe('the list of art. 38', () => {
     );
   });
 
+  const noRisks = {
+    risks: [],
+    otherRisks: 'Nu este cazul.',
+    repetitiveMovements: false,
+    overloads: [],
+    otherWorkSettings: 'nu este cazul',
+  };
+
   it('says so when a post records none', () => {
+    expect(sheet(noRisks).occupationalRisks).toBe('Fără riscuri profesionale consemnate în fișă.');
+  });
+
+  it('never says so over a place described in words', () => {
+    expect(sheet({ ...noRisks, otherWorkSettings: 'în canale' }).occupationalRisks).toBe(
+      'Muncă: în canale.'
+    );
+  });
+
+  it('names the work that has exams of its own', () => {
     expect(
-      sheet({
-        risks: [],
-        otherRisks: 'nu este cazul',
-        repetitiveMovements: false,
-        overloads: [],
-      }).occupationalRisks
-    ).toBe('Fără riscuri profesionale consemnate în fișă.');
+      sheet({ ...noRisks, nightShift: true, foodSector: true, drivesOnPremisesOnly: true })
+        .occupationalRisks
+    ).toBe(
+      'Muncă: în schimb de noapte; conducerea de utilaje/vehicule intrauzinal; în sectorul alimentar.'
+    );
   });
 });

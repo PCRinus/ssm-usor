@@ -685,7 +685,8 @@ describe('client workplaces', () => {
       items: [
         { ...office, officeHasActivity: false },
         { ...shop, ...conditions, id: crypto.randomUUID(), name: 'Magazin Arad' },
-        shop,
+        { ...shop, id: crypto.randomUUID(), name: 'Arhivă', currentEmployeeCount: 0 },
+        { ...shop, currentEmployeeCount: 2 },
       ],
     });
     mountApp(

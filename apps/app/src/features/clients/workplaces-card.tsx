@@ -108,13 +108,20 @@ export function WorkplacesCard({
     [workplaces.data, fireSettled, equipment.data, installations.data]
   );
   const asksForData = focus !== undefined && focus !== 'add-workplace';
-  const incomplete = asksForData
-    ? workplaces.data?.items.find((workplace) =>
+  const incompleteWorkplaces = asksForData
+    ? (workplaces.data?.items.filter((workplace) =>
         focus === 'workplace-fire-data'
           ? firstMissingFireField(workplace) !== null
           : lacksRiskSheetAnswers(workplace)
-      )
-    : undefined;
+      ) ?? [])
+    : [];
+  // A sheet describes the workplaces with workers, or the office when there are none.
+  const incomplete =
+    focus === 'workplace-risk-sheet'
+      ? (incompleteWorkplaces.find((workplace) => workplace.currentEmployeeCount > 0) ??
+        incompleteWorkplaces.find((workplace) => workplace.isRegisteredOffice) ??
+        incompleteWorkplaces[0])
+      : incompleteWorkplaces[0];
   const nothingYet = workplaces.data?.items.length === 0;
   useFocusRequest(focus !== undefined, {
     // The rows the anchor scrolls to wait for the equipment lists too.
