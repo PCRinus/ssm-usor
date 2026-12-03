@@ -116,6 +116,9 @@ describe('the questions', () => {
     };
     const answers = answersOf({ chemicalAgents: [exhaust], carcinogens: 'nu este cazul' });
     expect(settledRiskSheetAnswers(answers).carcinogens).toBeNull();
+    expect(
+      settledRiskSheetAnswers({ ...answers, carcinogens: 'Nu este cazul.' }).carcinogens
+    ).toBeNull();
     const asbestos = [{ name: 'Azbest', exposure: 'not_measured' as const }];
     expect(
       settledRiskSheetAnswers(answersOf({ dusts: asbestos, carcinogens: 'nu este cazul' }))

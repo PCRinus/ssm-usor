@@ -8,6 +8,10 @@ import { somethingSent } from './partial-update';
 /** What a written answer holds when the model's line does not apply to the post. */
 export const notApplicableAnswer = 'nu este cazul';
 
+/** Also true when typed by hand, as in "Nu este cazul." */
+export const isNotApplicableAnswer = (answer: string) =>
+  foldText(answer) === foldText(notApplicableAnswer);
+
 /**
  * The boxes under "Risc de", in the model's order. Its nineteenth, "mișcări repetitive", prints
  * from `repetitiveMovements`, so the sheet cannot contradict itself.
@@ -428,7 +432,8 @@ export function settledRiskSheetAnswers(answers: RiskSheetAnswers): RiskSheetAns
     ...answers,
     ...Object.fromEntries(dropped.map((question) => [question, null])),
     // "No carcinogens" cannot stand beside an agent the same sheet marks as one.
-    ...(answers.carcinogens === notApplicableAnswer &&
+    ...(answers.carcinogens !== null &&
+      isNotApplicableAnswer(answers.carcinogens) &&
       namesCarcinogen(answers) && { carcinogens: null }),
   };
 }
