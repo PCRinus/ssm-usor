@@ -8402,6 +8402,65 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{16}$"
+                },
+                "question": {
+                  "type": "string",
+                  "enum": [
+                    "department",
+                    "teamWork",
+                    "hoursPerDay",
+                    "shifts",
+                    "nightShift",
+                    "organizedBreaks",
+                    "conveyorBelt",
+                    "risks",
+                    "otherRisks",
+                    "drivesCompanyVehicle",
+                    "licenceCategory",
+                    "drivesOnPremisesOnly",
+                    "workConditions",
+                    "foodSector",
+                    "carriesWeapon",
+                    "operations",
+                    "workSurfaces",
+                    "workSettings",
+                    "otherWorkSettings",
+                    "fieldTrips",
+                    "fieldTripsDescription",
+                    "physicalEffort",
+                    "posture",
+                    "forcedPostures",
+                    "forcedPosturesDescription",
+                    "professionalGestures",
+                    "overloads",
+                    "forcedMovements",
+                    "repetitiveMovements",
+                    "bodyZones",
+                    "handlingOperations",
+                    "handledLoads",
+                    "heaviestLoadKg",
+                    "chemicalAgents",
+                    "biologicalAgents",
+                    "carcinogens",
+                    "dusts",
+                    "noise",
+                    "impulsiveNoise",
+                    "vibration",
+                    "vibrationZones",
+                    "microclimate",
+                    "temperatureVariations",
+                    "raisedPressure",
+                    "ionizingRadiation",
+                    "nonIonizingRadiation",
+                    "nonIonizingRadiationKind",
+                    "collectiveProtection",
+                    "workClothes",
+                    "remarks"
+                  ]
+                },
                 "basis": {
                   "type": "string",
                   "enum": ["risk_factors", "technical_measures", "activities", "fire_substances"]
@@ -8801,11 +8860,477 @@
                   }
                 }
               },
-              "required": ["basis", "answers", "evidence"]
+              "required": ["id", "question", "basis", "answers", "evidence"]
+            }
+          },
+          "dismissedSuggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{16}$"
+                },
+                "question": {
+                  "type": "string",
+                  "enum": [
+                    "department",
+                    "teamWork",
+                    "hoursPerDay",
+                    "shifts",
+                    "nightShift",
+                    "organizedBreaks",
+                    "conveyorBelt",
+                    "risks",
+                    "otherRisks",
+                    "drivesCompanyVehicle",
+                    "licenceCategory",
+                    "drivesOnPremisesOnly",
+                    "workConditions",
+                    "foodSector",
+                    "carriesWeapon",
+                    "operations",
+                    "workSurfaces",
+                    "workSettings",
+                    "otherWorkSettings",
+                    "fieldTrips",
+                    "fieldTripsDescription",
+                    "physicalEffort",
+                    "posture",
+                    "forcedPostures",
+                    "forcedPosturesDescription",
+                    "professionalGestures",
+                    "overloads",
+                    "forcedMovements",
+                    "repetitiveMovements",
+                    "bodyZones",
+                    "handlingOperations",
+                    "handledLoads",
+                    "heaviestLoadKg",
+                    "chemicalAgents",
+                    "biologicalAgents",
+                    "carcinogens",
+                    "dusts",
+                    "noise",
+                    "impulsiveNoise",
+                    "vibration",
+                    "vibrationZones",
+                    "microclimate",
+                    "temperatureVariations",
+                    "raisedPressure",
+                    "ionizingRadiation",
+                    "nonIonizingRadiation",
+                    "nonIonizingRadiationKind",
+                    "collectiveProtection",
+                    "workClothes",
+                    "remarks"
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": ["risk_factors", "technical_measures", "activities", "fire_substances"]
+                },
+                "answers": {
+                  "type": "object",
+                  "properties": {
+                    "department": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "teamWork": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "hoursPerDay": {
+                      "type": "number",
+                      "nullable": true,
+                      "minimum": 0.5,
+                      "maximum": 24
+                    },
+                    "shifts": {
+                      "type": "integer",
+                      "nullable": true,
+                      "minimum": 1,
+                      "maximum": 4
+                    },
+                    "nightShift": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "organizedBreaks": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "conveyorBelt": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "risks": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "infection",
+                          "electrocution",
+                          "high_voltage",
+                          "low_medium_voltage",
+                          "drowning",
+                          "asphyxiation",
+                          "entrapment",
+                          "repeated_microtrauma",
+                          "impact",
+                          "bite",
+                          "scratch",
+                          "crushing",
+                          "cut",
+                          "puncture",
+                          "shooting",
+                          "burn",
+                          "scald",
+                          "frostbite"
+                        ]
+                      },
+                      "maxItems": 18
+                    },
+                    "otherRisks": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "drivesCompanyVehicle": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "licenceCategory": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "drivesOnPremisesOnly": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "workConditions": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["normal", "particular", "special", null]
+                    },
+                    "foodSector": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "carriesWeapon": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "operations": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "workSurfaces": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": ["vertical", "horizontal", "oblique"]
+                      },
+                      "minItems": 1,
+                      "maxItems": 3
+                    },
+                    "workSettings": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "isolation",
+                          "at_height",
+                          "at_altitude",
+                          "in_motion",
+                          "on_ground",
+                          "in_air",
+                          "on_water",
+                          "underwater",
+                          "niche",
+                          "sealed_cabin",
+                          "open_air"
+                        ]
+                      },
+                      "maxItems": 11
+                    },
+                    "otherWorkSettings": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "fieldTrips": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "fieldTripsDescription": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "physicalEffort": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["low", "medium", "high", "very_high", null]
+                    },
+                    "posture": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["standing", "sitting", "bent", "mixed", null]
+                    },
+                    "forcedPostures": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "forcedPosturesDescription": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "professionalGestures": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "overloads": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": ["visual", "auditory", "mental", "emotional", "other"]
+                      },
+                      "maxItems": 5
+                    },
+                    "forcedMovements": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "repetitiveMovements": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "bodyZones": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "cervical",
+                          "thoracic",
+                          "lumbar",
+                          "shoulder",
+                          "elbow",
+                          "wrist",
+                          "hip",
+                          "knee",
+                          "ankle"
+                        ]
+                      },
+                      "minItems": 1,
+                      "maxItems": 9
+                    },
+                    "handlingOperations": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": ["lifting", "lowering", "pushing", "pulling", "carrying", "moving"]
+                      },
+                      "maxItems": 6
+                    },
+                    "handledLoads": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "heaviestLoadKg": {
+                      "type": "number",
+                      "nullable": true,
+                      "minimum": 0.5,
+                      "maximum": 1000
+                    },
+                    "chemicalAgents": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "exposure": {
+                            "type": "string",
+                            "enum": ["not_measured", "below_limit", "above_limit"]
+                          },
+                          "veryDangerous": {
+                            "type": "boolean"
+                          },
+                          "carcinogenic": {
+                            "type": "boolean"
+                          },
+                          "absorbedThroughSkin": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "exposure",
+                          "veryDangerous",
+                          "carcinogenic",
+                          "absorbedThroughSkin"
+                        ]
+                      },
+                      "maxItems": 30
+                    },
+                    "biologicalAgents": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "group": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                          }
+                        },
+                        "required": ["name", "group"]
+                      },
+                      "maxItems": 20
+                    },
+                    "carcinogens": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "dusts": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "exposure": {
+                            "type": "string",
+                            "enum": ["not_measured", "below_limit", "above_limit"]
+                          }
+                        },
+                        "required": ["name", "exposure"]
+                      },
+                      "maxItems": 20
+                    },
+                    "noise": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["none", "not_measured", "below_limit", "above_limit", null]
+                    },
+                    "impulsiveNoise": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "vibration": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["none", "not_measured", "below_limit", "above_limit", null]
+                    },
+                    "vibrationZones": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string",
+                        "enum": ["spine", "upper_limbs", "whole_body"]
+                      },
+                      "minItems": 1,
+                      "maxItems": 3
+                    },
+                    "microclimate": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["normal", "heat", "cold", "outdoors", null]
+                    },
+                    "temperatureVariations": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "raisedPressure": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "ionizingRadiation": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "nonIonizingRadiation": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "nonIonizingRadiationKind": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "collectiveProtection": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "workClothes": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "remarks": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1,
+                      "maxLength": 2000
+                    }
+                  }
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["id", "question", "basis", "answers", "evidence"]
             }
           }
         },
-        "required": ["riskSheet", "suggestions"]
+        "required": ["riskSheet", "suggestions", "dismissedSuggestions"]
       },
       "UpdateRiskSheetRequest": {
         "type": "object",
@@ -46608,7 +47133,7 @@
       "get": {
         "operationId": "getRiskFactorSheet",
         "summary": "Read a job position's answers for its risk-factor sheet",
-        "description": "The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.",
+        "description": "The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one value of one question each, and nothing is saved until one is accepted. `dismissedSuggestions` are those set aside.",
         "security": [
           {
             "bearerAuth": []
@@ -46720,7 +47245,7 @@
       "patch": {
         "operationId": "updateRiskFactorSheet",
         "summary": "Answer questions of a job position's risk-factor sheet",
-        "description": "A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together. Suggestions that name the same question are confirmed one after the other, each from the latest response.",
+        "description": "A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together.",
         "security": [
           {
             "bearerAuth": []
@@ -46769,6 +47294,375 @@
           },
           "400": {
             "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The job position does not exist under this client, or is archived",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The client is archived (reason `client_archived`), or the sheet kept changing during the save; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/job-positions/{jobPositionId}/risk-factor-sheet/suggestions/{suggestionId}/accept": {
+      "post": {
+        "operationId": "acceptRiskSheetSuggestion",
+        "summary": "Save a suggested answer",
+        "description": "Adds the suggested value to the answers saved at that moment, so suggestions accepted one right after the other are all kept. One that is no longer offered, because it is saved already or its source was reworded, changes nothing.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "jobPositionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "required": true,
+            "name": "suggestionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answers and the suggestions after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskSheetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The job position does not exist under this client, or is archived",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The client is archived (reason `client_archived`), or the sheet kept changing during the save; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/job-positions/{jobPositionId}/risk-factor-sheet/suggestions/{suggestionId}/dismiss": {
+      "post": {
+        "operationId": "dismissRiskSheetSuggestion",
+        "summary": "Set a suggested answer aside",
+        "description": "Keeps it out of `suggestions` until it is restored or the wording it was read from changes. The answers and their `updatedAt` stay as they are.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "jobPositionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "required": true,
+            "name": "suggestionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answers and the suggestions after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskSheetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The job position does not exist under this client, or is archived",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The client is archived (reason `client_archived`), or the sheet kept changing during the save; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/job-positions/{jobPositionId}/risk-factor-sheet/suggestions/{suggestionId}/restore": {
+      "post": {
+        "operationId": "restoreRiskSheetSuggestion",
+        "summary": "Offer a dismissed suggestion again",
+        "description": "One that was not dismissed is left as it is.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "jobPositionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "required": true,
+            "name": "suggestionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answers and the suggestions after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskSheetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
             "content": {
               "application/json": {
                 "schema": {

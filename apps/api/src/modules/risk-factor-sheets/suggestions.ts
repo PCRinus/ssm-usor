@@ -1,18 +1,23 @@
 import {
   foldText,
+  type Microclimate,
   notApplicableAnswer,
   type PreventionMeasureKind,
   type RiskSheetAnswers,
   riskSheetLongTextMaxLength,
-  riskSheetShortTextMaxLength,
+  type RiskSheetQuestion,
   type RiskSheetSuggestion,
   type SheetBiologicalAgent,
   type SheetChemicalAgent,
   type SheetDust,
   type SheetRisk,
   sheetRisks,
+  updateRiskSheetRequestSchema,
+  type VibrationZone,
   type WorkSystemComponent,
 } from '@ssm-usor/contracts';
+
+import { sha256 } from '../../lib/hash';
 
 export interface SuggestionFactor {
   component: WorkSystemComponent;
@@ -167,8 +172,8 @@ const biological = (
   pattern: RegExp
 ): Agent<SheetBiologicalAgent> => ({ answer: { name, group }, pattern });
 
-// Only agents the factor names: the group is theirs in annex 3 to H.G. 1092/2006, and a wording
-// such as "persoane bolnave" has none.
+// Only agents the factor names: the group is theirs in annex III to Directive 2000/54/EC, and a
+// wording such as "persoane bolnave" has none.
 const biologicalAgents = [
   biological('virusul hepatitei B', 3, /\bhepatit\w* (?:\w+ ){0,3}b\b/),
   biological('virusul hepatitei C', 3, /\bhepatit\w* (?:\w+ ){0,3}c\b/),
@@ -197,6 +202,12 @@ const dusts = [
   dust('azbest', /\bazbest/),
 ];
 
+const vibrationZones: Record<VibrationZone, RegExp> = {
+  spine: /\bcoloan/,
+  upper_limbs: /\b(?:main|mana\b|brat|membr\w* superioar)/,
+  whole_body: /\bintreg\w* (?:corp|organism)/,
+};
+
 // The temperature of a surface or of a liquid is a burn, not the climate someone works in.
 const isWorkClimate: Mentions = ({ component, text }) =>
   component === 'work_environment' && !/\b(?:suprafe|obiect|lichid|pies)/.test(text);
@@ -223,22 +234,38 @@ const join = (parts: string[], separator: string, max: number) =>
     return longer.length <= max ? longer : text;
   }, '');
 
+type Draft = Omit<RiskSheetSuggestion, 'id'> & {
+  // What is suggested beyond the saved answers. A text taken from the source is its own wording.
+  value: unknown;
+};
+
+const withId = async ({ value, ...suggestion }: Draft): Promise<RiskSheetSuggestion> => {
+  const wordings = [...new Set(suggestion.evidence.map(foldText))].sort();
+  const hash = await sha256(JSON.stringify([suggestion.question, value, wordings]));
+  return { id: hash.slice(0, 16), ...suggestion };
+};
+
 /**
- * What the post's data already says about its sheet, question by question, so each is confirmed
- * on its own. A list holds the saved entries too. A free text the specialist answered is never
- * offered again, since their wording stands; "other risks" is, because its risks are known by
- * their words.
+ * What the post's data already says about its sheet, one value of one question at a time. A list
+ * holds the saved entries too. A free text the specialist answered is never offered again, since
+ * their wording stands; "other risks" is, because its risks are known by their words.
  */
-export function riskSheetSuggestions(
+export async function riskSheetSuggestions(
   saved: RiskSheetAnswers,
   sources: SuggestionSources
-): RiskSheetSuggestion[] {
-  const suggestions: RiskSheetSuggestion[] = [];
+): Promise<RiskSheetSuggestion[]> {
+  const drafts: Draft[] = [];
   const suggest = (
     basis: RiskSheetSuggestion['basis'],
+    question: RiskSheetQuestion,
+    value: unknown,
     answers: RiskSheetSuggestion['answers'],
     evidence: string[]
-  ) => suggestions.push({ basis, answers, evidence: [...new Set(evidence)] });
+  ) => {
+    // A full list or text has no room for one more.
+    if (evidence.length === 0 || !updateRiskSheetRequestSchema.safeParse(answers).success) return;
+    drafts.push({ question, basis, value, answers, evidence: [...new Set(evidence)] });
+  };
 
   const factors = sources.factors.map((factor) => ({
     description: factor.description,
@@ -249,150 +276,126 @@ export function riskSheetSuggestions(
   const evidenceOf = (mentions: Mentions) =>
     factors.filter(mentions).map((factor) => factor.description);
 
-  const foundBoxes = sheetRisks
-    .filter((risk) => !saved.risks?.includes(risk))
-    .map((risk) => ({ risk, evidence: evidenceOf(boxes[risk]) }))
-    .filter(({ evidence }) => evidence.length > 0);
-  if (foundBoxes.length > 0) {
-    const found = foundBoxes.map(({ risk }) => risk);
-    suggest(
-      'risk_factors',
-      { risks: sheetRisks.filter((risk) => saved.risks?.includes(risk) || found.includes(risk)) },
-      foundBoxes.flatMap(({ evidence }) => evidence)
-    );
+  for (const risk of sheetRisks) {
+    if (saved.risks?.includes(risk)) continue;
+    const risks = sheetRisks.filter((each) => each === risk || saved.risks?.includes(each));
+    suggest('risk_factors', 'risks', risk, { risks }, evidenceOf(boxes[risk]));
   }
 
   const savedOther =
     saved.otherRisks && !isNotApplicable(saved.otherRisks) ? [saved.otherRisks] : [];
-  const foundOther = otherRisks
-    .filter(({ pattern }) => !savedOther.some((text) => pattern.test(foldText(text))))
-    .map(({ answer, pattern }) => ({ answer, evidence: evidenceOf(says(pattern)) }))
-    .filter(({ evidence }) => evidence.length > 0);
-  if (foundOther.length > 0) {
-    const text = join(
-      [...savedOther, ...foundOther.map(({ answer }) => answer)],
-      ', ',
-      riskSheetShortTextMaxLength
+  for (const { answer, pattern } of otherRisks) {
+    if (savedOther.some((text) => pattern.test(foldText(text)))) continue;
+    suggest(
+      'risk_factors',
+      'otherRisks',
+      answer,
+      { otherRisks: [...savedOther, answer].join(', ') },
+      evidenceOf(says(pattern))
     );
-    if (text !== saved.otherRisks) {
-      suggest(
-        'risk_factors',
-        { otherRisks: text },
-        foundOther.flatMap(({ evidence }) => evidence)
-      );
-    }
   }
 
   function suggestAgents<T extends { name: string }>(
     question: 'chemicalAgents' | 'biologicalAgents' | 'dusts',
     savedAgents: T[] | null,
     agents: Agent<T>[],
-    max: number,
     isRelevant: Mentions = () => true
   ) {
     const kept = savedAgents ?? [];
-    const found = agents
-      .filter(({ pattern }) => !kept.some((agent) => pattern.test(foldText(agent.name))))
-      .map(({ answer, pattern }) => ({
+    for (const { answer, pattern } of agents) {
+      if (kept.some((agent) => pattern.test(foldText(agent.name)))) continue;
+      suggest(
+        'risk_factors',
+        question,
         answer,
-        evidence: evidenceOf((factor) => isRelevant(factor) && pattern.test(factor.text)),
-      }))
-      .filter(({ evidence }) => evidence.length > 0)
-      .slice(0, Math.max(0, max - kept.length));
-    if (found.length === 0) return;
-    suggest(
-      'risk_factors',
-      { [question]: [...kept, ...found.map(({ answer }) => answer)] },
-      found.flatMap(({ evidence }) => evidence)
-    );
+        { [question]: [...kept, answer] },
+        evidenceOf((factor) => isRelevant(factor) && pattern.test(factor.text))
+      );
+    }
   }
 
-  suggestAgents('chemicalAgents', saved.chemicalAgents, chemicalAgents, 30, isChemical);
-  suggestAgents('biologicalAgents', saved.biologicalAgents, biologicalAgents, 20);
+  suggestAgents('chemicalAgents', saved.chemicalAgents, chemicalAgents, isChemical);
+  suggestAgents('biologicalAgents', saved.biologicalAgents, biologicalAgents);
   const namedDusts = dusts.filter(({ pattern }) => evidenceOf(says(pattern)).length > 0);
   suggestAgents(
     'dusts',
     saved.dusts,
-    namedDusts.length > 0 ? namedDusts : saved.dusts?.length ? [] : [dust('praf, pulberi', isDust)],
-    20
+    namedDusts.length > 0 ? namedDusts : saved.dusts?.length ? [] : [dust('praf, pulberi', isDust)]
   );
 
-  for (const [question, pattern] of [
-    ['noise', /\bzgomot/],
-    ['vibration', /\b(?:vibrati|trepidati)/],
-  ] as const) {
-    const evidence = evidenceOf(says(pattern));
-    const answered = saved[question] !== null && saved[question] !== 'none';
-    if (evidence.length > 0 && !answered) {
-      suggest('risk_factors', { [question]: 'not_measured' }, evidence);
-    }
+  const isOpen = (exposure: RiskSheetAnswers['noise']) => exposure === null || exposure === 'none';
+  if (isOpen(saved.noise)) {
+    const noise = 'not_measured';
+    suggest('risk_factors', 'noise', noise, { noise }, evidenceOf(says(/\bzgomot/)));
+  }
+  if (isOpen(saved.vibration)) {
+    const vibration = 'not_measured';
+    const isVibration = /\b(?:vibrati|trepidati)/;
+    const zones = (Object.keys(vibrationZones) as VibrationZone[]).filter((zone) =>
+      factors.some(({ text }) => isVibration.test(text) && vibrationZones[zone].test(text))
+    );
+    suggest(
+      'risk_factors',
+      'vibration',
+      vibration,
+      { vibration, ...(zones.length > 0 && { vibrationZones: zones }) },
+      evidenceOf(says(isVibration))
+    );
   }
 
   if (saved.microclimate === null || saved.microclimate === 'normal') {
     const heat = evidenceOf(isHeat);
     const cold = evidenceOf(isCold);
     const outdoors = evidenceOf(isOutdoors);
-    if (outdoors.length > 0) {
-      suggest('risk_factors', { microclimate: 'outdoors' }, outdoors);
-    } else if (heat.length > 0 && cold.length === 0) {
-      suggest('risk_factors', { microclimate: 'heat' }, heat);
-    } else if (cold.length > 0 && heat.length === 0) {
-      suggest('risk_factors', { microclimate: 'cold' }, cold);
-    }
+    const climate = (microclimate: Microclimate, evidence: string[]) =>
+      suggest('risk_factors', 'microclimate', microclimate, { microclimate }, evidence);
+    if (outdoors.length > 0) climate('outdoors', outdoors);
+    else if (cold.length === 0) climate('heat', heat);
+    else if (heat.length === 0) climate('cold', cold);
   }
 
-  const measures = [
-    ...new Set(
-      sources.factors.flatMap((factor) =>
-        factor.measures
-          .filter(({ kind }) => kind === 'technical')
-          .map(({ description }) => description.trim())
-          .filter((description) => !personalEquipment.test(foldText(description)))
-      )
-    ),
-  ];
-  const protection = join(
-    measures.map((measure) => measure.replace(/[.;]+$/, '')),
-    '; ',
-    riskSheetLongTextMaxLength
-  );
-  if (saved.collectiveProtection === null && protection) {
-    suggest('technical_measures', { collectiveProtection: protection }, measures);
+  if (saved.collectiveProtection === null) {
+    const measures = sources.factors.flatMap((factor) =>
+      factor.measures
+        .filter(({ kind }) => kind === 'technical')
+        .map(({ description }) => description.trim())
+        .filter((description) => !personalEquipment.test(foldText(description)))
+    );
+    const collectiveProtection = join(
+      [...new Set(measures)].map((measure) => measure.replace(/[.;]+$/, '')),
+      '; ',
+      riskSheetLongTextMaxLength
+    );
+    suggest('technical_measures', 'collectiveProtection', null, { collectiveProtection }, measures);
   }
 
-  const activities = sources.activities?.trim();
-  if (saved.operations === null && activities) {
-    suggest('activities', { operations: activities }, [activities]);
+  const operations = sources.activities?.trim();
+  if (saved.operations === null && operations) {
+    suggest('activities', 'operations', null, { operations }, [operations]);
   }
 
   const savedAgents = saved.chemicalAgents ?? [];
-  const savedNames = new Set(savedAgents.map((agent) => foldText(agent.name)));
-  const substances = [
-    ...new Map(sources.substances.map((substance) => [foldText(substance.name), substance])),
-  ]
-    .filter(([name]) => !savedNames.has(name))
-    .map(([, substance]) => substance)
-    .slice(0, Math.max(0, 30 - savedAgents.length));
-  if (substances.length > 0) {
+  const names = new Set(savedAgents.map((agent) => foldText(agent.name)));
+  for (const { name, classification } of sources.substances) {
+    if (names.has(foldText(name))) continue;
+    names.add(foldText(name));
+    const agent: SheetChemicalAgent = {
+      name,
+      exposure: 'not_measured',
+      // The hazard statements of Regulation (EC) 1272/2008: fatal, carcinogenic, harmful through
+      // the skin.
+      veryDangerous: /\bH3[013]0/.test(classification ?? ''),
+      carcinogenic: /\bH350/.test(classification ?? ''),
+      absorbedThroughSkin: /\bH31[0-2]/.test(classification ?? ''),
+    };
     suggest(
       'fire_substances',
-      {
-        chemicalAgents: [
-          ...savedAgents,
-          ...substances.map(({ name, classification }) => ({
-            name,
-            exposure: 'not_measured' as const,
-            // The hazard statements of Regulation (EC) 1272/2008: fatal, carcinogenic, harmful
-            // through the skin.
-            veryDangerous: /\bH3[013]0/.test(classification ?? ''),
-            carcinogenic: /\bH350/.test(classification ?? ''),
-            absorbedThroughSkin: /\bH31[0-2]/.test(classification ?? ''),
-          })),
-        ],
-      },
-      substances.map(({ name }) => name)
+      'chemicalAgents',
+      agent,
+      { chemicalAgents: [...savedAgents, agent] },
+      [name]
     );
   }
 
-  return suggestions;
+  return Promise.all(drafts.map(withId));
 }
