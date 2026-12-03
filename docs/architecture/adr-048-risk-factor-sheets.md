@@ -1,6 +1,6 @@
 # ADR 048: The risk-factor sheets for occupational medicine, document 14, and each worker's copy
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-03
 - Moves the annex on the electronic signature of [ADR 023](adr-023-advanced-electronic-signature.md) and [ADR 046](adr-046-ssm-duties-for-job-descriptions.md) from 14 to 15.
 - Departs from the rule of [ADR 015](adr-015-risk-assessment.md) and [ADR 036](adr-036-risk-library-and-import.md) that the app ships no risk text, for the presets below.
@@ -54,7 +54,7 @@ On a worker's page, a download "Fișa pentru medicina muncii":
 - **Exposures:** the nineteen "Risc de" boxes and other risks, chemical agents (rows of agent, below or above the limit, very dangerous, carcinogenic, absorbed through the skin), biological agents and their group, carcinogens, dusts, noise, vibration with its zones, microclimate, radiation and the kind of non-ionizing radiation.
 - **Protection:** collective protection and work clothes. Individual protection is the post's equipment of document 6, already kept.
 
-**The workplace** holds what describes the building: the sanitary facilities (vestiar, chiuvetă, WC, duș, sală de mese, spațiu de recreere, altele), the lighting (enough or not; natural, artificial or mixed) and the room size. A post's sheet prints them from the workplaces its current workers work at, the registered office when they have none; when they work at several, the line lists each workplace's answers. A temporary or mobile site prints "variabile (pe teren / la beneficiar)" for the room size.
+**The workplace** holds what describes the building: the sanitary facilities (vestiar, chiuvetă, WC, duș, sală de mese, spațiu de recreere, altele), the lighting (enough or not; natural, artificial or mixed) and the room size, or that it varies because the work is done in several rooms. A post's sheet prints them from the workplaces its current workers work at, the registered office when they have none; when they work at several, the line lists each workplace's answers. A temporary or mobile site prints "variabile (pe teren / la beneficiar)" for the room size.
 
 **The worker** already holds the name, CNP, date of birth, commute, contract title and qualification that the copy and annex 2 print.
 
@@ -113,7 +113,7 @@ Every act the document rests on is already in the legislation index: H.G. 355/20
 
 ### Readiness
 
-The document needs every current position's section answered and the sanitary facilities and lighting of each workplace its workers use. Each missing answer is a gap that blocks only document 14, as 9.2's gaps block only 9.2: the rest of the set generates without it.
+The document needs every current position's section answered and the sanitary facilities, the lighting and the room size of each workplace its workers use. Each missing answer is a gap that blocks only document 14, as 9.2's gaps block only 9.2: the rest of the set generates without it.
 
 ## Left out
 
