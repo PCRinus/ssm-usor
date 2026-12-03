@@ -7,6 +7,7 @@ import { fireExtinguisherNormSchema, workplaceKindSchema } from './fire-safety';
 import { isValidIban } from './iban';
 import { sentTogether, somethingSent } from './partial-update';
 import { samePerson } from './person-names';
+import { workplaceRiskSheetAnswersSchema } from './risk-factor-sheets';
 import { countOf } from './romanian';
 
 // Every field is optional while it is being filled in; generating a document is what
@@ -290,6 +291,7 @@ export const workplaceSchema = z.object({
   ignitionSources: z.string().nullable(),
   fireRiskEquipment: z.string().nullable(),
   specificMeasures: z.string().nullable(),
+  ...workplaceRiskSheetAnswersSchema.shape,
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
@@ -333,6 +335,8 @@ export const workplaceRequestSchema = z
     ignitionSources: optionalText(2, 600),
     fireRiskEquipment: optionalText(2, 600),
     specificMeasures: optionalText(2, 600),
+    // Unlike the rest of the body, one left out stays as saved; null clears it.
+    ...workplaceRiskSheetAnswersSchema.partial().shape,
   })
   .refine((workplace) => workplace.officeHasActivity || workplace.isRegisteredOffice, {
     message: 'Only the registered office can have no activity.',
