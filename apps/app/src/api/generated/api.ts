@@ -7452,6 +7452,69 @@ export interface UpdateRiskSheetRequest {
   remarks?: string | null;
 }
 
+export type EmployeeRiskSheetCopyResponseReasonsItem =
+  (typeof EmployeeRiskSheetCopyResponseReasonsItem)[keyof typeof EmployeeRiskSheetCopyResponseReasonsItem];
+
+export const EmployeeRiskSheetCopyResponseReasonsItem = {
+  client_archived: 'client_archived',
+  risk_sheets_not_issued: 'risk_sheets_not_issued',
+  risk_sheets_form_changed: 'risk_sheets_form_changed',
+  employee_terminated: 'employee_terminated',
+  risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
+  employee_cnp_missing: 'employee_cnp_missing',
+} as const;
+
+export interface EmployeeRiskSheetCopyResponse {
+  ready: boolean;
+  reasons: EmployeeRiskSheetCopyResponseReasonsItem[];
+  /** @nullable */
+  issueDate: string | null;
+}
+
+export type ClientRiskSheetCopiesResponseReasonsItem =
+  (typeof ClientRiskSheetCopiesResponseReasonsItem)[keyof typeof ClientRiskSheetCopiesResponseReasonsItem];
+
+export const ClientRiskSheetCopiesResponseReasonsItem = {
+  client_archived: 'client_archived',
+  risk_sheets_not_issued: 'risk_sheets_not_issued',
+  risk_sheets_form_changed: 'risk_sheets_form_changed',
+} as const;
+
+export type ClientRiskSheetCopiesResponseLeftOutItemEmployee = {
+  id: string;
+  lastName: string;
+  firstName: string;
+};
+
+export type ClientRiskSheetCopiesResponseLeftOutItemJobPosition = {
+  id: string;
+  name: string;
+};
+
+export type ClientRiskSheetCopiesResponseLeftOutItemReasonsItem =
+  (typeof ClientRiskSheetCopiesResponseLeftOutItemReasonsItem)[keyof typeof ClientRiskSheetCopiesResponseLeftOutItemReasonsItem];
+
+export const ClientRiskSheetCopiesResponseLeftOutItemReasonsItem = {
+  employee_terminated: 'employee_terminated',
+  risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
+  employee_cnp_missing: 'employee_cnp_missing',
+} as const;
+
+export type ClientRiskSheetCopiesResponseLeftOutItem = {
+  employee: ClientRiskSheetCopiesResponseLeftOutItemEmployee;
+  jobPosition: ClientRiskSheetCopiesResponseLeftOutItemJobPosition;
+  reasons: ClientRiskSheetCopiesResponseLeftOutItemReasonsItem[];
+};
+
+export interface ClientRiskSheetCopiesResponse {
+  reasons: ClientRiskSheetCopiesResponseReasonsItem[];
+  /** @nullable */
+  issueDate: string | null;
+  /** @minimum 0 */
+  readyCount: number;
+  leftOut: ClientRiskSheetCopiesResponseLeftOutItem[];
+}
+
 export type RiskZonesResponseState =
   (typeof RiskZonesResponseState)[keyof typeof RiskZonesResponseState];
 
@@ -20346,6 +20409,66 @@ export const ListRiskFactorSuggestionsField = {
   observations: 'observations',
 } as const;
 
+export type GetEmployeeRiskSheetCopyPdfParams = {
+  exam: GetEmployeeRiskSheetCopyPdfExam;
+  /** Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says. */
+  withRequest?: string;
+};
+
+export type GetEmployeeRiskSheetCopyPdfExam =
+  (typeof GetEmployeeRiskSheetCopyPdfExam)[keyof typeof GetEmployeeRiskSheetCopyPdfExam];
+
+export const GetEmployeeRiskSheetCopyPdfExam = {
+  hiring: 'hiring',
+  periodic: 'periodic',
+  adaptation: 'adaptation',
+  return_to_work: 'return_to_work',
+  special_surveillance: 'special_surveillance',
+  on_request: 'on_request',
+  workplace_change: 'workplace_change',
+  other: 'other',
+} as const;
+
+export type GetEmployeeRiskSheetCopyWordParams = {
+  exam: GetEmployeeRiskSheetCopyWordExam;
+  /** Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says. */
+  withRequest?: string;
+};
+
+export type GetEmployeeRiskSheetCopyWordExam =
+  (typeof GetEmployeeRiskSheetCopyWordExam)[keyof typeof GetEmployeeRiskSheetCopyWordExam];
+
+export const GetEmployeeRiskSheetCopyWordExam = {
+  hiring: 'hiring',
+  periodic: 'periodic',
+  adaptation: 'adaptation',
+  return_to_work: 'return_to_work',
+  special_surveillance: 'special_surveillance',
+  on_request: 'on_request',
+  workplace_change: 'workplace_change',
+  other: 'other',
+} as const;
+
+export type GetClientRiskSheetCopiesPdfParams = {
+  exam?: GetClientRiskSheetCopiesPdfExam;
+  /** Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says. */
+  withRequest?: string;
+};
+
+export type GetClientRiskSheetCopiesPdfExam =
+  (typeof GetClientRiskSheetCopiesPdfExam)[keyof typeof GetClientRiskSheetCopiesPdfExam];
+
+export const GetClientRiskSheetCopiesPdfExam = {
+  hiring: 'hiring',
+  periodic: 'periodic',
+  adaptation: 'adaptation',
+  return_to_work: 'return_to_work',
+  special_surveillance: 'special_surveillance',
+  on_request: 'on_request',
+  workplace_change: 'workplace_change',
+  other: 'other',
+} as const;
+
 export type ListRiskZoneNamesParams = {
   exceptClientId?: string;
 };
@@ -32880,6 +33003,888 @@ export const useRestoreRiskSheetSuggestion = <
 > => {
   return useMutation(getRestoreRiskSheetSuggestionMutationOptions(options), queryClient);
 };
+
+export const getGetEmployeeRiskSheetCopyUrl = (clientId: string, employeeId: string) => {
+  return `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet`;
+};
+
+/**
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
+ */
+export const getEmployeeRiskSheetCopy = async (
+  clientId: string,
+  employeeId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<EmployeeRiskSheetCopyResponse> => {
+  return apiFetch<EmployeeRiskSheetCopyResponse>(
+    getGetEmployeeRiskSheetCopyUrl(clientId, employeeId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetEmployeeRiskSheetCopyQueryKey = (clientId: string, employeeId: string) => {
+  return [`/clients/${clientId}/employees/${employeeId}/risk-factor-sheet`] as const;
+};
+
+export const getGetEmployeeRiskSheetCopyQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetEmployeeRiskSheetCopyQueryKey(clientId, employeeId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>> = ({
+    signal,
+  }) => getEmployeeRiskSheetCopy(clientId, employeeId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      employeeId !== null &&
+      employeeId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEmployeeRiskSheetCopyQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>
+>;
+export type GetEmployeeRiskSheetCopyQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
+ */
+export function useGetEmployeeRiskSheetCopy<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
+ */
+export function useGetEmployeeRiskSheetCopy<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
+ */
+export function useGetEmployeeRiskSheetCopy<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
+ */
+export function useGetEmployeeRiskSheetCopy<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopy>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEmployeeRiskSheetCopyQueryOptions(clientId, employeeId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEmployeeRiskSheetCopyPdfUrl = (
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet/pdf?${stringifiedParams}`
+    : `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet/pdf`;
+};
+
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
+ */
+export const getEmployeeRiskSheetCopyPdf = async (
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetEmployeeRiskSheetCopyPdfUrl(clientId, employeeId, params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetEmployeeRiskSheetCopyPdfQueryKey = (
+  clientId: string,
+  employeeId: string,
+  params?: GetEmployeeRiskSheetCopyPdfParams
+) => {
+  return [
+    `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet/pdf`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetEmployeeRiskSheetCopyPdfQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetEmployeeRiskSheetCopyPdfQueryKey(clientId, employeeId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>> = ({
+    signal,
+  }) => getEmployeeRiskSheetCopyPdf(clientId, employeeId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      employeeId !== null &&
+      employeeId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEmployeeRiskSheetCopyPdfQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>
+>;
+export type GetEmployeeRiskSheetCopyPdfQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
+ */
+export function useGetEmployeeRiskSheetCopyPdf<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
+ */
+export function useGetEmployeeRiskSheetCopyPdf<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
+ */
+export function useGetEmployeeRiskSheetCopyPdf<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
+ */
+export function useGetEmployeeRiskSheetCopyPdf<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEmployeeRiskSheetCopyPdfQueryOptions(
+    clientId,
+    employeeId,
+    params,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEmployeeRiskSheetCopyWordUrl = (
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet/word?${stringifiedParams}`
+    : `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet/word`;
+};
+
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
+ */
+export const getEmployeeRiskSheetCopyWord = async (
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetEmployeeRiskSheetCopyWordUrl(clientId, employeeId, params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetEmployeeRiskSheetCopyWordQueryKey = (
+  clientId: string,
+  employeeId: string,
+  params?: GetEmployeeRiskSheetCopyWordParams
+) => {
+  return [
+    `/clients/${clientId}/employees/${employeeId}/risk-factor-sheet/word`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetEmployeeRiskSheetCopyWordQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetEmployeeRiskSheetCopyWordQueryKey(clientId, employeeId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>> = ({
+    signal,
+  }) => getEmployeeRiskSheetCopyWord(clientId, employeeId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      employeeId !== null &&
+      employeeId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEmployeeRiskSheetCopyWordQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>
+>;
+export type GetEmployeeRiskSheetCopyWordQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
+ */
+export function useGetEmployeeRiskSheetCopyWord<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
+ */
+export function useGetEmployeeRiskSheetCopyWord<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
+ */
+export function useGetEmployeeRiskSheetCopyWord<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
+ */
+export function useGetEmployeeRiskSheetCopyWord<
+  TData = Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  params: GetEmployeeRiskSheetCopyWordParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEmployeeRiskSheetCopyWord>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEmployeeRiskSheetCopyWordQueryOptions(
+    clientId,
+    employeeId,
+    params,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetClientRiskSheetCopiesUrl = (clientId: string) => {
+  return `/clients/${clientId}/risk-factor-sheet-copies`;
+};
+
+/**
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
+ */
+export const getClientRiskSheetCopies = async (
+  clientId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ClientRiskSheetCopiesResponse> => {
+  return apiFetch<ClientRiskSheetCopiesResponse>(getGetClientRiskSheetCopiesUrl(clientId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetClientRiskSheetCopiesQueryKey = (clientId: string) => {
+  return [`/clients/${clientId}/risk-factor-sheet-copies`] as const;
+};
+
+export const getGetClientRiskSheetCopiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetClientRiskSheetCopiesQueryKey(clientId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientRiskSheetCopies>>> = ({
+    signal,
+  }) => getClientRiskSheetCopies(clientId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopies>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetClientRiskSheetCopiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getClientRiskSheetCopies>>
+>;
+export type GetClientRiskSheetCopiesQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
+ */
+export function useGetClientRiskSheetCopies<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopies>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+          TError,
+          Awaited<ReturnType<typeof getClientRiskSheetCopies>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
+ */
+export function useGetClientRiskSheetCopies<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopies>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+          TError,
+          Awaited<ReturnType<typeof getClientRiskSheetCopies>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
+ */
+export function useGetClientRiskSheetCopies<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
+ */
+export function useGetClientRiskSheetCopies<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopies>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetClientRiskSheetCopiesQueryOptions(clientId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetClientRiskSheetCopiesPdfUrl = (
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/risk-factor-sheet-copies/pdf?${stringifiedParams}`
+    : `/clients/${clientId}/risk-factor-sheet-copies/pdf`;
+};
+
+/**
+ * Every copy `GET …/risk-factor-sheet-copies` counts as ready, by name, each on pages of its own and as an employee's own download draws it, for one exam (`periodic` when left out). Nothing is stored.
+ * @summary Download the current employees' copies of their posts' risk-factor sheets as one PDF
+ */
+export const getClientRiskSheetCopiesPdf = async (
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetClientRiskSheetCopiesPdfUrl(clientId, params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetClientRiskSheetCopiesPdfQueryKey = (
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams
+) => {
+  return [
+    `/clients/${clientId}/risk-factor-sheet-copies/pdf`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetClientRiskSheetCopiesPdfQueryOptions = <
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetClientRiskSheetCopiesPdfQueryKey(clientId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>> = ({
+    signal,
+  }) => getClientRiskSheetCopiesPdf(clientId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetClientRiskSheetCopiesPdfQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>
+>;
+export type GetClientRiskSheetCopiesPdfQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Every copy `GET …/risk-factor-sheet-copies` counts as ready, by name, each on pages of its own and as an employee's own download draws it, for one exam (`periodic` when left out). Nothing is stored.
+ * @summary Download the current employees' copies of their posts' risk-factor sheets as one PDF
+ */
+export function useGetClientRiskSheetCopiesPdf<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params: undefined | GetClientRiskSheetCopiesPdfParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every copy `GET …/risk-factor-sheet-copies` counts as ready, by name, each on pages of its own and as an employee's own download draws it, for one exam (`periodic` when left out). Nothing is stored.
+ * @summary Download the current employees' copies of their posts' risk-factor sheets as one PDF
+ */
+export function useGetClientRiskSheetCopiesPdf<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every copy `GET …/risk-factor-sheet-copies` counts as ready, by name, each on pages of its own and as an employee's own download draws it, for one exam (`periodic` when left out). Nothing is stored.
+ * @summary Download the current employees' copies of their posts' risk-factor sheets as one PDF
+ */
+export function useGetClientRiskSheetCopiesPdf<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every copy `GET …/risk-factor-sheet-copies` counts as ready, by name, each on pages of its own and as an employee's own download draws it, for one exam (`periodic` when left out). Nothing is stored.
+ * @summary Download the current employees' copies of their posts' risk-factor sheets as one PDF
+ */
+export function useGetClientRiskSheetCopiesPdf<
+  TData = Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetClientRiskSheetCopiesPdfParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientRiskSheetCopiesPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetClientRiskSheetCopiesPdfQueryOptions(clientId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListRiskZonesUrl = (clientId: string) => {
   return `/clients/${clientId}/risk-zones`;

@@ -150,7 +150,7 @@ const filledInForTheWorker = 'se completează la trimiterea la examenul medical'
 const dash = '—';
 
 // No-break spaces, so a line never ends between a label and its box.
-const boxed = (label: string, ticked: boolean) =>
+export const boxed = (label: string, ticked: boolean) =>
   `${label.replace(/ (?=\S+$)/, '\u00a0')}\u00a0${box(ticked)}`;
 const boxes = <Value extends string>(
   values: readonly Value[],
