@@ -28,6 +28,7 @@ import {
   eventRegisterData,
   type EventRegisterRows,
 } from '@ssm-usor/document-engine';
+import type { PrintedRiskFactorSheets } from '@ssm-usor/document-engine/risk-factor-sheets';
 
 import { collator, listed, printedDay } from '../../lib/romanian';
 import { filled } from '../../lib/text';
@@ -56,6 +57,12 @@ import {
   unitRisks,
   type WorkplaceFacts,
 } from './risk-assessment';
+import {
+  riskFactorSheetGaps,
+  riskFactorSheets,
+  riskFactorSheetsTypeKey,
+  type RiskSheetsFacts,
+} from './risk-factor-sheets';
 import {
   type RiskZonesFacts,
   riskZonesGaps,
@@ -192,6 +199,7 @@ export type DocumentFacts = {
   riskEvaluations: RiskEvaluationFacts[];
   riskZones: RiskZonesFacts;
   eventRegisters?: EventRegisterRows;
+  riskSheets: RiskSheetsFacts;
   /** The decisions document 13 cites, absent until generated (ADR 046). */
   decisionDocuments: Partial<Record<CitedDecision, StoredDecision>>;
   /** The types a whole-set run generates, whose numbers and date document 13 cites. */
@@ -305,6 +313,8 @@ export type DocumentContext = {
   riskAssessment: RiskAssessmentContext;
   /** Absent while 9.2 waits for its zones, which no other document prints. */
   riskZones?: RiskZonesRecordContext;
+  /** Document 14; absent while a question behind its sheets is unanswered (ADR 048). */
+  riskFactorSheets?: PrintedRiskFactorSheets;
   /** Every current position, for the table of posts; then only the ones with equipment. */
   positions: PositionContext[];
   equippedPositions: EquippedPositionContext[];
@@ -467,18 +477,25 @@ export function missingDocumentData(facts: SsmSetFacts, typeKey?: string): Missi
   return [
     ...checks.filter(([, present]) => !present).map(([code]) => code),
     ...(typeKey === riskZonesRecordTypeKey ? riskZonesGaps(facts) : []),
+    ...(typeKey === riskFactorSheetsTypeKey ? riskFactorSheetGaps(facts) : []),
   ];
 }
 
 /**
  * The documents the set is generated without while gaps of their own stand, each with those gaps:
- * 9.2 waits for the client's risk zones (ADR 045), and the rest of the set does not wait for it.
+ * 9.2 waits for the client's risk zones (ADR 045) and 14 for the answers behind its sheets
+ * (ADR 048), and the rest of the set does not wait for them.
  */
 export function waitingDocuments(
-  facts: Pick<SsmSetFacts, 'riskZones' | 'riskEvaluations' | 'jobPositions'>
+  facts: Pick<
+    SsmSetFacts,
+    'riskZones' | 'riskEvaluations' | 'jobPositions' | 'workplaces' | 'riskSheets'
+  >
 ): { typeKey: BuiltInDocumentTypeKey; missing: MissingDocumentData[] }[] {
-  const gaps = riskZonesGaps(facts);
-  return gaps.length === 0 ? [] : [{ typeKey: riskZonesRecordTypeKey, missing: gaps }];
+  return [
+    { typeKey: riskZonesRecordTypeKey, missing: riskZonesGaps(facts) },
+    { typeKey: riskFactorSheetsTypeKey, missing: riskFactorSheetGaps(facts) },
+  ].filter(({ missing }) => missing.length > 0);
 }
 
 const imminentDangerWordingNames = [
@@ -548,6 +565,7 @@ const printedAs = {
     'annexes',
     'noAnnexes',
     ...riskNames,
+    'riskFactorSheets',
     'themes',
   ],
   'positions.equipment': [
@@ -555,6 +573,7 @@ const printedAs = {
     'hasEquippedPositions',
     'unequippedPositionsText',
     'dutyAnnexes',
+    'riskFactorSheets',
   ],
   'positions.instructions': ['annexes', 'noAnnexes', 'dutyAnnexes', 'themes'],
   'positions.risk_evaluation': riskNames,
@@ -564,6 +583,8 @@ const printedAs = {
   'documents.own_instructions': ['themes'],
   'risk_zones.decided': ['riskZones'],
   'risk_zones.measures': ['riskZones'],
+  'risk_factor_sheets.positions': ['riskFactorSheets'],
+  'risk_factor_sheets.workplaces': ['riskFactorSheets'],
   'responsible.fire_safety_coordinator': [],
   'responsible.fire_intervention_leader': [],
   'fire.trainingSchedule': [],
@@ -826,6 +847,7 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
         currentEmployeeCount: facts.currentEmployeeCount,
       }),
     riskZones: () => riskZonesRecord(facts) ?? undefined,
+    riskFactorSheets: () => riskFactorSheets(facts) ?? undefined,
     positions: () => facts.jobPositions.map(positionContext),
     // Not on `positions`: a snapshot keeps all of a name it printed, so an equipment edit would
     // mark every document that prints the posts.

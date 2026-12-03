@@ -160,7 +160,15 @@ describe('the built-in templates', () => {
   it.each(
     manifest.templates.flatMap((entry) => [
       [entry.typeKey, 'the fixture', entry.file, facts] as const,
-      [entry.typeKey, 'every condition reversed', entry.file, reversed] as const,
+      [
+        entry.typeKey,
+        'every condition reversed',
+        entry.file,
+        // Without a workplace there is no document 14 to render.
+        entry.typeKey === 'risk_factor_sheets'
+          ? { ...reversed, workplaces: facts.workplaces }
+          : reversed,
+      ] as const,
     ])
   )(
     '%s renders from %s with nothing missing',
@@ -284,6 +292,10 @@ describe('a document generated again while the set lacks data', () => {
         },
       },
     ],
+    [
+      'the answers behind the risk-factor sheets',
+      { ...facts, riskSheets: { answers: {}, workplacesOf: {}, workplaces: {} } },
+    ],
   ];
 
   it('covers every gap of the occupational safety set', () => {
@@ -319,6 +331,8 @@ describe('a document generated again while the set lacks data', () => {
         'documents.own_instructions',
         'risk_zones.decided',
         'risk_zones.measures',
+        'risk_factor_sheets.positions',
+        'risk_factor_sheets.workplaces',
       ].sort()
     );
   });

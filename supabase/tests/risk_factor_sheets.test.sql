@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(43);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -286,6 +286,21 @@ select throws_ok(
   $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'aaaaaaaaaaaaaaaa') $$,
   '42501', null,
   'and dismisses nothing'
+);
+
+reset role;
+
+select results_eq(
+  $$ select document_group::text, applies_when from public.built_in_document_types() where type_key = 'risk_factor_sheets' $$,
+  $$ values ('documentation_set', 'always') $$,
+  'every client gets document 14, whatever its headcount'
+);
+
+select results_eq(
+  $$ select array_agg(type_key order by ordinality) from public.built_in_document_types() with ordinality
+     where type_key in ('ssm_duties', 'risk_factor_sheets', 'signing_regulation_annex') $$,
+  $$ values (array['ssm_duties', 'risk_factor_sheets', 'signing_regulation_annex']) $$,
+  'document 14 comes between the duties and the annex on the electronic signature'
 );
 
 select * from finish();

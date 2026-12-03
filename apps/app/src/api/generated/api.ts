@@ -93,6 +93,8 @@ export const ApiErrorResponseMissingItem = {
   documentsown_instructions: 'documents.own_instructions',
   risk_zonesdecided: 'risk_zones.decided',
   risk_zonesmeasures: 'risk_zones.measures',
+  risk_factor_sheetspositions: 'risk_factor_sheets.positions',
+  risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
   firetrainingSchedule: 'fire.trainingSchedule',
   firesmokingPolicy: 'fire.smokingPolicy',
   firewaste: 'fire.waste',
@@ -10238,6 +10240,8 @@ export const RegenerationJobResponseJobItemsItemMissingItem = {
   documentsown_instructions: 'documents.own_instructions',
   risk_zonesdecided: 'risk_zones.decided',
   risk_zonesmeasures: 'risk_zones.measures',
+  risk_factor_sheetspositions: 'risk_factor_sheets.positions',
+  risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
   firetrainingSchedule: 'fire.trainingSchedule',
   firesmokingPolicy: 'fire.smokingPolicy',
   firewaste: 'fire.waste',
@@ -10307,6 +10311,7 @@ export const StartRegenerationRequestTypeKey = {
   employer_briefing: 'employer_briefing',
   control_regulation: 'control_regulation',
   ssm_duties: 'ssm_duties',
+  risk_factor_sheets: 'risk_factor_sheets',
   signing_regulation_annex: 'signing_regulation_annex',
   fire_cover_decisions: 'fire_cover_decisions',
   fire_decision_organization: 'fire_decision_organization',
@@ -10421,6 +10426,8 @@ export const DocumentReadinessResponseMissingItem = {
   documentsown_instructions: 'documents.own_instructions',
   risk_zonesdecided: 'risk_zones.decided',
   risk_zonesmeasures: 'risk_zones.measures',
+  risk_factor_sheetspositions: 'risk_factor_sheets.positions',
+  risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
   firetrainingSchedule: 'fire.trainingSchedule',
   firesmokingPolicy: 'fire.smokingPolicy',
   firewaste: 'fire.waste',
@@ -10520,6 +10527,7 @@ export const DocumentReadinessResponseWaitingDocumentsItemTypeKey = {
   employer_briefing: 'employer_briefing',
   control_regulation: 'control_regulation',
   ssm_duties: 'ssm_duties',
+  risk_factor_sheets: 'risk_factor_sheets',
   signing_regulation_annex: 'signing_regulation_annex',
   fire_cover_decisions: 'fire_cover_decisions',
   fire_decision_organization: 'fire_decision_organization',
@@ -10589,6 +10597,8 @@ export const DocumentReadinessResponseWaitingDocumentsItemMissingItem = {
   documentsown_instructions: 'documents.own_instructions',
   risk_zonesdecided: 'risk_zones.decided',
   risk_zonesmeasures: 'risk_zones.measures',
+  risk_factor_sheetspositions: 'risk_factor_sheets.positions',
+  risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
   firetrainingSchedule: 'fire.trainingSchedule',
   firesmokingPolicy: 'fire.smokingPolicy',
   firewaste: 'fire.waste',
@@ -10603,6 +10613,21 @@ export type DocumentReadinessResponseWaitingDocumentsItem = {
   typeKey: DocumentReadinessResponseWaitingDocumentsItemTypeKey;
   /** @minItems 1 */
   missing: DocumentReadinessResponseWaitingDocumentsItemMissingItem[];
+};
+
+export type DocumentReadinessResponseUnansweredRiskSheetsPositionsItem = {
+  id: string;
+  name: string;
+};
+
+export type DocumentReadinessResponseUnansweredRiskSheetsWorkplacesItem = {
+  id: string;
+  name: string;
+};
+
+export type DocumentReadinessResponseUnansweredRiskSheets = {
+  positions: DocumentReadinessResponseUnansweredRiskSheetsPositionsItem[];
+  workplaces: DocumentReadinessResponseUnansweredRiskSheetsWorkplacesItem[];
 };
 
 export type DocumentReadinessResponseIncompleteFireSubstancesItemMissingItem =
@@ -10636,6 +10661,7 @@ export interface DocumentReadinessResponse {
   undecidedJobPositions: DocumentReadinessResponseUndecidedJobPositionsItem[];
   incompleteRiskEvaluations: DocumentReadinessResponseIncompleteRiskEvaluationsItem[];
   waitingDocuments: DocumentReadinessResponseWaitingDocumentsItem[];
+  unansweredRiskSheets: DocumentReadinessResponseUnansweredRiskSheets;
   incompleteFireSubstances: DocumentReadinessResponseIncompleteFireSubstancesItem[];
   workplacesWithoutExtinguisher: DocumentReadinessResponseWorkplacesWithoutExtinguisherItem[];
 }
@@ -10784,6 +10810,7 @@ export const ClientDocumentListResponseNotApplicableItem = {
   employer_briefing: 'employer_briefing',
   control_regulation: 'control_regulation',
   ssm_duties: 'ssm_duties',
+  risk_factor_sheets: 'risk_factor_sheets',
   signing_regulation_annex: 'signing_regulation_annex',
   fire_cover_decisions: 'fire_cover_decisions',
   fire_decision_organization: 'fire_decision_organization',
@@ -42728,7 +42755,7 @@ export const getListClientDocumentsUrl = (clientId: string, params?: ListClientD
 };
 
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no edit in the app and no draft started from their issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export const listClientDocuments = async (
@@ -42785,7 +42812,7 @@ export type ListClientDocumentsQueryResult = NonNullable<
 export type ListClientDocumentsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no edit in the app and no draft started from their issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -42811,7 +42838,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no edit in the app and no draft started from their issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -42837,7 +42864,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no edit in the app and no draft started from their issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -42855,7 +42882,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no edit in the app and no draft started from their issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<

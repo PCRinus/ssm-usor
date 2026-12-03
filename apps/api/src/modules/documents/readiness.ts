@@ -10,6 +10,7 @@ import {
 import { loadDocumentFacts, type Preparer } from './facts';
 import { incompleteFireSubstances, workplacesWithoutExtinguisher } from './fire-safety';
 import { incompleteRiskEvaluations } from './risk-assessment';
+import { unansweredRiskSheets } from './risk-factor-sheets';
 import { rulesOf } from './sets';
 
 export async function loadDocumentReadiness(
@@ -51,6 +52,10 @@ export async function loadDocumentReadiness(
           )
         : [],
     waitingDocuments: facts.set === 'occupational_safety' ? waitingDocuments(facts) : [],
+    unansweredRiskSheets:
+      facts.set === 'occupational_safety'
+        ? unansweredRiskSheets(facts)
+        : { positions: [], workplaces: [] },
     incompleteFireSubstances:
       facts.set === 'fire_safety' ? incompleteFireSubstances(facts.fireSafety.substances) : [],
     workplacesWithoutExtinguisher:
