@@ -4707,6 +4707,7 @@ export type Database = {
           answers: NonNullable<Json>;
           client_id: string;
           created_at: string;
+          dismissed_suggestions: string[];
           job_position_id: string;
           organization_id: string;
           updated_at: string;
@@ -4716,6 +4717,7 @@ export type Database = {
           answers: NonNullable<Json>;
           client_id: string;
           created_at?: string;
+          dismissed_suggestions?: string[];
           job_position_id: string;
           organization_id: string;
           updated_at?: string;
@@ -4724,6 +4726,7 @@ export type Database = {
           answers?: NonNullable<Json>;
           client_id?: string;
           created_at?: string;
+          dismissed_suggestions?: string[];
           job_position_id?: string;
           organization_id?: string;
           updated_at?: string;
@@ -11411,6 +11414,10 @@ export type Database = {
           path: string;
         }[];
       };
+      dismiss_risk_sheet_suggestion: {
+        Args: { p_job_position_id: string; p_suggestion_id: string };
+        Returns: undefined;
+      };
       drop_import_proposals: { Args: Record<PropertyKey, never>; Returns: number };
       effective_user_id: { Args: Record<PropertyKey, never>; Returns: string };
       employee_client_search_name: {
@@ -12262,6 +12269,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      restore_risk_sheet_suggestion: {
+        Args: { p_job_position_id: string; p_suggestion_id: string };
+        Returns: undefined;
       };
       retry_import_library_part: {
         Args: { p_import_id: string; p_part: Database['public']['Enums']['import_library_part'] };

@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(33);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -25,6 +25,7 @@ insert into public.client_workplaces (id, organization_id, client_id, name, sani
 insert into public.job_positions (id, organization_id, client_id, name) values
   ('f1f1f1f1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Sudor'),
   ('f1f1f1f1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Contabil'),
+  ('f1f1f1f1-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Croitor'),
   ('f1f1f1f1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'Șofer'),
   ('f1f1f1f1-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'Paznic'),
   ('f2f2f2f2-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000002', 'c2c2c2c2-0000-4000-8000-000000000001', 'Zidar');
@@ -32,6 +33,9 @@ insert into public.job_positions (id, organization_id, client_id, name) values
 insert into public.job_position_risk_sheets (job_position_id, organization_id, client_id, answers) values
   ('f1f1f1f1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', '{"shifts": 1}'),
   ('f2f2f2f2-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000002', 'c2c2c2c2-0000-4000-8000-000000000001', '{"shifts": 2}');
+
+insert into public.job_position_risk_sheets (job_position_id, organization_id, client_id, answers, updated_at) values
+  ('f1f1f1f1-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', '{"shifts": 1}', '2026-01-01');
 
 update public.clients set archived_at = now() where id = 'c1c1c1c1-0000-4000-8000-000000000002';
 
@@ -97,7 +101,7 @@ select throws_ok(
 
 select set_eq(
   $$ select job_position_id::text from public.job_position_risk_sheets $$,
-  $$ values ('f1f1f1f1-0000-4000-8000-000000000001'), ('f1f1f1f1-0000-4000-8000-000000000003') $$,
+  $$ values ('f1f1f1f1-0000-4000-8000-000000000001'), ('f1f1f1f1-0000-4000-8000-000000000003'), ('f1f1f1f1-0000-4000-8000-000000000005') $$,
   'a member reads the sheets of their organization only'
 );
 
@@ -123,6 +127,52 @@ select throws_ok(
 select is_empty(
   $$ delete from public.job_position_risk_sheets returning 1 $$,
   'nor deletes a sheet on its own'
+);
+
+select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', id)
+from unnest(array['a', 'b', 'a']) as id;
+
+select results_eq(
+  $$ select answers, dismissed_suggestions, updated_at from public.job_position_risk_sheets
+     where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005' $$,
+  $$ values ('{"shifts": 1}'::jsonb, '{a,b}'::text[], '2026-01-01'::timestamptz) $$,
+  'dismissed suggestions are each kept once, and leave the answers and when they changed'
+);
+
+select public.restore_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'a');
+
+select results_eq(
+  $$ select dismissed_suggestions, updated_at from public.job_position_risk_sheets
+     where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005' $$,
+  $$ values ('{b}'::text[], '2026-01-01'::timestamptz) $$,
+  'a restored one leaves the others'
+);
+
+select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000002', 'a');
+
+select results_eq(
+  $$ select answers, dismissed_suggestions from public.job_position_risk_sheets
+     where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000002' $$,
+  $$ values ('{}'::jsonb, '{a}'::text[]) $$,
+  'a post without answers keeps its dismissed suggestions too'
+);
+
+select throws_ok(
+  $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000003', 'a') $$,
+  'CLA01', null,
+  'an archived client''s suggestions stay as they were'
+);
+
+select public.dismiss_risk_sheet_suggestion('f2f2f2f2-0000-4000-8000-000000000001', 'a');
+select public.restore_risk_sheet_suggestion('f2f2f2f2-0000-4000-8000-000000000001', 'b');
+
+update public.job_position_risk_sheets set answers = '{"shifts": 2}'
+where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005';
+
+select is(
+  (select updated_at from public.job_position_risk_sheets where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005'),
+  now(),
+  'an answer changes it'
 );
 
 select lives_ok(
@@ -175,7 +225,20 @@ select is(
   'and of the post'
 );
 
+delete from public.job_positions where id = 'f1f1f1f1-0000-4000-8000-000000000001';
+
+select is_empty(
+  $$ select 1 from public.job_positions where id = 'f1f1f1f1-0000-4000-8000-000000000001' $$,
+  'a member deletes a post that has a sheet'
+);
+
 select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000002');
+
+select is(
+  (select dismissed_suggestions from public.job_position_risk_sheets where job_position_id = 'f2f2f2f2-0000-4000-8000-000000000001'),
+  '{}',
+  'another organization''s suggestions are out of reach'
+);
 
 select is_empty(
   $$ select 1 from public.job_position_risk_sheets where organization_id = '11111111-0000-4000-8000-000000000001' $$,
@@ -184,8 +247,6 @@ select is_empty(
 
 reset role;
 
-delete from public.job_positions where id = 'f1f1f1f1-0000-4000-8000-000000000001';
-
 select is_empty(
   $$ select 1 from public.job_position_risk_sheets where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000001' $$,
   'a sheet goes with its post'
@@ -193,6 +254,11 @@ select is_empty(
 
 select set_config('role', 'anon', true);
 select throws_ok('select 1 from public.job_position_risk_sheets', '42501', null, 'a visitor reads nothing');
+select throws_ok(
+  $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'a') $$,
+  '42501', null,
+  'and dismisses nothing'
+);
 
 select * from finish();
 rollback;
