@@ -83,7 +83,7 @@ describe('documentNumberOf', () => {
     ]);
     expect(
       ['control_regulation', 'ssm_duties', 'signing_regulation_annex'].map(documentNumberOf)
-    ).toEqual(['12', '13', '14']);
+    ).toEqual(['12', '13', '15']);
   });
 
   it('numbers no type outside the binder', () => {

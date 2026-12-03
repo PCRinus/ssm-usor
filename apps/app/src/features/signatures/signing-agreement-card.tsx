@@ -427,7 +427,7 @@ export function SigningAgreementCard({
           </TodoAction>
         }
       >
-        Anexa 14 la regulamentul intern nu este emisă. Emite-o odată cu actele adiționale.
+        Anexa 15 la regulamentul intern nu este emisă. Emite-o odată cu actele adiționale.
       </TodoLine>
     );
   }

@@ -299,11 +299,11 @@
       }
     },
     {
-      "number": "14",
+      "number": "15",
       "stage": 1,
       "typeKey": "signing_regulation_annex",
       "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "change": {
         "kind": "layout",
         "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
