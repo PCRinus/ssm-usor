@@ -773,6 +773,7 @@ export const art15PointsByDocumentType: Readonly<Record<string, readonly number[
   employer_briefing: [33],
   control_regulation: [17],
   ssm_duties: [4],
+  risk_factor_sheets: [13],
   signing_regulation_annex: [],
 };
 

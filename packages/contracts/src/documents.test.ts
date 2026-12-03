@@ -80,16 +80,19 @@ describe('documentNumberOf', () => {
     ]);
   });
 
-  it('numbers the SSM duties 13, between the control regulation and the signing annex', () => {
+  it('ends with the SSM duties, the risk-factor sheets and the signing annex, in that order', () => {
     const typeKeys = documentSetTypeKeys.occupational_safety;
     expect(typeKeys.slice(typeKeys.indexOf('control_regulation'))).toEqual([
       'control_regulation',
       'ssm_duties',
+      'risk_factor_sheets',
       'signing_regulation_annex',
     ]);
     expect(
-      ['control_regulation', 'ssm_duties', 'signing_regulation_annex'].map(documentNumberOf)
-    ).toEqual(['12', '13', '15']);
+      ['control_regulation', 'ssm_duties', 'risk_factor_sheets', 'signing_regulation_annex'].map(
+        documentNumberOf
+      )
+    ).toEqual(['12', '13', '14', '15']);
   });
 
   it('numbers no type outside the binder', () => {

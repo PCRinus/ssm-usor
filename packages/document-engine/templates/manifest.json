@@ -299,6 +299,17 @@
       }
     },
     {
+      "number": "14",
+      "stage": 3,
+      "typeKey": "risk_factor_sheets",
+      "title": "Lista locurilor de muncă cu riscuri profesionale și fișele de identificare a factorilor de risc profesional",
+      "file": "14_risk_factor_sheets.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 8 alin. (5) și art. 38 din H.G. 355/2007: lista locurilor de muncă cu riscuri profesionale și, pentru fiecare post, fișa de identificare a factorilor de risc profesional, după modelul din anexa nr. 3, pe baza căreia medicul de medicina muncii face examinările."
+      }
+    },
+    {
       "number": "15",
       "stage": 1,
       "typeKey": "signing_regulation_annex",

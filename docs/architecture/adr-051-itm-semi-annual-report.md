@@ -133,7 +133,7 @@ The values aim at what happened, not at what was practical on paper. The contact
 | 5.1 hiring test                                               | 8                    |
 | 1.4 decision on serious and imminent danger                   | 9                    |
 | 9.2 record of high and specific risk zones                    | 10                   |
-| The H.G. 355 risk-factor sheet (ADR 048), once built          | 13                   |
+| 14 H.G. 355 risk-factor sheets (ADR 048)                      | 13                   |
 | 8 control report; 12 internal control regulation              | 17                   |
 | 6 internal list of protective equipment                       | 20                   |
 | An accident case with a step or a document in the semester    | 22                   |
