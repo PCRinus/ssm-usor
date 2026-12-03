@@ -51,7 +51,7 @@ On a worker's page, a download "Fișa pentru medicina muncii":
 - **Conditions:** special or deosebite conditions, food sector, carrying a weapon, driving the company's vehicle and the licence category, vehicles only on the premises, field trips with a description.
 - **Space:** the work surface (vertical, horizontal, oblique) and the kinds of place (eleven boxes and "altele").
 - **Load:** physical effort, the predominant posture, forced positions and their kind, professional gestures, visual, auditory and neuropsychosensory overload, forced and repetitive movements with the nine body zones, manual handling with its six operations, what is handled and the heaviest weight.
-- **Exposures:** the nineteen "Risc de" boxes and other risks, chemical agents (rows of agent, below or above the limit, very dangerous, carcinogenic, absorbed through the skin), biological agents and their group, carcinogens, dusts, noise, vibration with its zones, microclimate, radiation and the kind of non-ionizing radiation.
+- **Exposures:** the nineteen "Risc de" boxes ("mișcări repetitive" prints from the load answers, so the sheet cannot contradict itself) and other risks, chemical agents (rows of agent, below or above the limit, very dangerous, carcinogenic, absorbed through the skin), biological agents and their group, carcinogens, dusts, noise, vibration with its zones, microclimate, radiation and the kind of non-ionizing radiation.
 - **Protection:** collective protection and work clothes. Individual protection is the post's equipment of document 6, already kept.
 
 **The workplace** holds what describes the building: the sanitary facilities (vestiar, chiuvetă, WC, duș, sală de mese, spațiu de recreere, altele), the lighting (enough or not; natural, artificial or mixed) and the room size, or that it varies because the work is done in several rooms. A post's sheet prints them from the workplaces its current workers work at, the registered office when they have none; when they work at several, the line lists each workplace's answers. A temporary or mobile site prints "variabile (pe teren / la beneficiar)" for the room size.
@@ -75,17 +75,19 @@ This wording is the app's own; no rule or guidance fixes it, and the SSM contact
 
 Most posts of our clients are offices, shops, drivers and a few trades, and their answers repeat. Two kinds of preset fill the section, and suggestions fill what the post's data already says.
 
-- **Whole-post presets:** „Birou”, „Vânzare / servire”, „Depozit / manipulare”, „Conducător auto”, „Curățenie / întreținere”, „Construcții / muncă fizică grea”. A preset answers every question of the section; the specialist then changes what differs.
+- **Whole-post presets:** „Birou”, „Vânzare / servire”, „Depozit / manipulare”, „Conducător auto”, „Curățenie / întreținere”, „Construcții / muncă fizică grea”. A preset answers every question of the section but those only the client can answer: the heaviest load, the protection really in place and, by preset, the licence category, the food sector, the work clothes, the microclimate of a warehouse or the carcinogens of a building site, where a ready-made „nu este cazul” would hide silica dust. Those stay questions.
 - **Load presets** answer the load questions alone, so an "office" post that works standing takes the standing load without losing its other answers:
 
-  | Preset                         | Effort               | Posture         | Overload         | Movements             | Body zones                | Manual handling              |
-  | ------------------------------ | -------------------- | --------------- | ---------------- | --------------------- | ------------------------- | ---------------------------- |
-  | Birou, lucru la calculator     | mic                  | așezat          | vizuale, mentale | repetitive            | cervicală, umăr, pumn     | nu                           |
-  | Vânzare / servire, în picioare | mediu                | ortostatică     | emoționale       | repetitive            | lombară, genunchi, gleznă | ridicare, coborâre, purtare  |
-  | Depozit / manipulare           | mare                 | mixtă           | —                | forțate și repetitive | lombară, umăr, genunchi   | toate șase                   |
-  | Conducător auto                | mic                  | așezat          | vizuale, mentale | —                     | cervicală, lombară        | nu                           |
-  | Curățenie / întreținere        | mediu                | mixtă, aplecată | —                | repetitive            | lombară, umăr, genunchi   | ridicare, împingere, purtare |
-  | Muncă fizică grea              | mare sau foarte mare | poziții forțate | —                | forțate și repetitive | coloană, umăr, genunchi   | toate șase                   |
+  | Preset                         | Effort | Posture                   | Overload         | Movements             | Body zones                | Manual handling              |
+  | ------------------------------ | ------ | ------------------------- | ---------------- | --------------------- | ------------------------- | ---------------------------- |
+  | Birou, lucru la calculator     | mic    | așezat                    | vizuale, mentale | repetitive            | cervicală, umăr, pumn     | nu                           |
+  | Vânzare / servire, în picioare | mediu  | ortostatică               | emoționale       | repetitive            | lombară, genunchi, gleznă | ridicare, coborâre, purtare  |
+  | Depozit / manipulare           | mare   | mixtă                     | —                | forțate și repetitive | lombară, umăr, genunchi   | toate șase                   |
+  | Conducător auto                | mic    | așezat                    | vizuale, mentale | repetitive            | cervicală, lombară        | nu                           |
+  | Curățenie / întreținere        | mediu  | mixtă, cu poziții forțate | —                | repetitive            | lombară, umăr, genunchi   | ridicare, împingere, purtare |
+  | Muncă fizică grea              | mare   | mixtă, cu poziții forțate | —                | forțate și repetitive | coloană, umăr, genunchi   | toate șase                   |
+
+  The driver's movements are repetitive because the model takes body zones only under a yes to forced or repetitive movements.
 
   The heaviest weight handled is never preset: the specialist types it, since no law gives a figure and a made-up one on a legal form is worse than a question.
 
