@@ -22,6 +22,7 @@ import {
   sourceExposureLabels,
   unansweredRiskSheetQuestions,
   unansweredWorkplaceRiskSheetQuestions,
+  unclassifiedBiologicalGroupLabel,
   vibrationZoneLabels,
   vibrationZones,
   workConditionsLabels,
@@ -389,7 +390,10 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
     biologicalAgents:
       answers.biologicalAgents!.length > 0
         ? answers
-            .biologicalAgents!.map((agent) => `${agent.name}, Grupa\u00a0${agent.group}`)
+            .biologicalAgents!.map(
+              (agent) =>
+                `${agent.name}, Grupa\u00a0${agent.group ?? unclassifiedBiologicalGroupLabel}`
+            )
             .join('; ')
         : `${notApplicableAnswer}, Grupa: ${notApplicableAnswer}`,
     carcinogens: answers.carcinogens!,
@@ -399,7 +403,7 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
         ? dusts.map((dust) => ({ agent: measured(dust), ...limits(dust.exposure) }))
         : [{ agent: notApplicableAnswer, below: dash, above: dash }],
     noise: limitLine(answers.noise!),
-    impulsiveNoise: yesNo(answers.impulsiveNoise!, ' / '),
+    impulsiveNoise: yesNo(answers.impulsiveNoise === true, ' / '),
     vibration: limitLine(answers.vibration!),
     vibrationZones: boxes(vibrationZones, vibrationZoneLabels, answers.vibrationZones ?? []),
     microclimate: microclimateLabels[answers.microclimate!],
