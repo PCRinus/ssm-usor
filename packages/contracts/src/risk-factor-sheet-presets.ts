@@ -37,7 +37,6 @@ const noUnusualConditions = {
   carriesWeapon: false,
   raisedPressure: false,
   ionizingRadiation: false,
-  nonIonizingRadiation: false,
 } satisfies Partial<RiskSheetAnswers>;
 
 const slips = 'cădere la același nivel prin alunecare sau împiedicare';
@@ -53,6 +52,7 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
     answers: {
       ...usualSchedule,
       ...noUnusualConditions,
+      nonIonizingRadiation: false,
       teamWork: true,
       risks: ['electrocution', 'low_medium_voltage', 'impact'],
       otherRisks: slips,
@@ -79,7 +79,6 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
       carcinogens: notApplicableAnswer,
       dusts: [],
       noise: 'none',
-      impulsiveNoise: false,
       vibration: 'none',
       microclimate: 'normal',
       temperatureVariations: false,
@@ -92,6 +91,7 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
     answers: {
       ...usualSchedule,
       ...noUnusualConditions,
+      nonIonizingRadiation: false,
       teamWork: true,
       risks: ['electrocution', 'low_medium_voltage', 'impact', 'cut'],
       otherRisks: slips,
@@ -117,7 +117,6 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
       carcinogens: notApplicableAnswer,
       dusts: [],
       noise: 'none',
-      impulsiveNoise: false,
       vibration: 'none',
       microclimate: 'normal',
       temperatureVariations: false,
@@ -129,6 +128,7 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
     answers: {
       ...usualSchedule,
       ...noUnusualConditions,
+      nonIonizingRadiation: false,
       teamWork: true,
       risks: ['electrocution', 'low_medium_voltage', 'impact', 'crushing', 'cut'],
       otherRisks: `${slips}, căderea mărfii de pe rafturi`,
@@ -164,6 +164,7 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
     answers: {
       ...usualSchedule,
       ...noUnusualConditions,
+      nonIonizingRadiation: false,
       teamWork: false,
       risks: ['impact', 'crushing'],
       otherRisks: 'accident de circulație, cădere la urcarea și coborârea din vehicul',
@@ -204,6 +205,7 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
     answers: {
       ...usualSchedule,
       ...noUnusualConditions,
+      nonIonizingRadiation: false,
       teamWork: false,
       risks: ['infection', 'electrocution', 'low_medium_voltage', 'impact', 'cut', 'puncture'],
       otherRisks: slips,
@@ -238,7 +240,6 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
       carcinogens: notApplicableAnswer,
       dusts: [{ name: 'praf', exposure: 'not_measured' }],
       noise: 'none',
-      impulsiveNoise: false,
       vibration: 'none',
       microclimate: 'normal',
       temperatureVariations: false,
@@ -292,6 +293,21 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
     },
   },
 };
+
+const presetQuestions = new Set(
+  Object.values(riskSheetPresets).flatMap(({ answers }) => Object.keys(answers))
+);
+
+/**
+ * The whole preset as an update. It clears what another preset answers and this one leaves to the
+ * client: a post first taken for an office must not keep the office's "no carcinogens".
+ */
+export function riskSheetPresetUpdate(key: RiskSheetPresetKey): Partial<RiskSheetAnswers> {
+  return {
+    ...Object.fromEntries([...presetQuestions].map((question) => [question, null])),
+    ...riskSheetPresets[key].answers,
+  };
+}
 
 export function riskSheetLoadPreset(key: RiskSheetPresetKey): Partial<RiskSheetAnswers> {
   const loadQuestions: readonly RiskSheetQuestion[] = riskSheetSections.load;

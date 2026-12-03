@@ -87,7 +87,9 @@ const boxes: Record<SheetRisk, Mentions> = {
   cut: says(isCut),
   puncture: says(/\bintepa/),
   shooting: says(/\bimpusc/),
-  burn: says(/\barsur/),
+  burn: says(
+    /\barsur|\bcontact\w* (?:\w+ ){0,2}(?:suprafe|obiect|pies|element)\w* (?:\w+ )?(?:fierbint|incins)/
+  ),
   scald: says(/\bopari/),
   frostbite: says(/\bdegera/),
 };
@@ -97,7 +99,7 @@ const otherRisks: { answer: string; pattern: RegExp }[] = [
   {
     answer: 'cădere la același nivel prin alunecare sau împiedicare',
     pattern:
-      /\bcader\w* (?:de )?la acelasi nivel|\bcader\w* pe (?:pardose|gresi|podea|gheat|suprafe)|\balunecar\w*\b(?! (?:\w+ )?(?:sarcin|material|obiect|marf|teren|scar|pamant))|\balunecoas|\bimpiedicar\w*(?= (?:de|in|prin|sau|si|la|pe)\b|$)/,
+      /\bcader\w* (?:de )?la acelasi nivel|\bcader\w* pe (?:pardose|gresi|podea|gheat|suprafe)|(?<!\binaltime\b.{0,40})\balunecar\w*\b(?! (?:\w+ )?scar)(?! (?:(?!pe\b|prin\b)\w+ ){0,3}(?:sarcin|material|obiect|marf|teren|pamant))|\balunecoas|\bimpiedicar\w*(?= (?:de|in|prin|sau|si|la|pe)\b|$)/,
   },
   {
     answer: 'cădere de la înălțime',
@@ -106,7 +108,8 @@ const otherRisks: { answer: string; pattern: RegExp }[] = [
   },
   {
     answer: 'căderea obiectelor sau a materialelor',
-    pattern: /\bcader\w* (?:de )?(?:obiect|material|marf|pies|sarcin|corpuri|unelt|scul)/,
+    pattern:
+      /\bcader\w* (?:liber\w* )?(?:de )?(?:obiect|material|marf|pies|sarcin|corpuri|unelt|scul)/,
   },
   {
     answer: 'prindere de elemente în mișcare',
@@ -154,10 +157,9 @@ const chemicalAgents = [
   chemical('vopsele și lacuri', /\b(?:vopsel|vopsea|lacuri)/),
   chemical('adezivi', /\badeziv/),
   chemical('acizi', /\baci(?:d|zi|zilor)\b/),
-  chemical('benzină, motorină', /\b(?:benzin|motorin|carburant)/, {
-    carcinogenic: true,
-    absorbedThroughSkin: true,
-  }),
+  chemical('benzină', /\bbenzin/, { carcinogenic: true, absorbedThroughSkin: true }),
+  chemical('motorină', /\bmotorin/, { absorbedThroughSkin: true }),
+  chemical('carburanți', /\bcarburant/, { carcinogenic: true, absorbedThroughSkin: true }),
   chemical('gaze de eșapament', /\besapament/, { carcinogenic: true }),
   chemical('fum de sudură', /\b(?:fum|gaz)\w* (?:\w+ ){0,2}sud(?:ur|ar)/, { carcinogenic: true }),
   chemical('monoxid de carbon', /\bmonoxid\w* de carbon/),
@@ -166,14 +168,21 @@ const chemicalAgents = [
   }),
 ];
 
+const flags = ['veryDangerous', 'carcinogenic', 'absorbedThroughSkin'] as const;
+
+// "Vopsele și lacuri" stands for one more paint, but not for one that is worse.
+const covers = (saved: SheetChemicalAgent, agent: SheetChemicalAgent) =>
+  chemicalAgents.some(
+    ({ pattern }) => pattern.test(foldText(saved.name)) && pattern.test(foldText(agent.name))
+  ) && flags.every((flag) => saved[flag] || !agent[flag]);
+
 const biological = (
   name: string,
   group: SheetBiologicalAgent['group'],
   pattern: RegExp
 ): Agent<SheetBiologicalAgent> => ({ answer: { name, group }, pattern });
 
-// Only agents the factor names: the group is theirs in annex III to Directive 2000/54/EC, and a
-// wording such as "persoane bolnave" has none.
+// The group is theirs in annex III to Directive 2000/54/EC.
 const biologicalAgents = [
   biological('virusul hepatitei B', 3, /\bhepatit\w* (?:\w+ ){0,3}b\b/),
   biological('virusul hepatitei C', 3, /\bhepatit\w* (?:\w+ ){0,3}c\b/),
@@ -185,6 +194,11 @@ const biologicalAgents = [
   biological('Leptospira interrogans', 2, /\bleptospir/),
   biological('Borrelia burgdorferi', 2, /\b(?:borreli|lyme\b)/),
 ];
+
+const unnamedBiologicalAgent: Agent<SheetBiologicalAgent> = {
+  answer: { name: 'agenți biologici neidentificați', group: null },
+  pattern: /./,
+};
 
 const dust = (name: string, pattern: RegExp): Agent<SheetDust> => ({
   answer: { name, exposure: 'not_measured' },
@@ -224,7 +238,15 @@ const isOutdoors: Mentions = (factor) =>
   isWorkClimate(factor) && /\baer(?:ul)? liber|\bintemperi/.test(factor.text);
 
 const personalEquipment =
-  /\b(?:ochelari|manus|antifoane|casc(?:a|i|ilor)\b|masc[ai]\b|masti|semimasc|vizier|bocanc|cizm|incaltamin|salopet|vest[ae]\b|halat|combinezon|pelerin|sort(?:ul|uri)?\b|centur|ham(?:ul|uri)?\b|eip\b|echipament\w* (?:individual|de protectie))/;
+  /\b(?:ochelari|manus|antifoane|casc(?:a|i|ilor)\b|casti(?:le|lor)?\b|dopuri|imbracamint|genunchier|masc[ai]\b|masti|semimasc|vizier|bocanc|cizm|incaltamin|salopet|vest[ae]\b|halat|combinezon|pelerin|sort(?:ul|uri)?\b|centur|ham(?:ul|uri)?\b|eip\b|echipament\w* (?:individual|de protectie))/;
+
+const nonIonizingKinds: Record<string, RegExp> = {
+  ultraviolete: /\bultraviolet|\b(?:raze|radiati)\w* uv\b/,
+  infraroșii: /\binfraros/,
+  laser: /\blaser\b/,
+  microunde: /\bradiati\w* (?:\w+ ){0,2}micround/,
+  'câmpuri electromagnetice': /\b(?:camp|radiati)\w* electromagnetic/,
+};
 
 const isNotApplicable = (answer: string) => foldText(answer) === foldText(notApplicableAnswer);
 
@@ -315,7 +337,14 @@ export async function riskSheetSuggestions(
   }
 
   suggestAgents('chemicalAgents', saved.chemicalAgents, chemicalAgents, isChemical);
-  suggestAgents('biologicalAgents', saved.biologicalAgents, biologicalAgents);
+  const namedBiological = biologicalAgents.filter(
+    ({ pattern }) => evidenceOf(says(pattern)).length > 0
+  );
+  if (namedBiological.length > 0 || saved.biologicalAgents?.length) {
+    suggestAgents('biologicalAgents', saved.biologicalAgents, namedBiological);
+  } else {
+    suggestAgents('biologicalAgents', null, [unnamedBiologicalAgent], boxes.infection);
+  }
   const namedDusts = dusts.filter(({ pattern }) => evidenceOf(says(pattern)).length > 0);
   suggestAgents(
     'dusts',
@@ -340,6 +369,36 @@ export async function riskSheetSuggestions(
       vibration,
       { vibration, ...(zones.length > 0 && { vibrationZones: zones }) },
       evidenceOf(says(isVibration))
+    );
+  }
+
+  if (!saved.nonIonizingRadiation) {
+    const kinds = Object.entries(nonIonizingKinds).filter(
+      ([, pattern]) => evidenceOf(says(pattern)).length > 0
+    );
+    suggest(
+      'risk_factors',
+      'nonIonizingRadiation',
+      true,
+      {
+        nonIonizingRadiation: true,
+        ...(kinds.length > 0 && {
+          nonIonizingRadiationKind: kinds.map(([kind]) => kind).join(', '),
+        }),
+      },
+      evidenceOf(
+        (factor) =>
+          /\bneioniz/.test(factor.text) || kinds.some(([, pattern]) => pattern.test(factor.text))
+      )
+    );
+  }
+  if (!saved.ionizingRadiation) {
+    suggest(
+      'risk_factors',
+      'ionizingRadiation',
+      true,
+      { ionizingRadiation: true },
+      evidenceOf(says(/\bradiati\w* ioniz|\braze(?:le|lor)? x\b/))
     );
   }
 
@@ -388,6 +447,7 @@ export async function riskSheetSuggestions(
       carcinogenic: /\bH350/.test(classification ?? ''),
       absorbedThroughSkin: /\bH31[0-2]/.test(classification ?? ''),
     };
+    if (savedAgents.some((saved) => covers(saved, agent))) continue;
     suggest(
       'fire_substances',
       'chemicalAgents',

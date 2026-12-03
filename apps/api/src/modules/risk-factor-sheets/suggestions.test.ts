@@ -72,6 +72,7 @@ describe('the "Risc de" boxes', () => {
       { group: 'Riscuri electrice' },
     ],
     ['Electrocutare la linia de înaltă tensiune', ['electrocution', 'high_voltage'], electric],
+    ['Contact cu suprafețe fierbinți: tăvi, cuptor', ['burn']],
     ['Arsuri prin arc electric la manevrarea siguranțelor', ['burn'], electric],
     ['Opărirea cu băuturile fierbinți servite în camere', ['scald']],
     ['Tăiere sau înţepare cu sculele de mână ori cu muchiile pieselor.', ['cut', 'puncture']],
@@ -131,7 +132,9 @@ describe('the other risks', () => {
     ],
     ['Căderea obiectelor așezate pe rafturile înalte.', 'căderea obiectelor sau a materialelor'],
     ['Căderea materialelor de la înălțime', 'căderea obiectelor sau a materialelor'],
+    ['Cădere liberă de piese', 'căderea obiectelor sau a materialelor'],
     ['Cădere de pe schelă', 'cădere de la înălțime'],
+    ['Cădere de la înălțime prin alunecare', 'cădere de la înălțime'],
     [
       'Prinderea mâinilor sau a îmbrăcămintei de elementele în mișcare ale mașinilor neprotejate.',
       'prindere de elemente în mișcare',
@@ -145,12 +148,14 @@ describe('the other risks', () => {
     expect((await read(description)).otherRisks).toBe(otherRisks);
   });
 
-  it.each(['Împiedicarea accesului la stingătoare', 'Alunecarea materialelor din stivă'])(
-    'reads none in %s',
-    async (description) => {
-      expect((await read(description)).otherRisks).toBeUndefined();
-    }
-  );
+  it.each([
+    'Împiedicarea accesului la stingătoare',
+    'Alunecarea materialelor din stivă',
+    'Rostogolirea, alunecarea sau răsturnarea de obiecte',
+    'Cutremur, alunecări de teren',
+  ])('reads none in %s', async (description) => {
+    expect((await read(description)).otherRisks).toBeUndefined();
+  });
 
   it('are added to the saved text, and not to one that already says them in other words', async () => {
     const factors = [factor('Alunecare pe gheață')];
@@ -252,7 +257,27 @@ describe('the exposures', () => {
     expect(
       (await read('Contact cu persoane bolnave', { group: 'Factori de risc biologic' }))
         .biologicalAgents
-    ).toBeUndefined();
+    ).toEqual([{ name: 'agenți biologici neidentificați', group: null }]);
+  });
+
+  it('tell petrol from diesel, and take diesel once from the factors and the substances', async () => {
+    const factors = [factor('Inhalarea vaporilor de motorină', chemical)];
+    const substances = [{ name: 'Motorină', classification: 'Carc. 2, H351' }];
+    expect(
+      (await answered({ factors, substances })).chemicalAgents?.map(({ name, carcinogenic }) => [
+        name,
+        carcinogenic,
+      ])
+    ).toEqual([['motorină', false]]);
+  });
+
+  it('name the radiation where the factor does', async () => {
+    expect(await read('Radiații ultraviolete și infraroșii la sudură', environment)).toEqual({
+      nonIonizingRadiation: true,
+      nonIonizingRadiationKind: 'ultraviolete, infraroșii',
+    });
+    expect(await read('Radiații ionizante', environment)).toEqual({ ionizingRadiation: true });
+    expect(await read('Radiații neionizante', environment)).toEqual({ nonIonizingRadiation: true });
   });
 });
 
@@ -263,6 +288,8 @@ describe('the other sources', () => {
         measures: [
           { kind: 'technical', description: 'Montarea apărătorilor la mașini.' },
           { kind: 'technical', description: 'Ochelari de protecție.' },
+          { kind: 'technical', description: 'Căști antifonice și dopuri de urechi.' },
+          { kind: 'technical', description: 'Îmbrăcăminte de protecție, genunchiere.' },
           { kind: 'technical', description: 'Mănuși termorezistente la fiecare cuptor.' },
           { kind: 'technical', description: 'Antifoane pentru lucrul lângă mașini.' },
           { kind: 'organizational', description: 'Instruirea lucrătorilor.' },

@@ -8174,6 +8174,7 @@
                         },
                         "group": {
                           "type": "integer",
+                          "nullable": true,
                           "minimum": 1,
                           "maximum": 4
                         }
@@ -8748,6 +8749,7 @@
                           },
                           "group": {
                             "type": "integer",
+                            "nullable": true,
                             "minimum": 1,
                             "maximum": 4
                           }
@@ -9214,6 +9216,7 @@
                           },
                           "group": {
                             "type": "integer",
+                            "nullable": true,
                             "minimum": 1,
                             "maximum": 4
                           }
@@ -9615,6 +9618,7 @@
                 },
                 "group": {
                   "type": "integer",
+                  "nullable": true,
                   "minimum": 1,
                   "maximum": 4
                 }
