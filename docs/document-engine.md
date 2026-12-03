@@ -1046,7 +1046,26 @@ with the labels of the contracts' `riskSheetQuestions`, and throws on an unanswe
 field is printed and answered. `src/risk-factor-sheets.test.ts` walks the model's fields. The
 revision's snapshot keeps each sheet with its `positionId`, which is what a worker's copy is drawn
 from, so the document takes no hand edit and no uploaded file, as 13 takes none. The sheet's part
-of the template is drawn by `sheet_body`, which a template of one sheet can use too.
+of the template is drawn by `sheet_body`, which the next one uses too.
+
+A worker's copy, `worker_risk_factor_sheet` (`templates/fisa_medicina_muncii.docx`), is a
+per-employee template (`perEmployee`, no number, no box of document details), with its wording
+under `copy` in the same JSON:
+
+```sh
+pnpm --filter @ssm-usor/document-engine build-worker-risk-factor-sheet
+```
+
+It loops over `copies`, so one worker and a whole client use the same template: each copy starts on
+a page of its own with the sheet, then, under `request`, the exam request of H.G. 355/2007 annex 2
+on the next page. `buildRiskSheetCopies` in `src/worker-risk-factor-sheets.ts` (exported as
+`@ssm-usor/document-engine/worker-risk-factor-sheets`) builds them from a revision's snapshot and
+the workers' own data. The employer's name, address, phone and representative are the client's of
+today, since that person signs the copy. Two rules it keeps: what the app does not know prints as a line to fill in
+by hand, and a commute with no minutes leaves both "da" and "nu" unticked. `onCurrentForm` refuses a
+snapshot taken on an earlier form of the sheet, which would print blanks where the template has
+gained a field. The basis line under each form names its articles with their act, one by one, since
+the legislation index reads them from the template.
 
 ## The test sheet
 

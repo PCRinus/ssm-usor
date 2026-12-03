@@ -447,7 +447,7 @@ describe('wording', () => {
 
   it.each(texts)("%s has none of the originals' typos or missing diacritics", (_, text) => {
     expect(text).not.toMatch(
-      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|Subsemnat|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
+      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|Subsemnat(?!ul\/a )|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
     );
   });
 

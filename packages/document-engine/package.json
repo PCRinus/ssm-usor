@@ -39,6 +39,10 @@
     "./token-diff": {
       "types": "./dist/token-diff.d.ts",
       "import": "./dist/token-diff.js"
+    },
+    "./worker-risk-factor-sheets": {
+      "types": "./dist/worker-risk-factor-sheets.d.ts",
+      "import": "./dist/worker-risk-factor-sheets.js"
     }
   },
   "scripts": {
@@ -59,6 +63,7 @@
     "build-ssm-duties": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_ssm_duties.py",
     "build-risk-factor-sheets": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_risk_factor_sheets.py",
     "build-duties-acknowledgement": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_duties_acknowledgement.py",
+    "build-worker-risk-factor-sheet": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_worker_risk_factor_sheet.py",
     "build-sheets": "python3 tools/import/build_sheets.py",
     "build-tests": "python3 tools/import/build_tests.py",
     "build-test-sheet": "python3 tools/import/build_test_sheet.py"

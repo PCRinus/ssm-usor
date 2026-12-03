@@ -29,6 +29,7 @@ import { setupErrorReasons } from './setup';
 import { signatureErrorReasons } from './signatures';
 import { readOnlyReason } from './subscriptions';
 import { testErrorReasons } from './tests';
+import { noRiskSheetCopiesReason, riskSheetCopyReasons } from './worker-risk-factor-sheets';
 
 const valuesOf = <T extends Record<string, string>>(reasons: T) =>
   Object.values(reasons) as T[keyof T][];
@@ -132,6 +133,8 @@ export const apiErrorReasons = [
   ...valuesOf(signatureErrorReasons),
   readOnlyReason,
   ...valuesOf(testErrorReasons),
+  ...riskSheetCopyReasons,
+  noRiskSheetCopiesReason,
   ...otherApiErrorReasons,
 ] as const;
 
