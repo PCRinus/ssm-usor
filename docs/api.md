@@ -216,6 +216,11 @@ access token in the Authorization header; the publishable API key is not a user 
 | `POST …/risk-factor-sheet/suggestions/{suggestionId}/accept`           | Verified user with a membership       | The same, after saving a suggested value                                                                                                                                                                                                 |
 | `POST …/risk-factor-sheet/suggestions/{suggestionId}/dismiss`          | Verified user with a membership       | The same, after setting a suggestion aside                                                                                                                                                                                               |
 | `POST …/risk-factor-sheet/suggestions/{suggestionId}/restore`          | Verified user with a membership       | The same, after taking that back                                                                                                                                                                                                         |
+| `GET …/employees/{employeeId}/risk-factor-sheet`                       | Verified user with a membership       | `{ ready, reasons, issueDate }`: whether the employee's copy of their post's sheet can be drawn up from the issued document 14                                                                                                           |
+| `GET …/employees/{employeeId}/risk-factor-sheet/pdf`                   | Verified user with a membership       | `200 application/pdf`, the copy built on the spot; `?exam=&withRequest=`; `409` with the reason, `503 pdf_unavailable`                                                                                                                   |
+| `GET …/employees/{employeeId}/risk-factor-sheet/word`                  | Verified user with a membership       | The same as a `.docx`                                                                                                                                                                                                                    |
+| `GET /clients/{clientId}/risk-factor-sheet-copies`                     | Verified user with a membership       | `{ reasons, issueDate, readyCount, leftOut }`: how many current employees have a copy, and who has none and why                                                                                                                          |
+| `GET /clients/{clientId}/risk-factor-sheet-copies/pdf`                 | Verified user with a membership       | `200 application/pdf`, every ready copy in one file; `?exam=` (`periodic` when left out) `&withRequest=`                                                                                                                                 |
 | `GET /equipment-suggestions`                                           | Verified user with a membership       | `{ "items": [ … ] }`, risks or items typed before; `?field=risk                                                                                                                                                                          | item&query=` |
 | `GET /instruction-modules`                                             | Verified user with a membership       | `{ "items", "page", "pageSize", "total", "unfilteredTotal" }`, a page of the library; `?status=archived`, `?domain=`, `q`, `category`, `usage=unused`                                                                                    |
 | `GET /instruction-modules/choices`                                     | Verified user with a membership       | `{ "items": [ … ] }`, unpaged, every active module by domain, category and title, for the pickers; `?domain=`                                                                                                                            |
@@ -675,6 +680,20 @@ kept; its `answers` sent as a `PATCH` would replace a list with the one of that 
 `…/dismiss` moves one to `dismissedSuggestions`, without changing the answers or `updatedAt`, and
 `…/restore` takes it back. The id follows the question, the value and the wording, so a source
 that is reworded is suggested again.
+
+An employee's copy of that sheet, the one the occupational-medicine clinic examines by, is read
+from the snapshot of the latest issued revision of document 14, never from the post's answers of
+today, and is built on every download: nothing is stored. `exam` is one of the exams annex 2
+names (`hiring`, `periodic`, `workplace_change` and so on). The exam request (annex 2) follows the
+sheet for `hiring` and `workplace_change` whatever `withRequest` says, and for the others with
+`withRequest=true`. `GET …/employees/{employeeId}/risk-factor-sheet` gives every reason there is
+no copy, and a download answers `409` with the first: of the client, `client_archived`,
+`risk_sheets_not_issued` and `risk_sheets_form_changed` (document 14 was issued on an earlier form
+of the sheet, so it is generated and issued again); of the employee, `employee_terminated`,
+`risk_sheet_post_not_issued` (their post has no sheet in the issued document) and
+`employee_cnp_missing`. A missing commute is no reason: it prints as a line to fill in by hand.
+`GET …/risk-factor-sheet-copies` answers for every current employee, with the ones left out under
+`leftOut`; its `/pdf` answers `409 no_risk_sheet_copies` when that is everyone.
 
 The instruction library ([ADR 012](architecture/adr-012-own-instructions.md),
 [ADR 034](architecture/adr-034-own-instructions-as-app-text.md)) is the organization's own
