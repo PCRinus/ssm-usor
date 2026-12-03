@@ -674,6 +674,29 @@ describe('client workplaces', () => {
     await waitFor(() => expect(document.activeElement?.id).toBe('workplace-assembly-point'));
   });
 
+  it("opens the first workplace whose conditions the posts' sheets still miss", async () => {
+    const conditions = {
+      sanitaryFacilities: ['toilet'],
+      sufficientLighting: true,
+      lightingKind: 'mixed',
+      roomSizeVaries: true,
+    } as const;
+    mockApi({
+      items: [
+        { ...office, officeHasActivity: false },
+        { ...shop, ...conditions, id: crypto.randomUUID(), name: 'Magazin Arad' },
+        shop,
+      ],
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/detalii?focus=workplace-risk-sheet`
+    );
+
+    const name = await screen.findByTestId<HTMLInputElement>('workplace-name');
+    expect(name.value).toBe('Magazin Timișoara');
+  });
+
   it('opens the new workplace dialog for ?focus=add-workplace', async () => {
     mockApi({ items: [] });
     mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii?focus=add-workplace`);

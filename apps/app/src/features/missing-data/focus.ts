@@ -20,7 +20,11 @@ export const contractFocus = [
   'contract-representative-role',
 ] as const;
 
-export const workplacesFocus = ['add-workplace', 'workplace-fire-data'] as const;
+export const workplacesFocus = [
+  'add-workplace',
+  'workplace-fire-data',
+  'workplace-risk-sheet',
+] as const;
 
 export const clientDetailsFocus = [
   ...legalRepresentativeFocus,

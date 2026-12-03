@@ -94,6 +94,7 @@ describe('build pack', () => {
       '11',
       '12',
       '13',
+      '14',
       '15',
     ]);
     expect(pack.sections[0]).toMatchObject({ id: 'decisions', title: 'Decizii interne' });
@@ -122,7 +123,7 @@ describe('build pack', () => {
     expect(titlesOf(pack, 'ssm-duties')).toEqual([
       'Atribuții și răspunderi în domeniul securității și sănătății în muncă – anexe la fișele posturilor',
     ]);
-    expect(pack.counts).toEqual({ update: 0, draft: 1, issued: 0, missing: 25 });
+    expect(pack.counts).toEqual({ update: 0, draft: 1, issued: 0, missing: 26 });
   });
 
   it('lists every fire-safety document, a missing one by its template title', () => {
@@ -178,7 +179,7 @@ describe('build pack', () => {
       'decision_first_aid',
       'decision_imminent_danger',
     ]);
-    expect(pack.counts.missing).toBe(25);
+    expect(pack.counts.missing).toBe(26);
   });
 
   it('leaves out a section none of whose documents apply or exist', () => {
