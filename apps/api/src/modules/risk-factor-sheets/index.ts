@@ -1,7 +1,22 @@
 import { createRouter } from '../../router';
-import { getRiskFactorSheet, updateRiskFactorSheet } from './handlers';
-import { getRiskFactorSheetRoute, updateRiskFactorSheetRoute } from './routes';
+import {
+  acceptRiskSheetSuggestion,
+  dismissRiskSheetSuggestion,
+  getRiskFactorSheet,
+  restoreRiskSheetSuggestion,
+  updateRiskFactorSheet,
+} from './handlers';
+import {
+  acceptRiskSheetSuggestionRoute,
+  dismissRiskSheetSuggestionRoute,
+  getRiskFactorSheetRoute,
+  restoreRiskSheetSuggestionRoute,
+  updateRiskFactorSheetRoute,
+} from './routes';
 
 export const riskFactorSheetsRouter = createRouter()
   .openapi(getRiskFactorSheetRoute, getRiskFactorSheet)
-  .openapi(updateRiskFactorSheetRoute, updateRiskFactorSheet);
+  .openapi(updateRiskFactorSheetRoute, updateRiskFactorSheet)
+  .openapi(acceptRiskSheetSuggestionRoute, acceptRiskSheetSuggestion)
+  .openapi(dismissRiskSheetSuggestionRoute, dismissRiskSheetSuggestion)
+  .openapi(restoreRiskSheetSuggestionRoute, restoreRiskSheetSuggestion);

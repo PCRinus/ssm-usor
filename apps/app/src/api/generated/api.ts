@@ -5984,6 +5984,62 @@ export type RiskSheetResponseRiskSheet = {
   updatedAt: string | null;
 };
 
+export type RiskSheetResponseSuggestionsItemQuestion =
+  (typeof RiskSheetResponseSuggestionsItemQuestion)[keyof typeof RiskSheetResponseSuggestionsItemQuestion];
+
+export const RiskSheetResponseSuggestionsItemQuestion = {
+  department: 'department',
+  teamWork: 'teamWork',
+  hoursPerDay: 'hoursPerDay',
+  shifts: 'shifts',
+  nightShift: 'nightShift',
+  organizedBreaks: 'organizedBreaks',
+  conveyorBelt: 'conveyorBelt',
+  risks: 'risks',
+  otherRisks: 'otherRisks',
+  drivesCompanyVehicle: 'drivesCompanyVehicle',
+  licenceCategory: 'licenceCategory',
+  drivesOnPremisesOnly: 'drivesOnPremisesOnly',
+  workConditions: 'workConditions',
+  foodSector: 'foodSector',
+  carriesWeapon: 'carriesWeapon',
+  operations: 'operations',
+  workSurfaces: 'workSurfaces',
+  workSettings: 'workSettings',
+  otherWorkSettings: 'otherWorkSettings',
+  fieldTrips: 'fieldTrips',
+  fieldTripsDescription: 'fieldTripsDescription',
+  physicalEffort: 'physicalEffort',
+  posture: 'posture',
+  forcedPostures: 'forcedPostures',
+  forcedPosturesDescription: 'forcedPosturesDescription',
+  professionalGestures: 'professionalGestures',
+  overloads: 'overloads',
+  forcedMovements: 'forcedMovements',
+  repetitiveMovements: 'repetitiveMovements',
+  bodyZones: 'bodyZones',
+  handlingOperations: 'handlingOperations',
+  handledLoads: 'handledLoads',
+  heaviestLoadKg: 'heaviestLoadKg',
+  chemicalAgents: 'chemicalAgents',
+  biologicalAgents: 'biologicalAgents',
+  carcinogens: 'carcinogens',
+  dusts: 'dusts',
+  noise: 'noise',
+  impulsiveNoise: 'impulsiveNoise',
+  vibration: 'vibration',
+  vibrationZones: 'vibrationZones',
+  microclimate: 'microclimate',
+  temperatureVariations: 'temperatureVariations',
+  raisedPressure: 'raisedPressure',
+  ionizingRadiation: 'ionizingRadiation',
+  nonIonizingRadiation: 'nonIonizingRadiation',
+  nonIonizingRadiationKind: 'nonIonizingRadiationKind',
+  collectiveProtection: 'collectiveProtection',
+  workClothes: 'workClothes',
+  remarks: 'remarks',
+} as const;
+
 export type RiskSheetResponseSuggestionsItemBasis =
   (typeof RiskSheetResponseSuggestionsItemBasis)[keyof typeof RiskSheetResponseSuggestionsItemBasis];
 
@@ -6431,14 +6487,530 @@ export type RiskSheetResponseSuggestionsItemAnswers = {
 };
 
 export type RiskSheetResponseSuggestionsItem = {
+  /** @pattern ^[0-9a-f]{16}$ */
+  id: string;
+  question: RiskSheetResponseSuggestionsItemQuestion;
   basis: RiskSheetResponseSuggestionsItemBasis;
   answers: RiskSheetResponseSuggestionsItemAnswers;
+  evidence: string[];
+};
+
+export type RiskSheetResponseDismissedSuggestionsItemQuestion =
+  (typeof RiskSheetResponseDismissedSuggestionsItemQuestion)[keyof typeof RiskSheetResponseDismissedSuggestionsItemQuestion];
+
+export const RiskSheetResponseDismissedSuggestionsItemQuestion = {
+  department: 'department',
+  teamWork: 'teamWork',
+  hoursPerDay: 'hoursPerDay',
+  shifts: 'shifts',
+  nightShift: 'nightShift',
+  organizedBreaks: 'organizedBreaks',
+  conveyorBelt: 'conveyorBelt',
+  risks: 'risks',
+  otherRisks: 'otherRisks',
+  drivesCompanyVehicle: 'drivesCompanyVehicle',
+  licenceCategory: 'licenceCategory',
+  drivesOnPremisesOnly: 'drivesOnPremisesOnly',
+  workConditions: 'workConditions',
+  foodSector: 'foodSector',
+  carriesWeapon: 'carriesWeapon',
+  operations: 'operations',
+  workSurfaces: 'workSurfaces',
+  workSettings: 'workSettings',
+  otherWorkSettings: 'otherWorkSettings',
+  fieldTrips: 'fieldTrips',
+  fieldTripsDescription: 'fieldTripsDescription',
+  physicalEffort: 'physicalEffort',
+  posture: 'posture',
+  forcedPostures: 'forcedPostures',
+  forcedPosturesDescription: 'forcedPosturesDescription',
+  professionalGestures: 'professionalGestures',
+  overloads: 'overloads',
+  forcedMovements: 'forcedMovements',
+  repetitiveMovements: 'repetitiveMovements',
+  bodyZones: 'bodyZones',
+  handlingOperations: 'handlingOperations',
+  handledLoads: 'handledLoads',
+  heaviestLoadKg: 'heaviestLoadKg',
+  chemicalAgents: 'chemicalAgents',
+  biologicalAgents: 'biologicalAgents',
+  carcinogens: 'carcinogens',
+  dusts: 'dusts',
+  noise: 'noise',
+  impulsiveNoise: 'impulsiveNoise',
+  vibration: 'vibration',
+  vibrationZones: 'vibrationZones',
+  microclimate: 'microclimate',
+  temperatureVariations: 'temperatureVariations',
+  raisedPressure: 'raisedPressure',
+  ionizingRadiation: 'ionizingRadiation',
+  nonIonizingRadiation: 'nonIonizingRadiation',
+  nonIonizingRadiationKind: 'nonIonizingRadiationKind',
+  collectiveProtection: 'collectiveProtection',
+  workClothes: 'workClothes',
+  remarks: 'remarks',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemBasis =
+  (typeof RiskSheetResponseDismissedSuggestionsItemBasis)[keyof typeof RiskSheetResponseDismissedSuggestionsItemBasis];
+
+export const RiskSheetResponseDismissedSuggestionsItemBasis = {
+  risk_factors: 'risk_factors',
+  technical_measures: 'technical_measures',
+  activities: 'activities',
+  fire_substances: 'fire_substances',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersRisksItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersRisksItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersRisksItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersRisksItem = {
+  infection: 'infection',
+  electrocution: 'electrocution',
+  high_voltage: 'high_voltage',
+  low_medium_voltage: 'low_medium_voltage',
+  drowning: 'drowning',
+  asphyxiation: 'asphyxiation',
+  entrapment: 'entrapment',
+  repeated_microtrauma: 'repeated_microtrauma',
+  impact: 'impact',
+  bite: 'bite',
+  scratch: 'scratch',
+  crushing: 'crushing',
+  cut: 'cut',
+  puncture: 'puncture',
+  shooting: 'shooting',
+  burn: 'burn',
+  scald: 'scald',
+  frostbite: 'frostbite',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseDismissedSuggestionsItemAnswersWorkConditions =
+  | (typeof RiskSheetResponseDismissedSuggestionsItemAnswersWorkConditions)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersWorkConditions]
+  | null;
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersWorkConditions = {
+  normal: 'normal',
+  particular: 'particular',
+  special: 'special',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersWorkSurfacesItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersWorkSurfacesItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersWorkSurfacesItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersWorkSurfacesItem = {
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  oblique: 'oblique',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersWorkSettingsItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersWorkSettingsItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersWorkSettingsItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersWorkSettingsItem = {
+  isolation: 'isolation',
+  at_height: 'at_height',
+  at_altitude: 'at_altitude',
+  in_motion: 'in_motion',
+  on_ground: 'on_ground',
+  in_air: 'in_air',
+  on_water: 'on_water',
+  underwater: 'underwater',
+  niche: 'niche',
+  sealed_cabin: 'sealed_cabin',
+  open_air: 'open_air',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseDismissedSuggestionsItemAnswersPhysicalEffort =
+  | (typeof RiskSheetResponseDismissedSuggestionsItemAnswersPhysicalEffort)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersPhysicalEffort]
+  | null;
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersPhysicalEffort = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  very_high: 'very_high',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseDismissedSuggestionsItemAnswersPosture =
+  | (typeof RiskSheetResponseDismissedSuggestionsItemAnswersPosture)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersPosture]
+  | null;
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersPosture = {
+  standing: 'standing',
+  sitting: 'sitting',
+  bent: 'bent',
+  mixed: 'mixed',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersOverloadsItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersOverloadsItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersOverloadsItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersOverloadsItem = {
+  visual: 'visual',
+  auditory: 'auditory',
+  mental: 'mental',
+  emotional: 'emotional',
+  other: 'other',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersBodyZonesItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersBodyZonesItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersBodyZonesItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersBodyZonesItem = {
+  cervical: 'cervical',
+  thoracic: 'thoracic',
+  lumbar: 'lumbar',
+  shoulder: 'shoulder',
+  elbow: 'elbow',
+  wrist: 'wrist',
+  hip: 'hip',
+  knee: 'knee',
+  ankle: 'ankle',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersHandlingOperationsItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersHandlingOperationsItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersHandlingOperationsItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersHandlingOperationsItem = {
+  lifting: 'lifting',
+  lowering: 'lowering',
+  pushing: 'pushing',
+  pulling: 'pulling',
+  carrying: 'carrying',
+  moving: 'moving',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItemExposure =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItemExposure)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItemExposure];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItemExposure;
+  veryDangerous: boolean;
+  carcinogenic: boolean;
+  absorbedThroughSkin: boolean;
+};
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersBiologicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minimum 1
+   * @maximum 4
+   */
+  group: number;
+};
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersDustsItemExposure =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersDustsItemExposure)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersDustsItemExposure];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersDustsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersDustsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: RiskSheetResponseDismissedSuggestionsItemAnswersDustsItemExposure;
+};
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseDismissedSuggestionsItemAnswersNoise =
+  | (typeof RiskSheetResponseDismissedSuggestionsItemAnswersNoise)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersNoise]
+  | null;
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersNoise = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseDismissedSuggestionsItemAnswersVibration =
+  | (typeof RiskSheetResponseDismissedSuggestionsItemAnswersVibration)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersVibration]
+  | null;
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersVibration = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswersVibrationZonesItem =
+  (typeof RiskSheetResponseDismissedSuggestionsItemAnswersVibrationZonesItem)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersVibrationZonesItem];
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersVibrationZonesItem = {
+  spine: 'spine',
+  upper_limbs: 'upper_limbs',
+  whole_body: 'whole_body',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseDismissedSuggestionsItemAnswersMicroclimate =
+  | (typeof RiskSheetResponseDismissedSuggestionsItemAnswersMicroclimate)[keyof typeof RiskSheetResponseDismissedSuggestionsItemAnswersMicroclimate]
+  | null;
+
+export const RiskSheetResponseDismissedSuggestionsItemAnswersMicroclimate = {
+  normal: 'normal',
+  heat: 'heat',
+  cold: 'cold',
+  outdoors: 'outdoors',
+} as const;
+
+export type RiskSheetResponseDismissedSuggestionsItemAnswers = {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  department?: string | null;
+  /** @nullable */
+  teamWork?: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 24
+   * @nullable
+   */
+  hoursPerDay?: number | null;
+  /**
+   * @minimum 1
+   * @maximum 4
+   * @nullable
+   */
+  shifts?: number | null;
+  /** @nullable */
+  nightShift?: boolean | null;
+  /** @nullable */
+  organizedBreaks?: boolean | null;
+  /** @nullable */
+  conveyorBelt?: boolean | null;
+  /**
+   * @maxItems 18
+   * @nullable
+   */
+  risks?: RiskSheetResponseDismissedSuggestionsItemAnswersRisksItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherRisks?: string | null;
+  /** @nullable */
+  drivesCompanyVehicle?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   * @nullable
+   */
+  licenceCategory?: string | null;
+  /** @nullable */
+  drivesOnPremisesOnly?: boolean | null;
+  /** @nullable */
+  workConditions?: RiskSheetResponseDismissedSuggestionsItemAnswersWorkConditions;
+  /** @nullable */
+  foodSector?: boolean | null;
+  /** @nullable */
+  carriesWeapon?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  operations?: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  workSurfaces?: RiskSheetResponseDismissedSuggestionsItemAnswersWorkSurfacesItem[] | null;
+  /**
+   * @maxItems 11
+   * @nullable
+   */
+  workSettings?: RiskSheetResponseDismissedSuggestionsItemAnswersWorkSettingsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherWorkSettings?: string | null;
+  /** @nullable */
+  fieldTrips?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  fieldTripsDescription?: string | null;
+  /** @nullable */
+  physicalEffort?: RiskSheetResponseDismissedSuggestionsItemAnswersPhysicalEffort;
+  /** @nullable */
+  posture?: RiskSheetResponseDismissedSuggestionsItemAnswersPosture;
+  /** @nullable */
+  forcedPostures?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  forcedPosturesDescription?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  professionalGestures?: string | null;
+  /**
+   * @maxItems 5
+   * @nullable
+   */
+  overloads?: RiskSheetResponseDismissedSuggestionsItemAnswersOverloadsItem[] | null;
+  /** @nullable */
+  forcedMovements?: boolean | null;
+  /** @nullable */
+  repetitiveMovements?: boolean | null;
+  /**
+   * @minItems 1
+   * @maxItems 9
+   * @nullable
+   */
+  bodyZones?: RiskSheetResponseDismissedSuggestionsItemAnswersBodyZonesItem[] | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  handlingOperations?:
+    RiskSheetResponseDismissedSuggestionsItemAnswersHandlingOperationsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  handledLoads?: string | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  heaviestLoadKg?: number | null;
+  /**
+   * @maxItems 30
+   * @nullable
+   */
+  chemicalAgents?: RiskSheetResponseDismissedSuggestionsItemAnswersChemicalAgentsItem[] | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  biologicalAgents?: RiskSheetResponseDismissedSuggestionsItemAnswersBiologicalAgentsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  carcinogens?: string | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  dusts?: RiskSheetResponseDismissedSuggestionsItemAnswersDustsItem[] | null;
+  /** @nullable */
+  noise?: RiskSheetResponseDismissedSuggestionsItemAnswersNoise;
+  /** @nullable */
+  impulsiveNoise?: boolean | null;
+  /** @nullable */
+  vibration?: RiskSheetResponseDismissedSuggestionsItemAnswersVibration;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  vibrationZones?: RiskSheetResponseDismissedSuggestionsItemAnswersVibrationZonesItem[] | null;
+  /** @nullable */
+  microclimate?: RiskSheetResponseDismissedSuggestionsItemAnswersMicroclimate;
+  /** @nullable */
+  temperatureVariations?: boolean | null;
+  /** @nullable */
+  raisedPressure?: boolean | null;
+  /** @nullable */
+  ionizingRadiation?: boolean | null;
+  /** @nullable */
+  nonIonizingRadiation?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  nonIonizingRadiationKind?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  collectiveProtection?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  workClothes?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  remarks?: string | null;
+};
+
+export type RiskSheetResponseDismissedSuggestionsItem = {
+  /** @pattern ^[0-9a-f]{16}$ */
+  id: string;
+  question: RiskSheetResponseDismissedSuggestionsItemQuestion;
+  basis: RiskSheetResponseDismissedSuggestionsItemBasis;
+  answers: RiskSheetResponseDismissedSuggestionsItemAnswers;
   evidence: string[];
 };
 
 export interface RiskSheetResponse {
   riskSheet: RiskSheetResponseRiskSheet;
   suggestions: RiskSheetResponseSuggestionsItem[];
+  dismissedSuggestions: RiskSheetResponseDismissedSuggestionsItem[];
 }
 
 export type UpdateRiskSheetRequestRisksItem =
@@ -31726,7 +32298,7 @@ export const getGetRiskFactorSheetUrl = (clientId: string, jobPositionId: string
 };
 
 /**
- * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one value of one question each, and nothing is saved until one is accepted. `dismissedSuggestions` are those set aside.
  * @summary Read a job position's answers for its risk-factor sheet
  */
 export const getRiskFactorSheet = async (
@@ -31782,7 +32354,7 @@ export type GetRiskFactorSheetQueryResult = NonNullable<
 export type GetRiskFactorSheetQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one value of one question each, and nothing is saved until one is accepted. `dismissedSuggestions` are those set aside.
  * @summary Read a job position's answers for its risk-factor sheet
  */
 export function useGetRiskFactorSheet<
@@ -31806,7 +32378,7 @@ export function useGetRiskFactorSheet<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one value of one question each, and nothing is saved until one is accepted. `dismissedSuggestions` are those set aside.
  * @summary Read a job position's answers for its risk-factor sheet
  */
 export function useGetRiskFactorSheet<
@@ -31832,7 +32404,7 @@ export function useGetRiskFactorSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one value of one question each, and nothing is saved until one is accepted. `dismissedSuggestions` are those set aside.
  * @summary Read a job position's answers for its risk-factor sheet
  */
 export function useGetRiskFactorSheet<
@@ -31848,7 +32420,7 @@ export function useGetRiskFactorSheet<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one value of one question each, and nothing is saved until one is accepted. `dismissedSuggestions` are those set aside.
  * @summary Read a job position's answers for its risk-factor sheet
  */
 export function useGetRiskFactorSheet<
@@ -31877,7 +32449,7 @@ export const getUpdateRiskFactorSheetUrl = (clientId: string, jobPositionId: str
 };
 
 /**
- * A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together. Suggestions that name the same question are confirmed one after the other, each from the latest response.
+ * A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together.
  * @summary Answer questions of a job position's risk-factor sheet
  */
 export const updateRiskFactorSheet = async (
@@ -31944,7 +32516,7 @@ export type UpdateRiskFactorSheetMutationVariables = {
 };
 
 /**
- * A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together. Suggestions that name the same question are confirmed one after the other, each from the latest response.
+ * A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together.
  * @summary Answer questions of a job position's risk-factor sheet
  */
 export const useUpdateRiskFactorSheet = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -31965,6 +32537,317 @@ export const useUpdateRiskFactorSheet = <TError = ErrorType<ApiErrorResponse>, T
   TContext
 > => {
   return useMutation(getUpdateRiskFactorSheetMutationOptions(options), queryClient);
+};
+
+export const getAcceptRiskSheetSuggestionUrl = (
+  clientId: string,
+  jobPositionId: string,
+  suggestionId: string
+) => {
+  return `/clients/${clientId}/job-positions/${jobPositionId}/risk-factor-sheet/suggestions/${suggestionId}/accept`;
+};
+
+/**
+ * Adds the suggested value to the answers saved at that moment, so suggestions accepted one right after the other are all kept. One that is no longer offered, because it is saved already or its source was reworded, changes nothing.
+ * @summary Save a suggested answer
+ */
+export const acceptRiskSheetSuggestion = async (
+  clientId: string,
+  jobPositionId: string,
+  suggestionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RiskSheetResponse> => {
+  return apiFetch<RiskSheetResponse>(
+    getAcceptRiskSheetSuggestionUrl(clientId, jobPositionId, suggestionId),
+    {
+      ...options,
+      method: 'POST',
+    }
+  );
+};
+
+export const getAcceptRiskSheetSuggestionMutationKey = () => ['acceptRiskSheetSuggestion'] as const;
+
+export const getAcceptRiskSheetSuggestionMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptRiskSheetSuggestion>>,
+    TError,
+    AcceptRiskSheetSuggestionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptRiskSheetSuggestion>>,
+  TError,
+  AcceptRiskSheetSuggestionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAcceptRiskSheetSuggestionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptRiskSheetSuggestion>>,
+    AcceptRiskSheetSuggestionMutationVariables
+  > = (props) => {
+    const { clientId, jobPositionId, suggestionId } = props ?? {};
+
+    return acceptRiskSheetSuggestion(clientId, jobPositionId, suggestionId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AcceptRiskSheetSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptRiskSheetSuggestion>>
+>;
+
+export type AcceptRiskSheetSuggestionMutationError = ErrorType<ApiErrorResponse>;
+export type AcceptRiskSheetSuggestionMutationVariables = {
+  clientId: string;
+  jobPositionId: string;
+  suggestionId: string;
+};
+
+/**
+ * Adds the suggested value to the answers saved at that moment, so suggestions accepted one right after the other are all kept. One that is no longer offered, because it is saved already or its source was reworded, changes nothing.
+ * @summary Save a suggested answer
+ */
+export const useAcceptRiskSheetSuggestion = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof acceptRiskSheetSuggestion>>,
+      TError,
+      AcceptRiskSheetSuggestionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof acceptRiskSheetSuggestion>>,
+  TError,
+  AcceptRiskSheetSuggestionMutationVariables,
+  TContext
+> => {
+  return useMutation(getAcceptRiskSheetSuggestionMutationOptions(options), queryClient);
+};
+
+export const getDismissRiskSheetSuggestionUrl = (
+  clientId: string,
+  jobPositionId: string,
+  suggestionId: string
+) => {
+  return `/clients/${clientId}/job-positions/${jobPositionId}/risk-factor-sheet/suggestions/${suggestionId}/dismiss`;
+};
+
+/**
+ * Keeps it out of `suggestions` until it is restored or the wording it was read from changes. The answers and their `updatedAt` stay as they are.
+ * @summary Set a suggested answer aside
+ */
+export const dismissRiskSheetSuggestion = async (
+  clientId: string,
+  jobPositionId: string,
+  suggestionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RiskSheetResponse> => {
+  return apiFetch<RiskSheetResponse>(
+    getDismissRiskSheetSuggestionUrl(clientId, jobPositionId, suggestionId),
+    {
+      ...options,
+      method: 'POST',
+    }
+  );
+};
+
+export const getDismissRiskSheetSuggestionMutationKey = () =>
+  ['dismissRiskSheetSuggestion'] as const;
+
+export const getDismissRiskSheetSuggestionMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof dismissRiskSheetSuggestion>>,
+    TError,
+    DismissRiskSheetSuggestionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof dismissRiskSheetSuggestion>>,
+  TError,
+  DismissRiskSheetSuggestionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDismissRiskSheetSuggestionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof dismissRiskSheetSuggestion>>,
+    DismissRiskSheetSuggestionMutationVariables
+  > = (props) => {
+    const { clientId, jobPositionId, suggestionId } = props ?? {};
+
+    return dismissRiskSheetSuggestion(clientId, jobPositionId, suggestionId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DismissRiskSheetSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof dismissRiskSheetSuggestion>>
+>;
+
+export type DismissRiskSheetSuggestionMutationError = ErrorType<ApiErrorResponse>;
+export type DismissRiskSheetSuggestionMutationVariables = {
+  clientId: string;
+  jobPositionId: string;
+  suggestionId: string;
+};
+
+/**
+ * Keeps it out of `suggestions` until it is restored or the wording it was read from changes. The answers and their `updatedAt` stay as they are.
+ * @summary Set a suggested answer aside
+ */
+export const useDismissRiskSheetSuggestion = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof dismissRiskSheetSuggestion>>,
+      TError,
+      DismissRiskSheetSuggestionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof dismissRiskSheetSuggestion>>,
+  TError,
+  DismissRiskSheetSuggestionMutationVariables,
+  TContext
+> => {
+  return useMutation(getDismissRiskSheetSuggestionMutationOptions(options), queryClient);
+};
+
+export const getRestoreRiskSheetSuggestionUrl = (
+  clientId: string,
+  jobPositionId: string,
+  suggestionId: string
+) => {
+  return `/clients/${clientId}/job-positions/${jobPositionId}/risk-factor-sheet/suggestions/${suggestionId}/restore`;
+};
+
+/**
+ * One that was not dismissed is left as it is.
+ * @summary Offer a dismissed suggestion again
+ */
+export const restoreRiskSheetSuggestion = async (
+  clientId: string,
+  jobPositionId: string,
+  suggestionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RiskSheetResponse> => {
+  return apiFetch<RiskSheetResponse>(
+    getRestoreRiskSheetSuggestionUrl(clientId, jobPositionId, suggestionId),
+    {
+      ...options,
+      method: 'POST',
+    }
+  );
+};
+
+export const getRestoreRiskSheetSuggestionMutationKey = () =>
+  ['restoreRiskSheetSuggestion'] as const;
+
+export const getRestoreRiskSheetSuggestionMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreRiskSheetSuggestion>>,
+    TError,
+    RestoreRiskSheetSuggestionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof restoreRiskSheetSuggestion>>,
+  TError,
+  RestoreRiskSheetSuggestionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRestoreRiskSheetSuggestionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof restoreRiskSheetSuggestion>>,
+    RestoreRiskSheetSuggestionMutationVariables
+  > = (props) => {
+    const { clientId, jobPositionId, suggestionId } = props ?? {};
+
+    return restoreRiskSheetSuggestion(clientId, jobPositionId, suggestionId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RestoreRiskSheetSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof restoreRiskSheetSuggestion>>
+>;
+
+export type RestoreRiskSheetSuggestionMutationError = ErrorType<ApiErrorResponse>;
+export type RestoreRiskSheetSuggestionMutationVariables = {
+  clientId: string;
+  jobPositionId: string;
+  suggestionId: string;
+};
+
+/**
+ * One that was not dismissed is left as it is.
+ * @summary Offer a dismissed suggestion again
+ */
+export const useRestoreRiskSheetSuggestion = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof restoreRiskSheetSuggestion>>,
+      TError,
+      RestoreRiskSheetSuggestionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof restoreRiskSheetSuggestion>>,
+  TError,
+  RestoreRiskSheetSuggestionMutationVariables,
+  TContext
+> => {
+  return useMutation(getRestoreRiskSheetSuggestionMutationOptions(options), queryClient);
 };
 
 export const getListRiskZonesUrl = (clientId: string) => {

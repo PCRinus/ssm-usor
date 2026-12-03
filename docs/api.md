@@ -213,6 +213,9 @@ access token in the Authorization header; the publishable API key is not a user 
 | `PATCH …/job-positions/{jobPositionId}/protective-equipment`           | Verified user with a membership       | `{ "jobPosition": { … } }` after saying the post needs none (`false`) or taking that back (`null`)                                                                                                                                       |
 | `GET …/job-positions/{jobPositionId}/risk-factor-sheet`                | Verified user with a membership       | `{ "riskSheet": { … }, "suggestions": [ … ] }`, every answer null for a post without a sheet                                                                                                                                             |
 | `PATCH …/job-positions/{jobPositionId}/risk-factor-sheet`              | Verified user with a membership       | The same, after changing the answers sent and no others                                                                                                                                                                                  |
+| `POST …/risk-factor-sheet/suggestions/{suggestionId}/accept`           | Verified user with a membership       | The same, after saving a suggested value                                                                                                                                                                                                 |
+| `POST …/risk-factor-sheet/suggestions/{suggestionId}/dismiss`          | Verified user with a membership       | The same, after setting a suggestion aside                                                                                                                                                                                               |
+| `POST …/risk-factor-sheet/suggestions/{suggestionId}/restore`          | Verified user with a membership       | The same, after taking that back                                                                                                                                                                                                         |
 | `GET /equipment-suggestions`                                           | Verified user with a membership       | `{ "items": [ … ] }`, risks or items typed before; `?field=risk                                                                                                                                                                          | item&query=` |
 | `GET /instruction-modules`                                             | Verified user with a membership       | `{ "items", "page", "pageSize", "total", "unfilteredTotal" }`, a page of the library; `?status=archived`, `?domain=`, `q`, `category`, `usage=unused`                                                                                    |
 | `GET /instruction-modules/choices`                                     | Verified user with a membership       | `{ "items": [ … ] }`, unpaged, every active module by domain, category and title, for the pickers; `?domain=`                                                                                                                            |
@@ -662,10 +665,16 @@ answers to H.G. 355/2007 annex 3. `PATCH …/risk-factor-sheet` takes any of the
 stays, null makes it unanswered again, and a follow-up whose condition no longer holds is
 dropped. Two saves at the same time both keep their answers; `409` means the sheet changed
 before every attempt. `unanswered` names the questions still to answer, and job positions
-carry their number as `riskSheetUnansweredCount`. Each of the `suggestions` is the body of a
-`PATCH` that confirms it, read from the post's risk evaluation and activities and from the
-client's dangerous substances. Its lists hold what is saved too, so confirm the ones of the
-latest answer only. An exposure is always suggested as `not_measured`.
+carry their number as `riskSheetUnansweredCount`.
+
+Each of its `suggestions` is one value for one `question`, read from the post's risk evaluation
+and activities and from the client's dangerous substances, with the `evidence` it was read from;
+an exposure is always suggested as `not_measured`. `POST …/suggestions/{suggestionId}/accept`
+adds the value to what is saved at that moment, so two accepted from the same response are both
+kept; its `answers` sent as a `PATCH` would replace a list with the one of that response.
+`…/dismiss` moves one to `dismissedSuggestions`, without changing the answers or `updatedAt`, and
+`…/restore` takes it back. The id follows the question, the value and the wording, so a source
+that is reworded is suggested again.
 
 The instruction library ([ADR 012](architecture/adr-012-own-instructions.md),
 [ADR 034](architecture/adr-034-own-instructions-as-app-text.md)) is the organization's own

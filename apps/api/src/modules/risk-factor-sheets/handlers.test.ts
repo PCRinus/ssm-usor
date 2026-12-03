@@ -28,14 +28,19 @@ const clientRow = { id: clientId, stage: 'client', archived_at: null };
 // Answers as the table does: an update matches the version it names, and an insert only no row.
 function sheetTable(
   initial: Record<string, unknown> | null = null,
-  beforeWrite: (save: (answers: Record<string, unknown>) => void, write: number) => void = () => {}
+  beforeWrite: (save: (answers: Record<string, unknown>) => void, write: number) => void = () => {},
+  dismissed: string[] = []
 ) {
   let version = 0;
   let writes = 0;
-  let row: { answers: unknown; updated_at: string } | null = null;
+  let row: { answers: unknown; updated_at: string; dismissed_suggestions: string[] } | null = null;
   const save = (answers: unknown) => {
     version += 1;
-    row = { answers, updated_at: `2026-12-04T10:00:00.${String(version).padStart(6, '0')}+00:00` };
+    row = {
+      answers,
+      updated_at: `2026-12-04T10:00:00.${String(version).padStart(6, '0')}+00:00`,
+      dismissed_suggestions: dismissed,
+    };
   };
   if (initial) save(initial);
   const routes: UpstreamRoutes = {
@@ -195,4 +200,85 @@ describe('PATCH …/risk-factor-sheet', () => {
     expect((await request('PATCH', {})).status).toBe(400);
     expect([...callsTo(table, 'POST'), ...callsTo(table, 'PATCH')]).toHaveLength(0);
   });
+});
+
+describe('POST …/risk-factor-sheet/suggestions/{suggestionId}', () => {
+  const evaluation: UpstreamRoutes = {
+    '/rest/v1/risk_evaluations': () => [
+      {
+        risk_factors: ['Tăiere cu cuțitul', 'Lovire de rafturi'].map((description, sort_order) => ({
+          id: jobPositionId,
+          component: 'means_of_production',
+          factor_group: 'Factori de risc mecanic',
+          description,
+          sort_order,
+          prevention_measures: [],
+        })),
+      },
+    ],
+  };
+  const act = (id: string, action: string) =>
+    apiRequest(`${path}/suggestions/${id}/${action}`, { method: 'POST' }, testEnv());
+  const offered = async () =>
+    (await read(await request())).suggestions.filter(({ question }) => question === 'risks');
+
+  it('accepts two suggestions of one response, over what was answered since', async () => {
+    const sheet = sheetTable({ risks: ['burn'] });
+    mock(evaluation, sheet.routes);
+    const [impact, cut] = await offered();
+    expect((await request('PATCH', { risks: ['burn', 'scald'] })).status).toBe(200);
+    expect((await act(impact!.id, 'accept')).status).toBe(200);
+    const { riskSheet, suggestions } = await read(await act(cut!.id, 'accept'));
+    expect(riskSheet.answers.risks).toEqual(['impact', 'cut', 'burn', 'scald']);
+    expect(suggestions.some(({ question }) => question === 'risks')).toBe(false);
+  });
+
+  it('changes nothing for one that is no longer offered', async () => {
+    const sheet = sheetTable({ risks: ['burn'] });
+    mock(evaluation, sheet.routes);
+    expect((await act('0123456789abcdef', 'accept')).status).toBe(200);
+    expect(sheet.saved()).toEqual({ risks: ['burn'] });
+  });
+
+  it('sets the dismissed ones apart, on a post with no answers too', async () => {
+    mock(evaluation);
+    const [impact, cut] = await offered();
+    mock(
+      evaluation,
+      { '/rest/v1/rpc/dismiss_risk_sheet_suggestion': () => new Response(null, { status: 204 }) },
+      sheetTable({}, () => {}, [cut!.id]).routes
+    );
+    const response = await read(await act(cut!.id, 'dismiss'));
+    expect(callsTo('/rest/v1/rpc/dismiss_risk_sheet_suggestion')[0]!.body).toEqual({
+      p_job_position_id: jobPositionId,
+      p_suggestion_id: cut!.id,
+    });
+    expect(response.dismissedSuggestions).toEqual([cut]);
+    expect(response.suggestions).toContainEqual(impact);
+    expect(response.suggestions).not.toContainEqual(cut);
+    expect(response.riskSheet).toMatchObject({ answers: emptyRiskSheetAnswers, updatedAt: null });
+  });
+
+  it('restores one', async () => {
+    mock(evaluation, {
+      '/rest/v1/rpc/restore_risk_sheet_suggestion': () => new Response(null, { status: 204 }),
+    });
+    expect((await act('0123456789abcdef', 'restore')).status).toBe(200);
+    expect(callsTo('/rest/v1/rpc/restore_risk_sheet_suggestion')[0]!.body).toEqual({
+      p_job_position_id: jobPositionId,
+      p_suggestion_id: '0123456789abcdef',
+    });
+  });
+
+  it.each(['accept', 'dismiss', 'restore'])(
+    'refuses to %s under an archived client or post, and an id of another shape',
+    async (action) => {
+      mock({ '/rest/v1/clients': () => [{ ...clientRow, archived_at: '2026-12-01' }] });
+      expect((await act('0123456789abcdef', action)).status).toBe(409);
+      mock({ '/rest/v1/job_positions': () => [] });
+      expect((await act('0123456789abcdef', action)).status).toBe(404);
+      mock();
+      expect((await act('tăiere', action)).status).toBe(400);
+    }
+  );
 });

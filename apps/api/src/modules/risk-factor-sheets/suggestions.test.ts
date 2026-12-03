@@ -36,11 +36,16 @@ const sources = (rest: Partial<SuggestionSources>): SuggestionSources => ({
 const suggest = (rest: Partial<SuggestionSources>, saved: Partial<RiskSheetAnswers> = {}) =>
   riskSheetSuggestions(answersOf(saved), sources(rest));
 
-const answered = (rest: Partial<SuggestionSources>, saved: Partial<RiskSheetAnswers> = {}) =>
-  Object.assign(
-    {},
-    ...suggest(rest, saved).map(({ answers }) => answers)
-  ) as Partial<RiskSheetAnswers>;
+/** What every suggestion adds, each accepted over the ones before it. */
+async function answered(rest: Partial<SuggestionSources>, saved: Partial<RiskSheetAnswers> = {}) {
+  let accepted: Partial<RiskSheetAnswers> = {};
+  for (let i = 0; i < 50; i++) {
+    const [next] = await suggest(rest, { ...saved, ...accepted });
+    if (!next) return accepted;
+    accepted = { ...accepted, ...next.answers };
+  }
+  throw new Error('A suggestion is offered again after it was accepted.');
+}
 
 const read = (description: string, rest: Partial<SuggestionFactor> = {}) =>
   answered({ factors: [factor(description, rest)] });
@@ -80,8 +85,8 @@ describe('the "Risc de" boxes', () => {
     ['Microtraumatisme repetate ale mâinii', ['repeated_microtrauma']],
     ['Împușcare în timpul pazei înarmate', ['shooting']],
     ['Degerături iarna', ['frostbite']],
-  ])('reads %s', (description, risks, rest) => {
-    expect(read(description, rest).risks).toEqual(risks);
+  ])('reads %s', async (description, risks, rest) => {
+    expect((await read(description, rest)).risks).toEqual(risks);
   });
 
   it.each([
@@ -96,18 +101,25 @@ describe('the "Risc de" boxes', () => {
     'Iluminat ineconomic și inechitabil',
     'Lucru sub tensiune nervoasă',
     'Verificarea prizei de pământ',
-  ])('reads none in %s', (description) => {
-    expect(read(description, { group: 'Alte riscuri' }).risks).toBeUndefined();
+  ])('reads none in %s', async (description) => {
+    expect((await read(description, { group: 'Alte riscuri' })).risks).toBeUndefined();
   });
 
-  it('adds to the saved boxes, in the order of the form, with the factors they come from', () => {
-    const factors = [factor('Tăiere cu cuțitul'), factor('Lovire de rafturi')];
-    expect(suggest({ factors }, { risks: ['burn', 'impact'] })[0]).toEqual({
-      basis: 'risk_factors',
-      answers: { risks: ['impact', 'cut', 'burn'] },
-      evidence: ['Tăiere cu cuțitul'],
-    });
-    expect(suggest({ factors }, { risks: ['impact', 'cut'] })).toEqual([]);
+  it('are suggested one by one, each with the saved ones in the order of the form', async () => {
+    const factors = [factor('Tăiere cu cuțitul'), factor('Strivire și tăiere la presă')];
+    expect(await suggest({ factors }, { risks: ['burn', 'impact'] })).toEqual([
+      expect.objectContaining({
+        question: 'risks',
+        basis: 'risk_factors',
+        answers: { risks: ['impact', 'crushing', 'burn'] },
+        evidence: ['Strivire și tăiere la presă'],
+      }),
+      expect.objectContaining({
+        answers: { risks: ['impact', 'cut', 'burn'] },
+        evidence: ['Tăiere cu cuțitul', 'Strivire și tăiere la presă'],
+      }),
+    ]);
+    expect(await suggest({ factors }, { risks: ['crushing', 'cut'] })).toEqual([]);
   });
 });
 
@@ -129,41 +141,58 @@ describe('the other risks', () => {
       'proiectare de așchii sau particule',
     ],
     ['Relația cu clienții nemulțumiți sau agresivi', 'agresiune din partea altor persoane'],
-  ])('reads %s', (description, otherRisks) => {
-    expect(read(description).otherRisks).toBe(otherRisks);
+  ])('reads %s', async (description, otherRisks) => {
+    expect((await read(description)).otherRisks).toBe(otherRisks);
   });
 
   it.each(['Împiedicarea accesului la stingătoare', 'Alunecarea materialelor din stivă'])(
     'reads none in %s',
-    (description) => {
-      expect(read(description).otherRisks).toBeUndefined();
+    async (description) => {
+      expect((await read(description)).otherRisks).toBeUndefined();
     }
   );
 
-  it('are added to the saved text, and not to one that already says them in other words', () => {
+  it('are added to the saved text, and not to one that already says them in other words', async () => {
     const factors = [factor('Alunecare pe gheață')];
-    expect(answered({ factors }, { otherRisks: 'înec la baltă' }).otherRisks).toBe(
+    expect((await answered({ factors }, { otherRisks: 'înec la baltă' })).otherRisks).toBe(
       'înec la baltă, cădere la același nivel prin alunecare sau împiedicare'
     );
-    expect(answered({ factors }, { otherRisks: notApplicableAnswer }).otherRisks).toBe(
+    expect((await answered({ factors }, { otherRisks: notApplicableAnswer })).otherRisks).toBe(
       'cădere la același nivel prin alunecare sau împiedicare'
     );
-    expect(suggest({ factors }, { otherRisks: 'alunecări în curte' })).toEqual([]);
-    expect(suggest({ factors }, { otherRisks: 'x'.repeat(290) })).toEqual([]);
+    expect(await suggest({ factors }, { otherRisks: 'alunecări în curte' })).toEqual([]);
+    expect(await suggest({ factors }, { otherRisks: 'x'.repeat(290) })).toEqual([]);
   });
 });
 
 describe('the exposures', () => {
-  it('are never measured, whatever the factor says', () => {
+  it('are never measured, whatever the factor says', async () => {
     const factors = [
       factor('Zgomot peste valorile de expunere, în timpul funcționării mașinilor.', environment),
       factor('Vibraţii transmise mâinilor', environment),
     ];
-    expect(answered({ factors })).toEqual({ noise: 'not_measured', vibration: 'not_measured' });
-    expect(answered({ factors }, { noise: 'none', vibration: 'below_limit' })).toEqual({
+    expect(await answered({ factors })).toEqual({
+      noise: 'not_measured',
+      vibration: 'not_measured',
+      vibrationZones: ['upper_limbs'],
+    });
+    expect(await answered({ factors }, { noise: 'none', vibration: 'below_limit' })).toEqual({
       noise: 'not_measured',
     });
-    expect(suggest({ factors }, { noise: 'above_limit', vibration: 'not_measured' })).toEqual([]);
+    expect(await suggest({ factors }, { noise: 'above_limit', vibration: 'not_measured' })).toEqual(
+      []
+    );
+  });
+
+  it('name where the vibration acts when the factor does', async () => {
+    const found = await read('Vibrații transmise întregului corp și mâinilor', environment);
+    expect(found).toEqual({
+      vibration: 'not_measured',
+      vibrationZones: ['upper_limbs', 'whole_body'],
+    });
+    expect(await read('Vibrații ale utilajului', environment)).toEqual({
+      vibration: 'not_measured',
+    });
   });
 
   it.each([
@@ -174,58 +203,61 @@ describe('the exposures', () => {
     ['Temperatură ridicată sau scăzută a aerului', undefined],
     ['Temperatură necorespunzătoare în birou, vara sau iarna.', undefined],
     ['Temperatura ridicată a suprafețelor', undefined],
-  ])('read the microclimate of %s', (description, microclimate) => {
-    expect(read(description, environment).microclimate).toBe(microclimate);
+  ])('read the microclimate of %s', async (description, microclimate) => {
+    expect((await read(description, environment)).microclimate).toBe(microclimate);
   });
 
-  it('leave a microclimate other than the normal one as answered', () => {
+  it('leave a microclimate other than the normal one as answered', async () => {
     const factors = [factor('Temperatură ridicată lângă cuptor', environment)];
-    expect(answered({ factors }, { microclimate: 'normal' }).microclimate).toBe('heat');
-    expect(suggest({ factors }, { microclimate: 'outdoors' })).toEqual([]);
+    expect((await answered({ factors }, { microclimate: 'normal' })).microclimate).toBe('heat');
+    expect(await suggest({ factors }, { microclimate: 'outdoors' })).toEqual([]);
   });
 
-  it('name the dust where the factor does', () => {
-    expect(read('Pulberi rezultate la șlefuire și la debitare.', chemical).dusts).toEqual([
+  it('name the dust where the factor does', async () => {
+    expect((await read('Pulberi rezultate la șlefuire și la debitare.', chemical)).dusts).toEqual([
       { name: 'praf, pulberi', exposure: 'not_measured' },
     ]);
-    expect(read('Praf fin de lemn la tâmplărie', chemical).dusts).toEqual([
+    expect((await read('Praf fin de lemn la tâmplărie', chemical)).dusts).toEqual([
       { name: 'praf de lemn', exposure: 'not_measured' },
     ]);
-    expect(read('Lipsa stingătorului cu pulbere').dusts).toBeUndefined();
+    expect((await read('Lipsa stingătorului cu pulbere')).dusts).toBeUndefined();
     const factors = [factor('Praf în depozit', chemical)];
     const saved = [{ name: 'azbest', exposure: 'above_limit' as const }];
-    expect(suggest({ factors }, { dusts: saved })).toEqual([]);
+    expect(await suggest({ factors }, { dusts: saved })).toEqual([]);
     expect(
-      answered({ factors: [factor('Praf de ciment', chemical)] }, { dusts: saved }).dusts
+      (await answered({ factors: [factor('Praf de ciment', chemical)] }, { dusts: saved })).dusts
     ).toEqual([...saved, { name: 'praf de ciment', exposure: 'not_measured' }]);
   });
 
-  it('name chemical agents only where the factor is about exposure to them', () => {
+  it('name chemical agents only where the factor is about exposure to them', async () => {
     expect(
-      read('Contactul pielii cu substanțele de curățenie iritante').chemicalAgents?.map(
+      (await read('Contactul pielii cu substanțele de curățenie iritante')).chemicalAgents?.map(
         ({ name, exposure }) => [name, exposure]
       )
     ).toEqual([['detergenți și dezinfectanți', 'not_measured']]);
-    expect(read('Alunecare pe pardoseala cu detergent').chemicalAgents).toBeUndefined();
-    expect(read('Contact cu substanțe periculoase', chemical).chemicalAgents).toBeUndefined();
+    expect((await read('Alunecare pe pardoseala cu detergent')).chemicalAgents).toBeUndefined();
+    expect(
+      (await read('Contact cu substanțe periculoase', chemical)).chemicalAgents
+    ).toBeUndefined();
   });
 
-  it('name a biological agent only when the factor does, with its legal group', () => {
+  it('name a biological agent only when the factor does, with its legal group', async () => {
     expect(
-      read('Infectare cu virusul hepatitei B sau C', { group: 'Factori de risc biologic' })
+      (await read('Infectare cu virusul hepatitei B sau C', { group: 'Factori de risc biologic' }))
         .biologicalAgents
     ).toEqual([
       { name: 'virusul hepatitei B', group: 3 },
       { name: 'virusul hepatitei C', group: 3 },
     ]);
     expect(
-      read('Contact cu persoane bolnave', { group: 'Factori de risc biologic' }).biologicalAgents
+      (await read('Contact cu persoane bolnave', { group: 'Factori de risc biologic' }))
+        .biologicalAgents
     ).toBeUndefined();
   });
 });
 
 describe('the other sources', () => {
-  it('reads collective protection from the technical measures, without the personal equipment', () => {
+  it('reads collective protection from the technical measures, without the personal equipment', async () => {
     const factors = [
       factor('Altele', {
         measures: [
@@ -238,8 +270,10 @@ describe('the other sources', () => {
         ],
       }),
     ];
-    expect(suggest({ factors })).toEqual([
+    expect(await suggest({ factors })).toEqual([
       {
+        id: expect.any(String) as string,
+        question: 'collectiveProtection',
         basis: 'technical_measures',
         answers: {
           collectiveProtection: 'Montarea apărătorilor la mașini; Cărucioare pentru piese',
@@ -247,16 +281,18 @@ describe('the other sources', () => {
         evidence: ['Montarea apărătorilor la mașini.', 'Cărucioare pentru piese.'],
       },
     ]);
-    expect(suggest({ factors }, { collectiveProtection: 'hotă' })).toEqual([]);
+    expect(await suggest({ factors }, { collectiveProtection: 'hotă' })).toEqual([]);
   });
 
-  it('offers the activities as the operations until they are answered', () => {
-    expect(answered({ activities: ' Sudură electrică ' }).operations).toBe('Sudură electrică');
-    expect(suggest({ activities: 'Sudură' }, { operations: 'sudură' })).toEqual([]);
-    expect(suggest({ activities: '  ' })).toEqual([]);
+  it('offers the activities as the operations until they are answered', async () => {
+    expect((await answered({ activities: ' Sudură electrică ' })).operations).toBe(
+      'Sudură electrică'
+    );
+    expect(await suggest({ activities: 'Sudură' }, { operations: 'sudură' })).toEqual([]);
+    expect(await suggest({ activities: '  ' })).toEqual([]);
   });
 
-  it('adds the dangerous substances to the saved agents, reading their hazard statements', () => {
+  it('adds the dangerous substances to the saved agents, reading their hazard statements', async () => {
     const saved = {
       name: 'Acetonă',
       exposure: 'below_limit',
@@ -269,42 +305,64 @@ describe('the other sources', () => {
       { name: 'Benzină', classification: 'Flam. Liq. 1, H224; Carc. 1B, H350' },
       { name: 'Fenol', classification: 'Acute Tox. 3, H301, H311, H331' },
     ];
-    expect(answered({ substances }, { chemicalAgents: [saved] }).chemicalAgents).toEqual([
+    expect((await answered({ substances }, { chemicalAgents: [saved] })).chemicalAgents).toEqual([
       saved,
       { ...saved, name: 'Benzină', exposure: 'not_measured', carcinogenic: true },
       { ...saved, name: 'Fenol', exposure: 'not_measured', absorbedThroughSkin: true },
     ]);
-    expect(suggest({ substances: [substances[0]!] }, { chemicalAgents: [saved] })).toEqual([]);
+    expect(await suggest({ substances: [substances[0]!] }, { chemicalAgents: [saved] })).toEqual(
+      []
+    );
   });
 });
 
 describe('any suggestion', () => {
+  const idOf = async (description: string, saved: Partial<RiskSheetAnswers> = {}) =>
+    (await suggest({ factors: [factor(description)] }, saved)).map(({ id }) => id);
+
+  it('keeps its id over other answers, and changes it with the wording it was read from', async () => {
+    const [id] = await idOf('Tăiere cu cuțitul');
+    expect(id).toMatch(/^[0-9a-f]{16}$/);
+    expect(await idOf('taiere cu cutitul', { risks: ['burn'], noise: 'none' })).toEqual([id]);
+    expect(await idOf('Tăiere cu cuțitul de pâine')).not.toEqual([id]);
+  });
+
+  it('is left out where its answer is full', async () => {
+    const dusts = Array.from({ length: 20 }, (_, i) => ({
+      name: `fibre ${i}`,
+      exposure: 'below_limit' as const,
+    }));
+    expect(await suggest({ factors: [factor('Praf de ciment')] }, { dusts })).toEqual([]);
+  });
+
   const evaluated = sources({
     factors: [...officeEvaluation.factors, ...workshopEvaluation.factors],
-    activities: 'Prelucrări mecanice',
-    substances: [{ name: 'Diluant', classification: null }],
+    activities: 'a'.repeat(2000),
+    substances: [{ name: 'D'.repeat(160), classification: null }],
   });
 
   it.each([undefined, ...riskSheetPresetKeys])(
-    'over the preset %s is a valid update that keeps the saved entries and is then no longer offered',
-    (preset) => {
+    'over the preset %s is a valid update of one question that keeps the saved entries and is then no longer offered',
+    async (preset) => {
       let saved = settledRiskSheetAnswers(
         answersOf(preset ? riskSheetPresets[preset].answers : {})
       );
-      const bases = riskSheetSuggestions(saved, evaluated).length;
-      for (let confirmed = 0; confirmed < bases; confirmed++) {
-        const next = riskSheetSuggestions(saved, evaluated)[0];
-        if (!next) break;
-        expect(next.evidence.length).toBeGreaterThan(0);
+      const offered = await riskSheetSuggestions(saved, evaluated);
+      expect(new Set(offered.map(({ id }) => id)).size).toBe(offered.length);
+      for (const { id } of offered) {
+        const next = (await riskSheetSuggestions(saved, evaluated)).find((each) => each.id === id)!;
         const update = updateRiskSheetRequestSchema.parse(next.answers);
+        expect(Object.keys(update)[0]).toBe(next.question);
         for (const [question, answer] of Object.entries(update)) {
           const before: unknown = saved[question as keyof RiskSheetAnswers];
           if (Array.isArray(before)) expect(answer).toEqual(expect.arrayContaining(before));
-          if (question === 'otherRisks' && before) expect(answer).toContain(before);
+          if (question === 'otherRisks' && before && before !== notApplicableAnswer) {
+            expect(answer).toContain(before);
+          }
         }
         saved = settledRiskSheetAnswers({ ...saved, ...update });
       }
-      expect(riskSheetSuggestions(saved, evaluated)).toEqual([]);
+      expect(await riskSheetSuggestions(saved, evaluated)).toEqual([]);
     }
   );
 });

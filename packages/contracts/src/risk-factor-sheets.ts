@@ -446,9 +446,18 @@ export const riskSheetSuggestionBases = [
   'fire_substances',
 ] as const;
 
+export const riskSheetSuggestionIdSchema = z.string().regex(/^[0-9a-f]{16}$/);
+
+/** One value for one question, so each is accepted or dismissed on its own. */
 export const riskSheetSuggestionSchema = z.object({
+  /** Follows the question, the value and the wording it was read from, and nothing saved. */
+  id: riskSheetSuggestionIdSchema,
+  question: riskSheetQuestionSchema,
   basis: z.enum(riskSheetSuggestionBases),
-  /** Ready to send as an update; nothing is saved until the specialist confirms it. */
+  /**
+   * The question's answer once accepted, with what is saved in it now, and a follow-up's where
+   * the wording gives it. Accepting by `id` adds to what is saved at that moment.
+   */
   answers: riskSheetAnswersSchema.partial(),
   /** The factors, measures or substances it was read from, as the specialist wrote them. */
   evidence: z.array(z.string()),
@@ -469,6 +478,8 @@ export type RiskSheet = z.infer<typeof riskSheetSchema>;
 export const riskSheetResponseSchema = z.object({
   riskSheet: riskSheetSchema,
   suggestions: z.array(riskSheetSuggestionSchema),
+  /** Set aside by the specialist, and offered again only once restored or reworded. */
+  dismissedSuggestions: z.array(riskSheetSuggestionSchema),
 });
 
 export type RiskSheetResponse = z.infer<typeof riskSheetResponseSchema>;
