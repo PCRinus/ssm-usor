@@ -91,6 +91,7 @@ export * from './training-categories';
 export * from './training-sheets';
 export * from './trainings';
 export * from './waitlist';
+export * from './worker-risk-factor-sheets';
 
 export const apiHealthSchema = z.object({
   status: z.literal('ok'),
