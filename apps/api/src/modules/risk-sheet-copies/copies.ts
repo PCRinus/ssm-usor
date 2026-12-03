@@ -12,19 +12,20 @@ import {
 } from '@ssm-usor/document-engine/worker-risk-factor-sheets';
 
 import type { Database } from '../../database.types';
+import { printedAddress } from '../../lib/address';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { clientNotFound } from '../clients/lookup';
+import { workplaceLabel } from '../documents/risk-assessment';
 import { riskFactorSheetsTypeKey } from '../documents/risk-factor-sheets';
 
 /** The names document 14's template prints, which its revision's snapshot therefore keeps. */
-type IssuedSnapshot = Omit<RiskSheetCopiesFacts['issued'], 'unit'> & {
+type IssuedSnapshot = RiskSheetCopiesFacts['issued'] & {
   riskFactorSheets: PrintedRiskFactorSheets;
 };
 
 export type IssuedSheets = {
-  legalName: string;
-  caenCode: string | null;
+  client: RiskSheetCopiesFacts['client'];
   archived: boolean;
   /** Null while no document 14 is issued. */
   issued: { issueDate: string; snapshot: IssuedSnapshot } | null;
@@ -34,7 +35,9 @@ export async function loadIssuedSheets(db: DataClient, clientId: string): Promis
   const [client, document] = await Promise.all([
     db
       .from('clients')
-      .select('legal_name, caen_code, archived_at')
+      .select(
+        'legal_name, legal_representative_name, legal_representative_role, county_code, locality, address_line, contact_phone, caen_code, archived_at'
+      )
       .eq('id', clientId)
       .maybeSingle(),
     db
@@ -58,8 +61,18 @@ export async function loadIssuedSheets(db: DataClient, clientId: string): Promis
   if (!client.data) throw clientNotFound();
   const revision = document.data?.document_revisions[0];
   return {
-    legalName: client.data.legal_name,
-    caenCode: client.data.caen_code,
+    client: {
+      legalName: client.data.legal_name,
+      representativeName: client.data.legal_representative_name,
+      representativeRole: client.data.legal_representative_role,
+      address: printedAddress({
+        countyCode: client.data.county_code,
+        locality: client.data.locality,
+        addressLine: client.data.address_line,
+      }),
+      phone: client.data.contact_phone,
+      caenCode: client.data.caen_code,
+    },
     archived: client.data.archived_at !== null,
     issued: revision
       ? {
@@ -71,7 +84,7 @@ export async function loadIssuedSheets(db: DataClient, clientId: string): Promis
 }
 
 const workerColumns =
-  'id, last_name, first_name, cnp, birth_date, qualification, job_title, commute_minutes, status, job_positions(id, name)';
+  'id, last_name, first_name, cnp, birth_date, qualification, job_title, commute_minutes, status, job_positions(id, name), client_workplaces!employees_workplace_in_client(id, name, is_registered_office)';
 
 export type WorkerRow = Pick<
   Database['public']['Tables']['employees']['Row'],
@@ -84,7 +97,10 @@ export type WorkerRow = Pick<
   | 'job_title'
   | 'commute_minutes'
   | 'status'
-> & { job_positions: { id: string; name: string } };
+> & {
+  job_positions: { id: string; name: string };
+  client_workplaces: { id: string; name: string; is_registered_office: boolean } | null;
+};
 
 export async function loadWorker(db: DataClient, clientId: string, employeeId: string) {
   const { data, error } = await db
@@ -132,9 +148,14 @@ export function workerReasons(
   sheets: IssuedSheets,
   worker: WorkerRow
 ): RiskSheetCopyWorkerReason[] {
+  const sheet = sheetOf(sheets, worker);
+  const workplace = worker.client_workplaces;
   return [
     ...(worker.status === 'terminated' ? (['employee_terminated'] as const) : []),
-    ...(sheets.issued && !sheetOf(sheets, worker) ? (['risk_sheet_post_not_issued'] as const) : []),
+    ...(sheets.issued && !sheet ? (['risk_sheet_post_not_issued'] as const) : []),
+    ...(sheet && workplace && !sheet.workplaceIds.includes(workplace.id)
+      ? (['risk_sheet_workplace_not_issued'] as const)
+      : []),
     ...(worker.cnp ? [] : (['employee_cnp_missing'] as const)),
   ];
 }
@@ -145,11 +166,10 @@ export function copiesData(
   workers: readonly WorkerRow[],
   { exam, withRequest }: { exam: MedicalExam; withRequest?: boolean }
 ) {
-  const { riskFactorSheets, branding, issueDate, client, provider, specialist } =
-    sheets.issued!.snapshot;
+  const { branding, issueDate, provider, specialist } = sheets.issued!.snapshot;
   return buildRiskSheetCopies({
-    issued: { branding, issueDate, client, provider, specialist, unit: riskFactorSheets.unit },
-    caenCode: sheets.caenCode,
+    issued: { branding, issueDate, provider, specialist },
+    client: sheets.client,
     request: withRequest || examRequestRequired(exam) ? exam : null,
     workers: workers.map((worker) => ({
       lastName: worker.last_name,
@@ -159,6 +179,12 @@ export function copiesData(
       qualification: worker.qualification,
       contractTitle: worker.job_title,
       commuteMinutes: worker.commute_minutes,
+      workplace:
+        worker.client_workplaces &&
+        workplaceLabel({
+          name: worker.client_workplaces.name,
+          registeredOffice: worker.client_workplaces.is_registered_office,
+        }),
       sheet: sheetOf(sheets, worker)!,
     })),
   });

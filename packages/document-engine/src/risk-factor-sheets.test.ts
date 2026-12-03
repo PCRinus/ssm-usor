@@ -32,6 +32,7 @@ const post = (
   position: { id: '00000000-0000-4000-8000-000000000009', name: 'Operator', workZone: 'Hală' },
   answers: { ...officeAnswers, ...answers },
   workplaces: [office],
+  workplaceIds: [],
   equipment: [],
   ...facts,
 });

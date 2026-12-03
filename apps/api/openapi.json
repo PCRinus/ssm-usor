@@ -9744,6 +9744,7 @@
                 "risk_sheets_form_changed",
                 "employee_terminated",
                 "risk_sheet_post_not_issued",
+                "risk_sheet_workplace_not_issued",
                 "employee_cnp_missing"
               ]
             }
@@ -9816,6 +9817,7 @@
                     "enum": [
                       "employee_terminated",
                       "risk_sheet_post_not_issued",
+                      "risk_sheet_workplace_not_issued",
                       "employee_cnp_missing"
                     ]
                   }

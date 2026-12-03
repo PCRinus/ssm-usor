@@ -2,6 +2,7 @@ import {
   caenClassName,
   countOf,
   decodeCnp,
+  examRequestRequired,
   type MedicalExam,
   medicalExamLabels,
   medicalExams,
@@ -9,13 +10,8 @@ import {
 } from '@ssm-usor/contracts';
 
 import texts from '../tools/import/risk-factor-sheets.ro.json' with { type: 'json' };
-import {
-  boxed,
-  type PrintedRiskFactorSheet,
-  type PrintedRiskFactorSheets,
-} from './risk-factor-sheets';
+import { boxed, type PrintedRiskFactorSheet } from './risk-factor-sheets';
 
-/** Workers' copies of their posts' sheets of document 14, with the exam request (ADR 048). */
 export const workerRiskFactorSheetTypeKey = 'worker_risk_factor_sheet';
 
 export type RiskSheetWorker = {
@@ -27,6 +23,8 @@ export type RiskSheetWorker = {
   contractTitle: string;
   /** One way: the employee's form and training sheet print it beside the route from home to work. */
   commuteMinutes: number | null;
+  /** "Punct de lucru „Atelier”"; null for a worker without a workplace. */
+  workplace: string | null;
   /** Their post's, as the issued document 14 printed it. */
   sheet: PrintedRiskFactorSheet;
 };
@@ -36,12 +34,18 @@ export type RiskSheetCopiesFacts = {
   issued: {
     branding: boolean;
     issueDate: string;
-    client: { legalName: string; representativeName: string; representativeRole: string };
     provider: { legalName: string };
     specialist: { name: string; professionalTitle: string };
-    unit: PrintedRiskFactorSheets['unit'];
   };
-  caenCode: string | null;
+  /** As it is today: whoever represents the employer now signs the copy. */
+  client: {
+    legalName: string;
+    representativeName: string | null;
+    representativeRole: string | null;
+    address: string;
+    phone: string | null;
+    caenCode: string | null;
+  };
   /** Null leaves the exam request out. */
   request: MedicalExam | null;
   workers: readonly RiskSheetWorker[];
@@ -65,8 +69,6 @@ export function onCurrentForm(sheet: PrintedRiskFactorSheet) {
 
 const toFillIn = '____________________';
 const filled = (text: string | null) => text?.trim() || toFillIn;
-// Document 14 prints a dash for an address or a phone number the client does not have on record.
-const known = (text: string) => (text === '—' ? toFillIn : text);
 
 function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -104,23 +106,34 @@ function birthLine({ birthDate, cnp }: RiskSheetWorker) {
   return date ? printedDate(date) : toFillIn;
 }
 
-/** The merge data of one file: a copy per worker, each on pages of its own. */
-export function buildRiskSheetCopies({ issued, caenCode, request, workers }: RiskSheetCopiesFacts) {
-  const { unit, ...printed } = issued;
+// The sheet of a post with several workplaces names them all; the request is about one person.
+const workplaceOf = ({ sheet, workplace }: RiskSheetWorker) =>
+  (sheet.buildings.length > 1 && workplace) || sheet.place;
+
+export function buildRiskSheetCopies({ issued, client, request, workers }: RiskSheetCopiesFacts) {
   return {
-    ...printed,
-    riskFactorSheets: { unit: { address: known(unit.address), phone: known(unit.phone) } },
+    ...issued,
+    client: {
+      legalName: client.legalName,
+      representativeName: filled(client.representativeName),
+      representativeRole: filled(client.representativeRole),
+    },
+    riskFactorSheets: {
+      unit: { address: filled(client.address), phone: filled(client.phone) },
+    },
     copies: workers.map((worker) => ({
       ...worker.sheet,
       workerName: `${worker.lastName.trim().toLocaleUpperCase('ro')} ${worker.firstName.trim()}`,
       workerCnp: worker.cnp,
       commute: commuteLine(worker.commuteMinutes),
       request: request && {
-        activity: activityLine(caenCode),
+        underHiringRules: examRequestRequired(request),
+        activity: activityLine(client.caenCode),
         examLines: examLines(request),
         born: birthLine(worker),
         occupation: filled(worker.qualification),
         contractTitle: filled(worker.contractTitle),
+        workplace: workplaceOf(worker),
       },
     })),
   };

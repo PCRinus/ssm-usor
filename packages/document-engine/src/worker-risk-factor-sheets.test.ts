@@ -1,10 +1,11 @@
 import { medicalExams } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { officeSheets } from '../tools/risk-factor-sheet-samples';
+import { constructionSheets, officeSheets } from '../tools/risk-factor-sheet-samples';
 import { setSamples } from '../tools/set-samples';
 import {
   ana,
+  client,
   copiesOf,
   issued,
   longNamed,
@@ -127,17 +128,36 @@ describe('the exam request', () => {
     );
   });
 
-  it('leaves a line for the address and the phone number document 14 had none of', () => {
-    const { riskFactorSheets } = buildRiskSheetCopies({
-      issued: { ...issued, unit: { address: '—', phone: '—' } },
-      caenCode: null,
+  it('leaves a line for what the client has not recorded', () => {
+    const unknown = { representativeName: null, representativeRole: ' ', address: '', phone: null };
+    const data = buildRiskSheetCopies({
+      issued,
+      client: { ...client, ...unknown },
       request: 'hiring',
       workers: [ana],
     });
-    expect(riskFactorSheets.unit).toEqual({
-      address: '____________________',
-      phone: '____________________',
-    });
+    const line = '____________________';
+    expect(data.riskFactorSheets.unit).toEqual({ address: line, phone: line });
+    expect(data.client).toMatchObject({ representativeName: line, representativeRole: line });
+  });
+
+  it("names the worker's own workplace where the post has several, else the sheet's", () => {
+    const sheet = constructionSheets.sheets[0]!;
+    const workplace = 'Punct de lucru „Atelier”';
+    expect(copy('hiring', { ...ana, sheet, workplace }).request!.workplace).toBe(workplace);
+    expect(copy('hiring', { ...ana, sheet, workplace: null }).request!.workplace).toBe(sheet.place);
+    expect(copy('hiring', { ...ana, workplace }).request!.workplace).toBe('Birou');
+  });
+
+  it.each(medicalExams)('cites the articles on hiring only where they apply: %s', (exam) => {
+    const basis = rendered(copiesOf(exam, ana))
+      .split('\n')
+      .find((line) => line.includes('anexa nr. 2'));
+    expect(basis).toBe(
+      exam === 'hiring' || exam === 'workplace_change'
+        ? 'Temei legal: art. 15 din H.G. 355/2007, art. 16 alin. (1) din H.G. 355/2007; modelul din anexa nr. 2 la H.G. 355/2007.'
+        : 'Temei legal: modelul din anexa nr. 2 la H.G. 355/2007.'
+    );
   });
 
   it('is left out when not asked for', () => {

@@ -45,10 +45,13 @@ export const riskSheetCopyClientReasons = [
 /**
  * - `risk_sheet_post_not_issued`: the issued document 14 has no sheet of the worker's post, which
  *   they took or the client added since.
+ * - `risk_sheet_workplace_not_issued`: that sheet describes other workplaces than the worker's, who
+ *   moved since.
  */
 export const riskSheetCopyWorkerReasons = [
   'employee_terminated',
   'risk_sheet_post_not_issued',
+  'risk_sheet_workplace_not_issued',
   'employee_cnp_missing',
 ] as const;
 
