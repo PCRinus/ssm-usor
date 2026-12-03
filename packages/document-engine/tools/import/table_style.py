@@ -459,8 +459,9 @@ def closes_its_page(following):
     paragraph = re.match(r'<w:p(?:\s[^>]*[^/])?>(?:(?!</w:p>).)*</w:p>', following, re.S)
     if not paragraph or '<w:br w:type="page"/>' not in paragraph.group(0):
         return False
-    length = unescaped_length(text_of(paragraph.group(0)).strip())
-    return 0 < length <= CLOSING_LENGTH
+    text = text_of(paragraph.group(0)).strip()
+    # The break before what a loop repeats is written into the paragraph of the loop's tag.
+    return not LOOP_TAGS_ONLY.fullmatch(text) and 0 < unescaped_length(text) <= CLOSING_LENGTH
 
 
 def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM):
