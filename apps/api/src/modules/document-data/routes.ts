@@ -252,6 +252,8 @@ export const updateWorkplaceRoute = createRoute({
   path: '/clients/{clientId}/workplaces/{workplaceId}',
   operationId: 'updateWorkplace',
   summary: 'Replace a workplace',
+  description:
+    'Every field is replaced but those of the risk-factor sheets (`sanitaryFacilities` to `roomHeightM`, ADR 048): one left out keeps its answer, and null clears it.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: workplaceParams, body: workplaceBody },

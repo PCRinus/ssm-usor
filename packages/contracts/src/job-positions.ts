@@ -61,6 +61,8 @@ export const jobPositionSchema = z.object({
   // documents (ADR 012).
   instructionCount: z.int().min(0),
   fireInstructionCount: z.int().min(0),
+  // Above zero, the post's risk-factor sheet has gaps, which block document 14 (ADR 048).
+  riskSheetUnansweredCount: z.int().min(0),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });

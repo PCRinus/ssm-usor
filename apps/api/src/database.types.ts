@@ -962,11 +962,19 @@ export type Database = {
           ignition_sources: string | null;
           is_registered_office: boolean;
           kind: Database['public']['Enums']['workplace_kind'];
+          lighting_kind: string | null;
           locality: string | null;
           name: string;
           office_has_activity: boolean;
           organization_id: string;
+          other_sanitary_facilities: string | null;
+          room_height_m: number | null;
+          room_length_m: number | null;
+          room_size_varies: boolean | null;
+          room_width_m: number | null;
+          sanitary_facilities: string[] | null;
           specific_measures: string | null;
+          sufficient_lighting: boolean | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -987,11 +995,19 @@ export type Database = {
           ignition_sources?: string | null;
           is_registered_office?: boolean;
           kind?: Database['public']['Enums']['workplace_kind'];
+          lighting_kind?: string | null;
           locality?: string | null;
           name: string;
           office_has_activity?: boolean;
           organization_id: string;
+          other_sanitary_facilities?: string | null;
+          room_height_m?: number | null;
+          room_length_m?: number | null;
+          room_size_varies?: boolean | null;
+          room_width_m?: number | null;
+          sanitary_facilities?: string[] | null;
           specific_measures?: string | null;
+          sufficient_lighting?: boolean | null;
           updated_at?: string;
         };
         Update: {
@@ -1011,11 +1027,19 @@ export type Database = {
           ignition_sources?: string | null;
           is_registered_office?: boolean;
           kind?: Database['public']['Enums']['workplace_kind'];
+          lighting_kind?: string | null;
           locality?: string | null;
           name?: string;
           office_has_activity?: boolean;
           organization_id?: string;
+          other_sanitary_facilities?: string | null;
+          room_height_m?: number | null;
+          room_length_m?: number | null;
+          room_size_varies?: boolean | null;
+          room_width_m?: number | null;
+          sanitary_facilities?: string[] | null;
           specific_measures?: string | null;
+          sufficient_lighting?: boolean | null;
           updated_at?: string;
         };
         Relationships: [
@@ -4000,6 +4024,101 @@ export type Database = {
           },
           {
             foreignKeyName: 'job_position_instructions_position_in_client';
+            columns: ['job_position_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'job_positions';
+            referencedColumns: ['id', 'client_id'];
+          },
+        ];
+      };
+      job_position_risk_sheets: {
+        Row: {
+          answers: NonNullable<Json>;
+          client_id: string;
+          created_at: string;
+          dismissed_suggestions: string[];
+          job_position_id: string;
+          organization_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers: NonNullable<Json>;
+          client_id: string;
+          created_at?: string;
+          dismissed_suggestions?: string[];
+          job_position_id: string;
+          organization_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          client_id?: string;
+          created_at?: string;
+          dismissed_suggestions?: string[];
+          job_position_id?: string;
+          organization_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'job_position_risk_sheets_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'lead_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'job_position_risk_sheets_position_in_client';
             columns: ['job_position_id', 'client_id'];
             isOneToOne: false;
             referencedRelation: 'job_positions';
@@ -7968,11 +8087,19 @@ export type Database = {
           ignition_sources: string | null;
           is_registered_office: boolean;
           kind: Database['public']['Enums']['workplace_kind'];
+          lighting_kind: string | null;
           locality: string | null;
           name: string;
           office_has_activity: boolean;
           organization_id: string;
+          other_sanitary_facilities: string | null;
+          room_height_m: number | null;
+          room_length_m: number | null;
+          room_size_varies: boolean | null;
+          room_width_m: number | null;
+          sanitary_facilities: string[] | null;
           specific_measures: string | null;
+          sufficient_lighting: boolean | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -9323,6 +9450,10 @@ export type Database = {
           path: string;
         }[];
       };
+      dismiss_risk_sheet_suggestion: {
+        Args: { p_job_position_id: string; p_suggestion_id: string };
+        Returns: undefined;
+      };
       drop_import_proposals: { Args: Record<PropertyKey, never>; Returns: number };
       effective_user_id: { Args: Record<PropertyKey, never>; Returns: string };
       employee_client_search_name: {
@@ -10070,6 +10201,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      restore_risk_sheet_suggestion: {
+        Args: { p_job_position_id: string; p_suggestion_id: string };
+        Returns: undefined;
       };
       retry_import_library_part: {
         Args: { p_import_id: string; p_part: Database['public']['Enums']['import_library_part'] };

@@ -80,6 +80,7 @@ function mockUpstream(handlers: { positions?: Handler; equipment?: Handler } = {
             job_position_equipment: [{ count: 2 }],
             instructions: [{ count: 0 }],
             fire_instructions: [{ count: 0 }],
+            job_position_risk_sheets: [],
           },
         ]);
       }

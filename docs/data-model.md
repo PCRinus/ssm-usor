@@ -1121,6 +1121,23 @@ Members read, create, update and delete the entries of their organization under 
 clients; updates are granted on the five descriptive columns only, so an entry never moves to
 another position.
 
+## Risk-factor sheets
+
+`job_position_risk_sheets` holds a post's answers for its risk-factor sheet, document 14
+([ADR 048](architecture/adr-048-risk-factor-sheets.md)): one row per position, from the first
+answer or dismissed suggestion on, that goes with a position deleted as a mistake. `answers` is a JSON object by
+question, whose shape `riskSheetAnswersSchema` owns; null or missing is unanswered. The API
+saves the whole object only over the `updated_at` it read, which changes with `answers` alone.
+`dismissed_suggestions` holds the ids of the suggestions set aside, written by
+`dismiss_risk_sheet_suggestion` and `restore_risk_sheet_suggestion`. Members may update these
+two columns only.
+
+What the sheets say about the place is on `client_workplaces`, all nullable:
+`sanitary_facilities` (an empty list says there are none) and `other_sanitary_facilities`;
+`sufficient_lighting` and `lighting_kind` (`natural`, `artificial` or `mixed`); and
+`room_length_m`, `room_width_m` and `room_height_m`, or `room_size_varies` where the work is
+done in several rooms.
+
 ## Instruction modules
 
 `instruction_modules` is the organization's instruction library

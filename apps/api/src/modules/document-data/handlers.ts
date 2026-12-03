@@ -338,7 +338,7 @@ async function refuseEmployeeOfAnotherClient(
 }
 
 const workplaceColumns =
-  'id, client_id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, created_at, updated_at';
+  'id, client_id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, sanitary_facilities, other_sanitary_facilities, sufficient_lighting, lighting_kind, room_size_varies, room_length_m, room_width_m, room_height_m, created_at, updated_at';
 
 type WorkplaceRow = Pick<
   Tables['client_workplaces']['Row'],
@@ -359,6 +359,14 @@ type WorkplaceRow = Pick<
   | 'ignition_sources'
   | 'fire_risk_equipment'
   | 'specific_measures'
+  | 'sanitary_facilities'
+  | 'other_sanitary_facilities'
+  | 'sufficient_lighting'
+  | 'lighting_kind'
+  | 'room_size_varies'
+  | 'room_length_m'
+  | 'room_width_m'
+  | 'room_height_m'
   | 'created_at'
   | 'updated_at'
 >;
@@ -382,6 +390,14 @@ function toWorkplace(row: WorkplaceRow): Workplace {
     ignitionSources: row.ignition_sources,
     fireRiskEquipment: row.fire_risk_equipment,
     specificMeasures: row.specific_measures,
+    sanitaryFacilities: row.sanitary_facilities as Workplace['sanitaryFacilities'],
+    otherSanitaryFacilities: row.other_sanitary_facilities,
+    sufficientLighting: row.sufficient_lighting,
+    lightingKind: row.lighting_kind as Workplace['lightingKind'],
+    roomSizeVaries: row.room_size_varies,
+    roomLengthM: row.room_length_m,
+    roomWidthM: row.room_width_m,
+    roomHeightM: row.room_height_m,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
   };
@@ -403,6 +419,16 @@ const workplaceFields = (body: WorkplaceRequest) => ({
   ignition_sources: body.ignitionSources ?? null,
   fire_risk_equipment: body.fireRiskEquipment ?? null,
   specific_measures: body.specificMeasures ?? null,
+  ...sentColumns({
+    sanitary_facilities: body.sanitaryFacilities,
+    other_sanitary_facilities: body.otherSanitaryFacilities,
+    sufficient_lighting: body.sufficientLighting,
+    lighting_kind: body.lightingKind,
+    room_size_varies: body.roomSizeVaries,
+    room_length_m: body.roomLengthM,
+    room_width_m: body.roomWidthM,
+    room_height_m: body.roomHeightM,
+  }),
 });
 
 const noSuchWorkplace = () =>
