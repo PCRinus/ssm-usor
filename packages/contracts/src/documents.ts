@@ -7,7 +7,7 @@ import { riskEvaluationKindSchema } from './risk-evaluations';
 /**
  * The built-in documents of the occupational safety set, in the order of the provider's pack.
  * Mirrors the manifest of `packages/document-engine/templates`. Documents 9.2 (ADR 045), 13
- * (ADR 046) and 14 (ADR 023) are ours, not the provider's.
+ * (ADR 046) and 15 (ADR 023) are ours, not the provider's.
  */
 export const documentTypeKeys = [
   'cover_decisions',
@@ -266,7 +266,7 @@ export const occupationalSafetyDocumentNumbers = {
   employer_briefing: '11.1',
   control_regulation: '12',
   ssm_duties: '13',
-  signing_regulation_annex: '14',
+  signing_regulation_annex: '15',
 } as const satisfies Record<DocumentTypeKey, string>;
 
 /** Held to the fire-safety manifest by a test. */

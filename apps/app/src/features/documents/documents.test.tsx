@@ -516,14 +516,14 @@ describe('client documents', () => {
     mount();
     const numbers = await sectionNumbers();
     expect(numbers).toContain('12');
-    expect(numbers).not.toContain('14');
+    expect(numbers).not.toContain('15');
   });
 
   it('lists the annex on the electronic signature for a client with participants', async () => {
     mockApi({ items: [report] });
     mount();
-    expect(await sectionNumbers()).toContain('14');
-    expect(await summaryOf('14')).toBe('Negenerat');
+    expect(await sectionNumbers()).toContain('15');
+    expect(await summaryOf('15')).toBe('Negenerat');
   });
 
   it.each([
