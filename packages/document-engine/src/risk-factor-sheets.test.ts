@@ -298,6 +298,13 @@ describe('the answers as the model prints them', () => {
     ]);
   });
 
+  it('prints that the room varies over the size it had before', () => {
+    const varying = { ...office, answers: { ...office.answers, roomSizeVaries: true } };
+    expect(sheet({}, { workplaces: [varying] }).buildings[0]!.room).toBe(
+      'variabile (mai multe încăperi)'
+    );
+  });
+
   it('prints the equipment of document 6, each item once', () => {
     expect(sheet().individualProtection).toBe('nu este cazul');
     expect(sheet({}, { equipment: ['Mănuși', 'Cască', 'Mănuși '] }).individualProtection).toBe(
