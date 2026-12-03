@@ -235,11 +235,11 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Adăugarea unui lucrător',
   },
-  'angajati.anexa-14': {
+  'angajati.anexa-15': {
     path: '/clienti/angajati/portal-si-act-aditional/',
-    anchor: 'anexa-14-la-regulamentul-intern',
+    anchor: 'anexa-15-la-regulamentul-intern',
     title: 'Portalul și actul adițional',
-    heading: 'Anexa 14 la regulamentul intern',
+    heading: 'Anexa 15 la regulamentul intern',
   },
   'angajati.angajare': {
     path: '/clienti/angajati/adaugare-si-editare/',

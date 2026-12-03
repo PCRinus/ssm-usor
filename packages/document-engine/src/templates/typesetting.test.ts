@@ -825,7 +825,7 @@ describe('house styles of the occupational safety set', () => {
         '6_protective_equipment_list.docx',
         '11.1_employer_briefing.docx',
         '12_control_regulation.docx',
-        '14_signing_regulation_annex.docx',
+        '15_signing_regulation_annex.docx',
       ])
     );
   });

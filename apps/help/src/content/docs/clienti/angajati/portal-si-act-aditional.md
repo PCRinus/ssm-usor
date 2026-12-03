@@ -34,8 +34,8 @@ topics:
     heading: Clauza în contract
   - id: angajati.act-aditional-revenire
     heading: Revenirea la semnarea de mână
-  - id: angajati.anexa-14
-    heading: Anexa 14 la regulamentul intern
+  - id: angajati.anexa-15
+    heading: Anexa 15 la regulamentul intern
   - id: accidente.pune-in-dosar
     heading: Pune în dosar o declarație
 sources:
@@ -252,9 +252,9 @@ Când lucrătorul cere în scris să semneze din nou de mână, alege **Înregis
 
 Revenirea are efect din momentul în care o înregistrezi, nu din data cererii: de atunci, instruirile lui se semnează pe hârtie, iar cererile de semnare electronică în așteptare se anulează. Actul adițional și semnăturile de până atunci rămân la dosar. Panoul arată apoi **Semnează de mână**, cu ziua de la care lucrătorul semnează fișele de mână, iar rândul **Cererea lucrătorului** arată data cererii și scanul ei. Revenirea se înregistrează o singură dată. La o revenire înregistrată înainte ca aplicația să păstreze aceste date, panoul nu arată nici ziua înregistrării, nici cererea.
 
-### Anexa 14 la regulamentul intern
+### Anexa 15 la regulamentul intern
 
-Angajatorul hotărăște în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). În setul SSM, asta face anexa 14 la regulamentul intern, care se aplică unui client cu participanți în portal. Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei de cercetare sau, la un accident ușor fără comisie, persoana care a luat declarația.
+Angajatorul hotărăște în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). În setul SSM, asta face anexa 15 la regulamentul intern, care se aplică unui client cu participanți în portal. Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei de cercetare sau, la un accident ușor fără comisie, persoana care a luat declarația.
 
 Cât timp anexa nu e emisă, panoul actului adițional arată un rând galben și te trimite la **Documentație SSM**. Emite anexa odată cu actele adiționale.
 

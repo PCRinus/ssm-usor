@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-11-24
 - Moves the annex on the electronic signature of [ADR 023](adr-023-advanced-electronic-signature.md) from 13 to 14.
+- Amended 2026-12-03 by [ADR 048](adr-048-risk-factor-sheets.md): that annex moves on from 14 to 15.
 
 ## Context
 

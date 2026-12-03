@@ -299,11 +299,11 @@
       }
     },
     {
-      "number": "14",
+      "number": "15",
       "stage": 1,
       "typeKey": "signing_regulation_annex",
       "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "change": {
         "kind": "legal",
         "note": "Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează electronic cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei. O declarație semnată nu se mai modifică: o greșeală se corectează prin anularea ei și cererea uneia noi."

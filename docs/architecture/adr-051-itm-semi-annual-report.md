@@ -140,7 +140,7 @@ The values aim at what happened, not at what was practical on paper. The contact
 | 7.1 event registers; a FIAM issued                            | 23                   |
 | 1.5 decision on workers' representatives                      | 26                   |
 | 1.3 decision on first aid; 11.1 employer briefing             | 33                   |
-| 14 annex on electronic signing; fire-safety (SU) documents    | none                 |
+| 15 annex on electronic signing; fire-safety (SU) documents    | none                 |
 
 Fire-safety work is left out of the report. Anexa nr. 10 and every ITM format ask for occupational safety activities and events only.
 

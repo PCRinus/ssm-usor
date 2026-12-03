@@ -81,7 +81,7 @@ Coperta unei secțiuni are numărul **X.0**: 1.0 este coperta deciziilor, 3.0 co
 | 11. Material de informare a angajatorului                    | 11.0 coperta, 11.1 materialul                       |
 | 12. Regulament intern privind controlul propriu              | 12                                                  |
 | 13. Atribuții și răspunderi SSM – anexe la fișele posturilor | 13, o anexă pentru fiecare post                     |
-| 14. Anexă la regulamentul privind semnarea electronică       | 14                                                  |
+| 15. Anexă la regulamentul privind semnarea electronică       | 15                                                  |
 
 Numărul documentului nu este numărul deciziei. O decizie poartă sub titlu „Decizia nr. 5 SSM”, numărul pe care îl primește la generare, numărând de la primul număr pe care l-ai dat.
 
@@ -175,7 +175,7 @@ O anexă a instrucțiunilor proprii are meniul ei, cu **Deschide** și **Descarc
 Un document pe care clientul nu trebuie să îl aibă nu apare deloc, nici în dosare, nici în numărători:
 
 - **Decizia 1.5**, privind reprezentanții lucrătorilor, se generează de la 10 lucrători în lista clientului. H.G. nr. 1425/2006, art. 53 alin. (2), cere cel puțin un reprezentant de la 10 la 49 de lucrători și doi de la 50 la 100; peste 100, numărul din art. 60 alin. (3): trei de la 101 la 500, patru până la 1.000, cinci până la 2.000, șase până la 3.000, șapte până la 4.000 și opt peste 4.000. Decizia enumeră pragurile până la 500 de lucrători, iar peste 500 trimite la art. 60 alin. (3). Dacă decizia a fost generată și numărul a scăzut, ea rămâne în documentație.
-- **Documentul 14**, anexa la regulamentul privind semnarea electronică, apare doar la un client care are persoane invitate să semneze electronic fișele de instruire.
+- **Documentul 15**, anexa la regulamentul privind semnarea electronică, apare doar la un client care are persoane invitate să semneze electronic fișele de instruire.
 
 Fereastra de generare spune ce înseamnă numărul de lucrători al clientului pentru decizia 1.5.
 
