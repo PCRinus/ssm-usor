@@ -1,7 +1,7 @@
 import {
   foldText,
+  isNotApplicableAnswer,
   type Microclimate,
-  notApplicableAnswer,
   type PreventionMeasureKind,
   type RiskSheetAnswers,
   riskSheetLongTextMaxLength,
@@ -248,8 +248,6 @@ const nonIonizingKinds: Record<string, RegExp> = {
   'câmpuri electromagnetice': /\b(?:camp|radiati)\w* electromagnetic/,
 };
 
-const isNotApplicable = (answer: string) => foldText(answer) === foldText(notApplicableAnswer);
-
 const join = (parts: string[], separator: string, max: number) =>
   parts.reduce((text, part) => {
     const longer = text ? `${text}${separator}${part}` : part;
@@ -305,7 +303,7 @@ export async function riskSheetSuggestions(
   }
 
   const savedOther =
-    saved.otherRisks && !isNotApplicable(saved.otherRisks) ? [saved.otherRisks] : [];
+    saved.otherRisks && !isNotApplicableAnswer(saved.otherRisks) ? [saved.otherRisks] : [];
   for (const { answer, pattern } of otherRisks) {
     if (savedOther.some((text) => pattern.test(foldText(text)))) continue;
     suggest(
