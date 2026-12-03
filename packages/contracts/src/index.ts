@@ -71,6 +71,8 @@ export * from './protective-equipment';
 export * from './radar';
 export * from './releases';
 export * from './risk-evaluations';
+export * from './risk-factor-sheet-presets';
+export * from './risk-factor-sheets';
 export * from './risk-levels';
 export * from './risk-zones';
 export * from './romanian';
