@@ -65,6 +65,8 @@ export function onCurrentForm(sheet: PrintedRiskFactorSheet) {
 
 const toFillIn = '____________________';
 const filled = (text: string | null) => text?.trim() || toFillIn;
+// Document 14 prints a dash for an address or a phone number the client does not have on record.
+const known = (text: string) => (text === '—' ? toFillIn : text);
 
 function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -107,7 +109,7 @@ export function buildRiskSheetCopies({ issued, caenCode, request, workers }: Ris
   const { unit, ...printed } = issued;
   return {
     ...printed,
-    riskFactorSheets: { unit },
+    riskFactorSheets: { unit: { address: known(unit.address), phone: known(unit.phone) } },
     copies: workers.map((worker) => ({
       ...worker.sheet,
       workerName: `${worker.lastName.trim().toLocaleUpperCase('ro')} ${worker.firstName.trim()}`,

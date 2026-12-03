@@ -9,7 +9,7 @@ import { constructionSheets, severalSheets } from './risk-factor-sheet-samples';
 
 const [office, , driver] = severalSheets.sheets;
 
-const issued: RiskSheetCopiesFacts['issued'] = {
+export const issued: RiskSheetCopiesFacts['issued'] = {
   branding: true,
   issueDate: '19.01.2026',
   client: {

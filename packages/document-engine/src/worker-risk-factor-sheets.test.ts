@@ -6,6 +6,7 @@ import { setSamples } from '../tools/set-samples';
 import {
   ana,
   copiesOf,
+  issued,
   longNamed,
   workerRiskFactorSheetSamples,
 } from '../tools/worker-risk-factor-sheet-samples';
@@ -13,9 +14,9 @@ import { renderDocument } from './render';
 import type { PrintedRiskFactorSheet } from './risk-factor-sheets';
 import { read } from './templates/read';
 import { documentText } from './text';
-import { onCurrentForm } from './worker-risk-factor-sheets';
+import { buildRiskSheetCopies, onCurrentForm } from './worker-risk-factor-sheets';
 
-const plain = (text: string) => text.replaceAll(' ', ' ').replace(/ +/g, ' ');
+const plain = (text: string) => text.replaceAll('\u00a0', ' ').replace(/ +/g, ' ');
 const rendered = (data: Record<string, unknown>, file = 'fisa_medicina_muncii.docx') =>
   plain(documentText(renderDocument(read(file), data)));
 const copy = (...given: Parameters<typeof copiesOf>) => copiesOf(...given).copies[0]!;
@@ -124,6 +125,19 @@ describe('the exam request', () => {
     expect(boxes.match(/[☐☒]/g)!.map((each) => each === '☒')).toEqual(
       medicalExams.map((each) => each === exam)
     );
+  });
+
+  it('leaves a line for the address and the phone number document 14 had none of', () => {
+    const { riskFactorSheets } = buildRiskSheetCopies({
+      issued: { ...issued, unit: { address: '—', phone: '—' } },
+      caenCode: null,
+      request: 'hiring',
+      workers: [ana],
+    });
+    expect(riskFactorSheets.unit).toEqual({
+      address: '____________________',
+      phone: '____________________',
+    });
   });
 
   it('is left out when not asked for', () => {
