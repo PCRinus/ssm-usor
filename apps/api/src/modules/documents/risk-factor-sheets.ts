@@ -3,6 +3,7 @@ import {
   emptyRiskSheetAnswers,
   type MissingDocumentData,
   type RiskSheetAnswers,
+  settledRiskSheetAnswers,
   unansweredRiskSheetQuestions,
   unansweredWorkplaceRiskSheetQuestions,
   type WorkplaceRiskSheetAnswers,
@@ -62,7 +63,10 @@ export const riskSheetsFacts = (
   >[]
 ): RiskSheetsFacts => ({
   answers: Object.fromEntries(
-    sheets.map(({ job_position_id, answers }) => [job_position_id, storedRiskSheetAnswers(answers)])
+    sheets.map(({ job_position_id, answers }) => [
+      job_position_id,
+      settledRiskSheetAnswers(storedRiskSheetAnswers(answers)),
+    ])
   ),
   workplacesOf: Object.fromEntries(
     positions.map(({ id, employees }) => [

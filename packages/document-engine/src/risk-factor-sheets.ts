@@ -4,6 +4,7 @@ import {
   exposureLevelLabels,
   handlingOperationLabels,
   handlingOperations,
+  isNotApplicableAnswer,
   type LightingKind,
   lightingKindLabels,
   lightingKinds,
@@ -65,7 +66,6 @@ type PrintedBuilding = {
   otherFacilities: string;
 };
 
-/** A row of the model's table of chemical agents or of dusts. */
 type PrintedAgent = { agent: string; below: string; above: string };
 
 /**
@@ -163,18 +163,18 @@ const yesNo = (yes: boolean, separator = '; ') =>
 
 const decimal = (value: number) => String(value).replace('.', ',');
 const written = (text: string | null) => text?.trim() || notApplicableAnswer;
-const applies = (text: string | null) =>
-  text !== null && text.trim().toLocaleLowerCase('ro') !== notApplicableAnswer;
+const applies = (text: string | null) => text !== null && !isNotApplicableAnswer(text);
 
 const neuropsychosensory: readonly WorkOverload[] = ['mental', 'emotional', 'other'];
 const senses = ['visual', 'auditory'] as const satisfies readonly WorkOverload[];
 
-// Humidity is never asked: a hot or cold place says nothing about it, and the sheet gives no
-// value nobody measured.
+// Humidity is never asked, and a hot or cold place says nothing about it. "Nu s-au efectuat
+// determinări" would be false where a microclimate report exists.
+const unaskedHumidity = 'specifică locului de muncă';
 const air: Record<Microclimate, { temperature: string; humidity: string }> = {
   normal: { temperature: 'normală', humidity: 'normală' },
-  heat: { temperature: 'ridicată', humidity: exposureLevelLabels.not_measured },
-  cold: { temperature: 'scăzută', humidity: exposureLevelLabels.not_measured },
+  heat: { temperature: 'ridicată', humidity: unaskedHumidity },
+  cold: { temperature: 'scăzută', humidity: unaskedHumidity },
   outdoors: { temperature: 'variabilă cu anotimpul', humidity: 'variabilă cu anotimpul' },
 };
 
@@ -225,7 +225,10 @@ function printedBuilding(
   };
 }
 
-function occupationalRisks(answers: RiskSheetAnswers) {
+function occupationalRisks(
+  answers: RiskSheetAnswers,
+  workplaces: readonly RiskFactorSheetWorkplace[]
+) {
   const named = <Value extends string>(values: readonly Value[], labels: Record<Value, string>) =>
     values.map((value) => labels[value]);
   const groups: [string, (string | false | null)[]][] = [
@@ -247,6 +250,11 @@ function occupationalRisks(answers: RiskSheetAnswers) {
           workSettingLabels
         ),
         answers.raisedPressure && 'la presiune crescută',
+        answers.nightShift && 'în schimb de noapte',
+        answers.drivesCompanyVehicle && 'conducerea mașinii instituției',
+        answers.drivesOnPremisesOnly && 'conducerea de utilaje/vehicule intrauzinal',
+        answers.foodSector && 'în sectorul alimentar',
+        answers.carriesWeapon && 'cu port-armă',
       ],
     ],
     [
@@ -275,6 +283,8 @@ function occupationalRisks(answers: RiskSheetAnswers) {
         answers.microclimate !== 'normal' &&
           `microclimat: ${microclimateLabels[answers.microclimate!]}`,
         answers.temperatureVariations && 'variații repetate de temperatură',
+        workplaces.some((workplace) => workplace.answers.sufficientLighting === false) &&
+          'iluminat insuficient',
         answers.ionizingRadiation && 'radiații ionizante',
         answers.nonIonizingRadiation &&
           `radiații neionizante (${answers.nonIonizingRadiationKind})`,
@@ -285,7 +295,11 @@ function occupationalRisks(answers: RiskSheetAnswers) {
     const present = risks.filter((risk) => typeof risk === 'string' && risk.trim() !== '');
     return present.length > 0 ? [`${label}: ${present.join('; ')}.`] : [];
   });
-  return lines.length > 0 ? lines.join('\n') : 'Fără riscuri profesionale consemnate în fișă.';
+  if (lines.length > 0) return lines.join('\n');
+  // Words that may name a risk, such as "în canale", so the list cannot say there is none.
+  return applies(answers.otherWorkSettings)
+    ? `Muncă: ${answers.otherWorkSettings}.`
+    : 'Fără riscuri profesionale consemnate în fișă.';
 }
 
 /** Throws while a question is unanswered, so no blank ever prints as a "no". */
@@ -308,7 +322,7 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
     place:
       facts.position.workZone?.trim() ||
       facts.workplaces.map((workplace) => workplace.label).join('; '),
-    occupationalRisks: occupationalRisks(answers),
+    occupationalRisks: occupationalRisks(answers, facts.workplaces),
     workerName: filledInForTheWorker,
     workerCnp: filledInForTheWorker,
     commute: filledInForTheWorker,
