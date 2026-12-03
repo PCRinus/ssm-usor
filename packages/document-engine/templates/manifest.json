@@ -361,6 +361,16 @@
       }
     },
     {
+      "perEmployee": true,
+      "typeKey": "worker_risk_factor_sheet",
+      "title": "Fișa pentru medicina muncii",
+      "file": "fisa_medicina_muncii.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Fișă nouă: exemplarul fiecărui lucrător din fișa de identificare a factorilor de risc profesional a postului său, din documentul 14, și fișa de solicitare a examenului medical, după modelele din anexele nr. 3 și 2 la H.G. 355/2007 (art. 8 alin. (5), art. 15 și art. 16 alin. (1))."
+      }
+    },
+    {
       "perCase": true,
       "typeKey": "accident_communication",
       "title": "Comunicarea evenimentului",

@@ -42,6 +42,7 @@ import { radarRouter } from './modules/radar';
 import { releasesRouter } from './modules/releases';
 import { riskEvaluationsRouter } from './modules/risk-evaluations';
 import { riskFactorSheetsRouter } from './modules/risk-factor-sheets';
+import { riskSheetCopiesRouter } from './modules/risk-sheet-copies';
 import { riskZonesRouter } from './modules/risk-zones';
 import { searchRouter } from './modules/search';
 import { serviceContractsRouter } from './modules/service-contracts';
@@ -139,6 +140,7 @@ export function createApp() {
   app.route('/', instructionModulesRouter);
   app.route('/', riskEvaluationsRouter);
   app.route('/', riskFactorSheetsRouter);
+  app.route('/', riskSheetCopiesRouter);
   app.route('/', riskZonesRouter);
   app.route('/', evaluationProfilesRouter);
   app.route('/', documentDataRouter);

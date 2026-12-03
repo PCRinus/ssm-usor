@@ -9728,6 +9728,105 @@
           }
         }
       },
+      "EmployeeRiskSheetCopyResponse": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "client_archived",
+                "risk_sheets_not_issued",
+                "risk_sheets_form_changed",
+                "employee_terminated",
+                "risk_sheet_post_not_issued",
+                "employee_cnp_missing"
+              ]
+            }
+          },
+          "issueDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          }
+        },
+        "required": ["ready", "reasons", "issueDate"]
+      },
+      "ClientRiskSheetCopiesResponse": {
+        "type": "object",
+        "properties": {
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["client_archived", "risk_sheets_not_issued", "risk_sheets_form_changed"]
+            }
+          },
+          "issueDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "readyCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "employee": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "lastName", "firstName"]
+                },
+                "jobPosition": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "name"]
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "employee_terminated",
+                      "risk_sheet_post_not_issued",
+                      "employee_cnp_missing"
+                    ]
+                  }
+                }
+              },
+              "required": ["employee", "jobPosition", "reasons"]
+            }
+          }
+        },
+        "required": ["reasons", "issueDate", "readyCount", "leftOut"]
+      },
       "RiskZonesResponse": {
         "type": "object",
         "properties": {
@@ -47785,6 +47884,646 @@
           },
           "503": {
             "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/employees/{employeeId}/risk-factor-sheet": {
+      "get": {
+        "operationId": "getEmployeeRiskSheetCopy",
+        "summary": "Whether an employee's copy of their post's risk-factor sheet can be drawn up",
+        "description": "Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "employeeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The readiness of the copy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeRiskSheetCopyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client or the employee does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/employees/{employeeId}/risk-factor-sheet/pdf": {
+      "get": {
+        "operationId": "getEmployeeRiskSheetCopyPdf",
+        "summary": "Download an employee's copy of their post's risk-factor sheet as a PDF",
+        "description": "The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "employeeId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hiring",
+                "periodic",
+                "adaptation",
+                "return_to_work",
+                "special_surveillance",
+                "on_request",
+                "workplace_change",
+                "other"
+              ]
+            },
+            "required": true,
+            "name": "exam",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says."
+            },
+            "required": false,
+            "description": "Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says.",
+            "name": "withRequest",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The copy, named in `Content-Disposition`",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client or the employee does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There is no copy, `reason` being the first that stands: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`); the employee has left (`employee_terminated`), holds a post the issued document has no sheet of (`risk_sheet_post_not_issued`) or has no CNP (`employee_cnp_missing`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase is unavailable, the template is not registered (reason `template_missing`), or there is no converter or it failed (reason `pdf_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/employees/{employeeId}/risk-factor-sheet/word": {
+      "get": {
+        "operationId": "getEmployeeRiskSheetCopyWord",
+        "summary": "Download an employee's copy of their post's risk-factor sheet as a Word file",
+        "description": "The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "employeeId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hiring",
+                "periodic",
+                "adaptation",
+                "return_to_work",
+                "special_surveillance",
+                "on_request",
+                "workplace_change",
+                "other"
+              ]
+            },
+            "required": true,
+            "name": "exam",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says."
+            },
+            "required": false,
+            "description": "Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says.",
+            "name": "withRequest",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The copy, named in `Content-Disposition`",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client or the employee does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There is no copy, `reason` being the first that stands: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`); the employee has left (`employee_terminated`), holds a post the issued document has no sheet of (`risk_sheet_post_not_issued`) or has no CNP (`employee_cnp_missing`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase is unavailable, the template is not registered (reason `template_missing`), or there is no converter or it failed (reason `pdf_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/risk-factor-sheet-copies": {
+      "get": {
+        "operationId": "getClientRiskSheetCopies",
+        "summary": "Which current employees' copies of their posts' risk-factor sheets can be drawn up",
+        "description": "What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The readiness of the copies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRiskSheetCopiesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/risk-factor-sheet-copies/pdf": {
+      "get": {
+        "operationId": "getClientRiskSheetCopiesPdf",
+        "summary": "Download the current employees' copies of their posts' risk-factor sheets as one PDF",
+        "description": "Every copy `GET …/risk-factor-sheet-copies` counts as ready, by name, each on pages of its own and as an employee's own download draws it, for one exam (`periodic` when left out). Nothing is stored.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hiring",
+                "periodic",
+                "adaptation",
+                "return_to_work",
+                "special_surveillance",
+                "on_request",
+                "workplace_change",
+                "other"
+              ],
+              "default": "periodic"
+            },
+            "required": false,
+            "name": "exam",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says."
+            },
+            "required": false,
+            "description": "Adds the exam request (annex 2). Always added for `hiring` and `workplace_change`, whatever this says.",
+            "name": "withRequest",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The copies, named in `Content-Disposition`",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There is no copy to print: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or every current employee is left out (`no_risk_sheet_copies`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase is unavailable, the template is not registered (reason `template_missing`), or there is no converter or it failed (reason `pdf_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {

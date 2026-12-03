@@ -1,0 +1,165 @@
+import {
+  examRequestRequired,
+  type MedicalExam,
+  type RiskSheetCopyClientReason,
+  type RiskSheetCopyWorkerReason,
+} from '@ssm-usor/contracts';
+import type { PrintedRiskFactorSheets } from '@ssm-usor/document-engine/risk-factor-sheets';
+import {
+  buildRiskSheetCopies,
+  onCurrentForm,
+  type RiskSheetCopiesFacts,
+} from '@ssm-usor/document-engine/worker-risk-factor-sheets';
+
+import type { Database } from '../../database.types';
+import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
+import { ApiError } from '../../lib/errors';
+import { clientNotFound } from '../clients/lookup';
+import { riskFactorSheetsTypeKey } from '../documents/risk-factor-sheets';
+
+/** The names document 14's template prints, which its revision's snapshot therefore keeps. */
+type IssuedSnapshot = Omit<RiskSheetCopiesFacts['issued'], 'unit'> & {
+  riskFactorSheets: PrintedRiskFactorSheets;
+};
+
+export type IssuedSheets = {
+  legalName: string;
+  caenCode: string | null;
+  archived: boolean;
+  /** Null while no document 14 is issued. */
+  issued: { issueDate: string; snapshot: IssuedSnapshot } | null;
+};
+
+export async function loadIssuedSheets(db: DataClient, clientId: string): Promise<IssuedSheets> {
+  const [client, document] = await Promise.all([
+    db
+      .from('clients')
+      .select('legal_name, caen_code, archived_at')
+      .eq('id', clientId)
+      .maybeSingle(),
+    db
+      .from('client_documents')
+      .select('document_revisions(data_snapshot, document_generations(issue_date))')
+      .eq('client_id', clientId)
+      .eq('type_key', riskFactorSheetsTypeKey)
+      .eq('document_revisions.status', 'issued')
+      .returns<
+        {
+          document_revisions: {
+            data_snapshot: IssuedSnapshot;
+            document_generations: { issue_date: string };
+          }[];
+        }[]
+      >()
+      .maybeSingle(),
+  ]);
+  if (client.error) throw fromDatabaseError(client.error, 'find client of risk-factor sheets');
+  if (document.error) throw fromDatabaseError(document.error, 'issued risk-factor sheets');
+  if (!client.data) throw clientNotFound();
+  const revision = document.data?.document_revisions[0];
+  return {
+    legalName: client.data.legal_name,
+    caenCode: client.data.caen_code,
+    archived: client.data.archived_at !== null,
+    issued: revision
+      ? {
+          issueDate: revision.document_generations.issue_date,
+          snapshot: revision.data_snapshot,
+        }
+      : null,
+  };
+}
+
+const workerColumns =
+  'id, last_name, first_name, cnp, birth_date, qualification, job_title, commute_minutes, status, job_positions(id, name)';
+
+export type WorkerRow = Pick<
+  Database['public']['Tables']['employees']['Row'],
+  | 'id'
+  | 'last_name'
+  | 'first_name'
+  | 'cnp'
+  | 'birth_date'
+  | 'qualification'
+  | 'job_title'
+  | 'commute_minutes'
+  | 'status'
+> & { job_positions: { id: string; name: string } };
+
+export async function loadWorker(db: DataClient, clientId: string, employeeId: string) {
+  const { data, error } = await db
+    .from('employees')
+    .select(workerColumns)
+    .eq('id', employeeId)
+    .eq('client_id', clientId)
+    .is('archived_at', null)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'find employee of risk-factor sheet');
+  if (!data) throw new ApiError('not_found', 'This employee does not exist under this client.');
+  return data;
+}
+
+export const loadCurrentWorkers = (db: DataClient, clientId: string) =>
+  everyRow<WorkerRow>(
+    (from, to) =>
+      db
+        .from('employees')
+        .select(workerColumns)
+        .eq('client_id', clientId)
+        .eq('status', 'active')
+        .is('archived_at', null)
+        .order('last_name')
+        .order('first_name')
+        .order('id')
+        .range(from, to),
+    'employees of risk-factor sheets'
+  );
+
+const sheetsOf = ({ issued }: IssuedSheets) => issued?.snapshot.riskFactorSheets.sheets ?? [];
+
+const sheetOf = (sheets: IssuedSheets, worker: WorkerRow) =>
+  sheetsOf(sheets).find((sheet) => sheet.positionId === worker.job_positions.id);
+
+export function clientReasons(sheets: IssuedSheets): RiskSheetCopyClientReason[] {
+  return [
+    ...(sheets.archived ? (['client_archived'] as const) : []),
+    ...(sheets.issued ? [] : (['risk_sheets_not_issued'] as const)),
+    ...(sheetsOf(sheets).every(onCurrentForm) ? [] : (['risk_sheets_form_changed'] as const)),
+  ];
+}
+
+export function workerReasons(
+  sheets: IssuedSheets,
+  worker: WorkerRow
+): RiskSheetCopyWorkerReason[] {
+  return [
+    ...(worker.status === 'terminated' ? (['employee_terminated'] as const) : []),
+    ...(sheets.issued && !sheetOf(sheets, worker) ? (['risk_sheet_post_not_issued'] as const) : []),
+    ...(worker.cnp ? [] : (['employee_cnp_missing'] as const)),
+  ];
+}
+
+/** For workers that neither `clientReasons` nor `workerReasons` keeps out. */
+export function copiesData(
+  sheets: IssuedSheets,
+  workers: readonly WorkerRow[],
+  { exam, withRequest }: { exam: MedicalExam; withRequest?: boolean }
+) {
+  const { riskFactorSheets, branding, issueDate, client, provider, specialist } =
+    sheets.issued!.snapshot;
+  return buildRiskSheetCopies({
+    issued: { branding, issueDate, client, provider, specialist, unit: riskFactorSheets.unit },
+    caenCode: sheets.caenCode,
+    request: withRequest || examRequestRequired(exam) ? exam : null,
+    workers: workers.map((worker) => ({
+      lastName: worker.last_name,
+      firstName: worker.first_name,
+      cnp: worker.cnp!,
+      birthDate: worker.birth_date,
+      qualification: worker.qualification,
+      contractTitle: worker.job_title,
+      commuteMinutes: worker.commute_minutes,
+      sheet: sheetOf(sheets, worker)!,
+    })),
+  });
+}

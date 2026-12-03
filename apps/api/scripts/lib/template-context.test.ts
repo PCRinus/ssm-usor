@@ -27,6 +27,7 @@ import {
   manifestEntries,
   templatesUrl,
 } from '@ssm-usor/document-engine/template-store';
+import { workerRiskFactorSheetTypeKey } from '@ssm-usor/document-engine/worker-risk-factor-sheets';
 import { describe, expect, it } from 'vitest';
 
 import type { Json } from '../../src/database.types';
@@ -76,12 +77,13 @@ const refusedFor = (merging: () => unknown) => {
 describe('the per-employee templates', () => {
   const perEmployee = entries.filter((entry) => entry.perEmployee).map((entry) => entry.typeKey);
 
-  it('are the two individual training sheets, the signing agreement, the test sheet and the acknowledgement of duties', () => {
+  it("are the two individual training sheets, the signing agreement, the test sheet, the acknowledgement of duties and the worker's risk-factor sheet", () => {
     expect(perEmployee).toEqual([
       trainingSheetTypeKeys.ssm,
       signingTypeKeys.agreement,
       testSheetTypeKey,
       dutiesAcknowledgementTypeKey,
+      workerRiskFactorSheetTypeKey,
       trainingSheetTypeKeys.su,
     ]);
   });
