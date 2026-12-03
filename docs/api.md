@@ -211,6 +211,8 @@ access token in the Authorization header; the publishable API key is not a user 
 | `PUT …/job-positions/{jobPositionId}/equipment/{entryId}`              | Verified user with a membership       | `{ "entry": { … } }` after the change                                                                                                                                                                                                    |
 | `DELETE …/job-positions/{jobPositionId}/equipment/{entryId}`           | Verified user with a membership       | `204`                                                                                                                                                                                                                                    |
 | `PATCH …/job-positions/{jobPositionId}/protective-equipment`           | Verified user with a membership       | `{ "jobPosition": { … } }` after saying the post needs none (`false`) or taking that back (`null`)                                                                                                                                       |
+| `GET …/job-positions/{jobPositionId}/risk-factor-sheet`                | Verified user with a membership       | `{ "riskSheet": { … }, "suggestions": [ … ] }`, every answer null for a post without a sheet                                                                                                                                             |
+| `PATCH …/job-positions/{jobPositionId}/risk-factor-sheet`              | Verified user with a membership       | The same, after changing the answers sent and no others                                                                                                                                                                                  |
 | `GET /equipment-suggestions`                                           | Verified user with a membership       | `{ "items": [ … ] }`, risks or items typed before; `?field=risk                                                                                                                                                                          | item&query=` |
 | `GET /instruction-modules`                                             | Verified user with a membership       | `{ "items", "page", "pageSize", "total", "unfilteredTotal" }`, a page of the library; `?status=archived`, `?domain=`, `q`, `category`, `usage=unused`                                                                                    |
 | `GET /instruction-modules/choices`                                     | Verified user with a membership       | `{ "items": [ … ] }`, unpaged, every active module by domain, category and title, for the pickers; `?domain=`                                                                                                                            |
@@ -654,6 +656,16 @@ position itself or one of another client. `PATCH …/protective-equipment` takes
 or `item`, the distinct values the organization typed before that contain `query`, most
 recently used first, at most twenty; it filters in the Worker, so a typed `%` or `,` is a
 character, not a PostgREST operator.
+
+The risk-factor sheet ([ADR 048](architecture/adr-048-risk-factor-sheets.md)) holds a post's
+answers to H.G. 355/2007 annex 3. `PATCH …/risk-factor-sheet` takes any of them: one left out
+stays, null makes it unanswered again, and a follow-up whose condition no longer holds is
+dropped. Two saves at the same time both keep their answers; `409` means the sheet changed
+before every attempt. `unanswered` names the questions still to answer, and job positions
+carry their number as `riskSheetUnansweredCount`. Each of the `suggestions` is the body of a
+`PATCH` that confirms it, read from the post's risk evaluation and activities and from the
+client's dangerous substances. Its lists hold what is saved too, so confirm the ones of the
+latest answer only. An exposure is always suggested as `not_measured`.
 
 The instruction library ([ADR 012](architecture/adr-012-own-instructions.md),
 [ADR 034](architecture/adr-034-own-instructions-as-app-text.md)) is the organization's own
@@ -2055,6 +2067,10 @@ optional: `activity`, `floorAreaM2`, `extinguisherNorm`, `assemblyPoint`,
 when left out, or `mobile_site`, and `extinguisherNorm` may be `none` beside the five rows of
 annex 6. A mobile site keeps an area and a norm it is sent, which the fire-safety set neither
 asks for nor prints.
+What the risk-factor sheets say about a workplace (ADR 048) is the exception on `PUT`:
+`sanitaryFacilities`, `otherSanitaryFacilities`, `sufficientLighting`, `lightingKind`,
+`roomSizeVaries`, `roomLengthM`, `roomWidthM` and `roomHeightM` stay as saved when left out, and
+null clears them.
 `officeHasActivity` (ADR 041), true when left out, says whether any activity takes place at a
 registered office: false on any other workplace is `400` with the issue on `officeHasActivity`.
 False is `409` with the reason `office_needs_workplace` while the client has no other active

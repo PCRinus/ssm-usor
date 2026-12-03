@@ -4212,6 +4212,8 @@ export type JobPositionListResponseItemsItem = {
   instructionCount: number;
   /** @minimum 0 */
   fireInstructionCount: number;
+  /** @minimum 0 */
+  riskSheetUnansweredCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -4255,6 +4257,8 @@ export type JobPositionResponseJobPosition = {
   instructionCount: number;
   /** @minimum 0 */
   fireInstructionCount: number;
+  /** @minimum 0 */
+  riskSheetUnansweredCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -5480,6 +5484,1396 @@ export interface UpdateSensitiveGroupsStateRequest {
   state: UpdateSensitiveGroupsStateRequestState;
 }
 
+export type RiskSheetResponseRiskSheetAnswersRisksItem =
+  (typeof RiskSheetResponseRiskSheetAnswersRisksItem)[keyof typeof RiskSheetResponseRiskSheetAnswersRisksItem];
+
+export const RiskSheetResponseRiskSheetAnswersRisksItem = {
+  infection: 'infection',
+  electrocution: 'electrocution',
+  high_voltage: 'high_voltage',
+  low_medium_voltage: 'low_medium_voltage',
+  drowning: 'drowning',
+  asphyxiation: 'asphyxiation',
+  entrapment: 'entrapment',
+  repeated_microtrauma: 'repeated_microtrauma',
+  impact: 'impact',
+  bite: 'bite',
+  scratch: 'scratch',
+  crushing: 'crushing',
+  cut: 'cut',
+  puncture: 'puncture',
+  shooting: 'shooting',
+  burn: 'burn',
+  scald: 'scald',
+  frostbite: 'frostbite',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseRiskSheetAnswersWorkConditions =
+  | (typeof RiskSheetResponseRiskSheetAnswersWorkConditions)[keyof typeof RiskSheetResponseRiskSheetAnswersWorkConditions]
+  | null;
+
+export const RiskSheetResponseRiskSheetAnswersWorkConditions = {
+  normal: 'normal',
+  particular: 'particular',
+  special: 'special',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersWorkSurfacesItem =
+  (typeof RiskSheetResponseRiskSheetAnswersWorkSurfacesItem)[keyof typeof RiskSheetResponseRiskSheetAnswersWorkSurfacesItem];
+
+export const RiskSheetResponseRiskSheetAnswersWorkSurfacesItem = {
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  oblique: 'oblique',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersWorkSettingsItem =
+  (typeof RiskSheetResponseRiskSheetAnswersWorkSettingsItem)[keyof typeof RiskSheetResponseRiskSheetAnswersWorkSettingsItem];
+
+export const RiskSheetResponseRiskSheetAnswersWorkSettingsItem = {
+  isolation: 'isolation',
+  at_height: 'at_height',
+  at_altitude: 'at_altitude',
+  in_motion: 'in_motion',
+  on_ground: 'on_ground',
+  in_air: 'in_air',
+  on_water: 'on_water',
+  underwater: 'underwater',
+  niche: 'niche',
+  sealed_cabin: 'sealed_cabin',
+  open_air: 'open_air',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseRiskSheetAnswersPhysicalEffort =
+  | (typeof RiskSheetResponseRiskSheetAnswersPhysicalEffort)[keyof typeof RiskSheetResponseRiskSheetAnswersPhysicalEffort]
+  | null;
+
+export const RiskSheetResponseRiskSheetAnswersPhysicalEffort = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  very_high: 'very_high',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseRiskSheetAnswersPosture =
+  | (typeof RiskSheetResponseRiskSheetAnswersPosture)[keyof typeof RiskSheetResponseRiskSheetAnswersPosture]
+  | null;
+
+export const RiskSheetResponseRiskSheetAnswersPosture = {
+  standing: 'standing',
+  sitting: 'sitting',
+  bent: 'bent',
+  mixed: 'mixed',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersOverloadsItem =
+  (typeof RiskSheetResponseRiskSheetAnswersOverloadsItem)[keyof typeof RiskSheetResponseRiskSheetAnswersOverloadsItem];
+
+export const RiskSheetResponseRiskSheetAnswersOverloadsItem = {
+  visual: 'visual',
+  auditory: 'auditory',
+  mental: 'mental',
+  emotional: 'emotional',
+  other: 'other',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersBodyZonesItem =
+  (typeof RiskSheetResponseRiskSheetAnswersBodyZonesItem)[keyof typeof RiskSheetResponseRiskSheetAnswersBodyZonesItem];
+
+export const RiskSheetResponseRiskSheetAnswersBodyZonesItem = {
+  cervical: 'cervical',
+  thoracic: 'thoracic',
+  lumbar: 'lumbar',
+  shoulder: 'shoulder',
+  elbow: 'elbow',
+  wrist: 'wrist',
+  hip: 'hip',
+  knee: 'knee',
+  ankle: 'ankle',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersHandlingOperationsItem =
+  (typeof RiskSheetResponseRiskSheetAnswersHandlingOperationsItem)[keyof typeof RiskSheetResponseRiskSheetAnswersHandlingOperationsItem];
+
+export const RiskSheetResponseRiskSheetAnswersHandlingOperationsItem = {
+  lifting: 'lifting',
+  lowering: 'lowering',
+  pushing: 'pushing',
+  pulling: 'pulling',
+  carrying: 'carrying',
+  moving: 'moving',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersChemicalAgentsItemExposure =
+  (typeof RiskSheetResponseRiskSheetAnswersChemicalAgentsItemExposure)[keyof typeof RiskSheetResponseRiskSheetAnswersChemicalAgentsItemExposure];
+
+export const RiskSheetResponseRiskSheetAnswersChemicalAgentsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersChemicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: RiskSheetResponseRiskSheetAnswersChemicalAgentsItemExposure;
+  veryDangerous: boolean;
+  carcinogenic: boolean;
+  absorbedThroughSkin: boolean;
+};
+
+export type RiskSheetResponseRiskSheetAnswersBiologicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minimum 1
+   * @maximum 4
+   */
+  group: number;
+};
+
+export type RiskSheetResponseRiskSheetAnswersDustsItemExposure =
+  (typeof RiskSheetResponseRiskSheetAnswersDustsItemExposure)[keyof typeof RiskSheetResponseRiskSheetAnswersDustsItemExposure];
+
+export const RiskSheetResponseRiskSheetAnswersDustsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersDustsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: RiskSheetResponseRiskSheetAnswersDustsItemExposure;
+};
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseRiskSheetAnswersNoise =
+  | (typeof RiskSheetResponseRiskSheetAnswersNoise)[keyof typeof RiskSheetResponseRiskSheetAnswersNoise]
+  | null;
+
+export const RiskSheetResponseRiskSheetAnswersNoise = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseRiskSheetAnswersVibration =
+  | (typeof RiskSheetResponseRiskSheetAnswersVibration)[keyof typeof RiskSheetResponseRiskSheetAnswersVibration]
+  | null;
+
+export const RiskSheetResponseRiskSheetAnswersVibration = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswersVibrationZonesItem =
+  (typeof RiskSheetResponseRiskSheetAnswersVibrationZonesItem)[keyof typeof RiskSheetResponseRiskSheetAnswersVibrationZonesItem];
+
+export const RiskSheetResponseRiskSheetAnswersVibrationZonesItem = {
+  spine: 'spine',
+  upper_limbs: 'upper_limbs',
+  whole_body: 'whole_body',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseRiskSheetAnswersMicroclimate =
+  | (typeof RiskSheetResponseRiskSheetAnswersMicroclimate)[keyof typeof RiskSheetResponseRiskSheetAnswersMicroclimate]
+  | null;
+
+export const RiskSheetResponseRiskSheetAnswersMicroclimate = {
+  normal: 'normal',
+  heat: 'heat',
+  cold: 'cold',
+  outdoors: 'outdoors',
+} as const;
+
+export type RiskSheetResponseRiskSheetAnswers = {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  department: string | null;
+  /** @nullable */
+  teamWork: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 24
+   * @nullable
+   */
+  hoursPerDay: number | null;
+  /**
+   * @minimum 1
+   * @maximum 4
+   * @nullable
+   */
+  shifts: number | null;
+  /** @nullable */
+  nightShift: boolean | null;
+  /** @nullable */
+  organizedBreaks: boolean | null;
+  /** @nullable */
+  conveyorBelt: boolean | null;
+  /**
+   * @maxItems 18
+   * @nullable
+   */
+  risks: RiskSheetResponseRiskSheetAnswersRisksItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherRisks: string | null;
+  /** @nullable */
+  drivesCompanyVehicle: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   * @nullable
+   */
+  licenceCategory: string | null;
+  /** @nullable */
+  drivesOnPremisesOnly: boolean | null;
+  /** @nullable */
+  workConditions: RiskSheetResponseRiskSheetAnswersWorkConditions;
+  /** @nullable */
+  foodSector: boolean | null;
+  /** @nullable */
+  carriesWeapon: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  operations: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  workSurfaces: RiskSheetResponseRiskSheetAnswersWorkSurfacesItem[] | null;
+  /**
+   * @maxItems 11
+   * @nullable
+   */
+  workSettings: RiskSheetResponseRiskSheetAnswersWorkSettingsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherWorkSettings: string | null;
+  /** @nullable */
+  fieldTrips: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  fieldTripsDescription: string | null;
+  /** @nullable */
+  physicalEffort: RiskSheetResponseRiskSheetAnswersPhysicalEffort;
+  /** @nullable */
+  posture: RiskSheetResponseRiskSheetAnswersPosture;
+  /** @nullable */
+  forcedPostures: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  forcedPosturesDescription: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  professionalGestures: string | null;
+  /**
+   * @maxItems 5
+   * @nullable
+   */
+  overloads: RiskSheetResponseRiskSheetAnswersOverloadsItem[] | null;
+  /** @nullable */
+  forcedMovements: boolean | null;
+  /** @nullable */
+  repetitiveMovements: boolean | null;
+  /**
+   * @minItems 1
+   * @maxItems 9
+   * @nullable
+   */
+  bodyZones: RiskSheetResponseRiskSheetAnswersBodyZonesItem[] | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  handlingOperations: RiskSheetResponseRiskSheetAnswersHandlingOperationsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  handledLoads: string | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  heaviestLoadKg: number | null;
+  /**
+   * @maxItems 30
+   * @nullable
+   */
+  chemicalAgents: RiskSheetResponseRiskSheetAnswersChemicalAgentsItem[] | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  biologicalAgents: RiskSheetResponseRiskSheetAnswersBiologicalAgentsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  carcinogens: string | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  dusts: RiskSheetResponseRiskSheetAnswersDustsItem[] | null;
+  /** @nullable */
+  noise: RiskSheetResponseRiskSheetAnswersNoise;
+  /** @nullable */
+  impulsiveNoise: boolean | null;
+  /** @nullable */
+  vibration: RiskSheetResponseRiskSheetAnswersVibration;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  vibrationZones: RiskSheetResponseRiskSheetAnswersVibrationZonesItem[] | null;
+  /** @nullable */
+  microclimate: RiskSheetResponseRiskSheetAnswersMicroclimate;
+  /** @nullable */
+  temperatureVariations: boolean | null;
+  /** @nullable */
+  raisedPressure: boolean | null;
+  /** @nullable */
+  ionizingRadiation: boolean | null;
+  /** @nullable */
+  nonIonizingRadiation: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  nonIonizingRadiationKind: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  collectiveProtection: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  workClothes: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  remarks: string | null;
+};
+
+export type RiskSheetResponseRiskSheetUnansweredItem =
+  (typeof RiskSheetResponseRiskSheetUnansweredItem)[keyof typeof RiskSheetResponseRiskSheetUnansweredItem];
+
+export const RiskSheetResponseRiskSheetUnansweredItem = {
+  department: 'department',
+  teamWork: 'teamWork',
+  hoursPerDay: 'hoursPerDay',
+  shifts: 'shifts',
+  nightShift: 'nightShift',
+  organizedBreaks: 'organizedBreaks',
+  conveyorBelt: 'conveyorBelt',
+  risks: 'risks',
+  otherRisks: 'otherRisks',
+  drivesCompanyVehicle: 'drivesCompanyVehicle',
+  licenceCategory: 'licenceCategory',
+  drivesOnPremisesOnly: 'drivesOnPremisesOnly',
+  workConditions: 'workConditions',
+  foodSector: 'foodSector',
+  carriesWeapon: 'carriesWeapon',
+  operations: 'operations',
+  workSurfaces: 'workSurfaces',
+  workSettings: 'workSettings',
+  otherWorkSettings: 'otherWorkSettings',
+  fieldTrips: 'fieldTrips',
+  fieldTripsDescription: 'fieldTripsDescription',
+  physicalEffort: 'physicalEffort',
+  posture: 'posture',
+  forcedPostures: 'forcedPostures',
+  forcedPosturesDescription: 'forcedPosturesDescription',
+  professionalGestures: 'professionalGestures',
+  overloads: 'overloads',
+  forcedMovements: 'forcedMovements',
+  repetitiveMovements: 'repetitiveMovements',
+  bodyZones: 'bodyZones',
+  handlingOperations: 'handlingOperations',
+  handledLoads: 'handledLoads',
+  heaviestLoadKg: 'heaviestLoadKg',
+  chemicalAgents: 'chemicalAgents',
+  biologicalAgents: 'biologicalAgents',
+  carcinogens: 'carcinogens',
+  dusts: 'dusts',
+  noise: 'noise',
+  impulsiveNoise: 'impulsiveNoise',
+  vibration: 'vibration',
+  vibrationZones: 'vibrationZones',
+  microclimate: 'microclimate',
+  temperatureVariations: 'temperatureVariations',
+  raisedPressure: 'raisedPressure',
+  ionizingRadiation: 'ionizingRadiation',
+  nonIonizingRadiation: 'nonIonizingRadiation',
+  nonIonizingRadiationKind: 'nonIonizingRadiationKind',
+  collectiveProtection: 'collectiveProtection',
+  workClothes: 'workClothes',
+  remarks: 'remarks',
+} as const;
+
+export type RiskSheetResponseRiskSheet = {
+  jobPositionId: string;
+  answers: RiskSheetResponseRiskSheetAnswers;
+  unanswered: RiskSheetResponseRiskSheetUnansweredItem[];
+  /** @nullable */
+  updatedAt: string | null;
+};
+
+export type RiskSheetResponseSuggestionsItemBasis =
+  (typeof RiskSheetResponseSuggestionsItemBasis)[keyof typeof RiskSheetResponseSuggestionsItemBasis];
+
+export const RiskSheetResponseSuggestionsItemBasis = {
+  risk_factors: 'risk_factors',
+  technical_measures: 'technical_measures',
+  activities: 'activities',
+  fire_substances: 'fire_substances',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersRisksItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersRisksItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersRisksItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersRisksItem = {
+  infection: 'infection',
+  electrocution: 'electrocution',
+  high_voltage: 'high_voltage',
+  low_medium_voltage: 'low_medium_voltage',
+  drowning: 'drowning',
+  asphyxiation: 'asphyxiation',
+  entrapment: 'entrapment',
+  repeated_microtrauma: 'repeated_microtrauma',
+  impact: 'impact',
+  bite: 'bite',
+  scratch: 'scratch',
+  crushing: 'crushing',
+  cut: 'cut',
+  puncture: 'puncture',
+  shooting: 'shooting',
+  burn: 'burn',
+  scald: 'scald',
+  frostbite: 'frostbite',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseSuggestionsItemAnswersWorkConditions =
+  | (typeof RiskSheetResponseSuggestionsItemAnswersWorkConditions)[keyof typeof RiskSheetResponseSuggestionsItemAnswersWorkConditions]
+  | null;
+
+export const RiskSheetResponseSuggestionsItemAnswersWorkConditions = {
+  normal: 'normal',
+  particular: 'particular',
+  special: 'special',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersWorkSurfacesItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersWorkSurfacesItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersWorkSurfacesItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersWorkSurfacesItem = {
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  oblique: 'oblique',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersWorkSettingsItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersWorkSettingsItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersWorkSettingsItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersWorkSettingsItem = {
+  isolation: 'isolation',
+  at_height: 'at_height',
+  at_altitude: 'at_altitude',
+  in_motion: 'in_motion',
+  on_ground: 'on_ground',
+  in_air: 'in_air',
+  on_water: 'on_water',
+  underwater: 'underwater',
+  niche: 'niche',
+  sealed_cabin: 'sealed_cabin',
+  open_air: 'open_air',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseSuggestionsItemAnswersPhysicalEffort =
+  | (typeof RiskSheetResponseSuggestionsItemAnswersPhysicalEffort)[keyof typeof RiskSheetResponseSuggestionsItemAnswersPhysicalEffort]
+  | null;
+
+export const RiskSheetResponseSuggestionsItemAnswersPhysicalEffort = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  very_high: 'very_high',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseSuggestionsItemAnswersPosture =
+  | (typeof RiskSheetResponseSuggestionsItemAnswersPosture)[keyof typeof RiskSheetResponseSuggestionsItemAnswersPosture]
+  | null;
+
+export const RiskSheetResponseSuggestionsItemAnswersPosture = {
+  standing: 'standing',
+  sitting: 'sitting',
+  bent: 'bent',
+  mixed: 'mixed',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersOverloadsItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersOverloadsItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersOverloadsItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersOverloadsItem = {
+  visual: 'visual',
+  auditory: 'auditory',
+  mental: 'mental',
+  emotional: 'emotional',
+  other: 'other',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersBodyZonesItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersBodyZonesItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersBodyZonesItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersBodyZonesItem = {
+  cervical: 'cervical',
+  thoracic: 'thoracic',
+  lumbar: 'lumbar',
+  shoulder: 'shoulder',
+  elbow: 'elbow',
+  wrist: 'wrist',
+  hip: 'hip',
+  knee: 'knee',
+  ankle: 'ankle',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersHandlingOperationsItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersHandlingOperationsItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersHandlingOperationsItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersHandlingOperationsItem = {
+  lifting: 'lifting',
+  lowering: 'lowering',
+  pushing: 'pushing',
+  pulling: 'pulling',
+  carrying: 'carrying',
+  moving: 'moving',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItemExposure =
+  (typeof RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItemExposure)[keyof typeof RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItemExposure];
+
+export const RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItemExposure;
+  veryDangerous: boolean;
+  carcinogenic: boolean;
+  absorbedThroughSkin: boolean;
+};
+
+export type RiskSheetResponseSuggestionsItemAnswersBiologicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minimum 1
+   * @maximum 4
+   */
+  group: number;
+};
+
+export type RiskSheetResponseSuggestionsItemAnswersDustsItemExposure =
+  (typeof RiskSheetResponseSuggestionsItemAnswersDustsItemExposure)[keyof typeof RiskSheetResponseSuggestionsItemAnswersDustsItemExposure];
+
+export const RiskSheetResponseSuggestionsItemAnswersDustsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersDustsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: RiskSheetResponseSuggestionsItemAnswersDustsItemExposure;
+};
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseSuggestionsItemAnswersNoise =
+  | (typeof RiskSheetResponseSuggestionsItemAnswersNoise)[keyof typeof RiskSheetResponseSuggestionsItemAnswersNoise]
+  | null;
+
+export const RiskSheetResponseSuggestionsItemAnswersNoise = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseSuggestionsItemAnswersVibration =
+  | (typeof RiskSheetResponseSuggestionsItemAnswersVibration)[keyof typeof RiskSheetResponseSuggestionsItemAnswersVibration]
+  | null;
+
+export const RiskSheetResponseSuggestionsItemAnswersVibration = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswersVibrationZonesItem =
+  (typeof RiskSheetResponseSuggestionsItemAnswersVibrationZonesItem)[keyof typeof RiskSheetResponseSuggestionsItemAnswersVibrationZonesItem];
+
+export const RiskSheetResponseSuggestionsItemAnswersVibrationZonesItem = {
+  spine: 'spine',
+  upper_limbs: 'upper_limbs',
+  whole_body: 'whole_body',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RiskSheetResponseSuggestionsItemAnswersMicroclimate =
+  | (typeof RiskSheetResponseSuggestionsItemAnswersMicroclimate)[keyof typeof RiskSheetResponseSuggestionsItemAnswersMicroclimate]
+  | null;
+
+export const RiskSheetResponseSuggestionsItemAnswersMicroclimate = {
+  normal: 'normal',
+  heat: 'heat',
+  cold: 'cold',
+  outdoors: 'outdoors',
+} as const;
+
+export type RiskSheetResponseSuggestionsItemAnswers = {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  department?: string | null;
+  /** @nullable */
+  teamWork?: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 24
+   * @nullable
+   */
+  hoursPerDay?: number | null;
+  /**
+   * @minimum 1
+   * @maximum 4
+   * @nullable
+   */
+  shifts?: number | null;
+  /** @nullable */
+  nightShift?: boolean | null;
+  /** @nullable */
+  organizedBreaks?: boolean | null;
+  /** @nullable */
+  conveyorBelt?: boolean | null;
+  /**
+   * @maxItems 18
+   * @nullable
+   */
+  risks?: RiskSheetResponseSuggestionsItemAnswersRisksItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherRisks?: string | null;
+  /** @nullable */
+  drivesCompanyVehicle?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   * @nullable
+   */
+  licenceCategory?: string | null;
+  /** @nullable */
+  drivesOnPremisesOnly?: boolean | null;
+  /** @nullable */
+  workConditions?: RiskSheetResponseSuggestionsItemAnswersWorkConditions;
+  /** @nullable */
+  foodSector?: boolean | null;
+  /** @nullable */
+  carriesWeapon?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  operations?: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  workSurfaces?: RiskSheetResponseSuggestionsItemAnswersWorkSurfacesItem[] | null;
+  /**
+   * @maxItems 11
+   * @nullable
+   */
+  workSettings?: RiskSheetResponseSuggestionsItemAnswersWorkSettingsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherWorkSettings?: string | null;
+  /** @nullable */
+  fieldTrips?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  fieldTripsDescription?: string | null;
+  /** @nullable */
+  physicalEffort?: RiskSheetResponseSuggestionsItemAnswersPhysicalEffort;
+  /** @nullable */
+  posture?: RiskSheetResponseSuggestionsItemAnswersPosture;
+  /** @nullable */
+  forcedPostures?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  forcedPosturesDescription?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  professionalGestures?: string | null;
+  /**
+   * @maxItems 5
+   * @nullable
+   */
+  overloads?: RiskSheetResponseSuggestionsItemAnswersOverloadsItem[] | null;
+  /** @nullable */
+  forcedMovements?: boolean | null;
+  /** @nullable */
+  repetitiveMovements?: boolean | null;
+  /**
+   * @minItems 1
+   * @maxItems 9
+   * @nullable
+   */
+  bodyZones?: RiskSheetResponseSuggestionsItemAnswersBodyZonesItem[] | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  handlingOperations?: RiskSheetResponseSuggestionsItemAnswersHandlingOperationsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  handledLoads?: string | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  heaviestLoadKg?: number | null;
+  /**
+   * @maxItems 30
+   * @nullable
+   */
+  chemicalAgents?: RiskSheetResponseSuggestionsItemAnswersChemicalAgentsItem[] | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  biologicalAgents?: RiskSheetResponseSuggestionsItemAnswersBiologicalAgentsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  carcinogens?: string | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  dusts?: RiskSheetResponseSuggestionsItemAnswersDustsItem[] | null;
+  /** @nullable */
+  noise?: RiskSheetResponseSuggestionsItemAnswersNoise;
+  /** @nullable */
+  impulsiveNoise?: boolean | null;
+  /** @nullable */
+  vibration?: RiskSheetResponseSuggestionsItemAnswersVibration;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  vibrationZones?: RiskSheetResponseSuggestionsItemAnswersVibrationZonesItem[] | null;
+  /** @nullable */
+  microclimate?: RiskSheetResponseSuggestionsItemAnswersMicroclimate;
+  /** @nullable */
+  temperatureVariations?: boolean | null;
+  /** @nullable */
+  raisedPressure?: boolean | null;
+  /** @nullable */
+  ionizingRadiation?: boolean | null;
+  /** @nullable */
+  nonIonizingRadiation?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  nonIonizingRadiationKind?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  collectiveProtection?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  workClothes?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  remarks?: string | null;
+};
+
+export type RiskSheetResponseSuggestionsItem = {
+  basis: RiskSheetResponseSuggestionsItemBasis;
+  answers: RiskSheetResponseSuggestionsItemAnswers;
+  evidence: string[];
+};
+
+export interface RiskSheetResponse {
+  riskSheet: RiskSheetResponseRiskSheet;
+  suggestions: RiskSheetResponseSuggestionsItem[];
+}
+
+export type UpdateRiskSheetRequestRisksItem =
+  (typeof UpdateRiskSheetRequestRisksItem)[keyof typeof UpdateRiskSheetRequestRisksItem];
+
+export const UpdateRiskSheetRequestRisksItem = {
+  infection: 'infection',
+  electrocution: 'electrocution',
+  high_voltage: 'high_voltage',
+  low_medium_voltage: 'low_medium_voltage',
+  drowning: 'drowning',
+  asphyxiation: 'asphyxiation',
+  entrapment: 'entrapment',
+  repeated_microtrauma: 'repeated_microtrauma',
+  impact: 'impact',
+  bite: 'bite',
+  scratch: 'scratch',
+  crushing: 'crushing',
+  cut: 'cut',
+  puncture: 'puncture',
+  shooting: 'shooting',
+  burn: 'burn',
+  scald: 'scald',
+  frostbite: 'frostbite',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateRiskSheetRequestWorkConditions =
+  | (typeof UpdateRiskSheetRequestWorkConditions)[keyof typeof UpdateRiskSheetRequestWorkConditions]
+  | null;
+
+export const UpdateRiskSheetRequestWorkConditions = {
+  normal: 'normal',
+  particular: 'particular',
+  special: 'special',
+} as const;
+
+export type UpdateRiskSheetRequestWorkSurfacesItem =
+  (typeof UpdateRiskSheetRequestWorkSurfacesItem)[keyof typeof UpdateRiskSheetRequestWorkSurfacesItem];
+
+export const UpdateRiskSheetRequestWorkSurfacesItem = {
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  oblique: 'oblique',
+} as const;
+
+export type UpdateRiskSheetRequestWorkSettingsItem =
+  (typeof UpdateRiskSheetRequestWorkSettingsItem)[keyof typeof UpdateRiskSheetRequestWorkSettingsItem];
+
+export const UpdateRiskSheetRequestWorkSettingsItem = {
+  isolation: 'isolation',
+  at_height: 'at_height',
+  at_altitude: 'at_altitude',
+  in_motion: 'in_motion',
+  on_ground: 'on_ground',
+  in_air: 'in_air',
+  on_water: 'on_water',
+  underwater: 'underwater',
+  niche: 'niche',
+  sealed_cabin: 'sealed_cabin',
+  open_air: 'open_air',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateRiskSheetRequestPhysicalEffort =
+  | (typeof UpdateRiskSheetRequestPhysicalEffort)[keyof typeof UpdateRiskSheetRequestPhysicalEffort]
+  | null;
+
+export const UpdateRiskSheetRequestPhysicalEffort = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  very_high: 'very_high',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateRiskSheetRequestPosture =
+  (typeof UpdateRiskSheetRequestPosture)[keyof typeof UpdateRiskSheetRequestPosture] | null;
+
+export const UpdateRiskSheetRequestPosture = {
+  standing: 'standing',
+  sitting: 'sitting',
+  bent: 'bent',
+  mixed: 'mixed',
+} as const;
+
+export type UpdateRiskSheetRequestOverloadsItem =
+  (typeof UpdateRiskSheetRequestOverloadsItem)[keyof typeof UpdateRiskSheetRequestOverloadsItem];
+
+export const UpdateRiskSheetRequestOverloadsItem = {
+  visual: 'visual',
+  auditory: 'auditory',
+  mental: 'mental',
+  emotional: 'emotional',
+  other: 'other',
+} as const;
+
+export type UpdateRiskSheetRequestBodyZonesItem =
+  (typeof UpdateRiskSheetRequestBodyZonesItem)[keyof typeof UpdateRiskSheetRequestBodyZonesItem];
+
+export const UpdateRiskSheetRequestBodyZonesItem = {
+  cervical: 'cervical',
+  thoracic: 'thoracic',
+  lumbar: 'lumbar',
+  shoulder: 'shoulder',
+  elbow: 'elbow',
+  wrist: 'wrist',
+  hip: 'hip',
+  knee: 'knee',
+  ankle: 'ankle',
+} as const;
+
+export type UpdateRiskSheetRequestHandlingOperationsItem =
+  (typeof UpdateRiskSheetRequestHandlingOperationsItem)[keyof typeof UpdateRiskSheetRequestHandlingOperationsItem];
+
+export const UpdateRiskSheetRequestHandlingOperationsItem = {
+  lifting: 'lifting',
+  lowering: 'lowering',
+  pushing: 'pushing',
+  pulling: 'pulling',
+  carrying: 'carrying',
+  moving: 'moving',
+} as const;
+
+export type UpdateRiskSheetRequestChemicalAgentsItemExposure =
+  (typeof UpdateRiskSheetRequestChemicalAgentsItemExposure)[keyof typeof UpdateRiskSheetRequestChemicalAgentsItemExposure];
+
+export const UpdateRiskSheetRequestChemicalAgentsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type UpdateRiskSheetRequestChemicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: UpdateRiskSheetRequestChemicalAgentsItemExposure;
+  veryDangerous: boolean;
+  carcinogenic: boolean;
+  absorbedThroughSkin: boolean;
+};
+
+export type UpdateRiskSheetRequestBiologicalAgentsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minimum 1
+   * @maximum 4
+   */
+  group: number;
+};
+
+export type UpdateRiskSheetRequestDustsItemExposure =
+  (typeof UpdateRiskSheetRequestDustsItemExposure)[keyof typeof UpdateRiskSheetRequestDustsItemExposure];
+
+export const UpdateRiskSheetRequestDustsItemExposure = {
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type UpdateRiskSheetRequestDustsItem = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  exposure: UpdateRiskSheetRequestDustsItemExposure;
+};
+
+/**
+ * @nullable
+ */
+export type UpdateRiskSheetRequestNoise =
+  (typeof UpdateRiskSheetRequestNoise)[keyof typeof UpdateRiskSheetRequestNoise] | null;
+
+export const UpdateRiskSheetRequestNoise = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateRiskSheetRequestVibration =
+  (typeof UpdateRiskSheetRequestVibration)[keyof typeof UpdateRiskSheetRequestVibration] | null;
+
+export const UpdateRiskSheetRequestVibration = {
+  none: 'none',
+  not_measured: 'not_measured',
+  below_limit: 'below_limit',
+  above_limit: 'above_limit',
+} as const;
+
+export type UpdateRiskSheetRequestVibrationZonesItem =
+  (typeof UpdateRiskSheetRequestVibrationZonesItem)[keyof typeof UpdateRiskSheetRequestVibrationZonesItem];
+
+export const UpdateRiskSheetRequestVibrationZonesItem = {
+  spine: 'spine',
+  upper_limbs: 'upper_limbs',
+  whole_body: 'whole_body',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateRiskSheetRequestMicroclimate =
+  | (typeof UpdateRiskSheetRequestMicroclimate)[keyof typeof UpdateRiskSheetRequestMicroclimate]
+  | null;
+
+export const UpdateRiskSheetRequestMicroclimate = {
+  normal: 'normal',
+  heat: 'heat',
+  cold: 'cold',
+  outdoors: 'outdoors',
+} as const;
+
+export interface UpdateRiskSheetRequest {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  department?: string | null;
+  /** @nullable */
+  teamWork?: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 24
+   * @nullable
+   */
+  hoursPerDay?: number | null;
+  /**
+   * @minimum 1
+   * @maximum 4
+   * @nullable
+   */
+  shifts?: number | null;
+  /** @nullable */
+  nightShift?: boolean | null;
+  /** @nullable */
+  organizedBreaks?: boolean | null;
+  /** @nullable */
+  conveyorBelt?: boolean | null;
+  /**
+   * @maxItems 18
+   * @nullable
+   */
+  risks?: UpdateRiskSheetRequestRisksItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherRisks?: string | null;
+  /** @nullable */
+  drivesCompanyVehicle?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   * @nullable
+   */
+  licenceCategory?: string | null;
+  /** @nullable */
+  drivesOnPremisesOnly?: boolean | null;
+  /** @nullable */
+  workConditions?: UpdateRiskSheetRequestWorkConditions;
+  /** @nullable */
+  foodSector?: boolean | null;
+  /** @nullable */
+  carriesWeapon?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  operations?: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  workSurfaces?: UpdateRiskSheetRequestWorkSurfacesItem[] | null;
+  /**
+   * @maxItems 11
+   * @nullable
+   */
+  workSettings?: UpdateRiskSheetRequestWorkSettingsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherWorkSettings?: string | null;
+  /** @nullable */
+  fieldTrips?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  fieldTripsDescription?: string | null;
+  /** @nullable */
+  physicalEffort?: UpdateRiskSheetRequestPhysicalEffort;
+  /** @nullable */
+  posture?: UpdateRiskSheetRequestPosture;
+  /** @nullable */
+  forcedPostures?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  forcedPosturesDescription?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  professionalGestures?: string | null;
+  /**
+   * @maxItems 5
+   * @nullable
+   */
+  overloads?: UpdateRiskSheetRequestOverloadsItem[] | null;
+  /** @nullable */
+  forcedMovements?: boolean | null;
+  /** @nullable */
+  repetitiveMovements?: boolean | null;
+  /**
+   * @minItems 1
+   * @maxItems 9
+   * @nullable
+   */
+  bodyZones?: UpdateRiskSheetRequestBodyZonesItem[] | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  handlingOperations?: UpdateRiskSheetRequestHandlingOperationsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  handledLoads?: string | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  heaviestLoadKg?: number | null;
+  /**
+   * @maxItems 30
+   * @nullable
+   */
+  chemicalAgents?: UpdateRiskSheetRequestChemicalAgentsItem[] | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  biologicalAgents?: UpdateRiskSheetRequestBiologicalAgentsItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  carcinogens?: string | null;
+  /**
+   * @maxItems 20
+   * @nullable
+   */
+  dusts?: UpdateRiskSheetRequestDustsItem[] | null;
+  /** @nullable */
+  noise?: UpdateRiskSheetRequestNoise;
+  /** @nullable */
+  impulsiveNoise?: boolean | null;
+  /** @nullable */
+  vibration?: UpdateRiskSheetRequestVibration;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   * @nullable
+   */
+  vibrationZones?: UpdateRiskSheetRequestVibrationZonesItem[] | null;
+  /** @nullable */
+  microclimate?: UpdateRiskSheetRequestMicroclimate;
+  /** @nullable */
+  temperatureVariations?: boolean | null;
+  /** @nullable */
+  raisedPressure?: boolean | null;
+  /** @nullable */
+  ionizingRadiation?: boolean | null;
+  /** @nullable */
+  nonIonizingRadiation?: boolean | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  nonIonizingRadiationKind?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  collectiveProtection?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  workClothes?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  remarks?: string | null;
+}
+
 export type RiskZonesResponseState =
   (typeof RiskZonesResponseState)[keyof typeof RiskZonesResponseState];
 
@@ -6648,6 +8042,31 @@ export const WorkplaceListResponseItemsItemExtinguisherNorm = {
   none: 'none',
 } as const;
 
+export type WorkplaceListResponseItemsItemSanitaryFacilitiesItem =
+  (typeof WorkplaceListResponseItemsItemSanitaryFacilitiesItem)[keyof typeof WorkplaceListResponseItemsItemSanitaryFacilitiesItem];
+
+export const WorkplaceListResponseItemsItemSanitaryFacilitiesItem = {
+  changing_room: 'changing_room',
+  washbasin: 'washbasin',
+  toilet: 'toilet',
+  shower: 'shower',
+  dining_room: 'dining_room',
+  rest_area: 'rest_area',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkplaceListResponseItemsItemLightingKind =
+  | (typeof WorkplaceListResponseItemsItemLightingKind)[keyof typeof WorkplaceListResponseItemsItemLightingKind]
+  | null;
+
+export const WorkplaceListResponseItemsItemLightingKind = {
+  natural: 'natural',
+  artificial: 'artificial',
+  mixed: 'mixed',
+} as const;
+
 export type WorkplaceListResponseItemsItem = {
   id: string;
   clientId: string;
@@ -6677,6 +8096,41 @@ export type WorkplaceListResponseItemsItem = {
   fireRiskEquipment: string | null;
   /** @nullable */
   specificMeasures: string | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  sanitaryFacilities: WorkplaceListResponseItemsItemSanitaryFacilitiesItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherSanitaryFacilities: string | null;
+  /** @nullable */
+  sufficientLighting: boolean | null;
+  /** @nullable */
+  lightingKind: WorkplaceListResponseItemsItemLightingKind;
+  /** @nullable */
+  roomSizeVaries: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomLengthM: number | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomWidthM: number | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomHeightM: number | null;
   createdAt: string;
   updatedAt: string;
   /** @minimum 0 */
@@ -6765,6 +8219,31 @@ export const WorkplaceResponseWorkplaceExtinguisherNorm = {
   none: 'none',
 } as const;
 
+export type WorkplaceResponseWorkplaceSanitaryFacilitiesItem =
+  (typeof WorkplaceResponseWorkplaceSanitaryFacilitiesItem)[keyof typeof WorkplaceResponseWorkplaceSanitaryFacilitiesItem];
+
+export const WorkplaceResponseWorkplaceSanitaryFacilitiesItem = {
+  changing_room: 'changing_room',
+  washbasin: 'washbasin',
+  toilet: 'toilet',
+  shower: 'shower',
+  dining_room: 'dining_room',
+  rest_area: 'rest_area',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkplaceResponseWorkplaceLightingKind =
+  | (typeof WorkplaceResponseWorkplaceLightingKind)[keyof typeof WorkplaceResponseWorkplaceLightingKind]
+  | null;
+
+export const WorkplaceResponseWorkplaceLightingKind = {
+  natural: 'natural',
+  artificial: 'artificial',
+  mixed: 'mixed',
+} as const;
+
 export type WorkplaceResponseWorkplace = {
   id: string;
   clientId: string;
@@ -6794,6 +8273,41 @@ export type WorkplaceResponseWorkplace = {
   fireRiskEquipment: string | null;
   /** @nullable */
   specificMeasures: string | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  sanitaryFacilities: WorkplaceResponseWorkplaceSanitaryFacilitiesItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherSanitaryFacilities: string | null;
+  /** @nullable */
+  sufficientLighting: boolean | null;
+  /** @nullable */
+  lightingKind: WorkplaceResponseWorkplaceLightingKind;
+  /** @nullable */
+  roomSizeVaries: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomLengthM: number | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomWidthM: number | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomHeightM: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -6875,6 +8389,30 @@ export const WorkplaceRequestExtinguisherNorm = {
   none: 'none',
 } as const;
 
+export type WorkplaceRequestSanitaryFacilitiesItem =
+  (typeof WorkplaceRequestSanitaryFacilitiesItem)[keyof typeof WorkplaceRequestSanitaryFacilitiesItem];
+
+export const WorkplaceRequestSanitaryFacilitiesItem = {
+  changing_room: 'changing_room',
+  washbasin: 'washbasin',
+  toilet: 'toilet',
+  shower: 'shower',
+  dining_room: 'dining_room',
+  rest_area: 'rest_area',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkplaceRequestLightingKind =
+  (typeof WorkplaceRequestLightingKind)[keyof typeof WorkplaceRequestLightingKind] | null;
+
+export const WorkplaceRequestLightingKind = {
+  natural: 'natural',
+  artificial: 'artificial',
+  mixed: 'mixed',
+} as const;
+
 export interface WorkplaceRequest {
   /**
    * @minLength 2
@@ -6942,6 +8480,41 @@ export interface WorkplaceRequest {
    * @nullable
    */
   specificMeasures?: string | null;
+  /**
+   * @maxItems 6
+   * @nullable
+   */
+  sanitaryFacilities?: WorkplaceRequestSanitaryFacilitiesItem[] | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  otherSanitaryFacilities?: string | null;
+  /** @nullable */
+  sufficientLighting?: boolean | null;
+  /** @nullable */
+  lightingKind?: WorkplaceRequestLightingKind;
+  /** @nullable */
+  roomSizeVaries?: boolean | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomLengthM?: number | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomWidthM?: number | null;
+  /**
+   * @minimum 0.5
+   * @maximum 1000
+   * @nullable
+   */
+  roomHeightM?: number | null;
 }
 
 export type ResponsiblePersonListResponseItemsItemRolesItem =
@@ -30148,6 +31721,252 @@ export const useUpdateSensitiveGroupsState = <
   return useMutation(getUpdateSensitiveGroupsStateMutationOptions(options), queryClient);
 };
 
+export const getGetRiskFactorSheetUrl = (clientId: string, jobPositionId: string) => {
+  return `/clients/${clientId}/job-positions/${jobPositionId}/risk-factor-sheet`;
+};
+
+/**
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * @summary Read a job position's answers for its risk-factor sheet
+ */
+export const getRiskFactorSheet = async (
+  clientId: string,
+  jobPositionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RiskSheetResponse> => {
+  return apiFetch<RiskSheetResponse>(getGetRiskFactorSheetUrl(clientId, jobPositionId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetRiskFactorSheetQueryKey = (clientId: string, jobPositionId: string) => {
+  return [`/clients/${clientId}/job-positions/${jobPositionId}/risk-factor-sheet`] as const;
+};
+
+export const getGetRiskFactorSheetQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRiskFactorSheet>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobPositionId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskFactorSheet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRiskFactorSheetQueryKey(clientId, jobPositionId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRiskFactorSheet>>> = ({ signal }) =>
+    getRiskFactorSheet(clientId, jobPositionId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      jobPositionId !== null &&
+      jobPositionId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getRiskFactorSheet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetRiskFactorSheetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRiskFactorSheet>>
+>;
+export type GetRiskFactorSheetQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * @summary Read a job position's answers for its risk-factor sheet
+ */
+export function useGetRiskFactorSheet<
+  TData = Awaited<ReturnType<typeof getRiskFactorSheet>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobPositionId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskFactorSheet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRiskFactorSheet>>,
+          TError,
+          Awaited<ReturnType<typeof getRiskFactorSheet>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * @summary Read a job position's answers for its risk-factor sheet
+ */
+export function useGetRiskFactorSheet<
+  TData = Awaited<ReturnType<typeof getRiskFactorSheet>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobPositionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRiskFactorSheet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRiskFactorSheet>>,
+          TError,
+          Awaited<ReturnType<typeof getRiskFactorSheet>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * @summary Read a job position's answers for its risk-factor sheet
+ */
+export function useGetRiskFactorSheet<
+  TData = Awaited<ReturnType<typeof getRiskFactorSheet>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobPositionId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskFactorSheet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The answers of H.G. 355/2007 annex 3 (ADR 048); null is a question nobody answered, and `unanswered` lists those that block document 14. `suggestions` are read from the position’s risk evaluation and activities and the client’s dangerous substances, one per question, and are saved only by sending their `answers` as an update.
+ * @summary Read a job position's answers for its risk-factor sheet
+ */
+export function useGetRiskFactorSheet<
+  TData = Awaited<ReturnType<typeof getRiskFactorSheet>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobPositionId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskFactorSheet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetRiskFactorSheetQueryOptions(clientId, jobPositionId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateRiskFactorSheetUrl = (clientId: string, jobPositionId: string) => {
+  return `/clients/${clientId}/job-positions/${jobPositionId}/risk-factor-sheet`;
+};
+
+/**
+ * A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together. Suggestions that name the same question are confirmed one after the other, each from the latest response.
+ * @summary Answer questions of a job position's risk-factor sheet
+ */
+export const updateRiskFactorSheet = async (
+  clientId: string,
+  jobPositionId: string,
+  updateRiskSheetRequest: UpdateRiskSheetRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RiskSheetResponse> => {
+  return apiFetch<RiskSheetResponse>(getUpdateRiskFactorSheetUrl(clientId, jobPositionId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateRiskSheetRequest),
+  });
+};
+
+export const getUpdateRiskFactorSheetMutationKey = () => ['updateRiskFactorSheet'] as const;
+
+export const getUpdateRiskFactorSheetMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRiskFactorSheet>>,
+    TError,
+    UpdateRiskFactorSheetMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRiskFactorSheet>>,
+  TError,
+  UpdateRiskFactorSheetMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateRiskFactorSheetMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRiskFactorSheet>>,
+    UpdateRiskFactorSheetMutationVariables
+  > = (props) => {
+    const { clientId, jobPositionId, data } = props ?? {};
+
+    return updateRiskFactorSheet(clientId, jobPositionId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRiskFactorSheetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRiskFactorSheet>>
+>;
+export type UpdateRiskFactorSheetMutationBody = UpdateRiskSheetRequest;
+export type UpdateRiskFactorSheetMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateRiskFactorSheetMutationVariables = {
+  clientId: string;
+  jobPositionId: string;
+  data: UpdateRiskSheetRequest;
+};
+
+/**
+ * A question left out keeps its answer; null clears it. An answer to a follow-up question its first question does not ask for is dropped, so the two are sent together. Suggestions that name the same question are confirmed one after the other, each from the latest response.
+ * @summary Answer questions of a job position's risk-factor sheet
+ */
+export const useUpdateRiskFactorSheet = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateRiskFactorSheet>>,
+      TError,
+      UpdateRiskFactorSheetMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateRiskFactorSheet>>,
+  TError,
+  UpdateRiskFactorSheetMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateRiskFactorSheetMutationOptions(options), queryClient);
+};
+
 export const getListRiskZonesUrl = (clientId: string) => {
   return `/clients/${clientId}/risk-zones`;
 };
@@ -33295,6 +35114,7 @@ export const getUpdateWorkplaceUrl = (clientId: string, workplaceId: string) => 
 };
 
 /**
+ * Every field is replaced but those of the risk-factor sheets (`sanitaryFacilities` to `roomHeightM`, ADR 048): one left out keeps its answer, and null clears it.
  * @summary Replace a workplace
  */
 export const updateWorkplace = async (
@@ -33360,7 +35180,10 @@ export type UpdateWorkplaceMutationVariables = {
   data: WorkplaceRequest;
 };
 
-/** @summary Replace a workplace */
+/**
+ * Every field is replaced but those of the risk-factor sheets (`sanitaryFacilities` to `roomHeightM`, ADR 048): one left out keeps its answer, and null clears it.
+ * @summary Replace a workplace
+ */
 export const useUpdateWorkplace = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<

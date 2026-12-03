@@ -75,6 +75,14 @@ const workplaceRow = {
   ignition_sources: 'Aparatură electrică',
   fire_risk_equipment: 'Calculatoare, imprimante',
   specific_measures: null,
+  sanitary_facilities: ['washbasin', 'toilet'],
+  other_sanitary_facilities: null,
+  sufficient_lighting: true,
+  lighting_kind: 'mixed',
+  room_size_varies: false,
+  room_length_m: 5.2,
+  room_width_m: 4,
+  room_height_m: 2.7,
   created_at: '2026-09-18T10:00:00+00:00',
   updated_at: '2026-09-18T10:00:00+00:00',
 };
@@ -544,6 +552,14 @@ describe('/clients/{clientId}/workplaces', () => {
         ignitionSources: 'Aparatură electrică',
         fireRiskEquipment: 'Calculatoare, imprimante',
         specificMeasures: null,
+        sanitaryFacilities: ['washbasin', 'toilet'],
+        otherSanitaryFacilities: null,
+        sufficientLighting: true,
+        lightingKind: 'mixed',
+        roomSizeVaries: false,
+        roomLengthM: 5.2,
+        roomWidthM: 4,
+        roomHeightM: 2.7,
         createdAt: '2026-09-18T10:00:00.000Z',
         updatedAt: '2026-09-18T10:00:00.000Z',
         currentEmployeeCount: 16,
@@ -615,6 +631,41 @@ describe('/clients/{clientId}/workplaces', () => {
       ignition_sources: null,
       fire_risk_equipment: null,
       specific_measures: null,
+    });
+  });
+
+  it('keeps the answers of the risk-factor sheets a save leaves out, and clears those sent as null', async () => {
+    mockUpstream({ workplaces: () => Response.json(workplaceRow) });
+    const item = `${path}/${workplaceRow.id}`;
+    const answers = [
+      'sanitary_facilities',
+      'other_sanitary_facilities',
+      'sufficient_lighting',
+      'lighting_kind',
+      'room_size_varies',
+      'room_length_m',
+      'room_width_m',
+      'room_height_m',
+    ];
+    const written = (body: unknown) =>
+      Object.keys(body as object).filter((column) => answers.includes(column));
+
+    expect((await request(item, 'PUT', { name: 'Gelaterie' })).status).toBe(200);
+    const sent = {
+      name: 'Gelaterie',
+      sanitaryFacilities: [],
+      lightingKind: null,
+      roomLengthM: 5.2,
+    };
+    expect((await request(item, 'PUT', sent)).status).toBe(200);
+
+    const [without, withSome] = callsTo('/rest/v1/client_workplaces').map(({ body }) => body);
+    expect(written(without)).toEqual([]);
+    expect(written(withSome)).toEqual(['sanitary_facilities', 'lighting_kind', 'room_length_m']);
+    expect(withSome).toMatchObject({
+      sanitary_facilities: [],
+      lighting_kind: null,
+      room_length_m: 5.2,
     });
   });
 
