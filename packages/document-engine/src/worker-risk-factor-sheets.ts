@@ -88,7 +88,7 @@ const examLines = (requested: MedicalExam) =>
       .map((exam) =>
         boxed(medicalExamLabels[exam].toLocaleUpperCase('ro'), exam === requested).replaceAll(
           ' ',
-          ' '
+          '\u00a0'
         )
       )
       .join('    '),

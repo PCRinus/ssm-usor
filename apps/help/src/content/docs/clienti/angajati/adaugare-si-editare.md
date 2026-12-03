@@ -255,7 +255,7 @@ Transportul asigurat de angajator schimbă cine cercetează un accident pe drum:
 
 ### Durata deplasării
 
-Cât durează drumul obișnuit, în minute: un număr întreg între 1 și 600. Se tipărește lângă traseu, de exemplu „(25 de minute)”.
+Cât durează drumul obișnuit într-un singur sens, în minute: un număr întreg între 1 și 600. Se tipărește lângă traseu, de exemplu „(25 de minute)”.
 
 ### Observațiile
 
