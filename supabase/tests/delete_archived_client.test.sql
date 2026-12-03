@@ -31,6 +31,9 @@ insert into public.job_positions (id, organization_id, client_id, name) values
 insert into public.job_position_equipment (organization_id, client_id, job_position_id, risk, item, quantity, duration_months) values
   ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Împroșcare, stropire (față, ochi)', 'Mască de sudură', 1, 24);
 
+insert into public.job_position_risk_sheets (job_position_id, organization_id, client_id, answers) values
+  ('b1b1b1b1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', '{"teamWork": true}');
+
 insert into public.risk_evaluations (id, organization_id, client_id, kind, job_position_id) values
   ('7e000000-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'job_position', 'b1b1b1b1-0000-4000-8000-000000000001');
 
