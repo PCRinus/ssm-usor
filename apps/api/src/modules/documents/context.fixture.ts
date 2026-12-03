@@ -337,6 +337,8 @@ export const facts: DocumentFacts = {
         drivesCompanyVehicle: false,
         drivesOnPremisesOnly: false,
         heaviestLoadKg: 25,
+        nonIonizingRadiation: true,
+        nonIonizingRadiationKind: 'ultraviolete, de la arcul electric',
         carcinogens: 'fum de sudură',
         collectiveProtection: 'ventilație locală, paravane de sudură',
         workClothes: 'salopetă',

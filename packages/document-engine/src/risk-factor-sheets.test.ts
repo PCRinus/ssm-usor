@@ -255,14 +255,31 @@ describe('the answers as the model prints them', () => {
     ['below_limit', '< V.L.E. ☒ / > V.L.E. ☐'],
     ['above_limit', '< V.L.E. ☐ / > V.L.E. ☒'],
   ] as const)('never prints an unmeasured source as below the limit: %s', (exposure, line) => {
-    expect(plain(sheet({ noise: exposure }).noise)).toBe(line);
+    expect(plain(sheet({ noise: exposure, impulsiveNoise: false }).noise)).toBe(line);
     expect(plain(sheet({ vibration: exposure, vibrationZones: ['spine'] }).vibration)).toBe(line);
+  });
+
+  it('answers "nu" to impulsive noise when there is no noise to ask about', () => {
+    expect(plain(sheet({ noise: 'none', impulsiveNoise: true }).impulsiveNoise)).toBe(
+      'da ☐ / nu ☒'
+    );
+  });
+
+  it('says in words that the group of a biological agent is not known', () => {
+    const biologicalAgents = [
+      { name: 'Clostridium tetani', group: 2 as const },
+      { name: 'agenți din apele uzate', group: null },
+    ];
+    expect(plain(sheet({ biologicalAgents }).biologicalAgents)).toBe(
+      'Clostridium tetani, Grupa 2; agenți din apele uzate, Grupa neprecizată'
+    );
   });
 
   it('says in words that agents and dusts were not measured', () => {
     const printed = sheet({
       chemicalAgents: constructionAnswers.chemicalAgents,
       dusts: constructionAnswers.dusts,
+      carcinogens: constructionAnswers.carcinogens,
     });
     expect(printed.chemicals).toEqual([
       expect.objectContaining({
