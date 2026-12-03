@@ -153,13 +153,13 @@
         "domnul/doamna **{{workerName}}**, născut/ă la {{born}}, CNP: {{workerCnp}},",
         "având profesiunea/ocupația de: {{occupation}}",
         "și care urmează a fi/este angajat/ă în funcția: {{contractTitle}},",
-        "la locul de muncă: {{place}}",
+        "la locul de muncă: {{workplace}}",
         "din secția (atelier, compartiment etc.): {{department}}."
       ],
       "closing": "Persoana examinată urmează să efectueze activitatea profesională la un loc/post de muncă ce prezintă riscurile profesionale detaliate în Fișa de identificare a factorilor de risc profesional, anexată prezentei cereri.",
       "date": "Data: ____________________",
       "signature": "Semnătura și ștampila angajatorului",
-      "basis": "Temei legal: art. 15 din H.G. 355/2007, art. 16 alin. (1) din H.G. 355/2007; modelul din anexa nr. 2 la H.G. 355/2007."
+      "basis": "Temei legal: {{#underHiringRules}}art. 15 din H.G. 355/2007, art. 16 alin. (1) din H.G. 355/2007; {{/underHiringRules}}modelul din anexa nr. 2 la H.G. 355/2007."
     }
   }
 }

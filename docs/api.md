@@ -690,7 +690,8 @@ sheet for `hiring` and `workplace_change` whatever `withRequest` says, and for t
 no copy, and a download answers `409` with the first: of the client, `client_archived`,
 `risk_sheets_not_issued` and `risk_sheets_form_changed` (document 14 was issued on an earlier form
 of the sheet, so it is generated and issued again); of the employee, `employee_terminated`,
-`risk_sheet_post_not_issued` (their post has no sheet in the issued document) and
+`risk_sheet_post_not_issued` (their post has no sheet in the issued document),
+`risk_sheet_workplace_not_issued` (that sheet does not describe the workplace they moved to) and
 `employee_cnp_missing`. A missing commute is no reason: it prints as a line to fill in by hand.
 `GET …/risk-factor-sheet-copies` answers for every current employee, with the ones left out under
 `leftOut`; its `/pdf` answers `409 no_risk_sheet_copies` when that is everyone.

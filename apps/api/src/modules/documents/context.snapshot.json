@@ -2076,7 +2076,10 @@
         "vibrationZones": "coloană vertebrală ☐; membre superioare ☐; acțiune asupra întregului organism ☐",
         "workClothes": "nu este cazul",
         "workerCnp": "se completează la trimiterea la examenul medical",
-        "workerName": "se completează la trimiterea la examenul medical"
+        "workerName": "se completează la trimiterea la examenul medical",
+        "workplaceIds": [
+          "f1f1f1f1-0000-4000-8000-000000000002"
+        ]
       },
       {
         "biologicalAgents": "nu este cazul, Grupa: nu este cazul",
@@ -2170,7 +2173,11 @@
         "vibrationZones": "coloană vertebrală ☐; membre superioare ☒; acțiune asupra întregului organism ☐",
         "workClothes": "salopetă",
         "workerCnp": "se completează la trimiterea la examenul medical",
-        "workerName": "se completează la trimiterea la examenul medical"
+        "workerName": "se completează la trimiterea la examenul medical",
+        "workplaceIds": [
+          "f1f1f1f1-0000-4000-8000-000000000001",
+          "f1f1f1f1-0000-4000-8000-000000000002"
+        ]
       }
     ],
     "unit": {

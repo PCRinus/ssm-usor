@@ -12,14 +12,16 @@ const [office, , driver] = severalSheets.sheets;
 export const issued: RiskSheetCopiesFacts['issued'] = {
   branding: true,
   issueDate: '19.01.2026',
-  client: {
-    legalName: 'S.C. INSTALAȚII TERMICE ȘI SANITARE BANAT CONSTRUCT S.R.L.',
-    representativeName: 'Alexandra-Ioana CONSTANTINESCU-MUNTEANU',
-    representativeRole: 'Administrator',
-  },
   provider: { legalName: 'S.C. SERVICIU EXTERN DEMO S.R.L.' },
   specialist: { name: 'Ana IONESCU', professionalTitle: 'Evaluator de risc SSM' },
-  unit: severalSheets.unit,
+};
+
+export const client: RiskSheetCopiesFacts['client'] = {
+  legalName: 'S.C. INSTALAȚII TERMICE ȘI SANITARE BANAT CONSTRUCT S.R.L.',
+  representativeName: 'Alexandra-Ioana CONSTANTINESCU-MUNTEANU',
+  representativeRole: 'Administrator',
+  ...severalSheets.unit,
+  caenCode: '4322',
 };
 
 export const ana: RiskSheetWorker = {
@@ -30,6 +32,7 @@ export const ana: RiskSheetWorker = {
   qualification: 'Economist',
   contractTitle: 'Manager magazin',
   commuteMinutes: 35,
+  workplace: 'Sediu',
   sheet: office!,
 };
 
@@ -49,7 +52,7 @@ export const longNamed: RiskSheetWorker = {
 };
 
 export const copiesOf = (request: MedicalExam | null, ...workers: RiskSheetWorker[]) =>
-  buildRiskSheetCopies({ issued, caenCode: '4322', request, workers });
+  buildRiskSheetCopies({ issued, client, request, workers });
 
 export function workerRiskFactorSheetSamples() {
   return [

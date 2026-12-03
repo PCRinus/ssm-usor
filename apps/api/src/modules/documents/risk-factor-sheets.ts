@@ -161,17 +161,25 @@ export function riskFactorSheets(
       address: printedAddress(input.client) || '—',
       phone: input.client.contactPhone?.trim() || '—',
     },
-    sheets: input.jobPositions.map((position) =>
-      buildRiskFactorSheet({
+    sheets: input.jobPositions.map((position) => {
+      const workplaces = workplacesOfPosition(input, position.id);
+      const named = input.riskSheets.workplacesOf[position.id] ?? [];
+      return buildRiskFactorSheet({
         position,
         answers: input.riskSheets.answers[position.id]!,
-        workplaces: workplacesOfPosition(input, position.id).map((workplace) => ({
+        workplaces: workplaces.map((workplace) => ({
           label: workplaceLabel(workplace),
           mobile: isMobile(workplace),
           answers: answersOf(input, workplace),
         })),
+        workplaceIds: [
+          ...new Set([
+            ...workplaces.map((workplace) => workplace.id),
+            ...named.filter((id) => id !== null),
+          ]),
+        ],
         equipment: position.equipment.map((entry) => entry.item),
-      })
-    ),
+      });
+    }),
   };
 }

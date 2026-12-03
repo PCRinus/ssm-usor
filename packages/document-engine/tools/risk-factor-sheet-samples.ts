@@ -114,6 +114,7 @@ const officePost: RiskFactorSheetFacts = {
   },
   answers: officeAnswers,
   workplaces: [office],
+  workplaceIds: [],
   equipment: [],
 };
 
@@ -121,6 +122,7 @@ const constructionPost: RiskFactorSheetFacts = {
   position: { id: '00000000-0000-4000-8000-000000000002', name: 'Sudor', workZone: null },
   answers: constructionAnswers,
   workplaces: [workshop, site],
+  workplaceIds: [],
   equipment: [
     'Cască de protecție',
     'Mască de sudură',
@@ -145,6 +147,7 @@ const driverPost: RiskFactorSheetFacts = {
     workClothes: 'nu este cazul',
   },
   workplaces: [office],
+  workplaceIds: [],
   equipment: ['Vestă reflectorizantă', 'Mănuși de protecție'],
 };
 

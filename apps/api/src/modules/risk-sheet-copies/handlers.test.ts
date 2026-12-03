@@ -48,7 +48,21 @@ const employeeRow = {
   commute_minutes: 25,
   status: 'active',
   job_positions: { id: sheet!.positionId, name: sheet!.post },
+  client_workplaces: null,
 };
+const clientRow = {
+  legal_name: 'Fabrica Sigma SRL',
+  legal_representative_name: 'Maria NOUA',
+  legal_representative_role: 'Director',
+  county_code: 'CJ',
+  locality: 'Turda',
+  address_line: 'Str. Nouă nr. 1',
+  contact_phone: '0722 000 111',
+  caen_code: '2562',
+  archived_at: null,
+};
+const workplace = (id: string) => ({ id, name: 'Atelier', is_registered_office: false });
+const elsewhere = workplace('99999999-2a6b-4c3d-8e7f-000000000000');
 const newPost = { id: '99999999-2a6b-4c3d-8e7f-1a2b3c4d5e6f', name: 'Sudor' };
 const issuedDocument = {
   document_revisions: [
@@ -60,9 +74,7 @@ const templatePath = 'document-templates/built-in/worker_risk_factor_sheet/v1.do
 
 function upstream(overrides: UpstreamRoutes = {}): UpstreamRoutes {
   return {
-    '/rest/v1/clients': () => [
-      { legal_name: 'Fabrica Sigma SRL', caen_code: '2562', archived_at: null },
-    ],
+    '/rest/v1/clients': () => [clientRow],
     '/rest/v1/client_documents': () => [issuedDocument],
     '/rest/v1/employees': () => [employeeRow],
     '/rest/v1/document_templates': () => [
@@ -114,6 +126,7 @@ describe('GET …/risk-factor-sheet', () => {
   it('is ready for a current worker whose post the issued document 14 has', async () => {
     expect(await copyOf()).toEqual({ ready: true, reasons: [], issueDate: '2026-11-24' });
     const [documents] = callsTo('/rest/v1/client_documents');
+    expect(documents!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
     expect(documents!.url.searchParams.get('type_key')).toBe('eq.risk_factor_sheets');
     expect(documents!.url.searchParams.get('document_revisions.status')).toBe('eq.issued');
   });
@@ -131,9 +144,7 @@ describe('GET …/risk-factor-sheet', () => {
 
   it('names every reason at once', async () => {
     const copy = await copyOf({
-      '/rest/v1/clients': () => [
-        { legal_name: 'Fabrica Sigma SRL', caen_code: null, archived_at: '2026-11-30T10:00:00Z' },
-      ],
+      '/rest/v1/clients': () => [{ ...clientRow, archived_at: '2026-11-30T10:00:00Z' }],
       '/rest/v1/employees': () => [
         { ...employeeRow, status: 'terminated', cnp: null, job_positions: newPost },
       ],
@@ -147,6 +158,13 @@ describe('GET …/risk-factor-sheet', () => {
         'employee_cnp_missing',
       ],
     });
+  });
+
+  it('waits for a new document 14 once the worker moved to a workplace their sheet does not describe', async () => {
+    const at = (client_workplaces: unknown) =>
+      copyOf({ '/rest/v1/employees': () => [{ ...employeeRow, client_workplaces }] });
+    expect((await at(elsewhere)).reasons).toEqual(['risk_sheet_workplace_not_issued']);
+    expect((await at(workplace(sheet!.workplaceIds[0]!))).reasons).toEqual([]);
   });
 
   it('asks for document 14 again once the form has a field its sheets do not answer', async () => {
@@ -169,9 +187,15 @@ describe('GET …/risk-factor-sheet', () => {
     expect(copy.reasons).toEqual(['risk_sheets_form_changed']);
   });
 
-  it('is not found for an employee of another client', async () => {
+  it('is not found for an archived employee or one of another client', async () => {
     mockUpstream(upstream({ '/rest/v1/employees': () => [] }));
     expect((await apiRequest(copyPath, {})).status).toBe(404);
+    const [employees] = callsTo('/rest/v1/employees');
+    expect(Object.fromEntries(employees!.url.searchParams)).toMatchObject({
+      id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      archived_at: 'is.null',
+    });
   });
 });
 
@@ -192,6 +216,16 @@ describe('GET …/risk-factor-sheet/word and /pdf', () => {
     expect(text).toContain('Cod CAEN și domeniu de activitate: 2562');
     expect(text).toContain('ANGAJARE ☒');
     expect(text).toContain('în funcția: Operator la mașini-unelte');
+  });
+
+  it('names the employer as it is today, not as document 14 printed it', async () => {
+    mockUpstream(upstream());
+    const response = await apiRequest(`${copyPath}/word?exam=hiring`, {});
+    const text = plain(await response.arrayBuffer());
+    expect(text).toContain('Subsemnatul/a Maria NOUA');
+    expect(text).toContain('Turda, județul Cluj, Str. Nouă nr. 1');
+    expect(text).toContain('0722 000 111');
+    expect(text).not.toContain(client.representativeName);
   });
 
   it.each([
@@ -239,7 +273,11 @@ describe('GET …/risk-factor-sheet-copies', () => {
       ],
     });
     const [employees] = callsTo('/rest/v1/employees');
-    expect(employees!.url.searchParams.get('status')).toBe('eq.active');
+    expect(Object.fromEntries(employees!.url.searchParams)).toMatchObject({
+      client_id: `eq.${clientId}`,
+      status: 'eq.active',
+      archived_at: 'is.null',
+    });
   });
 
   it('names nobody while the client has no issued document 14', async () => {
@@ -270,6 +308,21 @@ describe('GET …/risk-factor-sheet-copies', () => {
     const texts = convertDocuments.mock.calls[0]![0].map(plain);
     expect(texts.map((text) => text.match(/LUCRĂTORULUI: POPESCU Ion/g)?.length)).toEqual([50, 1]);
     expect(texts.join('')).not.toContain('solicit examen medical');
+  });
+
+  it("prints each worker's own post", async () => {
+    const other = {
+      ...ana,
+      last_name: 'Rusu',
+      job_positions: { id: otherSheet!.positionId, name: otherSheet!.post },
+    };
+    mockUpstream(upstream({ '/rest/v1/employees': () => [employeeRow, other] }));
+    await apiRequest(`${copiesPath}/pdf`, {}, withConverter);
+    const [first, second] = plain(convertDocx.mock.calls[0]![0]).split('RUSU Ana');
+    expect(first).toContain(sheet!.operations);
+    expect(first).not.toContain(otherSheet!.operations);
+    expect(second).toContain(otherSheet!.operations);
+    expect(second).not.toContain(sheet!.operations);
   });
 
   it('refuses a file with nobody in it', async () => {

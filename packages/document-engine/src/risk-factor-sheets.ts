@@ -53,6 +53,8 @@ export type RiskFactorSheetFacts = {
   answers: RiskSheetAnswers;
   /** Where the post's workers work, one or more. */
   workplaces: readonly RiskFactorSheetWorkplace[];
+  /** The workplaces the sheet speaks for, with those another one stands in for. */
+  workplaceIds: string[];
   /** The post's individual protective equipment, as document 6 lists it. */
   equipment: readonly string[];
 };
@@ -75,6 +77,7 @@ type PrintedAgent = { agent: string; below: string; above: string };
  */
 export type PrintedRiskFactorSheet = {
   positionId: string;
+  workplaceIds: string[];
   post: string;
   place: string;
   /** For the list of art. 38, a line per kind of risk. */
@@ -318,6 +321,7 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
   const dusts = answers.dusts!;
   return {
     positionId: facts.position.id,
+    workplaceIds: facts.workplaceIds,
     post: facts.position.name.trim(),
     place:
       facts.position.workZone?.trim() ||

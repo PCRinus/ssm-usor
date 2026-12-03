@@ -7461,6 +7461,7 @@ export const EmployeeRiskSheetCopyResponseReasonsItem = {
   risk_sheets_form_changed: 'risk_sheets_form_changed',
   employee_terminated: 'employee_terminated',
   risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
+  risk_sheet_workplace_not_issued: 'risk_sheet_workplace_not_issued',
   employee_cnp_missing: 'employee_cnp_missing',
 } as const;
 
@@ -7497,6 +7498,7 @@ export type ClientRiskSheetCopiesResponseLeftOutItemReasonsItem =
 export const ClientRiskSheetCopiesResponseLeftOutItemReasonsItem = {
   employee_terminated: 'employee_terminated',
   risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
+  risk_sheet_workplace_not_issued: 'risk_sheet_workplace_not_issued',
   employee_cnp_missing: 'employee_cnp_missing',
 } as const;
 
