@@ -5643,8 +5643,9 @@ export type RiskSheetResponseRiskSheetAnswersBiologicalAgentsItem = {
   /**
    * @minimum 1
    * @maximum 4
+   * @nullable
    */
-  group: number;
+  group: number | null;
 };
 
 export type RiskSheetResponseRiskSheetAnswersDustsItemExposure =
@@ -6209,8 +6210,9 @@ export type RiskSheetResponseSuggestionsItemAnswersBiologicalAgentsItem = {
   /**
    * @minimum 1
    * @maximum 4
+   * @nullable
    */
-  group: number;
+  group: number | null;
 };
 
 export type RiskSheetResponseSuggestionsItemAnswersDustsItemExposure =
@@ -6720,8 +6722,9 @@ export type RiskSheetResponseDismissedSuggestionsItemAnswersBiologicalAgentsItem
   /**
    * @minimum 1
    * @maximum 4
+   * @nullable
    */
-  group: number;
+  group: number | null;
 };
 
 export type RiskSheetResponseDismissedSuggestionsItemAnswersDustsItemExposure =
@@ -7171,8 +7174,9 @@ export type UpdateRiskSheetRequestBiologicalAgentsItem = {
   /**
    * @minimum 1
    * @maximum 4
+   * @nullable
    */
-  group: number;
+  group: number | null;
 };
 
 export type UpdateRiskSheetRequestDustsItemExposure =

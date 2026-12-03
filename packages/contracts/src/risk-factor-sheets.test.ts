@@ -4,6 +4,7 @@ import {
   riskSheetLoadPreset,
   riskSheetPresetKeys,
   riskSheetPresets,
+  riskSheetPresetUpdate,
 } from './risk-factor-sheet-presets';
 import {
   emptyRiskSheetAnswers,
@@ -40,6 +41,7 @@ const leftToTheClient = {
     'drivesOnPremisesOnly',
     'heaviestLoadKg',
     'carcinogens',
+    'nonIonizingRadiation',
     'collectiveProtection',
     'workClothes',
   ],
@@ -50,6 +52,22 @@ describe('riskSheetPresets', () => {
     const answers = riskSheetAnswersSchema.parse(answersOf(riskSheetPresets[key].answers));
     expect(unansweredRiskSheetQuestions(answers)).toEqual(leftToTheClient[key]);
     expect(settledRiskSheetAnswers(answers)).toEqual(answers);
+  });
+
+  it('leaves no answer of the preset it replaces', () => {
+    for (const before of riskSheetPresetKeys) {
+      for (const key of riskSheetPresetKeys) {
+        const answers = settledRiskSheetAnswers(
+          answersOf({ ...riskSheetPresets[before].answers, ...riskSheetPresetUpdate(key) })
+        );
+        expect(answers).toEqual(answersOf(riskSheetPresets[key].answers));
+      }
+    }
+  });
+
+  it('keeps what no preset answers', () => {
+    expect(riskSheetPresetUpdate('office')).not.toHaveProperty('collectiveProtection');
+    expect(riskSheetPresetUpdate('office')).not.toHaveProperty('heaviestLoadKg');
   });
 
   it('offers the load answers on their own', () => {
@@ -86,6 +104,24 @@ describe('the questions', () => {
       settledRiskSheetAnswers(answersOf({ fieldTrips: false, fieldTripsDescription: 'livrări' }))
         .fieldTripsDescription
     ).toBeNull();
+  });
+
+  it('ask again about carcinogens when an agent of the sheet is one', () => {
+    const exhaust = {
+      name: 'gaze de eșapament',
+      exposure: 'not_measured' as const,
+      veryDangerous: false,
+      carcinogenic: true,
+      absorbedThroughSkin: false,
+    };
+    const answers = answersOf({ chemicalAgents: [exhaust], carcinogens: 'nu este cazul' });
+    expect(settledRiskSheetAnswers(answers).carcinogens).toBeNull();
+    const asbestos = [{ name: 'Azbest', exposure: 'not_measured' as const }];
+    expect(
+      settledRiskSheetAnswers(answersOf({ dusts: asbestos, carcinogens: 'nu este cazul' }))
+        .carcinogens
+    ).toBeNull();
+    expect(settledRiskSheetAnswers({ ...answers, carcinogens: 'gaze' }).carcinogens).toBe('gaze');
   });
 
   it('never ask for remarks', () => {

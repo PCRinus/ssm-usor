@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { foldText } from './fold-text';
 import { somethingSent } from './partial-update';
 
 // The answers behind the risk-factor sheet of H.G. 355/2007 annex 3 (ADR 048).
@@ -252,10 +253,12 @@ export type SheetChemicalAgent = z.infer<typeof sheetChemicalAgentSchema>;
 
 export const sheetBiologicalAgentSchema = z.object({
   name: text(200),
-  // The groups of H.G. 1092/2006.
-  group: z.int().min(1).max(4),
+  // The groups of H.G. 1092/2006; null for an exposure with no named agent, such as sick people.
+  group: z.int().min(1).max(4).nullable(),
 });
 export type SheetBiologicalAgent = z.infer<typeof sheetBiologicalAgentSchema>;
+
+export const unclassifiedBiologicalGroupLabel = 'neprecizată';
 
 export const sheetDustSchema = z.object({ name: text(200), exposure: exposureLevelSchema });
 export type SheetDust = z.infer<typeof sheetDustSchema>;
@@ -404,21 +407,30 @@ const followUps: Partial<Record<RiskSheetQuestion, (answers: RiskSheetAnswers) =
   bodyZones: (answers) => answers.forcedMovements === true || answers.repetitiveMovements === true,
   handledLoads: (answers) => (answers.handlingOperations ?? []).length > 0,
   heaviestLoadKg: (answers) => (answers.handlingOperations ?? []).length > 0,
+  impulsiveNoise: (answers) => answers.noise !== null && answers.noise !== 'none',
   vibrationZones: (answers) => answers.vibration !== null && answers.vibration !== 'none',
   nonIonizingRadiationKind: (answers) => answers.nonIonizingRadiation === true,
 };
 
-/** Whether the model asks this question, given the answers to the ones before it. */
 export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: RiskSheetAnswers) {
   return followUps[question]?.(answers) ?? true;
 }
 
-/** Drops the answers to follow-up questions that the other answers no longer ask. */
+const namesCarcinogen = ({ chemicalAgents, dusts }: RiskSheetAnswers) =>
+  (chemicalAgents ?? []).some((agent) => agent.carcinogenic) ||
+  (dusts ?? []).some((dust) => /\b(?:azbest|silic)/.test(foldText(dust.name)));
+
 export function settledRiskSheetAnswers(answers: RiskSheetAnswers): RiskSheetAnswers {
   const dropped = riskSheetQuestions.filter(
     (question) => !isRiskSheetQuestionAsked(question, answers)
   );
-  return { ...answers, ...Object.fromEntries(dropped.map((question) => [question, null])) };
+  return {
+    ...answers,
+    ...Object.fromEntries(dropped.map((question) => [question, null])),
+    // "No carcinogens" cannot stand beside an agent the same sheet marks as one.
+    ...(answers.carcinogens === notApplicableAnswer &&
+      namesCarcinogen(answers) && { carcinogens: null }),
+  };
 }
 
 /** Only the remarks may stay empty: art. 8 (5) wants every field of the model filled in. */
