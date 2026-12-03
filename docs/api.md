@@ -2242,9 +2242,13 @@ the set makes the own instructions first. Document 9.2, the record of risk zones
 ([ADR 045](architecture/adr-045-risk-zones-record.md)), waits for gaps of its own that block
 nothing else: `risk_zones.decided` while the client's `riskZonesState` is `undecided`, and
 `risk_zones.measures` while a zone has neither a current linked factor nor measures of its own.
-Readiness lists them not in `missing` but in `waitingDocuments`, each
-`{ typeKey: 'risk_zones_record', missing }`; generating the set leaves 9.2 out while they stand,
-and generating it again is refused with them. The fire-safety set's `waitingDocuments` is
+Document 14, the risk-factor sheets ([ADR 048](architecture/adr-048-risk-factor-sheets.md)), waits
+the same way: `risk_factor_sheets.positions` while a current post has an unanswered question, and
+`risk_factor_sheets.workplaces` while a workplace its sheets describe has one, or the client has
+no workplace. `unansweredRiskSheets` names both, as `positions` and `workplaces` of `id` and
+`name`. Readiness lists these gaps not in `missing` but in `waitingDocuments`, each
+`{ typeKey, missing }`; generating the set leaves the document out while they stand, and
+generating it again is refused with them. The fire-safety set's `waitingDocuments` is
 empty. `POST …/documents/generate` takes `issueDate` and `firstDecisionNumber`
 (1 when left out) and is `409` with the reason `missing_document_data` until that list is empty,
 `409` for an archived client, and `503` while no template of the set is registered
