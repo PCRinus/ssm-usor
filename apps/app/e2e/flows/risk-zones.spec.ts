@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import {
+  answerRiskSheets,
   cleanUp,
   completeDocumentData,
   createAccount,
@@ -60,6 +61,7 @@ test('a suggestion is ignored and restored, the declaration made and undone, and
       },
     ],
   });
+  await answerRiskSheets(organizationId, clientId);
   await signIn(page, owner.email, `/clienti/${clientId}/documente-ssm`);
 
   await page.getByTestId('documents-generate').click();

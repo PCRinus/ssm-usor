@@ -292,7 +292,7 @@ export function DocumentEditorView({
       )}
       {builtFromData && (
         <span data-testid="editor-built-from-data" className="text-xs text-muted-foreground">
-          {builtFromDataNote}
+          {builtFromDataNote(document.typeKey)}
         </span>
       )}
       {editable && (
@@ -373,7 +373,7 @@ export function DocumentEditorView({
       : readOnly
         ? readOnlyReason.title
         : builtFromData
-          ? builtFromDataNote
+          ? builtFromDataNote(document.typeKey)
           : undefined,
     busy: printing ? 'Se pregătește tipărirea' : undefined,
     main: canStartDraft

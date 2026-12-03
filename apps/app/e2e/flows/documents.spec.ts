@@ -4,6 +4,7 @@ import { unzipSync } from 'fflate';
 import {
   accessTokenOf,
   addressOf,
+  answerRiskSheets,
   cleanUp,
   completeDocumentData,
   createAccount,
@@ -173,6 +174,7 @@ test('a row leads to its field and back, and the client then gets its whole docu
     legal_representative_role: null,
     risk_zones_state: 'undecided',
   });
+  await answerRiskSheets(organizationId, clientId);
   await signIn(page, owner.email, `/clienti/${clientId}/documente-ssm`);
 
   await page.getByTestId('documents-generate').click();
@@ -196,11 +198,11 @@ test('a row leads to its field and back, and the client then gets its whole docu
   await page.getByTestId('generate-issue-date').fill('19.01.2026');
   await page.getByTestId('generate-first-number').fill('3');
   await page.getByTestId('generate-submit').click();
-  await expect(page.getByText('Au fost generate 23 de documente.')).toBeVisible({
+  await expect(page.getByText('Au fost generate 24 de documente.')).toBeVisible({
     timeout: 30_000,
   });
   const rows = page.getByTestId('document-row');
-  await expect(page.getByTestId('pack-folder')).toHaveCount(13);
+  await expect(page.getByTestId('pack-folder')).toHaveCount(14);
 
   const workplaceId = await createWorkplace(organizationId, clientId, { name: 'Atelier Ghiroda' });
   const { factorDescription } = await createRiskZone(organizationId, clientId, {
@@ -502,6 +504,7 @@ test("from 10 employees the set includes the decision on the workers' representa
     jobTitle: 'Vânzător',
   });
   await evaluateRisks(organizationId, clientId);
+  await answerRiskSheets(organizationId, clientId);
   await createInstructionModule(organizationId, owner.id, 'Lucrul cu foc deschis', 'su');
   await signIn(page, owner.email, `/clienti/${clientId}`);
   await expect(page.getByTestId('client-employee-count')).toHaveText('10');
@@ -594,7 +597,7 @@ test("from 10 employees the set includes the decision on the workers' representa
   await page.getByTestId('generate-issue-date').fill('19.01.2026');
   await page.getByTestId('generate-first-number').fill('3');
   await page.getByTestId('generate-submit').click();
-  await expect(page.getByText('Au fost generate 25 de documente.')).toBeVisible({
+  await expect(page.getByText('Au fost generate 26 de documente.')).toBeVisible({
     timeout: 30_000,
   });
   await openDocumentSection(page, '1');

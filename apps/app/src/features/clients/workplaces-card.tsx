@@ -1,4 +1,9 @@
-import { clientConflictReasons, noWorkplace, workplaceConflictReasons } from '@ssm-usor/contracts';
+import {
+  clientConflictReasons,
+  noWorkplace,
+  unansweredWorkplaceRiskSheetQuestions,
+  workplaceConflictReasons,
+} from '@ssm-usor/contracts';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
@@ -43,6 +48,12 @@ import {
 } from './workplace-schema';
 
 const workplaceRowId = (id: string) => `workplace-${id}`;
+
+// No sheet describes a registered office with no activity.
+const lacksRiskSheetAnswers = (workplace: Workplace) =>
+  workplace.officeHasActivity &&
+  unansweredWorkplaceRiskSheetQuestions(workplace, { mobile: workplace.kind === 'mobile_site' })
+    .length > 0;
 
 const rowKey = (row: WorkplaceRow) => (row.kind === 'workplace' ? row.workplace.id : 'unassigned');
 
@@ -96,10 +107,14 @@ export function WorkplacesCard({
         : undefined,
     [workplaces.data, fireSettled, equipment.data, installations.data]
   );
-  const incomplete =
-    focus === 'workplace-fire-data'
-      ? workplaces.data?.items.find((workplace) => firstMissingFireField(workplace) !== null)
-      : undefined;
+  const asksForData = focus !== undefined && focus !== 'add-workplace';
+  const incomplete = asksForData
+    ? workplaces.data?.items.find((workplace) =>
+        focus === 'workplace-fire-data'
+          ? firstMissingFireField(workplace) !== null
+          : lacksRiskSheetAnswers(workplace)
+      )
+    : undefined;
   const nothingYet = workplaces.data?.items.length === 0;
   useFocusRequest(focus !== undefined, {
     // The rows the anchor scrolls to wait for the equipment lists too.
@@ -107,13 +122,15 @@ export function WorkplacesCard({
     anchor: () =>
       incomplete ? document.getElementById(workplaceRowId(incomplete.id)) : addRef.current,
     open:
-      readOnly || (focus === 'workplace-fire-data' && !incomplete && !nothingYet)
+      readOnly || (asksForData && !incomplete && !nothingYet)
         ? undefined
         : () => setEditing(incomplete ?? 'new'),
     field: readOnly
       ? undefined
       : incomplete
-        ? (firstMissingFireField(incomplete) ?? undefined)
+        ? focus === 'workplace-fire-data'
+          ? (firstMissingFireField(incomplete) ?? undefined)
+          : undefined
         : 'workplace-name',
   });
 

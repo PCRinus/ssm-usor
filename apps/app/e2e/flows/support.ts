@@ -6,6 +6,7 @@ import {
   type InstructionBody,
   type PreventionMeasureKind,
   riskLevelTotals,
+  riskSheetPresets,
   textHash,
   type WorkSystemComponent,
 } from '@ssm-usor/contracts';
@@ -583,6 +584,41 @@ export async function evaluateRisks(organizationId: string, clientId: string) {
       },
       sensitiveGroupsEvaluation
     );
+  }
+}
+
+/** The answers document 14 waits for, at a registered office made for a client without workplaces. */
+export async function answerRiskSheets(organizationId: string, clientId: string) {
+  const owner = { organization_id: organizationId, client_id: clientId };
+  const positions = await admin
+    .from('job_positions')
+    .select('id')
+    .eq('client_id', clientId)
+    .is('archived_at', null);
+  if (positions.error) throw positions.error;
+  const answers = { ...riskSheetPresets.office.answers, collectiveProtection: 'nu este cazul' };
+  const sheets = await admin
+    .from('job_position_risk_sheets')
+    .upsert(positions.data.map(({ id }) => ({ ...owner, job_position_id: id, answers })));
+  if (sheets.error) throw sheets.error;
+  const conditions = {
+    sanitary_facilities: ['washbasin', 'toilet'],
+    sufficient_lighting: true,
+    lighting_kind: 'mixed',
+    room_size_varies: true,
+  };
+  const workplaces = await admin
+    .from('client_workplaces')
+    .update(conditions)
+    .eq('client_id', clientId)
+    .select('id');
+  if (workplaces.error) throw workplaces.error;
+  if (workplaces.data.length === 0) {
+    await createWorkplace(organizationId, clientId, {
+      name: 'Sediul social',
+      is_registered_office: true,
+      ...conditions,
+    });
   }
 }
 
