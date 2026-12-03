@@ -199,12 +199,18 @@ function incompleteSubstancesDetail(substances: readonly IncompleteFireSubstance
   return `${capitalized(text)}.`;
 }
 
+type UnansweredRiskSheets = {
+  positions: readonly { id: string; name: string }[];
+  workplaces: readonly { id: string; name: string }[];
+};
+
 type DocumentContext = {
   clientId: string;
   clash: Clash;
   currentEmployeeCount?: number;
   set: DocumentSet;
   incompleteFireSubstances: readonly IncompleteFireSubstance[];
+  unansweredRiskSheets: UnansweredRiskSheets;
 };
 
 const responsible = (role: ResponsiblePersonRole, focus: TrainingFocus) => ({
@@ -368,6 +374,22 @@ export const documentMissingData: Record<
       'O zonă nu are măsuri de tipărit: factorii legați nu au măsuri sau nu mai sunt în evaluări. Leagă-i un factor cu măsuri sau scrie-i măsurile.',
     target: ({ clientId }) => to.riskZones(clientId),
   },
+  // One row per position replaces this whenever readiness names the positions.
+  'risk_factor_sheets.positions': {
+    place: 'jobPositions',
+    label: 'Fișele pentru medicina muncii ale posturilor',
+    detail: 'Documentul 14 are câte o fișă pentru fiecare post, completată din răspunsurile lui.',
+    target: ({ clientId }) => to.positions(clientId),
+  },
+  'risk_factor_sheets.workplaces': {
+    place: 'clientDetails',
+    label: 'Condițiile de la locurile de muncă',
+    detail: ({ unansweredRiskSheets: { workplaces } }) =>
+      workplaces.length > 0
+        ? `Dotările sanitare, iluminatul și dimensiunile încăperii la ${joinNames(workplaces.map(({ name }) => `„${name}”`))}, pentru fișele din documentul 14.`
+        : 'Cel puțin un loc de muncă, cu dotările sanitare, iluminatul și dimensiunile încăperii, pentru fișele din documentul 14.',
+    target: ({ clientId }) => to.clientDetails(clientId, 'workplace-risk-sheet'),
+  },
   'documents.own_instructions': {
     place: 'documents',
     label: 'Instrucțiunile proprii, generate înaintea tematicii',
@@ -499,6 +521,8 @@ const gapCode = (kind: RiskEvaluationKind, gap: RiskEvaluationGap): MissingDocum
         ? 'risk_evaluations.sensitive_groups'
         : 'positions.risk_evaluation';
 
+const noUnansweredRiskSheets: UnansweredRiskSheets = { positions: [], workplaces: [] };
+
 export function documentMissingGroups({
   missing,
   clientId,
@@ -506,6 +530,7 @@ export function documentMissingGroups({
   undecidedJobPositions,
   incompleteRiskEvaluations = [],
   incompleteFireSubstances = [],
+  unansweredRiskSheets = noUnansweredRiskSheets,
   currentEmployeeCount,
   canEditOrganization,
   set = 'occupational_safety',
@@ -517,10 +542,18 @@ export function documentMissingGroups({
   undecidedJobPositions: readonly UndecidedJobPosition[];
   incompleteRiskEvaluations?: readonly IncompleteRiskEvaluation[];
   incompleteFireSubstances?: readonly IncompleteFireSubstance[];
+  unansweredRiskSheets?: UnansweredRiskSheets;
   canEditOrganization: boolean;
   set?: DocumentSet;
 }): MissingGroup[] {
-  const context = { clientId, clash, currentEmployeeCount, set, incompleteFireSubstances };
+  const context = {
+    clientId,
+    clash,
+    currentEmployeeCount,
+    set,
+    incompleteFireSubstances,
+    unansweredRiskSheets,
+  };
   const rowOf = (code: MissingDocumentData): MissingRow => {
     const entry = documentMissingData[code];
     return {
@@ -540,6 +573,14 @@ export function documentMissingGroups({
         target: to.position(clientId, position.id, decisionRows[decision].hash),
       }))
   );
+  const sheetRows = missing.includes('risk_factor_sheets.positions')
+    ? unansweredRiskSheets.positions.map(({ id, name }): MissingRow => ({
+        key: `${id}:risk_factor_sheet`,
+        label: `${name} · fișa pentru medicina muncii`,
+        detail: 'Răspunsurile din care se completează fișa postului din documentul 14.',
+        target: to.position(clientId, id, positionSections.riskFactorSheet),
+      }))
+    : [];
   const evaluationRows = incompleteRiskEvaluations.flatMap((evaluation) =>
     evaluation.missing
       .filter((gap) => missing.includes(gapCode(evaluation.kind, gap)))
@@ -567,7 +608,8 @@ export function documentMissingGroups({
         };
       })
   );
-  const listed = new Set([
+  const listed = new Set<MissingDocumentData>([
+    ...(sheetRows.length > 0 ? (['risk_factor_sheets.positions'] as const) : []),
     ...undecidedJobPositions.flatMap((position) =>
       position.undecided.map((decision) => decisionRows[decision].code)
     ),
@@ -587,7 +629,7 @@ export function documentMissingGroups({
         ...missing
           .filter((code) => documentMissingData[code].place === place && !listed.has(code))
           .map(rowOf),
-        ...(place === 'jobPositions' ? positionRows : []),
+        ...(place === 'jobPositions' ? [...positionRows, ...sheetRows] : []),
         ...(place === 'riskEvaluations' ? evaluationRows : []),
       ],
     }))

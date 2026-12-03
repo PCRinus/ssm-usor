@@ -14,6 +14,7 @@ import type { DocumentFacts, SsmSetFacts } from './context';
 import type { FireSafetySetFacts, FireYearRecords } from './fire-safety';
 import { loadTestQuestions } from './knowledge-tests';
 import type { RiskEvaluationFacts } from './risk-assessment';
+import { riskSheetsFacts } from './risk-factor-sheets';
 import { loadRiskZones } from './risk-zones-record';
 import { snapshotAnnexes } from './snapshot';
 import type { CitedDecision, StoredDecision } from './ssm-duties';
@@ -93,7 +94,7 @@ function sharedReads(db: DataClient, clientId: string, preparer: Preparer) {
     db
       .from('job_positions')
       .select(
-        'id, name, staff_category, work_zone, activities, training_interval_months, needs_protective_equipment, needs_instructions, needs_fire_instructions, employees(id, last_name, first_name), job_position_equipment(risk, item, quantity, duration_months, allocation, created_at, id), job_position_instructions(module_id, domain, instruction_modules(title, module_group, instruction_module_versions(id, number, created_at)))'
+        'id, name, staff_category, work_zone, activities, training_interval_months, needs_protective_equipment, needs_instructions, needs_fire_instructions, employees(id, last_name, first_name, workplace_id), job_position_equipment(risk, item, quantity, duration_months, allocation, created_at, id), job_position_instructions(module_id, domain, instruction_modules(title, module_group, instruction_module_versions(id, number, created_at)))'
       )
       .eq('client_id', clientId)
       .is('archived_at', null)
@@ -110,7 +111,7 @@ function sharedReads(db: DataClient, clientId: string, preparer: Preparer) {
     db
       .from('client_workplaces')
       .select(
-        'id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures'
+        'id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, sanitary_facilities, other_sanitary_facilities, sufficient_lighting, lighting_kind, room_size_varies, room_length_m, room_width_m, room_height_m'
       )
       .eq('client_id', clientId)
       .is('archived_at', null)
@@ -148,6 +149,10 @@ function occupationalSafetyReads(db: DataClient, clientId: string, preparer: Pre
     loadRiskEvaluations(db, clientId),
     loadTestQuestions(db, preparer.organizationId, ['test_hiring']),
     loadRiskZones(db, clientId),
+    db
+      .from('job_position_risk_sheets')
+      .select('job_position_id, answers')
+      .eq('client_id', clientId),
   ]);
 }
 
@@ -367,18 +372,33 @@ function sharedFactsOf([
     riskZonesState: client.data.risk_zones_state,
     generated: new Set(conditionalDocuments.data.map((document) => document.type_key)),
     conditionalDocuments: conditionalDocuments.data,
+    jobPositions: positions.data,
     workplaces: workplaces.data,
   };
 }
 
 function occupationalSafetyFactsOf(
-  { shared, generated, riskZonesState, conditionalDocuments }: ReturnType<typeof sharedFactsOf>,
-  [membership, profile, ownInstructions, riskEvaluations, testQuestions, riskZones]: Awaited<
-    ReturnType<typeof occupationalSafetyReads>
-  >
+  {
+    shared,
+    generated,
+    riskZonesState,
+    conditionalDocuments,
+    jobPositions,
+    workplaces,
+  }: ReturnType<typeof sharedFactsOf>,
+  [
+    membership,
+    profile,
+    ownInstructions,
+    riskEvaluations,
+    testQuestions,
+    riskZones,
+    riskSheets,
+  ]: Awaited<ReturnType<typeof occupationalSafetyReads>>
 ): SsmStoredFacts {
   if (membership.error) throw fromDatabaseError(membership.error, 'document facts: membership');
   if (profile.error) throw fromDatabaseError(profile.error, 'document facts: profile');
+  if (riskSheets.error) throw fromDatabaseError(riskSheets.error, 'document facts: risk sheets');
   return {
     ...shared,
     set: 'occupational_safety',
@@ -393,6 +413,7 @@ function occupationalSafetyFactsOf(
     ownInstructions,
     riskEvaluations,
     riskZones: { state: riskZonesState, zones: riskZones },
+    riskSheets: riskSheetsFacts(riskSheets.data, jobPositions, workplaces),
     decisionDocuments: citedDecisions(conditionalDocuments),
   };
 }

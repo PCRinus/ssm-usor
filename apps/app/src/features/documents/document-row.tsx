@@ -120,7 +120,7 @@ export function DocumentRow({
                 data-testid="document-built-from-data"
                 className="block text-xs text-muted-foreground"
               >
-                {builtFromDataNote}
+                {builtFromDataNote(document.typeKey)}
               </span>
             )}
           </NumberedTitle>

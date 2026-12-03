@@ -6,6 +6,7 @@ import {
   documentReadinessResponseSchema,
   fireSafetyDocumentTypeKeys,
   generateDocumentsResponseSchema,
+  riskSheetPresets,
   ssmDutiesFingerprintsSchema,
 } from '@ssm-usor/contracts';
 import { unzipSync } from 'fflate';
@@ -50,6 +51,7 @@ vi.mock('@ssm-usor/document-engine', () => {
     prevention_plan: ['riskAssessment'],
     risk_zones_record: ['riskZones'],
     ssm_duties: ['dutyAnnexes'],
+    risk_factor_sheets: ['riskFactorSheets'],
     fire_cover_registers: ['provider', 'fireSafetyTechnician', 'branding', 'installationRegister'],
     fire_registers: ['branding'],
     fire_decision_waste: ['fire'],
@@ -190,6 +192,10 @@ const revisionRow = {
     note: 'Clientul este numit „unitatea”, nu „societatea”.',
   },
 };
+const riskSheetAnswers = {
+  ...riskSheetPresets.office.answers,
+  collectiveProtection: 'nu este cazul',
+};
 const positionRow = {
   id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
   name: 'Sudor',
@@ -200,7 +206,7 @@ const positionRow = {
   needs_protective_equipment: true,
   needs_instructions: true,
   needs_fire_instructions: true,
-  employees: [{ id: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e' }],
+  employees: [{ id: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e', workplace_id: null }],
   job_position_instructions: [
     {
       module_id: 'a0a0a0a0-0000-4000-8000-000000000001',
@@ -247,6 +253,14 @@ const workplaceRow = {
   ignition_sources: 'Instalația electrică',
   fire_risk_equipment: 'Vitrine frigorifice',
   specific_measures: null,
+  sanitary_facilities: ['toilet'] as string[] | null,
+  other_sanitary_facilities: null,
+  sufficient_lighting: true,
+  lighting_kind: 'natural',
+  room_size_varies: true,
+  room_length_m: null,
+  room_width_m: null,
+  room_height_m: null,
 };
 const fireSafetyRow = {
   periodic_training_hours: 2,
@@ -404,6 +418,7 @@ type Upstream =
   | 'workplaces'
   | 'riskEvaluations'
   | 'riskZones'
+  | 'riskSheets'
   | 'fireSafety'
   | 'fireEquipment'
   | 'fireInstallations'
@@ -461,6 +476,9 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
     '/rest/v1/risk_evaluations': () =>
       handlers.riskEvaluations?.() ?? Response.json(evaluationRows),
     '/rest/v1/risk_zones': () => handlers.riskZones?.() ?? Response.json([]),
+    '/rest/v1/job_position_risk_sheets': () =>
+      handlers.riskSheets?.() ??
+      Response.json([{ job_position_id: positionRow.id, answers: riskSheetAnswers }]),
     '/rest/v1/client_fire_safety': () => handlers.fireSafety?.() ?? Response.json(fireSafetyRow),
     '/rest/v1/fire_equipment': () =>
       handlers.fireEquipment?.() ?? Response.json([fireEquipmentRow]),
@@ -585,6 +603,7 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
       incompleteRiskEvaluations: [],
       incompleteFireSubstances: [],
       waitingDocuments: [],
+      unansweredRiskSheets: { positions: [], workplaces: [] },
     });
     const positions = upstreamCalls()
       .map(({ url }) => url)
@@ -625,6 +644,28 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
       .find((url) => url.pathname === '/rest/v1/risk_zones')!;
     expect(zones.searchParams.get('client_id')).toBe(`eq.${clientId}`);
     expect(zones.searchParams.get('order')).toBe('created_at.asc,id.asc');
+  });
+
+  it('waits only for 14 while its sheets have questions, and names where', async () => {
+    mockUpstream({
+      riskSheets: () => Response.json([]),
+      workplaces: () => Response.json([{ ...workplaceRow, sanitary_facilities: null }]),
+    });
+    const response = await request(`/clients/${clientId}/documents/readiness`);
+    expect(documentReadinessResponseSchema.parse(await response.json())).toMatchObject({
+      ready: true,
+      missing: [],
+      waitingDocuments: [
+        {
+          typeKey: 'risk_factor_sheets',
+          missing: ['risk_factor_sheets.positions', 'risk_factor_sheets.workplaces'],
+        },
+      ],
+      unansweredRiskSheets: {
+        positions: [{ id: positionRow.id, name: 'Sudor' }],
+        workplaces: [{ id: workplaceRow.id, name: 'Sediul social' }],
+      },
+    });
   });
 
   it('waits for the measures of a zone that would print none', async () => {
@@ -725,6 +766,7 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
       incompleteRiskEvaluations: [],
       incompleteFireSubstances: [],
       waitingDocuments: [],
+      unansweredRiskSheets: { positions: [], workplaces: [] },
     });
   });
 
@@ -898,12 +940,13 @@ describe('GET /clients/{clientId}/documents', () => {
     });
   });
 
-  it('says document 13 is not editable, being only regenerated', async () => {
+  it('says documents 13 and 14 are not editable, being only regenerated', async () => {
     mockUpstream({
       documents: () =>
         Response.json([
           documentRow,
           { ...documentRow, id: revisionId, type_key: 'ssm_duties', decision_number: null },
+          { ...documentRow, id: clientId, type_key: 'risk_factor_sheets', decision_number: null },
         ]),
     });
     const body = clientDocumentListResponseSchema.parse(
@@ -912,6 +955,7 @@ describe('GET /clients/{clientId}/documents', () => {
     expect(body.items.map((item) => [item.typeKey, item.editable])).toEqual([
       ['decision_first_aid', true],
       ['ssm_duties', false],
+      ['risk_factor_sheets', false],
     ]);
   });
 
@@ -1400,6 +1444,51 @@ describe('POST /clients/{clientId}/documents/generate', () => {
         ({ body }) => (body as { data_snapshot: Record<string, unknown> }).data_snapshot.riskZones
       )
     ).toContainEqual({ state: 'none', listed: false, none: true, zones: [] });
+  });
+
+  it("keeps with document 14 each post's sheet, and marks the draft once an answer changes", async () => {
+    mockUpstream({
+      templates: () =>
+        Response.json([
+          {
+            type_key: 'risk_factor_sheets',
+            title: 'Lista locurilor de muncă cu riscuri profesionale',
+            document_template_versions: [
+              { id: 'v8', version: 1, storage_path: 'built-in/risk_factor_sheets/one.docx' },
+            ],
+          },
+        ]),
+      documents: (init) =>
+        init?.method === 'POST' ? Response.json({ id: documentId }) : Response.json([]),
+    });
+    expect((await generate()).status).toBe(201);
+    const { data_snapshot } = sentBody('/rest/v1/document_revisions', 0, 'POST') as {
+      data_snapshot: { riskFactorSheets: { sheets: { positionId: string }[] } };
+    };
+    expect(data_snapshot.riskFactorSheets.sheets.map((sheet) => sheet.positionId)).toEqual([
+      positionRow.id,
+    ]);
+
+    const changedWith = async (answers: object) => {
+      mockUpstream({
+        riskSheets: () => Response.json([{ job_position_id: positionRow.id, answers }]),
+        documents: () =>
+          Response.json([
+            {
+              ...documentRow,
+              type_key: 'risk_factor_sheets',
+              decision_number: null,
+              document_revisions: [{ ...revisionRow, data_snapshot }],
+            },
+          ]),
+      });
+      return clientDocumentListResponseSchema.parse(
+        await (await request(`/clients/${clientId}/documents`)).json()
+      ).items[0]!.draft!.dataChanged;
+    };
+    expect(await changedWith(riskSheetAnswers)).toBe(false);
+    expect(await changedWith({ ...riskSheetAnswers, remarks: 'Lucru la fereastră' })).toBe(true);
+    expect(await changedWith({ ...riskSheetAnswers, noise: null })).toBe(true);
   });
 
   it('records a fingerprint of each post and role with document 13, and none with the others', async () => {
@@ -2011,6 +2100,22 @@ describe('POST /documents/{documentId}/regenerate', () => {
       ...ofType('prevention_plan'),
       clients: () => Response.json({ ...clientRow, risk_zones_state: 'undecided' }),
     });
+    expect((await regenerate()).status).toBe(200);
+  });
+
+  it('refuses document 14 while a sheet has an unanswered question, and nothing else', async () => {
+    const riskSheets = () =>
+      Response.json([
+        { job_position_id: positionRow.id, answers: { ...riskSheetAnswers, noise: null } },
+      ]);
+    mockUpstream({ ...ofType('risk_factor_sheets'), riskSheets });
+    const refused = await regenerate();
+    expect(refused.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await refused.json()).missing).toEqual([
+      'risk_factor_sheets.positions',
+    ]);
+
+    mockUpstream({ ...ofType('ssm_duties'), riskSheets });
     expect((await regenerate()).status).toBe(200);
   });
 
@@ -3336,16 +3441,19 @@ describe('POST /clients/{clientId}/documents/{typeKey}/upload', () => {
           ? Response.json(rows[0] ?? documentRow)
           : Response.json(rows);
 
-  it('refuses a Word file for document 13, before reading anything', async () => {
-    mockUpstream({ documents: documents([{ ...documentRow, type_key: 'ssm_duties' }]) });
-    const response = await upload('ssm_duties');
-    expect(response.status).toBe(409);
-    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
-      'document_not_editable'
-    );
-    expect(calls('/rest/v1/client_documents')).toHaveLength(0);
-    expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(0);
-  });
+  it.each(['ssm_duties', 'risk_factor_sheets'])(
+    'refuses a Word file for %s, before reading anything',
+    async (typeKey) => {
+      mockUpstream({ documents: documents([{ ...documentRow, type_key: typeKey }]) });
+      const response = await upload(typeKey);
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+        'document_not_editable'
+      );
+      expect(calls('/rest/v1/client_documents')).toHaveLength(0);
+      expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(0);
+    }
+  );
 
   it("replaces the draft's file of a document that has one", async () => {
     mockUpstream({ documents: documents([documentRow]) });
@@ -3494,6 +3602,7 @@ describe('the fire-safety set', () => {
       incompleteRiskEvaluations: [],
       incompleteFireSubstances: [],
       waitingDocuments: [],
+      unansweredRiskSheets: { positions: [], workplaces: [] },
     });
   });
 
@@ -5038,11 +5147,12 @@ describe("a documentation set's tab", () => {
       '/rest/v1/profiles',
       '/rest/v1/risk_evaluations',
       '/rest/v1/risk_zones',
+      '/rest/v1/job_position_risk_sheets',
     ].flatMap((pathname) => read(pathname)).length + ownInstructionsReads('own_instructions');
 
   const ceilings = {
-    list: { occupational: 19, fire: 23 },
-    readiness: { occupational: 17, fire: 21 },
+    list: { occupational: 20, fire: 23 },
+    readiness: { occupational: 18, fire: 21 },
   };
 
   for (const [route, label] of [
@@ -5055,7 +5165,7 @@ describe("a documentation set's tab", () => {
       expect(response.status).toBe(200);
       expect(fireReads()).toBe(0);
       expect(questionDomains()).toEqual(['ssm']);
-      expect(occupationalReads()).toBe(5);
+      expect(occupationalReads()).toBe(6);
       expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(ceilings[label].occupational);
     });
 

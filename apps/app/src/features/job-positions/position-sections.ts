@@ -6,6 +6,7 @@ export const positionSections = {
   instructions: 'instructions',
   fireInstructions: 'fire-instructions',
   riskEvaluation: 'risk-evaluation',
+  riskFactorSheet: 'risk-factor-sheet',
 } as const;
 
 export type PositionSection = (typeof positionSections)[keyof typeof positionSections];

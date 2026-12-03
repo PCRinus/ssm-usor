@@ -8,7 +8,9 @@ sources:
   - docs/architecture/adr-017-legislation-monitoring.md
   - docs/architecture/adr-045-risk-zones-record.md
   - docs/architecture/adr-046-ssm-duties-for-job-descriptions.md
+  - docs/architecture/adr-048-risk-factor-sheets.md
   - packages/document-engine/tools/import/ssm-duties.ro.json
+  - packages/document-engine/tools/import/risk-factor-sheets.ro.json
   - packages/contracts/src/documents.ts
   - apps/app/src/features/documents/documents-card.tsx
   - apps/app/src/features/documents/document-sections.ts
@@ -66,22 +68,23 @@ Fiecare document are numărul lui din dosarul tipărit, scris înaintea titlului
 
 Coperta unei secțiuni are numărul **X.0**: 1.0 este coperta deciziilor, 3.0 coperta instrucțiunilor proprii. După copertă, documentele secțiunii urmează în ordine, fără goluri: X.1, X.2 și așa mai departe, ca deciziile 1.1–1.5 după coperta 1.0. O secțiune fără copertă care are mai multe documente le numerotează tot de la X.1: secțiunea 9 are evaluarea riscurilor, **9.1**, și evidența zonelor cu risc ridicat și specific, **9.2**.
 
-| Secțiune                                                     | Documente                                           |
-| ------------------------------------------------------------ | --------------------------------------------------- |
-| 1. Decizii interne                                           | 1.0 coperta, 1.1–1.5 deciziile                      |
-| 2. Material de instruire introductiv-generală                | 2.0 coperta, 2.1 materialul                         |
-| 3. Instrucțiuni proprii                                      | 3.0 coperta, 3.1 instrucțiunile proprii, cu anexele |
-| 4. Tematica de instruire                                     | 4.0 coperta, 4.1 tematica și programul de instruire |
-| 5. Test de verificare a cunoștințelor                        | 5.0 coperta, 5.1 testul la angajare                 |
-| 6. Lista internă de dotare cu EIP                            | 6                                                   |
-| 7. Registrele de evidență a evenimentelor                    | 7.0 coperta, 7.1 registrele                         |
-| 8. Referat de control                                        | 8                                                   |
-| 9. Evaluarea riscurilor                                      | 9.1 evaluarea riscurilor, 9.2 evidența zonelor      |
-| 10. Planul de prevenire și protecție                         | 10                                                  |
-| 11. Material de informare a angajatorului                    | 11.0 coperta, 11.1 materialul                       |
-| 12. Regulament intern privind controlul propriu              | 12                                                  |
-| 13. Atribuții și răspunderi SSM – anexe la fișele posturilor | 13, o anexă pentru fiecare post                     |
-| 15. Anexă la regulamentul privind semnarea electronică       | 15                                                  |
+| Secțiune                                                                   | Documente                                           |
+| -------------------------------------------------------------------------- | --------------------------------------------------- |
+| 1. Decizii interne                                                         | 1.0 coperta, 1.1–1.5 deciziile                      |
+| 2. Material de instruire introductiv-generală                              | 2.0 coperta, 2.1 materialul                         |
+| 3. Instrucțiuni proprii                                                    | 3.0 coperta, 3.1 instrucțiunile proprii, cu anexele |
+| 4. Tematica de instruire                                                   | 4.0 coperta, 4.1 tematica și programul de instruire |
+| 5. Test de verificare a cunoștințelor                                      | 5.0 coperta, 5.1 testul la angajare                 |
+| 6. Lista internă de dotare cu EIP                                          | 6                                                   |
+| 7. Registrele de evidență a evenimentelor                                  | 7.0 coperta, 7.1 registrele                         |
+| 8. Referat de control                                                      | 8                                                   |
+| 9. Evaluarea riscurilor                                                    | 9.1 evaluarea riscurilor, 9.2 evidența zonelor      |
+| 10. Planul de prevenire și protecție                                       | 10                                                  |
+| 11. Material de informare a angajatorului                                  | 11.0 coperta, 11.1 materialul                       |
+| 12. Regulament intern privind controlul propriu                            | 12                                                  |
+| 13. Atribuții și răspunderi SSM – anexe la fișele posturilor               | 13, o anexă pentru fiecare post                     |
+| 14. Locurile de muncă cu riscuri profesionale și fișele factorilor de risc | 14, o fișă pentru fiecare post                      |
+| 15. Anexă la regulamentul privind semnarea electronică                     | 15                                                  |
 
 Numărul documentului nu este numărul deciziei. O decizie poartă sub titlu „Decizia nr. 5 SSM”, numărul pe care îl primește la generare, numărând de la primul număr pe care l-ai dat.
 
@@ -104,17 +107,33 @@ O regulă care ține doar de un post, de exemplu „nu folosește feliatorul de 
 
 Documentul 13 nu se modifică de mână: nu se schimbă în editor, unde îl deschizi doar pentru citit, nu se înlocuiește cu un fișier Word și nu are **Modifică documentul emis**. Anexele se scriu numai din datele clientului, iar fișele lucrătorilor le repetă întocmai, așa că îl schimbi prin date și **Generează din nou**. Așa, fișa de luare la cunoștință a fiecărui lucrător spune exact ce scrie în documentul 13 emis și știe când anexa postului s-a schimbat (vezi [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm)).
 
+## Fișele factorilor de risc profesional
+
+Documentul **14**, „Lista locurilor de muncă cu riscuri profesionale și fișele de identificare a factorilor de risc profesional”, îl primește orice client. H.G. nr. 355/2007 cere angajatorului să păstreze lista locurilor de muncă cu riscuri profesionale (art. 38) și face din fișa de identificare a factorilor de risc profesional temeiul oricărui examen medical profilactic: fișa urmează modelul din anexa nr. 3, se completează la toate rubricile și o semnează angajatorul (art. 8 alin. (5)).
+
+Pe prima pagină sunt semnăturile de predare și lista posturilor, fiecare cu riscurile profesionale din fișa lui. Urmează câte o fișă pentru fiecare post, pe pagină nouă, în ordinea alfabetică a posturilor din tabul **Posturi de lucru**. Un post fără angajați își primește și el fișa.
+
+O fișă se completează din:
+
+- răspunsurile despre post, din secțiunea **Fișa pentru medicina muncii** a paginii postului;
+- dotările sanitare, iluminatul și dimensiunile încăperii de la locurile de muncă ale angajaților postului. Un angajat fără loc de muncă și un post fără angajați se socotesc la sediul social, iar dacă la sediu nu se desfășoară activitate, la celelalte locuri de muncă;
+- echipamentul individual de protecție al postului, din documentul 6.
+
+Numele, CNP-ul și naveta lucrătorului rămân de completat la trimiterea lui la examenul medical. La un post cu expunere la radiații ionizante, partea specială a modelului se completează din evidența dozimetrică a lucrătorului.
+
+Documentul 14 nu se modifică de mână, la fel ca documentul 13: schimbi răspunsurile, apoi alegi **Generează din nou**.
+
 ## Stările unui document
 
 Coloana **Stare** spune unde este documentul și ce mai ai de făcut. Un document poate avea mai multe stări deodată.
 
 ### Emis
 
-„Emis · rev. 1” este documentul definitiv, cu PDF-ul făcut la emitere. Un document emis nu se mai modifică. Ca să îl corectezi, alege **Modifică documentul emis** din meniul lui: se face o ciornă nouă din el, care îl înlocuiește când o emiți. Documentul 13 nu are această opțiune: îl generezi din nou. Până atunci, revizia emisă rămâne în vigoare și se poate descărca.
+„Emis · rev. 1” este documentul definitiv, cu PDF-ul făcut la emitere. Un document emis nu se mai modifică. Ca să îl corectezi, alege **Modifică documentul emis** din meniul lui: se face o ciornă nouă din el, care îl înlocuiește când o emiți. Documentele 13 și 14 nu au această opțiune: le generezi din nou. Până atunci, revizia emisă rămâne în vigoare și se poate descărca.
 
 ### Ciornă
 
-„Ciornă · rev. 2” este o versiune pe care o mai poți schimba: o deschizi și o modifici în editor, o generezi din nou, o înlocuiești cu un fișier Word sau o ștergi. Ciorna documentului 13 doar o generezi din nou sau o ștergi. Când este gata, alege **Emite**. Dacă în ciornă a rămas text „DE COMPLETAT”, acolo unde aplicația nu a avut ce scrie, ți se spune înainte de emitere; butonul pentru locurile de completat din editor te duce la fiecare.
+„Ciornă · rev. 2” este o versiune pe care o mai poți schimba: o deschizi și o modifici în editor, o generezi din nou, o înlocuiești cu un fișier Word sau o ștergi. Ciornele documentelor 13 și 14 doar le generezi din nou sau le ștergi. Când este gata, alege **Emite**. Dacă în ciornă a rămas text „DE COMPLETAT”, acolo unde aplicația nu a avut ce scrie, ți se spune înainte de emitere; butonul pentru locurile de completat din editor te duce la fiecare.
 
 ### Modificat
 
@@ -146,6 +165,8 @@ Fereastra de generare îți cere data documentelor, de obicei data de început a
 
 Evidența zonelor cu risc ridicat și specific, documentul 9.2, nu oprește restul documentației. Cât timp clientul nu are zone adăugate și nici declarația că nu are, fereastra o arată deoparte, cu ce așteaptă, iar celelalte documente se generează fără ea. O generezi apoi cu **Generează documentele lipsă**. Ce cere este în [Evaluări de risc](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10).
 
+La fel așteaptă și documentul 14, cât timp un post sau un loc de muncă are întrebări fără răspuns: fereastra numește posturile și locurile de muncă, iar restul documentației se generează.
+
 După prima generare, butonul devine **Generează documentele lipsă** cât timp lipsește vreun document, apoi dispare.
 
 ## Ce faci cu un document
@@ -160,7 +181,7 @@ Meniul cu trei puncte de la capătul rândului are, după starea documentului:
 - **Încarcă un fișier Word**, care face dintr-un fișier al tău ciorna documentului, în locul celei de acum;
 - **Șterge ciorna**.
 
-Documentul 13 nu are **Deschide și modifică**, **Modifică documentul emis** și **Încarcă un fișier Word**, iar ciorna lui nu se modifică în editor: se scrie numai din datele clientului, cum spune și rândul de sub titlul lui.
+Documentele 13 și 14 nu au **Deschide și modifică**, **Modifică documentul emis** și **Încarcă un fișier Word**, iar ciornele lor nu se modifică în editor: se scriu numai din datele clientului, cum spune și rândul de sub titlul lor.
 
 O anexă a instrucțiunilor proprii are meniul ei, cu **Deschide** și **Descarcă Word**.
 

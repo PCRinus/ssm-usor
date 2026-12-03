@@ -42,6 +42,7 @@ import {
   uploadDocumentFile as upload,
 } from './revisions';
 import { incompleteRiskEvaluations } from './risk-assessment';
+import { unansweredRiskSheets } from './risk-factor-sheets';
 import type {
   attachDocumentSignedCopyRoute,
   confirmDocumentSignedCopyRoute,
@@ -116,6 +117,10 @@ export const getDocumentReadiness: RouteHandler<typeof getDocumentReadinessRoute
             )
           : [],
       waitingDocuments: facts.set === 'occupational_safety' ? waitingDocuments(facts) : [],
+      unansweredRiskSheets:
+        facts.set === 'occupational_safety'
+          ? unansweredRiskSheets(facts)
+          : { positions: [], workplaces: [] },
       incompleteFireSubstances:
         facts.set === 'fire_safety' ? incompleteFireSubstances(facts.fireSafety.substances) : [],
     },

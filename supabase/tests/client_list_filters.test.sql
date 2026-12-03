@@ -155,10 +155,10 @@ select results_eq(
   $$ select legal_name, documentation_state::text, documentation_issued_count, documentation_total_count
      from public.client_list where archived_at is null order by legal_name $$,
   $$ values
-    ('Alfa Construct S.R.L.', 'in_progress', 3, 26),
-    ('Beta', 'issued', 24, 24),
-    ('Delta', 'none', 0, 25),
-    ('Gama', 'none', 0, 25) $$,
+    ('Alfa Construct S.R.L.', 'in_progress', 3, 27),
+    ('Beta', 'issued', 25, 25),
+    ('Delta', 'none', 0, 26),
+    ('Gama', 'none', 0, 26) $$,
   'the occupational safety set counts what was generated and each built-in document that applies: the representative from ten employees or once generated, the annex with someone invited'
 );
 
@@ -274,7 +274,7 @@ reset role;
 
 select is(
   (select count(*)::integer from public.built_in_document_types()),
-  54,
+  55,
   'every built-in document of both sets'
 );
 

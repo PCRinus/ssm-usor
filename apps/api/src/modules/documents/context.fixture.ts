@@ -1,3 +1,5 @@
+import { emptyRiskSheetAnswers, riskSheetPresets } from '@ssm-usor/contracts';
+
 import type { DocumentFacts } from './context';
 import type { BankQuestion } from './knowledge-tests';
 
@@ -321,6 +323,53 @@ export const facts: DocumentFacts = {
         factors: [],
       },
     ],
+  },
+  riskSheets: {
+    answers: {
+      '5d0f1a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f': {
+        ...emptyRiskSheetAnswers,
+        ...riskSheetPresets.office.answers,
+        collectiveProtection: 'instalație electrică cu protecție diferențială',
+      },
+      '7c9e6679-7425-40de-944b-e07fc1f90ae7': {
+        ...emptyRiskSheetAnswers,
+        ...riskSheetPresets.construction.answers,
+        drivesCompanyVehicle: false,
+        drivesOnPremisesOnly: false,
+        heaviestLoadKg: 25,
+        nonIonizingRadiation: true,
+        nonIonizingRadiationKind: 'ultraviolete, de la arcul electric',
+        carcinogens: 'fum de sudură',
+        collectiveProtection: 'ventilație locală, paravane de sudură',
+        workClothes: 'salopetă',
+      },
+    },
+    workplacesOf: {
+      '5d0f1a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f': [officeId],
+      '7c9e6679-7425-40de-944b-e07fc1f90ae7': [workshopId, null],
+    },
+    workplaces: {
+      [workshopId]: {
+        sanitaryFacilities: ['changing_room', 'washbasin', 'toilet', 'shower'],
+        otherSanitaryFacilities: null,
+        sufficientLighting: true,
+        lightingKind: 'mixed',
+        roomSizeVaries: true,
+        roomLengthM: null,
+        roomWidthM: null,
+        roomHeightM: null,
+      },
+      [officeId]: {
+        sanitaryFacilities: ['washbasin', 'toilet'],
+        otherSanitaryFacilities: 'chicinetă',
+        sufficientLighting: true,
+        lightingKind: 'natural',
+        roomSizeVaries: false,
+        roomLengthM: 6,
+        roomWidthM: 4.5,
+        roomHeightM: 2.8,
+      },
+    },
   },
   decisionDocuments: {},
   decisionsInRun: ['decision_imminent_danger', 'decision_workers_representative'],

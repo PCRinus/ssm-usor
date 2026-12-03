@@ -16,6 +16,10 @@
       "types": "./dist/legal-quote.d.ts",
       "import": "./dist/legal-quote.js"
     },
+    "./risk-factor-sheets": {
+      "types": "./dist/risk-factor-sheets.d.ts",
+      "import": "./dist/risk-factor-sheets.js"
+    },
     "./signing": {
       "types": "./dist/signing.d.ts",
       "import": "./dist/signing.js"
@@ -53,6 +57,7 @@
     "build-signing": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_signing.py",
     "build-risk-zones": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_risk_zones.py",
     "build-ssm-duties": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_ssm_duties.py",
+    "build-risk-factor-sheets": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_risk_factor_sheets.py",
     "build-duties-acknowledgement": "docker run --rm --entrypoint python3 -v \"$PWD:/work\" gotenberg/gotenberg:8 /work/tools/import/build_duties_acknowledgement.py",
     "build-sheets": "python3 tools/import/build_sheets.py",
     "build-tests": "python3 tools/import/build_tests.py",

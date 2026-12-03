@@ -172,6 +172,7 @@ function GenerateDocumentsForm({
         clientId,
         clash: null,
         undecidedJobPositions: [],
+        unansweredRiskSheets: readiness.data?.unansweredRiskSheets,
         canEditOrganization: isOwner,
         set,
       }),

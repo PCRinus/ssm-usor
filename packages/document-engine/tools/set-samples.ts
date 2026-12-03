@@ -1,5 +1,7 @@
 import { uncapitalized } from '@ssm-usor/contracts/romanian';
 
+import { officeSheets, severalSheets } from './risk-factor-sheet-samples';
+
 const runOn = (text: string) => (/^.\p{Ll}/u.test(text) ? uncapitalized(text) : text);
 export const person = (name: string, jobTitle: string) => ({
   name,
@@ -1533,6 +1535,7 @@ function setSample(
       noAnnexes: people.length === 1,
       riskZones: people.length === 1 ? riskZonesNone : riskZonesListed,
       dutyAnnexes: dutyAnnexesSample(people),
+      riskFactorSheets: people.length === 1 ? officeSheets : severalSheets,
       riskAssessment: {
         unit: {
           activity: '2562 – Fabricarea articolelor de feronerie',

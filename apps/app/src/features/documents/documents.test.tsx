@@ -98,6 +98,7 @@ function mockApi({
       missing: string[];
     }[];
     waitingDocuments?: { typeKey: string; missing: string[] }[];
+    unansweredRiskSheets?: Record<'positions' | 'workplaces', { id: string; name: string }[]>;
   },
   currentEmployeeCount = 6,
   generate = (() =>
@@ -395,6 +396,28 @@ describe('client documents', () => {
     expect(row!.textContent).toContain('Zonele cu risc ridicat și specific');
     expect(row!.getAttribute('href')).toBe(`/clienti/${clientId}/posturi#risk-zones`);
     expect(screen.getByTestId('generate-submit')).toBeTruthy();
+  });
+
+  it('names the posts whose answers document 14 waits for', async () => {
+    mockApi({
+      readiness: {
+        ready: true,
+        missing: [],
+        waitingDocuments: [
+          { typeKey: 'risk_factor_sheets', missing: ['risk_factor_sheets.positions'] },
+        ],
+        unansweredRiskSheets: { positions: [{ id: 'p-sudor', name: 'Sudor' }], workplaces: [] },
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('documents-generate'));
+    const row = within(await screen.findByTestId('generate-waiting')).getByTestId(
+      'generate-waiting-row'
+    );
+    expect(row.textContent).toContain('Sudor · fișa pentru medicina muncii');
+    expect(row.getAttribute('href')).toBe(`/clienti/${clientId}/posturi/p-sudor#risk-factor-sheet`);
   });
 
   it('says nothing of a waiting record of risk zones that the client already has', async () => {
@@ -816,7 +839,7 @@ describe('client documents', () => {
 
     await user.click(screen.getByTestId('pack-all-sections'));
 
-    expect(await screen.findAllByTestId('pack-folder')).toHaveLength(14);
+    expect(await screen.findAllByTestId('pack-folder')).toHaveLength(15);
     expect(screen.queryByTestId('document-row')).toBeNull();
     expect(screen.getByTestId('documents-archive')).toBeTruthy();
     expect(runtime.router.state.location.search).toEqual({});
@@ -972,9 +995,9 @@ describe('client documents', () => {
     expect(await summaryOf('8')).toBe('Ciornă');
     expect(await summaryOf('9')).toBe('Negenerate');
     expect(screen.getByTestId('pack-legend').textContent).toBe(
-      '0 emise1 de actualizat1 ciornă24 de negenerate'
+      '0 emise1 de actualizat1 ciornă25 de negenerate'
     );
-    expect(screen.getByTestId('pack-total').textContent).toBe('26 de documente în 14 secțiuni');
+    expect(screen.getByTestId('pack-total').textContent).toBe('27 de documente în 15 secțiuni');
     expect(screen.queryByTestId('document-row')).toBeNull();
     expect(runtime.router.history.location.search).toBe('');
 
@@ -1627,6 +1650,17 @@ describe('client documents', () => {
     expect(screen.getByTestId('document-delete-draft')).toBeTruthy();
     expect(screen.queryByTestId('document-upload')).toBeNull();
     expect(screen.queryByTestId('document-start-draft')).toBeNull();
+  });
+
+  it('says where a sheet of document 14 is changed, since the document is not edited', async () => {
+    mockApi({
+      items: [{ ...report, typeKey: 'risk_factor_sheets', title: 'Fișele', editable: false }],
+    });
+    mount();
+    const row = await openMenu(userEvent.setup(), 'Fișele', '14');
+    expect(within(row).getByTestId('document-built-from-data').textContent).toBe(
+      'Se generează din datele clientului; o fișă se schimbă din pagina postului și din datele locului de muncă.'
+    );
   });
 
   it('offers no draft from an issued document 13, only regenerating it', async () => {

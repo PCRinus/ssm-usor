@@ -27,7 +27,7 @@ export interface Citation {
   form: CitationForm;
   act: string;
   article: string | null;
-  /** "Art. 7 alin. (1)" or "Anexa 2" for a quoted article; null for a reference. */
+  /** "Art. 7 alin. (1)" or "Anexa 2" for a quote; "Anexa 2" or null for a reference. */
   locator: string | null;
   /** The quoted words, one line per paragraph; null for a reference. */
   text: string | null;
@@ -172,6 +172,37 @@ function articleAround(text: string, start: number, end: number, from: number) {
   return /^[^;]*\sdin\s$/.test(between) ? last[1]! : null;
 }
 
+const annexNumbers = String.raw`\d+(?:(?: \([^)]*\))?(?:, | și | – |–|-)\d+)*(?!\d)`;
+const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})(?: lit\. [A-Z])?`;
+// "anexele nr. 1 și 2 din", "anexa nr. 11 la normele metodologice aprobate prin".
+const annexesBefore = new RegExp(
+  String.raw`(?<!\p{L})${annexes}(?:, (?:punctul|pct\.) \d+)? (?:din|la|ale)(?: normele metodologice aprobate prin)? $`,
+  'u'
+);
+// " – Art. 2, 3, Anexele 1, 2", ", anexa 6". One followed by "la" or "din" belongs to the next act.
+const annexesAfter = new RegExp(
+  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?! (?:din|la|ale)\s)`,
+  'u'
+);
+
+const spaced = (text: string) => text.replaceAll('\u00a0', ' ');
+
+function annexesAround(text: string, start: number, end: number, from: number) {
+  const numbers = [
+    annexesBefore.exec(spaced(text.slice(from, start))),
+    annexesAfter.exec(spaced(text.slice(end))),
+  ].flatMap((match) =>
+    [
+      ...(match?.groups?.numbers ?? '')
+        .replace(/ \([^)]*\)/g, '')
+        .matchAll(/(\d+)(?:(?: – |–|-)(\d+))?/g),
+    ].flatMap(([, first, last = first]) =>
+      Array.from({ length: Number(last) - Number(first) + 1 }, (_, at) => Number(first) + at)
+    )
+  );
+  return [...new Set(numbers)].map((number) => `Anexa ${number}`);
+}
+
 class Sections {
   private stack: string[] = [];
 
@@ -243,20 +274,26 @@ export function templateCitations(template: TemplateSource): Citation[] {
       if (quoted && start === markerPrefix.length + 1) continue;
       const act = parseAct(mention[0])!;
       const article = articleAround(text, start, end, from);
-      const key = `${act.id} ${article}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      citations.push({
-        ...base,
-        paragraph: index,
-        lastParagraph: index,
-        block: sections.at(text, start),
-        form: 'reference',
-        act: act.id,
-        article,
-        locator: null,
-        text: null,
-      });
+      const annexLocators = annexesAround(text, start, end, from);
+      const units = [
+        ...(article !== null || annexLocators.length === 0 ? [{ article, locator: null }] : []),
+        ...annexLocators.map((locator) => ({ article: null, locator })),
+      ];
+      for (const unit of units) {
+        const key = `${act.id} ${unit.article} ${unit.locator}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        citations.push({
+          ...base,
+          paragraph: index,
+          lastParagraph: index,
+          block: sections.at(text, start),
+          form: 'reference',
+          act: act.id,
+          ...unit,
+          text: null,
+        });
+      }
     }
     sections.pass(text);
   });
