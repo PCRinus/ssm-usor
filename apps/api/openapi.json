@@ -99,6 +99,8 @@
                 "documents.own_instructions",
                 "risk_zones.decided",
                 "risk_zones.measures",
+                "risk_factor_sheets.positions",
+                "risk_factor_sheets.workplaces",
                 "fire.trainingSchedule",
                 "fire.smokingPolicy",
                 "fire.waste",
@@ -13444,6 +13446,8 @@
                           "documents.own_instructions",
                           "risk_zones.decided",
                           "risk_zones.measures",
+                          "risk_factor_sheets.positions",
+                          "risk_factor_sheets.workplaces",
                           "fire.trainingSchedule",
                           "fire.smokingPolicy",
                           "fire.waste",
@@ -13506,6 +13510,7 @@
               "employer_briefing",
               "control_regulation",
               "ssm_duties",
+              "risk_factor_sheets",
               "signing_regulation_annex",
               "fire_cover_decisions",
               "fire_decision_organization",
@@ -13652,6 +13657,8 @@
                 "documents.own_instructions",
                 "risk_zones.decided",
                 "risk_zones.measures",
+                "risk_factor_sheets.positions",
+                "risk_factor_sheets.workplaces",
                 "fire.trainingSchedule",
                 "fire.smokingPolicy",
                 "fire.waste",
@@ -13778,6 +13785,7 @@
                     "employer_briefing",
                     "control_regulation",
                     "ssm_duties",
+                    "risk_factor_sheets",
                     "signing_regulation_annex",
                     "fire_cover_decisions",
                     "fire_decision_organization",
@@ -13843,6 +13851,8 @@
                       "documents.own_instructions",
                       "risk_zones.decided",
                       "risk_zones.measures",
+                      "risk_factor_sheets.positions",
+                      "risk_factor_sheets.workplaces",
                       "fire.trainingSchedule",
                       "fire.smokingPolicy",
                       "fire.waste",
@@ -13858,6 +13868,44 @@
               },
               "required": ["typeKey", "missing"]
             }
+          },
+          "unansweredRiskSheets": {
+            "type": "object",
+            "properties": {
+              "positions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "name"]
+                }
+              },
+              "workplaces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "name"]
+                }
+              }
+            },
+            "required": ["positions", "workplaces"]
           },
           "incompleteFireSubstances": {
             "type": "array",
@@ -13893,6 +13941,7 @@
           "undecidedJobPositions",
           "incompleteRiskEvaluations",
           "waitingDocuments",
+          "unansweredRiskSheets",
           "incompleteFireSubstances"
         ]
       },
@@ -14280,6 +14329,7 @@
                 "employer_briefing",
                 "control_regulation",
                 "ssm_duties",
+                "risk_factor_sheets",
                 "signing_regulation_annex",
                 "fire_cover_decisions",
                 "fire_decision_organization",
@@ -49159,7 +49209,7 @@
       "get": {
         "operationId": "listClientDocuments",
         "summary": "List the documents of one of a client's documentation sets, with their current draft and issued revisions",
-        "description": "The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.",
+        "description": "The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no uploaded file, no edit in the app and no draft started from its issued revision.",
         "security": [
           {
             "bearerAuth": []
@@ -50187,7 +50237,7 @@
             }
           },
           "409": {
-            "description": "The document already has a draft (`draft_exists`), has nothing issued, its client is archived (reason `client_archived`), or it is built from the data alone and only regenerated (reason `document_not_editable`, document 13); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The document already has a draft (`draft_exists`), has nothing issued, its client is archived (reason `client_archived`), or it is built from the data alone and only regenerated (reason `document_not_editable`, documents 13 and 14); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -50398,7 +50448,7 @@
             }
           },
           "409": {
-            "description": "The document has no draft, or it is built from the data alone and only regenerated (reason `document_not_editable`, document 13); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The document has no draft, or it is built from the data alone and only regenerated (reason `document_not_editable`, documents 13 and 14); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -50912,6 +50962,7 @@
                 "employer_briefing",
                 "control_regulation",
                 "ssm_duties",
+                "risk_factor_sheets",
                 "signing_regulation_annex",
                 "fire_cover_decisions",
                 "fire_decision_organization",
@@ -51019,7 +51070,7 @@
             }
           },
           "409": {
-            "description": "The client is archived (reason `client_archived`), the document has to be generated first, or it is built from the data alone and only regenerated (reason `document_not_editable`, document 13); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The client is archived (reason `client_archived`), the document has to be generated first, or it is built from the data alone and only regenerated (reason `document_not_editable`, documents 13 and 14); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
