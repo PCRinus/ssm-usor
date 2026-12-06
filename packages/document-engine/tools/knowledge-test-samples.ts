@@ -177,13 +177,13 @@ const pools: Record<KnowledgeTestCode, { title: string; questions: Question[] }>
         [0],
       ],
       [
-        'Controlul intern privind respectarea normelor de apărare împotriva incendiilor poate fi executat de:',
+        'Controlul propriu al respectării normelor de apărare împotriva incendiilor la locul de muncă se efectuează de:',
         [
-          'proprietarul construcției;',
-          'conducătorii locurilor de muncă;',
-          'persoanele care fac dovada atestării pregătirii profesionale în domeniul apărării împotriva incendiilor.',
+          'persoanele cu atribuții de apărare împotriva incendiilor din unitate (cadrul tehnic sau persoana desemnată), pe baza unui grafic;',
+          'șefii locurilor de muncă, zilnic sau pe schimb, după caz;',
+          'numai inspectorii de la inspectoratul pentru situații de urgență.',
         ],
-        [0, 1, 2],
+        [0, 1],
       ],
       [
         'În caz de incendiu, este interzisă utilizarea lifturilor la evacuare?',
@@ -232,16 +232,16 @@ const pools: Record<KnowledgeTestCode, { title: string; questions: Question[] }>
         [1],
       ],
       [
-        'Blocarea cu mărfuri sau ambalaje a căilor de evacuare, salvare și intervenție în caz de incendiu, a hidranților, precum și a celorlalte mijloace de primă intervenție:',
+        'Blocarea cu materiale a căilor de evacuare, salvare și intervenție în caz de incendiu, a hidranților, precum și a celorlalte mijloace de primă intervenție:',
         ['este interzisă;', 'este permisă pentru scurt timp;', 'nu este interzisă.'],
         [0],
       ],
       [
-        'Instruirea în domeniul situațiilor de urgență (instructajul introductiv general, instructajul specific locului de muncă și instructajul periodic) pe locurile de muncă și pe categorii de salariați se face în baza:',
+        'Instructajul periodic în domeniul situațiilor de urgență se execută pe baza:',
         [
           'tematicii anuale și a graficului de instruire, aprobate de conducătorul unității;',
           'instrucțiunilor proprii;',
-          'deciziei angajatorului.',
+          'numai a instrucțiunilor afișate la locul de muncă.',
         ],
         [0],
       ],
