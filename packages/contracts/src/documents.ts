@@ -373,7 +373,6 @@ export function periodOfDay(day: string) {
   return halfYearPeriod(Number(day.slice(0, 4)), Number(day.slice(5, 7)) <= 6 ? 1 : 2);
 }
 
-/** The first and the last day of the half-year, ISO. */
 export function periodDays(period: number): readonly [first: string, last: string] {
   const year = periodYear(period);
   return periodHalf(period) === 1
@@ -385,6 +384,12 @@ export function nextPeriod(period: number) {
   return periodHalf(period) === 1
     ? halfYearPeriod(periodYear(period), 2)
     : halfYearPeriod(periodYear(period) + 1, 1);
+}
+
+export function previousPeriod(period: number) {
+  return periodHalf(period) === 2
+    ? halfYearPeriod(periodYear(period), 1)
+    : halfYearPeriod(periodYear(period) - 1, 2);
 }
 
 /** "semestrul I 2026". */

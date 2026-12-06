@@ -9,6 +9,7 @@ sources:
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/documents-card.tsx
+  - apps/app/src/features/documents/pack-status.ts
   - apps/app/src/features/documents/pack-layout.tsx
   - apps/app/src/features/documents/pack-folders.tsx
   - apps/app/src/features/documents/pack-folder.tsx
@@ -60,9 +61,9 @@ Un document care nu i se aplică clientului nu apare în dosare și nici în num
 
 Cadrul tehnic prezintă conducerii „semestrial sau ori de câte ori situația impune, raportul de evaluare a capacității de apărare împotriva incendiilor” (Legea nr. 307/2006, art. 27 alin. (1) lit. j), în forma modificată prin OUG nr. 17/2026). De aceea raportul 7.2 îl primește orice client, oricâți lucrători are, câte unul pe semestru: semestrul I (ianuarie – iunie) și semestrul II (iulie – decembrie).
 
-La generare alegi semestrul de referință și anul; e propus semestrul în curs. Alt semestru face un document nou, alături de cele de dinainte, nu o revizie a lor. În dosarul 7 apare raportul celui mai nou semestru, iar sub el **Semestrele anterioare** deschide rapoartele de dinainte, fiecare cu meniul lui. Când toate celelalte documente există, butonul de generare devine **Generează pentru alt semestru**. La începutul fiecărui semestru, în lista clienților documentația SU trece din nou **În lucru** până generezi și emiți raportul noului semestru.
+La generare alegi semestrul de referință și anul; e propus semestrul în curs. Alt semestru face un document nou, alături de cele de dinainte, nu o revizie a lor. În dosarul 7 apare raportul celui mai nou semestru, iar sub el **Semestrele anterioare** deschide rapoartele de dinainte, fiecare cu meniul lui. Când toate celelalte documente există, butonul de generare devine **Generează pentru alt semestru**. Raportul pe un semestru se întocmește după ce semestrul s-a încheiat, așa că documentația are raportul cât timp există unul pe semestrul încheiat cel mai recent sau pe unul mai nou: din 1 iulie, pe semestrul I al anului sau mai nou; din 1 ianuarie, pe semestrul II al anului trecut sau mai nou. Altfel raportul apare în dosarul 7 ca negenerat, cu rapoartele de dinainte sub el, iar în lista clienților documentația SU trece din nou **În lucru** până îl generezi și îl emiți.
 
-Raportul cuprinde semestrul lui: deciziile emise, instruirile ținute și testele promovate în acel semestru. La un client cu cel puțin 10 lucrători, raportul pe semestrul II ține loc și de raportul anual de evaluare cerut de Ordinul MAI nr. 163/2007, art. 18 lit. c), așa că el cuprinde întregul an și propune măsurile pentru anul următor; raportul pe semestrul I cuprinde doar semestrul lui. Temeiul tipărit este Legea nr. 307/2006, art. 27 alin. (1) lit. j), și Ordinul MAI nr. 163/2007, art. 151 și art. 152, care spun cum se analizează activitatea și ce cuprinde raportul de analiză; la raportul care ține loc de raport anual se adaugă art. 18 lit. c).
+Raportul cuprinde semestrul lui: deciziile emise, instruirile ținute și testele promovate în acel semestru. La un client cu cel puțin 10 lucrători, raportul pe semestrul II ține loc și de raportul anual de evaluare cerut de Ordinul MAI nr. 163/2007, art. 18 lit. c), așa că el cuprinde întregul an, propune măsurile pentru anul următor, iar titlul și antetul lui adaugă „(raport anual)” după semestru; raportul pe semestrul I cuprinde doar semestrul lui. Temeiul tipărit este Legea nr. 307/2006, art. 27 alin. (1) lit. j), și Ordinul MAI nr. 163/2007, art. 151 și art. 152, care spun cum se analizează activitatea și ce cuprinde raportul de analiză; la raportul care ține loc de raport anual se adaugă art. 18 lit. c).
 
 În tabelul documentelor setului, starea fiecăruia se scrie „emis”, „în curs de întocmire” (doar ciornă), „în curs de actualizare” (o ciornă după o revizie emisă) sau „neîntocmit”.
 

@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(16);
 
 -- ADR 020: a dated document type appears once per client and half-year, every other type once.
 
@@ -111,7 +111,7 @@ insert into public.document_revisions (organization_id, document_id, revision, d
 select is(
   (select fire_safety_generated_type_keys from public.client_list where id = 'c1c1c1c1-0000-4000-8000-000000000001'),
   array['fire_annual_report', 'fire_registers'],
-  'the clients list counts the report of the current half-year once'
+  'the clients list counts the report once, though two half-years have one'
 );
 
 delete from public.document_revisions where document_id = 'd1d1d1d1-0000-4000-8000-000000000001';
@@ -119,8 +119,8 @@ delete from public.client_documents where id = 'd1d1d1d1-0000-4000-8000-00000000
 
 select is(
   (select fire_safety_generated_type_keys from public.client_list where id = 'c1c1c1c1-0000-4000-8000-000000000001'),
-  array['fire_registers'],
-  'a report of an earlier half-year does not count for the current one'
+  array['fire_annual_report', 'fire_registers'],
+  'the report on the half-year that ended last counts while the current one runs'
 );
 
 insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group, period) values
@@ -144,6 +144,15 @@ select is(
    where client_id = 'c1c1c1c1-0000-4000-8000-000000000001' and type_key = 'fire_annual_report'),
   2,
   'the earlier half-years stay beside the newest'
+);
+
+delete from public.document_revisions where document_id = 'd1d1d1d1-0000-4000-8000-000000000002';
+delete from public.client_documents where id = 'd1d1d1d1-0000-4000-8000-000000000002';
+
+select is(
+  (select fire_safety_generated_type_keys from public.client_list where id = 'c1c1c1c1-0000-4000-8000-000000000001'),
+  array['fire_registers'],
+  'a report two half-years old does not count'
 );
 
 select is(

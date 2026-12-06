@@ -308,6 +308,7 @@ const allBuilt = [
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 installFetchMock();
@@ -537,6 +538,7 @@ describe('client fire-safety documents', () => {
   });
 
   it('offers only another half-year of the dated documents once every built document exists', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T10:00:00') });
     mockApi({ fireItems: [...allBuilt, report2026] });
     mount();
     const user = userEvent.setup();
@@ -817,6 +819,7 @@ describe('client fire-safety documents', () => {
   });
 
   it('lists the newest half-year of a dated document, the earlier ones folded under it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T10:00:00') });
     mockApi({ fireItems: [report2026, report2025] });
     mount();
     const user = userEvent.setup();
@@ -840,6 +843,37 @@ describe('client fire-safety documents', () => {
     await user.click(within(earlier!).getByTestId('document-actions'));
     expect(await screen.findByTestId('document-download-issued')).toBeTruthy();
     expect(screen.queryByTestId('document-download-draft')).toBeNull();
+  });
+
+  it('leaves the report to make once a half-year has ended without one, the older ones folded under it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T10:00:00') });
+    mockApi({
+      fireItems: [...allBuilt, { ...report2026, period: 20252 }, { ...report2025, period: 20251 }],
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await openSection(user, '7');
+    const missing = await within(shownSection()).findByTestId('document-missing');
+    expect(within(missing).getByTestId('document-missing-title').textContent).toBe(reportTitle);
+    const reportTitles = () =>
+      within(shownSection())
+        .queryAllByTestId('document-row')
+        .map((row) => within(row).getByTestId('document-title').textContent)
+        .filter((title) => title?.startsWith('Raport de evaluare'));
+    expect(reportTitles()).toEqual([]);
+    const toggle = within(shownSection()).getByTestId('document-earlier-toggle');
+    expect(toggle.textContent).toBe('Semestrele anterioare (2)');
+
+    await user.click(toggle);
+    expect(reportTitles()).toEqual([
+      'Raport de evaluare, semestrul II 2025',
+      'Raport de evaluare, semestrul I 2025',
+    ]);
+    await showFolders();
+    expect(screen.getByTestId('documents-generate').textContent).toBe(
+      'Generează documentele lipsă'
+    );
   });
 
   it('generates nothing for an archived client', async () => {

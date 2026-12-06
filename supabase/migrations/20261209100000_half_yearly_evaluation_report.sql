@@ -96,8 +96,8 @@ as $$
     ('fire_safety_set', 'fire_annual_report', 'always')
 $$;
 
--- The clients list counts a dated type as present for the current half-year only: a report of
--- an earlier half does not stand for this one's.
+-- The clients list counts a dated type as present, once, when made for the latest half-year that
+-- has ended or a later one: the report on a half is written after it ends. Must match `buildPack`.
 create or replace view public.client_list
 with (security_invoker = true)
 as
@@ -198,10 +198,20 @@ left join (
   ) r on r.document_id = cd.id
   where cd.document_group in ('documentation_set', 'fire_safety_set')
     and (cd.period is null
-      or cd.period = (
-        extract(year from now() at time zone 'Europe/Bucharest')::integer * 10
-        + case when extract(month from now() at time zone 'Europe/Bucharest') <= 6 then 1 else 2 end
-      )::smallint)
+      or cd.period >= (
+        case when extract(month from now() at time zone 'Europe/Bucharest') <= 6
+          then (extract(year from now() at time zone 'Europe/Bucharest')::integer - 1) * 10 + 2
+          else extract(year from now() at time zone 'Europe/Bucharest')::integer * 10 + 1
+        end
+      )::smallint
+      and not exists (
+        select
+        from public.client_documents newer
+        join public.document_revisions nr on nr.document_id = newer.id
+        where newer.client_id = cd.client_id
+          and newer.type_key = cd.type_key
+          and newer.period > cd.period
+      ))
   group by cd.client_id
 ) d on d.client_id = c.id
 left join (
@@ -296,4 +306,4 @@ left join (
 left join public.service_contracts sc on sc.client_id = c.id;
 
 comment on column public.client_list.fire_safety_generated_type_keys is
-  'Type keys of the documents of the fire-safety set that have a revision; a dated type only for the current half-year.';
+  'Type keys of the documents of the fire-safety set that have a revision; a dated type only its newest period, and only from the half-year that ended last.';
