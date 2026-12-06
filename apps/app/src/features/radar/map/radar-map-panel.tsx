@@ -97,7 +97,7 @@ export function RadarMapPanel({
         role="group"
         aria-label="Controale hartă"
         className={cn(
-          'flex items-center border-b border-input bg-table-head',
+          'flex items-center border-b border-border bg-table-head',
           phone ? 'min-h-12 flex-wrap gap-1.5 px-2 py-2' : 'h-12 gap-2 px-3'
         )}
       >

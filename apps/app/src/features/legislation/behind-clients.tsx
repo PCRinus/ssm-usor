@@ -34,13 +34,13 @@ export function BehindClients({ type }: { type: BehindType }) {
         aria-label={`Clienții cu ${typeTitle(type)} în urmă`}
       >
         <thead>
-          <tr className="border-b text-left text-[13px] text-table-head-foreground">
+          <tr className="border-b border-table-head-rule text-left text-[13px] text-table-head-foreground">
             <th className="px-4 py-2.5 font-semibold">Client</th>
             <th className="px-4 py-2.5 font-semibold">Generat din</th>
             <th className="px-4 py-2.5 font-semibold">Documentul la client</th>
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="divide-y divide-row-rule">
           {type.clients.map((client) => {
             const state = revisionState(client);
             return (

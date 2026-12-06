@@ -6,6 +6,15 @@
   :root {
     font-synthesis: none;
     text-rendering: optimizeLegibility;
+
+    /* Not in tokens.css: marketing, help, portal and admin keep today's colours.
+       #8a978f is 3:1 on white but not on cream, so fields keep a white fill. */
+    --input: #8a978f;
+    --muted-foreground: #5a6962;
+    --warning-foreground: #8a5a00;
+    --table-head-foreground: #33413b;
+    --table-head-rule: var(--border);
+    --row-rule: #e8ece5;
   }
 
   body {
@@ -120,9 +129,9 @@ tr[data-pointed] {
   }
 }
 
-/* --muted-foreground on the backdrop is 3.6:1; small text needs 4.5:1. */
+/* --muted-foreground is 4.5 to 4.7:1 on the backdrop, no margin for small text. */
 [data-public-footer] {
-  --muted-foreground: color-mix(in srgb, var(--brand-forest) 40%, #65736d);
+  --muted-foreground: color-mix(in srgb, var(--brand-forest) 40%, #5a6962);
 }
 
 @layer base {

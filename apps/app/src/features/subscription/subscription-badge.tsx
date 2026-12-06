@@ -262,7 +262,7 @@ function SubscriptionDetails({
               'inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold',
               action.urgent
                 ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                : 'border border-input bg-card hover:bg-muted'
+                : 'border border-border bg-card hover:bg-muted'
             )}
           >
             {action.label}

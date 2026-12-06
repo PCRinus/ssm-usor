@@ -4,7 +4,7 @@ Concrete rules, each checkable against code. Where a note and the code on `main`
 
 ## Palette and tokens
 
-Source: `packages/design-tokens/src/tokens.css`; dashboard and panel tokens are in `apps/app/src/styles.css`. Never hard-code a hex that has a token.
+Source: `packages/design-tokens/src/tokens.css`; dashboard and panel tokens, and the app's own values for the field, grey, amber and table-header tokens below, are in `apps/app/src/styles.css` (portal, admin, marketing and help keep the shared values). Never hard-code a hex that has a token.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -13,15 +13,22 @@ Source: `packages/design-tokens/src/tokens.css`; dashboard and panel tokens are 
 | `--brand-cream`, `--background` | #f8f7f1 | page background |
 | `--card` | #ffffff | sheets, panels, tables |
 | `--secondary`, `--muted` | #edf0eb | in-card actions, quiet fills |
-| `--muted-foreground` | #65736d | second line under a value, the em dash of an empty cell |
-| `--section-tab`, `-hover`, `-foreground` | #e3e8e0, #d8dfd4, #4d5c55 | tab strip, table header, summary-list labels |
-| `--border`, `--input` | #d4ddd5, #ccd6ce | hairlines, field borders |
+| `--muted-foreground` | #5a6962 | second line under a value, the em dash of an empty cell |
+| `--section-tab`, `-hover`, `-foreground` | #e3e8e0, #d8dfd4, #4d5c55 | tab strip, summary-list labels |
+| `--table-head`, `-hover`, `-foreground` | #e3e8e0, #d8dfd4, #33413b | table header: the sage fill of the tabs, darker text |
+| `--border` | #d4ddd5 | section and card edges, the line under a table header, chips, non-field outlines |
+| `--input` | #8a978f | controls only: field borders (inputs, selects, textareas, checkboxes, radios, comboboxes, date pickers), the switch's off track, the `bordered` button's edge, the drawer handle |
+| `--row-rule` | #e8ece5 | lines between table rows and summary-list rows |
 | `--folder`, `--folder-border`, `-hover` | #edf2ea, #cdd8c9, #9fb5a8 | folder tiles of the documentation tabs |
-| `--warning` family | #fdf2d3, border #e9c46a, text #66470a | to do, something to decide (amber) |
+| `--warning` family | #fdf2d3, border #e9c46a, text #8a5a00 | to do, something to decide (amber) |
 | `--destructive` family | #b42318; soft #fdecea, border #efb3ad, text #8c1c13 | overdue, blocked, wrong (red) |
 | `--success` family | #eff6dc, border #bfd98a, text #2e4712 | done, "La zi", "Are acces" |
 | `--dashboard-panel` | #eef5dc, border #d3e5a6 | the one lime panel: white tiles with solid lime badges |
 
+- Fields sit on white (`bg-card`): their border is 3:1 on white but not on cream.
+- Row rules are lighter than section edges: `--row-rule` between rows, `--border` for the card or sheet around them.
+- The table header keeps the sage fill; only its text is darker (#33413b), still lighter than the forest cell values.
+- Amber text is #8a5a00 (5.3:1 on the amber tint); the older #66470a read brown.
 - Colour carries meaning: red = overdue, blocked or wrong; amber = to do or to decide; green = done; everything else forest, cream, white and grey-green.
 - Marketing keeps the settled palette and logo (`apps/marketing/public/brand/`): iterate on copy and layout, not brand.
 - Radius is `--radius` (0.75rem). Shadows belong to panels only (see Record pages); elsewhere flat.
@@ -31,7 +38,7 @@ Source: `packages/design-tokens/src/tokens.css`; dashboard and panel tokens are 
 - Top-level page h1: `text-3xl font-semibold tracking-tight` (`features/clients/clients-page.tsx`).
 - Record h1 (client, worker): `text-xl font-semibold tracking-tight`, facts under it at `text-sm` (`features/clients/record-header.tsx`).
 - Section headings inside a `TabSheet` (`section-card-title`): 20/600, tracking -0.01em (`apps/app/src/styles.css`). Why: at a squint the headings must beat the save button and the table header.
-- Values 14/400 in the normal text colour. Labels 14/400 in `--section-tab-foreground`. Table header 13/600 on `--table-head`, at least 48 px high. About four type sizes per sheet.
+- Values 14/400 in the normal text colour. Labels 14/400 in `--section-tab-foreground`. Table header 13/600 in `--table-head-foreground` on `--table-head`, at least 48 px high. About four type sizes per sheet.
 - No in-sheet heading that repeats the tab name, and none on a sheet whose only content is one list.
 - Dashboard counts: large tabular numbers with tight tracking.
 

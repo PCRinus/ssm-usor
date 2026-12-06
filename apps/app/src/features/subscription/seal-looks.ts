@@ -11,7 +11,7 @@ export const sealLooks: Record<
     className:
       'border border-dashed border-success-foreground/45 bg-success text-success-foreground',
   },
-  start: { icon: Sprout, className: 'border border-input bg-card text-foreground' },
+  start: { icon: Sprout, className: 'border border-border bg-card text-foreground' },
   profesional: {
     icon: ShieldCheck,
     className: 'bg-primary text-primary-foreground',

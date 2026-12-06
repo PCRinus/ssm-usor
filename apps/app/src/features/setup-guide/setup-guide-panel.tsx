@@ -327,7 +327,7 @@ export function SetupGuideHeaderButton({
   if (!shown) return null;
   const name = `${title}, ${doneCount} din ${totalSteps} pași făcuți`;
   const shared =
-    'shrink-0 cursor-pointer border border-input bg-card text-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50';
+    'shrink-0 cursor-pointer border border-border bg-card text-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50';
   let content: ReactNode;
   if (variant === 'ring') {
     content = <Ring doneCount={doneCount} size="ring" />;

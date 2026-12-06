@@ -50,6 +50,8 @@
   --color-table-head: var(--table-head);
   --color-table-head-hover: var(--table-head-hover);
   --color-table-head-foreground: var(--table-head-foreground);
+  --color-table-head-rule: var(--table-head-rule);
+  --color-row-rule: var(--row-rule);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

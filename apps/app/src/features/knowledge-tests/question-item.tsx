@@ -87,7 +87,7 @@ export function QuestionItem({
               aria-expanded={minimumOpen}
               className={cn(
                 actionButton,
-                'aria-expanded:bg-section-tab-hover aria-expanded:shadow-[inset_0_0_0_1px_var(--color-input)]'
+                'aria-expanded:bg-section-tab-hover aria-expanded:shadow-[inset_0_0_0_1px_var(--color-border)]'
               )}
               disabled={busy}
               onClick={onHide}

@@ -108,7 +108,7 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
                 {counties.map((code) => (
                   <li
                     key={code}
-                    className="inline-flex h-8 items-center rounded-lg border border-input bg-background pl-2.5 text-sm font-medium"
+                    className="inline-flex h-8 items-center rounded-lg border border-border bg-background pl-2.5 text-sm font-medium"
                   >
                     {countyNames[code]}
                     <button

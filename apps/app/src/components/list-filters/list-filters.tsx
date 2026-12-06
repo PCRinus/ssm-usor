@@ -250,7 +250,7 @@ function SearchableFacet<Key extends string>({
           {chosen.map((option) => (
             <li
               key={option.value}
-              className="inline-flex h-7 items-center rounded-lg border border-input bg-background pl-2 text-[13px] font-medium"
+              className="inline-flex h-7 items-center rounded-lg border border-border bg-background pl-2 text-[13px] font-medium"
             >
               {option.label}
               <button
