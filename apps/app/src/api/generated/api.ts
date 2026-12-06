@@ -8361,6 +8361,7 @@ export const StartRegenerationRequestTypeKey = {
   fire_own_instructions: 'fire_own_instructions',
   fire_cover_training_themes: 'fire_cover_training_themes',
   fire_training_themes: 'fire_training_themes',
+  fire_training_schedule: 'fire_training_schedule',
   fire_cover_tests: 'fire_cover_tests',
   fire_test_hiring: 'fire_test_hiring',
   fire_test_annual: 'fire_test_annual',
@@ -8373,6 +8374,9 @@ export const StartRegenerationRequestTypeKey = {
   fire_work_permit: 'fire_work_permit',
   fire_installation_register: 'fire_installation_register',
   fire_extinguisher_register: 'fire_extinguisher_register',
+  fire_drills: 'fire_drills',
+  fire_control_report: 'fire_control_report',
+  fire_outside_staff_training: 'fire_outside_staff_training',
   fire_site_sheet: 'fire_site_sheet',
   fire_annual_report: 'fire_annual_report',
 } as const;
@@ -8570,6 +8574,7 @@ export const DocumentReadinessResponseWaitingDocumentsItemTypeKey = {
   fire_own_instructions: 'fire_own_instructions',
   fire_cover_training_themes: 'fire_cover_training_themes',
   fire_training_themes: 'fire_training_themes',
+  fire_training_schedule: 'fire_training_schedule',
   fire_cover_tests: 'fire_cover_tests',
   fire_test_hiring: 'fire_test_hiring',
   fire_test_annual: 'fire_test_annual',
@@ -8582,6 +8587,9 @@ export const DocumentReadinessResponseWaitingDocumentsItemTypeKey = {
   fire_work_permit: 'fire_work_permit',
   fire_installation_register: 'fire_installation_register',
   fire_extinguisher_register: 'fire_extinguisher_register',
+  fire_drills: 'fire_drills',
+  fire_control_report: 'fire_control_report',
+  fire_outside_staff_training: 'fire_outside_staff_training',
   fire_site_sheet: 'fire_site_sheet',
   fire_annual_report: 'fire_annual_report',
 } as const;
@@ -8922,6 +8930,7 @@ export const ClientDocumentListResponseNotApplicableItem = {
   fire_own_instructions: 'fire_own_instructions',
   fire_cover_training_themes: 'fire_cover_training_themes',
   fire_training_themes: 'fire_training_themes',
+  fire_training_schedule: 'fire_training_schedule',
   fire_cover_tests: 'fire_cover_tests',
   fire_test_hiring: 'fire_test_hiring',
   fire_test_annual: 'fire_test_annual',
@@ -8934,6 +8943,9 @@ export const ClientDocumentListResponseNotApplicableItem = {
   fire_work_permit: 'fire_work_permit',
   fire_installation_register: 'fire_installation_register',
   fire_extinguisher_register: 'fire_extinguisher_register',
+  fire_drills: 'fire_drills',
+  fire_control_report: 'fire_control_report',
+  fire_outside_staff_training: 'fire_outside_staff_training',
   fire_site_sheet: 'fire_site_sheet',
   fire_annual_report: 'fire_annual_report',
 } as const;
@@ -39879,6 +39891,7 @@ export const getUploadClientDocumentUrl = (
     | 'fire_own_instructions'
     | 'fire_cover_training_themes'
     | 'fire_training_themes'
+    | 'fire_training_schedule'
     | 'fire_cover_tests'
     | 'fire_test_hiring'
     | 'fire_test_annual'
@@ -39891,6 +39904,9 @@ export const getUploadClientDocumentUrl = (
     | 'fire_work_permit'
     | 'fire_installation_register'
     | 'fire_extinguisher_register'
+    | 'fire_drills'
+    | 'fire_control_report'
+    | 'fire_outside_staff_training'
     | 'fire_site_sheet'
     | 'fire_annual_report',
   params?: UploadClientDocumentParams
@@ -39957,6 +39973,7 @@ export const uploadClientDocument = async (
     | 'fire_own_instructions'
     | 'fire_cover_training_themes'
     | 'fire_training_themes'
+    | 'fire_training_schedule'
     | 'fire_cover_tests'
     | 'fire_test_hiring'
     | 'fire_test_annual'
@@ -39969,6 +39986,9 @@ export const uploadClientDocument = async (
     | 'fire_work_permit'
     | 'fire_installation_register'
     | 'fire_extinguisher_register'
+    | 'fire_drills'
+    | 'fire_control_report'
+    | 'fire_outside_staff_training'
     | 'fire_site_sheet'
     | 'fire_annual_report',
   uploadClientDocumentBody: Blob,
@@ -40072,6 +40092,7 @@ export type UploadClientDocumentMutationVariables = {
     | 'fire_own_instructions'
     | 'fire_cover_training_themes'
     | 'fire_training_themes'
+    | 'fire_training_schedule'
     | 'fire_cover_tests'
     | 'fire_test_hiring'
     | 'fire_test_annual'
@@ -40084,6 +40105,9 @@ export type UploadClientDocumentMutationVariables = {
     | 'fire_work_permit'
     | 'fire_installation_register'
     | 'fire_extinguisher_register'
+    | 'fire_drills'
+    | 'fire_control_report'
+    | 'fire_outside_staff_training'
     | 'fire_site_sheet'
     | 'fire_annual_report';
   data: Blob;

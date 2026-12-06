@@ -28,7 +28,7 @@ describe('document sections', () => {
     ).toEqual([
       ['1', 'decisions', 'Decizii interne'],
       ['2', 'own-instructions', 'Instrucțiuni proprii în domeniul situațiilor de urgență'],
-      ['3', 'training-themes', 'Tematica de instruire'],
+      ['3', 'training-themes', 'Tematica și graficul de instruire'],
       ['4', 'tests', 'Teste de verificare a cunoștințelor'],
       ['5', 'means', 'Mijloace de apărare și organizarea la locul de muncă'],
       ['6', 'registers', 'Registre și formulare SU'],
@@ -58,6 +58,8 @@ describe('document sections', () => {
 
   it('place a type in the sections of its own set', () => {
     expect(sectionOf('fire_work_permit', 'fire_safety')).toBe('registers');
+    expect(sectionOf('fire_training_schedule', 'fire_safety')).toBe('training-themes');
+    expect(sectionOf('fire_outside_staff_training', 'fire_safety')).toBe('registers');
     expect(sectionOf('fire_evacuation_plan', 'fire_safety')).toBe('other');
     expect(sectionOf('control_report')).toBe('control-report');
   });

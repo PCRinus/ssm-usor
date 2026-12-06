@@ -260,6 +260,7 @@ const allBuilt = [
         'Copertă – Tematica de instruire în domeniul situațiilor de urgență',
       ],
       ['fire_training_themes', 'Tematica de instruire în domeniul situațiilor de urgență'],
+      ['fire_training_schedule', 'Graficul anual de instruire în domeniul situațiilor de urgență'],
       ['fire_cover_tests', 'Copertă – Testele de verificare a cunoștințelor'],
       ['fire_test_hiring', 'Test la angajare'],
       ['fire_test_annual', 'Test anual'],
@@ -287,6 +288,21 @@ const allBuilt = [
     'fire_extinguisher_register',
     'Registru de evidență a controlului stingătoarelor de incendiu'
   ),
+  fireDocument(
+    'af5d6e9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
+    'fire_drills',
+    'Graficul și raportul exercițiilor de intervenție și evacuare'
+  ),
+  fireDocument(
+    'b05d6e9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
+    'fire_control_report',
+    'Raport de control propriu'
+  ),
+  fireDocument(
+    'b15d6e9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
+    'fire_outside_staff_training',
+    'Proces-verbal de instructaj pentru personalul din afara operatorului economic'
+  ),
   fireDocument('ce7f8a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f', 'fire_site_sheet', 'Fișa obiectivului'),
 ];
 
@@ -311,7 +327,7 @@ describe('client fire-safety documents', () => {
     expect(tab.getAttribute('aria-current')).toBe('page');
     expect(tab.querySelector('svg')!.getAttribute('class')).toContain('lucide-fire-extinguisher');
     expect((await screen.findByTestId('documents-hint')).textContent).toBe(
-      'Generează documentația ca să obții deciziile, instrucțiunile proprii, tematica de instruire, testele, registrele și celelalte documente SU, completate cu datele clientului. Dosarele de mai jos arată ce va cuprinde: 28 de documente în 7 secțiuni.'
+      'Generează documentația ca să obții deciziile, instrucțiunile proprii, tematica de instruire, testele, registrele și celelalte documente SU, completate cu datele clientului. Dosarele de mai jos arată ce va cuprinde: 32 de documente în 7 secțiuni.'
     );
     expect(screen.getByTestId('documents-empty')).toBeTruthy();
     expect(screen.getByTestId('documents-generate').textContent).toContain(
@@ -339,10 +355,10 @@ describe('client fire-safety documents', () => {
     expect(entries.map((entry) => entry.textContent)).toEqual([
       '1Decizii interne10 documenteNegenerate',
       '2Instrucțiuni proprii în domeniul situațiilor de urgență2 documenteNegenerate',
-      '3Tematica de instruire2 documenteNegenerate',
+      '3Tematica și graficul de instruire3 documenteNegenerate',
       '4Teste de verificare a cunoștințelor3 documenteNegenerate',
       '5Mijloace de apărare și organizarea la locul de muncă4 documenteNegenerate',
-      '6Registre și formulare SU5 documenteNegenerate',
+      '6Registre și formulare SU8 documenteNegenerate',
       '7Documente pentru inspectorat2 documenteNegenerate',
     ]);
     expect(screen.queryByTestId('pack-header')).toBeNull();
@@ -363,10 +379,16 @@ describe('client fire-safety documents', () => {
       '6.2Permis de lucru cu focNegenerat—',
       '6.3Registru de control pentru instalațiile de apărare împotriva incendiilorNegenerat—',
       '6.4Registru de evidență a controlului stingătoarelor de incendiuNegenerat—',
+      '6.5Graficul și raportul exercițiilor de intervenție și evacuareNegenerat—',
+      '6.6Raport de control propriuNegenerat—',
+      '6.7Proces-verbal de instructaj pentru personalul din afara operatorului economicNegenerat—',
     ]);
     expect(shownRows().map((row) => row.getAttribute('data-testid'))).toEqual([
       'document-missing',
       'document-row',
+      'document-missing',
+      'document-missing',
+      'document-missing',
       'document-missing',
       'document-missing',
       'document-missing',
@@ -382,7 +404,7 @@ describe('client fire-safety documents', () => {
       expect(within(row).queryByTestId('document-actions')).toBeNull();
       expect(row.querySelector('td')!.className).toContain('text-muted-foreground');
     }
-    expect(await summaryOf('6')).toBe('0 din 5 emise · 4 negenerate');
+    expect(await summaryOf('6')).toBe('0 din 8 emise · 7 negenerate');
 
     await openSection(user, '1');
     expect(shownRows().map((row) => [row.getAttribute('data-testid'), titleOf(row)])).toEqual([
@@ -412,6 +434,7 @@ describe('client fire-safety documents', () => {
     ).toEqual([
       'Copertă – Tematica de instruire în domeniul situațiilor de urgență',
       'Tematica de instruire în domeniul situațiilor de urgență',
+      'Graficul anual de instruire în domeniul situațiilor de urgență',
     ]);
     expect(screen.queryByTestId('documents-hint')).toBeNull();
     await showFolders();
@@ -458,6 +481,9 @@ describe('client fire-safety documents', () => {
     expect(shownRows().map((row) => row.getAttribute('data-testid'))).toEqual([
       'document-missing',
       'document-row',
+      'document-missing',
+      'document-missing',
+      'document-missing',
       'document-missing',
       'document-missing',
     ]);
@@ -516,15 +542,15 @@ describe('client fire-safety documents', () => {
     const user = userEvent.setup();
 
     await openSection(user, '6');
-    expect(await within(shownSection()).findAllByTestId('document-row')).toHaveLength(5);
+    expect(await within(shownSection()).findAllByTestId('document-row')).toHaveLength(8);
     expect(screen.queryByTestId('document-missing')).toBeNull();
     expect(await Promise.all(['1', '2', '3', '4', '5', '6', '7'].map(summaryOf))).toEqual([
       '0 din 10 emise',
       '0 din 2 emise',
-      '0 din 2 emise',
+      '0 din 3 emise',
       '0 din 3 emise',
       '0 din 4 emise',
-      '0 din 5 emise',
+      '0 din 8 emise',
       '0 din 2 emise',
     ]);
     expect(screen.getByTestId('documents-generate').textContent).toBe('Generează pentru alt an');
@@ -543,7 +569,7 @@ describe('client fire-safety documents', () => {
 
     const entries = await screen.findAllByTestId('pack-folder');
     expect(entries.map((entry) => entry.textContent).slice(5)).toEqual([
-      '6Registre și formulare SU5 documente0 din 5 emise2 negenerate',
+      '6Registre și formulare SU8 documente0 din 8 emise5 negenerate',
       '7Documente pentru inspectorat2 documenteNegenerate',
       'Alte documente SU1 documentCiornă',
     ]);

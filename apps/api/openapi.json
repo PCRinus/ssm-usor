@@ -11775,6 +11775,7 @@
               "fire_own_instructions",
               "fire_cover_training_themes",
               "fire_training_themes",
+              "fire_training_schedule",
               "fire_cover_tests",
               "fire_test_hiring",
               "fire_test_annual",
@@ -11787,6 +11788,9 @@
               "fire_work_permit",
               "fire_installation_register",
               "fire_extinguisher_register",
+              "fire_drills",
+              "fire_control_report",
+              "fire_outside_staff_training",
               "fire_site_sheet",
               "fire_annual_report"
             ]
@@ -12047,6 +12051,7 @@
                     "fire_own_instructions",
                     "fire_cover_training_themes",
                     "fire_training_themes",
+                    "fire_training_schedule",
                     "fire_cover_tests",
                     "fire_test_hiring",
                     "fire_test_annual",
@@ -12059,6 +12064,9 @@
                     "fire_work_permit",
                     "fire_installation_register",
                     "fire_extinguisher_register",
+                    "fire_drills",
+                    "fire_control_report",
+                    "fire_outside_staff_training",
                     "fire_site_sheet",
                     "fire_annual_report"
                   ]
@@ -12566,6 +12574,7 @@
                 "fire_own_instructions",
                 "fire_cover_training_themes",
                 "fire_training_themes",
+                "fire_training_schedule",
                 "fire_cover_tests",
                 "fire_test_hiring",
                 "fire_test_annual",
@@ -12578,6 +12587,9 @@
                 "fire_work_permit",
                 "fire_installation_register",
                 "fire_extinguisher_register",
+                "fire_drills",
+                "fire_control_report",
+                "fire_outside_staff_training",
                 "fire_site_sheet",
                 "fire_annual_report"
               ]
@@ -49549,6 +49561,7 @@
                 "fire_own_instructions",
                 "fire_cover_training_themes",
                 "fire_training_themes",
+                "fire_training_schedule",
                 "fire_cover_tests",
                 "fire_test_hiring",
                 "fire_test_annual",
@@ -49561,6 +49574,9 @@
                 "fire_work_permit",
                 "fire_installation_register",
                 "fire_extinguisher_register",
+                "fire_drills",
+                "fire_control_report",
+                "fire_outside_staff_training",
                 "fire_site_sheet",
                 "fire_annual_report"
               ]

@@ -147,9 +147,12 @@ describe('build pack', () => {
       'Permis de lucru cu foc',
       'Registru de control pentru instalațiile de apărare împotriva incendiilor',
       'Registru de evidență a controlului stingătoarelor de incendiu',
+      'Graficul și raportul exercițiilor de intervenție și evacuare',
+      'Raport de control propriu',
+      'Proces-verbal de instructaj pentru personalul din afara operatorului economic',
     ]);
     expect(rowOf(pack, 'fire_work_permit')).toMatchObject({ kind: 'document', status: 'issued' });
-    expect(pack.counts).toEqual({ update: 0, draft: 0, issued: 1, missing: 27 });
+    expect(pack.counts).toEqual({ update: 0, draft: 0, issued: 1, missing: 31 });
   });
 
   it('counts a document behind its template as one to update', () => {
@@ -289,6 +292,6 @@ describe('build pack', () => {
       }
     }
     expect(pack.counts).toEqual(sum);
-    expect(pack.counts).toEqual({ update: 1, draft: 1, issued: 2, missing: 24 });
+    expect(pack.counts).toEqual({ update: 1, draft: 1, issued: 2, missing: 28 });
   });
 });
