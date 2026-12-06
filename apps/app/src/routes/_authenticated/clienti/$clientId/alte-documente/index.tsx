@@ -7,7 +7,7 @@ import { clientFileListSearch } from '@/features/client-files/client-file-list';
 import { ClientFilesCard } from '@/features/client-files/client-files-card';
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/alte-documente/')({
-  staticData: { flushSheet: true },
+  staticData: { tabBlock: true },
   validateSearch: z.object(clientFileListSearch),
   component: OtherDocumentsPage,
 });

@@ -83,9 +83,8 @@ export function InvoicesCard({
   return (
     <section
       data-testid="invoices-card"
-      data-sheet-panel
       aria-labelledby="invoices-title"
-      className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm"
+      className="min-w-0 overflow-hidden rounded-lg border bg-card"
     >
       <ListCardHeader className="flex-nowrap max-sm:px-4">
         <div className="flex min-h-9 items-center gap-1">

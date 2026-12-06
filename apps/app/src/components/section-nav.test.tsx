@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { Circle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,14 +23,14 @@ function renderNavs() {
     path: '/a',
     component: () => (
       <>
-        <SectionNav label="Tabs">
-          <AnyTab to="/a" icon={Circle}>
-            Date
-          </AnyTab>
-        </SectionNav>
-        <SectionNav label="Folder" variant="folder">
+        <SectionNav label="Secțiuni">
           <AnyTab to="/a" icon={Circle}>
             Detalii
+          </AnyTab>
+        </SectionNav>
+        <SectionNav label="Interne" nested>
+          <AnyTab to="/a" icon={Circle}>
+            Date
           </AnyTab>
         </SectionNav>
       </>
@@ -48,19 +48,7 @@ afterEach(() => {
 });
 
 describe('SectionNav', () => {
-  it('reserves the bold width of a folder tab label without changing its name', async () => {
-    renderNavs();
-    const folder = await screen.findByRole('navigation', { name: 'Folder' });
-    const tab = within(folder).getByRole('link', { name: 'Detalii' });
-    expect(tab.querySelector('[data-label="Detalii"]')).not.toBeNull();
-
-    const tabs = screen.getByRole('navigation', { name: 'Tabs' });
-    expect(
-      within(tabs).getByRole('link', { name: 'Date' }).querySelector('[data-label]')
-    ).toBeNull();
-  });
-
-  it('marks a folder strip stuck under the top bar, so it shades the rows beneath', async () => {
+  it('marks a strip stuck under the top bar, so it shades the rows beneath', async () => {
     const watched: Array<{ node: Element; report: IntersectionObserverCallback }> = [];
     vi.stubGlobal(
       'IntersectionObserver',
@@ -73,8 +61,8 @@ describe('SectionNav', () => {
       }
     );
     renderNavs();
-    const folder = await screen.findByRole('navigation', { name: 'Folder' });
-    const tabs = screen.getByRole('navigation', { name: 'Tabs' });
+    const folder = await screen.findByRole('navigation', { name: 'Secțiuni' });
+    const tabs = screen.getByRole('navigation', { name: 'Interne' });
     expect(watched.map((entry) => entry.node)).toEqual([folder]);
     expect(folder.hasAttribute('data-stuck')).toBe(false);
 

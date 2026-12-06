@@ -5,7 +5,7 @@ import { useMatches } from '@tanstack/react-router';
 import { backGap } from '@/components/back-gap';
 import { BackLink } from '@/components/back-link';
 import { phoneBleed, phoneStripInset } from '@/components/page-spacing';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 
 export function ClientPending() {
   const fullPage = useMatches({
@@ -21,10 +21,10 @@ export function ClientPending() {
       </div>
       {!fullPage && (
         <>
-          <div className={cn('pt-2', phoneBleed, phoneStripInset)}>
-            <Skeleton className="h-10 w-full rounded-b-none" />
+          <div className={cn(phoneBleed, phoneStripInset)}>
+            <Skeleton className="h-11 w-full" />
           </div>
-          <TabSheet />
+          <TabContent />
         </>
       )}
     </div>

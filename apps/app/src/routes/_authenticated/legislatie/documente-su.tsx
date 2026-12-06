@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { DocumentsBehind } from '@/features/legislation/documents-behind';
 
 export const Route = createFileRoute('/_authenticated/legislatie/documente-su')({
-  staticData: { title: 'Documente SU de actualizat', flushSheet: true },
+  staticData: { title: 'Documente SU de actualizat', tabBlock: true },
   component: DocumentsBehindRoute,
 });
 

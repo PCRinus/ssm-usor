@@ -701,7 +701,7 @@ describe('organization page', () => {
     );
   });
 
-  it('opens each section as a folder tab onto one sheet, the forms and the team edge to edge', async () => {
+  it('holds the team in one white block and sets each form section on the page', async () => {
     mockApi();
     mount();
     const user = userEvent.setup();
@@ -710,31 +710,33 @@ describe('organization page', () => {
     const nav = screen.getByRole('navigation', { name: 'Secțiunile organizației' });
     const open = within(nav).getByRole('link', { name: 'Echipă' });
     expect(open.getAttribute('aria-current')).toBe('page');
-    expect(open.querySelector('[data-label="Echipă"]')).not.toBeNull();
-    const sheet = () =>
-      screen.getByTestId('organization-page').querySelector('[data-slot="tab-sheet"]');
-    expect(sheet()?.contains(screen.getByTestId('team-card'))).toBe(true);
-    expect(sheet()?.hasAttribute('data-flush')).toBe(true);
+    const block = () =>
+      screen.getByTestId('organization-page').querySelector('[data-slot="tab-block"]');
+    expect(block()?.contains(screen.getByTestId('team-card'))).toBe(true);
     expect(
       within(screen.getByTestId('team-card')).getByRole('heading', { level: 2 }).className
     ).toContain('sr-only');
 
     await user.click(within(nav).getByRole('link', { name: 'Date firmă' }));
-    await screen.findByTestId('company-details-form');
-    expect(sheet()?.hasAttribute('data-flush')).toBe(true);
+    const company = await screen.findByTestId('company-details-form');
+    expect(block()).toBeNull();
     expect(
-      screen.getByTestId('company-details-form').querySelector('[data-slot="card"]')
-    ).toBeNull();
+      within(company)
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual(['Identificare', 'Sediu și contact', 'Reprezentant legal', 'Cont bancar']);
 
     await user.click(within(nav).getByRole('link', { name: 'Abilitări' }));
     await screen.findByTestId('authorizations-form');
-    expect(sheet()?.hasAttribute('data-flush')).toBe(true);
-    expect(
-      screen.getByTestId('authorizations-form').querySelector('[data-slot="card"]')
-    ).toBeNull();
+    expect(block()).toBeNull();
 
     await user.click(within(nav).getByRole('link', { name: 'Abonament' }));
-    await waitFor(() => expect(sheet()?.hasAttribute('data-flush')).toBe(false));
+    await waitFor(() =>
+      expect(
+        within(nav).getByRole('link', { name: 'Abonament' }).getAttribute('aria-current')
+      ).toBe('page')
+    );
+    expect(block()).toBeNull();
   });
 });
 

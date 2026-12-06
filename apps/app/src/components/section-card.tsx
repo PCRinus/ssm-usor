@@ -1,15 +1,15 @@
 import type { HelpTopic } from '@ssm-usor/help-topics/topics';
 import { Button } from '@ssm-usor/ui/components/button';
-import { Card, CardContent, CardHeader } from '@ssm-usor/ui/components/card';
+import { Card, CardContent } from '@ssm-usor/ui/components/card';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Pencil, Plus } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, type ComponentProps, type ReactNode } from 'react';
 
 import { replayMask, replayShape } from '@/app/observability/replay-masking';
 
 import { HelpLink } from './help-link';
 
-type SectionCardProps = Omit<ComponentProps<typeof Card>, 'title'> & {
+type SectionCardProps = Omit<ComponentProps<'section'>, 'title'> & {
   title: ReactNode;
   description?: ReactNode;
   help?: HelpTopic;
@@ -24,9 +24,10 @@ type SectionCardProps = Omit<ComponentProps<typeof Card>, 'title'> & {
   longTitle?: boolean;
 };
 
-// The action shares the title's row while both fit, and takes its own row before the title is
+// The title and its actions sit on the page, above one white block that holds the content. The
+// action shares the title's row while both fit, and takes its own row before the title is
 // squeezed under it. The description runs the full width below both, or takes a hidden title's
-// place beside the action.
+// place beside the action. `className` styles the block.
 export function SectionCard({
   title,
   description,
@@ -42,11 +43,12 @@ export function SectionCard({
 }: SectionCardProps) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const helpTopic = hideTitle ? undefined : help;
+  const hasContent = Children.toArray(children).length > 0;
   return (
     // The scroll margin clears the sticky app header and a record's tab bar when a link scrolls
-    // to the card by its id.
-    <Card className={cn('scroll-mt-32 gap-5', className)} {...props}>
-      <CardHeader className="flex flex-wrap items-start gap-x-4 gap-y-1">
+    // to the section by its id.
+    <section data-slot="section-card" className="grid min-w-0 scroll-mt-32 gap-3" {...props}>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
         {/* The help link stays outside the heading, whose accessible name is the title alone, and
             follows its last word when the title wraps. */}
         <div
@@ -80,15 +82,23 @@ export function SectionCard({
             <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
           )}
         </div>
-        {action && <div className={cn('flex flex-wrap gap-2', actionClassName)}>{action}</div>}
+        {action && (
+          <div data-slot="section-actions" className={cn('flex flex-wrap gap-2', actionClassName)}>
+            {action}
+          </div>
+        )}
         {description && !hideTitle && (
           <div className="w-full">
             <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
           </div>
         )}
-      </CardHeader>
-      <CardContent className="grid gap-4">{children}</CardContent>
-    </Card>
+      </div>
+      {hasContent && (
+        <Card className={cn('gap-4 rounded-lg py-6 shadow-none', className)}>
+          <CardContent className="grid gap-4">{children}</CardContent>
+        </Card>
+      )}
+    </section>
   );
 }
 

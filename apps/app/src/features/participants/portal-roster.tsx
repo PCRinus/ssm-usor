@@ -66,11 +66,10 @@ export function PortalRoster({
   return (
     <section
       data-testid="portal-roster"
-      data-sheet-panel
       aria-labelledby={titleId}
-      className="scroll-mt-32 overflow-hidden rounded-lg border bg-card"
+      className="grid min-w-0 scroll-mt-32 gap-3"
     >
-      <div className="flex min-h-8 items-center px-6 pt-6 pb-3">
+      <div className="flex min-h-8 items-center">
         <h2
           id={titleId}
           data-slot="section-card-title"
@@ -84,192 +83,194 @@ export function PortalRoster({
           className="ml-1"
         />
       </div>
-      {unfilteredTotal === 0 && !narrowed && employees.isSuccess ? (
-        <ListEmpty className="border-t">
-          <NoWorkers clientId={clientId} readOnly={readOnly} />
-        </ListEmpty>
-      ) : (
-        <>
-          {chosen.size > 0 && !readOnly ? (
-            <div
-              role="region"
-              aria-label="Lucrători aleși"
-              data-testid="portal-selection"
-              className="flex min-h-17 flex-wrap items-center gap-x-4 gap-y-2 border-y border-success-border bg-success px-6 py-3"
-            >
-              <p aria-live="polite" className="text-sm">
-                <b className="text-[15px] font-semibold tabular-nums">
-                  {countOf(chosen.size, 'lucrător ales', 'lucrători aleși')}
-                </b>
-              </p>
-              <Button
-                variant="link"
-                className="h-auto p-0 text-foreground underline"
-                data-testid="portal-clear-selection"
-                onClick={roster.clearChoice}
+      <div className="overflow-hidden rounded-lg border bg-card">
+        {unfilteredTotal === 0 && !narrowed && employees.isSuccess ? (
+          <ListEmpty>
+            <NoWorkers clientId={clientId} readOnly={readOnly} />
+          </ListEmpty>
+        ) : (
+          <>
+            {chosen.size > 0 && !readOnly ? (
+              <div
+                role="region"
+                aria-label="Lucrători aleși"
+                data-testid="portal-selection"
+                className="flex min-h-17 flex-wrap items-center gap-x-4 gap-y-2 border-y border-success-border bg-success px-6 py-3"
               >
-                Deselectează tot
-              </Button>
-              <Button
-                className="w-full sm:ml-auto sm:w-auto"
-                data-testid="portal-invite-chosen"
-                disabled={openingBatch}
-                onClick={onInviteChosen}
-              >
-                <Send aria-hidden="true" />
-                Invită selectați ({chosen.size})
-              </Button>
-              {roster.capped && (
-                <p data-testid="portal-selection-capped" className="w-full text-sm">
-                  Se aleg odată cel mult {workerNoun(employeeInviteesLimit)}, primii după nume.
-                  Invită-i, apoi alege-i pe ceilalți.
+                <p aria-live="polite" className="text-sm">
+                  <b className="text-[15px] font-semibold tabular-nums">
+                    {countOf(chosen.size, 'lucrător ales', 'lucrători aleși')}
+                  </b>
                 </p>
-              )}
-            </div>
-          ) : (
-            <ListCardHeader data-testid="portal-roster-toolbar" className="px-6 pt-0">
-              <div className="order-last flex w-full gap-2 md:order-none md:w-auto md:max-w-2xl md:grow">
-                <SearchInput
-                  value={q}
-                  onSearch={roster.changeQuery}
-                  placeholder={phone ? 'Caută lucrători' : 'Caută după nume sau marcă'}
-                  label="Caută lucrători"
-                  testId="portal-roster-search"
-                />
-                <ListFilters
-                  facets={facets}
-                  values={roster.filters}
-                  onChange={roster.changeFilters}
-                  total={
-                    employees.isSuccess && !employees.isPlaceholderData ? meta.total : undefined
-                  }
-                  applyLabel={(pending) => (
-                    <PendingCountLabel
-                      query={getListEmployeesQueryOptions(
-                        clientId,
-                        {
-                          ...params,
-                          page: 1,
-                          pageSize: 1,
-                          ...(listFilters.searchOf(pending) as RosterFilters),
-                        },
-                        { request, query: { enabled: Boolean(request.baseUrl) } }
-                      )}
-                      noun={workerNoun}
-                    />
-                  )}
-                  countLabel={workerNoun}
-                  testId="portal-roster-filters"
-                />
-              </div>
-              <ListActions
-                count={
-                  employees.isSuccess && (
-                    <ListCount testId="portal-roster-count">
-                      {narrowed ? (
-                        <WorkersCount
-                          total={meta.total}
-                          unfilteredTotal={unfilteredTotal}
-                          narrowed
-                          short={phone}
-                        />
-                      ) : (
-                        accessTotal !== undefined && accessCount(accessTotal, unfilteredTotal)
-                      )}
-                    </ListCount>
-                  )
-                }
-              >
-                {!readOnly && !gettingStarted && (
-                  <Button
-                    data-testid="portal-invite-uninvited"
-                    disabled={roster.choosing}
-                    onClick={() => void roster.chooseUninvited()}
-                  >
-                    <Send aria-hidden="true" />
-                    Invită lucrători
-                  </Button>
+                <Button
+                  variant="link"
+                  className="h-auto p-0 text-foreground underline"
+                  data-testid="portal-clear-selection"
+                  onClick={roster.clearChoice}
+                >
+                  Deselectează tot
+                </Button>
+                <Button
+                  className="w-full sm:ml-auto sm:w-auto"
+                  data-testid="portal-invite-chosen"
+                  disabled={openingBatch}
+                  onClick={onInviteChosen}
+                >
+                  <Send aria-hidden="true" />
+                  Invită selectați ({chosen.size})
+                </Button>
+                {roster.capped && (
+                  <p data-testid="portal-selection-capped" className="w-full text-sm">
+                    Se aleg odată cel mult {workerNoun(employeeInviteesLimit)}, primii după nume.
+                    Invită-i, apoi alege-i pe ceilalți.
+                  </p>
                 )}
-              </ListActions>
-            </ListCardHeader>
-          )}
-          {roster.chooseOutcome === 'failed' && (
-            <div className="border-t px-6 py-3">
-              <Notice variant="destructive" data-testid="portal-choose-error">
-                Nu am putut alege lucrătorii fără invitație. Încearcă din nou.
-              </Notice>
-            </div>
-          )}
-          {roster.chooseOutcome === 'nobody' && (
-            <div className="border-t px-6 py-3">
-              <Notice variant="info" data-testid="portal-choose-nobody">
-                Toți lucrătorii au deja acces sau o invitație. Cei cu invitația expirată sau cu
-                accesul revocat au Retrimite sau Invită pe rândul lor.
-              </Notice>
-            </div>
-          )}
-          {message && (
-            <div className="border-t px-6 py-3">
-              <Notice variant={message.variant} data-testid="portal-roster-message">
-                {message.text}
-              </Notice>
-            </div>
-          )}
-          <AppliedFilters
-            facets={facets}
-            values={roster.filters}
-            onChange={roster.changeFilters}
-            testId="portal-roster-applied-filters"
-          />
-          <DataTable
-            testId="portal-roster-table"
-            rowTestId="portal-roster-row"
-            label="Lucrătorii și accesul la portal"
-            columns={columns}
-            data={employees.data?.items}
-            rowKey={(row) => row.id}
-            selection={
-              readOnly
-                ? undefined
-                : {
-                    state: (row) => chosen.has(row.id),
-                    onChange: roster.choose,
-                    label: (row) => `Alege ${formatEmployeeName(row)}`,
-                    pageLabel: 'Alege toți lucrătorii din pagină',
-                    testId: 'portal-roster-select',
+              </div>
+            ) : (
+              <ListCardHeader data-testid="portal-roster-toolbar" className="px-6">
+                <div className="order-last flex w-full gap-2 md:order-none md:w-auto md:max-w-2xl md:grow">
+                  <SearchInput
+                    value={q}
+                    onSearch={roster.changeQuery}
+                    placeholder={phone ? 'Caută lucrători' : 'Caută după nume sau marcă'}
+                    label="Caută lucrători"
+                    testId="portal-roster-search"
+                  />
+                  <ListFilters
+                    facets={facets}
+                    values={roster.filters}
+                    onChange={roster.changeFilters}
+                    total={
+                      employees.isSuccess && !employees.isPlaceholderData ? meta.total : undefined
+                    }
+                    applyLabel={(pending) => (
+                      <PendingCountLabel
+                        query={getListEmployeesQueryOptions(
+                          clientId,
+                          {
+                            ...params,
+                            page: 1,
+                            pageSize: 1,
+                            ...(listFilters.searchOf(pending) as RosterFilters),
+                          },
+                          { request, query: { enabled: Boolean(request.baseUrl) } }
+                        )}
+                        noun={workerNoun}
+                      />
+                    )}
+                    countLabel={workerNoun}
+                    testId="portal-roster-filters"
+                  />
+                </div>
+                <ListActions
+                  count={
+                    employees.isSuccess && (
+                      <ListCount testId="portal-roster-count">
+                        {narrowed ? (
+                          <WorkersCount
+                            total={meta.total}
+                            unfilteredTotal={unfilteredTotal}
+                            narrowed
+                            short={phone}
+                          />
+                        ) : (
+                          accessTotal !== undefined && accessCount(accessTotal, unfilteredTotal)
+                        )}
+                      </ListCount>
+                    )
                   }
-            }
-            meta={meta}
-            noun={['lucrător', 'lucrători']}
-            status={listStatus}
-            isFetching={employees.isFetching}
-            isPlaceholderData={employees.isPlaceholderData}
-            sort={{ sort: roster.sort, order: roster.order }}
-            onSortChange={roster.onSortChange}
-            onPageChange={roster.onPageChange}
-            error={
-              <WorkersListError
-                error={employees.error}
-                testId="portal-roster"
-                notFound="Clientul nu mai există în organizația ta."
-                onRetry={request.baseUrl ? () => void employees.refetch() : undefined}
-                retrying={employees.isFetching}
-              />
-            }
-            empty={
-              <WorkersNoMatch
-                former={false}
-                filtered={listFilters.applied}
-                q={q}
-                testId="portal-roster-empty-filtered"
-                onClear={() =>
-                  listFilters.applied ? roster.changeFilters({}) : roster.changeQuery(undefined)
-                }
-              />
-            }
-          />
-        </>
-      )}
+                >
+                  {!readOnly && !gettingStarted && (
+                    <Button
+                      data-testid="portal-invite-uninvited"
+                      disabled={roster.choosing}
+                      onClick={() => void roster.chooseUninvited()}
+                    >
+                      <Send aria-hidden="true" />
+                      Invită lucrători
+                    </Button>
+                  )}
+                </ListActions>
+              </ListCardHeader>
+            )}
+            {roster.chooseOutcome === 'failed' && (
+              <div className="border-t px-6 py-3">
+                <Notice variant="destructive" data-testid="portal-choose-error">
+                  Nu am putut alege lucrătorii fără invitație. Încearcă din nou.
+                </Notice>
+              </div>
+            )}
+            {roster.chooseOutcome === 'nobody' && (
+              <div className="border-t px-6 py-3">
+                <Notice variant="info" data-testid="portal-choose-nobody">
+                  Toți lucrătorii au deja acces sau o invitație. Cei cu invitația expirată sau cu
+                  accesul revocat au Retrimite sau Invită pe rândul lor.
+                </Notice>
+              </div>
+            )}
+            {message && (
+              <div className="border-t px-6 py-3">
+                <Notice variant={message.variant} data-testid="portal-roster-message">
+                  {message.text}
+                </Notice>
+              </div>
+            )}
+            <AppliedFilters
+              facets={facets}
+              values={roster.filters}
+              onChange={roster.changeFilters}
+              testId="portal-roster-applied-filters"
+            />
+            <DataTable
+              testId="portal-roster-table"
+              rowTestId="portal-roster-row"
+              label="Lucrătorii și accesul la portal"
+              columns={columns}
+              data={employees.data?.items}
+              rowKey={(row) => row.id}
+              selection={
+                readOnly
+                  ? undefined
+                  : {
+                      state: (row) => chosen.has(row.id),
+                      onChange: roster.choose,
+                      label: (row) => `Alege ${formatEmployeeName(row)}`,
+                      pageLabel: 'Alege toți lucrătorii din pagină',
+                      testId: 'portal-roster-select',
+                    }
+              }
+              meta={meta}
+              noun={['lucrător', 'lucrători']}
+              status={listStatus}
+              isFetching={employees.isFetching}
+              isPlaceholderData={employees.isPlaceholderData}
+              sort={{ sort: roster.sort, order: roster.order }}
+              onSortChange={roster.onSortChange}
+              onPageChange={roster.onPageChange}
+              error={
+                <WorkersListError
+                  error={employees.error}
+                  testId="portal-roster"
+                  notFound="Clientul nu mai există în organizația ta."
+                  onRetry={request.baseUrl ? () => void employees.refetch() : undefined}
+                  retrying={employees.isFetching}
+                />
+              }
+              empty={
+                <WorkersNoMatch
+                  former={false}
+                  filtered={listFilters.applied}
+                  q={q}
+                  testId="portal-roster-empty-filtered"
+                  onClear={() =>
+                    listFilters.applied ? roster.changeFilters({}) : roster.changeQuery(undefined)
+                  }
+                />
+              }
+            />
+          </>
+        )}
+      </div>
     </section>
   );
 }

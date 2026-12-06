@@ -3,7 +3,7 @@ import { Outlet, useMatches } from '@tanstack/react-router';
 import { HelpLink } from '@/components/help-link';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 
 import { LastCheck } from './last-check';
 import { legislationSections } from './legislation-sections';
@@ -11,8 +11,8 @@ import { useBehindSummary } from './use-behind-summary';
 
 export function LegislationLayout() {
   const counts = useBehindSummary().data?.counts;
-  const flushSheet = useMatches({
-    select: (matches) => matches.some((match) => match.staticData.flushSheet),
+  const tabBlock = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.tabBlock),
   });
 
   return (
@@ -24,7 +24,7 @@ export function LegislationLayout() {
         </div>
         <LastCheck />
       </div>
-      <SectionNav label="Secțiunile paginii Legislație" variant="folder" className={phoneBleed}>
+      <SectionNav label="Secțiunile paginii Legislație" className={phoneBleed}>
         {legislationSections.map((section) => (
           <SectionNavLink
             key={section.to}
@@ -38,9 +38,9 @@ export function LegislationLayout() {
           </SectionNavLink>
         ))}
       </SectionNav>
-      <TabSheet flush={flushSheet}>
+      <TabContent block={tabBlock}>
         <Outlet />
-      </TabSheet>
+      </TabContent>
     </div>
   );
 }

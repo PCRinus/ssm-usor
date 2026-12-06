@@ -155,11 +155,10 @@ export function ClientSignatureRequests({
   return (
     <section
       data-testid="client-signature-requests"
-      data-sheet-panel
       aria-labelledby={`client-signature-requests-${clientId}`}
-      className="scroll-mt-32 overflow-hidden rounded-lg border bg-card"
+      className="grid min-w-0 scroll-mt-32 gap-3"
     >
-      <div className="flex min-h-8 items-center px-6 pt-6 pb-4">
+      <div className="flex min-h-8 items-center">
         <h2
           id={`client-signature-requests-${clientId}`}
           data-slot="section-card-title"
@@ -173,37 +172,39 @@ export function ClientSignatureRequests({
           className="ml-1"
         />
       </div>
-      {requests.isError ? (
-        <div className="px-6 pb-6">
-          <LoadFailed
-            error={requests.error}
-            busy={requests.isFetching}
-            onRetry={() => void requests.refetch()}
+      <div className="overflow-hidden rounded-lg border bg-card">
+        {requests.isError ? (
+          <div className="p-6">
+            <LoadFailed
+              error={requests.error}
+              busy={requests.isFetching}
+              onRetry={() => void requests.refetch()}
+            >
+              Nu am putut încărca semnăturile în așteptare.
+            </LoadFailed>
+          </div>
+        ) : requests.isSuccess && count === 0 ? (
+          <p
+            data-testid="client-signature-requests-empty"
+            className="p-6 text-sm text-muted-foreground"
           >
-            Nu am putut încărca semnăturile în așteptare.
-          </LoadFailed>
-        </div>
-      ) : requests.isSuccess && count === 0 ? (
-        <p
-          data-testid="client-signature-requests-empty"
-          className="px-6 pb-6 text-sm text-muted-foreground"
-        >
-          Nicio semnătură în așteptare.
-        </p>
-      ) : (
-        <DataTable
-          testId="client-signature-requests-table"
-          rowTestId="client-signature-request"
-          label="Semnături în așteptare"
-          columns={columns}
-          data={rows}
-          rowKey={(row) => row.id}
-          status={requests.isPending ? 'pending' : 'success'}
-          sort={sort}
-          onSortChange={(next) => setSort({ sort: next.sort as SortKey, order: next.order })}
-          empty={null}
-        />
-      )}
+            Nicio semnătură în așteptare.
+          </p>
+        ) : (
+          <DataTable
+            testId="client-signature-requests-table"
+            rowTestId="client-signature-request"
+            label="Semnături în așteptare"
+            columns={columns}
+            data={rows}
+            rowKey={(row) => row.id}
+            status={requests.isPending ? 'pending' : 'success'}
+            sort={sort}
+            onSortChange={(next) => setSort({ sort: next.sort as SortKey, order: next.order })}
+            empty={null}
+          />
+        )}
+      </div>
     </section>
   );
 }

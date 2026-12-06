@@ -24,7 +24,7 @@ import { NotFound, RouteError } from '@/app/route-states';
 import { BackLink } from '@/components/back-link';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 import { RecordHeader } from '@/features/clients/record-header';
 import { agreementAwaitsEmployer, agreementSigned } from '@/features/signatures/signature-format';
 
@@ -96,8 +96,8 @@ export function EmployeeLayout() {
   const readOnly = client.archivedAt !== null;
   const query = useEmployee(clientId, employeeId);
   const [change, setChange] = useState<EmployeeStatusChange | null>(null);
-  const flushSheet = useMatches({
-    select: (matches) => matches.some((match) => match.staticData.flushSheet),
+  const tabBlock = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.tabBlock),
   });
   const employee = query.data?.employee;
   const former = employee?.status === 'terminated';
@@ -205,7 +205,7 @@ export function EmployeeLayout() {
           </Notice>
         )}
       </div>
-      <SectionNav label="Secțiunile lucrătorului" variant="folder" className={phoneBleed}>
+      <SectionNav label="Secțiunile lucrătorului" className={phoneBleed}>
         {employeeSections.map(({ to, label, icon, exact }) => (
           <SectionNavLink
             key={to}
@@ -228,9 +228,9 @@ export function EmployeeLayout() {
           </SectionNavLink>
         ))}
       </SectionNav>
-      <TabSheet flush={flushSheet}>
+      <TabContent block={tabBlock}>
         <Outlet />
-      </TabSheet>
+      </TabContent>
       <EmployeeStatusDialog clientId={clientId} change={change} onClose={() => setChange(null)} />
     </div>
   );

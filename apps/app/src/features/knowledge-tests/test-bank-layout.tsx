@@ -3,7 +3,7 @@ import { Outlet } from '@tanstack/react-router';
 import { HelpLink } from '@/components/help-link';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 
 import { testBankSections } from './test-bank-sections';
 import { sittingRules } from './test-format';
@@ -22,16 +22,16 @@ export function TestBankLayout() {
           {bank.data && sittingRules(bank.data)}
         </p>
       </div>
-      <SectionNav label="Testele" variant="folder" className={phoneBleed}>
+      <SectionNav label="Testele" className={phoneBleed}>
         {testBankSections.map(({ to, label, icon }) => (
           <SectionNavLink key={to} to={to} data-testid="test-bank-section" icon={icon}>
             {label}
           </SectionNavLink>
         ))}
       </SectionNav>
-      <TabSheet flush>
+      <TabContent block>
         <Outlet />
-      </TabSheet>
+      </TabContent>
     </div>
   );
 }

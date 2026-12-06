@@ -23,11 +23,7 @@ export function BillingCard({
 }) {
   return (
     <section
-      data-sheet-panel
-      className={cn(
-        'flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-6',
-        className
-      )}
+      className={cn('flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-6', className)}
       {...props}
     >
       {(title || aside) && (
