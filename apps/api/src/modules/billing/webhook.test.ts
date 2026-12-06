@@ -1647,6 +1647,22 @@ describe('POST /billing/stripe-webhook', () => {
         expect(discordPosts(fake)).toEqual([]);
       });
 
+      it('posts a failed change whose invoice is not the one a pending update waits for', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({
+            choice: pro,
+            latestInvoice: 'in_1Other',
+            pendingUpdate: { expires_at: now() + day, subscription_items: [] },
+          });
+        fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
+
+        await deliver(change('evt_change4'), alerting);
+
+        expect(discordPosts(fake)).toHaveLength(1);
+      });
+
       it('posts nothing for a payment the browser confirmed before the event was handled', async () => {
         const fake = createFake();
         fake.tables.subscriptions!.push(paidRow(pro));
