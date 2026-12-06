@@ -18,6 +18,7 @@ import { seedFireSafety, seedFireSafetyProvider } from './lib/seed-fire-safety';
 import { seedInstructionModules } from './lib/seed-instruction-modules';
 import { seedOrganization } from './lib/seed-organization';
 import { seedProtectiveEquipment } from './lib/seed-protective-equipment';
+import { seedRadar } from './lib/seed-radar';
 import { seedReleases } from './lib/seed-releases';
 import { seedRiskEvaluations } from './lib/seed-risk-evaluations';
 import { localSupabase, secretFromCli } from './lib/supabase-cli';
@@ -148,6 +149,13 @@ try {
     );
     const profiles = await seedEvaluationProfiles(client, organization.id, user.id);
     console.log(`Added ${profiles} evaluation profiles to the risk library, where missing.`);
+    // Radar's organisations are shared by every organization of the project, so never a hosted one.
+    if (options.local) {
+      const radar = await seedRadar(client, organization.id);
+      console.log(
+        `Upserted ${radar.organizations} Radar organisations with ${radar.signals} signals and ${radar.localities} localities in Suceava${radar.lead ? `, ${radar.lead} among them` : ''}, and set the zone to Suceava where none was chosen.`
+      );
+    }
     const releases = await seedReleases(client, user.id);
     console.log(
       `Upserted ${releases.releases} invented releases and removed ${releases.removed} of earlier days; ${user.email} has ${releases.unread.join(' and ')} unread.`
