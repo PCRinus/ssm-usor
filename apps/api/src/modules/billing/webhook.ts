@@ -8,7 +8,7 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { later } from '../../lib/later';
 import { handleChargeRefunded, handleInvoicePaid } from './invoices';
-import { type BillingAlerts, billingAlerts } from './operator-alerts';
+import { type BillingAlerts, billingAlerts, type PaymentNextStep } from './operator-alerts';
 import { findSubscriptionByCustomer, recordChange } from './store';
 import {
   idOf,
@@ -62,7 +62,16 @@ async function syncById(handling: Handling, subscriptionId: string, failedAt?: D
       accessUntil: row.access_until,
     });
   }
-  return row;
+  return { row, subscription };
+}
+
+function nextStep(invoice: Stripe.Invoice): PaymentNextStep {
+  const waiting = invoice.payments?.data.some((entry) => {
+    const intent = entry.payment.payment_intent;
+    return typeof intent === 'object' && intent?.status === 'requires_action';
+  });
+  if (waiting) return 'confirmation';
+  return invoice.next_payment_attempt ? 'retry' : null;
 }
 
 // The first charge of a new subscription is confirmed in the browser and fails there, not as a
@@ -70,19 +79,41 @@ async function syncById(handling: Handling, subscriptionId: string, failedAt?: D
 async function paymentFailed(handling: Handling, invoice: Stripe.Invoice) {
   const subscriptionId = subscriptionOfInvoice(invoice);
   if (!subscriptionId || invoice.billing_reason === 'subscription_create') return;
-  const row = await syncById(handling, subscriptionId, new Date(handling.event.created * 1000));
+  const { row, subscription } = await syncById(
+    handling,
+    subscriptionId,
+    new Date(handling.event.created * 1000)
+  );
   if (row?.stripe_subscription_id !== subscriptionId) return;
-  handling.alerts.notify({
-    kind: 'payment_failed',
-    organizationId: row.organization_id,
-    invoice: {
-      id: invoice.id,
-      number: invoice.number,
-      accountId: handling.catalogue.accountId,
-      livemode: handling.access.livemode,
-    },
-    due: { cents: invoice.amount_due, currency: invoice.currency },
-    accessUntil: row.status === 'past_due' ? row.access_until : null,
+  // Stripe reports a payment that waits for the payer, for 3-D Secure or Revolut Pay, as failed.
+  // A change charged now waits in the owner's browser (ADR 029) and, if it never goes through,
+  // lapses with the subscription as it was.
+  if (
+    invoice.billing_reason === 'subscription_update' &&
+    subscription.pending_update &&
+    idOf(subscription.latest_invoice) === invoice.id
+  ) {
+    return;
+  }
+  const { stripe, livemode } = handling.access;
+  const { accountId } = handling.catalogue;
+  const organizationId = row.organization_id;
+  const accessUntil = row.status === 'past_due' ? row.access_until : null;
+  handling.alerts.notify(async () => {
+    // The event's copy is as it was when sent: the browser may have paid it since, and Stripe
+    // numbers an invoice only once it is finalized.
+    const current = await stripe.invoices.retrieve(invoice.id, {
+      expand: ['payments.data.payment.payment_intent'],
+    });
+    if (current.status !== 'open') return null;
+    return {
+      kind: 'payment_failed',
+      organizationId,
+      invoice: { id: current.id, number: current.number, accountId, livemode },
+      due: { cents: current.amount_due, currency: current.currency },
+      accessUntil,
+      next: nextStep(current),
+    };
   });
 }
 

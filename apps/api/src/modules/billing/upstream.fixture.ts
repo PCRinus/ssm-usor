@@ -91,6 +91,7 @@ export function stripeSubscription(options: {
   schedule?: unknown;
   latestInvoice?: unknown;
   pendingSetupIntent?: unknown;
+  pendingUpdate?: unknown;
   metadata?: Record<string, string>;
   lines?: { lookupKey: string; quantity: number | undefined }[];
 }) {
@@ -120,6 +121,7 @@ export function stripeSubscription(options: {
     default_payment_method: null,
     latest_invoice: options.latestInvoice ?? null,
     pending_setup_intent: options.pendingSetupIntent ?? null,
+    pending_update: options.pendingUpdate ?? null,
     items: {
       object: 'list',
       has_more: false,

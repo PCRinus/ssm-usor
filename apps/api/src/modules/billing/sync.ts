@@ -85,6 +85,12 @@ export function stateFromStripe(
     billing_anchor_at: iso(subscription.billing_cycle_anchor),
   };
   const retrying = previous?.status === 'past_due' && previous.access_until !== null;
+  // Stripe sends .updated and .deleted for one cancellation: the second sync must keep the date
+  // the first set, 14 days after a failed renewal, not move it to the moment Stripe cancelled.
+  const alreadyEnded =
+    previous?.status === 'canceled' &&
+    previous.stripe_subscription_id === subscription.id &&
+    previous.access_until !== null;
 
   switch (subscription.status) {
     case 'trialing': {
@@ -132,7 +138,7 @@ export function stateFromStripe(
       return {
         ...common,
         status: 'canceled',
-        access_until: retrying ? previous.access_until : ended.toISOString(),
+        access_until: retrying || alreadyEnded ? previous.access_until : ended.toISOString(),
       };
     }
     default:
