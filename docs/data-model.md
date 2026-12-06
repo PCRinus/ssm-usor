@@ -742,7 +742,7 @@ training chart (`fire_training_schedule`), the drills (`fire_drills`), the own c
 (`fire_control_report`) and the outside staff record (`fire_outside_staff_training`), rule
 `always` (ADR 020, note of 2026-12-06), and so is the evaluation report
 (`fire_annual_report`), one per half-year (ADR 020, amendment of 2026-12-06), which
-`client_list` counts for the current half. Nothing is
+`client_list` counts once made for the half-year that ended last or a later one. Nothing is
 stored for it: the facts read which of the four have a revision, and the merge data carries `seasonsDecision`,
 `controlDecision` and `installationRegister` beside `fire`, so a draft of a cover is marked
 "Date modificate" when the client crosses ten, not when any other fact changes.
