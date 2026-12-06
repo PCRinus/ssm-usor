@@ -89,7 +89,7 @@ export function DocumentsCard<Set extends DocumentSet>({
   const typeKeys: readonly BuiltInDocumentTypeKey[] = documentSetTypeKeys[set];
   const lackingTypeKeys = typeKeys.filter((key) => !existing.has(key) && !notApplicable.has(key));
   const lacking = lackingTypeKeys.length;
-  // A dated type can always be generated for another year while the client needs it.
+  // A dated type can always be generated for another half-year while the client needs it.
   const dated = typeKeys.some(
     (key) => isDatedDocumentType(key) && appliesAt(key, documents.data?.currentEmployeeCount ?? 0)
   );
@@ -179,7 +179,7 @@ export function DocumentsCard<Set extends DocumentSet>({
                         aria-hidden="true"
                         className={unfolded ? 'rotate-90' : undefined}
                       />
-                      Anii anteriori ({earlier.length})
+                      Semestrele anterioare ({earlier.length})
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -197,7 +197,7 @@ export function DocumentsCard<Set extends DocumentSet>({
       ? 'Generează documentația'
       : lacking > 0
         ? 'Generează documentele lipsă'
-        : 'Generează pentru alt an';
+        : 'Generează pentru alt semestru';
   const generateButton = canGenerate && (
     <Button
       ref={generateRef}

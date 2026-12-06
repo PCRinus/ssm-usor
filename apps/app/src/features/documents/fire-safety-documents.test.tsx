@@ -55,15 +55,15 @@ const fireDocument = (
   issued: null,
 });
 
-const reportTitle = 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor';
+const reportTitle = 'Raportul de evaluare a capacității de apărare împotriva incendiilor';
 const report2026 = fireDocument(
   'de8f9a0e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
   'fire_annual_report',
   reportTitle,
-  2026
+  20262
 );
 const report2025 = {
-  ...fireDocument('ef9a0b1e-2a6b-4c3d-8e7f-1a2b3c4d5e6f', 'fire_annual_report', reportTitle, 2025),
+  ...fireDocument('ef9a0b1e-2a6b-4c3d-8e7f-1a2b3c4d5e6f', 'fire_annual_report', reportTitle, 20261),
   draft: null,
   issued: revision({ id: '0a1b2c3d-2a6b-4c3d-8e7f-1a2b3c4d5e6f', status: 'issued' }),
 };
@@ -491,7 +491,7 @@ describe('client fire-safety documents', () => {
     await showFolders();
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
+      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu și fișa obiectivului nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
@@ -504,14 +504,14 @@ describe('client fire-safety documents', () => {
     mockApi({
       fireItems: [registers, control],
       currentEmployeeCount: 9,
-      notApplicable: ['fire_decision_seasons', 'fire_site_sheet', 'fire_annual_report'],
+      notApplicable: ['fire_decision_seasons', 'fire_site_sheet'],
     });
     mount();
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
+      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece și fișa obiectivului nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
@@ -536,7 +536,7 @@ describe('client fire-safety documents', () => {
     ]);
   });
 
-  it('offers only another year of the dated documents once every built document exists', async () => {
+  it('offers only another half-year of the dated documents once every built document exists', async () => {
     mockApi({ fireItems: [...allBuilt, report2026] });
     mount();
     const user = userEvent.setup();
@@ -553,7 +553,9 @@ describe('client fire-safety documents', () => {
       '0 din 8 emise',
       '0 din 2 emise',
     ]);
-    expect(screen.getByTestId('documents-generate').textContent).toBe('Generează pentru alt an');
+    expect(screen.getByTestId('documents-generate').textContent).toBe(
+      'Generează pentru alt semestru'
+    );
     expect(screen.queryByTestId('documents-hint')).toBeNull();
   });
 
@@ -670,9 +672,12 @@ describe('client fire-safety documents', () => {
     expect(number.value).toBe('1');
     expect(screen.getByText('Numărul primei decizii SU')).toBeTruthy();
     const period = screen.getByTestId<HTMLInputElement>('generate-period');
-    expect(period.value).toBe(String(new Date().getFullYear()));
+    const half = screen.getByTestId<HTMLSelectElement>('generate-period-half');
+    const today = new Date();
+    expect(period.value).toBe(String(today.getFullYear()));
+    expect(half.value).toBe(today.getMonth() < 6 ? '1' : '2');
     expect(screen.getByTestId('generate-headcount').textContent).toBe(
-      '12 lucrători în lista clientului, așa că se generează și decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare.'
+      '12 lucrători în lista clientului, așa că se generează și decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, registrul de control pentru instalații și fișa obiectivului.'
     );
 
     await user.clear(number);
@@ -693,13 +698,14 @@ describe('client fire-safety documents', () => {
     );
     await user.clear(period);
     await user.type(period, '2025');
+    await user.selectOptions(half, '2');
     await user.click(screen.getByTestId('generate-submit'));
     expect(await screen.findByText('Au fost generate 2 documente.')).toBeTruthy();
     const [call] = requests('/documents/generate', 'POST');
     expect(call!.url.searchParams.get('set')).toBe('fire_safety');
     expect(JSON.parse(String(call!.init?.body))).toMatchObject({
       firstDecisionNumber: 4,
-      period: 2025,
+      period: 20252,
     });
   });
 
@@ -810,7 +816,7 @@ describe('client fire-safety documents', () => {
     expect(runtime.router.history.location.search).toBe('?section=registers');
   });
 
-  it('lists the newest year of a dated document, the earlier ones folded under it', async () => {
+  it('lists the newest half-year of a dated document, the earlier ones folded under it', async () => {
     mockApi({ fireItems: [report2026, report2025] });
     mount();
     const user = userEvent.setup();
@@ -818,17 +824,17 @@ describe('client fire-safety documents', () => {
     await openSection(user, '7');
     const rows = () => within(shownSection()).getAllByTestId('document-row');
     expect(rows().map((row) => within(row).getByTestId('document-title').textContent)).toEqual([
-      'Raport anual de evaluare 2026',
+      'Raport de evaluare, semestrul II 2026',
     ]);
     const toggle = within(shownSection()).getByTestId('document-earlier-toggle');
-    expect(toggle.textContent).toBe('Anii anteriori (1)');
+    expect(toggle.textContent).toBe('Semestrele anterioare (1)');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     await user.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const [, earlier] = rows();
     expect(within(earlier!).getByTestId('document-title').textContent).toBe(
-      'Raport anual de evaluare 2025'
+      'Raport de evaluare, semestrul I 2026'
     );
     expect(within(earlier!).getByTestId('document-issued').textContent).toBe('Emis · rev. 1');
     await user.click(within(earlier!).getByTestId('document-actions'));
@@ -850,9 +856,24 @@ describe('client fire-safety documents', () => {
 });
 
 describe('fireSafetyHeadcountRule', () => {
+  it('says only the count from ten employees once every document required from ten exists', () => {
+    expect(
+      fireSafetyHeadcountRule(
+        12,
+        [
+          'fire_decision_seasons',
+          'fire_decision_control',
+          'fire_installation_register',
+          'fire_site_sheet',
+        ],
+        []
+      )
+    ).toBe('12 lucrători în lista clientului.');
+  });
+
   it('says nothing of an existing installation register under ten, which may follow the installations', () => {
     expect(fireSafetyHeadcountRule(4, ['fire_installation_register', 'fire_site_sheet'], [])).toBe(
-      '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
+      '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece și decizia privind controlul propriu nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
     );
   });
 });

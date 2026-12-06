@@ -23,7 +23,7 @@ export type PackRow =
       title: string;
       document: ClientDocument;
       status: Exclude<DocumentStatus, 'missing'>;
-      // A dated type's earlier years, newest first (ADR 020); only the newest counts.
+      // A dated type's earlier half-years, newest first (ADR 020); only the newest counts.
       earlier?: ClientDocument[];
     }
   | { kind: 'missing'; key: string; title: string; document: null; status: 'missing' };
@@ -88,7 +88,7 @@ export function buildPack({ set, items, notApplicable, isBehind }: BuildPackInpu
   });
 
   const rowsOf = (typeKey: string): PackRow[] => {
-    // The API lists a dated type's newest year first.
+    // The API lists a dated type's newest half-year first.
     const [document, ...earlier] = items.filter((item) => item.typeKey === typeKey);
     if (document) {
       return [

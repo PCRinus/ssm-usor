@@ -12,6 +12,10 @@ import {
   type KnowledgeTest,
   knowledgeTestLabels,
   knowledgeTestsByDomain,
+  nextPeriod,
+  periodDays,
+  periodHalf,
+  periodYear,
   printedDate,
   trainingMonths,
   type TrainingPhase,
@@ -24,10 +28,10 @@ import { documentApplies } from './context';
 import { extinguisherGroups, otherEquipmentGroups } from './equipment';
 import type {
   FireNamedPeople,
+  FirePeriodRecords,
   FireSafetyClientFacts,
   FireSafetySetFacts,
   FireStaffCategory,
-  FireYearRecords,
 } from './fire-safety';
 import { descriptionNamesKind, installationText } from './installations';
 import { monthNames } from './themes';
@@ -35,16 +39,25 @@ import { monthNames } from './themes';
 type MeansRow = { what: string; quantity: string; next: string };
 
 /**
- * The annual evaluation report 7.2 (ADR 020): what the app holds about the year, the rest left
- * to the technician as gaps the template prints itself.
+ * The evaluation report 7.2, one per half-year (ADR 020, amended 2026-12-06): what the app holds
+ * about the time it covers, the rest left to the technician as gaps the template prints itself.
  */
 export type AnnualReportContext = {
   year: number;
-  /** The year its measures are proposed for. */
-  nextYear: number;
+  /** "semestrul I 2026". */
+  periodTitle: string;
+  /**
+   * The second half's report from ten employees, which also serves as the annual report of
+   * OMAI 163/2007 art. 18 lit. c) and so covers the whole year.
+   */
+  annual: boolean;
+  /** "semestrul I al anului 2026", or "anul 2026" for the annual one: what it covers. */
+  covered: string;
+  /** "semestrul II al anului 2026", "anul 2027": what its measures are proposed for. */
+  next: string;
   /** The decisions of the set, in the binder's order: "nr. 4 SU din 19.01.2026". */
   decisions: { title: string; reference: string }[];
-  /** Each revision of a decision issued in the year, in the binder's order. */
+  /** Each revision of a decision issued in the time covered, in the binder's order. */
   yearDecisions: { text: string }[];
   hasYearDecisions: boolean;
   noYearDecisions: boolean;
@@ -62,7 +75,7 @@ export type AnnualReportContext = {
   /** "2 ore". */
   periodicLabel: string;
   training: { label: string; posts: string; interval: string; months: string }[];
-  /** Empty without a training held in the year. */
+  /** Empty without a training held in the time covered. */
   trainingRecords: { text: string }[];
   noTrainingRecords: boolean;
   /** Decision 9's plan; empty while the set does not hold it. */
@@ -79,7 +92,7 @@ export type AnnualReportContext = {
 
 export type AnnualReportInput = {
   facts: FireSafetySetFacts;
-  year: number;
+  period: number;
   people: FireNamedPeople;
   representativeRole: string;
   staffCategories: readonly FireStaffCategory[];
@@ -148,21 +161,32 @@ function revisionState(
   return `${label}, rev.\u00a0${revision.revision}${date}`;
 }
 
+// Read by the client's management: the app's own words for a draft do not belong in it.
 const documentState = (document: StoredDocument | undefined) =>
   document
-    ? [revisionState('emis', document.issued), revisionState('ciornă', document.draft)]
+    ? [
+        revisionState('emis', document.issued),
+        revisionState(
+          document.issued ? 'în curs de actualizare' : 'în curs de întocmire',
+          document.draft
+        ),
+      ]
         .filter(Boolean)
         .join('; ')
-    : 'negenerat';
+    : 'neîntocmit';
 
 const decisionOrder = Object.entries(fireDecisionTypeKeys) as [FireDecision, string][];
 
-function yearDecisions(stored: ReadonlyMap<string, StoredDocument>, year: number) {
+type Days = readonly [first: string, last: string];
+
+const within = (day: string, [first, last]: Days) => day >= first && day <= last;
+
+function decisionsIssued(stored: ReadonlyMap<string, StoredDocument>, days: Days) {
   return decisionOrder.flatMap(([, typeKey]) => {
     const document = stored.get(typeKey);
     if (!document) return [];
     return document.issuedRevisions
-      .filter((revision) => (revision.issueDate ?? revision.issuedOn).startsWith(`${year}-`))
+      .filter((revision) => within(revision.issueDate ?? revision.issuedOn, days))
       .sort((a, b) => a.revision - b.revision)
       .map((revision) => ({
         text: [
@@ -190,10 +214,16 @@ const phaseNouns: Record<TrainingPhase, readonly [one: string, many: string]> = 
 
 const employeesCounted = (count: number) => countOf(count, 'angajat', 'angajați');
 
-// Empty without a training held in the year: a provider who keeps the trainings on paper must
-// not get a report that understates them, so the row stays a gap.
-function trainingRecords(records: FireYearRecords, year: number): { text: string }[] {
-  const held = records.trainings.filter((training) => training.employeeIds.length > 0);
+// Empty without a training held in the time covered: a provider who keeps the trainings on
+// paper must not get a report that understates them, so the row stays a gap.
+function trainingRecords(
+  records: FirePeriodRecords,
+  days: Days,
+  covered: string
+): { text: string }[] {
+  const held = records.trainings.filter(
+    (training) => training.employeeIds.length > 0 && within(training.heldOn, days)
+  );
   if (held.length === 0) return [];
 
   const phases = trainingPhases.flatMap((phase: TrainingPhase) => {
@@ -215,12 +245,14 @@ function trainingRecords(records: FireYearRecords, year: number): { text: string
     ];
   });
   const done = held.length === 1 ? 's-a efectuat' : 's-au efectuat';
-  const trainingsText = `Potrivit evidenței instruirilor, în anul ${year} ${done}: ${phases.join('; ')}.`;
+  const trainingsText = `Potrivit evidenței instruirilor, în ${covered} ${done}: ${phases.join('; ')}.`;
 
   // Only the passes: a failed test is never recorded, so the takers are not a fact the records hold.
   const passedBy = knowledgeTestsByDomain.su.flatMap((test: KnowledgeTest) => {
     const passed = new Set(
-      records.passes.filter((pass) => pass.test === test).map((pass) => pass.employeeId)
+      records.passes
+        .filter((pass) => pass.test === test && within(pass.takenOn, days))
+        .map((pass) => pass.employeeId)
     ).size;
     return passed > 0 ? [{ test, passed }] : [];
   });
@@ -234,14 +266,16 @@ function trainingRecords(records: FireYearRecords, year: number): { text: string
   return [
     { text: trainingsText },
     ...(passedBy.length > 0
-      ? [{ text: `În același an, potrivit rezultatelor consemnate, ${testsText}.` }]
+      ? [{ text: `În aceeași perioadă, potrivit rezultatelor consemnate, ${testsText}.` }]
       : []),
   ];
 }
 
+const halfNumerals = { 1: 'I', 2: 'II' } as const;
+
 export function buildAnnualReport({
   facts,
-  year,
+  period,
   people,
   representativeRole,
   staffCategories,
@@ -275,10 +309,20 @@ export function buildAnnualReport({
     ];
   });
 
-  const issuedInYear = yearDecisions(stored, year);
-  const yearRecords = facts.fireSafety.yearRecords[year];
-  if (!yearRecords) throw new Error(`The fire-safety records of ${year} were not loaded.`);
-  const records = trainingRecords(yearRecords, year);
+  const year = periodYear(period);
+  const half = halfNumerals[periodHalf(period)];
+  const annual = facts.currentEmployeeCount >= 10 && periodHalf(period) === 2;
+  const days: Days = annual ? [`${year}-01-01`, `${year}-12-31`] : periodDays(period);
+  const covered = annual ? `anul ${year}` : `semestrul ${half} al anului ${year}`;
+  const following = nextPeriod(period);
+  const next = annual
+    ? `anul ${year + 1}`
+    : `semestrul ${halfNumerals[periodHalf(following)]} al anului ${periodYear(following)}`;
+
+  const issuedInYear = decisionsIssued(stored, days);
+  const periodRecords = facts.fireSafety.periodRecords[period];
+  if (!periodRecords) throw new Error(`The fire-safety records of ${period} were not loaded.`);
+  const records = trainingRecords(periodRecords, days, covered);
 
   const workplaces = facts.workplaces.map((workplace) => {
     const units = facts.fireSafety.equipment.filter((unit) => unit.workplaceId === workplace.id);
@@ -374,7 +418,10 @@ export function buildAnnualReport({
 
   return {
     year,
-    nextYear: year + 1,
+    periodTitle: `semestrul ${half} ${year}`,
+    annual,
+    covered,
+    next,
     decisions,
     yearDecisions: issuedInYear,
     hasYearDecisions: issuedInYear.length > 0,

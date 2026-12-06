@@ -47,8 +47,10 @@
   "fire": {
     "annualReport": {
       "allGenerated": false,
+      "annual": false,
       "controls": [],
       "coordinator": "Florin Cristian TALOȘ, Administrator",
+      "covered": "semestrul II al anului 2026",
       "decisions": [
         {
           "reference": "nr. 5 SU din 19.01.2026",
@@ -65,104 +67,105 @@
           "title": "Decizia privind organizarea apărării împotriva incendiilor"
         },
         {
-          "state": "emis, rev. 1 din 19.01.2026; ciornă, rev. 2 din 02.06.2026",
+          "state": "emis, rev. 1 din 19.01.2026; în curs de actualizare, rev. 2 din 02.06.2026",
           "title": "Decizia privind instruirea în domeniul situațiilor de urgență"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Decizia privind lucrul cu foc deschis"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Decizia privind fumatul"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Decizia privind cadrul tehnic PSI"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Decizia privind instrucțiunile de apărare împotriva incendiilor"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Decizia privind colectarea deșeurilor"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Instrucțiuni proprii în domeniul situațiilor de urgență"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Tematica de instruire în domeniul situațiilor de urgență"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Graficul anual de instruire în domeniul situațiilor de urgență"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Test la angajare"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Test anual"
         },
         {
-          "state": "ciornă, rev. 1",
+          "state": "în curs de întocmire, rev. 1",
           "title": "Lista mijloacelor de apărare împotriva incendiilor"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Organizarea apărării împotriva incendiilor la locul de muncă"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Lista substanțelor periculoase"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Graficele de întreținere și verificare"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Permis de lucru cu foc"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Registru de control pentru instalațiile de apărare împotriva incendiilor"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Registru de evidență a controlului stingătoarelor de incendiu"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Graficul și raportul exercițiilor de intervenție și evacuare"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Raport de control propriu"
         },
         {
-          "state": "negenerat",
+          "state": "neîntocmit",
           "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic"
         }
       ],
       "documentsSummary": "Documente neîntocmite încă: 20.",
       "hasControls": false,
-      "hasYearDecisions": true,
+      "hasYearDecisions": false,
       "headcount": "6 angajați",
       "interventionLeader": "Ioana PETRE, Șef de echipă",
       "missingCount": 20,
-      "nextYear": 2027,
+      "next": "semestrul I al anului 2027",
       "noControls": true,
       "noTrainingRecords": true,
-      "noYearDecisions": false,
+      "noYearDecisions": true,
+      "periodTitle": "semestrul II 2026",
       "periodicLabel": "2 ore",
       "staff": [
         {
@@ -252,14 +255,7 @@
         }
       ],
       "year": 2026,
-      "yearDecisions": [
-        {
-          "text": "Decizia privind organizarea apărării împotriva incendiilor, nr. 5 SU din 19.01.2026"
-        },
-        {
-          "text": "Decizia privind instruirea în domeniul situațiilor de urgență, nr. 6 SU din 19.01.2026"
-        }
-      ]
+      "yearDecisions": []
     },
     "coordinator": {
       "jobTitle": "Administrator",

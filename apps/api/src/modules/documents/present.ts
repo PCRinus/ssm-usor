@@ -13,7 +13,7 @@ import {
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { stableJson } from '../../lib/json';
 import { documentApplies } from './context';
-import { loadDocumentFacts, loadFireYearRecords, type StoredDocumentFacts } from './facts';
+import { loadDocumentFacts, loadFirePeriodRecords, type StoredDocumentFacts } from './facts';
 import {
   type Actor,
   type DocumentRow,
@@ -214,8 +214,8 @@ function toDocument(
   };
 }
 
-// A dated document's draft is compared with the records of its own year, which only it reads.
-async function withYearRecords(
+// A dated document's draft is compared with the records of its own half-year, which only it reads.
+async function withPeriodRecords(
   db: DataClient,
   documents: DocumentRow[],
   facts: StoredDocumentFacts
@@ -224,17 +224,17 @@ async function withYearRecords(
   const periods = documents.flatMap((document) =>
     document.period !== null &&
     isDatedDocumentType(document.type_key) &&
-    !(document.period in facts.fireSafety.yearRecords)
+    !(document.period in facts.fireSafety.periodRecords)
       ? [document.period]
       : []
   );
   if (periods.length === 0) return facts;
-  const loaded = await loadFireYearRecords(db, documents[0]!.client_id, periods);
+  const loaded = await loadFirePeriodRecords(db, documents[0]!.client_id, periods);
   return {
     ...facts,
     fireSafety: {
       ...facts.fireSafety,
-      yearRecords: { ...facts.fireSafety.yearRecords, ...loaded },
+      periodRecords: { ...facts.fireSafety.periodRecords, ...loaded },
     },
   };
 }
@@ -246,7 +246,7 @@ export async function presentDocuments(
 ) {
   const [lookup, complete] = await Promise.all([
     annexLookup(db, documents),
-    facts && withYearRecords(db, documents, facts),
+    facts && withPeriodRecords(db, documents, facts),
   ]);
   return documents.map((document) => toDocument(document, complete, lookup));
 }

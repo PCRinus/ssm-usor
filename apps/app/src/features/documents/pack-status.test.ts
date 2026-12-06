@@ -241,16 +241,16 @@ describe('build pack', () => {
     expect(pack.sections.map((section) => section.id)).not.toContain('other');
   });
 
-  it('counts only the newest year of a dated type and folds the earlier ones under it', () => {
+  it('counts only the newest half-year of a dated type and folds the earlier ones under it', () => {
     const newest = clientDocument(
       'fire_annual_report',
-      { draft: true, period: 2026 },
-      'Raportul anual de evaluare a capacității de apărare împotriva incendiilor'
+      { draft: true, period: 20262 },
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor'
     );
     const earlier = clientDocument(
       'fire_annual_report',
-      { issued: true, period: 2025 },
-      'Raportul anual de evaluare a capacității de apărare împotriva incendiilor'
+      { issued: true, period: 20261 },
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor'
     );
     const pack = buildPack({
       set: 'fire_safety',
@@ -260,7 +260,7 @@ describe('build pack', () => {
     });
     expect(rowOf(pack, 'fire_annual_report')).toMatchObject({
       kind: 'document',
-      title: 'Raport anual de evaluare 2026',
+      title: 'Raport de evaluare, semestrul II 2026',
       document: newest,
       earlier: [earlier],
       status: 'draft',

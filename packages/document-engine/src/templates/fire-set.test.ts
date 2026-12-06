@@ -181,7 +181,10 @@ describe('fire-safety set', () => {
     },
     annualReport: {
       year: 2026,
-      nextYear: 2027,
+      periodTitle: 'semestrul II 2026',
+      annual: true,
+      covered: 'anul 2026',
+      next: 'anul 2027',
       decisions: [
         {
           title: 'Decizia privind organizarea apărării împotriva incendiilor',
@@ -249,7 +252,7 @@ describe('fire-safety set', () => {
           text: 'Potrivit evidenței instruirilor, în anul 2026 s-a efectuat: 1 instructaj periodic, în luna februarie, la care au participat 2 angajați.',
         },
         {
-          text: 'În același an, potrivit rezultatelor consemnate, testul anual a fost promovat de 2 angajați.',
+          text: 'În aceeași perioadă, potrivit rezultatelor consemnate, testul anual a fost promovat de 2 angajați.',
         },
       ],
       noTrainingRecords: false,
@@ -267,7 +270,7 @@ describe('fire-safety set', () => {
           title: 'Decizia privind organizarea apărării împotriva incendiilor',
           state: 'emis, rev.\u00a01 din 19.01.2026',
         },
-        { title: 'Fișa obiectivului', state: 'negenerat' },
+        { title: 'Fișa obiectivului', state: 'neîntocmit' },
       ],
       missingCount: 1,
       allGenerated: false,
@@ -482,6 +485,10 @@ describe('fire-safety set', () => {
     substances: { state: 'none', none: true, listed: false, entries: [] },
     annualReport: {
       ...fire.annualReport,
+      periodTitle: 'semestrul I 2026',
+      annual: false,
+      covered: 'semestrul I al anului 2026',
+      next: 'semestrul II al anului 2026',
       decisions: [],
       yearDecisions: [],
       hasYearDecisions: false,
@@ -1421,15 +1428,20 @@ describe('fire-safety set', () => {
     expect(sparseText).not.toContain('Substanța 1');
   });
 
-  it('reports on the year from what the app holds, each section of art. 152 left to fill in', () => {
+  it('reports on the half-year from what the app holds, each section of art. 152 left to fill in', () => {
     const file = read('fire/7.2_fire_annual_report.docx');
-    const text = documentText(renderDocument(file, stageTwoData));
+    const rendered = renderDocument(file, stageTwoData);
+    const text = documentText(rendered);
     expect(text).toContain(
-      'RAPORTUL ANUAL DE EVALUARE A CAPACITĂȚII DE APĂRARE ÎMPOTRIVA INCENDIILOR\npe anul 2026'
+      'RAPORTUL DE EVALUARE A CAPACITĂȚII DE APĂRARE ÎMPOTRIVA INCENDIILOR\npe semestrul II 2026'
     );
     expect(text).toContain(
-      'Raport întocmit pentru S.C. CLIENT DEMO S.R.L. în baza prevederilor OMAI 163/2007 – art. 18 lit. c), art. 151 și art. 152 și ale Legii 307/2006 – art. 27 alin. (1) lit. j)'
+      'Raport întocmit pentru S.C. CLIENT DEMO S.R.L. în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. j) și ale OMAI 163/2007 – art. 18 lit. c), art. 151 și art. 152, pentru analiza de către conducere a activității de apărare împotriva incendiilor din anul 2026. Raportul pe semestrul al II-lea ține loc și de raportul anual de evaluare a nivelului de apărare împotriva incendiilor, de aceea cuprinde întregul an.'
     );
+    expect(new PizZip(rendered).file('word/header1.xml')!.asText()).toContain(
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor – semestrul II 2026'
+    );
+    expect(text).not.toMatch(/ciornă|negenerat/);
     expect(text).toContain(
       '– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a04\u00a0SU din 19.01.2026;'
     );
@@ -1447,7 +1459,7 @@ describe('fire-safety set', () => {
     expect(text).toContain(
       'Incendii și alte evenimente produse în anul 2026\nDE COMPLETAT(data, locul, cauza și urmările'
     );
-    expect(text).toContain('Fișa obiectivului\nnegenerat');
+    expect(text).toContain('Fișa obiectivului\nneîntocmit');
     expect(text).toContain('Documente neîntocmite încă: 1.');
     expect(text).toContain('7. Concluzii și măsuri propuse pentru anul 2027');
     expect(text).toContain('Data: 19.01.2026');
@@ -1457,7 +1469,7 @@ describe('fire-safety set', () => {
       'Modificări în organizare și implementarea noilor prevederi legale\nDeciziile emise în anul 2026:\n– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a04\u00a0SU din 19.01.2026;\n– Decizia privind instruirea în domeniul situațiilor de urgență, nr.\u00a05\u00a0SU din 02.06.2026, revizia 2.\nDE COMPLETAT(noile prevederi legale aplicate și stadiul îndeplinirii măsurilor stabilite la analiza anterioară)'
     );
     expect(text).toContain(
-      'Instruirile efectuate și rezultatele testării\nPotrivit evidenței instruirilor, în anul 2026 s-a efectuat: 1 instructaj periodic, în luna februarie, la care au participat 2 angajați.\nÎn același an, potrivit rezultatelor consemnate, testul anual a fost promovat de 2 angajați.\n4. Controlul propriu'
+      'Instruirile efectuate și rezultatele testării\nPotrivit evidenței instruirilor, în anul 2026 s-a efectuat: 1 instructaj periodic, în luna februarie, la care au participat 2 angajați.\nÎn aceeași perioadă, potrivit rezultatelor consemnate, testul anual a fost promovat de 2 angajați.\n4. Controlul propriu'
     );
     expect(text.split('DE COMPLETAT')).toHaveLength(11);
 
@@ -1468,11 +1480,17 @@ describe('fire-safety set', () => {
       })
     );
     expect(sparseText).toContain(
+      'Raport întocmit pentru S.C. CLIENT DEMO S.R.L. în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. j) și ale OMAI 163/2007 – art. 151 și art. 152, pentru analiza de către conducere a activității de apărare împotriva incendiilor din semestrul I al anului 2026.\n1. Organizarea apărării împotriva incendiilor în semestrul I al anului 2026'
+    );
+    expect(sparseText).toContain(
+      '7. Concluzii și măsuri propuse pentru semestrul II al anului 2026'
+    );
+    expect(sparseText).toContain(
       'Documentația nu cuprinde o decizie privind controlul propriu; controlul se face de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor.'
     );
     expect(sparseText).toContain('Toate documentele cerute operatorului sunt întocmite.');
     expect(sparseText).toContain(
-      'Modificări în organizare și implementarea noilor prevederi legale\nDE COMPLETAT(deciziile emise sau modificate în cursul anului, noile prevederi legale aplicate și stadiul îndeplinirii măsurilor stabilite la analiza anterioară)'
+      'Modificări în organizare și implementarea noilor prevederi legale\nDE COMPLETAT(deciziile emise sau modificate în perioada analizată, noile prevederi legale aplicate și stadiul îndeplinirii măsurilor stabilite la analiza anterioară)'
     );
     expect(sparseText).toContain(
       'Instruirile efectuate și rezultatele testării\nDE COMPLETAT(instructajele introductive generale, specifice locului de muncă și periodice efectuate, numărul participanților și rezultatele testării)'

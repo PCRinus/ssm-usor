@@ -30,7 +30,7 @@ describe('the data a draft is compared with', () => {
         const rules = rulesOf(stored(set, from), {
           issueDate: from.issueDate,
           firstDecisionNumber: from.firstDecisionNumber,
-          period: 2026,
+          period: 20262,
         });
         for (const typeKey of documentSetTypeKeys[set]) {
           for (const decisionNumber of [null, 7]) {

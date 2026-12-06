@@ -15,9 +15,16 @@ import {
   fireSafetyDocumentTypeKeys,
   fireSafetyTypeKeysFromTenEmployees,
   generateDocumentsRequestSchema,
+  halfYearPeriod,
   isDatedDocumentType,
   maxFirstFireDecisionNumber,
+  nextPeriod,
   numberedTitle,
+  periodDays,
+  periodHalf,
+  periodLabel,
+  periodOfDay,
+  periodYear,
 } from './documents';
 import { trainingSheetTypeKeys } from './training-sheets';
 
@@ -98,8 +105,8 @@ describe('numberedTitle', () => {
     expect(
       numberedTitle('own_instructions', 'Instrucțiuni proprii de securitate și sănătate în muncă')
     ).toBe('3.1 Instrucțiuni proprii de securitate și sănătate în muncă');
-    expect(numberedTitle('fire_annual_report', 'Raport anual de evaluare 2026')).toBe(
-      '7.2 Raport anual de evaluare 2026'
+    expect(numberedTitle('fire_annual_report', 'Raport de evaluare, semestrul II 2026')).toBe(
+      '7.2 Raport de evaluare, semestrul II 2026'
     );
   });
 
@@ -167,16 +174,45 @@ describe('the dated document types', () => {
     expect(isDatedDocumentType('fire_site_sheet')).toBe(false);
   });
 
-  it('take a year from 2000 to 2100 as their period, at generation and at upload', () => {
-    expect(generateDocumentsRequestSchema.parse({ issueDate: '2026-10-06', period: 2025 })).toEqual(
-      { issueDate: '2026-10-06', period: 2025 }
-    );
+  it('hold the evaluation report for every client, whatever its headcount', () => {
+    const fromTen: readonly string[] = fireSafetyTypeKeysFromTenEmployees;
+    expect(fromTen).not.toContain('fire_annual_report');
+  });
+
+  it('take a half-year of a year from 2000 to 2100 as their period, at generation and at upload', () => {
     expect(
-      generateDocumentsRequestSchema.safeParse({ issueDate: '2026-10-06', period: 1999 }).success
-    ).toBe(false);
-    expect(documentUploadQuerySchema.parse({ period: '2025' })).toEqual({ period: 2025 });
+      generateDocumentsRequestSchema.parse({ issueDate: '2026-10-06', period: 20252 })
+    ).toEqual({ issueDate: '2026-10-06', period: 20252 });
+    for (const period of [2025, 20250, 20253, 19992, 21011]) {
+      expect(
+        generateDocumentsRequestSchema.safeParse({ issueDate: '2026-10-06', period }).success,
+        String(period)
+      ).toBe(false);
+    }
+    expect(documentUploadQuerySchema.parse({ period: '20251' })).toEqual({ period: 20251 });
     expect(documentUploadQuerySchema.parse({})).toEqual({});
-    expect(documentUploadQuerySchema.safeParse({ period: '25' }).success).toBe(false);
+    expect(documentUploadQuerySchema.safeParse({ period: '2025' }).success).toBe(false);
+  });
+});
+
+describe('a half-year period', () => {
+  it('is written as its year followed by its half, and read back', () => {
+    expect(halfYearPeriod(2026, 1)).toBe(20261);
+    expect([periodYear(20262), periodHalf(20262)]).toEqual([2026, 2]);
+    expect(periodLabel(20261)).toBe('semestrul I 2026');
+    expect(periodLabel(20262)).toBe('semestrul II 2026');
+  });
+
+  it('is the half a day falls in, from its first to its last day', () => {
+    expect(periodOfDay('2026-06-30')).toBe(20261);
+    expect(periodOfDay('2026-07-01')).toBe(20262);
+    expect(periodDays(20261)).toEqual(['2026-01-01', '2026-06-30']);
+    expect(periodDays(20262)).toEqual(['2026-07-01', '2026-12-31']);
+  });
+
+  it('is followed by the other half, across the end of a year', () => {
+    expect(nextPeriod(20261)).toBe(20262);
+    expect(nextPeriod(20262)).toBe(20271);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   documentReadinessResponseSchema,
   fireSafetyDocumentTypeKeys,
   generateDocumentsResponseSchema,
+  periodOfDay,
   ssmDutiesFingerprintsSchema,
 } from '@ssm-usor/contracts';
 import { unzipSync } from 'fflate';
@@ -3567,7 +3568,6 @@ describe('the fire-safety set', () => {
       'fire_decision_control',
       'fire_installation_register',
       'fire_site_sheet',
-      'fire_annual_report',
     ]);
     expect(searchParam('/rest/v1/client_documents', 'document_group')).toBe('eq.fire_safety_set');
     expect(searchParam('/rest/v1/document_generations', 'document_group')).toBe(
@@ -3860,7 +3860,6 @@ describe('the fire-safety set', () => {
       'fire_decision_seasons',
       'fire_decision_control',
       'fire_site_sheet',
-      'fire_annual_report',
     ]);
     expect(body.items[0]!.draft!.dataChanged).toBe(true);
   });
@@ -3890,7 +3889,6 @@ describe('the fire-safety set', () => {
       'fire_decision_seasons',
       'fire_decision_control',
       'fire_site_sheet',
-      'fire_annual_report',
     ]);
     expect(await notApplicableWith('emergency_lighting')).toContain('fire_installation_register');
   });
@@ -4587,7 +4585,7 @@ describe('the fire-safety set', () => {
       ...fireDocumentRow,
       id: crypto.randomUUID(),
       type_key: 'fire_annual_report',
-      title: 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor',
+      title: 'Raportul de evaluare a capacității de apărare împotriva incendiilor',
       period,
     });
     const tenEmployees = currentEmployees(10);
@@ -4601,11 +4599,11 @@ describe('the fire-safety set', () => {
       calls('/rest/v1/document_revisions', 'POST').map(
         (_, index) =>
           sentBody('/rest/v1/document_revisions', index).data_snapshot as {
-            fire?: { annualReport?: { year: number } };
+            fire?: { annualReport?: { periodTitle: string } };
           }
       );
 
-    it('is generated for the year asked, last, from the set as the run leaves it', async () => {
+    it('is generated for the half-year asked, last, from the set as the run leaves it', async () => {
       mockUpstream({
         templates: () => Response.json([...fireTemplateRows, ...datedTemplates]),
         documents: (init) =>
@@ -4615,7 +4613,7 @@ describe('the fire-safety set', () => {
       const response = await generate('fire_safety', {
         issueDate: '2026-10-01',
         firstDecisionNumber: 4,
-        period: 2025,
+        period: 20251,
       });
       expect(response.status).toBe(201);
       const documents = createdDocuments();
@@ -4623,15 +4621,15 @@ describe('the fire-safety set', () => {
         ['fire_registers', null],
         ['fire_cover_registers', null],
         ['fire_decision_waste', null],
-        ['fire_annual_report', 2025],
+        ['fire_annual_report', 20251],
       ]);
       const [decision, report] = snapshots().filter((snapshot) => snapshot?.fire);
       expect(decision!.fire).not.toHaveProperty('annualReport');
-      expect(report!.fire!.annualReport!.year).toBe(2025);
+      expect(report!.fire!.annualReport!.periodTitle).toBe('semestrul I 2025');
       expect(conditionalReads()).toHaveLength(2);
     });
 
-    it("reads the SU trainings and tests of the report's year only, every page of them", async () => {
+    it("reads the SU trainings and tests of the report's year up to its half-year's end, every page of them", async () => {
       const training = crypto.randomUUID();
       const record = (index: number) => ({
         id: crypto.randomUUID(),
@@ -4652,13 +4650,18 @@ describe('the fire-safety set', () => {
           ),
         testResults: () =>
           Response.json([
-            { id: crypto.randomUUID(), employee_id: record(1).employee_id, test: 'annual' },
+            {
+              id: crypto.randomUUID(),
+              employee_id: record(1).employee_id,
+              test: 'annual',
+              taken_on: '2025-03-10',
+            },
           ]),
       });
       const response = await generate('fire_safety', {
         issueDate: '2026-10-01',
         firstDecisionNumber: 4,
-        period: 2025,
+        period: 20252,
       });
       expect(response.status).toBe(201);
       const [report] = calls('/rest/v1/document_revisions', 'POST').map(
@@ -4669,7 +4672,7 @@ describe('the fire-safety set', () => {
       );
       expect(report!.fire.annualReport.trainingRecords.map((paragraph) => paragraph.text)).toEqual([
         'Potrivit evidenței instruirilor, în anul 2025 s-a efectuat: 1 instructaj periodic, în luna martie, la care au participat 1.001 angajați.',
-        'În același an, potrivit rezultatelor consemnate, testul anual a fost promovat de 1 angajat.',
+        'În aceeași perioadă, potrivit rezultatelor consemnate, testul anual a fost promovat de 1 angajat.',
       ]);
       const pages = calls('/rest/v1/training_records').map(({ url }) => url.searchParams);
       expect(pages).toHaveLength(2);
@@ -4696,7 +4699,7 @@ describe('the fire-safety set', () => {
       expect(calls('/rest/v1/test_results')).toHaveLength(0);
     });
 
-    it('takes the current year when none is asked', async () => {
+    it('takes the current half-year when none is asked', async () => {
       mockUpstream({
         templates: () => Response.json(datedTemplates.slice(1)),
         documents: (init) =>
@@ -4704,18 +4707,16 @@ describe('the fire-safety set', () => {
         employees: tenEmployees,
       });
       expect((await generate('fire_safety')).status).toBe(201);
-      const year = Number(
-        new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Europe/Bucharest' }).format(
-          new Date()
-        )
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(
+        new Date()
       );
       expect(createdDocuments()).toEqual([
-        expect.objectContaining({ type_key: 'fire_annual_report', period: year }),
+        expect.objectContaining({ type_key: 'fire_annual_report', period: periodOfDay(today) }),
       ]);
     });
 
-    it('makes another document for another year and leaves the one of its year', async () => {
-      const existing = [fireDocumentRow, reportRow(2026)];
+    it('makes another document for another half-year and leaves the one of its half-year', async () => {
+      const existing = [fireDocumentRow, reportRow(20262)];
       const generated = async (period: number) => {
         fetchMock.mockClear();
         mockUpstream({
@@ -4737,19 +4738,19 @@ describe('the fire-safety set', () => {
           skipped: generateDocumentsResponseSchema.parse(await response.json()).skipped,
         };
       };
-      expect(await generated(2025)).toEqual({
-        created: [['fire_annual_report', 2025]],
+      expect(await generated(20261)).toEqual({
+        created: [['fire_annual_report', 20261]],
         skipped: ['fire_cover_registers'],
       });
-      expect(await generated(2026)).toEqual({
+      expect(await generated(20262)).toEqual({
         created: [],
         skipped: ['fire_cover_registers', 'fire_annual_report'],
       });
     });
 
-    it('is listed once per year, the newest first, each with its period', async () => {
+    it('is listed once per half-year, the newest first, each with its period', async () => {
       mockUpstream({
-        documents: () => Response.json([reportRow(2025), fireDocumentRow, reportRow(2026)]),
+        documents: () => Response.json([reportRow(20261), fireDocumentRow, reportRow(20262)]),
         employees: tenEmployees,
       });
       const body = clientDocumentListResponseSchema.parse(
@@ -4757,41 +4758,41 @@ describe('the fire-safety set', () => {
       );
       expect(body.items.map((item) => [item.typeKey, item.period])).toEqual([
         ['fire_cover_registers', null],
-        ['fire_annual_report', 2026],
-        ['fire_annual_report', 2025],
+        ['fire_annual_report', 20262],
+        ['fire_annual_report', 20261],
       ]);
-      const years = calls('/rest/v1/training_records').map(({ url }) =>
+      const halves = calls('/rest/v1/training_records').map(({ url }) =>
         url.searchParams.getAll('trainings.held_on')
       );
-      expect(years).toEqual(
+      expect(halves).toEqual(
         expect.arrayContaining([
-          ['gte.2025-01-01', 'lte.2025-12-31'],
+          ['gte.2026-01-01', 'lte.2026-06-30'],
           ['gte.2026-01-01', 'lte.2026-12-31'],
         ])
       );
     });
 
-    it('names a download after the year, so the years do not share a file name', async () => {
+    it('names a download after the half-year, so the half-years do not share a file name', async () => {
       mockUpstream({
         revisions: () =>
           Response.json({
             docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
             revision: 1,
             client_documents: {
-              title: 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor',
-              period: 2025,
+              title: 'Raportul de evaluare a capacității de apărare împotriva incendiilor',
+              period: 20251,
               type_key: 'fire_annual_report',
             },
           }),
       });
       const response = await request(`/documents/${documentId}/revisions/${revisionId}/download`);
       expect(documentDownloadResponseSchema.parse(await response.json()).fileName).toBe(
-        '7.2 Raportul anual de evaluare a capacității de apărare împotriva incendiilor 2025 - rev. 1.docx'
+        '7.2 Raportul de evaluare a capacității de apărare împotriva incendiilor - semestrul I 2025 - rev. 1.docx'
       );
     });
 
-    it("takes an uploaded file as the draft of the year's document named", async () => {
-      const [earlier, newer] = [reportRow(2025), reportRow(2026)];
+    it("takes an uploaded file as the draft of the half-year's document named", async () => {
+      const [earlier, newer] = [reportRow(20252), reportRow(20261)];
       const uploaded = async (query: string) => {
         fetchMock.mockClear();
         mockUpstream({
@@ -4821,8 +4822,8 @@ describe('the fire-safety set', () => {
         expect(response.status).toBe(200);
         return clientDocumentResponseSchema.parse(await response.json()).document.period;
       };
-      expect(await uploaded('?period=2025')).toBe(2025);
-      expect(await uploaded('')).toBe(2026);
+      expect(await uploaded('?period=20252')).toBe(20252);
+      expect(await uploaded('')).toBe(20261);
     });
   });
 });

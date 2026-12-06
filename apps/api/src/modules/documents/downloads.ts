@@ -1,4 +1,4 @@
-import { type DocumentFileFormat, numberedTitle } from '@ssm-usor/contracts';
+import { type DocumentFileFormat, numberedTitle, periodLabel } from '@ssm-usor/contracts';
 
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { requireDocx } from '../../lib/docx';
@@ -131,12 +131,15 @@ export async function documentAnnexFile(
 
 const annexCodes = { ssm: 'I.P.S.S.M.', su: 'I.P.S.U.' } as const;
 
-// A dated document's year tells its files apart from the other years'.
+// A dated document's half-year tells its files apart from the other half-years'.
 export const documentFileName = (document: {
   type_key: string;
   title: string;
   period: number | null;
 }) =>
   fileNameOf(
-    numberedTitle(document.type_key, [document.title, document.period].filter(Boolean).join(' '))
+    numberedTitle(
+      document.type_key,
+      document.period ? `${document.title} – ${periodLabel(document.period)}` : document.title
+    )
   );

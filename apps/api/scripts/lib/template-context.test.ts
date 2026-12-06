@@ -1034,14 +1034,14 @@ describe('the fire-safety templates', () => {
       buildings: [],
       generatedFromTenEmployees: [],
       documents: [],
-      yearRecords: { 2026: { trainings: [], passes: [] } },
+      periodRecords: { 20262: { trainings: [], passes: [] } },
       substances: { state: 'none', entries: [] },
     },
   };
 
   const datedFor = (typeKey: string, variant: DocumentFacts): DocumentFacts => ({
     ...variant,
-    period: isDatedDocumentType(typeKey) ? 2026 : null,
+    period: isDatedDocumentType(typeKey) ? 20262 : null,
   });
 
   it.each(
@@ -1331,7 +1331,7 @@ describe('the fire-safety templates', () => {
           buildings: [],
           generatedFromTenEmployees: [],
           documents: [],
-          yearRecords: {},
+          periodRecords: {},
           substances: { state: 'undecided', entries: [] },
         },
       },
@@ -1412,21 +1412,21 @@ describe('the fire-safety templates', () => {
     30_000
   );
 
-  it('report on the year asked from the set and the inventory, the rest left to fill in', () => {
+  it('report on the half-year asked from the set and the inventory, the rest left to fill in', () => {
     const report = fireManifest.templates.find((entry) => entry.typeKey === 'fire_annual_report')!;
     const text = documentText(
       renderDocument(readFileSync(new URL(report.file, fireUrl)), {
-        ...buildFireSafetyContext({ ...facts, currentEmployeeCount: 12, period: 2025 }),
+        ...buildFireSafetyContext({ ...facts, currentEmployeeCount: 12, period: 20252 }),
       })
     );
-    expect(text).toContain('pe anul 2025');
+    expect(text).toContain('pe semestrul II 2025');
     expect(text).toContain(
       '– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a05\u00a0SU din 19.01.2026;'
     );
     expect(text).toContain('2.1. Sediul social, București, Sector 1, Calea Victoriei 122A');
     expect(text).toContain('2.2. Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4');
     expect(text).toContain(
-      'Lista mijloacelor de apărare împotriva incendiilor\nciornă, rev.\u00a01'
+      'Lista mijloacelor de apărare împotriva incendiilor\nîn curs de întocmire, rev.\u00a01'
     );
     expect(text).toContain('7. Concluzii și măsuri propuse pentru anul 2026');
     expect(text.match(/DE COMPLETAT/g)).toHaveLength(11);

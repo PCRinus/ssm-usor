@@ -69,7 +69,7 @@ describe('what the fire-safety set is missing', () => {
         buildings: [],
         generatedFromTenEmployees: [],
         documents: [],
-        yearRecords: {},
+        periodRecords: {},
         substances: { state: 'undecided', entries: [] },
       },
     };
@@ -1670,7 +1670,7 @@ describe('a fire-safety document generated again', () => {
       buildings: [],
       generatedFromTenEmployees: [],
       documents: [],
-      yearRecords: {},
+      periodRecords: {},
       substances: { state: 'undecided', entries: [] },
     },
   };
@@ -1978,7 +1978,7 @@ describe('a registered office with no activity (ADR 041)', () => {
   });
 
   it('leaves the office out of every list of workplaces, with what it keeps', () => {
-    const context = buildFireSafetyContext(withoutActivity({}, { period: 2026 }));
+    const context = buildFireSafetyContext(withoutActivity({}, { period: 20262 }));
     const { fire } = context;
     expect(fire.workplaces.map((workplace) => workplace.name)).toEqual(['Atelier Ghiroda']);
     expect(fire.workplaces[0]!.first).toBe(true);

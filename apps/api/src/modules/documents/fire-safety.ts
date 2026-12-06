@@ -104,9 +104,9 @@ type FireSubstanceFacts = {
 } & Record<FireSubstanceDetail, string | null>;
 
 /** A failed test is not recorded, so only the passes are: a test result is a pass. */
-export type FireYearRecords = {
+export type FirePeriodRecords = {
   trainings: { phase: TrainingPhase; heldOn: string; employeeIds: string[] }[];
-  passes: { employeeId: string; test: KnowledgeTest }[];
+  passes: { employeeId: string; test: KnowledgeTest; takenOn: string }[];
 };
 
 export type FireSafetyClientFacts = {
@@ -187,8 +187,8 @@ export type FireSafetyClientFacts = {
     /** Every revision ever issued, superseded ones included; `issuedOn` the Romanian day of the issue. */
     issuedRevisions: { revision: number; issueDate: string | null; issuedOn: string }[];
   }[];
-  /** Only for the years the facts were loaded for: a dated document's period (ADR 020). */
-  yearRecords: Partial<Record<number, FireYearRecords>>;
+  /** Only for the half-years the facts were loaded for: a dated document's period (ADR 020). */
+  periodRecords: Partial<Record<number, FirePeriodRecords>>;
   /** `undecided` too while the client has no fire-safety row. */
   substances: { state: FireSubstancesState; entries: FireSubstanceFacts[] };
 };
@@ -450,7 +450,7 @@ export type FireContext = {
   /** The site sheet 7.1 (ADR 020): every row of OMAI 89/2013 annex 4, filled or a gap. */
   siteSheet: SiteSheetContext;
   /**
-   * The annual report 7.2 for its period (ADR 020), only in a dated document's data: it reads
+   * The evaluation report 7.2 for its half-year (ADR 020), only in a dated document's data: it reads
    * the set's documents, which would otherwise mark every draft changed when one is issued.
    */
   annualReport?: AnnualReportContext;
@@ -1121,7 +1121,7 @@ function fireContext(
       : {
           annualReport: buildAnnualReport({
             facts,
-            year: facts.period,
+            period: facts.period,
             people: namedPeople,
             representativeRole,
             staffCategories,

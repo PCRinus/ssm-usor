@@ -1099,9 +1099,6 @@ function siteSheetSample({
   };
 }
 
-// The annual report 7.2 (ADR 020) for 2026, built as the API builds it from the samples' set: the
-// long one with its three workplaces and decision 9, the short one under ten employees, whose
-// set holds no decision 9 and no site sheet.
 // The registers 6.4 and 6.3: two bare units and no installation for the short sample; for the
 // long one, units in named spaces of two workplaces and three installations.
 function inventoryRegisterSample(long: boolean) {
@@ -1159,6 +1156,10 @@ function inventoryRegisterSample(long: boolean) {
   };
 }
 
+// The evaluation report 7.2 (ADR 020) for the second half of 2026, built as the API builds it
+// from the samples' set: the long one with its three workplaces and decision 9, from ten
+// employees and so also the annual report, the short one under ten employees, whose set holds no
+// decision 9 and no site sheet.
 function annualReportSample(people: ReturnType<typeof person>[], long: boolean) {
   const [first] = people;
   const decision = (number: number, subject: string) => ({
@@ -1176,7 +1177,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
     ...(long ? ['perioadele caniculare și sezonul rece', 'controlul propriu'] : []),
   ];
   const issued = 'emis, rev.\u00a01 din 19.01.2026';
-  const draft = 'ciornă, rev.\u00a01 din 19.01.2026';
+  const draft = 'în curs de întocmire, rev.\u00a01 din 19.01.2026';
   const extinguisher = (what: string, count: number, next: string) => ({
     what,
     quantity: `${count}\u00a0buc.`,
@@ -1247,7 +1248,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
       ? [
           {
             title: 'Registru de control pentru instalațiile de apărare împotriva incendiilor',
-            state: 'negenerat',
+            state: 'neîntocmit',
           },
         ]
       : []),
@@ -1294,7 +1295,10 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
   ];
   return {
     year: 2026,
-    nextYear: 2027,
+    periodTitle: 'semestrul II 2026',
+    annual: long,
+    covered: long ? 'anul 2026' : 'semestrul II al anului 2026',
+    next: long ? 'anul 2027' : 'semestrul I al anului 2027',
     decisions: subjects.map((subject, index) => decision(index + 1, subject)),
     coordinator,
     interventionLeader: `${first!.name}, ${first!.jobTitle}`,
@@ -1363,7 +1367,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
             text: 'Potrivit evidenței instruirilor, în anul 2026 s-au efectuat: 3 instructaje introductive generale, la care au participat 3 angajați; 3 instructaje specifice locului de muncă, la care au participat 3 angajați; 4 instructaje periodice, în lunile martie, iunie, septembrie și decembrie, la care au participat 11 angajați; 1 instructaj suplimentar, la care a participat 1 angajat.',
           },
           {
-            text: 'În același an, potrivit rezultatelor consemnate, testul la angajare a fost promovat de 3 angajați, iar testul anual de 10 angajați.',
+            text: 'În aceeași perioadă, potrivit rezultatelor consemnate, testul la angajare a fost promovat de 3 angajați, iar testul anual de 10 angajați.',
           },
         ]
       : [],

@@ -383,11 +383,11 @@
       "originals": [],
       "stage": 2,
       "typeKey": "fire_annual_report",
-      "title": "Raportul anual de evaluare a capacității de apărare împotriva incendiilor",
+      "title": "Raportul de evaluare a capacității de apărare împotriva incendiilor",
       "file": "7.2_fire_annual_report.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "legal",
+        "note": "Raportul se întocmește pe semestru, pentru fiecare client, cum cere Legea 307/2006 art. 27 alin. (1) lit. j): titlul și secțiunile numesc semestrul, iar măsurile se propun pentru semestrul următor. Temeiul cuprinde și OMAI 163/2007 art. 151 și 152; de la 10 salariați, raportul pe semestrul al II-lea ține loc și de raportul anual (art. 18 lit. c)) și cuprinde întregul an. Starea documentelor se scrie „neîntocmit”, „în curs de întocmire” sau „în curs de actualizare”."
       }
     },
     {

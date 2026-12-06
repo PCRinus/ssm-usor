@@ -6,6 +6,7 @@ import {
   type GenerateDocumentsRequest,
   isDatedDocumentType,
   maxFirstFireDecisionNumber,
+  periodOfDay,
   type RegenerateDocumentRequest,
   serviceContractTitle,
   serviceContractTypeKey,
@@ -48,11 +49,6 @@ import {
 import { rulesOf, setOfGroup, setRules, type ThemesRule } from './sets';
 import { dutyFingerprintsOf } from './ssm-duties';
 
-/** The year it is in Romania, which the documents are dated by. */
-function currentYear() {
-  return Number(romanianDay(new Date()).slice(0, 4));
-}
-
 /**
  * Documents that exist are left alone: generating one again is asked for one document at a
  * time, because it discards what was edited by hand. Only the set asked for is generated.
@@ -84,7 +80,7 @@ export async function generateClientDocuments(
     issueDate: request.issueDate,
     firstDecisionNumber: request.firstDecisionNumber ?? 1,
   };
-  const period = request.period ?? currentYear();
+  const period = request.period ?? periodOfDay(romanianDay(new Date()));
   const periodOf = (typeKey: string) => (isDatedDocumentType(typeKey) ? period : null);
   const missing = rulesOf(facts, { ...asked, period: null }).missing();
   if (missing.length > 0) throw missingDocumentDataError(missing);

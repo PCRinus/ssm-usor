@@ -166,11 +166,11 @@ select results_eq(
   $$ select legal_name, fire_safety_state::text, fire_safety_issued_count, fire_safety_total_count
      from public.client_list where archived_at is null order by legal_name $$,
   $$ values
-    ('Alfa Construct S.R.L.', 'in_progress', 2, 28),
-    ('Beta', 'none', 0, 28),
-    ('Delta', 'none', 0, 27),
+    ('Alfa Construct S.R.L.', 'in_progress', 2, 29),
+    ('Beta', 'none', 0, 29),
+    ('Delta', 'none', 0, 28),
     ('Gama', 'none', 0, 32) $$,
-  'the fire-safety set counts a document no list names, the five of ten employees from ten, and the installation register under ten with an installation it keeps'
+  'the fire-safety set counts a document no list names, the four of ten employees from ten, the evaluation report for every client, and the installation register under ten with an installation it keeps'
 );
 
 select results_eq(
