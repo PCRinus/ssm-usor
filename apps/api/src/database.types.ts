@@ -4839,6 +4839,229 @@ export type Database = {
           },
         ];
       };
+      radar_dismissals: {
+        Row: {
+          cui: string;
+          dismissed_at: string;
+          dismissed_by: string | null;
+          organization_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cui: string;
+          dismissed_at?: string;
+          dismissed_by?: string | null;
+          organization_id: string;
+        };
+        Update: {
+          cui?: string;
+          dismissed_at?: string;
+          dismissed_by?: string | null;
+          organization_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'radar_dismissals_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'radar_dismissals_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      radar_localities: {
+        Row: {
+          county_code: string;
+          lat: number;
+          lon: number;
+          name: string;
+          name_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          county_code: string;
+          lat: number;
+          lon: number;
+          name: string;
+          name_key: string;
+        };
+        Update: {
+          county_code?: string;
+          lat?: number;
+          lon?: number;
+          name?: string;
+          name_key?: string;
+        };
+        Relationships: [];
+      };
+      radar_organizations: {
+        Row: {
+          address_line: string | null;
+          caen_code: string | null;
+          county_code: string;
+          cui: string;
+          email: string | null;
+          email_source: string | null;
+          lat: number | null;
+          legal_form: string | null;
+          locality: string;
+          lon: number | null;
+          name: string;
+          phone: string | null;
+          phone_source: string | null;
+          position_precision: string | null;
+          updated_at: string;
+          website: string | null;
+          website_source: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_line?: string | null;
+          caen_code?: string | null;
+          county_code: string;
+          cui: string;
+          email?: string | null;
+          email_source?: string | null;
+          lat?: number | null;
+          legal_form?: string | null;
+          locality: string;
+          lon?: number | null;
+          name: string;
+          phone?: string | null;
+          phone_source?: string | null;
+          position_precision?: string | null;
+          updated_at?: string;
+          website?: string | null;
+          website_source?: string | null;
+        };
+        Update: {
+          address_line?: string | null;
+          caen_code?: string | null;
+          county_code?: string;
+          cui?: string;
+          email?: string | null;
+          email_source?: string | null;
+          lat?: number | null;
+          legal_form?: string | null;
+          locality?: string;
+          lon?: number | null;
+          name?: string;
+          phone?: string | null;
+          phone_source?: string | null;
+          position_precision?: string | null;
+          updated_at?: string;
+          website?: string | null;
+          website_source?: string | null;
+        };
+        Relationships: [];
+      };
+      radar_settings: {
+        Row: {
+          county_codes: string[];
+          disabled_kinds: string[];
+          last_visit_at: string | null;
+          office_lat: number | null;
+          office_lon: number | null;
+          organization_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          county_codes: string[];
+          disabled_kinds?: string[];
+          last_visit_at?: string | null;
+          office_lat?: number | null;
+          office_lon?: number | null;
+          organization_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          county_codes?: string[];
+          disabled_kinds?: string[];
+          last_visit_at?: string | null;
+          office_lat?: number | null;
+          office_lon?: number | null;
+          organization_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'radar_settings_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: true;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'radar_settings_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: true;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      radar_signals: {
+        Row: {
+          cui: string;
+          expires_on: string;
+          facts: NonNullable<Json>;
+          first_seen_at: string;
+          happened_on: string;
+          id: string;
+          kind: string;
+          last_seen_at: string;
+          source: string;
+          source_ref: string;
+          source_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cui: string;
+          expires_on: string;
+          facts: NonNullable<Json>;
+          first_seen_at?: string;
+          happened_on: string;
+          id?: string;
+          kind: string;
+          last_seen_at?: string;
+          source: string;
+          source_ref: string;
+          source_url?: string | null;
+        };
+        Update: {
+          cui?: string;
+          expires_on?: string;
+          facts?: NonNullable<Json>;
+          first_seen_at?: string;
+          happened_on?: string;
+          id?: string;
+          kind?: string;
+          last_seen_at?: string;
+          source?: string;
+          source_ref?: string;
+          source_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'radar_signals_cui_fkey';
+            columns: ['cui'];
+            isOneToOne: false;
+            referencedRelation: 'radar_organizations';
+            referencedColumns: ['cui'];
+          },
+        ];
+      };
       regeneration_job_items: {
         Row: {
           client_id: string;
@@ -9956,6 +10179,21 @@ export type Database = {
           revision_id: string;
           title: string;
         }[];
+      };
+      radar_results: {
+        Args: {
+          p_county_codes: string[];
+          p_dismissed: boolean;
+          p_kinds: string[];
+          p_limit: number;
+          p_max_km?: number;
+          p_office_lat?: number;
+          p_office_lon?: number;
+          p_offset: number;
+          p_organization_id: string;
+          p_terms: string[];
+        };
+        Returns: Json;
       };
       record_admin_event: {
         Args: {

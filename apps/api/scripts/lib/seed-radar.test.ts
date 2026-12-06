@@ -1,0 +1,40 @@
+import { isValidCui } from '@ssm-usor/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { inventedRadar } from './seed-radar';
+
+describe('inventedRadar', () => {
+  const today = new Date('2026-12-06T09:00:00Z');
+  const rows = inventedRadar(today);
+
+  it('invents organisations with valid CUIs, so one can become an offer', () => {
+    expect(rows.organizations.length).toBeGreaterThan(0);
+    for (const organization of rows.organizations) expect(isValidCui(organization.cui)).toBe(true);
+  });
+
+  it('places every organisation in a seeded locality of Suceava', () => {
+    const names = new Set(rows.localities.map((row) => row.name));
+    for (const organization of rows.organizations) {
+      expect(organization.county_code).toBe('SV');
+      expect(names.has(organization.locality)).toBe(true);
+    }
+  });
+
+  it('gives each organisation a live signal and each source reference once', () => {
+    const cuis = new Set(rows.organizations.map((row) => row.cui));
+    for (const signal of rows.signals) {
+      expect(cuis.has(signal.cui)).toBe(true);
+      expect(signal.expires_on >= '2026-12-06').toBe(true);
+      expect(signal.happened_on <= '2026-12-06').toBe(true);
+    }
+    for (const cui of cuis) expect(rows.signals.some((signal) => signal.cui === cui)).toBe(true);
+    const references = rows.signals.map((signal) => `${signal.source}/${signal.source_ref}`);
+    expect(new Set(references).size).toBe(references.length);
+  });
+
+  it('dates a signal from a balance sheet or a registration a year before it expires', () => {
+    const growth = rows.signals.find((signal) => signal.kind === 'crestere')!;
+    expect(growth.expires_on.slice(4)).toBe(growth.happened_on.slice(4));
+    expect(Number(growth.expires_on.slice(0, 4))).toBe(Number(growth.happened_on.slice(0, 4)) + 1);
+  });
+});
