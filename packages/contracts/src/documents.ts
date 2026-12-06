@@ -62,6 +62,7 @@ export const fireSafetyDocumentTypeKeys = [
   'fire_own_instructions',
   'fire_cover_training_themes',
   'fire_training_themes',
+  'fire_training_schedule',
   'fire_cover_tests',
   'fire_test_hiring',
   'fire_test_annual',
@@ -74,6 +75,9 @@ export const fireSafetyDocumentTypeKeys = [
   'fire_work_permit',
   'fire_installation_register',
   'fire_extinguisher_register',
+  'fire_drills',
+  'fire_control_report',
+  'fire_outside_staff_training',
   'fire_site_sheet',
   'fire_annual_report',
 ] as const;
@@ -221,6 +225,7 @@ export const fireSafetyDocumentTitles = {
   fire_own_instructions: 'Instrucțiuni proprii în domeniul situațiilor de urgență',
   fire_cover_training_themes: 'Copertă – Tematica de instruire în domeniul situațiilor de urgență',
   fire_training_themes: 'Tematica de instruire în domeniul situațiilor de urgență',
+  fire_training_schedule: 'Graficul anual de instruire în domeniul situațiilor de urgență',
   fire_cover_tests: 'Copertă – Testele de verificare a cunoștințelor',
   fire_test_hiring: 'Test la angajare',
   fire_test_annual: 'Test anual',
@@ -235,6 +240,10 @@ export const fireSafetyDocumentTitles = {
   fire_installation_register:
     'Registru de control pentru instalațiile de apărare împotriva incendiilor',
   fire_extinguisher_register: 'Registru de evidență a controlului stingătoarelor de incendiu',
+  fire_drills: 'Graficul și raportul exercițiilor de intervenție și evacuare',
+  fire_control_report: 'Raport de control propriu',
+  fire_outside_staff_training:
+    'Proces-verbal de instructaj pentru personalul din afara operatorului economic',
   fire_site_sheet: 'Fișa obiectivului',
   fire_annual_report: 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor',
 } as const satisfies Record<FireSafetyDocumentTypeKey, string>;
@@ -285,6 +294,7 @@ export const fireSafetyDocumentNumbers = {
   fire_own_instructions: '2.1',
   fire_cover_training_themes: '3.0',
   fire_training_themes: '3.1',
+  fire_training_schedule: '3.2',
   fire_cover_tests: '4.0',
   fire_test_hiring: '4.1',
   fire_test_annual: '4.2',
@@ -297,6 +307,9 @@ export const fireSafetyDocumentNumbers = {
   fire_work_permit: '6.2',
   fire_installation_register: '6.3',
   fire_extinguisher_register: '6.4',
+  fire_drills: '6.5',
+  fire_control_report: '6.6',
+  fire_outside_staff_training: '6.7',
   fire_site_sheet: '7.1',
   fire_annual_report: '7.2',
 } as const satisfies Record<FireSafetyDocumentTypeKey, string>;

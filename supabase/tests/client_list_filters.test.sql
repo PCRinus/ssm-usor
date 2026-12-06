@@ -166,10 +166,10 @@ select results_eq(
   $$ select legal_name, fire_safety_state::text, fire_safety_issued_count, fire_safety_total_count
      from public.client_list where archived_at is null order by legal_name $$,
   $$ values
-    ('Alfa Construct S.R.L.', 'in_progress', 2, 24),
-    ('Beta', 'none', 0, 24),
-    ('Delta', 'none', 0, 23),
-    ('Gama', 'none', 0, 28) $$,
+    ('Alfa Construct S.R.L.', 'in_progress', 2, 28),
+    ('Beta', 'none', 0, 28),
+    ('Delta', 'none', 0, 27),
+    ('Gama', 'none', 0, 32) $$,
   'the fire-safety set counts a document no list names, the five of ten employees from ten, and the installation register under ten with an installation it keeps'
 );
 
@@ -274,7 +274,7 @@ reset role;
 
 select is(
   (select count(*)::integer from public.built_in_document_types()),
-  54,
+  58,
   'every built-in document of both sets'
 );
 

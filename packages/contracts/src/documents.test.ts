@@ -227,3 +227,28 @@ describe('the fire-safety decisions', () => {
     expect(Math.max(...Object.values(fireDecisionOrdinals))).toBeLessThanOrEqual(9);
   });
 });
+
+describe('the fire-safety forms every client keeps (ADR 020, note of 2026-12-06)', () => {
+  const forms = [
+    'fire_training_schedule',
+    'fire_drills',
+    'fire_control_report',
+    'fire_outside_staff_training',
+  ] as const;
+
+  it('are types of the set whatever the headcount', () => {
+    const fromTen: readonly string[] = fireSafetyTypeKeysFromTenEmployees;
+    expect(forms.filter((typeKey) => !fireSafetyDocumentTypeKeys.includes(typeKey))).toEqual([]);
+    expect(forms.filter((typeKey) => fromTen.includes(typeKey))).toEqual([]);
+  });
+
+  it('follow the themes and the extinguisher register in the binder', () => {
+    expect(forms.map(documentNumberOf)).toEqual(['3.2', '6.5', '6.6', '6.7']);
+    expect(fireSafetyDocumentTypeKeys.indexOf('fire_training_schedule')).toBe(
+      fireSafetyDocumentTypeKeys.indexOf('fire_training_themes') + 1
+    );
+    expect(fireSafetyDocumentTypeKeys.indexOf('fire_drills')).toBe(
+      fireSafetyDocumentTypeKeys.indexOf('fire_extinguisher_register') + 1
+    );
+  });
+});
