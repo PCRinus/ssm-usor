@@ -2,6 +2,7 @@ import { countyCodeSchema } from '@ssm-usor/contracts';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import type { Database, Json } from '../../../apps/api/src/database.types';
 import { sweepBefore } from './dates';
 import { type EmployerHeadcount, employerHeadcount, type RadarStore } from './store';
 import {
@@ -13,49 +14,10 @@ import {
   type SignalSource,
 } from './types';
 
-// The radar tables are not in apps/api/src/database.types.ts on this branch yet (the migration is
-// built beside this package), so the rows are typed here and every read is parsed. Regenerate the
-// database types when the stack is put together and compare these columns with them.
-export interface OrganizationRow {
-  cui: string;
-  name: string;
-  legal_form: string | null;
-  caen_code: string | null;
-  county_code: string;
-  locality: string;
-  address_line: string | null;
-  lat: number | null;
-  lon: number | null;
-  position_precision: 'exact' | 'locality' | null;
-  website: string | null;
-  website_source: string | null;
-  phone: string | null;
-  phone_source: string | null;
-  email: string | null;
-  email_source: string | null;
-  updated_at: string;
-}
-
-export interface SignalRow {
-  cui: string;
-  kind: string;
-  strength: number;
-  happened_on: string;
-  expires_on: string;
-  facts: Record<string, unknown>;
-  source: string;
-  source_ref: string;
-  source_url: string | null;
-  last_seen_at: string;
-}
-
-export interface LocalityRow {
-  county_code: string;
-  name: string;
-  name_key: string;
-  lat: number;
-  lon: number;
-}
+type Tables = Database['public']['Tables'];
+export type OrganizationRow = Tables['radar_organizations']['Insert'];
+export type SignalRow = Tables['radar_signals']['Insert'];
+export type LocalityRow = Tables['radar_localities']['Insert'];
 
 const organizationColumns =
   'cui,name,legal_form,caen_code,county_code,locality,address_line,lat,lon,position_precision,website,website_source,phone,phone_source,email,email_source,updated_at';
@@ -135,7 +97,7 @@ export function signalRow(signal: Signal, now: string): SignalRow {
     strength: signal.strength,
     happened_on: signal.happenedOn,
     expires_on: signal.expiresOn,
-    facts: { ...signal.facts },
+    facts: { ...signal.facts } satisfies Json,
     source: signal.source,
     source_ref: signal.sourceRef,
     source_url: signal.sourceUrl,
@@ -170,7 +132,7 @@ function chunks<T>(items: readonly T[], size: number) {
   return result;
 }
 
-type Client = SupabaseClient;
+type Client = SupabaseClient<Database>;
 
 const fail = (what: string, error: { message: string } | null) => {
   if (error) throw new Error(`${what}: ${error.message}`);
@@ -185,11 +147,14 @@ async function readAll<T>(
   parse: (row: unknown) => T
 ) {
   const rows: T[] = [];
-  for (let from = 0; ; from += pageSize) {
+  // A project's max_rows may cut a page shorter than asked, so only an empty page ends the read:
+  // stopping early would make the sweep delete organisations whose signals were never read.
+  for (let from = 0; ;) {
     const { data, error } = await page(from, from + pageSize - 1);
     fail(what, error);
-    for (const row of data ?? []) rows.push(parse(row));
-    if ((data ?? []).length < pageSize) return rows;
+    if (!data?.length) return rows;
+    for (const row of data) rows.push(parse(row));
+    from += data.length;
   }
 }
 
@@ -374,7 +339,7 @@ export function createSupabaseStore(
 }
 
 export function connectSupabase(url: string, secretKey: string) {
-  return createClient(url, secretKey, {
+  return createClient<Database>(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
