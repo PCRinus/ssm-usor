@@ -20,7 +20,7 @@ const permission = {
   viewChannel: 1n << 10n,
   readMessageHistory: 1n << 16n,
 };
-const textChannelTypes = new Set([0, 5, 10, 11, 12, 15]);
+const textChannelTypes = new Set([0, 5]);
 
 class ToolError extends Error {}
 
@@ -125,6 +125,7 @@ async function readableChannels() {
 }
 
 async function resolveChannel(reference) {
+  if (!reference) throw new ToolError('Pass a channel id or name.');
   const wanted = String(reference).trim().replace(/^#/, '');
   if (/^\d{17,20}$/.test(wanted)) return wanted;
   const channels = await readableChannels();
@@ -289,7 +290,7 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     send({ id: null, error: { code: -32700, message: 'Parse error' } });
     return;
   }
-  if (request.id === undefined || request.id === null) return;
+  if (request?.id === undefined || request?.id === null) return;
   try {
     send({ id: request.id, result: await handle(request) });
   } catch (error) {
