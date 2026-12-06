@@ -31,6 +31,7 @@ import { Route as AuthenticatedLegislatieRouteImport } from './routes/_authentic
 import { Route as AuthenticatedOferteRouteImport } from './routes/_authenticated/oferte';
 import { Route as AuthenticatedOrganizatieRouteImport } from './routes/_authenticated/organizatie';
 import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil';
+import { Route as AuthenticatedRadarRouteImport } from './routes/_authenticated/radar';
 import { Route as AuthenticatedSemnaturiRouteImport } from './routes/_authenticated/semnaturi';
 import { Route as AuthenticatedSetariRouteImport } from './routes/_authenticated/setari';
 import { Route as AuthenticatedTesteRouteImport } from './routes/_authenticated/teste';
@@ -235,6 +236,11 @@ const AuthenticatedOrganizatieRoute =
 const AuthenticatedProfilRoute = AuthenticatedProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
+  getParentRoute: () => AuthenticatedRoute,
+} as any);
+const AuthenticatedRadarRoute = AuthenticatedRadarRouteImport.update({
+  id: '/radar',
+  path: '/radar',
   getParentRoute: () => AuthenticatedRoute,
 } as any);
 const AuthenticatedSemnaturiRoute = AuthenticatedSemnaturiRouteImport.update({
@@ -808,6 +814,7 @@ export interface FileRoutesByFullPath {
   '/oferte': typeof AuthenticatedOferteRouteWithChildren;
   '/organizatie': typeof AuthenticatedOrganizatieRouteWithChildren;
   '/profil': typeof AuthenticatedProfilRoute;
+  '/radar': typeof AuthenticatedRadarRoute;
   '/semnaturi': typeof AuthenticatedSemnaturiRoute;
   '/setari': typeof AuthenticatedSetariRoute;
   '/teste': typeof AuthenticatedTesteRouteWithChildren;
@@ -912,6 +919,7 @@ export interface FileRoutesByTo {
   '/$': typeof AuthenticatedSplatRoute;
   '/dashboard': typeof AuthenticatedDashboardRoute;
   '/profil': typeof AuthenticatedProfilRoute;
+  '/radar': typeof AuthenticatedRadarRoute;
   '/semnaturi': typeof AuthenticatedSemnaturiRoute;
   '/setari': typeof AuthenticatedSetariRoute;
   '/auth/callback': typeof AuthCallbackRoute;
@@ -1013,6 +1021,7 @@ export interface FileRoutesById {
   '/_authenticated/oferte': typeof AuthenticatedOferteRouteWithChildren;
   '/_authenticated/organizatie': typeof AuthenticatedOrganizatieRouteWithChildren;
   '/_authenticated/profil': typeof AuthenticatedProfilRoute;
+  '/_authenticated/radar': typeof AuthenticatedRadarRoute;
   '/_authenticated/semnaturi': typeof AuthenticatedSemnaturiRoute;
   '/_authenticated/setari': typeof AuthenticatedSetariRoute;
   '/_authenticated/teste': typeof AuthenticatedTesteRouteWithChildren;
@@ -1130,6 +1139,7 @@ export interface FileRouteTypes {
     | '/oferte'
     | '/organizatie'
     | '/profil'
+    | '/radar'
     | '/semnaturi'
     | '/setari'
     | '/teste'
@@ -1234,6 +1244,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/dashboard'
     | '/profil'
+    | '/radar'
     | '/semnaturi'
     | '/setari'
     | '/auth/callback'
@@ -1334,6 +1345,7 @@ export interface FileRouteTypes {
     | '/_authenticated/oferte'
     | '/_authenticated/organizatie'
     | '/_authenticated/profil'
+    | '/_authenticated/radar'
     | '/_authenticated/semnaturi'
     | '/_authenticated/setari'
     | '/_authenticated/teste'
@@ -1597,6 +1609,13 @@ declare module '@tanstack/react-router' {
       path: '/profil';
       fullPath: '/profil';
       preLoaderRoute: typeof AuthenticatedProfilRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/radar': {
+      id: '/_authenticated/radar';
+      path: '/radar';
+      fullPath: '/radar';
+      preLoaderRoute: typeof AuthenticatedRadarRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
     '/_authenticated/semnaturi': {
@@ -2765,6 +2784,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedOferteRoute: typeof AuthenticatedOferteRouteWithChildren;
   AuthenticatedOrganizatieRoute: typeof AuthenticatedOrganizatieRouteWithChildren;
   AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute;
+  AuthenticatedRadarRoute: typeof AuthenticatedRadarRoute;
   AuthenticatedSemnaturiRoute: typeof AuthenticatedSemnaturiRoute;
   AuthenticatedSetariRoute: typeof AuthenticatedSetariRoute;
   AuthenticatedTesteRoute: typeof AuthenticatedTesteRouteWithChildren;
@@ -2785,6 +2805,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOferteRoute: AuthenticatedOferteRouteWithChildren,
   AuthenticatedOrganizatieRoute: AuthenticatedOrganizatieRouteWithChildren,
   AuthenticatedProfilRoute: AuthenticatedProfilRoute,
+  AuthenticatedRadarRoute: AuthenticatedRadarRoute,
   AuthenticatedSemnaturiRoute: AuthenticatedSemnaturiRoute,
   AuthenticatedSetariRoute: AuthenticatedSetariRoute,
   AuthenticatedTesteRoute: AuthenticatedTesteRouteWithChildren,

@@ -56,6 +56,7 @@ import {
   LogOut,
   Megaphone,
   MessageSquareWarning,
+  Radar,
   Scale,
   ScanText,
   Settings,
@@ -74,6 +75,7 @@ import {
   useState,
 } from 'react';
 
+import type { MeResponseFeatures } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { usePostHogSession } from '@/app/observability/use-posthog-session';
 import { useMe } from '@/features/account/use-me';
@@ -114,7 +116,8 @@ const UpdateDialog = lazy(() =>
   import('@/features/updates/update-dialog').then((module) => ({ default: module.UpdateDialog }))
 );
 
-// `ownerOnly`: a specialist has no leads to see (ADR 007).
+// `ownerOnly`: a specialist has no leads to see (ADR 007). `feature`: shown only when /me says
+// the plan and the environment have it, and hidden while that is unknown.
 const navigation = [
   {
     id: 'start',
@@ -161,6 +164,14 @@ const navigation = [
         label: 'Oferte',
         icon: Handshake,
         ownerOnly: true,
+      },
+      {
+        to: '/radar',
+        testId: 'radar',
+        label: 'Radar',
+        icon: Radar,
+        ownerOnly: true,
+        feature: 'radar',
       },
     ],
   },
@@ -291,6 +302,7 @@ function AppNavigation({
   name,
   organizationName,
   isOwner,
+  features,
   pending,
   onSignOut,
   onReportProblem,
@@ -303,6 +315,7 @@ function AppNavigation({
   name?: string;
   organizationName?: string;
   isOwner: boolean;
+  features: MeResponseFeatures | undefined;
   pending: boolean;
   onSignOut: () => Promise<void>;
   onReportProblem: () => Promise<void>;
@@ -341,7 +354,11 @@ function AppNavigation({
       <SidebarContent>
         <nav aria-label="Navigare principală">
           {navigation.map((section) => {
-            const entries = section.entries.filter((entry) => isOwner || !entry.ownerOnly);
+            const entries = section.entries.filter(
+              (entry) =>
+                (isOwner || !entry.ownerOnly) &&
+                (!('feature' in entry) || features?.[entry.feature] === true)
+            );
             const labelId = `nav-section-${section.id}`;
             return (
               <SidebarGroup key={section.id} className="py-1 first:pt-2 last:pb-2">
@@ -727,6 +744,7 @@ export function AppShell() {
                 name={me.data?.profile?.fullName}
                 organizationName={me.data?.membership?.organization.name}
                 isOwner={me.data?.membership?.role === 'owner'}
+                features={me.data?.features}
                 pending={pending}
                 onSignOut={signOut}
                 onReportProblem={() => reportProblem()}
