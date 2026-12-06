@@ -1090,7 +1090,7 @@ describe('the fire-safety context', () => {
         posts: ['Sudor'],
         postsText: 'Sudor',
         modules: [{ citation: hotWork }],
-        workplaceTrainers: { workplaceManagers: managers, technician: false },
+        workplaceTrainers: { workplaceManagers: managers, technician: true },
         periodicTrainers: { workplaceManagers: managers, technician: true },
         intervalLabel: '3 LUNI',
         sessions: ['FEBRUARIE', 'MAI', 'AUGUST', 'NOIEMBRIE'].map((month, index) => ({
@@ -1102,7 +1102,7 @@ describe('the fire-safety context', () => {
     ]);
   });
 
-  it('has nobody train themself: the representative steps in for the heads, then the technician alone', () => {
+  it('has nobody train themself: the technician gives a head the workplace training, the representative steps in for the periodic one, then the technician alone', () => {
     const owner = 'e1e1e1e1-0000-4000-8000-000000000009';
     const onePerson = {
       ...facts,
@@ -1126,10 +1126,7 @@ describe('the fire-safety context', () => {
     const execution = (built: ReturnType<typeof buildFireSafetyContext>) =>
       built.fireThemes!.categories.find((block) => block.staffCategory === 'execution')!;
     expect(execution(buildFireSafetyContext(onePerson))).toMatchObject({
-      workplaceTrainers: {
-        workplaceManagers: 'Florin Cristian TALOȘ – Administrator',
-        technician: false,
-      },
+      workplaceTrainers: { workplaceManagers: null, technician: true },
       periodicTrainers: {
         workplaceManagers: 'Florin Cristian TALOȘ – Administrator',
         technician: true,
@@ -1174,6 +1171,36 @@ describe('the fire-safety context', () => {
     expect(administrative([])).toEqual({ workplaceManagers: null, technician: true });
   });
 
+  it('has the heads of the workplaces give the execution staff their workplace training, and the technician the heads among them', () => {
+    const [, welder] = facts.jobPositions;
+    const execution = (currentEmployees: { employeeId: string | null; fullName: string }[]) =>
+      buildFireSafetyContext({
+        ...facts,
+        jobPositions: facts.jobPositions.map((position) =>
+          position === welder ? { ...position, currentEmployees } : position
+        ),
+      }).fireThemes!.categories.find((block) => block.staffCategory === 'execution')!;
+    const head = { employeeId: 'e1e1e1e1-0000-4000-8000-000000000002', fullName: 'Ioana PETRE' };
+    const welderOnly = { employeeId: null, fullName: 'Radu MIHAI' };
+    const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
+    expect(execution([welderOnly]).workplaceTrainers).toEqual({
+      workplaceManagers: managers,
+      technician: false,
+    });
+    expect(execution([head, welderOnly]).workplaceTrainers).toEqual({
+      workplaceManagers: managers,
+      technician: true,
+    });
+    expect(execution([head]).workplaceTrainers).toEqual({
+      workplaceManagers: null,
+      technician: true,
+    });
+    expect(execution([head, welderOnly]).periodicTrainers).toEqual({
+      workplaceManagers: managers,
+      technician: true,
+    });
+  });
+
   it('leaves a staff category without posts out of the themes, and names a manager once', () => {
     const themes = buildFireSafetyContext({
       ...withCard({ periodicTrainingHours: 3, workerTrainingIntervalMonths: 1 }),
@@ -1199,7 +1226,7 @@ describe('the fire-safety context', () => {
       postsText: 'Contabil, Sudor',
       workplaceTrainers: {
         workplaceManagers: 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă',
-        technician: false,
+        technician: true,
       },
       intervalLabel: '1 LUNĂ',
     });

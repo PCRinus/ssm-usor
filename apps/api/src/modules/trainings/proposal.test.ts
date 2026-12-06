@@ -241,6 +241,30 @@ describe('trainingProposal', () => {
     ).toEqual(specialist);
   });
 
+  it('has the workplace manager give the execution staff their fire-safety workplace training, and the technician a head among them, as the themes do', () => {
+    const workplace = {
+      ...base,
+      domain: 'su' as const,
+      phase: 'workplace' as const,
+      themes: fireThemes,
+      position: welder,
+    };
+    const worker = { employeeId: 'e-worker', fullName: 'Dan RUS' };
+    const head = { employeeId: null, fullName: 'Ion POP' };
+    expect(trainingProposal({ ...workplace, trainees: [worker] })).toMatchObject({
+      trainer: manager,
+      admittedBy: manager,
+    });
+    expect(trainingProposal({ ...workplace, trainees: [worker, head] }).trainer).toEqual(
+      technician
+    );
+    expect(trainingProposal({ ...workplace, trainees: [head] }).trainer).toEqual(technician);
+    expect(trainingProposal({ ...workplace, trainees: [] }).trainer).toEqual(manager);
+    expect(
+      trainingProposal({ ...workplace, phase: 'periodic', trainees: [worker, head] }).trainer
+    ).toEqual(manager);
+  });
+
   it('has the legal representative admit to work where the client names no manager', () => {
     expect(
       trainingProposal({

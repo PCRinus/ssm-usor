@@ -1247,7 +1247,7 @@
         ],
         "staffCategory": "execution",
         "workplaceTrainers": {
-          "technician": false,
+          "technician": true,
           "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
         }
       }

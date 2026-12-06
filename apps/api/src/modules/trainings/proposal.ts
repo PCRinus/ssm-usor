@@ -221,14 +221,17 @@ function positionTrainer(facts: ProposalFacts) {
   const heads = [people.workplaceManager, people.legalRepresentative].flatMap((person) =>
     person ? [identified(person)] : []
   );
-  const staffOnly =
-    facts.domain === 'su' &&
-    facts.phase === 'workplace' &&
-    trainees.length > 0 &&
-    trainees.every(
-      (trainee) => !heads.some((head) => samePerson(head, trainee, legalRepresentative))
-    );
-  if (facts.position?.staffCategory === 'technical_administrative' && !staffOnly) return external;
+  const administrative = facts.position?.staffCategory === 'technical_administrative';
+  const leads = trainees.some((trainee) =>
+    heads.some((head) => samePerson(head, trainee, legalRepresentative))
+  );
+  if (
+    facts.domain === 'su' && facts.phase === 'workplace'
+      ? leads || (administrative && trainees.length === 0)
+      : administrative
+  ) {
+    return external;
+  }
   const resolved = resolveTrainer(
     trainees,
     {

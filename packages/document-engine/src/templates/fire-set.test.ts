@@ -1713,7 +1713,7 @@ describe('fire-safety set', () => {
       })
     );
     expect(headsAndStaff).toContain(
-      'CINE EFECTUEAZĂ INSTRUIREA: Ion VLAD – conducătorul locului de muncă; pentru conducătorii locurilor de muncă, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)\n'
+      'CINE EFECTUEAZĂ INSTRUIREA: Ion VLAD – conducătorul locului de muncă; pentru conducătorii locurilor de muncă și reprezentantul legal, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)\n'
     );
     const sparseText = documentText(
       renderDocument(read(themes), { ...stageTwoData, fire: sparse, fireThemes: sparseThemes })

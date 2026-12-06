@@ -1338,9 +1338,8 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
         // OMAI 712/2005 art. 16 has the head of the workplace give the workplace training, and
         // decision 2 the technician give it to the heads themselves.
         const staff = trainees.filter((trainee) => !leads(trainee));
-        const staffTrainers = execution
-          ? managers
-          : staff.length > 0
+        const staffTrainers =
+          staff.length > 0 || (execution && trainees.length === 0)
             ? executionTrainers(staff)
             : null;
         const sessionMonths = trainingMonths(firstMonth, intervalMonths);
@@ -1353,7 +1352,7 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
           modules: modules.map((citation) => ({ citation })),
           workplaceTrainers: {
             workplaceManagers: staffTrainers,
-            technician: staffTrainers === null || (!execution && staff.length < trainees.length),
+            technician: staffTrainers === null || staff.length < trainees.length,
           },
           // Decision 2 has the heads of the workplaces give the periodic training "și, după caz",
           // the technician, who alone trains the heads themselves.
