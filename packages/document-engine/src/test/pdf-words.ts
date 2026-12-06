@@ -46,12 +46,22 @@ export async function pdfWords(pdf: Uint8Array): Promise<WordCounts> {
       const page = await document.getPage(number);
       const content = await page.getTextContent();
       let line = '';
+      let end: number | null = null;
       for (const item of content.items) {
         if (!('str' in item)) continue;
+        const x = item.transform[4] as number;
+        // pdf.js runs on from one table cell into the next without an end of line, so a cell's
+        // last word and the first word of a cell below it read as one ("propusenumele"). A piece
+        // that starts back to the left begins a line, one clear of where the last stopped a word;
+        // a superscript sits higher but right after its number ("art. 17¹").
+        if (end !== null && x < end - 1) line += '\n';
+        else if (end !== null && x > end + 2) line += ' ';
         line += item.str;
+        end = x + item.width;
         if (item.hasEOL) {
           lines.push(line);
           line = '';
+          end = null;
         }
       }
       lines.push(line);
