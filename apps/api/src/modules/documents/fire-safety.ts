@@ -323,11 +323,7 @@ type ExtinguisherRegisterContext = {
   blankRows: Record<string, never>[];
 };
 
-/**
- * A sheet per installation the register keeps (`fireInstallationKindsWithRegister`), the kinds
- * that also bring the register below ten employees; empty texts on the one `blank` sheet a
- * client without such an installation gets.
- */
+/** Empty texts on the one `blank` sheet a client without such an installation gets. */
 type InstallationSheetContext = {
   /** Every sheet after the first opens a page. */
   first: boolean;
@@ -610,7 +606,6 @@ export function missingFireSafetyData(
   return fireSafetyMissingDocumentData.filter((code) => !present[code]);
 }
 
-/** The listed workplaces behind `fire.equipment`, which have no extinguisher yet. */
 export const workplacesWithoutExtinguisher = ({
   workplaces,
   fireSafety,
