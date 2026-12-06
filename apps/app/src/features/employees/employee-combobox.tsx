@@ -110,7 +110,7 @@ export function EmployeeCombobox({
       note={
         administrator === null && (
           <>
-            Administratorul nu este completat în Detalii.{' '}
+            Administratorul nu este completat în Firmă, reprezentant și contacte.{' '}
             <Link
               to="/clienti/$clientId/detalii"
               params={{ clientId }}

@@ -91,7 +91,7 @@ Formularul lucrătorului e același când adaugi pe cineva și când corectezi c
 
 ## Adăugarea unui lucrător
 
-Din tabul **Lucrători** al clientului alege **Adaugă manual** (la un client fără lucrători, cardul **Adaugă manual**, în locul listei). Angajatorul e clientul din care ai pornit și nu se poate schimba; pentru alt angajator, revino la lista de clienți.
+Din pagina **Lucrători** a clientului alege **Adaugă manual** (la un client fără lucrători, cardul **Adaugă manual**, în locul listei). Angajatorul e clientul din care ai pornit și nu se poate schimba; pentru alt angajator, revino la lista de clienți.
 
 Obligatorii sunt:
 

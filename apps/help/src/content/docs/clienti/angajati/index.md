@@ -80,7 +80,7 @@ Aici ții evidența oamenilor fiecărui client: cine lucrează acolo, pe ce post
 
 ## Lista lucrătorilor
 
-Lista unui client e în tabul **Lucrători** al clientului. Fiecare rând arată:
+Lista unui client e pe pagina **Lucrători** a clientului. Fiecare rând arată:
 
 - **Lucrător**: numele, cu marca dedesubt când există;
 - **Post de lucru**: postul pe care îl ocupă; funcția din contract e pe pagina lui. Sub post apare, cu galben, un rând despre fișa de luare la cunoștință a atribuțiilor SSM, doar când e ceva de făcut: „Atribuții SSM nesemnate”, „Atribuții SSM noi, nesemnate”, când fișa semnată nu mai corespunde, sau „Postul lipsește din doc. 13”, când ultimul document 13 emis nu are anexă pentru post. Vezi [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm);
@@ -116,7 +116,7 @@ Butonul **Filtre** deschide filtrele listei. Le poți combina; un lucrător apar
 - **Necesită atenție**: **Semnături în așteptare**, lucrătorii care au de semnat electronic o instruire sau un test; **Fără telefon** și **Fără email**, lucrătorii cărora le lipsește un mijloc de contact, de care au nevoie pentru portal și semnătură;
 - **Atribuții SSM**: starea fișei de luare la cunoștință a atribuțiilor SSM: **Semnate**, **Nesemnate**, **Noi, nesemnate** (fișa semnată nu mai corespunde anexei postului sau rolurilor lucrătorului) și **Postul lipsește din doc. 13**. Cât timp clientul nu are documentul 13 emis, niciun lucrător nu se potrivește;
 - **Post de lucru**: posturile clientului; poți alege mai multe, căutându-le după nume;
-- **Punct de lucru**: punctele de lucru ale clientului, când are mai multe, și **Fără punct de lucru**, când unii lucrători nu au unul; la acesta ajungi și din numărul de pe rândul **Fără punct de lucru** de la tabul **Detalii**.
+- **Punct de lucru**: punctele de lucru ale clientului, când are mai multe, și **Fără punct de lucru**, când unii lucrători nu au unul; la acesta ajungi și din numărul de pe rândul **Fără punct de lucru** de pe pagina **Firmă și puncte de lucru**.
 
 Filtrele alese apar sub câmpul de căutare; scoți unul cu semnul x de lângă el, sau pe toate cu **Șterge filtrele**, care lasă căutarea neatinsă. Pe telefon, filtrele se deschid într-un panou de jos: un filtru se desface la apăsare, iar posturile și clienții au lista lor, cu căutare; le aplici cu butonul care arată câți lucrători se potrivesc. Căutarea și filtrele rămân în adresa paginii, așa că le regăsești când revii sau dai înapoi.
 

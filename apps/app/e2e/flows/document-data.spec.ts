@@ -7,6 +7,7 @@ import {
   createEmployee,
   createOrganization,
   createWorkplace,
+  openClientSection,
   signIn,
 } from './support';
 
@@ -106,7 +107,7 @@ test("a specialist sets a client's representative role and training schedule", a
     lastName: 'Popescu',
     jobTitle: 'Tâmplar',
   });
-  await signIn(page, owner.email, `/clienti/${clientId}`);
+  await signIn(page, owner.email, `/clienti/${clientId}/detalii`);
   await expect(page.getByTestId('legal-representative-name')).toHaveText('Maria Popescu');
   await page.getByTestId('legal-representative-edit').click();
   await page.getByTestId('details-representative-is-employee').click();
@@ -118,7 +119,7 @@ test("a specialist sets a client's representative role and training schedule", a
   await expect(page.getByTestId('legal-representative-role')).toHaveText('Administrator');
   await expect(page.getByTestId('legal-representative-employee')).toHaveText('Popescu Maria');
 
-  await page.getByRole('link', { name: 'Instruire și responsabili' }).click();
+  await openClientSection(page, 'Program de instruire și responsabili');
   await page.getByTestId('details-day-from').fill('12');
   await page.getByTestId('details-day-to').fill('7');
   await page.getByTestId('training-program-save').click();
@@ -150,7 +151,7 @@ test("a specialist sets a client's representative role and training schedule", a
   await expect(page.getByTestId('details-worker-interval-3')).toBeChecked();
 
   // Saving the program sent the representative back as the other tab saved it.
-  await page.getByRole('link', { name: 'Detalii' }).click();
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('legal-representative-name')).toHaveText('Maria-Ioana Popescu');
   await expect(page.getByTestId('legal-representative-role')).toHaveText('Administrator');
   await expect(page.getByTestId('legal-representative-employee')).toHaveText('Popescu Maria');

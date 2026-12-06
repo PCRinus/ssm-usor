@@ -825,8 +825,11 @@ describe('the contract of a client', () => {
     const runtime = mount(`/clienti/${leadId}/contract`);
     await screen.findByTestId('contract-page');
     await waitFor(() => expect(document.title).toBe('Contract — VELOCITA URBANA SRL — SSM Ușor'));
-    const sections = screen.getAllByTestId('client-section').map((link) => link.textContent);
-    expect(sections.slice(-3)).toEqual(['Contract', 'Alte documente', 'Portal']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Contract');
+    expect(screen.getAllByTestId('client-section-previous')[0]!.textContent).toBe(
+      'Documentație SU'
+    );
+    expect(screen.getAllByTestId('client-section-next')[0]!.textContent).toBe('Alte documente');
     const open = await screen.findByTestId('contract-open');
     expect(open.getAttribute('href')).toBe(`/clienti/${leadId}/contract/editare`);
 
@@ -870,8 +873,10 @@ describe('the contract of a client', () => {
     expect((await screen.findByTestId('contract-owners-only')).textContent).toContain(
       'Doar adminii organizației pot vedea contractul'
     );
-    const sections = screen.getAllByTestId('client-section').map((link) => link.textContent);
-    expect(sections).not.toContain('Contract');
+    expect(screen.getAllByTestId('client-section-previous')[0]!.textContent).toBe(
+      'Documentație SU'
+    );
+    expect(screen.getAllByTestId('client-section-next')[0]!.textContent).toBe('Alte documente');
     expect(requestsTo(`/clients/${leadId}/service-contract`, 'GET')).toHaveLength(0);
   });
 });
@@ -904,7 +909,7 @@ describe('who signs the contract for the client', () => {
     expect(role.value).toBe('Administrator');
     expect(name).toHaveProperty('disabled', false);
     expect(screen.getByTestId('contract-signer-hint').textContent).toContain(
-      'Reprezentantul legal din Detalii'
+      'Reprezentantul legal din Firmă, reprezentant și contacte'
     );
 
     await user.click(within(form).getByTestId('contract-save'));

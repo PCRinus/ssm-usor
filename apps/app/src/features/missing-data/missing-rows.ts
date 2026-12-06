@@ -158,9 +158,9 @@ export const countRows = (groups: readonly MissingGroup[]) =>
 export const documentPlaces = {
   organization: 'Datele organizației',
   profile: 'Profilul tău',
-  clientDetails: 'Detaliile clientului',
+  clientDetails: 'Firmă și puncte de lucru',
   fireSafetyMeans: 'Mijloacele de apărare',
-  training: 'Instruire și responsabili',
+  training: 'Program de instruire și responsabili',
   jobPositions: 'Posturile de lucru',
   riskEvaluations: 'Evaluarea riscurilor',
   documents: 'Documentația SSM',

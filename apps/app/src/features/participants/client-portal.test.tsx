@@ -245,8 +245,12 @@ describe("the client's Portal tab", () => {
     mockApi();
     const runtime = mountPortal();
     const page = await screen.findByTestId('client-portal-page');
-    await waitFor(() => expect(document.title).toBe('Portal — VELOCE CAFE SRL — SSM Ușor'));
-    expect(screen.getAllByTestId('client-section').at(-1)!.textContent).toBe('Portal');
+    await waitFor(() =>
+      expect(document.title).toBe('Portal și semnături — VELOCE CAFE SRL — SSM Ușor')
+    );
+    expect(screen.getAllByTestId('client-section-previous')[0]!.textContent).toBe(
+      'Instruiri ținute'
+    );
     expect(runtime.router.state.location.pathname).toBe(portalPage);
 
     const panel = within(page).getByTestId('client-administrator-panel');

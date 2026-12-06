@@ -1764,7 +1764,6 @@ describe('confirming', () => {
     const card = await screen.findByTestId('employees-imported');
     expect(card.textContent).toContain('Un lucrător creat din fișe');
     expect(card.textContent).toContain('Lazăr Radu a fost completat');
-    await waitFor(() => expect(screen.getByTestId('client-employee-count').textContent).toBe('1'));
   });
 
   const invitee = (

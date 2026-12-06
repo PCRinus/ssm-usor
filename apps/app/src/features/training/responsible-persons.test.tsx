@@ -442,7 +442,7 @@ describe('client responsible persons', () => {
     await user.click(await screen.findByTestId('responsible-employee'));
 
     expect((await screen.findByTestId('responsible-employee-note')).textContent).toBe(
-      'Administratorul nu este completat în Detalii. Completează'
+      'Administratorul nu este completat în Firmă, reprezentant și contacte. Completează'
     );
     expect(
       screen.getByTestId('responsible-employee-administrator-missing').getAttribute('href')

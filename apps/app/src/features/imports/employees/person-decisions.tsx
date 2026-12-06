@@ -238,7 +238,7 @@ export function PostDecision({
               checked={false}
               onSelect={() => setAdding(true)}
               label={title ? `Adaugă un post nou: ${title}` : 'Adaugă un post nou'}
-              detail="Se deschide fereastra postului, aceeași ca în fila Posturi de lucru. Postul se adaugă la client acum; riscurile și echipamentul le completezi după, pe pagina postului."
+              detail="Se deschide fereastra postului, aceeași ca în Posturi și riscuri. Postul se adaugă la client acum; riscurile și echipamentul le completezi după, pe pagina postului."
               testId="person-post-new"
             />
           </div>

@@ -124,7 +124,7 @@ describe('a confirmed client import with parts still open', () => {
       `Preluate în ${legalName} pe 5 noiembrie.`
     );
     expect(screen.getByTestId('import-open-client').getAttribute('href')).toBe(
-      `/clienti/${clientId}/detalii`
+      `/clienti/${clientId}`
     );
     expect(partsOf('import-done-part')).toEqual(['instructions_su']);
     const done = screen.getByTestId('import-done-part');

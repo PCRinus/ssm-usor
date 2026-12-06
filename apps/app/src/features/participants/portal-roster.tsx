@@ -299,7 +299,7 @@ export function NoWorkers({ clientId, readOnly }: { clientId: string; readOnly: 
     >
       {readOnly
         ? 'Clientul arhivat nu are lucrători actuali, deci nimeni de invitat în portal.'
-        : 'Portalul e pentru lucrătorii clientului și pentru administratorul lui. Adaugă întâi lucrătorii, pe tabul Lucrători; apoi îi inviți de aici.'}
+        : 'Portalul e pentru lucrătorii clientului și pentru administratorul lui. Adaugă întâi lucrătorii, în Lucrători; apoi îi inviți de aici.'}
     </EmptyState>
   );
 }

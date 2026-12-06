@@ -319,14 +319,10 @@ describe('client fire-safety documents', () => {
     mount();
 
     expect(await screen.findByTestId('fire-safety-documents-page')).toBeTruthy();
-    const tab = await waitFor(() => {
-      const tabs = screen.getAllByTestId('client-section');
-      const labels = tabs.map((link) => link.textContent);
-      expect(labels[labels.indexOf('Documentație SSM') + 1]).toBe('Documentație SU');
-      return tabs[labels.indexOf('Documentație SU')]!;
-    });
-    expect(tab.getAttribute('aria-current')).toBe('page');
-    expect(tab.querySelector('svg')!.getAttribute('class')).toContain('lucide-fire-extinguisher');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Documentație SU');
+    expect(screen.getAllByTestId('client-section-previous')[0]!.textContent).toBe(
+      'Documentație SSM'
+    );
     expect((await screen.findByTestId('documents-hint')).textContent).toBe(
       'Generează documentația ca să obții deciziile, instrucțiunile proprii, tematica de instruire, testele, registrele și celelalte documente SU, completate cu datele clientului. Dosarele de mai jos arată ce va cuprinde: 32 de documente în 7 secțiuni.'
     );
@@ -614,7 +610,7 @@ describe('client fire-safety documents', () => {
     const places = screen.getAllByTestId('generate-missing-place');
     expect(places.map((place) => within(place).getByRole('heading').textContent)).toEqual([
       'Datele organizației',
-      'Detaliile clientului',
+      'Firmă și puncte de lucru',
     ]);
     const rows = screen.getAllByTestId('generate-missing-row');
     expect(rows.map((row) => [row.textContent, row.getAttribute('href')])).toEqual([

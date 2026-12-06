@@ -89,7 +89,7 @@ export function clientColumns({
       cell: ({ row, getValue }) => (
         <>
           <Link
-            to="/clienti/$clientId/detalii"
+            to="/clienti/$clientId"
             state={openedHere}
             params={{ clientId: row.original.id }}
             data-testid="clients-open"

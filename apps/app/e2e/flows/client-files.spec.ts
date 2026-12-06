@@ -15,8 +15,8 @@ test('an owner uploads files to a client, renames one and deletes it', async ({ 
   const owner = await createAccount('files-owner', 'Olga Fișiere');
   const organizationId = await createOrganization('Fisiere E2E', owner.id);
   const clientId = await createClientCompany(organizationId, 'S.C. FISIERE E2E S.R.L.');
-  await signIn(page, owner.email, `/clienti/${clientId}/detalii`);
-  await page.getByRole('link', { name: 'Alte documente' }).click();
+  await signIn(page, owner.email, `/clienti/${clientId}`);
+  await page.getByRole('link', { name: 'Alte documente', exact: true }).click();
   await expect(page.getByTestId('client-files-empty')).toBeVisible();
 
   await page.getByTestId('client-files-upload').click();

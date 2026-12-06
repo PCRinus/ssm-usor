@@ -63,7 +63,7 @@ export function PromoteLeadDialog({
       await storeClient(queryClient, saved);
       toast.success(`${legalName} este acum client.`);
       close();
-      await navigate({ to: '/clienti/$clientId/detalii', params: { clientId: id } });
+      await navigate({ to: '/clienti/$clientId', params: { clientId: id } });
     } catch (cause) {
       setError(serverMessage(cause));
     }

@@ -8,6 +8,7 @@ import {
   createEmployee,
   createJobPosition,
   createOrganization,
+  openClientSection,
   signIn,
   updateClient,
 } from './support';
@@ -77,7 +78,7 @@ test('a specialist records trainings held and follows each employee’s state', 
   await expect(rows.first()).toContainText('Lăcătușu Vasile');
   await page.keyboard.press('Escape');
 
-  await page.getByTestId('client-section').filter({ hasText: 'Instruiri ținute' }).click();
+  await openClientSection(page, 'Instruiri ținute');
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/instruiri-tinute$`));
   const trainings = page.getByTestId('trainings-row');
   await expect(trainings).toHaveCount(2);

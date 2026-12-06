@@ -106,10 +106,10 @@ describe('the rows of the generation form', () => {
     });
     expect(groups.map((group) => [group.heading, group.rows.map((row) => row.label)])).toEqual([
       ['Datele organizației', ['Cadrul tehnic PSI', 'Certificatul cadrului tehnic PSI']],
-      ['Detaliile clientului', ['Datele SU ale locurilor de muncă']],
+      ['Firmă și puncte de lucru', ['Datele SU ale locurilor de muncă']],
       ['Mijloacele de apărare', ['Stingătoarele locurilor de muncă']],
       [
-        'Instruire și responsabili',
+        'Program de instruire și responsabili',
         [
           'Programul instruirii SU',
           'Regula privind fumatul',
@@ -329,7 +329,7 @@ describe('the rows of the generation form', () => {
     expect(groups.map((group) => group.heading)).toEqual([
       'Datele organizației',
       'Profilul tău',
-      'Instruire și responsabili',
+      'Program de instruire și responsabili',
       'Posturile de lucru',
     ]);
   });

@@ -29,6 +29,7 @@ import { keepOpener } from '@/app/opener';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { LoadFailed } from '@/components/load-failed';
+import { workplacesAnchor } from '@/features/clients/client-sections';
 import { type FireSafetyMeansFocus, useFocusRequest } from '@/features/missing-data/focus';
 import { commonFailure } from '@/lib/api-errors';
 
@@ -223,16 +224,21 @@ export function FireSafetyMeansPage({
       action={
         !readOnly && (
           <Button asChild variant="outline">
-            <Link to="/clienti/$clientId/detalii" params={{ clientId }} state={keepOpener}>
-              Deschide Detalii
+            <Link
+              to="/clienti/$clientId/detalii"
+              params={{ clientId }}
+              hash={workplacesAnchor}
+              state={keepOpener}
+            >
+              Deschide punctele de lucru
             </Link>
           </Button>
         )
       }
     >
       La sediul social ({officeWithoutActivity.name}) nu se desfășoară activitate, așa că nu are
-      mijloace de apărare. Documentele SU îl lasă deoparte. Răspunsul se schimbă în Detalii, la
-      Sediu și puncte de lucru.
+      mijloace de apărare. Documentele SU îl lasă deoparte. Răspunsul se schimbă în Puncte de lucru,
+      pe pagina clientului.
     </Notice>
   );
   if (activeWorkplaces.length === 0) {
@@ -259,7 +265,7 @@ export function FireSafetyMeansPage({
               }
             >
               Stingătoarele și instalațiile se trec pe locuri de muncă. Clientul nu are încă niciun
-              loc de muncă; îl adaugi în Detalii, la Sediu și puncte de lucru.
+              loc de muncă; îl adaugi în Puncte de lucru, pe pagina clientului.
             </EmptyState>
           </CardContent>
         </Card>

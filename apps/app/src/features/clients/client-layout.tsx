@@ -1,246 +1,149 @@
-import { formatCui } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
+import { cn } from '@ssm-usor/ui/lib/utils';
 import {
   type ErrorComponentProps,
   getRouteApi,
   Link,
   Outlet,
   useMatches,
-  useNavigate,
 } from '@tanstack/react-router';
-import {
-  Archive,
-  ArchiveRestore,
-  BriefcaseBusiness,
-  ClipboardCheck,
-  ClipboardList,
-  FileSignature,
-  FileText,
-  FireExtinguisher,
-  Flame,
-  FolderOpen,
-  IdCard,
-  Smartphone,
-  Sparkles,
-  Trash2,
-  UsersRound,
-} from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { openedHere } from '@/app/opener';
+import { keepOpener } from '@/app/opener';
 import { NotFound, RouteError } from '@/app/route-states';
 import { BackLink } from '@/components/back-link';
-import { phoneBleed } from '@/components/page-spacing';
-import { SectionNav, SectionNavLink } from '@/components/section-nav';
 import { TabContent } from '@/components/tab-content';
 import { useMe } from '@/features/account/use-me';
-import { ImportUploadDialog } from '@/features/imports/import-upload-dialog';
 import { useEndWayBackOutside } from '@/features/missing-data/way-back';
 
-import { type ClientArchiveChange, ClientArchiveDialog } from './client-archive-dialog';
-import { ClientDeleteDialog, type ClientToDelete } from './client-delete-dialog';
-import { HeaderFact, RecordHeader } from './record-header';
+import { CurrentClientHeaderFact } from './client-fact';
+import {
+  type ClientSectionPage,
+  clientSectionPages,
+  type ClientSectionRow,
+  sectionNeighbours,
+  sectionPageOfRoute,
+} from './client-sections';
+import { RecordHeader } from './record-header';
 
 const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
 
-// The documents follow the data they print. The service contract is an owner's (ADR 007).
-const sections = [
-  { to: '/clienti/$clientId/detalii', label: 'Detalii', icon: IdCard, ownerOnly: false },
-  { to: '/clienti/$clientId/angajati', label: 'Lucrători', icon: UsersRound, ownerOnly: false },
-  {
-    to: '/clienti/$clientId/posturi',
-    label: 'Posturi de lucru',
-    icon: BriefcaseBusiness,
-    ownerOnly: false,
-  },
-  // Documentație SU already shows the extinguisher.
-  {
-    to: '/clienti/$clientId/mijloace-de-aparare',
-    label: 'Mijloace de apărare',
-    icon: Flame,
-    ownerOnly: false,
-  },
-  {
-    to: '/clienti/$clientId/instruire',
-    label: 'Instruire și responsabili',
-    icon: ClipboardList,
-    ownerOnly: false,
-  },
-  {
-    to: '/clienti/$clientId/instruiri-tinute',
-    label: 'Instruiri ținute',
-    icon: ClipboardCheck,
-    ownerOnly: false,
-  },
-  {
-    to: '/clienti/$clientId/documente-ssm',
-    label: 'Documentație SSM',
-    icon: FileText,
-    ownerOnly: false,
-  },
-  {
-    to: '/clienti/$clientId/documente-su',
-    label: 'Documentație SU',
-    icon: FireExtinguisher,
-    ownerOnly: false,
-  },
-  {
-    to: '/clienti/$clientId/contract',
-    label: 'Contract',
-    icon: FileSignature,
-    ownerOnly: true,
-  },
-  {
-    to: '/clienti/$clientId/alte-documente',
-    label: 'Alte documente',
-    icon: FolderOpen,
-    ownerOnly: false,
-  },
-  { to: '/clienti/$clientId/portal', label: 'Portal', icon: Smartphone, ownerOnly: false },
-] as const;
-
 export function ClientLayout() {
-  const { client, canDelete } = clientRoute.useLoaderData();
+  const { client } = clientRoute.useLoaderData();
   // Forms such as the new employee page stand on their own, and name the client themselves.
   const fullPage = useMatches({
     select: (matches) => matches.some((match) => match.staticData.fullPage),
   });
+  const page = useMatches({
+    select: (matches) =>
+      matches.map((match) => sectionPageOfRoute(match.routeId)).find(Boolean) ?? null,
+  });
+  const me = useMe();
+  useEndWayBackOutside(client.id, me.data?.user.id);
+  // The client's home draws its own header, with the client's actions.
+  if (fullPage || !page) return <Outlet />;
+  return <ClientSection page={page} isOwner={me.data?.membership?.role === 'owner'} />;
+}
+
+function ClientSection({ page, isOwner }: { page: ClientSectionPage; isOwner: boolean }) {
+  const { client } = clientRoute.useLoaderData();
   const tabBlock = useMatches({
     select: (matches) => matches.some((match) => match.staticData.tabBlock),
   });
-  const me = useMe();
-  const isOwner = me.data?.membership?.role === 'owner';
-  useEndWayBackOutside(client.id, me.data?.user.id);
-  const [archiveChange, setArchiveChange] = useState<ClientArchiveChange | null>(null);
-  const [deleting, setDeleting] = useState<ClientToDelete | null>(null);
-  const [importing, setImporting] = useState(false);
-  const navigate = useNavigate();
-  if (fullPage) return <Outlet />;
+  const neighbours = sectionNeighbours(page, isOwner);
   return (
-    <div data-testid="client-page">
-      <div className="mb-5 space-y-5">
+    <div data-testid="client-page" data-section={page}>
+      <div className="mb-1 space-y-5">
         <RecordHeader
-          back={<BackLink to="/clienti" label="Înapoi la clienți" />}
-          title={client.legalName}
-          facts={
-            <>
-              <HeaderFact label="CUI">
-                <span className="tabular-nums">{formatCui(client.cui, client.vatPayer)}</span>
-              </HeaderFact>
-              <HeaderFact label="Lucrători">
-                <span className="tabular-nums" data-testid="client-employee-count">
-                  {client.currentEmployeeCount}
-                </span>
-              </HeaderFact>
-            </>
+          back={
+            <BackLink
+              to="/clienti/$clientId"
+              params={{ clientId: client.id }}
+              label="Înapoi la client"
+            />
           }
+          title={clientSectionPages[page].title}
+          facts={<CurrentClientHeaderFact />}
           actionsWidth="wide"
           actions={
-            !client.archivedAt && (
-              <>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  data-testid="client-import"
-                  onClick={() => setImporting(true)}
-                >
-                  <Sparkles aria-hidden="true" />
-                  Importă cu AI
-                </Button>
-                {isOwner && (
-                  <Button
-                    variant="destructive-soft"
-                    size="sm"
-                    data-testid="client-archive"
-                    onClick={() => setArchiveChange({ client, action: 'archive' })}
-                  >
-                    <Archive aria-hidden="true" />
-                    Arhivează…
-                  </Button>
-                )}
-              </>
-            )
+            <SectionSteps {...neighbours} label="Secțiunile vecine" testId="client-section-steps" />
           }
         />
         {client.archivedAt && (
-          <Notice
-            variant="warning"
-            data-testid="client-archived-banner"
-            title="Client arhivat"
-            action={
-              (isOwner || canDelete) && (
-                <div className="flex flex-wrap gap-2">
-                  {isOwner && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="border-warning-border bg-card"
-                      data-testid="client-restore"
-                      onClick={() => setArchiveChange({ client, action: 'restore' })}
-                    >
-                      <ArchiveRestore aria-hidden="true" />
-                      Reactivează…
-                    </Button>
-                  )}
-                  {canDelete && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      data-testid="client-delete"
-                      onClick={() => setDeleting(client)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      Șterge definitiv…
-                    </Button>
-                  )}
-                </div>
-              )
-            }
-          >
+          <Notice variant="warning" data-testid="client-archived-banner" title="Client arhivat">
             Datele și documentele lui pot fi consultate și descărcate, dar nu modificate.
-            {!isOwner && ' Un admin al organizației îl poate reactiva.'}
           </Notice>
         )}
       </div>
-      <SectionNav label="Secțiunile clientului" className={phoneBleed}>
-        {sections
-          .filter((section) => isOwner || !section.ownerOnly)
-          .map(({ to, label, icon }) => (
-            <SectionNavLink
-              key={to}
-              to={to}
-              params={{ clientId: client.id }}
-              data-testid="client-section"
-              icon={icon}
-            >
-              {label}
-            </SectionNavLink>
-          ))}
-      </SectionNav>
       <TabContent block={tabBlock}>
         <Outlet />
       </TabContent>
-      <ClientArchiveDialog change={archiveChange} onClose={() => setArchiveChange(null)} />
-      <ClientDeleteDialog
-        client={deleting}
-        onClose={() => setDeleting(null)}
-        onDeleted={() => navigate({ to: '/clienti', search: { status: 'archived' } })}
-      />
-      <ImportUploadDialog
-        open={importing}
-        client={client}
-        onClose={() => setImporting(false)}
-        onStarted={(importId) =>
-          void navigate({
-            to: '/clienti/import/$importId',
-            params: { importId },
-            state: openedHere,
-          })
-        }
+      <SectionSteps
+        {...neighbours}
+        label="Secțiunea anterioară și următoare"
+        testId="client-section-steps-bottom"
+        className="mt-8"
       />
     </div>
+  );
+}
+
+const stepLink =
+  'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand-forest underline-offset-4 hover:underline sm:min-h-9';
+
+function SectionSteps({
+  previous,
+  next,
+  label,
+  testId,
+  className,
+}: {
+  previous: ClientSectionRow | null;
+  next: ClientSectionRow | null;
+  label: string;
+  testId: string;
+  className?: string;
+}) {
+  const { client } = clientRoute.useLoaderData();
+  if (!previous && !next) return null;
+  return (
+    <nav
+      aria-label={label}
+      data-testid={testId}
+      className={cn('flex w-full items-center justify-between gap-x-6', className)}
+    >
+      {previous ? (
+        <Link
+          to={clientSectionPages[previous.page].to}
+          params={{ clientId: client.id }}
+          hash={previous.hash}
+          state={keepOpener}
+          rel="prev"
+          data-testid="client-section-previous"
+          className={stepLink}
+        >
+          <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+          {previous.label}
+        </Link>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <Link
+          to={clientSectionPages[next.page].to}
+          params={{ clientId: client.id }}
+          hash={next.hash}
+          state={keepOpener}
+          rel="next"
+          data-testid="client-section-next"
+          className={cn(stepLink, 'text-right')}
+        >
+          {next.label}
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+      )}
+    </nav>
   );
 }
 

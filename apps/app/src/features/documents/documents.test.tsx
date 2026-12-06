@@ -240,10 +240,8 @@ describe('client documents', () => {
     mount();
 
     expect(await screen.findByTestId('documents-page')).toBeTruthy();
-    const current = screen
-      .getAllByTestId('client-section')
-      .filter((link) => link.getAttribute('aria-current') === 'page');
-    expect(current.map((link) => link.textContent)).toEqual(['Documentație SSM']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Documentație SSM');
+    expect(screen.getAllByTestId('client-section-next')[0]!.textContent).toBe('Documentație SU');
     expect(await screen.findByTestId('documents-empty')).toBeTruthy();
     expect(screen.getByTestId('documents-generate').textContent).toContain(
       'Generează documentația'
@@ -274,8 +272,8 @@ describe('client documents', () => {
     expect(places.map((place) => within(place).getByRole('heading').textContent)).toEqual([
       'Datele organizației',
       'Profilul tău',
-      'Detaliile clientului',
-      'Instruire și responsabili',
+      'Firmă și puncte de lucru',
+      'Program de instruire și responsabili',
     ]);
     const rows = screen.getAllByTestId('generate-missing-row');
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -1759,7 +1757,7 @@ describe('client documents', () => {
     const rows = await screen.findAllByTestId('documents-missing-row');
     expect(rows.map((row) => row.textContent)).toEqual(['Funcția reprezentantului legal']);
     expect(screen.getByTestId('documents-missing-place').textContent).toContain(
-      'Detaliile clientului'
+      'Firmă și puncte de lucru'
     );
 
     await user.click(rows[0]!);

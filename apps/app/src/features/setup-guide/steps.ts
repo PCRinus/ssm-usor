@@ -155,7 +155,8 @@ export const stepCopy: Record<SetupStepId, StepCopy> = {
   'workplaces-positions': {
     label: 'Adaugă punctele de lucru și posturile',
     neutralLabel: 'Adaugă puncte de lucru și posturi',
-    sentence: 'Punctele de lucru sunt la Detalii, posturile la Posturi de lucru.',
+    sentence:
+      'Punctele de lucru sunt în Puncte de lucru, posturile în Posturi și riscuri, pe pagina clientului.',
     actions: ({ clientId }) => [
       { label: 'Puncte de lucru', kind: 'open', target: onClient(clientId, to.details) },
       { label: 'Posturi', kind: 'open', target: onClient(clientId, to.positions) },

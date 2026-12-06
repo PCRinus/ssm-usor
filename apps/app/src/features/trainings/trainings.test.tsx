@@ -1,5 +1,5 @@
 import { readOnlyReason } from '@ssm-usor/contracts';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -726,7 +726,7 @@ describe("a client's trainings held", () => {
     expect(within(row!).getByText('Inspector SSM')).toBeTruthy();
   });
 
-  it("is a tab of the client's page, filtered by domain and phase in the URL", async () => {
+  it('is a page of the client, filtered by domain and phase in the URL', async () => {
     const held = heldWith(popescu, taranu);
     mockApi({
       [`GET ${trainingsPath}`]: (url) =>
@@ -735,11 +735,9 @@ describe("a client's trainings held", () => {
     const runtime = mountApp(authFixture(makeSession()).client, employeesPage);
     const user = userEvent.setup();
     await screen.findAllByTestId('employees-row');
-    const tabs = screen.getAllByTestId('client-section');
-    const labels = tabs.map((tab) => tab.textContent);
-    const tab = labels.indexOf('Instruire și responsabili') + 1;
-    expect(labels[tab]).toBe('Instruiri ținute');
-    await user.click(tabs[tab]!);
+    await act(() =>
+      runtime.router.navigate({ to: '/clienti/$clientId/instruiri-tinute', params: { clientId } })
+    );
     const rows = await screen.findAllByTestId('trainings-row');
     expect(runtime.router.state.location.pathname).toBe(trainingsPage);
     expect(screen.getByRole('heading', { name: 'Instruiri ținute' })).toBeTruthy();

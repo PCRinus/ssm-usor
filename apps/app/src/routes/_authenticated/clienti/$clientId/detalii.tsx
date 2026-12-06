@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router';
 
 import { useMe } from '@/features/account/use-me';
 import { useAuth } from '@/features/auth/auth-context';
+import { workplacesAnchor } from '@/features/clients/client-sections';
 import { CompanyPeoplePanel } from '@/features/clients/details/company-people-panel';
 import { NotesPanel } from '@/features/clients/details/notes-panel';
 import { WorkplacesCard } from '@/features/clients/workplaces-card';
@@ -19,7 +20,7 @@ import {
 } from '@/features/missing-data/focus';
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/detalii')({
-  staticData: { title: 'Detalii' },
+  staticData: { title: 'Firmă și puncte de lucru' },
   validateSearch: focusSearch(clientDetailsFocus),
   component: ClientDetailsPage,
 });
@@ -48,11 +49,13 @@ function ClientDetailsPage() {
         companyFocus={focusAmong(focus, companyFocus)}
         representativeFocus={focusAmong(focus, legalRepresentativeFocus)}
       />
-      <WorkplacesCard
-        client={client}
-        readOnly={readOnly}
-        focus={focusAmong(focus, workplacesFocus)}
-      />
+      <div id={workplacesAnchor} className="scroll-mt-32">
+        <WorkplacesCard
+          client={client}
+          readOnly={readOnly}
+          focus={focusAmong(focus, workplacesFocus)}
+        />
+      </div>
       {isOwner && <NotesPanel clientId={client.id} readOnly={readOnly} />}
       <ClientImportsCard items={imports.past} now={imports.now} />
     </div>

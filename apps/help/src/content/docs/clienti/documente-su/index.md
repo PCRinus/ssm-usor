@@ -15,7 +15,7 @@ sources:
   - apps/app/src/features/documents/pack-folder.tsx
 ---
 
-Tabul **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.
+Pagina **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.
 
 ## Secțiunile și numerele
 
@@ -41,11 +41,11 @@ Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salaria
 - 1.9 decizia privind controlul propriu;
 - 7.1 fișa obiectivului.
 
-**6.3, registrul de control pentru instalațiile de apărare împotriva incendiilor**, urmează instalațiile clientului (Ordinul MAI nr. 163/2007, art. 142). Clientul îl primește de la 10 lucrători și, sub 10, când are pe tabul **Mijloace de apărare** cel puțin o instalație de detectare, semnalizare și avertizare la incendiu, hidranți interiori sau exteriori, sprinklere, o instalație de evacuare a fumului sau una de detectare a gazelor. Iluminatul de siguranță, instalația de paratrăsnet și celelalte instalații nu îl aduc singure. Se iau în seamă doar instalațiile punctelor de lucru care apar în documentație.
+**6.3, registrul de control pentru instalațiile de apărare împotriva incendiilor**, urmează instalațiile clientului (Ordinul MAI nr. 163/2007, art. 142). Clientul îl primește de la 10 lucrători și, sub 10, când are pe pagina **Mijloace de apărare** cel puțin o instalație de detectare, semnalizare și avertizare la incendiu, hidranți interiori sau exteriori, sprinklere, o instalație de evacuare a fumului sau una de detectare a gazelor. Iluminatul de siguranță, instalația de paratrăsnet și celelalte instalații nu îl aduc singure. Se iau în seamă doar instalațiile punctelor de lucru care apar în documentație.
 
 Registrul are câte o fișă pentru fiecare dintre aceste instalații. Iluminatul de siguranță, paratrăsnetul și celelalte instalații nu primesc fișă. Un client care primește registrul fără nicio astfel de instalație are în el mențiunea că nu are niciuna și o fișă goală, de completat când pune una în funcțiune.
 
-**5.4, graficele de întreținere și verificare**, le primește orice client, oricâți lucrători are: cadrul tehnic întocmește graficele de verificare a mijloacelor de apărare la fiecare client (Legea nr. 307/2006, art. 27 alin. (1) lit. e)). Verificările pe care le adaugi la **Alte verificări periodice**, pe tabul **Mijloace de apărare**, apar în grafice. Pentru fiecare stingător la care ai completat **Anul fabricației**, graficul arată anul în care iese din uz: la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (Ordinul MAI nr. 135/2023, art. 19).
+**5.4, graficele de întreținere și verificare**, le primește orice client, oricâți lucrători are: cadrul tehnic întocmește graficele de verificare a mijloacelor de apărare la fiecare client (Legea nr. 307/2006, art. 27 alin. (1) lit. e)). Verificările pe care le adaugi la **Alte verificări periodice**, pe pagina **Mijloace de apărare**, apar în grafice. Pentru fiecare stingător la care ai completat **Anul fabricației**, graficul arată anul în care iese din uz: la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (Ordinul MAI nr. 135/2023, art. 19).
 
 **3.2, graficul anual de instruire**, îl primește orice client. Instructajul periodic se face pe baza tematicii anuale și a graficului de instruire, iar graficul arată periodicitatea și zilele în care se face, pe locuri de muncă și categorii de salariați (Ordinul MAI nr. 712/2005, art. 22 și art. 25). Graficul are câte un rând pentru fiecare categorie de salariați, cu posturile ei, periodicitatea, zilele din fiecare lună de instruire și cine face instruirea. Lunile și zilele sunt cele din decizia privind instruirea (1.2), iar locurile de muncă sunt scrise o dată, deasupra tabelului. Anul îl treci de mână.
 

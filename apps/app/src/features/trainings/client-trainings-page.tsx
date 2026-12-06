@@ -183,7 +183,6 @@ export function ClientTrainingsPage() {
 
   return (
     <div data-testid="client-trainings-page">
-      <h2 className="sr-only">Instruiri ținute</h2>
       <div>
         <ListCardHeader data-testid="trainings-toolbar">
           <FilterTabs label="Filtrează după domeniu">
@@ -322,7 +321,7 @@ export function ClientTrainingsPage() {
                 actions={!readOnly && recordButton}
               >
                 O instruire se înregistrează o dată, cu toți participanții, și apare în fișa
-                fiecăruia. Instruirile de dinainte, de pe fișele pe hârtie, se transcriu din tab-ul
+                fiecăruia. Instruirile de dinainte, de pe fișele pe hârtie, se transcriu din pagina
                 Lucrători.
               </EmptyState>
             )

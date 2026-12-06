@@ -1097,6 +1097,19 @@ export async function signIn(page: Page, email: string, path = '/dashboard') {
   await page.goto(path);
 }
 
+export async function openClientSection(page: Page, label: string) {
+  const clientPage = page.getByTestId('client-page');
+  await expect(clientPage).toBeVisible();
+  if ((await clientPage.getAttribute('data-section')) !== 'home') {
+    await page.getByTestId('client-fact').click();
+    await expect(clientPage).toHaveAttribute('data-section', 'home');
+  }
+  await page
+    .getByRole('link', { name: label, exact: true })
+    .and(page.getByTestId('client-section'))
+    .click();
+}
+
 export async function signInThroughForm(page: Page, email: string, withPassword = password) {
   await page.goto('/autentificare');
   await page.getByTestId('login-email').fill(email);

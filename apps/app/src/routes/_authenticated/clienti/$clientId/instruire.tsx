@@ -15,7 +15,7 @@ import { TrainingProgramSection } from '@/features/training/training-program-car
 // What a client's generated documentation prints about training and responsible persons
 // (ADR 005).
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/instruire')({
-  staticData: { title: 'Instruire și responsabili' },
+  staticData: { title: 'Program de instruire și responsabili' },
   validateSearch: focusSearch(trainingFocus),
   component: TrainingPage,
 });

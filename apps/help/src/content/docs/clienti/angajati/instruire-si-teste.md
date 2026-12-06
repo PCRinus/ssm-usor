@@ -1,6 +1,6 @@
 ---
 title: Instruirea și testele unui lucrător
-description: Ce arată taburile Instruire SSM și Instruire SU ale unui lucrător și tabul Instruiri ținute al clientului, cum se calculează termenul, când îl așteaptă un test, cum se întocmește fișa individuală și cum se semnează fișa atribuțiilor SSM.
+description: Ce arată taburile Instruire SSM și Instruire SU ale unui lucrător și pagina Instruiri ținute a clientului, cum se calculează termenul, când îl așteaptă un test, cum se întocmește fișa individuală și cum se semnează fișa atribuțiilor SSM.
 topics:
   - id: angajati.instruire
     heading: Taburile de instruire
@@ -90,7 +90,7 @@ Cele două taburi arată la fel. Sus ai **Descarcă fișa SSM** (sau **SU**), **
 - **Testare**: starea testării, rezultatele și încercările din portal;
 - **Instruiri**: tabelul instruirilor lucrătorului în acel domeniu.
 
-Tabelul are o instruire pe rând, cea mai nouă sus: ziua, tipul instruirii, durata, cine a instruit și **Semnătura** lucrătorului: **De semnat**, **Semnată**, cu un lacăt, când a semnat-o în aplicație sau în portal, sau **Semnată de mână**. Sub tip scrie **Transcrisă de pe fișă** pentru o instruire de pe fișa pe hârtie, iar la o instruire cu mai mulți participanți, **Instruire de grup** cu numărul lor: linkul te duce la ea în tabul **Instruiri ținute** al clientului, cu rândul ei deschis. Poți ordona după zi sau durată, apăsând pe titlul coloanei.
+Tabelul are o instruire pe rând, cea mai nouă sus: ziua, tipul instruirii, durata, cine a instruit și **Semnătura** lucrătorului: **De semnat**, **Semnată**, cu un lacăt, când a semnat-o în aplicație sau în portal, sau **Semnată de mână**. Sub tip scrie **Transcrisă de pe fișă** pentru o instruire de pe fișa pe hârtie, iar la o instruire cu mai mulți participanți, **Instruire de grup** cu numărul lor: linkul te duce la ea pe pagina **Instruiri ținute** a clientului, cu rândul ei deschis. Poți ordona după zi sau durată, apăsând pe titlul coloanei.
 
 Săgeata de la începutul rândului, sau un clic pe rând, îl deschide: vezi materialul, cine a verificat, motivul unei instruiri suplimentare, admiterea la lucru, observațiile și rubricile de semnătură (vezi „Semnăturile unei instruiri”).
 
@@ -98,7 +98,7 @@ Săgeata de la începutul rândului, sau un clic pe rând, îl deschide: vezi ma
 
 ## Instruirile ținute ale clientului
 
-Tabul **Instruiri ținute** de pe pagina clientului are câte un rând pentru fiecare instruire ținută, cu toți participanții ei. **Toate**, **SSM** și **SU** aleg domeniul; **Înregistrează o instruire** propune domeniul ales, iar la **Toate**, SSM.
+Pagina **Instruiri ținute** a clientului are câte un rând pentru fiecare instruire ținută, cu toți participanții ei. **Toate**, **SSM** și **SU** aleg domeniul; **Înregistrează o instruire** propune domeniul ales, iar la **Toate**, SSM.
 
 Fiecare rând arată ziua, tipul instruirii (cu domeniul sub el și, pentru o instruire de pe fișa pe hârtie, **Transcrisă de pe fișă**), durata, cine a instruit, câți participanți a avut și **Semnături**:
 
@@ -136,7 +136,7 @@ Intervalul vine din locuri diferite în cele două domenii:
 
 ## Înregistrarea unei instruiri
 
-**Înregistrează o instruire** deschide formularul cu acest lucrător ca singur participant. Tipul propus urmează ordinea legii: întâi introductiv-generală, apoi la locul de muncă, apoi periodică. O instruire la care au participat mai mulți lucrători o înregistrezi o singură dată, din tabul **Instruiri ținute** al clientului, și apare la fiecare participant.
+**Înregistrează o instruire** deschide formularul cu acest lucrător ca singur participant. Tipul propus urmează ordinea legii: întâi introductiv-generală, apoi la locul de muncă, apoi periodică. O instruire la care au participat mai mulți lucrători o înregistrezi o singură dată, din pagina **Instruiri ținute** a clientului, și apare la fiecare participant.
 
 Ziua instruirii nu poate fi în viitor: o instruire se înregistrează după ce a avut loc. Fiecare instruire păstrează denumirea postului pe care îl avea lucrătorul în ziua ei, chiar dacă trece apoi pe alt post.
 

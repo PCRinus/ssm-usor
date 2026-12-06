@@ -477,9 +477,7 @@ describe("a position's risk evaluation page", () => {
     expect(screen.getByTestId('risk-evaluation-header-position').getAttribute('href')).toBe(
       welderPage
     );
-    expect(screen.getByTestId('client-fact').getAttribute('href')).toBe(
-      `/clienti/${clientId}/detalii`
-    );
+    expect(screen.getByTestId('client-fact').getAttribute('href')).toBe(`/clienti/${clientId}`);
 
     expect(screen.getAllByTestId('risk-factors-tab').map((tab) => tab.textContent)).toEqual([
       'Toți 4',

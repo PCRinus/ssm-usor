@@ -13,6 +13,7 @@ import {
   createOrganization,
   emailsTo,
   nameFireSafetyTechnician,
+  openClientSection,
   signIn,
   signOut,
   subscribeToStart,
@@ -95,8 +96,10 @@ test('an owner adds a lead, keeps notes, and turns it into a client the team the
   await page.getByTestId('lead-promote').click();
   await expect(page.getByTestId('promote-lead-dialog')).toContainText('nu poate fi anulată');
   await page.getByTestId('promote-lead-confirm').click();
-  await expect(page.getByTestId('client-details-page')).toBeVisible();
-  await expect(page).toHaveURL(/\/clienti\/[0-9a-f-]+\/detalii$/);
+  await expect(page.getByTestId('client-page')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('client-first-steps')).toBeVisible();
+  await expect(page).toHaveURL(/\/clienti\/[0-9a-f-]+$/);
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('owner-notes-text')).toHaveText(
     'A cerut ofertă pentru 12 lucrători.'
   );
@@ -109,6 +112,7 @@ test('an owner adds a lead, keeps notes, and turns it into a client the team the
   await expect(page.getByTestId('nav-leads')).toHaveCount(0);
   await page.goto('/clienti');
   await page.getByTestId('clients-open').click();
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('contact-name')).toHaveText('Andrei Pop');
   await expect(page.getByTestId('owner-notes-card')).toHaveCount(0);
 });
@@ -355,13 +359,16 @@ test('an owner sends the issued contract of a lead, takes the signed copy back, 
   await expect(page.getByTestId('contract-issued')).toHaveText('Emis · rev. 1');
   await expect(page.getByTestId('contract-signed')).toBeVisible();
   // The documentation set does not list it.
-  await page.getByRole('link', { name: 'Documentație SSM' }).click();
+  await openClientSection(page, 'Documentație SSM');
   await expect(page.getByTestId('documents-empty')).toBeVisible();
 
   await signOut(page);
   await signIn(page, specialist.email, `/clienti/${leadId}/contract`);
   await expect(page).toHaveURL(new RegExp(`/clienti/${leadId}/contract$`));
   await expect(page.getByTestId('contract-owners-only')).toBeVisible();
+  await expect(page.getByTestId('client-section-previous').first()).toHaveText('Documentație SU');
+  await page.getByTestId('client-fact').click();
+  await expect(page.getByTestId('client-section')).toHaveCount(11);
   await expect(page.getByTestId('client-section').filter({ hasText: 'Contract' })).toHaveCount(0);
 });
 
@@ -406,6 +413,8 @@ test('on Start an owner reads a lead and turns it into a client, and changes not
 
   await page.getByTestId('lead-promote').click();
   await page.getByTestId('promote-lead-confirm').click();
-  await expect(page.getByTestId('client-details-page')).toBeVisible();
+  await expect(page.getByTestId('client-page')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('client-first-steps')).toBeVisible();
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('contact-edit')).toBeVisible();
 });

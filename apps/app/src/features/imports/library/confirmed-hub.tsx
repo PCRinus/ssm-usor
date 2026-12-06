@@ -280,7 +280,7 @@ function FinishedPanel({ detail, confirmed }: { detail: ImportDetail; confirmed:
       {detail.client && (
         <Button asChild className="w-fit">
           <Link
-            to="/clienti/$clientId/detalii"
+            to="/clienti/$clientId"
             params={{ clientId: detail.client.id }}
             data-testid="import-open-client"
           >
@@ -378,7 +378,7 @@ function DoneList({
                 className="col-span-full mt-2 @2xl:col-span-1 @2xl:mt-0"
               >
                 <Link
-                  to="/clienti/$clientId/detalii"
+                  to="/clienti/$clientId"
                   params={{ clientId: client.id }}
                   data-testid="import-open-client"
                 >

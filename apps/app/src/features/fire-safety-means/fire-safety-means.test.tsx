@@ -288,17 +288,20 @@ describe('the minimum-extinguisher hint', () => {
 });
 
 describe('client fire-safety means', () => {
-  it('is a section of the client between the job positions and the training', async () => {
+  it('is a page of the client between its workplaces and its job positions', async () => {
     mockFireMeansApi();
     mount();
 
     await screen.findByTestId('fire-means-page');
-    const tabs = screen.getAllByTestId('client-section').map((tab) => tab.textContent);
-    expect(tabs.slice(2, 5)).toEqual([
-      'Posturi de lucru',
-      'Mijloace de apărare',
-      'Instruire și responsabili',
-    ]);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mijloace de apărare');
+    const steps = screen.getByTestId('client-section-steps');
+    expect(within(steps).getByTestId('client-section-previous').textContent).toBe(
+      'Puncte de lucru'
+    );
+    expect(within(steps).getByTestId('client-section-previous').getAttribute('href')).toBe(
+      `/clienti/${clientId}/detalii#puncte-de-lucru`
+    );
+    expect(within(steps).getByTestId('client-section-next').textContent).toBe('Posturi și riscuri');
   });
 
   it('groups the equipment and installations by workplace, with the annex 6 hint', async () => {
@@ -848,8 +851,10 @@ describe('client fire-safety means', () => {
     expect(notice.textContent).toContain(
       'La sediul social (Sediu social) nu se desfășoară activitate'
     );
-    expect(notice.querySelector('a')?.textContent).toBe('Deschide Detalii');
-    expect(notice.querySelector('a')?.getAttribute('href')).toBe(`/clienti/${clientId}/detalii`);
+    expect(notice.querySelector('a')?.textContent).toBe('Deschide punctele de lucru');
+    expect(notice.querySelector('a')?.getAttribute('href')).toBe(
+      `/clienti/${clientId}/detalii#puncte-de-lucru`
+    );
     const cards = screen.getAllByTestId('fire-means-card');
     expect(cards).toHaveLength(1);
     expect(cards[0]!.textContent).toContain('Gelaterie Timișoara');

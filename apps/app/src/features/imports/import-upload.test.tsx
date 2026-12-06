@@ -17,7 +17,7 @@ import {
   summaryOf,
 } from '@/test/import-fixture';
 import { mountApp } from '@/test/mount';
-import { clientRecord, meResponse } from '@/test/records';
+import { clientOverviewRecord, clientRecord, meResponse } from '@/test/records';
 
 vi.mock('@/features/imports/import-storage', async (original) => ({
   ...(await original<typeof import('@/features/imports/import-storage')>()),
@@ -53,6 +53,9 @@ function mockImportApi(
         return Response.json({ items: [], page: 1, pageSize: 25, total: 0 });
       }
       if (url.pathname === `/clients/${clientId}`) return Response.json({ client });
+      if (url.pathname === `/clients/${clientId}/overview`) {
+        return Response.json({ overview: clientOverviewRecord() });
+      }
       if (url.pathname === '/imports' && method === 'GET') return Response.json({ items: listed });
       if (url.pathname === '/imports' && method === 'POST') {
         return Response.json(
@@ -474,7 +477,7 @@ describe('while the files go up', () => {
 describe('completing a client from its documentation', () => {
   it("starts from the client's page and names the client and its CUI", async () => {
     mockImportApi();
-    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}`);
 
     await userEvent.click(await screen.findByTestId('client-import'));
     const dialog = await screen.findByTestId('import-upload-dialog');

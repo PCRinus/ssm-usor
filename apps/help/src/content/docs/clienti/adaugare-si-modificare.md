@@ -52,7 +52,7 @@ sources:
   - apps/app/src/features/missing-data/missing-rows.ts
 ---
 
-Formularul clientului cere doar CUI-ul și denumirea. Restul îl completezi când îl afli, aici sau mai târziu, pe tabul **Detalii** al clientului. Cel mai repede scrii CUI-ul și alegi **Caută la ANAF**: aplicația completează singură datele publice ale firmei.
+Formularul clientului cere doar CUI-ul și denumirea. Restul îl completezi când îl afli, aici sau mai târziu, pe pagina **Firmă și puncte de lucru** a clientului. Cel mai repede scrii CUI-ul și alegi **Caută la ANAF**: aplicația completează singură datele publice ale firmei.
 
 ## Adăugarea unui client
 
@@ -141,15 +141,15 @@ Adresa sediului social: **Județ**, din listă, **Localitate**, cel mult 120 de 
 
 Contractul de prestări servicii cere adresa sediului: județul, localitatea și adresa. Fișa obiectivului o tipărește ca adresă a firmei. Dacă adresa lipsește, fișa folosește adresa punctului de lucru marcat ca sediu social.
 
-Sediul social e și un punct de lucru, pe care îl adaugi separat, pe tabul **Detalii**. Aplicația te anunță când cele două adrese diferă (vezi [Când adresa sediului diferă](/clienti/detalii/puncte-de-lucru/#când-adresa-sediului-diferă)).
+Sediul social e și un punct de lucru, pe care îl adaugi separat, pe pagina **Firmă și puncte de lucru**. Aplicația te anunță când cele două adrese diferă (vezi [Când adresa sediului diferă](/clienti/detalii/puncte-de-lucru/#când-adresa-sediului-diferă)).
 
 ## Reprezentantul legal și persoana de contact
 
-Numele reprezentantului legal îl poți scrie de la început, în **Alte informații**. Funcția lui și legătura cu lucrătorii clientului le completezi apoi pe tabul **Detalii**. Vezi [Reprezentantul legal](/clienti/detalii/#reprezentantul-legal) și [Persoana de contact](/clienti/detalii/#persoana-de-contact).
+Numele reprezentantului legal îl poți scrie de la început, în **Alte informații**. Funcția lui și legătura cu lucrătorii clientului le completezi apoi pe pagina **Firmă și puncte de lucru**. Vezi [Reprezentantul legal](/clienti/detalii/#reprezentantul-legal) și [Persoana de contact](/clienti/detalii/#persoana-de-contact).
 
 ## Modificarea datelor
 
-Un client îl modifici pe tabul **Detalii**, parte cu parte. **Modifică datele firmei**, de pe panoul **Date firmă și persoane**, deschide pe loc câmpurile din **Identificare**, **Înregistrare** și **Sediu social**, inclusiv **Caută la ANAF**. Tot aici schimbi denumirea și CUI-ul, chiar dacă panoul nu le arată: le vezi în capul paginii clientului. **Salvează** devine activ după ce schimbi ceva.
+Un client îl modifici pe pagina **Firmă și puncte de lucru**, parte cu parte. **Modifică datele firmei**, de pe panoul **Date firmă și persoane**, deschide pe loc câmpurile din **Identificare**, **Înregistrare** și **Sediu social**, inclusiv **Caută la ANAF**. Tot aici schimbi denumirea și CUI-ul, chiar dacă panoul nu le arată: le vezi în capul paginii clientului. **Salvează** devine activ după ce schimbi ceva.
 
 Documentele deja generate nu se schimbă când modifici datele clientului: fiecare păstrează datele din ziua generării. Ca să apară datele noi, generează documentul din nou.
 

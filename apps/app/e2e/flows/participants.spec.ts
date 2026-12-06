@@ -8,6 +8,7 @@ import {
   createClientCompany,
   createOrganization,
   emailsTo,
+  openClientSection,
   signIn,
 } from './support';
 
@@ -56,7 +57,7 @@ test('a member invites an employee to the portal by email and revokes the invita
   expect(await emailsTo(email, 'participant-invitation')).toHaveLength(1);
 
   await page.goto(`/clienti/${clientId}/angajati`);
-  await page.getByTestId('client-section').filter({ hasText: 'Portal' }).click();
+  await openClientSection(page, 'Portal și semnături');
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/portal$`));
   await expect(page.getByTestId('portal-getting-started')).toBeVisible();
   await expect(page.getByTestId('client-signature-requests')).toBeHidden();

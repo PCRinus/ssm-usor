@@ -237,7 +237,7 @@ Documentele încărcate rămân la client, în **Alte documente**, pe un rând �
 
 Instrucțiunile proprii din pachet (IPSSM și IPSU) se citesc separat, după ce propunerea clientului e gata, pentru biblioteca ta de [instrucțiuni proprii](/instructiuni/). Pe pagina importului apar sub secțiunile clientului, în grupul **Instrucțiuni proprii**, câte una pentru IPSSM și IPSU, fiecare cu starea ei: _se citește_, _de verificat_, _nimic nou_, _nu s-a putut citi_ sau _confirmat_.
 
-Le poți deschide și verifica de îndată ce sunt citite, dar le confirmi după client, pentru că se aplică la posturile lui: până atunci bara de jos îți amintește să confirmi întâi clientul, iar **Înapoi la propunere** te duce la propunerea lui. Nu te țin pe loc: creezi clientul oricând. Dacă mai ai instrucțiuni de confirmat, după crearea clientului rămâi pe pagina importului, care începe cu ce mai ai de făcut (vezi [După crearea clientului](#după-crearea-clientului)), iar tabul **Detalii** al clientului începe cu ele, cu **Verifică importul**, până le confirmi. Le poți confirma timp de 14 zile de la crearea clientului; după aceea propunerea expiră și nu mai poate fi schimbată sau citită din nou.
+Le poți deschide și verifica de îndată ce sunt citite, dar le confirmi după client, pentru că se aplică la posturile lui: până atunci bara de jos îți amintește să confirmi întâi clientul, iar **Înapoi la propunere** te duce la propunerea lui. Nu te țin pe loc: creezi clientul oricând. Dacă mai ai instrucțiuni de confirmat, după crearea clientului rămâi pe pagina importului, care începe cu ce mai ai de făcut (vezi [După crearea clientului](#după-crearea-clientului)), iar pagina clientului îl arată primul la **Ce e de făcut** și pagina **Firmă și puncte de lucru** începe cu ele, cu **Verifică importul**, până le confirmi. Le poți confirma timp de 14 zile de la crearea clientului; după aceea propunerea expiră și nu mai poate fi schimbată sau citită din nou.
 
 Ce ai deja în bibliotecă nu ți se cere din nou. Deasupra listei vezi câte sunt, de exemplu „7 instrucțiuni din pachet sunt deja în biblioteca ta”: la confirmare, posturile primesc instrucțiunea ta. Fiecare instrucțiune nouă sau asemănătoare are un card cu titlul ei și, pe rânduri, ce hotărăști pentru ea, fiecare rând cu butonul lui. Un rând care încă așteaptă o alegere e marcat cu galben, iar sus cardul îți spune ce mai ai de făcut, de exemplu „Mai ai de ales posturile”, sau „Gata de confirmat”. Rândurile sunt:
 
@@ -282,7 +282,7 @@ După ce creezi sau completezi clientul, rămâi pe pagina importului. Dacă pac
 
 Când nu mai ai nimic de confirmat, pagina spune „Importul e încheiat.” și ce s-a preluat, de exemplu „Datele clientului, instrucțiunile și evaluările de risc sunt preluate. Poți genera documentația clientului.”, cu **Deschide clientul**. Sub ea, la **Ce am preluat**, vezi datele clientului și fiecare parte confirmată.
 
-La importurile unui client revii oricând din tabul lui **Detalii**. Un import cu părți de verificat e primul lucru din tab, cu câte părți mai ai și până când, de exemplu „2 părți de verificat până pe 19 noiembrie”, și cu **Verifică importul**. Celelalte sunt la sfârșitul tabului, sub **Importuri AI**, cel mai nou primul, cu ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat: **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Rândul deschide pagina importului. Vezi [Importurile AI](/clienti/detalii/#importurile-ai).
+La importurile unui client revii oricând din pagina lui **Firmă și puncte de lucru**. Un import cu părți de verificat e primul lucru de pe pagină, cu câte părți mai ai și până când, de exemplu „2 părți de verificat până pe 19 noiembrie”, și cu **Verifică importul**. Celelalte sunt la sfârșitul paginii, sub **Importuri AI**, cel mai nou primul, cu ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat: **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Rândul deschide pagina importului. Vezi [Importurile AI](/clienti/detalii/#importurile-ai).
 
 ## Importul lucrătorilor din fișe
 
@@ -290,7 +290,7 @@ Documentația nu are lista lucrătorilor. Oamenii, cu CNP-ul, data angajării ș
 
 ### De unde pornești
 
-Importul lucrătorilor pornește din tabul **Lucrători** al unui client sau de pe pagina **Importuri AI**, din tabul **Lucrători**, cu **Import nou**, unde alegi întâi clientul. În tabul clientului ai trei căi:
+Importul lucrătorilor pornește din pagina **Lucrători** a unui client sau de pe pagina **Importuri AI**, din tabul **Lucrători**, cu **Import nou**, unde alegi întâi clientul. Pe pagina clientului ai trei căi:
 
 - **Adaugă manual**: completezi tu datele unei persoane, fără AI;
 - **Adaugă cu AI din fișele găsite**, cu numărul de fotografii: deschide încărcarea cu fotografiile de fișe găsite la importul documentației deja adăugate;
@@ -302,7 +302,7 @@ Dacă clientul nu are încă posturi de lucru, încărcarea îți recomandă să
 
 ### Fișele găsite în documentație
 
-Când documentația importată a unui client conține fotografii de fișe de instruire, aplicația ți le oferă cât timp niciun import de lucrători nu le-a folosit: pe tabul **Lucrători**, ca a doua cale, și în fereastra de încărcare, „Din documentația importată pe …”, cu **Adaugă-le**. Astfel le găsești și dacă ai pornit de la fotografii noi.
+Când documentația importată a unui client conține fotografii de fișe de instruire, aplicația ți le oferă cât timp niciun import de lucrători nu le-a folosit: pe pagina **Lucrători** a clientului, ca a doua cale, și în fereastra de încărcare, „Din documentația importată pe …”, cu **Adaugă-le**. Astfel le găsești și dacă ai pornit de la fotografii noi.
 
 O fotografie găsită se citește și se păstrează la fel ca una încărcată de tine. Dacă importul care a luat-o e abandonat sau se oprește, ți se oferă din nou.
 
@@ -330,7 +330,7 @@ Un client mai mare îl imporți în mai multe importuri, cu fișele fiecărei pe
 
 ### Citirea fișelor
 
-După **Încarcă și citește**, aplicația pregătește fotografiile, citește fiecare pagină, le grupează pe persoane și verifică datele. Durează câteva secunde pe pagină. Poți închide pagina: cât se citește, deasupra listei din tabul **Lucrători** al clientului vezi un rând cu câte fotografii s-au citit și **Vezi importul**. Când persoanele sunt gata de verificat, rândul spune câte te așteaptă, cu **Continuă importul**. Cât timp citim, un clic pe o fotografie o deschide mare, cu pasul la care a ajuns citirea ei. Dacă ai pornit tu importul și lucrezi între timp pe altă pagină din aplicație, îți apare o notificare când fișele sunt citite, cu câte persoane te așteaptă și **Verifică persoanele**, care te duce direct la ele. Până confirmi sau renunți, îl regăsești și pe pagina **Importuri AI**, pe tabul **Lucrători**.
+După **Încarcă și citește**, aplicația pregătește fotografiile, citește fiecare pagină, le grupează pe persoane și verifică datele. Durează câteva secunde pe pagină. Poți închide pagina: cât se citește, deasupra listei din pagina **Lucrători** a clientului vezi un rând cu câte fotografii s-au citit și **Vezi importul**. Când persoanele sunt gata de verificat, rândul spune câte te așteaptă, cu **Continuă importul**. Cât timp citim, un clic pe o fotografie o deschide mare, cu pasul la care a ajuns citirea ei. Dacă ai pornit tu importul și lucrezi între timp pe altă pagină din aplicație, îți apare o notificare când fișele sunt citite, cu câte persoane te așteaptă și **Verifică persoanele**, care te duce direct la ele. Până confirmi sau renunți, îl regăsești și pe pagina **Importuri AI**, pe tabul **Lucrători**.
 
 O pagină ajunge la o persoană după CNP, dacă cifra lui de control se potrivește; fără un CNP valid, după nume, chiar dacă e scris puțin diferit pe pagini sau cu prenumele înaintea numelui; fără CNP și fără nume, după marcă. Două prenume care diferă doar printr-o literă la sfârșit, ca Daniel și Daniela, sau doar prin terminația de feminin, ca Alexandru și Alexandra, sunt două persoane, de exemplu un soț și o soție cu același nume de familie. Două pagini cu același nume, dar cu date de naștere diferite, scrise pe fișă sau citite din CNP, rămân la persoane diferite; o singură cifră diferită sau ziua și luna citite una în locul celeilalte nu le despart, pentru că pot fi o greșeală de citire. Pe o pagină cu CNP valid contează data din CNP. Invers, aceeași dată de naștere ține la un loc paginile unei persoane chiar dacă numele ei e citit greșit în mai multe litere pe una dintre ele. Paginile cu nume, CNP sau marcă se grupează primele, oricare ar fi ordinea în care le-ai încărcat. O pagină de continuare fără niciunul dintre ele merge apoi la persoana a cărei funcție o scrie, în coloana „Specialitatea” sau „Ocupația”, și e semnalată „O pagină pusă după funcție”. Dacă pagina nu scrie funcția sau funcția nu arată spre o singură persoană, merge după pagina dinaintea ei, în ordinea încărcării, și e semnalată „O pagină pusă după ordine”.
 
@@ -382,7 +382,7 @@ Funcția scrisă pe fișă e potrivită cu posturile clientului:
 
 - când se potrivește exact cu un post, lucrătorul îl primește fără să te întrebe;
 - când seamănă cu un post, ți-l propune, iar tu îl confirmi sau alegi altul;
-- când nu seamănă cu niciunul, alegi un post existent sau **Adaugă un post nou** (**Adaugă postul**, când clientul nu are încă niciun post), care deschide aceeași fereastră ca în tabul **Posturi de lucru**.
+- când nu seamănă cu niciunul, alegi un post existent sau **Adaugă un post nou** (**Adaugă postul**, când clientul nu are încă niciun post), care deschide aceeași fereastră ca pe pagina **Posturi și riscuri**.
 
 Aceeași funcție scrisă pe fișele mai multor persoane o hotărăști o singură dată, pentru toate. Funcția de pe fișă rămâne funcția din contract a lucrătorului. Importul nu creează niciodată un post fără să-l alegi tu.
 
@@ -449,9 +449,9 @@ Când semnătura nu se vede, vezi „Testul la angajare nu a putut fi verificat 
 
 ## Salvarea și cele 14 zile
 
-Tot ce verifici și schimbi se salvează pe loc. Poți închide pagina și continua mai târziu: importul deschis apare pe un rând deasupra listei din tabul **Lucrători** al clientului, de exemplu „Un import din fișe așteaptă verificarea: 9 persoane, până pe 2 dec.”, cu **Continuă importul**.
+Tot ce verifici și schimbi se salvează pe loc. Poți închide pagina și continua mai târziu: importul deschis apare pe un rând deasupra listei din pagina **Lucrători** a clientului, de exemplu „Un import din fișe așteaptă verificarea: 9 persoane, până pe 2 dec.”, cu **Continuă importul**.
 
-Un import la care nu mai lucrezi se păstrează 14 zile de la ultima schimbare; data o vezi pe rândul din tabul **Lucrători** și în bara de jos a importului, „Se păstrează până pe …”. După aceea se oprește, iar fotografiile încărcate se șterg după încă 14 zile. La fel se întâmplă când alegi **Renunță la import**: nu se creează și nu se modifică niciun lucrător. Separat, păstrăm o copie a fiecărui import 12 luni de la încheierea lui, ca să îmbunătățim citirea documentelor, așa cum descrie acordul de prelucrare a datelor; la ea avem acces doar noi.
+Un import la care nu mai lucrezi se păstrează 14 zile de la ultima schimbare; data o vezi pe rândul din pagina **Lucrători** și în bara de jos a importului, „Se păstrează până pe …”. După aceea se oprește, iar fotografiile încărcate se șterg după încă 14 zile. La fel se întâmplă când alegi **Renunță la import**: nu se creează și nu se modifică niciun lucrător. Separat, păstrăm o copie a fiecărui import 12 luni de la încheierea lui, ca să îmbunătățim citirea documentelor, așa cum descrie acordul de prelucrare a datelor; la ea avem acces doar noi.
 
 ## Crearea lucrătorilor
 
@@ -461,7 +461,7 @@ Poți crea lucrătorii și înainte să-i verifici pe toți. Fereastra îi nume�
 
 ## După import
 
-Lucrătorii apar în lista clientului, cu instruirile, testele și starea lor calculată ca la orice lucrător. Pe tabul **Lucrători** vezi câți au fost creați și ce urmează.
+Lucrătorii apar în lista clientului, cu instruirile, testele și starea lor calculată ca la orice lucrător. Pe pagina **Lucrători** vezi câți au fost creați și ce urmează.
 
 Fiecare lucrător are pe tabul **Documente** un folder „Fișe importate pe …” cu fotografiile fișelor lui. Dintr-un PDF scanat cu fișele mai multor persoane, fiecare lucrător primește doar paginile lui, ca imagini, iar PDF-ul întreg rămâne o singură dată la fișierele clientului, în **Alte documente**.
 
@@ -481,7 +481,7 @@ Termenul următoarei instruiri periodice se socotește de la datele de pe fișe.
 
 ### Portalul și actul adițional după import
 
-Importul nu invită pe nimeni în portal: invitația rămâne o acțiune a ta. După confirmare, tabul **Lucrători** îți arată **Invită în portal lucrătorii din fișe**, cu care îi inviți pe toți odată; emailurile și telefoanele pe care fișele nu le au le scrii acolo. Cardul rămâne pe tab și la vizitele următoare, cu data importului și câți lucrători mai ai de invitat, până când toți sunt invitați sau în portal ori până alegi **Ascunde**. Ascuns, nu mai apare pentru acel import în browserul în care lucrezi. Dacă mai multe importuri au lucrători de invitat, cardul îl arată pe cel mai recent; după ce îi inviți sau îl ascunzi, apare următorul.
+Importul nu invită pe nimeni în portal: invitația rămâne o acțiune a ta. După confirmare, pagina **Lucrători** îți arată **Invită în portal lucrătorii din fișe**, cu care îi inviți pe toți odată; emailurile și telefoanele pe care fișele nu le au le scrii acolo. Cardul rămâne pe pagina **Lucrători** și la vizitele următoare, cu data importului și câți lucrători mai ai de invitat, până când toți sunt invitați sau în portal ori până alegi **Ascunde**. Ascuns, nu mai apare pentru acel import în browserul în care lucrezi. Dacă mai multe importuri au lucrători de invitat, cardul îl arată pe cel mai recent; după ce îi inviți sau îl ascunzi, apare următorul.
 
 Lucrătorii importați sunt lucrători existenți, cu contractul de muncă încheiat înainte. Ca să semneze instruirile în portal, semnează întâi actul adițional privind semnarea electronică. Instruirile de pe fișe rămân semnate pe hârtie: în portal apar ca transcrise de pe fișa pe hârtie, fără nimic de semnat. Vezi [Portalul și actul adițional](/clienti/angajati/portal-si-act-aditional/).
 

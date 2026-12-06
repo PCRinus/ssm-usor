@@ -57,6 +57,17 @@ Variants live in `packages/ui/src/components/button.tsx`.
 - Phones: panel actions leave the heading row and become full-width buttons under the content (`max-sm:w-full`).
 - Name every button in words that say its outcome ("Descarcă pentru semnare pe hârtie"), never a bare symbol. An edit button carries its label; a pencil means only "edit".
 
+## Client home and section pages
+
+The client has no tab strip: `/clienti/$clientId` is its home and every section is a page of its own (`features/clients/client-home.tsx`, `client-layout.tsx`, the rows in `client-sections.ts`).
+
+- Home: the record header (back to the list, name, CUI, Lucrători, the client's actions), then **Ce e de făcut**, then the sections in three groups: Lucrători și instruiri, Documentație, Datele clientului. Desktop puts the groups side by side, phones stack them in that order.
+- Ce e de făcut: one white block of rows, the waiting import first, then red, amber, plain. Each row is a full sentence with its number bold in the state colour and one named button on the right (under the sentence on phones). The waiting import's "Verifică importul" is the only dark button; the rest are grey secondary. Nothing to do: one calm line, "Nimic urgent pentru acest client." It never blocks the page: while it loads a skeleton, on failure a line with "Încearcă din nou".
+- Section rows: the section's icon in a small tinted circle, its label, one short line under it, a chevron; the whole row is the link. The line is the state (green "Complet", amber "de completat" or "3 date de completat", red "termen depășit", or a neutral fact such as "57 lucrători"); until the state is known, a muted one-line description of what the section holds. A fact with a sentence in Ce e de făcut appears in the row only as its short state.
+- A client with nothing filled in gets **Primii pași** instead of Ce e de făcut: numbered steps in one white block, one dark button at most, and grey "de completat" states in the groups, never amber.
+- Section page: back arrow to the home, the section title as h1, the facts line `Client <name> ›` (the worker header pattern), and the previous and next sections of the same group as forest text links with chevrons, on the title line's right and again under the page (on phones a row of their own under the title). The client's header actions stay on the home. Inner tabs a section has stay underline tabs.
+- A page that two rows lead to (Firmă și puncte de lucru) is passed over as one in previous and next; the second row reaches its part by an anchor.
+
 ## Record pages (client, worker, organization)
 
 - Shape: record header, then `SectionNav` (`components/section-nav.tsx`), then the open tab in `TabContent` (`components/tab-content.tsx`). No sheet, no panels raised inside one, no boxes in boxes.
@@ -67,7 +78,7 @@ Variants live in `packages/ui/src/components/button.tsx`.
 - Settings forms (organization Date firmă and Abilitări) stay form-like: one block of fields per section, the save button on the page under the last block. Do not turn a form into read-only summary rows with Modifică; no Completat or Necompletat badges.
 - A record whose role matters shows it as a badge beside the name ("Rolul tău: Admin") with a help icon.
 - Back: an icon-only arrow in a tinted rounded square left of the title (`components/back-link.tsx`, `BackSlot`). It goes up one record, not one tab. Every nested page has it; sidebar-level pages and their tabs never do. No visible label (the aria-label names the destination), no tooltip, no breadcrumbs, no record icon tile in the header.
-- Client tabs show lists; what opens from a list gets its own full page.
+- Client sections show lists; what opens from a list gets its own full page.
 - A page whose content splits by kind (SSM and SU) uses `SectionNav` tabs, child routes and a folding sidebar group, never a column plus a select filter.
 - Tabs are named "Documentație SSM" and "Documentație SU"; "document" belongs to Alte documente.
 - Folders (documentation overview, `features/documents/pack-folders.tsx`): each tile has its own sage fill (`--folder`) and outline (`--folder-border`), and its tab is cut from the same piece: sloped right edge, no line between tab and body, square corner under the tab, no shadow. Number chip and the bar's empty part are white on it. Phones keep a plain row list.

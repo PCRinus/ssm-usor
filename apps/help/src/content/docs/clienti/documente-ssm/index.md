@@ -25,11 +25,11 @@ sources:
   - apps/app/src/features/documents/generate-documents-dialog.tsx
 ---
 
-Tabul **Documentație SSM** al unui client ține documentele de securitate și sănătate în muncă pe care aplicația le scrie cu datele clientului: deciziile, materialele de instruire, instrucțiunile proprii, tematica, testul, registrele, evaluarea riscurilor, planul de prevenire și celelalte. Sunt așezate ca în dosarul tipărit, pe secțiuni, fiecare secțiune într-un dosar al ei. Tabul **Documentație SU** arată la fel; ce are în plus este în [Documentația SU](/clienti/documente-su/).
+Pagina **Documentație SSM** a unui client ține documentele de securitate și sănătate în muncă pe care aplicația le scrie cu datele clientului: deciziile, materialele de instruire, instrucțiunile proprii, tematica, testul, registrele, evaluarea riscurilor, planul de prevenire și celelalte. Sunt așezate ca în dosarul tipărit, pe secțiuni, fiecare secțiune într-un dosar al ei. Pagina **Documentație SU** arată la fel; ce are în plus este în [Documentația SU](/clienti/documente-su/).
 
 ## Dosarele
 
-Tabul se deschide pe toată documentația. Sus vezi câte documente sunt emise, câte sunt de actualizat, câte sunt ciorne și câte nu sunt generate încă, apoi o bară cu aceleași stări și, lângă ea, câte documente sunt în câte secțiuni. Butoanele **Descarcă documentația** și **Generează…** stau tot aici, deasupra dosarelor.
+Pagina se deschide pe toată documentația. Sus vezi câte documente sunt emise, câte sunt de actualizat, câte sunt ciorne și câte nu sunt generate încă, apoi o bară cu aceleași stări și, lângă ea, câte documente sunt în câte secțiuni. Butoanele **Descarcă documentația** și **Generează…** stau tot aici, deasupra dosarelor.
 
 Dedesubt, fiecare secțiune a dosarului tipărit este un dosar, și cea care are un singur document. Un dosar arată:
 
@@ -89,7 +89,7 @@ Numărul documentului nu este numărul deciziei. O decizie poartă sub titlu „
 
 Documentul **13**, „Atribuții și răspunderi în domeniul securității și sănătății în muncă – anexe la fișele posturilor”, îl primește orice client. Legea nr. 319/2006, art. 13 lit. d), cere angajatorului să stabilească prin fișa postului atribuțiile și răspunderile fiecărui lucrător în domeniul securității și sănătății în muncă, iar H.G. nr. 1425/2006, art. 15 alin. (1) pct. 4, face din propunerea lor o activitate a serviciului de prevenire și protecție, cu aprobarea angajatorului. Fișa postului rămâne documentul angajatorului; documentul 13 îi dă partea de securitate și sănătate în muncă, câte o anexă pentru fiecare post.
 
-Pe prima pagină sunt semnăturile de predare: a ta, „Am propus și predat un exemplar”, și a angajatorului, „Am primit și aprobat”, apoi lista anexelor. Fiecare anexă începe pe o pagină nouă, în ordinea alfabetică a posturilor din tabul **Posturi de lucru**, și are rândul ei de aprobare, pentru că se păstrează la dosar lângă fișele postului respectiv. Un post fără angajați își primește și el anexa.
+Pe prima pagină sunt semnăturile de predare: a ta, „Am propus și predat un exemplar”, și a angajatorului, „Am primit și aprobat”, apoi lista anexelor. Fiecare anexă începe pe o pagină nouă, în ordinea alfabetică a posturilor din pagina **Posturi și riscuri**, și are rândul ei de aprobare, pentru că se păstrează la dosar lângă fișele postului respectiv. Un post fără angajați își primește și el anexa.
 
 O anexă cuprinde:
 
@@ -140,7 +140,7 @@ Documentul face parte din documentația clientului, dar nu a fost generat încă
 
 ## Generarea
 
-Cât timp documentația nu are niciun document, tabul arată un panou verde, „Documentația SSM nu este generată încă”, cu butonul **Generează documentația**, iar dedesubt aceleași dosare, toate negenerate: arată ce va cuprinde documentația înainte să o generezi. Poți deschide un dosar ca să vezi documentele lui.
+Cât timp documentația nu are niciun document, pagina arată un panou verde, „Documentația SSM nu este generată încă”, cu butonul **Generează documentația**, iar dedesubt aceleași dosare, toate negenerate: arată ce va cuprinde documentația înainte să o generezi. Poți deschide un dosar ca să vezi documentele lui.
 
 Fereastra de generare îți cere data documentelor, de obicei data de început a contractului de prestări servicii cu clientul, și numărul primei decizii. Dacă lipsesc date pe care documentele le tipăresc, fereastra le arată pe rânduri, fiecare ducând la câmpul lui; documentele nu lasă niciun câmp gol.
 
@@ -182,4 +182,4 @@ Fereastra de generare spune ce înseamnă numărul de lucrători al clientului p
 
 ## Clientul arhivat
 
-La un client arhivat nu se mai generează și nu se mai emite nimic. Documentele lui se pot deschide, descărca și tipări în continuare. Dacă documentația lui nu a fost generată deloc, tabul arată doar un panou care spune că clientul este arhivat, fără dosare.
+La un client arhivat nu se mai generează și nu se mai emite nimic. Documentele lui se pot deschide, descărca și tipări în continuare. Dacă documentația lui nu a fost generată deloc, pagina arată doar un panou care spune că clientul este arhivat, fără dosare.
