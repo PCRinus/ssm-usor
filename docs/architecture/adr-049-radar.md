@@ -30,12 +30,14 @@ Below the list, once: "Ofertele prin e-mail sau SMS cer acordul prealabil al fir
 
 ### Signals in the first version
 
-| Signal | Sentence (example) | Source | How it is read |
-|---|---|---|---|
-| `angajeaza` | "Caută 3 dulgheri pentru punctul de lucru din Rădăuți." | ANOFM job offers | Daily, ANOFM's public job API (`mediere.anofm.ro`), whole country (about 8,000 open offers); employer CUI and work locality are in each offer. |
-| `firma_noua` | "Înregistrată la 2 decembrie 2026, activitate: fabricarea pâinii." | ONRC open data (CC BY 4.0) | When ONRC publishes a new snapshot: firms registered in the last 90 days. |
-| `crestere` | "Are 11 angajați în bilanțul pe 2025, față de 4 pe 2024." | Ministerul Finanțelor balance sheets (CC BY 4.0) | Once a year, the national bulk file: average headcount grew by at least 2, or from 0 to at least 1. |
-| `achizitie` | "A cumpărat servicii SSM în martie 2025." | SEAP open data (CC BY 4.0) | Quarterly bulk files: direct purchases and award notices with SSM or SU CPV codes, by public buyers. |
+| Signal       | Sentence (example)                                                 | Source                                           | How it is read                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `angajeaza`  | "Caută 3 dulgheri pentru punctul de lucru din Rădăuți."            | ANOFM job offers                                 | Daily, ANOFM's public job API (`mediere.anofm.ro`), whole country (about 8,000 open offers); employer CUI and work locality are in each offer. |
+| `firma_noua` | "Înregistrată la 2 decembrie 2026, activitate: fabricarea pâinii." | ONRC open data (CC BY 4.0)                       | When ONRC publishes a new snapshot: firms registered in the last 90 days.                                                                      |
+| `crestere`   | "Are 11 angajați în bilanțul pe 2025, față de 4 pe 2024."          | Ministerul Finanțelor balance sheets (CC BY 4.0) | Once a year, the national bulk file: average headcount grew by at least 2, or from 0 to at least 1.                                            |
+| `achizitie`  | "A cumpărat servicii SSM în martie 2025."                          | SEAP open data (CC BY 4.0)                       | Quarterly bulk files: direct purchases and award notices with SSM or SU CPV codes, by public buyers.                                           |
+
+A job offer from an established employer is a weak signal: every employer needs SSM from its first employee, so it most likely has a provider already (Mircea, 2026-12-06). The `angajeaza` signal therefore carries the context that makes it strong, and the list ranks those cases first: the employer's headcount in its last balance sheet (first employees: at most 2), its registration date (young: registered in the last 24 months), and a work locality in another county than its registered office (a new site). These come from ANAF's balance-sheet service (`webservicesp.anaf.ro/bilant`, reachable from a runner) and the company lookup. An offer with none of them stays, lower in the list, until the measuring run decides whether to keep it. The same holds for `crestere`: a jump from 0 is the strong case.
 
 A signal is shown for twelve months after its date (an open ANOFM offer until it closes), then dropped.
 
