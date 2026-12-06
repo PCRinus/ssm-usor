@@ -9,6 +9,14 @@
       "type": "http",
       "url": "https://mcp.cloudflare.com/mcp"
     },
+    "discord-notifications": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "exec node \"$(git rev-parse --show-toplevel)/scripts/discord-reader-mcp.mjs\""
+      ]
+    },
     "notion": {
       "type": "http",
       "url": "https://mcp.notion.com/mcp"
