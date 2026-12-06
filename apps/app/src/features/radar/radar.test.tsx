@@ -302,12 +302,17 @@ describe('Radar', () => {
     mount();
     const user = userEvent.setup();
 
-    await user.click(within(await rowOf('BRUTĂRIA')).getByTestId('radar-row-ignore'));
+    const row = await rowOf('BRUTĂRIA');
+    const read = requestsTo('/radar').length;
+    await user.click(within(row).getByTestId('radar-row-ignore'));
     await waitFor(() => expect(requestsTo('/radar/41760933/dismiss', 'POST')).toHaveLength(1));
     expect(await screen.findByText('Organizația a fost ignorată.')).toBeTruthy();
+    expect(requestsTo('/radar').length).toBeGreaterThan(read);
 
+    const ignored = requestsTo('/radar').length;
     await user.click(screen.getByRole('button', { name: 'Anulează' }));
     await waitFor(() => expect(requestsTo('/radar/41760933/dismiss', 'DELETE')).toHaveLength(1));
+    await waitFor(() => expect(requestsTo('/radar').length).toBeGreaterThan(ignored));
   });
 
   it('lists the ignored organizations and brings one back', async () => {
@@ -328,9 +333,11 @@ describe('Radar', () => {
     expect(screen.queryByTestId('radar-consent')).toBeNull();
     expect(screen.queryByTestId('radar-filters')).toBeNull();
 
+    const read = requestsTo('/radar').length;
     await user.click(within(row).getByTestId('radar-row-restore'));
     await waitFor(() => expect(requestsTo('/radar/41760933/dismiss', 'DELETE')).toHaveLength(1));
     expect(await screen.findByText('Organizația este din nou în De văzut.')).toBeTruthy();
+    expect(requestsTo('/radar').length).toBeGreaterThan(read);
   });
 
   it('records the visit when the page is left, not when it loads', async () => {
@@ -339,11 +346,26 @@ describe('Radar', () => {
     const user = userEvent.setup();
 
     await rowOf('BRUTĂRIA');
+    await user.click(screen.getByTestId('radar-tab-ignored'));
+    await waitFor(() =>
+      expect(
+        requestsTo('/radar').some(
+          ([input]) => new URL(String(input)).searchParams.get('dismissed') === 'true'
+        )
+      ).toBe(true)
+    );
+    await user.click(screen.getByTestId('radar-tab-seen'));
+    await rowOf('BRUTĂRIA');
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(requestsTo('/radar/visit', 'POST')).toHaveLength(0);
 
     await user.click(await screen.findByTestId('nav-dashboard'));
     await waitFor(() => expect(requestsTo('/radar/visit', 'POST')).toHaveLength(1));
+
+    const read = requestsTo('/radar').length;
+    await user.click(await screen.findByTestId('nav-radar'));
+    await rowOf('BRUTĂRIA');
+    expect(requestsTo('/radar').length).toBeGreaterThan(read);
   });
 
   it('asks for the distance and kinds chosen in the address, and offers to clear filters that match nothing', async () => {
@@ -389,6 +411,7 @@ describe('Radar', () => {
     await user.paste('sucea');
     await user.click(await screen.findByRole('option', { name: /Suceava/ }));
     await user.click(within(dialog).getByTestId('radar-zone-kind-achizitie'));
+    const read = requestsTo('/radar').length;
     await user.click(within(dialog).getByTestId('radar-zone-save'));
 
     await waitFor(() =>
@@ -397,5 +420,6 @@ describe('Radar', () => {
       ])
     );
     await waitFor(() => expect(screen.queryByTestId('radar-zone-dialog')).toBeNull());
+    expect(requestsTo('/radar').length).toBeGreaterThan(read);
   });
 });
