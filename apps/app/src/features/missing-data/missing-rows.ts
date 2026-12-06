@@ -205,6 +205,7 @@ type DocumentContext = {
   currentEmployeeCount?: number;
   set: DocumentSet;
   incompleteFireSubstances: readonly IncompleteFireSubstance[];
+  workplacesWithoutExtinguisher: readonly { name: string }[];
 };
 
 const responsible = (role: ResponsiblePersonRole, focus: TrainingFocus) => ({
@@ -411,8 +412,13 @@ export const documentMissingData: Record<
   'fire.equipment': {
     place: 'fireSafetyMeans',
     label: 'Stingătoarele locurilor de muncă',
-    detail:
-      'Fiecare loc de muncă activ are nevoie de cel puțin un stingător, în afară de sediul social la care nu se desfășoară activitate.',
+    detail: ({ workplacesWithoutExtinguisher }) => {
+      const names = workplacesWithoutExtinguisher.map((workplace) => `„${workplace.name}”`);
+      if (names.length === 0) {
+        return 'Fiecare loc de muncă activ are nevoie de cel puțin un stingător, în afară de sediul social la care nu se desfășoară activitate.';
+      }
+      return `${names.length === 1 ? 'Locul de muncă' : 'Locurile de muncă'} ${joinNames(names)} ${names.length === 1 ? 'nu are' : 'nu au'} încă niciun stingător.`;
+    },
     target: ({ clientId }) => to.fireSafetyMeans(clientId, 'fire-equipment'),
   },
   'fire.instructions': {
@@ -506,6 +512,7 @@ export function documentMissingGroups({
   undecidedJobPositions,
   incompleteRiskEvaluations = [],
   incompleteFireSubstances = [],
+  workplacesWithoutExtinguisher = [],
   currentEmployeeCount,
   canEditOrganization,
   set = 'occupational_safety',
@@ -517,10 +524,18 @@ export function documentMissingGroups({
   undecidedJobPositions: readonly UndecidedJobPosition[];
   incompleteRiskEvaluations?: readonly IncompleteRiskEvaluation[];
   incompleteFireSubstances?: readonly IncompleteFireSubstance[];
+  workplacesWithoutExtinguisher?: readonly { name: string }[];
   canEditOrganization: boolean;
   set?: DocumentSet;
 }): MissingGroup[] {
-  const context = { clientId, clash, currentEmployeeCount, set, incompleteFireSubstances };
+  const context = {
+    clientId,
+    clash,
+    currentEmployeeCount,
+    set,
+    incompleteFireSubstances,
+    workplacesWithoutExtinguisher,
+  };
   const rowOf = (code: MissingDocumentData): MissingRow => {
     const entry = documentMissingData[code];
     return {

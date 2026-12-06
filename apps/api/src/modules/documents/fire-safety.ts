@@ -9,12 +9,14 @@ import {
   type FireExtinguishingAgent,
   fireExtinguishingAgentLabels,
   type FireInstallationKind,
+  fireInstallationKindsWithRegister,
   fireSafetyMissingDocumentData,
   type FireSafetyTypeKeyFromTenEmployees,
   type FireSmokingPolicy,
   type FireSubstanceDetail,
   fireSubstanceDetails,
   type FireSubstancesState,
+  isLegalRepresentative,
   type KnowledgeTest,
   missingSubstanceEssentials,
   printedDate,
@@ -63,6 +65,7 @@ import {
   type Identified,
   legalRepresentativeOf,
   type Person as BasePerson,
+  samePerson,
   withRole,
 } from './people';
 import { buildSiteSheet, type SiteSheetContext } from './site-sheet';
@@ -101,9 +104,9 @@ type FireSubstanceFacts = {
 } & Record<FireSubstanceDetail, string | null>;
 
 /** A failed test is not recorded, so only the passes are: a test result is a pass. */
-export type FireYearRecords = {
+export type FirePeriodRecords = {
   trainings: { phase: TrainingPhase; heldOn: string; employeeIds: string[] }[];
-  passes: { employeeId: string; test: KnowledgeTest }[];
+  passes: { employeeId: string; test: KnowledgeTest; takenOn: string }[];
 };
 
 export type FireSafetyClientFacts = {
@@ -184,8 +187,8 @@ export type FireSafetyClientFacts = {
     /** Every revision ever issued, superseded ones included; `issuedOn` the Romanian day of the issue. */
     issuedRevisions: { revision: number; issueDate: string | null; issuedOn: string }[];
   }[];
-  /** Only for the years the facts were loaded for: a dated document's period (ADR 020). */
-  yearRecords: Partial<Record<number, FireYearRecords>>;
+  /** Only for the half-years the facts were loaded for: a dated document's period (ADR 020). */
+  periodRecords: Partial<Record<number, FirePeriodRecords>>;
   /** `undecided` too while the client has no fire-safety row. */
   substances: { state: FireSubstancesState; entries: FireSubstanceFacts[] };
 };
@@ -212,7 +215,7 @@ type FireWorkplaceContext = {
   combustibleMaterials: string;
   ignitionSources: string;
   fireRiskEquipment: string;
-  /** Empty when not set: the posted sheet leaves point I.5 to be written in. */
+  /** Empty when not set: the posted sheet prints a dash at point I.5. */
   specificMeasures: string;
   specificMeasuresRunOn: string;
   extinguishers: {
@@ -230,24 +233,34 @@ type FireWorkplaceContext = {
   installations: { kindLabel: string; description: string }[];
   /** Detection and gas detection, which the posted sheet lists with the means of alarm. */
   alarmInstallations: { kindLabel: string; description: string }[];
-  /** Every other installation but the safety lighting, under limiting and extinguishing. */
+  /**
+   * Every other installation but the safety lighting and the lightning protection, which neither
+   * limits nor puts out a fire, under limiting and extinguishing.
+   */
   extinguishingInstallations: { kindLabel: string; description: string }[];
   hasEmergencyLighting: boolean;
   hasInstallations: boolean;
   hasExteriorHydrants: boolean;
   hasInteriorHydrants: boolean;
-  /** The workplace manager tied to this workplace or to none, first by name. */
+  /**
+   * The workplace manager tied to this workplace or to none, first by name; on a mobile site one
+   * tied to it before one tied to none.
+   */
   manager: Person | null;
-  /** The intervention leaders and coordinators tied to this workplace or to none. */
+  /**
+   * The intervention leaders and coordinators tied to this workplace or to none; on a mobile
+   * site only those tied to it, since one tied to none works at the client's premises.
+   */
   firstIntervention: (Person & { roleLabel: string })[];
   /** "Ion POP și Ana RUS"; the set's leader when nobody answers for this workplace alone. */
   firstInterventionNames: string;
   /**
    * Who cuts the power, works the installations and leads the evacuation here: a leader tied to
-   * this workplace or to none, else, where the leaders are tied elsewhere, its manager, else the
-   * set's leader.
+   * this workplace or, but on a mobile site, to none, else its manager, else the set's leader.
    */
   interventionLeaderName: string;
+  /** The client's smoking place, which names a place of its premises: null on a mobile site. */
+  smokingPlace: string | null;
 };
 
 /**
@@ -268,6 +281,7 @@ type FireThemesCategoryContext = {
   posts: string[];
   /** "Contabil, Sudor". */
   postsText: string;
+  modules: { citation: string }[];
   workplaceTrainers: FireTrainers;
   periodicTrainers: FireTrainers;
   intervalLabel: string;
@@ -285,6 +299,56 @@ type FireThemesContext = {
   workplaceNames: string;
   /** One per staff category with current posts, technical-administrative first. */
   categories: FireThemesCategoryContext[];
+};
+
+const monthKeys = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+] as const;
+
+/**
+ * The annual training schedule 3.2 (OMAI 712/2005 art. 22 and 25), apart from `fire` and from
+ * `fireThemes`: it waits for neither the means of the workplaces nor a generated IPSU.
+ */
+type FireTrainingScheduleContext = {
+  periodicLabel: string;
+  workplaceNames: string;
+  /**
+   * One per staff category with current posts, technical-administrative first. Under each
+   * month's key (`jan` … `dec`) the training days, "1–5", in a month the category trains in, and
+   * empty in the others: a name inside a loop of the template takes no dot.
+   */
+  categories: (Record<(typeof monthKeys)[number], string> & {
+    label: string;
+    postsText: string;
+    periodicity: string;
+    /**
+     * The workplace managers as the themes 3.1 name the periodic trainers, before the technician,
+     * who always trains too. A name no outer scope holds: the template's section on a null value
+     * reads on in the scopes above it.
+     */
+    trainingManagers: string | null;
+  })[];
+};
+
+/**
+ * One drill per half-year at every workplace, for every client: OMAI 262/2010 (offices) and
+ * 187/2010 (commerce) ask "o dată la 6 luni"; OMAI 163/2007 sets no interval.
+ */
+type FireDrillsContext = { rows: { workplace: string; period: string }[] };
+
+type FireControlReportContext = {
+  workplaces: { name: string; address: string; installations: string }[];
 };
 
 type FireScheduleRow = { what: string; interval: string; who: string; basis: string };
@@ -309,10 +373,11 @@ type ExtinguisherRegisterContext = {
   blankRows: Record<string, never>[];
 };
 
-/** Empty texts on the one blank sheet a client without installations gets. */
+/** Empty texts on the one `blank` sheet a client without such an installation gets. */
 type InstallationSheetContext = {
   /** Every sheet after the first opens a page. */
   first: boolean;
+  blank: boolean;
   number: string;
   name: string;
   place: string;
@@ -385,7 +450,7 @@ export type FireContext = {
   /** The site sheet 7.1 (ADR 020): every row of OMAI 89/2013 annex 4, filled or a gap. */
   siteSheet: SiteSheetContext;
   /**
-   * The annual report 7.2 for its period (ADR 020), only in a dated document's data: it reads
+   * The evaluation report 7.2 for its half-year (ADR 020), only in a dated document's data: it reads
    * the set's documents, which would otherwise mark every draft changed when one is issued.
    */
   annualReport?: AnnualReportContext;
@@ -448,6 +513,22 @@ export type FireSafetyContext = {
    */
   hasDetectionOrSprinklers: boolean;
   /**
+   * The set holds the site sheet 7.1, which decision 6 then tells the workplace managers to
+   * present. Outside `fire`, as `hasDetectionOrSprinklers`.
+   */
+  siteSheetInSet: boolean;
+  /**
+   * A listed workplace's building has a water reserve of its own, which decision 8 has checked
+   * daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)). Outside `fire`, as
+   * `hasDetectionOrSprinklers`.
+   */
+  hasWaterReserve: boolean;
+  /**
+   * The legal representative is also the coordinator, whom decision 9 then names once with both
+   * roles. Outside `fire`, as `hasDetectionOrSprinklers`.
+   */
+  representativeIsCoordinator: boolean;
+  /**
    * The fire-safety modules the positions apply, each once, in group and title order: what the
    * own instructions 2.1 annex (ADR 012, amendment of 2026-10-11). Top level, as in the other
    * set, so only the document that prints them holds them in its snapshot.
@@ -459,6 +540,15 @@ export type FireSafetyContext = {
    * 2026-10-11).
    */
   fireThemes?: FireThemesContext;
+  /**
+   * The decisions' numbers again, outside `fire`, for the forms that print nothing else of it:
+   * the schedule 3.2 annexed to decision 2, the reports and records of section 6 naming decisions
+   * 2 and 9. They would otherwise wait for the facts `fire` waits for.
+   */
+  fireDecisionNumbers: Record<FireDecision, string>;
+  fireTrainingSchedule: FireTrainingScheduleContext;
+  fireDrills: FireDrillsContext;
+  fireControlReport: FireControlReportContext;
   /** Never merged as a name of its own: `fireSafetyDocumentData` gives each test its questions. */
   knowledgeTests: Record<'fire_test_hiring' | 'fire_test_annual', PrintedTest>;
 };
@@ -498,10 +588,19 @@ const withActivity = <Workplace extends { officeHasActivity: boolean }>(
   workplaces: readonly Workplace[]
 ) => workplaces.filter((workplace) => workplace.officeHasActivity);
 
+const registeredOfficeFirst = <Workplace extends { registeredOffice: boolean; name: string }>(
+  workplaces: readonly Workplace[]
+) =>
+  [...workplaces].sort(
+    (a, b) =>
+      Number(b.registeredOffice) - Number(a.registeredOffice) || collator.compare(a.name, b.name)
+  );
+
 // A person tied to an office with no activity heads no listed workplace, so the set names them
-// for every workplace rather than for an address it leaves out (ADR 041).
+// for every workplace rather than for an address it leaves out (ADR 041). Every document lists
+// the workplaces in one order, the registered office first, as the site sheet numbers them.
 function listedFacts(facts: FireSafetySetFacts): FireSafetySetFacts {
-  const workplaces = withActivity(facts.workplaces);
+  const workplaces = registeredOfficeFirst(withActivity(facts.workplaces));
   const listedIds = new Set(workplaces.map((workplace) => workplace.id));
   const responsiblePersons = facts.responsiblePersons.map((person) =>
     person.workplaceId !== null &&
@@ -553,12 +652,13 @@ export function missingFireSafetyData(
       (position) => position.needsFireInstructions !== null
     ),
     // The means list and the posted sheet print one block per workplace: none prints nothing.
-    'fire.workplaces': workplaces.length > 0 && workplaces.every(workplaceComplete),
-    'fire.equipment': workplaces.every((workplace) =>
-      facts.fireSafety.equipment.some(
-        (unit) => unit.workplaceId === workplace.id && unit.kind === 'extinguisher'
-      )
-    ),
+    // The drills and the control report print only names, addresses and installations.
+    'fire.workplaces':
+      workplaces.length > 0 &&
+      (typeKey === 'fire_drills' ||
+        typeKey === 'fire_control_report' ||
+        workplaces.every(workplaceComplete)),
+    'fire.equipment': workplacesWithoutExtinguisher(facts).length === 0,
     'fire.substances':
       facts.fireSafety.substances.state === 'none' ||
       (facts.fireSafety.substances.state === 'listed' &&
@@ -569,6 +669,19 @@ export function missingFireSafetyData(
   };
   return fireSafetyMissingDocumentData.filter((code) => !present[code]);
 }
+
+export const workplacesWithoutExtinguisher = ({
+  workplaces,
+  fireSafety,
+}: Pick<FireSafetySetFacts, 'workplaces' | 'fireSafety'>) =>
+  withActivity(workplaces)
+    .filter(
+      (workplace) =>
+        !fireSafety.equipment.some(
+          (unit) => unit.workplaceId === workplace.id && unit.kind === 'extinguisher'
+        )
+    )
+    .map((workplace) => ({ id: workplace.id, name: workplace.name.trim() }));
 
 /** The listed entries the list 5.3 cannot print yet, each with what it lacks (ADR 041). */
 export const incompleteFireSubstances = ({
@@ -586,17 +699,17 @@ const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext
   'provider.legalName': ['provider'],
   'provider.fireSafetyTechnician': ['fireSafetyTechnician'],
   'provider.fireSafetyTechnicianCertificate': ['fireSafetyTechnician'],
-  'client.representativeName': ['client'],
+  'client.representativeName': ['client', 'representativeIsCoordinator'],
   'client.representativeRole': ['client'],
-  'fire.trainingSchedule': ['fire', 'fireThemes'],
+  'fire.trainingSchedule': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'fire.smokingPolicy': ['fire'],
   'fire.waste': ['fire'],
-  'responsible.workplace_manager': ['fire', 'fireThemes'],
-  'responsible.fire_safety_coordinator': ['fire'],
+  'responsible.workplace_manager': ['fire', 'fireThemes', 'fireTrainingSchedule'],
+  'responsible.fire_safety_coordinator': ['fire', 'representativeIsCoordinator'],
   'responsible.fire_intervention_leader': ['fire'],
-  'positions.any': ['fire', 'fireThemes'],
+  'positions.any': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'fire.instructions': ['annexes', 'noAnnexes', 'fireThemes'],
-  'fire.workplaces': ['fire'],
+  'fire.workplaces': ['fire', 'fireDrills', 'fireControlReport'],
   'fire.equipment': ['fire'],
   'fire.substances': ['fire'],
   'documents.fire_own_instructions': ['fireThemes'],
@@ -631,6 +744,11 @@ const roleLabels: Partial<Record<ResponsiblePersonRole, string>> = {
 };
 
 const alarmKinds = new Set<FireInstallationKind>(['detection_alarm', 'gas_detection']);
+const neitherAlarmNorExtinguishing = new Set<FireInstallationKind>([
+  'emergency_lighting',
+  'lightning_protection',
+]);
+const kindsWithRegister = new Set<FireInstallationKind>(fireInstallationKindsWithRegister);
 
 // A part is only called when no gap leaves it out, which is what makes its `!` safe.
 function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSafetyContext> {
@@ -676,9 +794,25 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
           (installation.kind === 'detection_alarm' || installation.kind === 'sprinklers')
       );
     },
+    siteSheetInSet: () => inSet('fire_site_sheet'),
+    hasWaterReserve: () => {
+      const listedIds = new Set(listed.workplaces.map((workplace) => workplace.id));
+      return facts.fireSafety.buildings.some(
+        (building) => listedIds.has(building.workplaceId) && (building.waterReserveM3 ?? 0) > 0
+      );
+    },
+    representativeIsCoordinator: () =>
+      isLegalRepresentative(
+        withRole(listed.responsiblePersons, 'fire_safety_coordinator')[0]!,
+        legalRepresentativeOf(facts)
+      ),
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
     fireThemes: () => fireThemes(listed),
+    fireDecisionNumbers: () => fireDecisionNumbers(facts.firstDecisionNumber),
+    fireTrainingSchedule: () => fireTrainingSchedule(listed),
+    fireDrills: () => fireDrills(listed),
+    fireControlReport: () => fireControlReport(listed),
     knowledgeTests: () =>
       printedTests(facts.testQuestions, ['fire_test_hiring', 'fire_test_annual']),
   };
@@ -745,14 +879,6 @@ const fireDecisionNumbers = (firstDecisionNumber: number) =>
       `${firstDecisionNumber + fireDecisionOrdinals[decision] - 1} SU`,
     ])
   ) as Record<FireDecision, string>;
-
-const registeredOfficeFirst = <Workplace extends { registeredOffice: boolean; name: string }>(
-  workplaces: readonly Workplace[]
-) =>
-  [...workplaces].sort(
-    (a, b) =>
-      Number(b.registeredOffice) - Number(a.registeredOffice) || collator.compare(a.name, b.name)
-  );
 
 const staffCategoryLabels: Record<StaffCategory, string> = {
   technical_administrative: 'Personal administrativ',
@@ -823,16 +949,27 @@ function fireContext(
     ),
   });
 
+  const smokingPlace =
+    card.smokingPolicy === 'designated_places' ? card.smokingPlace?.trim() || null : null;
+
   const workplaces = facts.workplaces.map((workplace, index): FireWorkplaceContext => {
     const { units, installations } = meansAt(workplace.id);
+    const mobileSite = workplace.kind === 'mobile_site';
+    const answersHere = mobileSite
+      ? (person: { workplaceId: string | null }) => person.workplaceId === workplace.id
+      : servesAt(workplace.id);
     const manager = managers
       .filter(servesAt(workplace.id))
-      .map(asRunOnPerson)
-      .sort((a, b) => collator.compare(a.name, b.name))[0];
+      .sort(
+        (a, b) =>
+          (mobileSite ? Number(!answersHere(a)) - Number(!answersHere(b)) : 0) ||
+          collator.compare(asPerson(a).name, asPerson(b).name)
+      )
+      .map(asRunOnPerson)[0];
     const firstIntervention = facts.responsiblePersons
       .filter(
         (person) =>
-          servesAt(workplace.id)(person) &&
+          answersHere(person) &&
           (person.roles.includes('fire_intervention_leader') ||
             person.roles.includes('fire_safety_coordinator'))
       )
@@ -852,7 +989,7 @@ function fireContext(
     const leaders = holding('fire_intervention_leader');
     const leaderHere =
       leaders.find((person) => person.workplaceId === workplace.id) ??
-      leaders.find((person) => person.workplaceId === null);
+      leaders.find((person) => !mobileSite && person.workplaceId === null);
     const interventionLeaderName = leaderHere
       ? asPerson(leaderHere).name
       : (manager?.name ?? interventionLeader.name);
@@ -901,7 +1038,8 @@ function fireContext(
       extinguishingInstallations: installations
         .filter(
           (installation) =>
-            !alarmKinds.has(installation.kind) && installation.kind !== 'emergency_lighting'
+            !alarmKinds.has(installation.kind) &&
+            !neitherAlarmNorExtinguishing.has(installation.kind)
         )
         .map((installation) => installationParts(installation.kind, installation.description)),
       hasEmergencyLighting: installations.some((each) => each.kind === 'emergency_lighting'),
@@ -915,6 +1053,7 @@ function fireContext(
           ? listed(firstIntervention.map((person) => person.name))
           : interventionLeaderName,
       interventionLeaderName,
+      smokingPlace: mobileSite ? null : smokingPlace,
     };
   });
 
@@ -969,7 +1108,7 @@ function fireContext(
       policy: card.smokingPolicy!,
       forbiddenEverywhere: card.smokingPolicy === 'forbidden_everywhere',
       designatedPlaces: card.smokingPolicy === 'designated_places',
-      place: card.smokingPolicy === 'designated_places' ? card.smokingPlace?.trim() || null : null,
+      place: smokingPlace,
     },
     waste: {
       kinds: card.wasteKinds.map((kind) => kind.trim()).filter(Boolean),
@@ -982,7 +1121,7 @@ function fireContext(
       : {
           annualReport: buildAnnualReport({
             facts,
-            year: facts.period,
+            period: facts.period,
             people: namedPeople,
             representativeRole,
             staffCategories,
@@ -993,7 +1132,7 @@ function fireContext(
         }),
     siteSheet: buildSiteSheet({
       facts,
-      workplaces: registeredOfficeFirst(facts.workplaces),
+      workplaces: facts.workplaces,
       registeredOffice,
       decisionNumbers,
       people: namedPeople,
@@ -1051,7 +1190,10 @@ function installationSheets({
 }: Pick<FireSafetySetFacts, 'workplaces' | 'fireSafety'>): InstallationSheetContext[] {
   const sheets = workplaces.flatMap((workplace) =>
     fireSafety.installations
-      .filter((installation) => installation.workplaceId === workplace.id)
+      .filter(
+        (installation) =>
+          installation.workplaceId === workplace.id && kindsWithRegister.has(installation.kind)
+      )
       .map((installation) => ({
         name: installationText(installation.kind, installation.description),
         place: workplace.name.trim(),
@@ -1059,10 +1201,11 @@ function installationSheets({
       }))
   );
   if (sheets.length === 0) {
-    return [{ first: true, number: '', name: '', place: '', maintainer: '' }];
+    return [{ first: true, blank: true, number: '', name: '', place: '', maintainer: '' }];
   }
   return sheets.map((sheet, index) => ({
     first: index === 0,
+    blank: false,
     number: String(index + 1),
     ...sheet,
   }));
@@ -1106,6 +1249,25 @@ function checkInterval(lastOn: string, nextOn: string) {
   return months % 12 === 0
     ? `la ${countOf(months / 12, 'an', 'ani')}`
     : `la ${countOf(months, 'lună', 'luni')}`;
+}
+
+function endsOfLife(groups: ReturnType<typeof extinguisherGroups>) {
+  const years = [
+    ...new Set(
+      groups.flatMap((group) => group.units.flatMap((unit) => unit.manufacturedYear ?? []))
+    ),
+  ].sort((a, b) => a - b);
+  return years.map((year) => {
+    const made = groups
+      .map((group) => ({
+        label: group.label,
+        count: group.units.filter((unit) => unit.manufacturedYear === year).length,
+      }))
+      .filter((group) => group.count > 0)
+      .map((group) => `${group.label} – ${group.count}\u00a0buc.`)
+      .join(', ');
+    return `fabricate în ${year} (${made}): cel târziu în ${year + 20}`;
+  });
 }
 
 const maintainedBy = (names: readonly (string | null)[]) => {
@@ -1162,7 +1324,8 @@ function fireSchedule({
             const next = datesOf((unit) => unit.nextServiceOn);
             return {
               what: `Verificarea stingătoarelor de către o firmă atestată (${counted([group])})`,
-              interval: 'anual',
+              interval:
+                'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
               who: maintainedBy(group.units.map((unit) => unit.maintainer)),
               basis: [
                 'OMAI 135/2023 – art. 9',
@@ -1173,12 +1336,28 @@ function fireSchedule({
           }),
           {
             what: `Reîncărcarea stingătoarelor (${counted(groups)})`,
-            interval:
-              'după fiecare utilizare și la cel mult 3 ani sau la termenul producătorului, dacă este mai scurt',
+            interval: [
+              'după fiecare utilizare',
+              'la cel mult 3 ani de la ultima reîncărcare sau la expirarea valabilității date de producător, dacă este mai devreme',
+              ...(gasGroups.length > 0
+                ? [
+                    'iar cele cu CO₂ sau agent curat, și ori de câte ori masa încărcăturii scade sub toleranța de umplere',
+                  ]
+                : []),
+            ].join('; '),
             who: maintainedBy(
               groups.flatMap((group) => group.units.map((unit) => unit.maintainer))
             ),
-            basis: 'OMAI 135/2023 – art. 12',
+            basis: `OMAI 135/2023 – art. 12 lit. a)–${gasGroups.length > 0 ? 'd' : 'c'})`,
+          },
+          {
+            what: `Scoaterea din uz a stingătoarelor la sfârșitul duratei de viață (${counted(groups)})`,
+            interval:
+              'la 20 de ani de la data fabricării, marcată pe corpul stingătorului, dacă producătorul nu dispune o perioadă mai scurtă',
+            who: maintainedBy(
+              groups.flatMap((group) => group.units.map((unit) => unit.maintainer))
+            ),
+            basis: ['OMAI 135/2023 – art. 19', ...endsOfLife(groups)].join('; '),
           },
         ];
   const installationRows = installations.map((installation): FireScheduleRow => {
@@ -1215,6 +1394,108 @@ function fireSchedule({
   };
 }
 
+/**
+ * The heads of the workplaces, or whoever trains the execution posts in their stead, as the themes
+ * 3.1 and the schedule 3.2 name them; null where the technician alone trains. The line runs on
+ * after the title ("… sau, după caz, …"), where glued words only break it early.
+ */
+function executionTrainersOf(
+  facts: Pick<FireSafetySetFacts, 'client' | 'organization' | 'responsiblePersons'>
+) {
+  const legalRepresentative = legalRepresentativeOf(facts);
+  const managerRows = distinctPeople(
+    withRole(facts.responsiblePersons, 'workplace_manager'),
+    legalRepresentative
+  );
+  const representative = facts.client.representativeName?.trim();
+  const representativeRow = representative
+    ? { employeeId: legalRepresentative.employeeId, fullName: representative }
+    : null;
+  const technician = facts.organization.fireSafetyTechnicianName?.trim();
+  return (trainees: readonly Identified[]) => {
+    const resolved = resolveTrainer(
+      trainees,
+      {
+        managers: managerRows,
+        legalRepresentative: representativeRow,
+        specialist: technician ? { employeeId: null, fullName: technician } : null,
+      },
+      legalRepresentative
+    );
+    switch (resolved?.kind) {
+      case 'managers':
+        return workplaceManagersTrainer(
+          resolved.managers.map((person) => person.fullName.trim()),
+          ' '
+        );
+      case 'legal_representative':
+        return `${representative} – ${facts.client.representativeRole?.trim() ?? 'administrator'}`;
+      default:
+        return null;
+    }
+  };
+}
+
+const workplaceNamesOf = (workplaces: FireSafetySetFacts['workplaces']) =>
+  workplaces.map((workplace) => workplace.name.trim()).join(', ');
+
+function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleContext {
+  const card = facts.fireSafety.card!;
+  const executionTrainers = executionTrainersOf(facts);
+  const days =
+    card.trainingDayFrom === card.trainingDayTo
+      ? `${card.trainingDayFrom!}`
+      : `${card.trainingDayFrom!}–${card.trainingDayTo!}`;
+  return {
+    periodicLabel: countOf(card.periodicTrainingHours!, 'oră', 'ore').replace(' ', '\u00a0'),
+    workplaceNames: workplaceNamesOf(facts.workplaces),
+    categories: fireStaffCategories(facts).map(
+      ({ category, label, positions, posts, intervalMonths }) => {
+        const trained = new Set(trainingMonths(card.trainingFirstMonth!, intervalMonths));
+        const managers =
+          category === 'execution'
+            ? executionTrainers(positions.flatMap((position) => position.currentEmployees))
+            : null;
+        return {
+          ...(Object.fromEntries(
+            monthKeys.map((key, index) => [key, trained.has(index + 1) ? days : ''])
+          ) as Record<(typeof monthKeys)[number], string>),
+          label,
+          postsText: posts.join(', '),
+          periodicity:
+            intervalMonths === 1 ? 'lunar' : `la ${countOf(intervalMonths, 'lună', 'luni')}`,
+          trainingManagers: managers,
+        };
+      }
+    ),
+  };
+}
+
+const drillPeriods = ['Semestrul I', 'Semestrul II'];
+
+function fireDrills(facts: FireSafetySetFacts): FireDrillsContext {
+  return {
+    rows: drillPeriods.flatMap((period) =>
+      facts.workplaces.map((workplace) => ({ workplace: workplace.name.trim(), period }))
+    ),
+  };
+}
+
+function fireControlReport(facts: FireSafetySetFacts): FireControlReportContext {
+  return {
+    workplaces: facts.workplaces.map((workplace) => {
+      const installations = facts.fireSafety.installations
+        .filter((installation) => installation.workplaceId === workplace.id)
+        .map((installation) => installationText(installation.kind, installation.description));
+      return {
+        name: workplace.name.trim(),
+        address: printedAddress(workplace) || '—',
+        installations: installations.length > 0 ? installations.join('; ') : '—',
+      };
+    }),
+  };
+}
+
 const articleRange = (from: number, to: number) =>
   from === to ? `art.\u00a0${from}` : `art.\u00a0${from}–${to}`;
 
@@ -1235,39 +1516,20 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
   const firstMonth = card.trainingFirstMonth!;
   const periodicMinutes = card.periodicTrainingHours! * 60;
   const instructionsDecision = fireDecisionNumbers(facts.firstDecisionNumber).instructions;
+  const executionTrainers = executionTrainersOf(facts);
   const legalRepresentative = legalRepresentativeOf(facts);
   const managerRows = distinctPeople(
     withRole(facts.responsiblePersons, 'workplace_manager'),
     legalRepresentative
   );
   const representative = facts.client.representativeName?.trim();
-  const technician = facts.organization.fireSafetyTechnicianName?.trim();
-  // The heads of the workplaces, or whoever trains the execution posts in their stead: the line
-  // runs on after the title ("… sau, după caz, …"), where glued words only break it early.
-  const executionTrainers = (trainees: readonly Identified[]) => {
-    const resolved = resolveTrainer(
-      trainees,
-      {
-        managers: managerRows,
-        legalRepresentative: representative
-          ? { employeeId: legalRepresentative.employeeId, fullName: representative }
-          : null,
-        specialist: technician ? { employeeId: null, fullName: technician } : null,
-      },
-      legalRepresentative
+  const representativeRow = representative
+    ? { employeeId: legalRepresentative.employeeId, fullName: representative }
+    : null;
+  const leads = (person: Identified) =>
+    [...managerRows, ...(representativeRow ? [representativeRow] : [])].some((head) =>
+      samePerson(head, person, legalRepresentative)
     );
-    switch (resolved?.kind) {
-      case 'managers':
-        return workplaceManagersTrainer(
-          resolved.managers.map((person) => person.fullName.trim()),
-          ' '
-        );
-      case 'legal_representative':
-        return `${representative} – ${facts.client.representativeRole?.trim() ?? 'administrator'}`;
-      default:
-        return null;
-    }
-  };
   return {
     ownInstructionsRevision: {
       id: ipsu.revisionId,
@@ -1275,9 +1537,7 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
       // A draft generated again keeps its id; new module versions still date the themes.
       versionIds: ipsu.annexes.map((annex) => annex.versionId),
     },
-    workplaceNames: registeredOfficeFirst(facts.workplaces)
-      .map((workplace) => workplace.name.trim())
-      .join(', '),
+    workplaceNames: workplaceNamesOf(facts.workplaces),
     categories: fireStaffCategories(facts).map(
       ({ category, label, positions, posts, intervalMonths }) => {
         const applying = (moduleId: string) =>
@@ -1297,9 +1557,15 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
           ];
         });
         const execution = category === 'execution';
-        const managers = execution
-          ? executionTrainers(positions.flatMap((position) => position.currentEmployees))
-          : null;
+        const trainees = positions.flatMap((position) => position.currentEmployees);
+        const managers = execution ? executionTrainers(trainees) : null;
+        // OMAI 712/2005 art. 16 has the head of the workplace give the workplace training, and
+        // decision 2 the technician give it to the heads themselves.
+        const staff = trainees.filter((trainee) => !leads(trainee));
+        const staffTrainers =
+          staff.length > 0 || (execution && trainees.length === 0)
+            ? executionTrainers(staff)
+            : null;
         const sessionMonths = trainingMonths(firstMonth, intervalMonths);
         const ranges = dealChapters(fireOwnInstructionsChapters, sessionMonths.length);
         return {
@@ -1307,7 +1573,11 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
           label,
           posts,
           postsText: posts.join(', '),
-          workplaceTrainers: { workplaceManagers: managers, technician: managers === null },
+          modules: modules.map((citation) => ({ citation })),
+          workplaceTrainers: {
+            workplaceManagers: staffTrainers,
+            technician: staffTrainers === null || staff.length < trainees.length,
+          },
           // Decision 2 has the heads of the workplaces give the periodic training "și, după caz",
           // the technician, who alone trains the heads themselves.
           periodicTrainers: { workplaceManagers: managers, technician: true },

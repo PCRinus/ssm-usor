@@ -167,6 +167,7 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
     firstIntervention: [{ ...first!, roleLabel: 'șef echipă de primă intervenție' }],
     firstInterventionNames: first!.name,
     interventionLeaderName: first!.name,
+    smokingPlace: long ? null : 'în curtea interioară, lângă poarta de acces auto',
     ...extra,
   });
   const workplaces = long
@@ -484,9 +485,10 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
 
 // The long sample's IPSU annexes two modules its execution posts apply, cited in every session.
 function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
-  const modules = long
-    ? 'I.P.S.U. Scări metalice, art.\u00a01–12; I.P.S.U. Aparat de sudură oxiacetilenică; '
-    : '';
+  const citations = long
+    ? ['I.P.S.U. Scări metalice, art.\u00a01–12', 'I.P.S.U. Aparat de sudură oxiacetilenică']
+    : [];
+  const modules = citations.map((citation) => `${citation}; `).join('');
   return {
     ownInstructionsRevision: { id: 'r-2', number: 1, versionIds: long ? ['v-2', 'v-3'] : [] },
     workplaceNames: long ? 'Sediu social, Depozit Str. Fabricii 3' : 'Sediu social',
@@ -499,6 +501,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
               label: 'Personal administrativ',
               posts: ['Manager magazin'],
               postsText: 'Manager magazin',
+              modules: [],
               workplaceTrainers: { workplaceManagers: null, technician: true },
               periodicTrainers: { workplaceManagers: null, technician: true },
               intervalLabel: '3 LUNI',
@@ -514,6 +517,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
         label: 'Personal de execuție',
         posts: ['Lucrător comercial', 'Barman preparator'],
         postsText: 'Lucrător comercial, Barman preparator',
+        modules: citations.map((citation) => ({ citation })),
         workplaceTrainers: {
           workplaceManagers: `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`,
           technician: false,
@@ -546,6 +550,95 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
         })),
       },
     ],
+  };
+}
+
+function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
+  const workplaces = long
+    ? [
+        {
+          name: 'Punct de lucru Calea Aradului',
+          address: 'Timișoara, județul Timiș, Calea Aradului 112',
+          installations: '—',
+        },
+        {
+          name: 'Depozit central',
+          address: 'Ghiroda, județul Timiș, Str. Industriilor 4',
+          installations:
+            'Hidranți interiori – Câte doi pe fiecare nivel; Hidranți exteriori; Instalație de detectare, semnalizare și avertizare la incendiu',
+        },
+        {
+          name: 'Șantier Dumbrăvița',
+          address: 'Dumbrăvița, județul Timiș, Str. Petőfi Sándor 50',
+          installations: '—',
+        },
+      ]
+    : [
+        {
+          name: 'Punct de lucru',
+          address: 'Timișoara, județul Timiș, Str. Gheorghe Lazăr 24',
+          installations: '—',
+        },
+      ];
+  const months = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ];
+  const days = (trained: number[]) =>
+    Object.fromEntries(months.map((key, index) => [key, trained.includes(index + 1) ? '2–6' : '']));
+  const managers = `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`;
+  return {
+    fireDecisionNumbers: {
+      organization: '1 SU',
+      training: '2 SU',
+      openFire: '3 SU',
+      smoking: '4 SU',
+      technician: '5 SU',
+      instructions: '6 SU',
+      waste: '7 SU',
+      seasons: '8 SU',
+      control: '9 SU',
+    },
+    fireTrainingSchedule: {
+      periodicLabel: '2 ore',
+      workplaceNames: workplaces.map(({ name }) => name).join(', '),
+      categories: [
+        {
+          label: 'Personal tehnico-administrativ',
+          postsText: long
+            ? 'Administrator, Contabil, Responsabil aprovizionare'
+            : 'Manager magazin',
+          periodicity: 'la 3 luni',
+          ...days([2, 5, 8, 11]),
+          trainingManagers: null,
+        },
+        {
+          label: 'Personal de execuție',
+          postsText: long
+            ? 'Lucrător comercial, Barman preparator, Cofetar, Muncitor necalificat la ambalarea produselor'
+            : 'Lucrător comercial, Barman preparator',
+          periodicity: long ? 'lunar' : 'la 3 luni',
+          ...days(long ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [2, 5, 8, 11]),
+          trainingManagers: managers,
+        },
+      ],
+    },
+    fireDrills: {
+      rows: ['Semestrul I', 'Semestrul II'].flatMap((period) =>
+        workplaces.map(({ name }) => ({ workplace: name, period }))
+      ),
+    },
+    fireControlReport: { workplaces },
   };
 }
 
@@ -1006,9 +1099,6 @@ function siteSheetSample({
   };
 }
 
-// The annual report 7.2 (ADR 020) for 2026, built as the API builds it from the samples' set: the
-// long one with its three workplaces and decision 9, the short one under ten employees, whose
-// set holds no decision 9 and no site sheet.
 // The registers 6.4 and 6.3: two bare units and no installation for the short sample; for the
 // long one, units in named spaces of two workplaces and three installations.
 function inventoryRegisterSample(long: boolean) {
@@ -1022,7 +1112,9 @@ function inventoryRegisterSample(long: boolean) {
         ],
         blankRows: blank(7),
       },
-      installationSheets: [{ first: true, number: '', name: '', place: '', maintainer: '' }],
+      installationSheets: [
+        { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
+      ],
     };
   }
   const depot = 'Depozit central';
@@ -1055,6 +1147,7 @@ function inventoryRegisterSample(long: boolean) {
       ['Instalație de detectare, semnalizare și avertizare la incendiu', 'S.C. ALARME DEMO S.R.L.'],
     ].map(([name, maintainer], index) => ({
       first: index === 0,
+      blank: false,
       number: String(index + 1),
       name: name!,
       place: depot,
@@ -1063,6 +1156,10 @@ function inventoryRegisterSample(long: boolean) {
   };
 }
 
+// The evaluation report 7.2 (ADR 020) for the second half of 2026, built as the API builds it
+// from the samples' set: the long one with its three workplaces and decision 9, from ten
+// employees and so also the annual report, the short one under ten employees, whose set holds no
+// decision 9 and no site sheet.
 function annualReportSample(people: ReturnType<typeof person>[], long: boolean) {
   const [first] = people;
   const decision = (number: number, subject: string) => ({
@@ -1080,7 +1177,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
     ...(long ? ['perioadele caniculare și sezonul rece', 'controlul propriu'] : []),
   ];
   const issued = 'emis, rev.\u00a01 din 19.01.2026';
-  const draft = 'ciornă, rev.\u00a01 din 19.01.2026';
+  const draft = 'în curs de întocmire, rev.\u00a01 din 19.01.2026';
   const extinguisher = (what: string, count: number, next: string) => ({
     what,
     quantity: `${count}\u00a0buc.`,
@@ -1151,7 +1248,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
       ? [
           {
             title: 'Registru de control pentru instalațiile de apărare împotriva incendiilor',
-            state: 'negenerat',
+            state: 'neîntocmit',
           },
         ]
       : []),
@@ -1198,7 +1295,10 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
   ];
   return {
     year: 2026,
-    nextYear: 2027,
+    periodTitle: long ? 'semestrul II 2026 (raport anual)' : 'semestrul II 2026',
+    annual: long,
+    covered: long ? 'anul 2026' : 'semestrul II al anului 2026',
+    next: long ? 'anul 2027' : 'semestrul I al anului 2027',
     decisions: subjects.map((subject, index) => decision(index + 1, subject)),
     coordinator,
     interventionLeader: `${first!.name}, ${first!.jobTitle}`,
@@ -1267,7 +1367,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
             text: 'Potrivit evidenței instruirilor, în anul 2026 s-au efectuat: 3 instructaje introductive generale, la care au participat 3 angajați; 3 instructaje specifice locului de muncă, la care au participat 3 angajați; 4 instructaje periodice, în lunile martie, iunie, septembrie și decembrie, la care au participat 11 angajați; 1 instructaj suplimentar, la care a participat 1 angajat.',
           },
           {
-            text: 'În același an, potrivit rezultatelor consemnate, testul la angajare a fost promovat de 3 angajați, iar testul anual de 10 angajați.',
+            text: 'În aceeași perioadă, potrivit rezultatelor consemnate, testul la angajare a fost promovat de 3 angajați, iar testul anual de 10 angajați.',
           },
         ]
       : [],
@@ -1419,6 +1519,7 @@ function setSample(
   people: ReturnType<typeof person>[],
   fireSafetyTechnician: string
 ) {
+  const fireForms = fireFormsSample(people, people.length > 1);
   return {
     label,
     data: {
@@ -1660,6 +1761,10 @@ function setSample(
         annualReport: annualReportSample(people, people.length > 1),
       },
       fireThemes: fireThemesSample(people, people.length > 1),
+      fireDecisionNumbers: fireForms.fireDecisionNumbers,
+      fireTrainingSchedule: fireForms.fireTrainingSchedule,
+      fireDrills: fireForms.fireDrills,
+      fireControlReport: fireForms.fireControlReport,
       seasonsDecision: true,
       controlDecision: true,
       installationRegister: true,
@@ -1669,6 +1774,9 @@ function setSample(
         people.length > 1 ? { address: 'Timișoara, județul Timiș, Str. Gheorghe Lazăr 24' } : null,
       fromTenEmployees: people.length > 1,
       hasDetectionOrSprinklers: people.length > 1,
+      siteSheetInSet: people.length > 1,
+      hasWaterReserve: people.length > 1,
+      representativeIsCoordinator: true,
       workplaceManagers: people,
       workplaceManagersText: described(people),
       workplaceManagersList: people.map(({ name, jobTitle }) => `${name}, ${jobTitle}`).join('; '),

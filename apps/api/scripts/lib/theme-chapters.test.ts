@@ -38,10 +38,17 @@ function articlesByChapter(file: string) {
 
   const chapterStarts: number[] = [];
   let count = 0;
+  const sections: string[] = [];
   for (const paragraph of paragraphs) {
     // "Capitolul. X." also occurs, with a dot after the word.
     if (/^(Capitolul|CAPITOLUL)\b/.test(paragraph.text)) chapterStarts.push(count + 1);
-    if (paragraph.list === articles) count += 1;
+    // An article printed in one of two wordings (IPSU art. 14, by headcount) is written twice,
+    // its `{{^…}}` wording after its `{{#…}}` one, and numbered once in either document.
+    if (paragraph.list === articles && !sections.some((tag) => tag.startsWith('^'))) count += 1;
+    for (const [, kind, name] of paragraph.text.matchAll(/\{\{([#^/])([^{}]+)\}\}/g)) {
+      if (kind === '/') sections.pop();
+      else sections.push(`${kind}${name}`);
+    }
   }
   return { chapterStarts, total: count };
 }

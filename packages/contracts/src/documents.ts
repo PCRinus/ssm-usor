@@ -62,6 +62,7 @@ export const fireSafetyDocumentTypeKeys = [
   'fire_own_instructions',
   'fire_cover_training_themes',
   'fire_training_themes',
+  'fire_training_schedule',
   'fire_cover_tests',
   'fire_test_hiring',
   'fire_test_annual',
@@ -74,6 +75,9 @@ export const fireSafetyDocumentTypeKeys = [
   'fire_work_permit',
   'fire_installation_register',
   'fire_extinguisher_register',
+  'fire_drills',
+  'fire_control_report',
+  'fire_outside_staff_training',
   'fire_site_sheet',
   'fire_annual_report',
 ] as const;
@@ -161,7 +165,6 @@ export const fireSafetyTypeKeysFromTenEmployees = [
   'fire_decision_control',
   'fire_installation_register',
   'fire_site_sheet',
-  'fire_annual_report',
 ] as const satisfies readonly FireSafetyDocumentTypeKey[];
 
 export type FireSafetyTypeKeyFromTenEmployees = (typeof fireSafetyTypeKeysFromTenEmployees)[number];
@@ -221,6 +224,7 @@ export const fireSafetyDocumentTitles = {
   fire_own_instructions: 'Instrucțiuni proprii în domeniul situațiilor de urgență',
   fire_cover_training_themes: 'Copertă – Tematica de instruire în domeniul situațiilor de urgență',
   fire_training_themes: 'Tematica de instruire în domeniul situațiilor de urgență',
+  fire_training_schedule: 'Graficul anual de instruire în domeniul situațiilor de urgență',
   fire_cover_tests: 'Copertă – Testele de verificare a cunoștințelor',
   fire_test_hiring: 'Test la angajare',
   fire_test_annual: 'Test anual',
@@ -235,8 +239,12 @@ export const fireSafetyDocumentTitles = {
   fire_installation_register:
     'Registru de control pentru instalațiile de apărare împotriva incendiilor',
   fire_extinguisher_register: 'Registru de evidență a controlului stingătoarelor de incendiu',
+  fire_drills: 'Graficul și raportul exercițiilor de intervenție și evacuare',
+  fire_control_report: 'Raport de control propriu',
+  fire_outside_staff_training:
+    'Proces-verbal de instructaj pentru personalul din afara operatorului economic',
   fire_site_sheet: 'Fișa obiectivului',
-  fire_annual_report: 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor',
+  fire_annual_report: 'Raportul de evaluare a capacității de apărare împotriva incendiilor',
 } as const satisfies Record<FireSafetyDocumentTypeKey, string>;
 
 /** A cover is X.0 and the documents after it X.1, X.2, …. Held to the manifest by a test. */
@@ -285,6 +293,7 @@ export const fireSafetyDocumentNumbers = {
   fire_own_instructions: '2.1',
   fire_cover_training_themes: '3.0',
   fire_training_themes: '3.1',
+  fire_training_schedule: '3.2',
   fire_cover_tests: '4.0',
   fire_test_hiring: '4.1',
   fire_test_annual: '4.2',
@@ -297,6 +306,9 @@ export const fireSafetyDocumentNumbers = {
   fire_work_permit: '6.2',
   fire_installation_register: '6.3',
   fire_extinguisher_register: '6.4',
+  fire_drills: '6.5',
+  fire_control_report: '6.6',
+  fire_outside_staff_training: '6.7',
   fire_site_sheet: '7.1',
   fire_annual_report: '7.2',
 } as const satisfies Record<FireSafetyDocumentTypeKey, string>;
@@ -329,8 +341,61 @@ export function isDatedDocumentType(typeKey: string): typeKey is DatedDocumentTy
   return (datedDocumentTypeKeys as readonly string[]).includes(typeKey);
 }
 
-/** A period is a year; the database holds it to the same range. */
-export const documentPeriodSchema = z.int().min(2000).max(2100);
+/**
+ * A period is a half-year, written as its year followed by its half: 20261 for January to June
+ * 2026, 20262 for July to December (ADR 020, amended 2026-12-06). Written so, it sorts as the
+ * half-years do; the database holds it to the same form.
+ */
+export const documentPeriodSchema = z
+  .int()
+  .min(20001)
+  .max(21002)
+  .refine(
+    (period) => period % 10 === 1 || period % 10 === 2,
+    'The last digit is the half, 1 or 2.'
+  );
+
+export type HalfYear = 1 | 2;
+
+export function halfYearPeriod(year: number, half: HalfYear) {
+  return year * 10 + half;
+}
+
+export function periodYear(period: number) {
+  return Math.floor(period / 10);
+}
+
+export function periodHalf(period: number): HalfYear {
+  return period % 10 === 1 ? 1 : 2;
+}
+
+export function periodOfDay(day: string) {
+  return halfYearPeriod(Number(day.slice(0, 4)), Number(day.slice(5, 7)) <= 6 ? 1 : 2);
+}
+
+export function periodDays(period: number): readonly [first: string, last: string] {
+  const year = periodYear(period);
+  return periodHalf(period) === 1
+    ? [`${year}-01-01`, `${year}-06-30`]
+    : [`${year}-07-01`, `${year}-12-31`];
+}
+
+export function nextPeriod(period: number) {
+  return periodHalf(period) === 1
+    ? halfYearPeriod(periodYear(period), 2)
+    : halfYearPeriod(periodYear(period) + 1, 1);
+}
+
+export function previousPeriod(period: number) {
+  return periodHalf(period) === 2
+    ? halfYearPeriod(periodYear(period), 1)
+    : halfYearPeriod(periodYear(period) - 1, 2);
+}
+
+/** "semestrul I 2026". */
+export function periodLabel(period: number) {
+  return `semestrul ${periodHalf(period) === 1 ? 'I' : 'II'} ${periodYear(period)}`;
+}
 
 /** Uploading a dated type names the period's document; left out, the newest period's. */
 export const documentUploadQuerySchema = z.object({
@@ -512,6 +577,9 @@ export const documentReadinessResponseSchema = z.object({
       missing: z.array(z.enum(fireSubstanceEssentials)).min(1),
     })
   ),
+  // The listed workplaces behind `fire.equipment`, which have no extinguisher yet; empty for the
+  // occupational safety set.
+  workplacesWithoutExtinguisher: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
 
 export type DocumentReadinessResponse = z.infer<typeof documentReadinessResponseSchema>;
@@ -607,7 +675,7 @@ export const clientDocumentSchema = z.object({
   title: z.string(),
   // Set for decisions.
   decisionNumber: z.int().nullable(),
-  // The year a dated document reports on (ADR 020); null for every other type.
+  // The half-year a dated document reports on (ADR 020); null for every other type.
   period: documentPeriodSchema.nullable(),
   draft: documentRevisionSchema.nullable(),
   issued: documentRevisionSchema.nullable(),
@@ -640,8 +708,8 @@ export const generateDocumentsRequestSchema = z.object({
   // Decisions are numbered from here: "Decizia nr. 1 SSM". Left out, the occupational safety
   // set starts from 1; the fire-safety set requires it, at most `maxFirstFireDecisionNumber`.
   firstDecisionNumber: z.int().min(1).max(9995).optional(),
-  // The year the set's dated documents report on (ADR 020); left out, the current year.
-  // Another year makes another document of each dated type, the documents of other types
+  // The half-year the set's dated documents report on (ADR 020); left out, the current one.
+  // Another half-year makes another document of each dated type, the documents of other types
   // being left as they are.
   period: documentPeriodSchema.optional(),
 });

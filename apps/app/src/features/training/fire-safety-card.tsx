@@ -611,7 +611,7 @@ function FireRulesForm({
             id="fire-smoking-place-input"
             label="Locul pentru fumat"
             mark="optional"
-            hint="Dacă îl lași gol, decizia privind fumatul spune doar că locurile sunt marcate „LOC PENTRU FUMAT”."
+            hint="Apare în decizia privind fumatul și în instrucțiunile afișate la fiecare punct de lucru. Dacă sunt mai multe puncte de lucru, numește și punctul. Dacă îl lași gol, se scrie doar că locurile sunt marcate „LOC PENTRU FUMAT”."
             error={errors.smokingPlace}
           >
             <Input

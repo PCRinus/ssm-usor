@@ -7,6 +7,7 @@ import {
   fireSafetyTypeKeysFromTenEmployees,
   isDatedDocumentType,
   occupationalSafetyDocumentTitles,
+  periodLabel,
   requiredWorkersRepresentatives,
 } from '@ssm-usor/contracts';
 
@@ -21,25 +22,27 @@ export const notGeneratedTitles: Record<BuiltInDocumentTypeKey, string> = {
   ...fireSafetyDocumentTitles,
 };
 
-// A dated type's row is named for its year (ADR 020): "Raport anual de evaluare 2026".
+// A dated type's row is named for its half-year (ADR 020): "Raport de evaluare, semestrul II 2026".
 const datedLabels: Record<DatedDocumentTypeKey, string> = {
-  fire_annual_report: 'Raport anual de evaluare',
+  fire_annual_report: 'Raport de evaluare',
 };
 
 const datedNames: Record<DatedDocumentTypeKey, string> = {
-  fire_annual_report: 'raportul anual de evaluare',
+  fire_annual_report: 'raportul de evaluare',
 };
 
 export function datedTitle(document: Pick<ClientDocument, 'typeKey' | 'title' | 'period'>) {
   const label = isDatedDocumentType(document.typeKey) ? datedLabels[document.typeKey] : null;
-  return `${label ?? document.title} ${document.period}`;
+  return document.period === null
+    ? (label ?? document.title)
+    : `${label ?? document.title}, ${periodLabel(document.period)}`;
 }
 
 export function periodHint(typeKeys: readonly DatedDocumentTypeKey[]) {
   const names = typeKeys.map((typeKey) => datedNames[typeKey]);
   const listed =
     names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} și ${names.at(-1)}`;
-  return `Anul pentru care se întocmește ${listed}; un alt an face un document nou.`;
+  return `Semestrul pentru care se întocmește ${listed}; un alt semestru face un document nou.`;
 }
 
 /**
@@ -80,7 +83,6 @@ const fromTenEmployeesNames: Record<FireSafetyTypeKeyFromTenEmployees, string> =
   fire_decision_control: 'decizia privind controlul propriu',
   fire_installation_register: 'registrul de control pentru instalații',
   fire_site_sheet: 'fișa obiectivului',
-  fire_annual_report: 'raportul anual de evaluare',
 };
 
 function named(typeKeys: readonly FireSafetyTypeKeyFromTenEmployees[]) {
@@ -103,11 +105,10 @@ export function fireSafetyHeadcountRule(
 ) {
   const count = `${employeeCountLabel(currentEmployeeCount)} în lista clientului`;
   if (currentEmployeeCount >= 10) {
-    // A dated type is made for every year asked, so it is always among those generated.
     const due = fireSafetyTypeKeysFromTenEmployees.filter(
-      (typeKey) => isDatedDocumentType(typeKey) || !generatedTypeKeys.includes(typeKey)
+      (typeKey) => !generatedTypeKeys.includes(typeKey)
     );
-    return `${count}, așa că se generează și ${named(due)}.`;
+    return due.length > 0 ? `${count}, așa că se generează și ${named(due)}.` : `${count}.`;
   }
   // An existing register leaves `notApplicable` whatever the installations, so it goes unsaid.
   const byHeadcount = fireSafetyTypeKeysFromTenEmployees.filter(

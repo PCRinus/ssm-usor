@@ -43,7 +43,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
 
   await expect(page.getByTestId('documents-hint')).toBeVisible();
   await expect(page.getByTestId('documents-empty')).toBeVisible();
-  await expect(page.getByTestId('pack-folder')).toHaveCount(6);
+  await expect(page.getByTestId('pack-folder')).toHaveCount(7);
   await page.getByTestId('documents-generate').click();
   await expect(page.getByTestId('generate-missing-count')).toHaveText('2 date de completat');
   await expect(page.getByTestId('generate-missing-row')).toHaveText([
@@ -58,12 +58,14 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await expect(page.getByTestId('generate-headcount')).toContainText('Niciun lucrător');
   await page.getByTestId('generate-issue-date').fill('19.01.2026');
   await page.getByTestId('generate-first-number').fill('4');
+  await page.getByTestId('generate-period-half').selectOption('1');
+  await page.getByTestId('generate-period').fill('2026');
   await page.getByTestId('generate-submit').click();
-  await expect(page.getByText('Au fost generate 23 de documente.')).toBeVisible({
+  await expect(page.getByText('Au fost generate 28 de documente.')).toBeVisible({
     timeout: 30_000,
   });
 
-  await expect(page.getByTestId('pack-folder')).toHaveCount(6);
+  await expect(page.getByTestId('pack-folder')).toHaveCount(7);
   await openDocumentSection(page, '1');
   const decisions = page.getByTestId('document-row');
   await expect(decisions).toHaveCount(8);
@@ -73,7 +75,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await openDocumentSection(page, '2');
   await expect(page.getByTestId('document-row')).toHaveCount(2);
   await openDocumentSection(page, '3');
-  await expect(page.getByTestId('document-row')).toHaveCount(2);
+  await expect(page.getByTestId('document-row')).toHaveCount(3);
   await openDocumentSection(page, '4');
   await expect(page.getByTestId('document-row')).toHaveCount(3);
   await openDocumentSection(page, '5');
@@ -86,7 +88,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   );
   await openDocumentSection(page, '6');
   const rows = page.getByTestId('document-row');
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(7);
   await expect(page.getByTestId('document-missing')).toHaveCount(0);
   await expect(rows.nth(0)).toContainText('Copertă – Registrele de evidență');
   await expect(rows.nth(2)).toContainText('Permis de lucru cu foc');
@@ -100,7 +102,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await showDocumentFolders(page);
   await expect(page.getByTestId('documents-archive')).toBeVisible();
   await expect(page.getByTestId('documents-hint')).toHaveCount(0);
-  await expect(page.getByTestId('documents-generate')).toHaveCount(0);
+  await expect(page.getByTestId('documents-generate')).toHaveText('Generează pentru alt semestru');
   await openDocumentSection(page, '6');
 
   const cover = rows.nth(0);
@@ -125,7 +127,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await showDocumentFolders(page);
   await page.getByTestId('documents-generate').click();
   await expect(page.getByTestId('generate-headcount')).toContainText('10 lucrători');
-  await expect(page.getByTestId('generate-period')).toBeVisible();
+  await page.getByTestId('generate-period-half').selectOption('2');
   await page.getByTestId('generate-period').fill('2026');
   await page.getByTestId('generate-submit').click();
   await expect(page.getByText('Au fost generate 5 documente.')).toBeVisible({ timeout: 30_000 });
@@ -137,37 +139,39 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(3)).toContainText('Graficele de întreținere și verificare');
   await openDocumentSection(page, '6');
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(8);
   await openDocumentSection(page, '7');
   await expect(rows).toHaveText([
     /^7\.1\s*Fișa obiectivului/,
-    /^7\.2\s*Raport anual de evaluare 2026/,
+    /^7\.2\s*Raport de evaluare, semestrul II 2026/,
   ]);
-  await expect(page.getByTestId('document-earlier-toggle')).toHaveCount(0);
+  const earlier = page.getByTestId('document-earlier-toggle');
+  await expect(earlier).toHaveText('Semestrele anterioare (1)');
 
   await showDocumentFolders(page);
-  await expect(page.getByTestId('documents-generate')).toHaveText('Generează pentru alt an');
+  await expect(page.getByTestId('documents-generate')).toHaveText('Generează pentru alt semestru');
   await page.getByTestId('documents-generate').click();
+  await page.getByTestId('generate-period-half').selectOption('2');
   await page.getByTestId('generate-period').fill('2025');
   await page.getByTestId('generate-submit').click();
   await expect(page.getByText('A fost generat un document.')).toBeVisible();
   await openDocumentSection(page, '7');
   await expect(rows).toHaveText([
     /^7\.1\s*Fișa obiectivului/,
-    /^7\.2\s*Raport anual de evaluare 2026/,
+    /^7\.2\s*Raport de evaluare, semestrul II 2026/,
   ]);
-  const earlier = page.getByTestId('document-earlier-toggle');
-  await expect(earlier).toHaveText('Anii anteriori (1)');
+  await expect(earlier).toHaveText('Semestrele anterioare (2)');
   await earlier.click();
   await expect(rows).toHaveText([
     /^7\.1\s*Fișa obiectivului/,
-    /^7\.2\s*Raport anual de evaluare 2026/,
-    /^7\.2\s*Raport anual de evaluare 2025/,
+    /^7\.2\s*Raport de evaluare, semestrul II 2026/,
+    /^7\.2\s*Raport de evaluare, semestrul I 2026/,
+    /^7\.2\s*Raport de evaluare, semestrul II 2025/,
   ]);
   const reportDownload = page.waitForEvent('download');
-  await act(page, rows.nth(2), 'document-download-draft');
+  await act(page, rows.nth(3), 'document-download-draft');
   expect((await reportDownload).suggestedFilename()).toBe(
-    '7.2 Raportul anual de evaluare a capacității de apărare împotriva incendiilor 2025 - rev. 1.docx'
+    '7.2 Raportul de evaluare a capacității de apărare împotriva incendiilor - semestrul II 2025 - rev. 1.docx'
   );
 
   await page.getByRole('link', { name: 'Documentație SSM' }).click();

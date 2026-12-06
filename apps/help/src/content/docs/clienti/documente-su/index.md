@@ -1,6 +1,6 @@
 ---
 title: Documentația SU
-description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele de întreținere și raportul anual pe ani.
+description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele pe care le primește orice client și raportul de evaluare pe semestre.
 sources:
   - docs/architecture/adr-016-fire-safety-documents.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
@@ -9,6 +9,7 @@ sources:
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/documents-card.tsx
+  - apps/app/src/features/documents/pack-status.ts
   - apps/app/src/features/documents/pack-layout.tsx
   - apps/app/src/features/documents/pack-folders.tsx
   - apps/app/src/features/documents/pack-folder.tsx
@@ -20,35 +21,50 @@ Tabul **Documentație SU** ține documentele de situații de urgență ale clien
 
 Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosarul tipărit, scris înaintea titlului. Coperta unei secțiuni are numărul **X.0**.
 
-| Secțiune                                                   | Documente                                                                                                                                                   |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Decizii interne                                         | 1.0 coperta, 1.1–1.9 deciziile                                                                                                                              |
-| 2. Instrucțiuni proprii în domeniul situațiilor de urgență | 2.0 coperta, 2.1 instrucțiunile proprii, cu anexele                                                                                                         |
-| 3. Tematica de instruire                                   | 3.0 coperta, 3.1 tematica                                                                                                                                   |
-| 4. Teste de verificare a cunoștințelor                     | 4.0 coperta, 4.1 testul la angajare, 4.2 testul anual                                                                                                       |
-| 5. Mijloace de apărare și organizarea la locul de muncă    | 5.1 lista mijloacelor, 5.2 organizarea la locul de muncă, 5.3 lista substanțelor periculoase, 5.4 graficele de întreținere și verificare                    |
-| 6. Registre și formulare SU                                | 6.0 coperta, 6.1 evidența exercițiilor, controalelor și permiselor, 6.2 permisul de lucru cu foc, 6.3 registrul instalațiilor, 6.4 registrul stingătoarelor |
-| 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul anual de evaluare                                                                                                       |
+| Secțiune                                                   | Documente                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Decizii interne                                         | 1.0 coperta, 1.1–1.9 deciziile                                                                                                                                                                                                                                                                   |
+| 2. Instrucțiuni proprii în domeniul situațiilor de urgență | 2.0 coperta, 2.1 instrucțiunile proprii, cu anexele                                                                                                                                                                                                                                              |
+| 3. Tematica și graficul de instruire                       | 3.0 coperta, 3.1 tematica, 3.2 graficul anual de instruire                                                                                                                                                                                                                                       |
+| 4. Teste de verificare a cunoștințelor                     | 4.0 coperta, 4.1 testul la angajare, 4.2 testul anual                                                                                                                                                                                                                                            |
+| 5. Mijloace de apărare și organizarea la locul de muncă    | 5.1 lista mijloacelor, 5.2 organizarea la locul de muncă, 5.3 lista substanțelor periculoase, 5.4 graficele de întreținere și verificare                                                                                                                                                         |
+| 6. Registre și formulare SU                                | 6.0 coperta, 6.1 evidența exercițiilor, controalelor și permiselor, 6.2 permisul de lucru cu foc, 6.3 registrul instalațiilor, 6.4 registrul stingătoarelor, 6.5 graficul și raportul exercițiilor, 6.6 raportul de control propriu, 6.7 procesul-verbal de instructaj al personalului din afară |
+| 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul de evaluare                                                                                                                                                                                                                                                  |
 
 Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 
 ## Documentele cerute de la 10 lucrători
 
-Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Patru documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
+Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Trei documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
 
 - 1.8 decizia privind perioadele caniculare și sezonul rece;
 - 1.9 decizia privind controlul propriu;
-- 7.1 fișa obiectivului;
-- 7.2 raportul anual de evaluare.
+- 7.1 fișa obiectivului.
 
 **6.3, registrul de control pentru instalațiile de apărare împotriva incendiilor**, urmează instalațiile clientului (Ordinul MAI nr. 163/2007, art. 142). Clientul îl primește de la 10 lucrători și, sub 10, când are pe tabul **Mijloace de apărare** cel puțin o instalație de detectare, semnalizare și avertizare la incendiu, hidranți interiori sau exteriori, sprinklere, o instalație de evacuare a fumului sau una de detectare a gazelor. Iluminatul de siguranță, instalația de paratrăsnet și celelalte instalații nu îl aduc singure. Se iau în seamă doar instalațiile punctelor de lucru care apar în documentație.
 
-**5.4, graficele de întreținere și verificare**, le primește orice client, oricâți lucrători are: cadrul tehnic întocmește graficele de verificare a mijloacelor de apărare la fiecare client (Legea nr. 307/2006, art. 27 alin. (1) lit. e)). Verificările pe care le adaugi la **Alte verificări periodice**, pe tabul **Mijloace de apărare**, apar în grafice.
+Registrul are câte o fișă pentru fiecare dintre aceste instalații. Iluminatul de siguranță, paratrăsnetul și celelalte instalații nu primesc fișă. Un client care primește registrul fără nicio astfel de instalație are în el mențiunea că nu are niciuna și o fișă goală, de completat când pune una în funcțiune.
+
+**5.4, graficele de întreținere și verificare**, le primește orice client, oricâți lucrători are: cadrul tehnic întocmește graficele de verificare a mijloacelor de apărare la fiecare client (Legea nr. 307/2006, art. 27 alin. (1) lit. e)). Verificările pe care le adaugi la **Alte verificări periodice**, pe tabul **Mijloace de apărare**, apar în grafice. Pentru fiecare stingător la care ai completat **Anul fabricației**, graficul arată anul în care iese din uz: la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (Ordinul MAI nr. 135/2023, art. 19).
+
+**3.2, graficul anual de instruire**, îl primește orice client. Instructajul periodic se face pe baza tematicii anuale și a graficului de instruire, iar graficul arată periodicitatea și zilele în care se face, pe locuri de muncă și categorii de salariați (Ordinul MAI nr. 712/2005, art. 22 și art. 25). Graficul are câte un rând pentru fiecare categorie de salariați, cu posturile ei, periodicitatea, zilele din fiecare lună de instruire și cine face instruirea. Lunile și zilele sunt cele din decizia privind instruirea (1.2), iar locurile de muncă sunt scrise o dată, deasupra tabelului. Anul îl treci de mână.
+
+Tot pentru orice client sunt cele trei formulare de la sfârșitul dosarului 6:
+
+- **6.5, graficul și raportul exercițiilor de intervenție și evacuare**: exercițiile se fac planificat, pe bază de grafic, și fiecare se încheie cu un raport (Ordinul MAI nr. 163/2007, art. 145 lit. a) și art. 147). Graficul prevede câte un exercițiu pe semestru la fiecare loc de muncă, sediul social primul; data, conducătorul exercițiului și data efectuării le completezi de mână. Pe o pagină separată, după grafic, este raportul unui exercițiu, cu cele șapte puncte cerute de art. 147.
+- **6.6, raportul de control propriu**: controlul se încheie cu un document scris, cu construcțiile și instalațiile cuprinse în control, constatările și măsurile propuse (Ordinul MAI nr. 163/2007, art. 149 alin. (2)). Locurile de muncă apar deja în raport, cu adresa și instalațiile lor; constatările și măsurile le completezi la control.
+- **6.7, procesul-verbal de instructaj pentru personalul din afara operatorului economic**: pentru oamenii altor firme care lucrează la client și pentru grupurile de cel puțin 5 vizitatori (Ordinul MAI nr. 712/2005, art. 40–44). Este un formular de completat de mână, cu categoriile de persoane și problematica de bifat și cu tabelul în care semnează cei instruiți.
 
 Un document care nu i se aplică clientului nu apare în dosare și nici în numărători. Unul care a fost generat rămâne în documentație, chiar dacă numărul de lucrători scade sub 10 sau instalațiile sunt șterse. Fereastra de generare spune ce înseamnă numărul de lucrători și instalațiile clientului.
 
-## Raportul anual pe ani
+## Raportul de evaluare pe semestre
 
-Raportul anual de evaluare se face pentru un an. La generare alegi anul de referință; alt an face un document nou, alături de cel de anul trecut, nu o revizie a lui. În dosarul 7 apare raportul celui mai nou an, iar sub el **Anii anteriori** deschide rapoartele de dinainte, fiecare cu meniul lui.
+Cadrul tehnic prezintă conducerii „semestrial sau ori de câte ori situația impune, raportul de evaluare a capacității de apărare împotriva incendiilor” (Legea nr. 307/2006, art. 27 alin. (1) lit. j), în forma modificată prin OUG nr. 17/2026). De aceea raportul 7.2 îl primește orice client, oricâți lucrători are, câte unul pe semestru: semestrul I (ianuarie – iunie) și semestrul II (iulie – decembrie).
 
-La un client cu cel puțin 10 lucrători, când toate celelalte documente există, butonul de generare devine **Generează pentru alt an**.
+La generare alegi semestrul de referință și anul; e propus semestrul în curs. Alt semestru face un document nou, alături de cele de dinainte, nu o revizie a lor. În dosarul 7 apare raportul celui mai nou semestru, iar sub el **Semestrele anterioare** deschide rapoartele de dinainte, fiecare cu meniul lui. Când toate celelalte documente există, butonul de generare devine **Generează pentru alt semestru**. Raportul pe un semestru se întocmește după ce semestrul s-a încheiat, așa că documentația are raportul cât timp există unul pe semestrul încheiat cel mai recent sau pe unul mai nou: din 1 iulie, pe semestrul I al anului sau mai nou; din 1 ianuarie, pe semestrul II al anului trecut sau mai nou. Altfel raportul apare în dosarul 7 ca negenerat, cu rapoartele de dinainte sub el, iar în lista clienților documentația SU trece din nou **În lucru** până îl generezi și îl emiți.
+
+Raportul cuprinde semestrul lui: deciziile emise, instruirile ținute și testele promovate în acel semestru. La un client cu cel puțin 10 lucrători, raportul pe semestrul II ține loc și de raportul anual de evaluare cerut de Ordinul MAI nr. 163/2007, art. 18 lit. c), așa că el cuprinde întregul an, propune măsurile pentru anul următor, iar titlul și antetul lui adaugă „(raport anual)” după semestru; raportul pe semestrul I cuprinde doar semestrul lui. Temeiul tipărit este Legea nr. 307/2006, art. 27 alin. (1) lit. j), și Ordinul MAI nr. 163/2007, art. 151 și art. 152, care spun cum se analizează activitatea și ce cuprinde raportul de analiză; la raportul care ține loc de raport anual se adaugă art. 18 lit. c).
+
+În tabelul documentelor setului, starea fiecăruia se scrie „emis”, „în curs de întocmire” (doar ciornă), „în curs de actualizare” (o ciornă după o revizie emisă) sau „neîntocmit”.
+
+Rapoartele anuale făcute înainte de această schimbare au devenit rapoartele pe semestrul II al anului lor, cu reviziile și fișierele lor, fiindcă acela este raportul care ține loc de raport anual.

@@ -77,6 +77,16 @@ describe("the portal's wording in the templates' conventions", () => {
     });
   });
 
+  it('keeps the ordinal "a doua" while it spells the number "două"', () => {
+    const dictionary = { doua: 'două', dupa: 'după' };
+    expect(
+      conformLine('A doua oara, dupa doua ore, a doua victima.', null, {
+        ...roadCode,
+        dictionary,
+      }).text
+    ).toBe('A doua oara, după două ore, a doua victima.');
+  });
+
   it("keeps the template's quote marks, and gives new quotes Romanian ones", () => {
     expect(
       conformLine(

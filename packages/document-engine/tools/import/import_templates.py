@@ -371,7 +371,7 @@ def grammar_replacements(grammar, present):
 
 def wording_replacements(wording, present):
     """Phrases first, written against the original text; then the rules that need context;
-    then whole words in three cases."""
+    then whole words in three cases; then what the context rules kept from them."""
     replacements = [dict(phrase, min=0) for phrase in wording['phrases']]
     replacements += [dict(rule, min=0) for rule in wording.get('context', [])]
     replacements += grammar_replacements(wording.get('grammar', {}), present)
@@ -389,6 +389,7 @@ def wording_replacements(wording, present):
                 'replace': replace,
                 'min': 0,
             })
+    replacements += [dict(rule, min=0) for rule in wording.get('restore', [])]
     return replacements
 
 

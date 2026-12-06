@@ -160,6 +160,24 @@ describe('the rows of the generation form', () => {
     ]);
   });
 
+  it('name the workplaces that have no extinguisher yet', () => {
+    const detailWith = (names: string[]) =>
+      documentMissingGroups({
+        missing: ['fire.equipment'],
+        clientId,
+        clash: null,
+        undecidedJobPositions: [],
+        workplacesWithoutExtinguisher: names.map((name) => ({ name })),
+        canEditOrganization: true,
+        set: 'fire_safety',
+      })[0]!.rows[0]!.detail;
+    expect(detailWith([])).toMatch(/^Fiecare loc de muncă activ are nevoie/);
+    expect(detailWith(['Depozit'])).toBe('Locul de muncă „Depozit” nu are încă niciun stingător.');
+    expect(detailWith(['Depozit', 'Șantier Remetea'])).toBe(
+      'Locurile de muncă „Depozit” și „Șantier Remetea” nu au încă niciun stingător.'
+    );
+  });
+
   it('are one per position and per section still undecided, each to that section', () => {
     const groups = documentMissingGroups({
       missing: ['positions.equipment', 'positions.instructions'],

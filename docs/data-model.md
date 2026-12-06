@@ -730,16 +730,20 @@ seasons and 9 the own control (ADR 020). A fire-safety decision stores its print
 again, with the first number it was made with.
 
 **Documents from ten employees.** Decisions 8 and 9, the installation register
-(`fire_installation_register`), the site sheet (`fire_site_sheet`) and the annual report
-(`fire_annual_report`) are part of a client's fire-safety set from 10 current employees,
+(`fire_installation_register`) and the site sheet (`fire_site_sheet`) are part of a client's fire-safety set from 10 current employees,
 the same `current_employee_count(clients)` that decides decision 1.5 (ADR 010, ADR 020), or once
 the client has a revision of them, whatever the count is then. The installation register also is
 below ten while the client has a `fire_installations` row of a kind the register keeps
 (detection and alarm, hydrants, sprinklers, smoke exhaust, gas detection) on an unarchived
 workplace with activity; `built_in_document_types` names its rule
 `from_ten_employees_or_installations`, and `client_list` counts it that way. The schedules
-(`fire_maintenance_schedules`) are for every client (ADR 020, note of 2026-12-03). Nothing is
-stored for it: the facts read which of the five have a revision, and the merge data carries `seasonsDecision`,
+(`fire_maintenance_schedules`) are for every client (ADR 020, note of 2026-12-03), as are the
+training chart (`fire_training_schedule`), the drills (`fire_drills`), the own control report
+(`fire_control_report`) and the outside staff record (`fire_outside_staff_training`), rule
+`always` (ADR 020, note of 2026-12-06), and so is the evaluation report
+(`fire_annual_report`), one per half-year (ADR 020, amendment of 2026-12-06), which
+`client_list` counts once made for the half-year that ended last or a later one. Nothing is
+stored for it: the facts read which of the four have a revision, and the merge data carries `seasonsDecision`,
 `controlDecision` and `installationRegister` beside `fire`, so a draft of a cover is marked
 "Date modificate" when the client crosses ten, not when any other fact changes.
 
@@ -1355,16 +1359,18 @@ Members read templates and have no write policy.
 **Documents.** Each client has two documentation sets, the occupational safety set and the
 fire-safety set (ADR 016). `client_documents` holds a document type once per client and
 `period`, with its title, its set in `document_group`, and, for decisions, the
-`decision_number`, which stays the same across revisions. `period` is the year a **dated**
-type reports on ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)), a
-`smallint` from 2000 to 2100, and null for every other type; the check
+`decision_number`, which stays the same across revisions. `period` is the half-year a
+**dated** type reports on ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md),
+amended 2026-12-06), a `smallint` written as the year times ten plus the half, 20261 for
+January to June 2026 and 20262 for July to December, checked by
+`client_documents_period_range`, and null for every other type; the check
 `client_documents_period_only_dated` sets it exactly for the dated types, today
 `fire_annual_report`, mirroring `datedDocumentTypeKeys` in the contracts. The unique
 constraint `client_documents_type_key` is on `(client_id, type_key, period)` with nulls not
-distinct, so an undated type appears once per client and a dated one once per year, each year
-a document with revisions of its own. A year rather than text because the API and the app
-count with it and it sorts as a number; the half-yearly report ADR 020 defers can add its half
-beside it. `document_generations` records
+distinct, so an undated type appears once per client and a dated one once per half-year,
+each a document with revisions of its own. A number rather than text because the API and the
+app count with it and it sorts in time; the yearly periods before 2026-12-06 became the second
+half of their year, the half whose report from ten employees serves as the annual one. `document_generations` records
 what was asked when generating: the set in `document_group` (`documentation_set`, the
 default, or `fire_safety_set`, never `other`), the `issue_date` and the
 `first_decision_number`, which the occupational safety set always has and the fire-safety set

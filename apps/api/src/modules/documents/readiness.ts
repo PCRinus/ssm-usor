@@ -8,7 +8,7 @@ import {
   workersRepresentativeClash,
 } from './context';
 import { loadDocumentFacts, type Preparer } from './facts';
-import { incompleteFireSubstances } from './fire-safety';
+import { incompleteFireSubstances, workplacesWithoutExtinguisher } from './fire-safety';
 import { incompleteRiskEvaluations } from './risk-assessment';
 import { rulesOf } from './sets';
 
@@ -53,5 +53,7 @@ export async function loadDocumentReadiness(
     waitingDocuments: facts.set === 'occupational_safety' ? waitingDocuments(facts) : [],
     incompleteFireSubstances:
       facts.set === 'fire_safety' ? incompleteFireSubstances(facts.fireSafety.substances) : [],
+    workplacesWithoutExtinguisher:
+      facts.set === 'fire_safety' ? workplacesWithoutExtinguisher(facts) : [],
   };
 }

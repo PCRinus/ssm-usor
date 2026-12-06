@@ -9,7 +9,7 @@
       "file": "1.0_fire_cover_decisions.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -21,7 +21,7 @@
       "file": "1.1_fire_decision_organization.docx",
       "change": {
         "kind": "legal",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. a) de la 10 salariați, art. 20 alin. (2) sub 10, și în preambul, și la elaborarea actelor de autoritate. Un client cu instalație de detectare, semnalizare și alarmare la incendiu sau cu sprinklere primește un punct nou: coordonatorul anunță inspectoratul, în scris și prin poșta electronică, în cel mult 24 de ore de la constatare, când instalația nu funcționează (Legea 307/2006 art. 19 alin. (1) lit. r¹))."
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. a) de la 10 salariați, art. 20 alin. (2) sub 10, și la elaborarea actelor de autoritate, unde se citează și art. 5 lit. b). Cu detectare și alarmare sau sprinklere, două puncte noi: anunțarea inspectoratului în 24 de ore când instalația nu funcționează (Legea 307/2006 art. 19 alin. (1) lit. r¹)) și analiza întreruperii ei (lit. r⁹)). Curentul și gazele le întrerupe șeful echipei de primă intervenție."
       }
     },
     {
@@ -32,8 +32,8 @@
       "title": "Decizia privind instruirea în domeniul situațiilor de urgență",
       "file": "1.2_fire_decision_training.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. d) de la 10 salariați, art. 20 alin. (2) lit. c) sub 10."
+        "kind": "legal",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. d) de la 10 salariați, art. 20 alin. (2) lit. c) sub 10. Absența de peste 30 de zile, noile tehnologii și reluarea după un incendiu țin de instructajul specific (OMAI 712/2005 art. 17¹). Personalul din afară se instruiește la locurile de muncă numite ale clientului (art. 41), pe categoriile din art. 40; vizitatorii, în cel mult 15 minute (art. 43 lit. c)). Instructajul pe schimb: cel mult 10-15 minute (art. 32 alin. (2))."
       }
     },
     {
@@ -44,8 +44,8 @@
       "title": "Decizia privind lucrul cu foc deschis",
       "file": "1.3_fire_decision_open_fire.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10."
+        "kind": "legal",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10. Coordonatorul emite permisul de lucru cu foc și îl primește înapoi la terminarea lucrului (art. 100 alin. (3)). Se adaugă interdicția lucrărilor cu foc în timpul programului cu publicul (art. 99) și a articolelor pirotehnice și a flăcării de decor în spațiile cu public (Legea 307/2006 art. 19 alin. (1) lit. r¹⁶)). Fără contractele cu echipajele ISU."
       }
     },
     {
@@ -56,8 +56,8 @@
       "title": "Decizia privind fumatul",
       "file": "1.4_fire_decision_smoking.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10."
+        "kind": "legal",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10. Se adaugă interdicția fumatului în locurile cu schele, cofraje și eșafodaje din materiale combustibile, în lanurile de cereale și în zonele împădurite (OMAI 163/2007 art. 106 alin. (3) lit. a))."
       }
     },
     {
@@ -68,8 +68,8 @@
       "title": "Decizia privind cadrul tehnic PSI",
       "file": "1.5_fire_decision_technician.docx",
       "change": {
-        "kind": "correction",
-        "note": "Sub 10 salariați temeiul nu mai trimite la OMAI 163/2007 art. 17 lit. i), care se aplică de la 10 salariați; rămâne Legea 307/2006."
+        "kind": "legal",
+        "note": "Sub 10 salariați temeiul nu mai trimite la OMAI 163/2007 art. 17 lit. i), care se aplică de la 10 salariați; rămâne Legea 307/2006. Coordonatorul urmărește activitatea cadrului tehnic și asigură participarea acestuia la controalele inspectoratului (Legea 307/2006 art. 19 alin. (1) lit. r¹³) și r¹⁴))."
       }
     },
     {
@@ -82,8 +82,8 @@
       "title": "Decizia privind instrucțiunile de apărare împotriva incendiilor",
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. b) de la 10 salariați, art. 20 alin. (2) lit. a) sub 10."
+        "kind": "legal",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. b) de la 10 salariați, art. 20 alin. (2) lit. a) sub 10. Cadrul tehnic e o persoană autorizată (Legea 307/2006 art. 12 alin. (2)–(3)). Fișa obiectivului, registrul și instalațiile (hidranți, centrala de alarmare, iluminat de siguranță) apar doar unde clientul le are. Instrucțiunile se afișează în întregime sau în sinteză (art. 33 alin. (4)). Fără regulile de transport rutier străine de activitatea clientului."
       }
     },
     {
@@ -94,8 +94,8 @@
       "title": "Decizia privind colectarea deșeurilor",
       "file": "1.7_fire_decision_waste.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Deșeurile combustibile se colectează și obligatoriu la terminarea fiecărui schimb, în recipiente metalice cu capac, marcate (OMAI 163/2007 art. 87)."
       }
     },
     {
@@ -106,8 +106,8 @@
       "title": "Decizia privind perioadele caniculare și sezonul rece",
       "file": "1.8_fire_decision_seasons.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Se protejează de îngheț stingătoarele pe bază de apă sau cu spumă; OMAI 135/2023 art. 20 lit. b) nu admite stingătoarele cu spumă chimică; gurile hidranților exteriori doar unde există. Se adaugă controlul instalațiilor de încălzire și al coșurilor înaintea sezonului rece (OMAI 163/2007 art. 96 lit. a)) și aducerea deciziei la cunoștința tuturor salariaților (art. 95 alin. (3)). Rezerva de apă se verifică doar unde există; fără apa de răcire recirculată și buteliile de hidrogen."
       }
     },
     {
@@ -118,8 +118,8 @@
       "title": "Decizia privind controlul propriu",
       "file": "1.9_fire_decision_control.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Lista documentelor păstrează doar ce rezultă din control și din analiză, fără „sinteza lunară”; analiza se face semestrial sau anual și după incendii (OMAI 163/2007 art. 151), iar deciziile ei se aprobă printr-o hotărâre (art. 152 alin. (2)). Reprezentantul care e și coordonator apare o singură dată, cu ambele calități. Sub 10 salariați nu se mai citează art. 18 lit. r)."
       }
     },
     {
@@ -131,7 +131,7 @@
       "file": "2.0_fire_cover_own_instructions.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -143,7 +143,7 @@
       "file": "2.1_fire_own_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Nota de la început trimite la OMAI 163/2007 art. 17 lit. b) de la 10 salariați și la art. 20 alin. (2) lit. a) sub 10, nu la amândouă."
+        "note": "Nota și art. 14 trimit la OMAI 163/2007 art. 17 de la 10 salariați și la art. 20 sub 10. Cine observă un incendiu sună imediat la 112. Nimeni nu mai trece prin fum decât fără altă ieșire; fără ferestre deschise, doze desfăcute, stingătoare pe o persoană care arde sau apă pe instalații sub tensiune și carburant aprins; la o mașină se intervine doar la un foc mic, fără pericol. Stingătoarele folosite se reîncarcă la o persoană atestată. Regulile scrise pentru magazine sunt acum generale."
       }
     },
     {
@@ -154,8 +154,8 @@
       "title": "Copertă – Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.0_fire_cover_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii. Coperta spune că tematica este însoțită de graficul anual de instruire, document nou al secțiunii."
       }
     },
     {
@@ -166,8 +166,20 @@
       "title": "Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.1_fire_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Instruirea introductiv-generală cuprinde acum intervenția, evacuarea, primul ajutor și stingătoarele (OMAI 712/2005 art. 10), iar cele două planuri de 8 ore sunt reîmpărțite. Personalul administrativ primește instruirea la locul de muncă de la conducătorul locului de muncă, iar conducătorii de la cadrul tehnic (art. 16 și decizia privind instruirea); materialul citează instrucțiunile specifice ale posturilor și nu mai trimite la OMAI 106/2007 și OMAI 187/2010."
+      }
+    },
+    {
+      "number": "3.2",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_training_schedule",
+      "title": "Graficul anual de instruire în domeniul situațiilor de urgență",
+      "file": "3.2_fire_training_schedule.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 22 și art. 25 din OMAI 712/2005: periodicitatea instructajului periodic și zilele în care se execută, pe categorii de salariați, cu cine îl efectuează, aprobat de conducătorul clientului."
       }
     },
     {
@@ -179,7 +191,7 @@
       "file": "4.0_fire_cover_tests.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -214,8 +226,8 @@
       "title": "Lista mijloacelor de apărare împotriva incendiilor",
       "file": "5.1_fire_means_list.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Fiecare loc de muncă își trece și instalațiile de apărare împotriva incendiilor; la aria utilă se precizează că minimul orientativ din anexa 6 se raportează la suprafața desfășurată; tabelul anexei 6 trece la sfârșit, cu nota anexei, iar în lista accesoriilor pentru trecerea apei numărul hidranților rămâne de completat."
       }
     },
     {
@@ -226,8 +238,8 @@
       "title": "Organizarea apărării împotriva incendiilor la locul de muncă",
       "file": "5.2_fire_workplace_organization.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "II.2 trimite la stingătoarele repartizate prin decizia privind instrucțiunile, nu „Nu este cazul”, și nu mai trece paratrăsnetul; II.3 rămâne de completat când clientul folosește substanțe periculoase; II.5 adaugă cine acționează în afara programului (OMAI 163/2007 art. 26 alin. (2)); un șantier nu mai primește locul pentru fumat și persoana de intervenție ale sediului."
       }
     },
     {
@@ -238,8 +250,8 @@
       "title": "Lista substanțelor periculoase",
       "file": "5.3_fire_substances_list.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. p) de la 10 salariați, art. 20 alin. (3) lit. g) sub 10; lista se actualizează permanent și se transmite inspectoratului pentru situații de urgență (Legea 307/2006 art. 19 alin. (1) lit. f))."
       }
     },
     {
@@ -251,7 +263,7 @@
       "file": "5.4_fire_maintenance_schedules.docx",
       "change": {
         "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați; sub 10, Legea 307/2006 art. 27 alin. (1) lit. e), care cere cadrului tehnic graficele de verificare la orice client."
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați; sub 10, Legea 307/2006 art. 27 alin. (1) lit. e), care cere cadrului tehnic graficele de verificare la orice client; verificarea de către firma atestată la 12 luni după expirarea garanției și la deficiențe (OMAI 135/2023 art. 9); reîncărcarea citează art. 12 lit. a)–d); scoaterea din uz la 20 de ani de la fabricare (art. 19), cu anul limită când anul fabricației e cunoscut."
       }
     },
     {
@@ -262,8 +274,8 @@
       "title": "Copertă – Registrele de evidență în domeniul situațiilor de urgență",
       "file": "6.0_fire_cover_registers.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Coperta listează și documentele noi ale secțiunii: graficul și raportul exercițiilor de intervenție și evacuare, raportul de control propriu și procesul-verbal de instructaj pentru personalul din afara operatorului economic. Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -278,8 +290,8 @@
       "title": "Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc",
       "file": "6.1_fire_registers.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Evidența exercițiilor precizează că se înscriu și exercițiile de evacuare și că se anexează concluziile fiecărui exercițiu; în registrul controalelor, coloana „Observații” devine „Deficiențe constatate și măsuri propuse”."
       }
     },
     {
@@ -302,8 +314,8 @@
       "title": "Registru de control pentru instalațiile de apărare împotriva incendiilor",
       "file": "6.3_fire_installation_register.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Fișele se întocmesc numai pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere; fără ele, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală."
       }
     },
     {
@@ -314,8 +326,44 @@
       "title": "Registru de evidență a controlului stingătoarelor de incendiu",
       "file": "6.4_fire_extinguisher_register.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "La litera h), masa stingătoarelor cu CO₂ sau agent curat, nu mai sunt căsuțe DA/NU, ca în anexa 2 a OMAI 135/2023, ci se înscrie masa constatată la cântărire; legenda e mai strânsă."
+      }
+    },
+    {
+      "number": "6.5",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_drills",
+      "title": "Graficul și raportul exercițiilor de intervenție și evacuare",
+      "file": "6.5_fire_drills.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 145 lit. a) și art. 147 din OMAI 163/2007: graficul exercițiilor, câte unul pe semestru la fiecare loc de muncă, și formularul raportului fiecărui exercițiu, cu referirile cerute de art. 147."
+      }
+    },
+    {
+      "number": "6.6",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_control_report",
+      "title": "Raport de control propriu",
+      "file": "6.6_fire_control_report.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 149 alin. (2) din OMAI 163/2007: formularul în care se consemnează construcțiile și instalațiile cuprinse în control, constatările și propunerile de măsuri, cu locurile de muncă ale clientului trecute deja."
+      }
+    },
+    {
+      "number": "6.7",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_outside_staff_training",
+      "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic",
+      "file": "6.7_fire_outside_staff_training.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 44 din OMAI 712/2005: procesul-verbal al instructajului persoanelor din afara clientului, cu categoriile de la art. 40, problematica de la art. 43 și tabelul cu numele și semnăturile celor instruiți."
       }
     },
     {
@@ -326,8 +374,8 @@
       "title": "Fișa obiectivului",
       "file": "7.1_fire_site_sheet.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Rândul numărului din registrul comerțului nu mai tipărește CUI-ul; instalațiile neintroduse rămân de completat, nu „nu există”; coordonatorul care conduce și echipa de primă intervenție e numit o singură dată; un exemplar se trimite la inspectoratul pentru situații de urgență (OMAI 163/2007 art. 18 lit. b))."
       }
     },
     {
@@ -335,11 +383,11 @@
       "originals": [],
       "stage": 2,
       "typeKey": "fire_annual_report",
-      "title": "Raportul anual de evaluare a capacității de apărare împotriva incendiilor",
+      "title": "Raportul de evaluare a capacității de apărare împotriva incendiilor",
       "file": "7.2_fire_annual_report.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "legal",
+        "note": "Raportul se întocmește pe semestru, pentru fiecare client, cum cere Legea 307/2006 art. 27 alin. (1) lit. j): titlul și secțiunile numesc semestrul, iar măsurile se propun pentru semestrul următor. Temeiul cuprinde și OMAI 163/2007 art. 151 și 152; de la 10 salariați, raportul pe semestrul al II-lea ține loc și de raportul anual (art. 18 lit. c)) și cuprinde întregul an. Starea documentelor se scrie „neîntocmit”, „în curs de întocmire” sau „în curs de actualizare”."
       }
     },
     {

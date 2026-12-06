@@ -20,7 +20,7 @@ const fireThemes = {
   snapshot: buildFireSafetyContext({
     ...facts,
     issueDate: '2026-01-19',
-    period: 2026,
+    period: 20262,
     firstDecisionNumber: 5,
     branding: true,
   }),
@@ -190,6 +190,79 @@ describe('trainingProposal', () => {
       admittedBy: manager,
       themesRevisionId: fireThemes.id,
     });
+  });
+
+  it("cites the category's fire-safety modules in the workplace plan", () => {
+    expect(
+      trainingProposal({ ...base, domain: 'su', phase: 'workplace', themes: fireThemes }).material
+    ).toBe(
+      `${hiringPlans.su.workplaceOpening}I.P.S.U. Lucrul cu foc deschis, art. 1–7; ${hiringPlans.su.workplaceInstructions} (Decizia nr. 10 SU)${hiringPlans.su.workplaceClosing}`
+    );
+    const { fireThemes: themes, ...withoutModules } = fireThemes.snapshot;
+    const before = {
+      ...fireThemes,
+      snapshot: {
+        ...withoutModules,
+        fireThemes: {
+          ...themes!,
+          categories: themes!.categories.map((category) => ({ ...category, modules: undefined })),
+        },
+      },
+    };
+    expect(
+      trainingProposal({ ...base, domain: 'su', phase: 'workplace', themes: before }).material
+    ).toBe(
+      `${hiringPlans.su.workplaceOpening}${hiringPlans.su.workplaceInstructions} (Decizia nr. 10 SU)${hiringPlans.su.workplaceClosing}`
+    );
+  });
+
+  it('has the workplace manager give the administrative staff their fire-safety workplace training, and the technician the heads', () => {
+    const workplace = {
+      ...base,
+      domain: 'su' as const,
+      phase: 'workplace' as const,
+      themes: fireThemes,
+      position: accountant,
+    };
+    const clerk = { employeeId: 'e-clerk', fullName: 'Dan RUS' };
+    const head = { employeeId: null, fullName: 'Ion POP' };
+    expect(trainingProposal({ ...workplace, trainees: [clerk] })).toMatchObject({
+      trainer: manager,
+      admittedBy: manager,
+    });
+    expect(trainingProposal({ ...workplace, trainees: [clerk, head] }).trainer).toEqual(technician);
+    expect(trainingProposal({ ...workplace, trainees: [] }).trainer).toEqual(technician);
+    expect(
+      trainingProposal({ ...workplace, phase: 'periodic', trainees: [clerk] }).trainer
+    ).toEqual(technician);
+    expect(
+      trainingProposal({ ...workplace, domain: 'ssm', themes: ssmThemes, trainees: [clerk] })
+        .trainer
+    ).toEqual(specialist);
+  });
+
+  it('has the workplace manager give the execution staff their fire-safety workplace training, and the technician a head among them, as the themes do', () => {
+    const workplace = {
+      ...base,
+      domain: 'su' as const,
+      phase: 'workplace' as const,
+      themes: fireThemes,
+      position: welder,
+    };
+    const worker = { employeeId: 'e-worker', fullName: 'Dan RUS' };
+    const head = { employeeId: null, fullName: 'Ion POP' };
+    expect(trainingProposal({ ...workplace, trainees: [worker] })).toMatchObject({
+      trainer: manager,
+      admittedBy: manager,
+    });
+    expect(trainingProposal({ ...workplace, trainees: [worker, head] }).trainer).toEqual(
+      technician
+    );
+    expect(trainingProposal({ ...workplace, trainees: [head] }).trainer).toEqual(technician);
+    expect(trainingProposal({ ...workplace, trainees: [] }).trainer).toEqual(manager);
+    expect(
+      trainingProposal({ ...workplace, phase: 'periodic', trainees: [worker, head] }).trainer
+    ).toEqual(manager);
   });
 
   it('has the legal representative admit to work where the client names no manager', () => {

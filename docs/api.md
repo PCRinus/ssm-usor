@@ -580,14 +580,16 @@ occupational safety, by the position's staff category for fire safety, with
 the material is null and the duration the schedule's. A hiring training proposes 240 minutes
 (occupational safety) or 480 (fire safety) and the content line of the 4.1 or 3.1 plan, the
 occupational safety workplace plan citing the position's modules from the themes and the
-fire-safety one the instructions decision. A supplementary training proposes 60 minutes and no
+fire-safety one its staff category's modules and the instructions decision. A supplementary training proposes 60 minutes and no
 material. The people follow "Who signs what": the specialist is the caller, by their profile's
 name and professional title; the workplace manager is the first one the client designated,
 else the legal representative; the fire-safety technician is the organization's, as `Cadru
 tehnic PSI`. The introductory general training is the specialist's (the technician's in fire
 safety); the workplace, periodic and supplementary trainings are the workplace manager's for
 execution staff and the specialist's (the technician's) for technical-administrative staff,
-as the themes have it; the specialist verifies every occupational safety training and nobody
+as the themes have it, save the fire-safety workplace training of technical-administrative
+staff, which is the workplace manager's unless an attendee is a head of the workplace or the
+legal representative (ADR 019, amendment of 2026-12-06); the specialist verifies every occupational safety training and nobody
 a fire-safety one; the trainer of a workplace training admits to work. A `jobPositionId` of
 another client is `400`.
 
@@ -2207,9 +2209,10 @@ where no activity takes place (ADR 041), and `fire.substances` (the substances s
 ADR 041). Any of them refuses the whole set. Its readiness lists nothing else; its
 `undecidedJobPositions` names the positions behind `fire.instructions`, each with
 `undecided: ['fire_instructions']`, its `incompleteFireSubstances` the listed substances behind
-`fire.substances`, each `{ id, name, missing }` with `classification`, `quantity` or both, and
-its `incompleteRiskEvaluations` and `workersRepresentativeClash` are empty; the occupational
-safety set's `incompleteFireSubstances` is empty. Generating the fire-safety themes 3.1 again also needs
+`fire.substances`, each `{ id, name, missing }` with `classification`, `quantity` or both, its
+`workplacesWithoutExtinguisher` the listed workplaces behind `fire.equipment`, each `{ id, name }`,
+and its `incompleteRiskEvaluations` and `workersRepresentativeClash` are empty; the occupational
+safety set's `incompleteFireSubstances` and `workplacesWithoutExtinguisher` are empty. Generating the fire-safety themes 3.1 again also needs
 an IPSU revision whose annexes they cite, `documents.fire_own_instructions`, which readiness
 never lists, as generating the set makes the IPSU before the themes (ADR 012, amendment of
 2026-10-11). Its generation requires `firstDecisionNumber`, at most
@@ -2226,7 +2229,9 @@ as decision 1.5's) `fire_decision_seasons`, `fire_decision_control`,
 (`fireSafetyTypeKeysFromTenEmployees`) are not generated and the list names them under
 `notApplicable`, save the installation register while the client has, on a workplace the set
 lists, an installation of `fireInstallationKindsWithRegister` (OMAI 163/2007 art. 142, ADR 020
-note of 2026-12-03); `fire_maintenance_schedules` is for every client. One that exists stays in the list and in the set, and
+note of 2026-12-03); `fire_maintenance_schedules` is for every client, as are the training
+chart `fire_training_schedule` and the forms `fire_drills`, `fire_control_report` and
+`fire_outside_staff_training` (ADR 020 note of 2026-12-06), which add no readiness code. One that exists stays in the list and in the set, and
 generating it again works as for any document. No readiness code belongs to them alone, so the
 readiness is the same either side of ten. Its templates are merged with a context of their own,
 `client`, `provider`, `fireSafetyTechnician` (`name`, `certificate`, `authorization`),
@@ -2244,24 +2249,37 @@ The context also holds `fromTenEmployees`, 10 current employees or more by the c
 decisions 1 to 6 and the note of 2.1 cite OMAI 163/2007 art. 17 then and art. 20 alin. (2)
 below ten, and the schedules 5.4 art. 18 lit. q) then and Legea 307/2006 art. 27 alin. (1)
 lit. e) below ten. It also holds `hasDetectionOrSprinklers`, for decision 1 to assign the
-report of a failed detection or sprinkler installation to the inspectorate within 24 hours.
+report of a failed detection or sprinkler installation to the inspectorate within 24 hours;
+`siteSheetInSet`, for decision 6 to have the site sheet presented only while the set holds it;
+`hasWaterReserve`, for decision 8 to have a water reserve of its own checked daily; and
+`representativeIsCoordinator`, for decision 9 to name the representative once when they are also
+the coordinator.
+The training chart 3.2, the drills 6.5 and the own control report 6.6 print
+`fireTrainingSchedule`, `fireDrills` and `fireControlReport`, and 3.2 and 6.7 cite decision 2 by
+`fireDecisionNumbers`, never `fire`, so they wait only for the facts they print and an edit to
+the rest of the fire-safety data does not mark their drafts.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in
 `datedDocumentTypeKeys`, today only `fire_annual_report`, is held once per client and
-**period**, a year, instead of once per client; every document carries `period`, the year for
-a dated one and null for the rest. The generation's optional `period` (2000 to 2100) is the
-year its dated types are made for, the current year in Romania when left out: a dated type
-with no document of that year gets one, beside the documents of other years, and one of that
-year is left alone and listed under `skipped`, like any document that exists. The other types
+**period**, a half-year, instead of once per client; every document carries `period`, the
+year times ten plus the half for a dated one (20261 January to June 2026, 20262 July to
+December) and null for the rest. The generation's optional `period` (20001 to 21002, last
+digit 1 or 2) is the half-year its dated types are made for, the current half in Romania when
+left out: a dated type with no document of that half gets one, beside the documents of other
+halves, and one of that half is left alone and listed under `skipped`, like any document that exists. The other types
 ignore it. A dated document is merged after the rest of the run, from the facts read again,
-because it reports on the set: the annual report states every document of the set with its
-revisions, the decisions issued in its year, and the fire-safety trainings and test results
-recorded in it. Those are read, every row, only for the year of a dated document generated or
-compared, never for another document. Its data is the set's context with `fire.annualReport` for its year; every other
+because it reports on the set: the evaluation report states every document of the set with
+its revisions, the decisions issued in the time it covers, and the fire-safety trainings and
+test passes recorded in it. It covers its half, except the second half's report from ten
+employees, which serves as the annual report and covers the year (ADR 020, amendment of
+2026-12-06), so the records of a second half are read from 1 January. Those are read, every
+row, only for the period of a dated document generated or compared, never for another
+document. Its data is the set's context with `fire.annualReport` for its period; every other
 document's `fire` has no `annualReport`, so issuing a document or recording a training marks
 only the report's draft as changed, not the whole set's. Generating a dated document again keeps its period. The list
 returns a dated type once per period, the newest first; the upload takes `?period=` to name
-the year's document, the newest when left out; a download's file name carries the year.
+the half's document, the newest when left out; a download's file name carries the half,
+"semestrul II 2026".
 
 Generating creates every document type the client does not have yet as revision 1, in draft:
 the row first, then the file at `<organization>/<client>/<document>/1.docx` in the private
@@ -2341,7 +2359,7 @@ document has no draft; an issued file cannot be written by anyone.
 the same checks. `typeKey` is a built-in type of either set, `documentTypeKeys` or
 `fireSafetyDocumentTypeKeys`, and the document is looked for in that type's set. The file replaces the draft, or starts the next draft beside the issued revision,
 keeping the generation and so the date. An uploaded revision has no template and no data
-snapshot, so it never reports `dataChanged`. For a dated type, `?period=` names the year's
+snapshot, so it never reports `dataChanged`. For a dated type, `?period=` names the half's
 document, the newest when left out. A document that does not exist yet answers `409`
 with the reason `not_generated_yet`: its number and date come from a generation. Issuing, deleting the draft,
 downloading and the editor work on an uploaded document as on any other.
@@ -2362,8 +2380,8 @@ a module it cites ([ADR 014](architecture/adr-014-training-themes.md), amendment
 2026-10-22): an issued revision is frozen and never "Date modificate", so this is what tells
 someone the themes went stale after issuing. Only active clients count (not archived, not
 leads), and the service contract never does: its data comes from its own page. Of a dated type
-only the client's newest period counts (ADR 020): an earlier year's report is what was written
-for that year. The database view `documents_behind` decides it, under the caller's policies.
+only the client's newest period counts (ADR 020): an earlier half's report is what was written
+for that half. The database view `documents_behind` decides it, under the caller's policies.
 
 `GET /documents/behind` lists the organization's documents behind by type, in the pack's
 order: the template's `title`, its `set`, its `newestVersion` (`version`, `kind`, `note`),

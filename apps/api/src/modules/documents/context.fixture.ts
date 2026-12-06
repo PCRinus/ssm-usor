@@ -513,15 +513,19 @@ export const facts: DocumentFacts = {
       },
       {
         typeKey: 'fire_annual_report',
-        title: 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor',
+        title: 'Raportul de evaluare a capacității de apărare împotriva incendiilor',
         decisionNumber: null,
-        period: 2025,
+        period: 20252,
         draft: null,
         issued: { revision: 1, issueDate: '2025-12-15' },
         issuedRevisions: [{ revision: 1, issueDate: '2025-12-15', issuedOn: '2025-12-15' }],
       },
     ],
-    yearRecords: { 2025: { trainings: [], passes: [] }, 2026: { trainings: [], passes: [] } },
+    periodRecords: {
+      20252: { trainings: [], passes: [] },
+      20261: { trainings: [], passes: [] },
+      20262: { trainings: [], passes: [] },
+    },
     substances: {
       state: 'listed',
       entries: [

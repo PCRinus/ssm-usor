@@ -3,6 +3,8 @@ import {
   type EquipmentAllocation,
   fireSafetyDocumentTypeKeys,
   fireSafetyTypeKeysFromTenEmployees,
+  periodDays,
+  periodYear,
   type ResponsiblePersonRole,
 } from '@ssm-usor/contracts';
 
@@ -11,7 +13,7 @@ import { byRomanianName, romanianDay } from '../../lib/romanian';
 import { clientNotFound } from '../clients/lookup';
 import { bySortOrder, preventionMeasureFieldColumns } from '../risk-evaluations/evaluation';
 import type { DocumentFacts, SsmSetFacts } from './context';
-import type { FireSafetySetFacts, FireYearRecords } from './fire-safety';
+import type { FirePeriodRecords, FireSafetySetFacts } from './fire-safety';
 import { loadTestQuestions } from './knowledge-tests';
 import type { RiskEvaluationFacts } from './risk-assessment';
 import { loadRiskZones } from './risk-zones-record';
@@ -203,7 +205,7 @@ function fireSafetyReads(
       )
       .eq('client_id', clientId),
     loadTestQuestions(db, preparer.organizationId, ['fire_test_hiring', 'fire_test_annual']),
-    loadFireYearRecords(db, clientId, periods),
+    loadFirePeriodRecords(db, clientId, periods),
   ]);
 }
 
@@ -410,7 +412,7 @@ async function fireSafetyFactsOf(
     fireMaintenanceItems,
     fireBuildings,
     testQuestions,
-    yearRecords,
+    periodRecords,
   ]: Awaited<ReturnType<typeof fireSafetyReads>>
 ): Promise<FireStoredFacts> {
   if (fireCard.error) throw fromDatabaseError(fireCard.error, 'document facts: fire safety');
@@ -531,7 +533,7 @@ async function fireSafetyFactsOf(
             ),
           };
         }),
-      yearRecords,
+      periodRecords,
       substances: {
         state: card?.substances_state ?? 'undecided',
         entries: fireSubstances.data.map((substance) => ({
@@ -557,8 +559,8 @@ async function fireSafetyFactsOf(
 }
 
 /**
- * `periods` are the years whose fire-safety records a dated document reads (ADR 020): its own
- * year when one is generated or compared, none for every other document.
+ * `periods` are the half-years whose fire-safety records a dated document reads (ADR 020): its
+ * own when one is generated or compared, none for every other document.
  */
 export async function loadDocumentFacts(
   db: DataClient,
@@ -715,18 +717,20 @@ async function countCurrentEmployeesByWorkplace(
 }
 
 /**
- * The fire-safety trainings held and the tests passed in each year, every row of it. A
+ * The fire-safety trainings held and the tests passed in each half-year, every row of it. A
  * training nobody attended has no record, so it is not among them.
  */
-export async function loadFireYearRecords(
+export async function loadFirePeriodRecords(
   db: DataClient,
   clientId: string,
   periods: readonly number[]
-): Promise<Record<number, FireYearRecords>> {
-  const years = [...new Set(periods)];
+): Promise<Record<number, FirePeriodRecords>> {
   const loaded = await Promise.all(
-    years.map(async (year) => {
-      const [first, last] = [`${year}-01-01`, `${year}-12-31`];
+    [...new Set(periods)].map(async (period) => {
+      // From the year's first day for the second half: its report also serves as the annual
+      // one from ten employees, which reads the whole year (ADR 020, amended 2026-12-06).
+      const first = `${periodYear(period)}-01-01`;
+      const last = periodDays(period)[1];
       const [records, results] = await Promise.all([
         everyRow(
           (from, to) =>
@@ -745,7 +749,7 @@ export async function loadFireYearRecords(
           (from, to) =>
             db
               .from('test_results')
-              .select('id, employee_id, test')
+              .select('id, employee_id, test, taken_on')
               .eq('client_id', clientId)
               .eq('domain', 'su')
               .gte('taken_on', first)
@@ -755,7 +759,7 @@ export async function loadFireYearRecords(
           'document facts: test results'
         ),
       ]);
-      const trainings = new Map<string, FireYearRecords['trainings'][number]>();
+      const trainings = new Map<string, FirePeriodRecords['trainings'][number]>();
       for (const record of records) {
         const training = trainings.get(record.training_id) ?? {
           phase: record.trainings.phase,
@@ -765,11 +769,15 @@ export async function loadFireYearRecords(
         training.employeeIds.push(record.employee_id);
         trainings.set(record.training_id, training);
       }
-      const forYear: FireYearRecords = {
+      const forPeriod: FirePeriodRecords = {
         trainings: [...trainings.values()],
-        passes: results.map((result) => ({ employeeId: result.employee_id, test: result.test })),
+        passes: results.map((result) => ({
+          employeeId: result.employee_id,
+          test: result.test,
+          takenOn: result.taken_on,
+        })),
       };
-      return [year, forYear] as const;
+      return [period, forPeriod] as const;
     })
   );
   return Object.fromEntries(loaded);

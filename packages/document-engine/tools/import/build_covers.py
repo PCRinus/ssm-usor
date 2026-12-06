@@ -137,6 +137,8 @@ def compose(desktop, definition, cover, placing=None):
             cursor.ParaLeftMargin = 1270
             cursor.ParaFirstLineIndent = -635
             cursor.gotoEndOfParagraph(False)
+        if intro.get('closing'):
+            paragraph(text, cursor, intro['closing'], adjust=LEFT, above=6, below=0)
 
     handover = definition['handover']
     # The block starts at the same height on every cover, whatever the title and the contents

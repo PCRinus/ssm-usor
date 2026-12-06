@@ -79,6 +79,7 @@ describe('build pack', () => {
       ],
       notApplicable: [],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(pack.sections.map((section) => section.number)).toEqual([
       '1',
@@ -131,6 +132,7 @@ describe('build pack', () => {
       items: [clientDocument('fire_work_permit', { issued: true }, 'Permis de lucru cu foc')],
       notApplicable: [],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(pack.sections.map((section) => [section.number, section.id])).toEqual([
       ['1', 'decisions'],
@@ -147,9 +149,12 @@ describe('build pack', () => {
       'Permis de lucru cu foc',
       'Registru de control pentru instalațiile de apărare împotriva incendiilor',
       'Registru de evidență a controlului stingătoarelor de incendiu',
+      'Graficul și raportul exercițiilor de intervenție și evacuare',
+      'Raport de control propriu',
+      'Proces-verbal de instructaj pentru personalul din afara operatorului economic',
     ]);
     expect(rowOf(pack, 'fire_work_permit')).toMatchObject({ kind: 'document', status: 'issued' });
-    expect(pack.counts).toEqual({ update: 0, draft: 0, issued: 1, missing: 27 });
+    expect(pack.counts).toEqual({ update: 0, draft: 0, issued: 1, missing: 31 });
   });
 
   it('counts a document behind its template as one to update', () => {
@@ -159,6 +164,7 @@ describe('build pack', () => {
       items: [behind, clientDocument('risk_assessment', { issued: true })],
       notApplicable: [],
       isBehind: (document) => document.id === behind.id,
+      today: '2026-12-06',
     });
     expect(rowOf(pack, 'control_report').status).toBe('update');
     expect(rowOf(pack, 'risk_assessment').status).toBe('issued');
@@ -170,6 +176,7 @@ describe('build pack', () => {
       items: [],
       notApplicable: ['decision_workers_representative'],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(pack.sections[0]?.rows.map((row) => row.key)).toEqual([
       'cover_decisions',
@@ -187,6 +194,7 @@ describe('build pack', () => {
       items: [],
       notApplicable: ['fire_site_sheet', 'fire_annual_report'],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(pack.sections.map((section) => section.id)).not.toContain('inspectorate');
     expect(pack.sections).toHaveLength(6);
@@ -204,6 +212,7 @@ describe('build pack', () => {
       ],
       notApplicable: ['decision_workers_representative'],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(rowOf(pack, 'decision_workers_representative')).toMatchObject({
       kind: 'document',
@@ -218,6 +227,7 @@ describe('build pack', () => {
       items: [clientDocument('fire_evacuation_plan', { draft: true }, 'Plan de evacuare')],
       notApplicable: [],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(pack.sections.at(-1)).toMatchObject({
       id: 'other',
@@ -234,30 +244,32 @@ describe('build pack', () => {
       items: [clientDocument('control_report')],
       notApplicable: [],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(pack.sections.map((section) => section.id)).not.toContain('other');
   });
 
-  it('counts only the newest year of a dated type and folds the earlier ones under it', () => {
+  it('counts only the newest half-year of a dated type and folds the earlier ones under it', () => {
     const newest = clientDocument(
       'fire_annual_report',
-      { draft: true, period: 2026 },
-      'Raportul anual de evaluare a capacității de apărare împotriva incendiilor'
+      { draft: true, period: 20262 },
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor'
     );
     const earlier = clientDocument(
       'fire_annual_report',
-      { issued: true, period: 2025 },
-      'Raportul anual de evaluare a capacității de apărare împotriva incendiilor'
+      { issued: true, period: 20261 },
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor'
     );
     const pack = buildPack({
       set: 'fire_safety',
       items: [newest, earlier],
       notApplicable: [],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     expect(rowOf(pack, 'fire_annual_report')).toMatchObject({
       kind: 'document',
-      title: 'Raport anual de evaluare 2026',
+      title: 'Raport de evaluare, semestrul II 2026',
       document: newest,
       earlier: [earlier],
       status: 'draft',
@@ -267,6 +279,39 @@ describe('build pack', () => {
       draft: 1,
       issued: 0,
       missing: 1,
+    });
+  });
+
+  it.each([
+    ['the half-year that ended last', '2026-07-01', 'document'],
+    ['the half-year that runs', '2026-12-31', 'document'],
+    ['a half-year before the one that ended last', '2027-01-01', 'missing'],
+  ])('counts a report on %s', (_, today, kind) => {
+    const report = clientDocument('fire_annual_report', { issued: true, period: 20261 });
+    const pack = buildPack({
+      set: 'fire_safety',
+      items: [report],
+      notApplicable: [],
+      isBehind: notBehind,
+      today,
+    });
+    expect(rowOf(pack, 'fire_annual_report')).toMatchObject({ kind });
+  });
+
+  it('leaves a report to make when the newest is older, folding every half-year under it', () => {
+    const newest = clientDocument('fire_annual_report', { issued: true, period: 20262 });
+    const earlier = clientDocument('fire_annual_report', { issued: true, period: 20261 });
+    const pack = buildPack({
+      set: 'fire_safety',
+      items: [newest, earlier],
+      notApplicable: [],
+      isBehind: notBehind,
+      today: '2027-08-02',
+    });
+    expect(rowOf(pack, 'fire_annual_report')).toMatchObject({
+      kind: 'missing',
+      status: 'missing',
+      earlier: [newest, earlier],
     });
   });
 
@@ -281,6 +326,7 @@ describe('build pack', () => {
       ],
       notApplicable: ['fire_decision_seasons'],
       isBehind: notBehind,
+      today: '2026-12-06',
     });
     const sum = { update: 0, draft: 0, issued: 0, missing: 0 };
     for (const section of pack.sections) {
@@ -289,6 +335,6 @@ describe('build pack', () => {
       }
     }
     expect(pack.counts).toEqual(sum);
-    expect(pack.counts).toEqual({ update: 1, draft: 1, issued: 2, missing: 24 });
+    expect(pack.counts).toEqual({ update: 1, draft: 1, issued: 2, missing: 28 });
   });
 });

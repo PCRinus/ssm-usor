@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { toast } from '@ssm-usor/ui/lib/toast';
@@ -58,6 +59,7 @@ import {
 } from './document-labels';
 import { documentSetCopy, setParams } from './document-sets';
 import {
+  currentHalfYear,
   generateDocumentsFormSchema,
   type GenerateDocumentsFormValues,
   toGenerateDocumentsRequest,
@@ -142,7 +144,7 @@ function GenerateDocumentsForm({
     defaultValues: {
       issueDate: lastGeneration?.issueDate ?? todayIso(),
       firstDecisionNumber: String(lastGeneration?.firstDecisionNumber ?? 1),
-      period: String(new Date().getFullYear()),
+      ...currentHalfYear(),
     },
   });
   const formRef = useRevealErrors(form);
@@ -157,6 +159,7 @@ function GenerateDocumentsForm({
         undecidedJobPositions: readiness.data.undecidedJobPositions,
         incompleteRiskEvaluations: readiness.data.incompleteRiskEvaluations,
         incompleteFireSubstances: readiness.data.incompleteFireSubstances,
+        workplacesWithoutExtinguisher: readiness.data.workplacesWithoutExtinguisher,
         canEditOrganization: isOwner,
         set,
       })
@@ -365,27 +368,48 @@ function GenerateDocumentsForm({
                 />
               </Field>
               {asksPeriod && (
-                <Field
-                  id="generate-period"
-                  label="Anul de referință"
-                  mark="required"
-                  hint={periodHint(datedTypeKeys)}
-                  error={errors.period}
-                >
-                  <Input
+                <>
+                  <Field
+                    id="generate-period-half"
+                    label="Semestrul de referință"
+                    mark="required"
+                    hint={periodHint(datedTypeKeys)}
+                  >
+                    <NativeSelect
+                      id="generate-period-half"
+                      data-testid="generate-period-half"
+                      {...replayShow}
+                      disabled={busy}
+                      aria-describedby="generate-period-half-hint"
+                      {...form.register('periodHalf')}
+                    >
+                      <NativeSelectOption value="1">
+                        Semestrul I (ianuarie – iunie)
+                      </NativeSelectOption>
+                      <NativeSelectOption value="2">
+                        Semestrul II (iulie – decembrie)
+                      </NativeSelectOption>
+                    </NativeSelect>
+                  </Field>
+                  <Field
                     id="generate-period"
-                    data-testid="generate-period"
-                    {...replayShow}
-                    inputMode="numeric"
-                    autoComplete="off"
-                    disabled={busy}
-                    aria-invalid={Boolean(errors.period)}
-                    aria-describedby={
-                      errors.period ? 'generate-period-error' : 'generate-period-hint'
-                    }
-                    {...form.register('period')}
-                  />
-                </Field>
+                    label="Anul"
+                    mark="required"
+                    error={errors.periodYear}
+                  >
+                    <Input
+                      id="generate-period"
+                      data-testid="generate-period"
+                      {...replayShow}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      disabled={busy}
+                      aria-invalid={Boolean(errors.periodYear)}
+                      aria-describedby={errors.periodYear ? 'generate-period-error' : undefined}
+                      {...form.register('periodYear')}
+                    />
+                  </Field>
+                </>
               )}
             </div>
           )}

@@ -2,6 +2,8 @@ import {
   type BuiltInDocumentTypeKey,
   type DocumentSet,
   isDatedDocumentType,
+  periodOfDay,
+  previousPeriod,
 } from '@ssm-usor/contracts';
 
 import { type ClientDocument, datedTitle, notGeneratedTitles } from './document-labels';
@@ -23,10 +25,17 @@ export type PackRow =
       title: string;
       document: ClientDocument;
       status: Exclude<DocumentStatus, 'missing'>;
-      // A dated type's earlier years, newest first (ADR 020); only the newest counts.
+      // A dated type's earlier half-years, newest first (ADR 020); only the newest counts.
       earlier?: ClientDocument[];
     }
-  | { kind: 'missing'; key: string; title: string; document: null; status: 'missing' };
+  | {
+      kind: 'missing';
+      key: string;
+      title: string;
+      document: null;
+      status: 'missing';
+      earlier?: ClientDocument[];
+    };
 
 export type PackSection = {
   id: string;
@@ -49,6 +58,7 @@ export type BuildPackInput = {
   items: readonly ClientDocument[];
   notApplicable: readonly string[];
   isBehind: (document: ClientDocument) => boolean;
+  today: string;
 };
 
 export function documentStatus(
@@ -72,7 +82,18 @@ function countAnnexes(rows: readonly PackRow[]) {
   );
 }
 
-export function buildPack({ set, items, notApplicable, isBehind }: BuildPackInput): Pack {
+/**
+ * A report on a half-year is written once the half has ended, so a dated type counts as made from
+ * the half-year that ended last on. Must match the clients list's `client_list` view.
+ */
+export function madeForNow(document: Pick<ClientDocument, 'typeKey' | 'period'>, today: string) {
+  return (
+    !isDatedDocumentType(document.typeKey) ||
+    (document.period !== null && document.period >= previousPeriod(periodOfDay(today)))
+  );
+}
+
+export function buildPack({ set, items, notApplicable, isBehind, today }: BuildPackInput): Pack {
   const { sections, other } = setSections[set];
   const documentRow = (
     document: ClientDocument,
@@ -88,16 +109,17 @@ export function buildPack({ set, items, notApplicable, isBehind }: BuildPackInpu
   });
 
   const rowsOf = (typeKey: string): PackRow[] => {
-    // The API lists a dated type's newest year first.
+    // The API lists a dated type's newest half-year first.
     const [document, ...earlier] = items.filter((item) => item.typeKey === typeKey);
-    if (document) {
+    const applies = !notApplicable.includes(typeKey);
+    if (document && (madeForNow(document, today) || !applies)) {
       return [
         isDatedDocumentType(typeKey)
           ? documentRow(document, datedTitle(document), earlier)
           : documentRow(document, document.title),
       ];
     }
-    if (notApplicable.includes(typeKey)) return [];
+    if (!applies) return [];
     return [
       {
         kind: 'missing',
@@ -106,6 +128,7 @@ export function buildPack({ set, items, notApplicable, isBehind }: BuildPackInpu
         title: notGeneratedTitles[typeKey as BuiltInDocumentTypeKey],
         document: null,
         status: 'missing',
+        ...(document && { earlier: [document, ...earlier] }),
       },
     ];
   };

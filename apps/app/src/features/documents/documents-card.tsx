@@ -30,6 +30,7 @@ import { useApi } from '@/api/use-api';
 import { LoadFailed } from '@/components/load-failed';
 import { useFocusRequest } from '@/features/missing-data/focus';
 import { endWayBack } from '@/features/missing-data/way-back';
+import { todayIso } from '@/lib/dates';
 
 import { behindInstructions } from './behind-labels';
 import { DocumentConfirmDialog } from './document-confirm-dialog';
@@ -42,7 +43,7 @@ import { GenerateDocumentsDialog } from './generate-documents-dialog';
 import { isEmptyPack } from './pack-labels';
 import { PackLayout } from './pack-layout';
 import { MissingDocumentRow, PackTable } from './pack-rows';
-import { buildPack, type PackSection } from './pack-status';
+import { buildPack, madeForNow, type PackRow, type PackSection } from './pack-status';
 import { useDocumentActions } from './use-document-actions';
 
 // `readOnly` is an archived client: what exists can still be downloaded.
@@ -84,12 +85,15 @@ export function DocumentsCard<Set extends DocumentSet>({
         .map((client) => [client.documentId, { type, client }] as const)
     )
   );
-  const existing = new Set(items.map((item) => item.typeKey));
+  const today = todayIso();
+  const existing = new Set(
+    items.filter((item) => madeForNow(item, today)).map((item) => item.typeKey)
+  );
   const notApplicable = new Set<string>(documents.data?.notApplicable);
   const typeKeys: readonly BuiltInDocumentTypeKey[] = documentSetTypeKeys[set];
   const lackingTypeKeys = typeKeys.filter((key) => !existing.has(key) && !notApplicable.has(key));
   const lacking = lackingTypeKeys.length;
-  // A dated type can always be generated for another year while the client needs it.
+  // A dated type can always be generated for another half-year while the client needs it.
   const dated = typeKeys.some(
     (key) => isDatedDocumentType(key) && appliesAt(key, documents.data?.currentEmployeeCount ?? 0)
   );
@@ -124,6 +128,7 @@ export function DocumentsCard<Set extends DocumentSet>({
             (behindRow.client.behindTemplate || behindInstructions(behindRow.client))
           );
         },
+        today,
       })
     : undefined;
   const empty = pack !== undefined && isEmptyPack(pack);
@@ -154,40 +159,44 @@ export function DocumentsCard<Set extends DocumentSet>({
     );
   }
 
+  function earlierRows({ key, earlier }: PackRow) {
+    if (earlier === undefined || earlier.length === 0) return null;
+    const unfolded = unfoldedTypes.has(key);
+    return (
+      <>
+        <TableRow data-testid="document-earlier">
+          <TableCell colSpan={4} className="py-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(documentNumberOf(key) !== null && 'ml-9.5')}
+              data-testid="document-earlier-toggle"
+              aria-expanded={unfolded}
+              onClick={() => toggleEarlier(key)}
+            >
+              <ChevronRight aria-hidden="true" className={unfolded ? 'rotate-90' : undefined} />
+              Semestrele anterioare ({earlier.length})
+            </Button>
+          </TableCell>
+        </TableRow>
+        {unfolded && earlier.map((each) => documentRow(each, datedTitle(each)))}
+      </>
+    );
+  }
+
   function sectionRows(shown: PackSection) {
     return (
       <PackTable>
-        {shown.rows.map((row) => {
-          if (row.kind === 'missing') return <MissingDocumentRow key={row.key} row={row} />;
-          const { key, title, document, earlier } = row;
-          const unfolded = earlier !== undefined && unfoldedTypes.has(key);
-          return (
-            <Fragment key={document.id}>
-              {documentRow(document, title, documentRowId(document.typeKey))}
-              {earlier !== undefined && earlier.length > 0 && (
-                <TableRow data-testid="document-earlier">
-                  <TableCell colSpan={4} className="py-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={cn(documentNumberOf(key) !== null && 'ml-9.5')}
-                      data-testid="document-earlier-toggle"
-                      aria-expanded={unfolded}
-                      onClick={() => toggleEarlier(key)}
-                    >
-                      <ChevronRight
-                        aria-hidden="true"
-                        className={unfolded ? 'rotate-90' : undefined}
-                      />
-                      Anii anteriori ({earlier.length})
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              )}
-              {unfolded && earlier.map((each) => documentRow(each, datedTitle(each)))}
-            </Fragment>
-          );
-        })}
+        {shown.rows.map((row) => (
+          <Fragment key={row.document?.id ?? row.key}>
+            {row.kind === 'missing' ? (
+              <MissingDocumentRow row={row} />
+            ) : (
+              documentRow(row.document, row.title, documentRowId(row.document.typeKey))
+            )}
+            {earlierRows(row)}
+          </Fragment>
+        ))}
       </PackTable>
     );
   }
@@ -197,7 +206,7 @@ export function DocumentsCard<Set extends DocumentSet>({
       ? 'Generează documentația'
       : lacking > 0
         ? 'Generează documentele lipsă'
-        : 'Generează pentru alt an';
+        : 'Generează pentru alt semestru';
   const generateButton = canGenerate && (
     <Button
       ref={generateRef}

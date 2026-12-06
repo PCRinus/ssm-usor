@@ -124,8 +124,8 @@ export const fireSafetyDocumentSections = [
   {
     id: 'training-themes',
     number: '3',
-    title: 'Tematica de instruire',
-    typeKeys: ['fire_cover_training_themes', 'fire_training_themes'],
+    title: 'Tematica și graficul de instruire',
+    typeKeys: ['fire_cover_training_themes', 'fire_training_themes', 'fire_training_schedule'],
   },
   {
     id: 'tests',
@@ -154,6 +154,9 @@ export const fireSafetyDocumentSections = [
       'fire_work_permit',
       'fire_installation_register',
       'fire_extinguisher_register',
+      'fire_drills',
+      'fire_control_report',
+      'fire_outside_staff_training',
     ],
   },
   {

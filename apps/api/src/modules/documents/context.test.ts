@@ -1228,16 +1228,16 @@ describe('the fire-safety documents asked by headcount', () => {
     ).toBe(false);
   });
 
-  it('keep the other four from ten employees, whatever the installations', () => {
+  it('keep the other three from ten employees, whatever the installations', () => {
     const hydrants = [{ workplaceId: 'shop', kind: 'interior_hydrants' as const }];
-    for (const typeKey of [
-      'fire_decision_seasons',
-      'fire_decision_control',
-      'fire_site_sheet',
-      'fire_annual_report',
-    ]) {
+    for (const typeKey of ['fire_decision_seasons', 'fire_decision_control', 'fire_site_sheet']) {
       expect(documentApplies(at(9, hydrants), typeKey)).toBe(false);
       expect(documentApplies(at(10), typeKey)).toBe(true);
     }
+  });
+
+  it('give the half-yearly evaluation report to every client (Legea 307/2006 art. 27 alin. (1) lit. j))', () => {
+    expect(documentApplies(at(1), 'fire_annual_report')).toBe(true);
+    expect(documentApplies(at(10), 'fire_annual_report')).toBe(true);
   });
 });

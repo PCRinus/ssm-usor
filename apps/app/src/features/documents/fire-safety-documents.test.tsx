@@ -55,15 +55,15 @@ const fireDocument = (
   issued: null,
 });
 
-const reportTitle = 'Raportul anual de evaluare a capacității de apărare împotriva incendiilor';
+const reportTitle = 'Raportul de evaluare a capacității de apărare împotriva incendiilor';
 const report2026 = fireDocument(
   'de8f9a0e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
   'fire_annual_report',
   reportTitle,
-  2026
+  20262
 );
 const report2025 = {
-  ...fireDocument('ef9a0b1e-2a6b-4c3d-8e7f-1a2b3c4d5e6f', 'fire_annual_report', reportTitle, 2025),
+  ...fireDocument('ef9a0b1e-2a6b-4c3d-8e7f-1a2b3c4d5e6f', 'fire_annual_report', reportTitle, 20261),
   draft: null,
   issued: revision({ id: '0a1b2c3d-2a6b-4c3d-8e7f-1a2b3c4d5e6f', status: 'issued' }),
 };
@@ -260,6 +260,7 @@ const allBuilt = [
         'Copertă – Tematica de instruire în domeniul situațiilor de urgență',
       ],
       ['fire_training_themes', 'Tematica de instruire în domeniul situațiilor de urgență'],
+      ['fire_training_schedule', 'Graficul anual de instruire în domeniul situațiilor de urgență'],
       ['fire_cover_tests', 'Copertă – Testele de verificare a cunoștințelor'],
       ['fire_test_hiring', 'Test la angajare'],
       ['fire_test_annual', 'Test anual'],
@@ -287,11 +288,27 @@ const allBuilt = [
     'fire_extinguisher_register',
     'Registru de evidență a controlului stingătoarelor de incendiu'
   ),
+  fireDocument(
+    'af5d6e9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
+    'fire_drills',
+    'Graficul și raportul exercițiilor de intervenție și evacuare'
+  ),
+  fireDocument(
+    'b05d6e9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
+    'fire_control_report',
+    'Raport de control propriu'
+  ),
+  fireDocument(
+    'b15d6e9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f',
+    'fire_outside_staff_training',
+    'Proces-verbal de instructaj pentru personalul din afara operatorului economic'
+  ),
   fireDocument('ce7f8a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f', 'fire_site_sheet', 'Fișa obiectivului'),
 ];
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 installFetchMock();
@@ -311,7 +328,7 @@ describe('client fire-safety documents', () => {
     expect(tab.getAttribute('aria-current')).toBe('page');
     expect(tab.querySelector('svg')!.getAttribute('class')).toContain('lucide-fire-extinguisher');
     expect((await screen.findByTestId('documents-hint')).textContent).toBe(
-      'Generează documentația ca să obții deciziile, instrucțiunile proprii, tematica de instruire, testele, registrele și celelalte documente SU, completate cu datele clientului. Dosarele de mai jos arată ce va cuprinde: 28 de documente în 7 secțiuni.'
+      'Generează documentația ca să obții deciziile, instrucțiunile proprii, tematica de instruire, testele, registrele și celelalte documente SU, completate cu datele clientului. Dosarele de mai jos arată ce va cuprinde: 32 de documente în 7 secțiuni.'
     );
     expect(screen.getByTestId('documents-empty')).toBeTruthy();
     expect(screen.getByTestId('documents-generate').textContent).toContain(
@@ -339,10 +356,10 @@ describe('client fire-safety documents', () => {
     expect(entries.map((entry) => entry.textContent)).toEqual([
       '1Decizii interne10 documenteNegenerate',
       '2Instrucțiuni proprii în domeniul situațiilor de urgență2 documenteNegenerate',
-      '3Tematica de instruire2 documenteNegenerate',
+      '3Tematica și graficul de instruire3 documenteNegenerate',
       '4Teste de verificare a cunoștințelor3 documenteNegenerate',
       '5Mijloace de apărare și organizarea la locul de muncă4 documenteNegenerate',
-      '6Registre și formulare SU5 documenteNegenerate',
+      '6Registre și formulare SU8 documenteNegenerate',
       '7Documente pentru inspectorat2 documenteNegenerate',
     ]);
     expect(screen.queryByTestId('pack-header')).toBeNull();
@@ -363,10 +380,16 @@ describe('client fire-safety documents', () => {
       '6.2Permis de lucru cu focNegenerat—',
       '6.3Registru de control pentru instalațiile de apărare împotriva incendiilorNegenerat—',
       '6.4Registru de evidență a controlului stingătoarelor de incendiuNegenerat—',
+      '6.5Graficul și raportul exercițiilor de intervenție și evacuareNegenerat—',
+      '6.6Raport de control propriuNegenerat—',
+      '6.7Proces-verbal de instructaj pentru personalul din afara operatorului economicNegenerat—',
     ]);
     expect(shownRows().map((row) => row.getAttribute('data-testid'))).toEqual([
       'document-missing',
       'document-row',
+      'document-missing',
+      'document-missing',
+      'document-missing',
       'document-missing',
       'document-missing',
       'document-missing',
@@ -382,7 +405,7 @@ describe('client fire-safety documents', () => {
       expect(within(row).queryByTestId('document-actions')).toBeNull();
       expect(row.querySelector('td')!.className).toContain('text-muted-foreground');
     }
-    expect(await summaryOf('6')).toBe('0 din 5 emise · 4 negenerate');
+    expect(await summaryOf('6')).toBe('0 din 8 emise · 7 negenerate');
 
     await openSection(user, '1');
     expect(shownRows().map((row) => [row.getAttribute('data-testid'), titleOf(row)])).toEqual([
@@ -412,6 +435,7 @@ describe('client fire-safety documents', () => {
     ).toEqual([
       'Copertă – Tematica de instruire în domeniul situațiilor de urgență',
       'Tematica de instruire în domeniul situațiilor de urgență',
+      'Graficul anual de instruire în domeniul situațiilor de urgență',
     ]);
     expect(screen.queryByTestId('documents-hint')).toBeNull();
     await showFolders();
@@ -460,12 +484,15 @@ describe('client fire-safety documents', () => {
       'document-row',
       'document-missing',
       'document-missing',
+      'document-missing',
+      'document-missing',
+      'document-missing',
     ]);
 
     await showFolders();
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
+      '6 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu și fișa obiectivului nu se generează. Se cer de la 10 lucrători. Registrul de control pentru instalații nu se generează: la punctele de lucru din documentație clientul nu are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
@@ -478,14 +505,14 @@ describe('client fire-safety documents', () => {
     mockApi({
       fireItems: [registers, control],
       currentEmployeeCount: 9,
-      notApplicable: ['fire_decision_seasons', 'fire_site_sheet', 'fire_annual_report'],
+      notApplicable: ['fire_decision_seasons', 'fire_site_sheet'],
     });
     mount();
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toBe(
-      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, fișa obiectivului și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
+      '9 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece și fișa obiectivului nu se generează. Se cer de la 10 lucrători. Decizia privind controlul propriu există deja și rămâne în documentație, deși se cere doar de la 10 lucrători. Registrul de control pentru instalații se generează, fiindcă la punctele de lucru din documentație clientul are instalații de detectare, semnalizare, stingere sau evacuare a fumului.'
     );
   });
 
@@ -510,24 +537,27 @@ describe('client fire-safety documents', () => {
     ]);
   });
 
-  it('offers only another year of the dated documents once every built document exists', async () => {
+  it('offers only another half-year of the dated documents once every built document exists', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T10:00:00') });
     mockApi({ fireItems: [...allBuilt, report2026] });
     mount();
     const user = userEvent.setup();
 
     await openSection(user, '6');
-    expect(await within(shownSection()).findAllByTestId('document-row')).toHaveLength(5);
+    expect(await within(shownSection()).findAllByTestId('document-row')).toHaveLength(8);
     expect(screen.queryByTestId('document-missing')).toBeNull();
     expect(await Promise.all(['1', '2', '3', '4', '5', '6', '7'].map(summaryOf))).toEqual([
       '0 din 10 emise',
       '0 din 2 emise',
-      '0 din 2 emise',
+      '0 din 3 emise',
       '0 din 3 emise',
       '0 din 4 emise',
-      '0 din 5 emise',
+      '0 din 8 emise',
       '0 din 2 emise',
     ]);
-    expect(screen.getByTestId('documents-generate').textContent).toBe('Generează pentru alt an');
+    expect(screen.getByTestId('documents-generate').textContent).toBe(
+      'Generează pentru alt semestru'
+    );
     expect(screen.queryByTestId('documents-hint')).toBeNull();
   });
 
@@ -543,7 +573,7 @@ describe('client fire-safety documents', () => {
 
     const entries = await screen.findAllByTestId('pack-folder');
     expect(entries.map((entry) => entry.textContent).slice(5)).toEqual([
-      '6Registre și formulare SU5 documente0 din 5 emise2 negenerate',
+      '6Registre și formulare SU8 documente0 din 8 emise5 negenerate',
       '7Documente pentru inspectorat2 documenteNegenerate',
       'Alte documente SU1 documentCiornă',
     ]);
@@ -644,9 +674,12 @@ describe('client fire-safety documents', () => {
     expect(number.value).toBe('1');
     expect(screen.getByText('Numărul primei decizii SU')).toBeTruthy();
     const period = screen.getByTestId<HTMLInputElement>('generate-period');
-    expect(period.value).toBe(String(new Date().getFullYear()));
+    const half = screen.getByTestId<HTMLSelectElement>('generate-period-half');
+    const today = new Date();
+    expect(period.value).toBe(String(today.getFullYear()));
+    expect(half.value).toBe(today.getMonth() < 6 ? '1' : '2');
     expect(screen.getByTestId('generate-headcount').textContent).toBe(
-      '12 lucrători în lista clientului, așa că se generează și decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, registrul de control pentru instalații, fișa obiectivului și raportul anual de evaluare.'
+      '12 lucrători în lista clientului, așa că se generează și decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu, registrul de control pentru instalații și fișa obiectivului.'
     );
 
     await user.clear(number);
@@ -667,13 +700,14 @@ describe('client fire-safety documents', () => {
     );
     await user.clear(period);
     await user.type(period, '2025');
+    await user.selectOptions(half, '2');
     await user.click(screen.getByTestId('generate-submit'));
     expect(await screen.findByText('Au fost generate 2 documente.')).toBeTruthy();
     const [call] = requests('/documents/generate', 'POST');
     expect(call!.url.searchParams.get('set')).toBe('fire_safety');
     expect(JSON.parse(String(call!.init?.body))).toMatchObject({
       firstDecisionNumber: 4,
-      period: 2025,
+      period: 20252,
     });
   });
 
@@ -784,7 +818,8 @@ describe('client fire-safety documents', () => {
     expect(runtime.router.history.location.search).toBe('?section=registers');
   });
 
-  it('lists the newest year of a dated document, the earlier ones folded under it', async () => {
+  it('lists the newest half-year of a dated document, the earlier ones folded under it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T10:00:00') });
     mockApi({ fireItems: [report2026, report2025] });
     mount();
     const user = userEvent.setup();
@@ -792,22 +827,53 @@ describe('client fire-safety documents', () => {
     await openSection(user, '7');
     const rows = () => within(shownSection()).getAllByTestId('document-row');
     expect(rows().map((row) => within(row).getByTestId('document-title').textContent)).toEqual([
-      'Raport anual de evaluare 2026',
+      'Raport de evaluare, semestrul II 2026',
     ]);
     const toggle = within(shownSection()).getByTestId('document-earlier-toggle');
-    expect(toggle.textContent).toBe('Anii anteriori (1)');
+    expect(toggle.textContent).toBe('Semestrele anterioare (1)');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     await user.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const [, earlier] = rows();
     expect(within(earlier!).getByTestId('document-title').textContent).toBe(
-      'Raport anual de evaluare 2025'
+      'Raport de evaluare, semestrul I 2026'
     );
     expect(within(earlier!).getByTestId('document-issued').textContent).toBe('Emis · rev. 1');
     await user.click(within(earlier!).getByTestId('document-actions'));
     expect(await screen.findByTestId('document-download-issued')).toBeTruthy();
     expect(screen.queryByTestId('document-download-draft')).toBeNull();
+  });
+
+  it('leaves the report to make once a half-year has ended without one, the older ones folded under it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T10:00:00') });
+    mockApi({
+      fireItems: [...allBuilt, { ...report2026, period: 20252 }, { ...report2025, period: 20251 }],
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await openSection(user, '7');
+    const missing = await within(shownSection()).findByTestId('document-missing');
+    expect(within(missing).getByTestId('document-missing-title').textContent).toBe(reportTitle);
+    const reportTitles = () =>
+      within(shownSection())
+        .queryAllByTestId('document-row')
+        .map((row) => within(row).getByTestId('document-title').textContent)
+        .filter((title) => title?.startsWith('Raport de evaluare'));
+    expect(reportTitles()).toEqual([]);
+    const toggle = within(shownSection()).getByTestId('document-earlier-toggle');
+    expect(toggle.textContent).toBe('Semestrele anterioare (2)');
+
+    await user.click(toggle);
+    expect(reportTitles()).toEqual([
+      'Raport de evaluare, semestrul II 2025',
+      'Raport de evaluare, semestrul I 2025',
+    ]);
+    await showFolders();
+    expect(screen.getByTestId('documents-generate').textContent).toBe(
+      'Generează documentele lipsă'
+    );
   });
 
   it('generates nothing for an archived client', async () => {
@@ -824,9 +890,24 @@ describe('client fire-safety documents', () => {
 });
 
 describe('fireSafetyHeadcountRule', () => {
+  it('says only the count from ten employees once every document required from ten exists', () => {
+    expect(
+      fireSafetyHeadcountRule(
+        12,
+        [
+          'fire_decision_seasons',
+          'fire_decision_control',
+          'fire_installation_register',
+          'fire_site_sheet',
+        ],
+        []
+      )
+    ).toBe('12 lucrători în lista clientului.');
+  });
+
   it('says nothing of an existing installation register under ten, which may follow the installations', () => {
     expect(fireSafetyHeadcountRule(4, ['fire_installation_register', 'fire_site_sheet'], [])).toBe(
-      '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece, decizia privind controlul propriu și raportul anual de evaluare nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
+      '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece și decizia privind controlul propriu nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
     );
   });
 });

@@ -1,3 +1,4 @@
+import type { FireInstallationKind } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { buildDocumentContext, type DocumentFacts, missingDocumentData } from './context';
@@ -9,6 +10,7 @@ import {
   fireSubstances,
   incompleteFireSubstances,
   missingFireSafetyData,
+  workplacesWithoutExtinguisher,
 } from './fire-safety';
 import { setOfGroup, setRules } from './sets';
 import { dealChapters, fireOwnInstructionsChapters } from './themes';
@@ -67,7 +69,7 @@ describe('what the fire-safety set is missing', () => {
         buildings: [],
         generatedFromTenEmployees: [],
         documents: [],
-        yearRecords: {},
+        periodRecords: {},
         substances: { state: 'undecided', entries: [] },
       },
     };
@@ -164,6 +166,23 @@ describe('what the fire-safety set is missing', () => {
     ]) {
       expect(lacking(gap)).toEqual(['fire.workplaces']);
     }
+  });
+
+  it('has the drills and the control report wait only for a listed workplace, not for its other facts', () => {
+    const incomplete = {
+      ...facts,
+      workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
+    };
+    expect(missingFireSafetyData(incomplete, 'fire_drills')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_control_report')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_means_list')).toEqual(['fire.workplaces']);
+    expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
+    const none = {
+      ...facts,
+      workplaces: facts.workplaces.map((workplace) => ({ ...workplace, officeHasActivity: false })),
+    };
+    expect(missingFireSafetyData(none, 'fire_drills')).toContain('fire.workplaces');
+    expect(missingFireSafetyData(none, 'fire_control_report')).toContain('fire.workplaces');
   });
 
   it('asks a mobile site for neither an area nor a norm, and a fixed space for a norm that may be none', () => {
@@ -352,16 +371,19 @@ describe('the fire-safety context', () => {
         seasons: context.seasonsDecision,
         control: context.controlDecision,
         register: context.installationRegister,
+        siteSheet: context.siteSheetInSet,
       };
     };
-    expect(held(9)).toEqual({ seasons: false, control: false, register: false });
-    expect(held(10)).toEqual({ seasons: true, control: true, register: true });
+    expect(held(9)).toEqual({ seasons: false, control: false, register: false, siteSheet: false });
+    expect(held(10)).toEqual({ seasons: true, control: true, register: true, siteSheet: true });
     expect(held(4, ['fire_decision_control'])).toEqual({
       seasons: false,
       control: true,
       register: false,
+      siteSheet: false,
     });
     expect(held(4, ['fire_installation_register'])).toMatchObject({ register: true });
+    expect(held(4, ['fire_site_sheet'])).toMatchObject({ siteSheet: true });
   });
 
   it('holds the installation register under ten while the client has an installation it keeps', () => {
@@ -476,7 +498,7 @@ describe('the fire-safety context', () => {
   });
 
   it('counts the extinguishers of a workplace by agent, capacity and wheels', () => {
-    const [workshop, office] = buildFireSafetyContext(facts).fire.workplaces;
+    const [office, workshop] = buildFireSafetyContext(facts).fire.workplaces;
     expect(workshop!.extinguishers).toEqual([
       { code: 'P6', agentLabel: 'Pulbere', capacityLabel: '6 kg', wheeled: false, count: 2 },
       { code: 'P50', agentLabel: 'Pulbere', capacityLabel: '50 kg', wheeled: true, count: 1 },
@@ -503,7 +525,7 @@ describe('the fire-safety context', () => {
   });
 
   it('counts the means of a workplace per location and type once some unit has a location', () => {
-    const [workshop, office] = buildFireSafetyContext(facts).fire.workplaces;
+    const [office, workshop] = buildFireSafetyContext(facts).fire.workplaces;
     expect(workshop!.meansByPlace).toEqual([
       { place: 'Curte', means: 'Ladă cu nisip', count: 1 },
       { place: 'Hala de producție', means: 'Stingător P6 – Pulbere, 6 kg', count: 2 },
@@ -517,6 +539,7 @@ describe('the fire-safety context', () => {
   it('lists every extinguisher in the register by workplace and location, with blank rows after them', () => {
     const { extinguisherRegister } = buildFireSafetyContext(facts);
     expect(extinguisherRegister.rows).toEqual([
+      { type: 'SM9 – Spumă mecanică, 9 l', place: 'Sediul social' },
       {
         type: 'P6 – Pulbere, 6 kg, nr. inventar 0012',
         place: 'Atelier Ghiroda – Hala de producție',
@@ -527,7 +550,6 @@ describe('the fire-safety context', () => {
       },
       { type: 'G5 – Dioxid de carbon (CO₂), 5 kg', place: 'Atelier Ghiroda – Magazie' },
       { type: 'P50 – Pulbere, 50 kg, carosabil', place: 'Atelier Ghiroda' },
-      { type: 'SM9 – Spumă mecanică, 9 l', place: 'Sediul social' },
     ]);
     expect(extinguisherRegister.blankRows).toHaveLength(4);
 
@@ -576,33 +598,73 @@ describe('the fire-safety context', () => {
     expect(buildFireSafetyContext(facts).installationSheets).toEqual([
       {
         first: true,
+        blank: false,
         number: '1',
-        name: 'Hidranți exteriori – Doi hidranți în curte',
-        place: 'Atelier Ghiroda',
-        maintainer: '',
-      },
-      {
-        first: false,
-        number: '2',
         name: 'Instalație de detectare, semnalizare și avertizare la incendiu',
         place: 'Sediul social',
         maintainer: 'S.C. ALARM SERVICE S.R.L.',
       },
       {
         first: false,
-        number: '3',
+        blank: false,
+        number: '2',
         name: 'Hidranți interiori – Câte unul pe nivel',
         place: 'Sediul social',
+        maintainer: '',
+      },
+      {
+        first: false,
+        blank: false,
+        number: '3',
+        name: 'Hidranți exteriori – Doi hidranți în curte',
+        place: 'Atelier Ghiroda',
         maintainer: '',
       },
     ]);
   });
 
+  it('gives a sheet only to an installation the register keeps, else one blank sheet', () => {
+    const only = (kinds: readonly FireInstallationKind[]) =>
+      buildFireSafetyContext({
+        ...facts,
+        fireSafety: {
+          ...facts.fireSafety,
+          installations: kinds.map((kind) => ({
+            workplaceId: officeId,
+            kind,
+            description: null,
+            maintainer: null,
+            lastCheckOn: null,
+            nextCheckOn: null,
+          })),
+        },
+      }).installationSheets;
+    expect(only(['emergency_lighting', 'lightning_protection', 'other'])).toEqual([
+      { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
+    ]);
+    expect(only(['emergency_lighting', 'sprinklers']).map((sheet) => sheet.name)).toEqual([
+      'Instalație de stingere cu sprinklere',
+    ]);
+  });
+
+  it('names the listed workplaces that have no extinguisher yet', () => {
+    expect(workplacesWithoutExtinguisher(facts)).toEqual([]);
+    expect(
+      workplacesWithoutExtinguisher({
+        ...facts,
+        fireSafety: {
+          ...facts.fireSafety,
+          equipment: facts.fireSafety.equipment.filter((unit) => unit.workplaceId !== officeId),
+        },
+      })
+    ).toEqual([{ id: officeId, name: 'Sediul social' }]);
+  });
+
   it('prints each workplace with its facts, its installations and its people', () => {
     const fire = buildFireSafetyContext(facts).fire;
-    const [workshop, office] = fire.workplaces;
+    const [office, workshop] = fire.workplaces;
     expect(workshop).toMatchObject({
-      first: true,
+      first: false,
       name: 'Atelier Ghiroda',
       activity: 'Atelier de sudură',
       activityRunOn: 'atelier de sudură',
@@ -633,7 +695,7 @@ describe('the fire-safety context', () => {
       interventionLeaderName: 'Ioana PETRE',
     });
     expect(office).toMatchObject({
-      first: false,
+      first: true,
       specificMeasures: '',
       hasExteriorHydrants: false,
       hasInteriorHydrants: true,
@@ -667,7 +729,7 @@ describe('the fire-safety context', () => {
         { ...facts.workplaces[1]!, extinguisherNorm: 'none' },
       ],
     }).fire;
-    const [site, office] = fire.workplaces;
+    const [office, site] = fire.workplaces;
     expect(site).toMatchObject({
       activity: 'Lucrări de construcții',
       activityRunOn: 'lucrări de construcții',
@@ -678,13 +740,41 @@ describe('the fire-safety context', () => {
     expect(office).toMatchObject({ areaLabel: '180\u00a0m²', normLabel: 'fără normă din anexa 6' });
   });
 
+  it("names on a mobile site only the people tied to it and none of the premises' smoking place", () => {
+    const [manager, leader] = facts.responsiblePersons;
+    const { fire } = buildFireSafetyContext({
+      ...facts,
+      workplaces: facts.workplaces.map((workplace) =>
+        workplace.id === workshopId
+          ? { ...workplace, kind: 'mobile_site', floorAreaM2: null, extinguisherNorm: null }
+          : workplace
+      ),
+      responsiblePersons: [
+        manager!,
+        { ...leader!, workplaceId: null },
+        { ...leader!, fullName: 'Dan ROTARU', roles: ['workplace_manager'] },
+      ],
+    });
+    const [office, site] = fire.workplaces;
+    expect(office).toMatchObject({
+      interventionLeaderName: 'Ioana PETRE',
+      smokingPlace: 'în curtea interioară, lângă poarta de acces auto',
+    });
+    expect(site).toMatchObject({
+      manager: { name: 'Dan ROTARU' },
+      firstIntervention: [],
+      interventionLeaderName: 'Dan ROTARU',
+      smokingPlace: null,
+    });
+  });
+
   it("has the intervention leader act where he is tied or tied to none, and the workplace's manager where he is tied elsewhere", () => {
     const [manager, leader] = facts.responsiblePersons;
     const sheetsWith = (persons: DocumentFacts['responsiblePersons']) =>
       buildFireSafetyContext({ ...facts, responsiblePersons: persons }).fire.workplaces.map(
         (workplace) => workplace.interventionLeaderName
       );
-    expect(sheetsWith([manager!, leader!])).toEqual(['Ioana PETRE', 'Florin Cristian TALOȘ']);
+    expect(sheetsWith([manager!, leader!])).toEqual(['Florin Cristian TALOȘ', 'Ioana PETRE']);
     expect(sheetsWith([manager!, { ...leader!, workplaceId: null }])).toEqual([
       'Ioana PETRE',
       'Ioana PETRE',
@@ -698,14 +788,16 @@ describe('the fire-safety context', () => {
     ).toEqual(['Ioana PETRE', 'Ioana PETRE']);
   });
 
-  it('sorts the installations of a workplace into those of alarm and those of extinguishing, the safety lighting apart', () => {
-    const [workshop, office] = buildFireSafetyContext({
+  it('sorts the installations of a workplace into those of alarm and those of extinguishing, the safety lighting and the lightning protection apart', () => {
+    const [office, workshop] = buildFireSafetyContext({
       ...facts,
       fireSafety: {
         ...facts.fireSafety,
         installations: [
           ...facts.fireSafety.installations,
-          ...(['emergency_lighting', 'gas_detection', 'sprinklers'] as const).map((kind) => ({
+          ...(
+            ['emergency_lighting', 'gas_detection', 'sprinklers', 'lightning_protection'] as const
+          ).map((kind) => ({
             workplaceId: officeId,
             kind,
             description: null,
@@ -732,11 +824,11 @@ describe('the fire-safety context', () => {
       'Instalație de stingere cu sprinklere',
     ]);
     expect(office!.hasEmergencyLighting).toBe(true);
-    expect(office!.installations).toHaveLength(5);
+    expect(office!.installations).toHaveLength(6);
   });
 
   it('prints an installation whose description names its kind by the description alone', () => {
-    const [, office] = buildFireSafetyContext({
+    const [office] = buildFireSafetyContext({
       ...facts,
       fireSafety: {
         ...facts.fireSafety,
@@ -846,6 +938,35 @@ describe('the fire-safety context', () => {
     expect(atOffice(false)).toBe(false);
   });
 
+  it('says whether an active workplace has a water reserve of its own, which decision 8 has checked', () => {
+    const withReserve = (waterReserveM3: number | null, workplaceId = workshopId) =>
+      buildFireSafetyContext({
+        ...facts,
+        fireSafety: {
+          ...facts.fireSafety,
+          buildings: facts.fireSafety.buildings.map((building) => ({
+            ...building,
+            workplaceId,
+            waterReserveM3,
+          })),
+        },
+      }).hasWaterReserve;
+    expect(buildFireSafetyContext(facts).hasWaterReserve).toBe(false);
+    expect(withReserve(12)).toBe(true);
+    expect(withReserve(null)).toBe(false);
+    expect(withReserve(12, 'archived-workplace')).toBe(false);
+  });
+
+  it('says whether the legal representative is also the coordinator, for decision 9 to name them once', () => {
+    expect(buildFireSafetyContext(facts).representativeIsCoordinator).toBe(true);
+    expect(
+      buildFireSafetyContext({
+        ...facts,
+        client: { ...facts.client, representativeName: 'Ana IONESCU' },
+      }).representativeIsCoordinator
+    ).toBe(false);
+  });
+
   it('leaves who collects the waste null when it is blank, for decision 7 to name the workers on duty', () => {
     expect(buildFireSafetyContext(withCard({ wasteCollectors: '  ' })).fire.waste.collectors).toBe(
       null
@@ -913,7 +1034,7 @@ describe('the fire-safety context', () => {
   });
 
   it('schedules the checks of each workplace: its extinguishers, its installations, then its free rows', () => {
-    const [workshop, office] = buildFireSafetyContext(facts).fire.schedules;
+    const [office, workshop] = buildFireSafetyContext(facts).fire.schedules;
     const coordinator =
       'Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz';
     expect(workshop).toEqual({
@@ -938,29 +1059,40 @@ describe('the fire-safety context', () => {
         },
         {
           what: 'Verificarea stingătoarelor de către o firmă atestată (P6 – 2\u00a0buc.)',
-          interval: 'anual',
+          interval:
+            'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
           who: 'S.C. FOC STOP S.R.L.',
           basis:
             'OMAI 135/2023 – art. 9; ultimul service: 15.01.2026 și 12.03.2026; următorul service: 15.01.2027 și 12.03.2027',
         },
         {
           what: 'Verificarea stingătoarelor de către o firmă atestată (P50 carosabil – 1\u00a0buc.)',
-          interval: 'anual',
+          interval:
+            'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
           who: 'S.C. Foc Stop S.R.L.',
           basis: 'OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului',
         },
         {
           what: 'Verificarea stingătoarelor de către o firmă atestată (G5 – 1\u00a0buc.)',
-          interval: 'anual',
+          interval:
+            'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
           who: 'firmă atestată',
           basis: 'OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului',
         },
         {
           what: 'Reîncărcarea stingătoarelor (P6 – 2\u00a0buc., P50 carosabil – 1\u00a0buc., G5 – 1\u00a0buc.)',
           interval:
-            'după fiecare utilizare și la cel mult 3 ani sau la termenul producătorului, dacă este mai scurt',
+            'după fiecare utilizare; la cel mult 3 ani de la ultima reîncărcare sau la expirarea valabilității date de producător, dacă este mai devreme; iar cele cu CO₂ sau agent curat, și ori de câte ori masa încărcăturii scade sub toleranța de umplere',
           who: 'S.C. FOC STOP S.R.L.',
-          basis: 'OMAI 135/2023 – art. 12',
+          basis: 'OMAI 135/2023 – art. 12 lit. a)–d)',
+        },
+        {
+          what: 'Scoaterea din uz a stingătoarelor la sfârșitul duratei de viață (P6 – 2\u00a0buc., P50 carosabil – 1\u00a0buc., G5 – 1\u00a0buc.)',
+          interval:
+            'la 20 de ani de la data fabricării, marcată pe corpul stingătorului, dacă producătorul nu dispune o perioadă mai scurtă',
+          who: 'S.C. FOC STOP S.R.L.',
+          basis:
+            'OMAI 135/2023 – art. 19; fabricate în 2021 (P6 – 1\u00a0buc.): cel târziu în 2041; fabricate în 2022 (P6 – 1\u00a0buc.): cel târziu în 2042',
         },
         {
           what: 'Hidranți exteriori – Doi hidranți în curte',
@@ -1012,7 +1144,7 @@ describe('the fire-safety context', () => {
             },
           ],
         },
-      }).fire.schedules[1]!.rows.find((row) => row.what === 'Instalație de stingere cu gaz inert')!
+      }).fire.schedules[0]!.rows.find((row) => row.what === 'Instalație de stingere cu gaz inert')!
         .interval;
     expect(intervalOf('2026-03-12', '2027-03-10')).toBe('anual');
     expect(intervalOf('2026-01-01', '2026-02-01')).toBe('lunar');
@@ -1039,7 +1171,8 @@ describe('the fire-safety context', () => {
         label: 'Personal administrativ',
         posts: ['Contabil'],
         postsText: 'Contabil',
-        workplaceTrainers: { workplaceManagers: null, technician: true },
+        modules: [],
+        workplaceTrainers: { workplaceManagers: managers, technician: false },
         periodicTrainers: { workplaceManagers: null, technician: true },
         intervalLabel: '6 LUNI',
         sessions: [
@@ -1056,7 +1189,8 @@ describe('the fire-safety context', () => {
         label: 'Personal de execuție',
         posts: ['Sudor'],
         postsText: 'Sudor',
-        workplaceTrainers: { workplaceManagers: managers, technician: false },
+        modules: [{ citation: hotWork }],
+        workplaceTrainers: { workplaceManagers: managers, technician: true },
         periodicTrainers: { workplaceManagers: managers, technician: true },
         intervalLabel: '3 LUNI',
         sessions: ['FEBRUARIE', 'MAI', 'AUGUST', 'NOIEMBRIE'].map((month, index) => ({
@@ -1068,7 +1202,7 @@ describe('the fire-safety context', () => {
     ]);
   });
 
-  it('has nobody train themself: the representative steps in for the heads, then the technician alone', () => {
+  it('has nobody train themself: the technician gives a head the workplace training, the representative steps in for the periodic one, then the technician alone', () => {
     const owner = 'e1e1e1e1-0000-4000-8000-000000000009';
     const onePerson = {
       ...facts,
@@ -1092,10 +1226,7 @@ describe('the fire-safety context', () => {
     const execution = (built: ReturnType<typeof buildFireSafetyContext>) =>
       built.fireThemes!.categories.find((block) => block.staffCategory === 'execution')!;
     expect(execution(buildFireSafetyContext(onePerson))).toMatchObject({
-      workplaceTrainers: {
-        workplaceManagers: 'Florin Cristian TALOȘ – Administrator',
-        technician: false,
-      },
+      workplaceTrainers: { workplaceManagers: null, technician: true },
       periodicTrainers: {
         workplaceManagers: 'Florin Cristian TALOȘ – Administrator',
         technician: true,
@@ -1115,6 +1246,58 @@ describe('the fire-safety context', () => {
     ).toMatchObject({
       workplaceTrainers: { workplaceManagers: null, technician: true },
       periodicTrainers: { workplaceManagers: null, technician: true },
+    });
+  });
+
+  it('has the heads of the workplaces give the administrative staff their workplace training, and the technician the heads', () => {
+    const [accountant] = facts.jobPositions;
+    const administrative = (currentEmployees: { employeeId: string | null; fullName: string }[]) =>
+      buildFireSafetyContext({
+        ...facts,
+        jobPositions: facts.jobPositions.map((position) =>
+          position === accountant ? { ...position, currentEmployees } : position
+        ),
+      }).fireThemes!.categories.find((block) => block.staffCategory === 'technical_administrative')!
+        .workplaceTrainers;
+    const head = { employeeId: null, fullName: 'Ioana PETRE' };
+    const clerk = { employeeId: null, fullName: 'Radu MIHAI' };
+    const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
+    expect(administrative([clerk])).toEqual({ workplaceManagers: managers, technician: false });
+    expect(administrative([head, clerk])).toEqual({
+      workplaceManagers: managers,
+      technician: true,
+    });
+    expect(administrative([head])).toEqual({ workplaceManagers: null, technician: true });
+    expect(administrative([])).toEqual({ workplaceManagers: null, technician: true });
+  });
+
+  it('has the heads of the workplaces give the execution staff their workplace training, and the technician the heads among them', () => {
+    const [, welder] = facts.jobPositions;
+    const execution = (currentEmployees: { employeeId: string | null; fullName: string }[]) =>
+      buildFireSafetyContext({
+        ...facts,
+        jobPositions: facts.jobPositions.map((position) =>
+          position === welder ? { ...position, currentEmployees } : position
+        ),
+      }).fireThemes!.categories.find((block) => block.staffCategory === 'execution')!;
+    const head = { employeeId: 'e1e1e1e1-0000-4000-8000-000000000002', fullName: 'Ioana PETRE' };
+    const welderOnly = { employeeId: null, fullName: 'Radu MIHAI' };
+    const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
+    expect(execution([welderOnly]).workplaceTrainers).toEqual({
+      workplaceManagers: managers,
+      technician: false,
+    });
+    expect(execution([head, welderOnly]).workplaceTrainers).toEqual({
+      workplaceManagers: managers,
+      technician: true,
+    });
+    expect(execution([head]).workplaceTrainers).toEqual({
+      workplaceManagers: null,
+      technician: true,
+    });
+    expect(execution([head, welderOnly]).periodicTrainers).toEqual({
+      workplaceManagers: managers,
+      technician: true,
     });
   });
 
@@ -1143,7 +1326,7 @@ describe('the fire-safety context', () => {
       postsText: 'Contabil, Sudor',
       workplaceTrainers: {
         workplaceManagers: 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă',
-        technician: false,
+        technician: true,
       },
       intervalLabel: '1 LUNĂ',
     });
@@ -1233,6 +1416,154 @@ describe('the fire-safety context', () => {
     );
   });
 
+  it('schedules the periodic training of each category in the months of decision 2, on its days, its trainers those of the themes', () => {
+    const context = buildFireSafetyContext(facts);
+    const schedule = context.fireTrainingSchedule;
+    expect(schedule).toMatchObject({
+      periodicLabel: '2 ore',
+      workplaceNames: 'Sediul social, Atelier Ghiroda',
+    });
+    const trainedIn = (category: (typeof schedule.categories)[number]) =>
+      (
+        [
+          'jan',
+          'feb',
+          'mar',
+          'apr',
+          'may',
+          'jun',
+          'jul',
+          'aug',
+          'sep',
+          'oct',
+          'nov',
+          'dec',
+        ] as const
+      )
+        .filter((month) => category[month] !== '')
+        .map((month) => `${month} ${category[month]}`);
+    expect(schedule.categories.map(trainedIn)).toEqual([
+      ['feb 2–7', 'aug 2–7'],
+      ['feb 2–7', 'may 2–7', 'aug 2–7', 'nov 2–7'],
+    ]);
+    expect(schedule.categories.map(({ label, periodicity }) => [label, periodicity])).toEqual([
+      ['Personal administrativ', 'la 6 luni'],
+      ['Personal de execuție', 'la 3 luni'],
+    ]);
+    expect(schedule.categories.map(({ trainingManagers }) => trainingManagers)).toEqual(
+      context.fireThemes!.categories.map(
+        ({ periodicTrainers }) => periodicTrainers.workplaceManagers
+      )
+    );
+    expect(
+      context.fireThemes!.categories.every(({ periodicTrainers }) => periodicTrainers.technician)
+    ).toBe(true);
+  });
+
+  const scheduleMonths = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ] as const;
+
+  it.each([
+    [1, 11, ['nov', 'dec', 'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct']],
+    [2, 11, ['jan', 'mar', 'may', 'jul', 'sep', 'nov']],
+    [3, 11, ['feb', 'may', 'aug', 'nov']],
+    [6, 11, ['may', 'nov']],
+    [12, 11, ['nov']],
+    [6, 1, ['jan', 'jul']],
+    [12, 12, ['dec']],
+  ] as const)(
+    'fills the months of a category trained every %i months from month %i',
+    (interval, firstMonth, months) => {
+      const [, welder] = facts.jobPositions;
+      const categories = buildFireSafetyContext({
+        ...facts,
+        jobPositions: [welder!],
+        fireSafety: {
+          ...facts.fireSafety,
+          card: { ...card, workerTrainingIntervalMonths: interval, trainingFirstMonth: firstMonth },
+        },
+      }).fireTrainingSchedule.categories;
+      expect(categories.map(({ label }) => label)).toEqual(['Personal de execuție']);
+      const trained = scheduleMonths.filter((month) => categories[0]![month] !== '');
+      expect([...trained].sort()).toEqual([...months].sort());
+      expect(trained.every((month) => categories[0]![month] === '2–7')).toBe(true);
+    }
+  );
+
+  it('leaves a staff category without posts out of the schedule', () => {
+    const [, welder] = facts.jobPositions;
+    const categories = (jobPositions: DocumentFacts['jobPositions']) =>
+      buildFireSafetyContext({ ...facts, jobPositions }).fireTrainingSchedule.categories.map(
+        ({ label }) => label
+      );
+    expect(categories([welder!])).toEqual(['Personal de execuție']);
+    expect(categories(facts.jobPositions)).toEqual([
+      'Personal administrativ',
+      'Personal de execuție',
+    ]);
+  });
+
+  it('prints a training window of one day as that day', () => {
+    const oneDay = {
+      ...facts,
+      fireSafety: { ...facts.fireSafety, card: { ...card, trainingDayFrom: 3, trainingDayTo: 3 } },
+    };
+    expect(buildFireSafetyContext(oneDay).fireTrainingSchedule.categories[0]!.feb).toBe('3');
+  });
+
+  it('plans a drill each half-year at every active workplace, the registered office first', () => {
+    expect(buildFireSafetyContext(facts).fireDrills.rows).toEqual([
+      { workplace: 'Sediul social', period: 'Semestrul I' },
+      { workplace: 'Atelier Ghiroda', period: 'Semestrul I' },
+      { workplace: 'Sediul social', period: 'Semestrul II' },
+      { workplace: 'Atelier Ghiroda', period: 'Semestrul II' },
+    ]);
+  });
+
+  it('fills the own control report with each workplace, its address and its installations', () => {
+    expect(buildFireSafetyContext(facts).fireControlReport.workplaces).toEqual([
+      {
+        name: 'Sediul social',
+        address: 'București, Sector 1, Calea Victoriei 122A',
+        installations:
+          'Instalație de detectare, semnalizare și avertizare la incendiu; Hidranți interiori – Câte unul pe nivel',
+      },
+      {
+        name: 'Atelier Ghiroda',
+        address: 'Ghiroda, județul Timiș, Str. Industriilor 4',
+        installations: 'Hidranți exteriori – Doi hidranți în curte',
+      },
+    ]);
+    const bare = buildFireSafetyContext({
+      ...facts,
+      fireSafety: { ...facts.fireSafety, installations: [] },
+    });
+    expect(bare.fireControlReport.workplaces.map(({ installations }) => installations)).toEqual([
+      '—',
+      '—',
+    ]);
+  });
+
+  it('keeps the four forms every client keeps apart from `fire`, with the decision numbers they cite', () => {
+    const context = buildFireSafetyContext(facts);
+    expect(context.fireDecisionNumbers).toEqual(context.fire.decisionNumbers);
+    for (const part of ['fireTrainingSchedule', 'fireDrills', 'fireControlReport'] as const) {
+      expect(context.fire).not.toHaveProperty(part);
+    }
+  });
+
   it('cites a module without numbered articles by its title alone', () => {
     const sessions = buildFireSafetyContext({
       ...facts,
@@ -1287,8 +1618,8 @@ describe('the fire-safety context', () => {
         workplaceId: person.roles.includes('workplace_manager') ? workshopId : person.workplaceId,
       })),
     }).fire;
-    expect(fire.workplaces[1]!.manager).toBeNull();
-    expect(fire.workplaces[0]!.manager?.name).toBe('Florin Cristian TALOȘ');
+    expect(fire.workplaces[0]!.manager).toBeNull();
+    expect(fire.workplaces[1]!.manager?.name).toBe('Florin Cristian TALOȘ');
   });
 
   it('refuses to be built with something missing', () => {
@@ -1339,7 +1670,7 @@ describe('a fire-safety document generated again', () => {
       buildings: [],
       generatedFromTenEmployees: [],
       documents: [],
-      yearRecords: {},
+      periodRecords: {},
       substances: { state: 'undecided', entries: [] },
     },
   };
@@ -1363,11 +1694,20 @@ describe('a fire-safety document generated again', () => {
       'fire.substances',
     ]);
     const context = buildPartialFireSafetyContext(stageTwoGaps);
-    expect(Object.keys(context).sort()).toEqual(wholeKeysWithout('fire', 'fireThemes'));
+    expect(Object.keys(context).sort()).toEqual(
+      wholeKeysWithout(
+        'fire',
+        'fireThemes',
+        'representativeIsCoordinator',
+        'fireTrainingSchedule',
+        'fireDrills',
+        'fireControlReport'
+      )
+    );
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
     expect(context.extinguisherRegister).toEqual({ rows: [], blankRows: Array(9).fill({}) });
     expect(context.installationSheets).toEqual([
-      { first: true, number: '', name: '', place: '', maintainer: '' },
+      { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
     ]);
     expect(buildFireSafetyContext(facts)).toMatchObject({
       ...context,
@@ -1468,6 +1808,36 @@ describe('a gap in the fire-safety data', () => {
     ]) {
       expect(fireSafetyGapConcerns(code, ['client', 'fire'])).toBe(true);
       expect(fireSafetyGapConcerns(code, ['client', 'provider', 'branding'])).toBe(false);
+    }
+  });
+
+  it('concerns the forms every client keeps only for the facts they print', () => {
+    for (const code of [
+      'fire.trainingSchedule',
+      'responsible.workplace_manager',
+      'positions.any',
+    ]) {
+      expect(fireSafetyGapConcerns(code, ['fireTrainingSchedule'])).toBe(true);
+      expect(fireSafetyGapConcerns(code, ['fireDrills', 'fireControlReport'])).toBe(false);
+    }
+    expect(fireSafetyGapConcerns('fire.workplaces', ['fireDrills'])).toBe(true);
+    expect(fireSafetyGapConcerns('fire.workplaces', ['fireControlReport'])).toBe(true);
+    for (const code of [
+      'fire.smokingPolicy',
+      'fire.waste',
+      'fire.equipment',
+      'fire.substances',
+      'responsible.fire_safety_coordinator',
+      'responsible.fire_intervention_leader',
+    ]) {
+      expect(
+        fireSafetyGapConcerns(code, [
+          'fireDecisionNumbers',
+          'fireTrainingSchedule',
+          'fireDrills',
+          'fireControlReport',
+        ])
+      ).toBe(false);
     }
   });
 });
@@ -1608,7 +1978,7 @@ describe('a registered office with no activity (ADR 041)', () => {
   });
 
   it('leaves the office out of every list of workplaces, with what it keeps', () => {
-    const context = buildFireSafetyContext(withoutActivity({}, { period: 2026 }));
+    const context = buildFireSafetyContext(withoutActivity({}, { period: 20262 }));
     const { fire } = context;
     expect(fire.workplaces.map((workplace) => workplace.name)).toEqual(['Atelier Ghiroda']);
     expect(fire.workplaces[0]!.first).toBe(true);

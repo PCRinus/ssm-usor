@@ -931,7 +931,8 @@ their tab bars read.
   first choice is disabled while the list has entries. `?focus=fire-substances` points at the
   choice while undecided, opens the add dialog when the list is chosen but empty, and opens the
   first incomplete entry at its first missing field. The missing-data row of `fire.substances`
-  names the incomplete substances from the readiness's `incompleteFireSubstances`.
+  names the incomplete substances from the readiness's `incompleteFireSubstances`, and the row
+  of `fire.equipment` the workplaces without an extinguisher from `workplacesWithoutExtinguisher`.
   The dialog opens with a notice "Completează din fișa cu date de securitate" (ADR 018, amendment of 2026-11-11,
   `safety-sheet-reader.tsx`): its cost and what is left (the import's `CreditsLine`; the button
   disabled when the balance does not cover 3 credits) and "Alege fișa (PDF)", which checks the type
@@ -1080,23 +1081,26 @@ their tab bars read.
   yet is a muted "Negenerat" row, with no link or menu. Every
   document of the binder is built since ADR 019, so the tab plans nothing and the "În
   pregătire" rows it showed until then are gone. Section 7, "Documente pentru inspectorat", holds
-  the site sheet 7.1 and the annual report 7.2, with no cover. The report is a dated type (ADR
-  020): its newest year is the row, titled "Raport anual de evaluare 2026" from `datedTitle`
-  with the year from the document (the browser tab names it the same way, after its number: "7.2 Raport anual de evaluare 2026"), and the earlier years fold under a "Anii anteriori (n)" row,
-  closed until clicked, each year a row of its own with its own menu; an upload from a year's
-  row sends that year as `?period=`. The section's counts take the newest year only. Under
-  10 current employees decisions 8 and 9, the site sheet and the annual report, and the
-  installation register unless the client has an installation it keeps, which the API names
-  under `notApplicable` ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)),
-  are no part of the pack, so section 7 is left out. Its dialog states the headcount and what it
-  means for those five documents (`fireSafetyHeadcountRule`: generated from ten, the report for
-  every year asked, not generated under ten, kept once they exist; under ten, whether the
-  register is generated, from `notApplicable`), as the SSM dialog does for decision 1.5, and
-  asks the date, "Numărul primei decizii PSI" (1 to 9991, the other decisions numbered by their
-  places in the binder) and, while the client has ten employees or more (`appliesAt`), "Anul de
-  referință", the year the report is made for, the current year proposed and sent as `period`.
-  Once nothing else is missing the card keeps a "Generează pentru alt an" button while a dated
-  type applies, since another year is always one more document;
+  the site sheet 7.1 and the evaluation report 7.2, with no cover. The report is a dated type (ADR
+  020, amended 2026-12-06): one per half-year, for every client. Its newest half-year is the row,
+  titled "Raport de evaluare, semestrul II 2026" from `datedTitle` (the browser tab names it the
+  same way, after its number: "7.2 Raport de evaluare, semestrul II 2026"), and the earlier
+  half-years fold under a "Semestrele anterioare (n)" row, closed until clicked, each half-year a
+  row of its own with its own menu; an upload from a half-year's row sends it as `?period=`. The
+  section's counts take the newest half-year only, and only from the half-year that ended last
+  on (`madeForNow`, as the clients list counts it): an older newest report leaves a "Negenerat"
+  row with every half-year folded under it. Under 10 current employees decisions 8 and 9 and the
+  site sheet, and the installation register unless the client has an installation it keeps,
+  which the API names under `notApplicable`
+  ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)), are no part of the pack,
+  so section 7 holds the report alone. Its dialog states the headcount and what it means for
+  those four documents (`fireSafetyHeadcountRule`: generated from ten, not generated under ten,
+  kept once they exist; under ten, whether the register is generated, from `notApplicable`), as
+  the SSM dialog does for decision 1.5, and asks the date, "Numărul primei decizii PSI" (1 to
+  9991, the other decisions numbered by their places in the binder), "Semestrul de referință"
+  and "Anul", the half-year the report is made for, the current one proposed and sent as
+  `period`. Once nothing else is missing the card keeps a "Generează pentru alt semestru"
+  button, since another half-year is always one more document;
   every missing code leads to its field as in the SSM dialog, and the toast of a save leads back
   to this tab's form. A `503` says that
   the PSI templates are not available yet. The archive dialog counts the drafts of both sets;

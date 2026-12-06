@@ -3,18 +3,42 @@ import { describe, expect, it } from 'vitest';
 
 import type { DocumentFacts } from './context';
 import { facts } from './context.fixture';
-import { buildFireSafetyContext, type FireYearRecords } from './fire-safety';
+import { buildFireSafetyContext, type FirePeriodRecords } from './fire-safety';
 
 const reportOf = (variant: Partial<DocumentFacts> = {}) =>
-  buildFireSafetyContext({ ...facts, currentEmployeeCount: 12, period: 2026, ...variant }).fire
+  buildFireSafetyContext({ ...facts, currentEmployeeCount: 12, period: 20261, ...variant }).fire
     .annualReport!;
 
-describe('the annual report', () => {
-  it("is in a dated document's data only, for its year", () => {
+describe('the evaluation report', () => {
+  it("is in a dated document's data only, for its half-year", () => {
     expect(buildFireSafetyContext({ ...facts, currentEmployeeCount: 12 }).fire).not.toHaveProperty(
       'annualReport'
     );
-    expect(reportOf()).toMatchObject({ year: 2026, nextYear: 2027 });
+    expect(reportOf()).toMatchObject({
+      year: 2026,
+      periodTitle: 'semestrul I 2026',
+      annual: false,
+      covered: 'semestrul I al anului 2026',
+      next: 'semestrul II al anului 2026',
+    });
+  });
+
+  it('covers the second half below ten employees, its measures being for the first half of the next year', () => {
+    expect(reportOf({ currentEmployeeCount: 4, period: 20262 })).toMatchObject({
+      periodTitle: 'semestrul II 2026',
+      annual: false,
+      covered: 'semestrul II al anului 2026',
+      next: 'semestrul I al anului 2027',
+    });
+  });
+
+  it('covers the whole year in the second half from ten employees, as the annual report too', () => {
+    expect(reportOf({ period: 20262 })).toMatchObject({
+      periodTitle: 'semestrul II 2026 (raport anual)',
+      annual: true,
+      covered: 'anul 2026',
+      next: 'anul 2027',
+    });
   });
 
   it('names the decisions of the set with their numbers and dates, and the people who hold the roles', () => {
@@ -41,7 +65,7 @@ describe('the annual report', () => {
   });
 
   it('counts the means of each workplace by kind, with the next dates of their checks', () => {
-    const [workshop, office] = reportOf().workplaces;
+    const [office, workshop] = reportOf().workplaces;
     expect(workshop).toEqual({
       name: 'Atelier Ghiroda',
       place: 'Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4',
@@ -134,31 +158,31 @@ describe('the annual report', () => {
       },
       {
         title: 'Decizia privind instruirea în domeniul situațiilor de urgență',
-        state: 'emis, rev. 1 din 19.01.2026; ciornă, rev. 2 din 02.06.2026',
+        state: 'emis, rev. 1 din 19.01.2026; în curs de actualizare, rev. 2 din 02.06.2026',
       },
-      { title: 'Decizia privind lucrul cu foc deschis', state: 'negenerat' },
+      { title: 'Decizia privind lucrul cu foc deschis', state: 'neîntocmit' },
     ]);
     expect(report.documents).toContainEqual({
       title: 'Lista mijloacelor de apărare împotriva incendiilor',
-      state: 'ciornă, rev. 1',
+      state: 'în curs de întocmire, rev. 1',
     });
     expect(report.documents.map((document) => document.title)).not.toContain(
-      'Raportul anual de evaluare a capacității de apărare împotriva incendiilor'
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor'
     );
     expect(report.documents.some((document) => document.title.startsWith('Copertă'))).toBe(false);
-    expect(report.documents).toHaveLength(22);
+    expect(report.documents).toHaveLength(26);
     expect(report).toMatchObject({
-      missingCount: 19,
+      missingCount: 23,
       allGenerated: false,
-      documentsSummary: 'Documente neîntocmite încă: 19.',
+      documentsSummary: 'Documente neîntocmite încă: 23.',
     });
-    expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(19);
+    expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(23);
     expect(
       reportOf({
         currentEmployeeCount: 4,
         fireSafety: { ...facts.fireSafety, installations: [] },
       }).documents
-    ).toHaveLength(18);
+    ).toHaveLength(22);
   });
 
   it('says the documents are issued only when every one is, and drawn up otherwise', () => {
@@ -193,11 +217,11 @@ describe('the annual report', () => {
     });
   });
 
-  describe('lists the decisions issued in its year', () => {
-    const decisionsOf = (variant: Partial<DocumentFacts> = {}, period = 2026) =>
+  describe('lists the decisions issued in the time it covers', () => {
+    const decisionsOf = (variant: Partial<DocumentFacts> = {}, period = 20261) =>
       reportOf({ period, ...variant });
 
-    it('each revision issued in the year, with its number and date, the revision after the first', () => {
+    it('each revision issued in the half-year, with its number and date, the revision after the first', () => {
       const [organization, training] = facts.fireSafety.documents;
       const report = decisionsOf({
         fireSafety: {
@@ -227,17 +251,20 @@ describe('the annual report', () => {
 
     it('by the day an uploaded revision was issued, which prints no date', () => {
       const [organization] = facts.fireSafety.documents;
-      const report = decisionsOf({
-        fireSafety: {
-          ...facts.fireSafety,
-          documents: [
-            {
-              ...organization!,
-              issuedRevisions: [{ revision: 3, issueDate: null, issuedOn: '2026-09-01' }],
-            },
-          ],
+      const report = decisionsOf(
+        {
+          fireSafety: {
+            ...facts.fireSafety,
+            documents: [
+              {
+                ...organization!,
+                issuedRevisions: [{ revision: 3, issueDate: null, issuedOn: '2026-09-01' }],
+              },
+            ],
+          },
         },
-      });
+        20262
+      );
       expect(report.yearDecisions).toEqual([
         {
           text: 'Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a05\u00a0SU, revizia 3',
@@ -245,16 +272,40 @@ describe('the annual report', () => {
       ]);
     });
 
-    it('none for a year with no decision issued, nor for a document that is no decision', () => {
+    it('the whole year in the annual report from ten employees, the second half alone below', () => {
+      const [organization] = facts.fireSafety.documents;
+      const twice = {
+        fireSafety: {
+          ...facts.fireSafety,
+          documents: [
+            {
+              ...organization!,
+              issuedRevisions: [
+                { revision: 1, issueDate: '2026-01-19', issuedOn: '2026-01-19' },
+                { revision: 2, issueDate: '2026-09-01', issuedOn: '2026-09-01' },
+              ],
+            },
+          ],
+        },
+      };
+      expect(decisionsOf(twice, 20262).yearDecisions).toHaveLength(2);
+      expect(decisionsOf({ ...twice, currentEmployeeCount: 4 }, 20262).yearDecisions).toEqual([
+        {
+          text: 'Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a05\u00a0SU din 01.09.2026, revizia 2',
+        },
+      ]);
+    });
+
+    it('none for a half-year with no decision issued, nor for a document that is no decision', () => {
       expect(
         decisionsOf(
           {
             fireSafety: {
               ...facts.fireSafety,
-              yearRecords: { 2027: { trainings: [], passes: [] } },
+              periodRecords: { 20271: { trainings: [], passes: [] } },
             },
           },
-          2027
+          20271
         )
       ).toMatchObject({
         yearDecisions: [],
@@ -282,14 +333,20 @@ describe('the annual report', () => {
     });
   });
 
-  describe('states the trainings held in its year from the training records', () => {
+  describe('states the trainings held in the time it covers from the training records', () => {
     const [ana, bogdan, carmen, dan] = [1, 2, 3, 4].map(
       (index) => `e1e1e1e1-0000-4000-8000-00000000010${index}`
     ) as [string, string, string, string];
-    type Records = FireYearRecords;
+    type Records = FirePeriodRecords;
     type Training = Records['trainings'][number];
     const withRecords = (records: Records): Partial<DocumentFacts> => ({
-      fireSafety: { ...facts.fireSafety, yearRecords: { 2026: records } },
+      period: 20262,
+      fireSafety: { ...facts.fireSafety, periodRecords: { 20262: records } },
+    });
+    const passed = (employeeId: string, test: 'hiring' | 'annual', takenOn = '2026-03-10') => ({
+      employeeId,
+      test,
+      takenOn,
     });
     const recordsOf = (trainings: Training[], passes: Records['passes'] = []) =>
       reportOf(withRecords({ trainings, passes })).trainingRecords.map(
@@ -338,37 +395,52 @@ describe('the annual report', () => {
       const [, tests] = recordsOf(
         [held('periodic', '2026-03-10', [ana, bogdan, carmen, dan])],
         [
-          { employeeId: ana, test: 'hiring' },
-          { employeeId: ana, test: 'annual' },
-          { employeeId: ana, test: 'annual' },
-          { employeeId: bogdan, test: 'annual' },
+          passed(ana, 'hiring'),
+          passed(ana, 'annual'),
+          passed(ana, 'annual', '2026-09-15'),
+          passed(bogdan, 'annual'),
         ]
       );
       expect(tests).toBe(
-        'În același an, potrivit rezultatelor consemnate, testul la angajare a fost promovat de 1 angajat, iar testul anual de 2 angajați.'
+        'În aceeași perioadă, potrivit rezultatelor consemnate, testul la angajare a fost promovat de 1 angajat, iar testul anual de 2 angajați.'
       );
       const [, annualOnly] = recordsOf(
         [held('periodic', '2026-03-10', [ana, bogdan])],
-        [{ employeeId: carmen, test: 'annual' }]
+        [passed(carmen, 'annual')]
       );
       expect(annualOnly).toBe(
-        'În același an, potrivit rezultatelor consemnate, testul anual a fost promovat de 1 angajat.'
+        'În aceeași perioadă, potrivit rezultatelor consemnate, testul anual a fost promovat de 1 angajat.'
       );
     });
 
-    it('says nothing of the tests when none was passed in the year', () => {
+    it('in the second half alone below ten employees, from the trainings and the tests of those months', () => {
+      const report = reportOf({
+        ...withRecords({
+          trainings: [
+            held('periodic', '2026-03-10', [ana, bogdan]),
+            held('periodic', '2026-09-15', [ana]),
+          ],
+          passes: [passed(ana, 'annual'), passed(bogdan, 'annual', '2026-09-15')],
+        }),
+        currentEmployeeCount: 4,
+      });
+      expect(report.trainingRecords.map((paragraph) => paragraph.text)).toEqual([
+        'Potrivit evidenței instruirilor, în semestrul II al anului 2026 s-a efectuat: 1 instructaj periodic, în luna septembrie, la care a participat 1 angajat.',
+        'În aceeași perioadă, potrivit rezultatelor consemnate, testul anual a fost promovat de 1 angajat.',
+      ]);
+    });
+
+    it('says nothing of the tests when none was passed in the time covered', () => {
       expect(recordsOf([held('periodic', '2026-03-10', [ana])])).toHaveLength(1);
     });
 
-    it('stays a gap when no training was recorded in the year, whatever the tests', () => {
-      const report = reportOf(
-        withRecords({ trainings: [], passes: [{ employeeId: ana, test: 'annual' }] })
-      );
+    it('stays a gap when no training was recorded in the time covered, whatever the tests', () => {
+      const report = reportOf(withRecords({ trainings: [], passes: [passed(ana, 'annual')] }));
       expect(report).toMatchObject({ trainingRecords: [], noTrainingRecords: true });
     });
 
-    it('refuses a year whose records were not loaded rather than print a gap', () => {
-      expect(() => reportOf({ period: 2024 })).toThrow('records of 2024 were not loaded');
+    it('refuses a half-year whose records were not loaded rather than print a gap', () => {
+      expect(() => reportOf({ period: 20241 })).toThrow('records of 20241 were not loaded');
     });
   });
 });

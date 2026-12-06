@@ -8,7 +8,7 @@ it('builds the same fire-safety merge data for the fixture client', async () => 
   const context = buildFireSafetyContext({
     ...facts,
     issueDate: '2026-01-19',
-    period: 2026,
+    period: 20262,
     firstDecisionNumber: 5,
     branding: true,
   });
