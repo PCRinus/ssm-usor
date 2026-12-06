@@ -22,7 +22,7 @@ const searchSchema = listPageSearchSchema(employeeSortKeys)
   .transform(fromLegacyWorkerFilters);
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/angajati/')({
-  staticData: { flushSheet: true },
+  staticData: { tabBlock: true },
   validateSearch: searchSchema,
   component: EmployeesPage,
 });

@@ -186,7 +186,7 @@ export function WorkplacesCard({
   return (
     <SectionCard
       data-testid="workplaces-card"
-      className={cn('gap-4', !empty && !workplaces.isError && 'overflow-hidden pb-0')}
+      className={cn('gap-4', !empty && !workplaces.isError && 'overflow-hidden py-0')}
       title="Sediu și puncte de lucru"
       help="detalii.puncte-de-lucru"
       action={

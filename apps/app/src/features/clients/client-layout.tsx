@@ -33,7 +33,7 @@ import { NotFound, RouteError } from '@/app/route-states';
 import { BackLink } from '@/components/back-link';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 import { useMe } from '@/features/account/use-me';
 import { ImportUploadDialog } from '@/features/imports/import-upload-dialog';
 import { useEndWayBackOutside } from '@/features/missing-data/way-back';
@@ -106,8 +106,8 @@ export function ClientLayout() {
   const fullPage = useMatches({
     select: (matches) => matches.some((match) => match.staticData.fullPage),
   });
-  const flushSheet = useMatches({
-    select: (matches) => matches.some((match) => match.staticData.flushSheet),
+  const tabBlock = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.tabBlock),
   });
   const me = useMe();
   const isOwner = me.data?.membership?.role === 'owner';
@@ -204,7 +204,7 @@ export function ClientLayout() {
           </Notice>
         )}
       </div>
-      <SectionNav label="Secțiunile clientului" variant="folder" className={phoneBleed}>
+      <SectionNav label="Secțiunile clientului" className={phoneBleed}>
         {sections
           .filter((section) => isOwner || !section.ownerOnly)
           .map(({ to, label, icon }) => (
@@ -219,9 +219,9 @@ export function ClientLayout() {
             </SectionNavLink>
           ))}
       </SectionNav>
-      <TabSheet flush={flushSheet}>
+      <TabContent block={tabBlock}>
         <Outlet />
-      </TabSheet>
+      </TabContent>
       <ClientArchiveDialog change={archiveChange} onClose={() => setArchiveChange(null)} />
       <ClientDeleteDialog
         client={deleting}

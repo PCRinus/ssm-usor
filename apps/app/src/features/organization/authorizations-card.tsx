@@ -18,7 +18,6 @@ import { DatePicker } from '@/components/date-picker';
 import { Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { LoadFailed } from '@/components/load-failed';
-import { sheetPadding } from '@/components/page-spacing';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { type AuthorizationsFocus, useFocusRequest } from '@/features/missing-data/focus';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -69,10 +68,7 @@ export function AuthorizationsCard({
   });
 
   return (
-    <div
-      data-testid="authorizations-card"
-      className={saved.isPending || saved.isError ? sheetPadding : undefined}
-    >
+    <div data-testid="authorizations-card">
       {saved.isPending ? (
         <Skeleton className="h-72 w-full" />
       ) : saved.isError ? (
@@ -171,8 +167,9 @@ function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit
       aria-busy={busy}
       noValidate
     >
-      <div className="divide-y">
+      <div className="grid gap-8">
         <FormSection
+          block
           title="Certificat de abilitare SSM"
           description="Numărul și emitentul care vor apărea în contract."
         >
@@ -212,6 +209,7 @@ function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit
         </FormSection>
 
         <FormSection
+          block
           title="Cadru tehnic PSI"
           description="Completează doar dacă oferi și servicii de apărare împotriva incendiilor."
         >
@@ -226,6 +224,7 @@ function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit
         </FormSection>
 
         <FormSection
+          block
           title="Evaluator de riscuri"
           description="Coordonatorul evaluării riscurilor, numit în decizia privind echipa de evaluare și în evaluarea riscurilor."
         >
@@ -251,7 +250,7 @@ function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit
           })}
         </FormSection>
         {(errors.root?.server || canEdit) && (
-          <div className="grid gap-6 p-6">
+          <div className="grid gap-6">
             {errors.root?.server && (
               <Notice variant="destructive" data-testid="authorizations-error">
                 {errors.root.server.message}

@@ -10,7 +10,7 @@ import { keepOpener } from '@/app/opener';
 import { DataTable } from '@/components/data-table/data-table';
 import { EmptyState, ListEmpty } from '@/components/empty-state';
 import { HelpLink } from '@/components/help-link';
-import { ListCardHeader, ListCount } from '@/components/list-card-header';
+import { ListCount } from '@/components/list-card-header';
 
 import { billingErrorMessage } from './billing-errors';
 import { invoiceColumns } from './invoice-columns';
@@ -83,16 +83,15 @@ export function InvoicesCard({
   return (
     <section
       data-testid="invoices-card"
-      data-sheet-panel
       aria-labelledby="invoices-title"
-      className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm"
+      className="grid min-w-0 gap-3"
     >
-      <ListCardHeader className="flex-nowrap max-sm:px-4">
-        <div className="flex min-h-9 items-center gap-1">
+      <div className="flex min-h-9 items-center gap-3">
+        <div className="flex items-center gap-1">
           <h2
             id="invoices-title"
             data-slot="section-card-title"
-            className="text-base font-semibold"
+            className="text-lg leading-snug font-semibold"
           >
             Facturi
           </h2>
@@ -103,44 +102,48 @@ export function InvoicesCard({
             {countOf(invoices.length, 'factură', 'facturi')}
           </ListCount>
         )}
-      </ListCardHeader>
-      {error && (
-        <div className="border-b px-4 py-3 sm:px-5">
-          <Notice variant="destructive">{error}</Notice>
-        </div>
-      )}
-      {empty ? (
-        <ListEmpty className="py-8">
-          <EmptyState icon={Receipt} title="Nicio factură încă" data-testid="invoices-empty">
-            {emptyText}
-          </EmptyState>
-        </ListEmpty>
-      ) : (
-        <DataTable
-          testId="invoices-table"
-          rowTestId="invoice-row"
-          label="Facturi"
-          columns={columns}
-          data={rows}
-          rowKey={rowKey}
-          status="success"
-          sort={sort}
-          onSortChange={(next) =>
-            void navigate({
-              state: keepOpener,
-              replace: true,
-              resetScroll: false,
-              search: (prev) => ({
-                ...prev,
-                sort:
-                  next.sort === defaultInvoiceSort.sort ? undefined : (next.sort as InvoiceSortKey),
-                order: next.order === defaultInvoiceSort.order ? undefined : next.order,
-              }),
-            })
-          }
-          empty={null}
-        />
-      )}
+      </div>
+      <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
+        {error && (
+          <div className="border-b px-4 py-3 sm:px-5">
+            <Notice variant="destructive">{error}</Notice>
+          </div>
+        )}
+        {empty ? (
+          <ListEmpty className="py-8">
+            <EmptyState icon={Receipt} title="Nicio factură încă" data-testid="invoices-empty">
+              {emptyText}
+            </EmptyState>
+          </ListEmpty>
+        ) : (
+          <DataTable
+            testId="invoices-table"
+            rowTestId="invoice-row"
+            label="Facturi"
+            columns={columns}
+            data={rows}
+            rowKey={rowKey}
+            status="success"
+            sort={sort}
+            onSortChange={(next) =>
+              void navigate({
+                state: keepOpener,
+                replace: true,
+                resetScroll: false,
+                search: (prev) => ({
+                  ...prev,
+                  sort:
+                    next.sort === defaultInvoiceSort.sort
+                      ? undefined
+                      : (next.sort as InvoiceSortKey),
+                  order: next.order === defaultInvoiceSort.order ? undefined : next.order,
+                }),
+              })
+            }
+            empty={null}
+          />
+        )}
+      </div>
     </section>
   );
 }

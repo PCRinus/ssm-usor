@@ -11,7 +11,7 @@ const searchSchema = focusSearch(fireSafetyDocumentsFocus).extend({
 });
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/documente-su/')({
-  staticData: { flushSheet: true },
+  staticData: { tabBlock: true },
   validateSearch: searchSchema,
   component: FireSafetyDocumentsPage,
 });

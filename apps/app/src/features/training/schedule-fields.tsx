@@ -62,6 +62,7 @@ export function CategoryBlock({
   testId,
   id,
   pending = false,
+  row = false,
   children,
 }: {
   category: StaffCategory;
@@ -71,6 +72,7 @@ export function CategoryBlock({
   testId?: string;
   id?: string;
   pending?: boolean;
+  row?: boolean;
   children?: ReactNode;
 }) {
   const Icon = categoryIcons[category];
@@ -81,8 +83,13 @@ export function CategoryBlock({
       data-pending={pending || undefined}
       aria-label={staffCategoryLabels[category]}
       className={cn(
-        'grid scroll-mt-32 gap-4 rounded-xl border p-4',
-        pending ? 'border-warning-border bg-warning/50' : 'bg-muted/40'
+        'grid scroll-mt-32 gap-4',
+        row
+          ? 'py-4 first:pt-0 last:pb-0'
+          : cn(
+              'rounded-xl border p-4',
+              pending ? 'border-warning-border bg-warning/50' : 'bg-muted/40'
+            )
       )}
     >
       <div className="flex gap-3">

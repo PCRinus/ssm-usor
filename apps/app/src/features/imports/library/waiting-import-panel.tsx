@@ -42,9 +42,8 @@ export function WaitingImportPanel({
   return (
     <section
       data-testid="client-library-tasks-notice"
-      data-sheet-panel
       aria-labelledby={headingId}
-      className="flex flex-wrap items-start gap-x-4 gap-y-3.5 rounded-xl border bg-card p-4 sm:p-6"
+      className="flex flex-wrap items-start gap-x-4 gap-y-3.5 rounded-lg border bg-card p-4 sm:p-6"
     >
       <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-warning text-warning-foreground">
         <TriangleAlert aria-hidden="true" className="size-5" />

@@ -180,7 +180,7 @@ API client). `src/app/router.ts` builds the router from that tree with the injec
 | `routes/verificare-cod.tsx`                                                           | `/verificare-cod`                                      | Signed in at `aal1` with an authenticator: the code, then the page in `redirect`. See [Second factor](#second-factor).                                                                                     |
 | `routes/_authenticated.tsx`                                                           | pathless                                               | Session guard and the app shell for every protected page.                                                                                                                                                  |
 | `routes/_authenticated/dashboard.tsx`                                                 | `/dashboard`                                           | The Dashboard: what to do, the clients' trainings, the portfolio, and the contracts for owners.                                                                                                            |
-| `routes/_authenticated/organizatie.tsx`                                               | `/organizatie`                                         | The organization's name, the caller's role as a tag, and the folder tabs over one sheet.                                                                                                                   |
+| `routes/_authenticated/organizatie.tsx`                                               | `/organizatie`                                         | The organization's name, the caller's role as a tag, and the underline tabs over the open tab.                                                                                                             |
 | `routes/_authenticated/organizatie/index.tsx`                                         | `/organizatie`                                         | Redirects to the team.                                                                                                                                                                                     |
 | `routes/_authenticated/organizatie/echipa.tsx`                                        | `/organizatie/echipa`                                  | One table of the members for everyone; invitations, activity, the invite dialog and the row menus for owners.                                                                                              |
 | `routes/_authenticated/organizatie/date-firma.tsx`                                    | `/organizatie/date-firma`                              | "Date firmă": what documents print about the provider as a company. Owners edit.                                                                                                                           |
@@ -213,7 +213,7 @@ API client). `src/app/router.ts` builds the router from that tree with the injec
 | `routes/_authenticated/angajati/index.tsx`                                            | `/angajati`                                            | "Angajați" (ADR 021), the sidebar entry after "Clienți": every client's employees in one list, with the status, client and state filters, the text search and the sort in the search params.               |
 | `routes/_authenticated/instructiuni.tsx`                                              | `/instructiuni`                                        | Layout of the instruction library (ADR 012), the sidebar entry "Instrucțiuni proprii" (ADR 034) between the clients and the organization.                                                                  |
 | `routes/_authenticated/instructiuni/index.tsx`                                        | `/instructiuni`                                        | Opens the SSM tab, `/instructiuni/ssm`.                                                                                                                                                                    |
-| `routes/_authenticated/instructiuni/_library.tsx`                                     | `/instructiuni/*`                                      | Pathless layout of the library: the title and one folder tab per domain onto one sheet.                                                                                                                    |
+| `routes/_authenticated/instructiuni/_library.tsx`                                     | `/instructiuni/*`                                      | Pathless layout of the library: the title and one underline tab per domain over its list.                                                                                                                  |
 | `routes/_authenticated/instructiuni/_library/ssm.tsx`                                 | `/instructiuni/ssm`                                    | The occupational safety modules by group, writing, correcting and archiving them.                                                                                                                          |
 | `routes/_authenticated/instructiuni/_library/su.tsx`                                  | `/instructiuni/su`                                     | The fire-safety modules, the same list for the `su` domain.                                                                                                                                                |
 | `routes/_authenticated/instructiuni/nou.tsx`                                          | `/instructiuni/nou`                                    | A new module's form, from "Scrie o instrucțiune": title, domain, category and an optional module to copy in the search; nothing stored before the first save.                                              |
@@ -223,11 +223,11 @@ API client). `src/app/router.ts` builds the router from that tree with the injec
 | `routes/_authenticated/evaluari-de-risc/$profileId.tsx`                               | `/evaluari-de-risc/:profileId`                         | One profile: its result, work system and factors, with the evaluation page's cards. Names the browser tab after the profile.                                                                               |
 | `routes/_authenticated/teste.tsx`                                                     | `/teste`                                               | Layout of the question bank (ADR 024), the sidebar entry "Teste" after "Evaluări de risc".                                                                                                                 |
 | `routes/_authenticated/teste/index.tsx`                                               | `/teste`                                               | Opens the SSM tab, `/teste/ssm`.                                                                                                                                                                           |
-| `routes/_authenticated/teste/_bank.tsx`                                               | `/teste/*`                                             | Pathless layout of the bank: the title "Teste", the sitting rules and one folder tab per test onto one sheet.                                                                                              |
+| `routes/_authenticated/teste/_bank.tsx`                                               | `/teste/*`                                             | Pathless layout of the bank: the title "Teste", the sitting rules and one underline tab per test over its list.                                                                                            |
 | `routes/_authenticated/teste/_bank/ssm.tsx`                                           | `/teste/ssm`                                           | "SSM la angajare": the occupational safety hiring test.                                                                                                                                                    |
 | `routes/_authenticated/teste/_bank/su-la-angajare.tsx`                                | `/teste/su-la-angajare`                                | "SU la angajare": the fire-safety hiring test.                                                                                                                                                             |
 | `routes/_authenticated/teste/_bank/su-anual.tsx`                                      | `/teste/su-anual`                                      | "SU anual": the fire-safety annual test.                                                                                                                                                                   |
-| `routes/_authenticated/legislatie.tsx`                                                | `/legislatie`                                          | Layout of "Legislație" (ADR 017): the title, the last check and four folder tabs on one sheet.                                                                                                             |
+| `routes/_authenticated/legislatie.tsx`                                                | `/legislatie`                                          | Layout of "Legislație" (ADR 017): the title, the last check and four underline tabs.                                                                                                                       |
 | `routes/_authenticated/legislatie/index.tsx`                                          | `/legislatie`                                          | Redirects to "Documente SSM de actualizat".                                                                                                                                                                |
 | `routes/_authenticated/legislatie/documente.tsx`                                      | `/legislatie/documente`                                | Redirects to "Documente SSM de actualizat", the tab before the split by set.                                                                                                                               |
 | `routes/_authenticated/legislatie/documente-ssm.tsx`                                  | `/legislatie/documente-ssm`                            | "Documente SSM de actualizat": the SSM documents behind, one table row per type, with regeneration.                                                                                                        |
@@ -1468,7 +1468,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   notes card is rendered for an owner only, and the API refuses anyone else.
 
 - `/organizatie`: the organization's name, the caller's role as a tag with the help on roles,
-  and folder tabs onto one sheet as on a client's page, each its own route; `/organizatie` itself redirects to the team, which is
+  and underline tabs as on a client's page, each its own route; `/organizatie` itself redirects to the team, which is
   what the page is opened for day to day.
 - `/organizatie/echipa` ("Echipă"): one table on the shared list table, read whole: the
   members from `GET /organization/members` by name, then, for an owner, the open and then the
@@ -1509,7 +1509,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   ([ADR 034](architecture/adr-034-own-instructions-as-app-text.md)) with its help link and no
   subtitle. The page has one tab per domain (amendment of 2026-10-11), "IPSSM" at
   `/instructiuni/ssm` and "IPSU" at `/instructiuni/su`, the abbreviations the documents print,
-  as folder tabs onto one sheet, as Teste and Legislație have them; `/instructiuni` opens the
+  as underline tabs, as Teste and Legislație have them; `/instructiuni` opens the
   SSM tab. A tab lists `GET /instruction-modules?domain=` on the shared data table, in pages
   sorted by title (the default, kept out of the URL), category, version date (newest first) or
   use (most first), each module with its category as text, "v3, din 12.10.2026" with its
@@ -1700,7 +1700,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   `src/features/knowledge-tests/`, "Teste" in the sidebar for owners and specialists alike. The
   page is titled "Teste" with the help on the page, and under it the sitting rules from the
   bank's answer, "10 întrebări pe test, extrase la întâmplare · prag de promovare 70 %" (shown,
-  never set). Below, one folder tab per test onto one white sheet, as Organizație has them:
+  never set). Below, one underline tab per test over its list in one white block, as Organizație has them:
   "SSM la angajare" at `/teste/ssm`, "SU la angajare" at `/teste/su-la-angajare` and "SU anual"
   at `/teste/su-anual`, the sidebar's children in the same order; `/teste` opens the first. The
   layout and the tabs share one read of `GET /organization/tests/questions`, without a domain.
@@ -1766,8 +1766,8 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   drafts included) is a lime pill like Actualizări's: on "Legislație" while its group is shut,
   on the two document entries while it is open, and on the two document tabs.
   `legislation-layout.tsx` keeps the title, with the question mark of the help article
-  „Legislație”, and the last check above four folder tabs on one white sheet (`SectionNav`
-  `variant="folder"` and `TabSheet`, as on Organizație): `/legislatie/documente-ssm`
+  „Legislație”, and the last check above four underline tabs (`SectionNav` and `TabContent`, as
+  on Organizație): `/legislatie/documente-ssm`
   ("Documente SSM de actualizat", where `/legislatie` and the old `/legislatie/documente`
   lead), `/legislatie/documente-su`, `/legislatie/modificari` ("Modificări") and
   `/legislatie/acte` ("Acte urmărite"); the document and acts tabs run edge to edge in the sheet. The last

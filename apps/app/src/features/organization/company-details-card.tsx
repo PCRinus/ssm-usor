@@ -21,7 +21,6 @@ import { replayShow } from '@/app/observability/replay-masking';
 import { Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { LoadFailed } from '@/components/load-failed';
-import { sheetPadding } from '@/components/page-spacing';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { AnafLookupButton } from '@/features/clients/anaf-lookup-button';
 import { CompanyLookupStatus } from '@/features/clients/company-lookup-status';
@@ -74,10 +73,7 @@ export function CompanyDetailsCard({
   });
 
   return (
-    <div
-      data-testid="company-details-card"
-      className={details.isPending || details.isError ? sheetPadding : undefined}
-    >
+    <div data-testid="company-details-card">
       {details.isPending ? (
         <Skeleton className="h-96 w-full" />
       ) : details.isError ? (
@@ -207,8 +203,9 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
       aria-busy={busy}
       noValidate
     >
-      <div className="divide-y">
+      <div className="grid gap-8">
         <FormSection
+          block
           title="Identificare"
           description="Introdu CUI-ul ca să preiei datele de la ANAF. Le poți corecta înainte să le salvezi."
         >
@@ -263,6 +260,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
         </FormSection>
 
         <FormSection
+          block
           title="Sediu și contact"
           description="Adresa din registrul comerțului și telefonul firmei."
         >
@@ -290,6 +288,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
         </FormSection>
 
         <FormSection
+          block
           title="Reprezentant legal"
           description="Cine semnează documentele în numele firmei."
         >
@@ -300,7 +299,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
           {text('legalRepresentativeRole', 'Funcție', { hint: 'De exemplu „Administrator”.' })}
         </FormSection>
 
-        <FormSection title="Cont bancar" description="Apare în contractele cu clienții.">
+        <FormSection block title="Cont bancar" description="Apare în contractele cu clienții.">
           {text('iban', 'IBAN', {
             hint: 'Cu sau fără spații, de exemplu RO49 AAAA 1B31 0075 9384 0000.',
             onChange: followIban,
@@ -310,7 +309,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
           })}
         </FormSection>
         {(errors.root?.server || canEdit) && (
-          <div className="grid gap-6 p-6">
+          <div className="grid gap-6">
             {errors.root?.server && (
               <Notice variant="destructive" data-testid="company-details-error">
                 {errors.root.server.message}

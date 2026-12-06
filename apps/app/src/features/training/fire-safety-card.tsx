@@ -256,10 +256,11 @@ function FireScheduleSummary({
       {categories.length === 0 ? (
         <NoPostsBlock action={<PositionsButton clientId={clientId} />} />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid divide-y">
           {categories.map(({ category, positions }) => (
             <CategoryBlock
               key={category}
+              row
               testId={`fire-schedule-${category === 'execution' ? 'execution' : 'administrative'}`}
               category={category}
               positions={positions}

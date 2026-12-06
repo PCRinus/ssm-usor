@@ -6,7 +6,7 @@ import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 import { useMe } from '@/features/account/use-me';
 import { roleLabels } from '@/features/organization/labels';
 
@@ -27,8 +27,8 @@ function OrganizationLayout() {
   const fullPage = useMatches({
     select: (matches) => matches.some((match) => match.staticData.fullPage),
   });
-  const flushSheet = useMatches({
-    select: (matches) => matches.some((match) => match.staticData.flushSheet),
+  const tabBlock = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.tabBlock),
   });
 
   if (me.isPending) {
@@ -66,16 +66,16 @@ function OrganizationLayout() {
           <HelpLink topic="organizatie.roluri" label="Ajutor: Rolurile" />
         </div>
       </div>
-      <SectionNav label="Secțiunile organizației" variant="folder" className={phoneBleed}>
+      <SectionNav label="Secțiunile organizației" className={phoneBleed}>
         {sections.map(({ to, label, icon }) => (
           <SectionNavLink key={to} to={to} data-testid="organization-section" icon={icon}>
             {label}
           </SectionNavLink>
         ))}
       </SectionNav>
-      <TabSheet flush={flushSheet}>
+      <TabContent block={tabBlock}>
         <Outlet />
-      </TabSheet>
+      </TabContent>
     </div>
   );
 }

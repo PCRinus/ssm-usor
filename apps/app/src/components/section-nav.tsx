@@ -3,12 +3,10 @@ import { createLink, type LinkComponent, useLocation } from '@tanstack/react-rou
 import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import {
   type ComponentProps,
-  createContext,
   type CSSProperties,
   type ReactNode,
   type RefObject,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -19,17 +17,9 @@ import { keepOpener } from '@/app/opener';
 import { phoneStripInset } from './page-spacing';
 
 const tabBase =
-  'inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-[10px] border border-b-0 border-border text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
-const tabInactive =
-  'mb-px h-10 bg-section-tab px-[15px] font-medium text-section-tab-foreground hover:bg-section-tab-hover hover:text-foreground';
-const tabActive =
-  'h-[46px] bg-(--section-tab-surface) px-[18px] font-semibold text-foreground shadow-[0_-3px_8px_rgb(24_52_46/0.07)]';
-const folderTabActive =
-  'h-[46px] bg-card px-[15px] font-semibold text-foreground shadow-[0_-3px_8px_rgb(24_52_46/0.07)]';
-
-type SectionNavVariant = 'tabs' | 'folder';
-
-const SectionNavVariantContext = createContext<SectionNavVariant>('tabs');
+  'inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border-b-2 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const tabInactive = 'border-transparent text-muted-foreground hover:text-foreground';
+const tabActive = 'border-primary text-foreground';
 
 function TabsFrame({
   list: List,
@@ -112,10 +102,10 @@ function TabsFrame({
   }
 
   const arrow =
-    'group absolute top-0 bottom-px flex w-10 cursor-pointer items-end pb-1 from-(--section-tab-surface) from-45% to-transparent text-foreground outline-none focus-visible:[&>span]:outline-2 focus-visible:[&>span]:outline-offset-1 focus-visible:[&>span]:outline-ring';
-  // Not a border on the nav: the viewport would clip the open tab, which has to cover the line.
+    'group absolute top-0 bottom-px flex w-10 cursor-pointer items-center from-(--section-tab-surface) from-45% to-transparent text-foreground outline-none focus-visible:[&>span]:outline-2 focus-visible:[&>span]:outline-offset-1 focus-visible:[&>span]:outline-ring';
+  // Not a border on the nav: the viewport would clip the open tab's underline, which covers the line.
   const listClass =
-    'flex w-max min-w-full items-end gap-[3px] pt-2 shadow-[inset_0_-1px_0_var(--color-border)]';
+    'flex w-max min-w-full items-end gap-7 shadow-[inset_0_-1px_0_var(--color-border)]';
   const arrowFace =
     'flex size-8 items-center justify-center rounded-full border bg-card shadow-xs transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground group-active:bg-primary/85';
 
@@ -188,22 +178,19 @@ function useStuck(ref: RefObject<HTMLElement | null>, watch: boolean) {
 }
 
 // Nested under another one, it stays in the flow: two sticky navs would cover each other.
-// The folder variant's line is the top edge of the sheet that follows it (TabSheet).
 export function SectionNav({
   label,
   nested = false,
-  variant = 'tabs',
   className,
   children,
 }: {
   label: string;
   nested?: boolean;
-  variant?: SectionNavVariant;
   className?: string;
   children: ReactNode;
 }) {
   const navRef = useRef<HTMLElement>(null);
-  const stuck = useStuck(navRef, variant === 'folder' && !nested);
+  const stuck = useStuck(navRef, !nested);
   return (
     <nav
       ref={navRef}
@@ -212,23 +199,21 @@ export function SectionNav({
       className={cn(
         'min-w-0 bg-background',
         !nested && 'sticky top-16 z-20',
-        // The strip's line is close to the tab fill above it, so on its own it cannot part a stuck
-        // strip from the rows passing beneath. Forced colours drop the line and the shade alike.
+        // A hairline alone cannot part a stuck strip from the rows passing beneath it. Forced
+        // colours drop the line and the shade alike.
         stuck &&
           'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2.5 after:bg-linear-to-b after:from-[rgb(24_52_46/0.08)] after:to-transparent forced-colors:after:border-t',
         className
       )}
     >
-      <SectionNavVariantContext value={variant}>
-        <TabsFrame
-          list="ul"
-          surface="var(--color-background)"
-          className={variant === 'folder' ? phoneStripInset : undefined}
-          revealInset={variant === 'folder' ? 40 : 0}
-        >
-          {children}
-        </TabsFrame>
-      </SectionNavVariantContext>
+      <TabsFrame
+        list="ul"
+        surface="var(--color-background)"
+        className={phoneStripInset}
+        revealInset={40}
+      >
+        {children}
+      </TabsFrame>
     </nav>
   );
 }
@@ -250,29 +235,11 @@ function SectionNavAnchor({
   countUnit?: string;
   marker?: ReactNode;
 }) {
-  const variant = useContext(SectionNavVariantContext);
   const open = props['aria-current'] === 'page';
-  const folder = variant === 'folder';
   return (
-    <a
-      {...props}
-      className={cn(
-        tabBase,
-        open ? (folder ? folderTabActive : tabActive) : tabInactive,
-        className
-      )}
-    >
+    <a {...props} className={cn(tabBase, open ? tabActive : tabInactive, className)}>
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {folder && typeof children === 'string' ? (
-        <span
-          data-label={children}
-          className="inline-flex flex-col after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)_/_'']"
-        >
-          {children}
-        </span>
-      ) : (
-        children
-      )}
+      {children}
       {marker}
       {count !== undefined && count > 0 && (
         <span data-testid="section-nav-count" className={countPill}>
@@ -302,7 +269,7 @@ export function SectionTabs({
 }: {
   label: string;
   value: string;
-  /** The colour of the panel the open tab opens onto. */
+  /** The colour behind the row, which the scroll fades at its ends blend into. */
   surface?: string;
   className?: string;
   children: ReactNode;

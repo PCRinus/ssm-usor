@@ -203,7 +203,7 @@ export function ResponsiblePersonsCard({
   return (
     <SectionCard
       data-testid="responsible-persons-card"
-      className={cn('gap-4', !empty && !persons.isError && 'overflow-hidden pb-0')}
+      className={cn('gap-4', !empty && !persons.isError && 'overflow-hidden py-0')}
       title="Persoane responsabile"
       help="instruire.persoane-responsabile"
       actionClassName="max-sm:contents"

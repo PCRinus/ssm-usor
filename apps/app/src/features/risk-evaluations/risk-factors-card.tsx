@@ -102,7 +102,7 @@ export function RiskFactorsCard({
       id={id}
       headingLevel={headingLevel}
       data-testid="risk-factors-card"
-      className={cn(factors.length > 0 && 'overflow-hidden pb-0')}
+      className={cn(factors.length > 0 && 'overflow-hidden py-0')}
       description={description}
       title={
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -133,7 +133,11 @@ export function RiskFactorsCard({
       }
     >
       {error && (
-        <Notice variant="destructive" data-testid="risk-factors-error">
+        <Notice
+          variant="destructive"
+          data-testid="risk-factors-error"
+          className={cn(factors.length > 0 && 'mt-4')}
+        >
           {error}
         </Notice>
       )}

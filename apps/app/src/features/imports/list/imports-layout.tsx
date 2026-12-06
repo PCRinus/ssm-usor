@@ -6,7 +6,7 @@ import { getListClosedImportsQueryKey } from '@/api/generated/api';
 import { HelpLink } from '@/components/help-link';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 
 import { closedSince, statusesOf } from '../open-imports';
 import { useCreditsBalance } from '../use-credits-balance';
@@ -53,7 +53,7 @@ export function ImportsLayout() {
         </div>
         {balance && !never && <CreditsLeftLine balance={balance} />}
       </div>
-      <SectionNav label="Secțiunile paginii Importuri AI" variant="folder" className={phoneBleed}>
+      <SectionNav label="Secțiunile paginii Importuri AI" className={phoneBleed}>
         {importSections.map((section) => (
           <SectionNavLink
             key={section.to}
@@ -67,9 +67,9 @@ export function ImportsLayout() {
           </SectionNavLink>
         ))}
       </SectionNav>
-      <TabSheet flush>
+      <TabContent block>
         <Outlet />
-      </TabSheet>
+      </TabContent>
     </div>
   );
 }

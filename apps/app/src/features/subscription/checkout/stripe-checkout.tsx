@@ -85,7 +85,7 @@ export default function StripeCheckout({
         heading={heading}
         picker={picker}
         card={
-          <BillingCard title="Metoda de plată">
+          <BillingCard title="Metoda de plată" inlineTitle>
             <Notice variant="warning">
               Plata nu este disponibilă acum. Încearcă din nou mai târziu.
             </Notice>
@@ -231,7 +231,7 @@ function CheckoutForm({
       heading={heading}
       picker={picker}
       card={
-        <BillingCard title="Metoda de plată" data-testid="card-section">
+        <BillingCard title="Metoda de plată" inlineTitle data-testid="card-section">
           <PaymentElement
             options={{
               layout: 'tabs',

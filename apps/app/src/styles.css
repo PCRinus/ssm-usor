@@ -186,42 +186,25 @@ tr[data-pointed] {
   --color-dashboard-bar: var(--dashboard-bar);
 }
 
-@layer base {
-  :root {
-    --panel-ring: 0 0 0 1px color-mix(in srgb, var(--brand-forest) 18%, transparent);
-    --panel-contact: 0 1px 2px 0 color-mix(in srgb, var(--brand-forest) 8%, transparent);
-    --panel-lift: 0 4px 12px -4px color-mix(in srgb, var(--brand-forest) 16%, transparent);
-    --panel-shadow: var(--panel-ring), var(--panel-contact), var(--panel-lift);
-  }
-
-  @media (width < 40rem) {
-    :root {
-      --panel-lift: 0 2px 6px -2px color-mix(in srgb, var(--brand-forest) 14%, transparent);
-    }
-  }
+/* A section's title-line actions sit on the cream page, where the grey fill is kept for actions
+   inside white blocks; there they take the bordered look. Un-layered so it outranks the variant's
+   utilities; not keyed on data-slot, which a menu trigger replaces with its own. */
+[data-slot='section-actions'] [data-variant='secondary']:not(:hover) {
+  background-color: transparent;
+}
+[data-slot='section-actions'] [data-variant='secondary'] {
+  border: 1px solid var(--input);
 }
 
-/* Un-layered so it outranks the card's utilities; :where keeps a [data-pointed] outline above it.
-   High-contrast mode drops shadows, so the transparent outline draws the panel's edge there.
-   A flush sheet's content runs edge to edge in it, so nothing there is raised. */
-:where(
-  [data-slot='tab-sheet']:not([data-flush])
-    :is([data-slot='card'], [data-sheet-panel]):not([data-slot='card'] *, [data-sheet-panel] *)
-) {
-  border-width: 0;
+/* A tab's sections are flat white blocks on the page. Un-layered, so it outranks the shared
+   card's own shadow and radius. */
+:where([data-slot='tab-content'] [data-slot='card']) {
   border-radius: var(--radius);
-  box-shadow: var(--panel-shadow);
-  outline: 1px solid transparent;
+  box-shadow: none;
 }
 
-[data-slot='tab-sheet'] h2[data-slot='section-card-title'] {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  letter-spacing: -0.01em;
-}
-
-/* The cream fill of an outline button reads as a tint on white. Not keyed on data-slot, which a
-   menu trigger replaces with its own. */
-[data-slot='tab-sheet'] [data-variant='outline'] {
+/* The cream fill of an outline button reads as a tint on white. Keyed on the title line, the one
+   place in a tab on cream, since many white blocks are hand-built and carry no slot. */
+[data-slot='tab-content'] [data-variant='outline']:not([data-slot='section-actions'] *) {
   --background: var(--card);
 }

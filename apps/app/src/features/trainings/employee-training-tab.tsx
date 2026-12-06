@@ -282,18 +282,20 @@ export function EmployeeTrainingTab({
     <div data-testid="employee-training-tab" data-domain={domain} className="grid gap-4">
       <div
         data-testid="training-tab-actions"
+        data-slot="section-actions"
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end"
       >
         {!isEmptyOrLoading(records.status, all.length) && recordButton}
         <TrainingSheetDownload clientId={clientId} employeeId={employeeId} domain={domain} />
       </div>
-      <TrainingSheetReadiness clientId={clientId} employeeId={employeeId} domain={domain} />
+      <div data-slot="section-actions" className="empty:hidden">
+        <TrainingSheetReadiness clientId={clientId} employeeId={employeeId} domain={domain} />
+      </div>
 
       <dl
         data-testid="training-status"
-        data-sheet-panel
         aria-label="Starea instruirii"
-        className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border bg-card p-6 text-sm lg:grid-cols-4"
+        className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border bg-card p-6 text-sm lg:grid-cols-4"
       >
         <StatusFact label="Starea instruirii">
           {status.state ? (
@@ -348,131 +350,132 @@ export function EmployeeTrainingTab({
 
       <section
         data-testid="training-records"
-        data-sheet-panel
         aria-labelledby={recordsHeadingId}
-        className="overflow-hidden rounded-xl border bg-card pt-5"
+        className="grid min-w-0 gap-3"
       >
-        <div className="flex min-h-8 items-center px-6 pb-3 text-xl leading-7">
-          <h2 id={recordsHeadingId} className="inline font-semibold tracking-[-0.01em]">
+        <div className="flex min-h-8 items-center text-lg leading-snug">
+          <h2 id={recordsHeadingId} className="inline font-semibold">
             Instruiri
           </h2>
           <HelpLink topic="angajati.instruire" label="Ajutor: Instruiri" className="ml-1" />
         </div>
-        {records.isSuccess && all.length === 0 ? (
-          <ListEmpty className="pt-2">
-            <EmptyState
-              icon={ClipboardCheck}
-              data-testid="training-records-empty"
-              actions={recordButton}
-            >
-              Nicio instruire înregistrată încă. Fiecare instruire {label} a lucrătorului apare aici
-              și în fișa lui individuală.
-            </EmptyState>
-          </ListEmpty>
-        ) : (
-          <>
-            {records.isSuccess && (
-              <>
-                <ListCardHeader className="px-6 pt-0">
-                  <ListFilters
+        <div className="overflow-hidden rounded-lg border bg-card">
+          {records.isSuccess && all.length === 0 ? (
+            <ListEmpty>
+              <EmptyState
+                icon={ClipboardCheck}
+                data-testid="training-records-empty"
+                actions={recordButton}
+              >
+                Nicio instruire înregistrată încă. Fiecare instruire {label} a lucrătorului apare
+                aici și în fișa lui individuală.
+              </EmptyState>
+            </ListEmpty>
+          ) : (
+            <>
+              {records.isSuccess && (
+                <>
+                  <ListCardHeader className="px-6">
+                    <ListFilters
+                      facets={ownTrainingFacets}
+                      values={listFilters.values}
+                      onChange={changeFilters}
+                      total={total}
+                      applyLabel={(pending) =>
+                        `Arată ${trainingNoun(shownRecords(all, { ...search, ...toSearch(pending) }).length)}`
+                      }
+                      countLabel={trainingNoun}
+                      testId="training-records-filters"
+                      align="start"
+                    />
+                    <ListCount testId="training-records-count">
+                      {filtered ? (
+                        <>
+                          <b className="font-semibold text-foreground">{total}</b> din{' '}
+                          {trainingNoun(all.length)}
+                        </>
+                      ) : (
+                        trainingNoun(all.length)
+                      )}
+                    </ListCount>
+                  </ListCardHeader>
+                  <AppliedFilters
                     facets={ownTrainingFacets}
                     values={listFilters.values}
                     onChange={changeFilters}
-                    total={total}
-                    applyLabel={(pending) =>
-                      `Arată ${trainingNoun(shownRecords(all, { ...search, ...toSearch(pending) }).length)}`
+                    testId="training-records-applied-filters"
+                  />
+                </>
+              )}
+              <DataTable
+                testId="training-records-table"
+                rowTestId="training-record-item"
+                label={`Instruirile ${label}`}
+                columns={columns}
+                data={shown}
+                rowKey={rowKey}
+                onRowClick={toggle}
+                expansion={{
+                  isOpen: (row) => opened.has(row.id),
+                  onToggle: toggle,
+                  label: (row) => `Detaliile instruirii ${trainingLabel(row.training)}`,
+                  testId: 'training-record-open',
+                  render: (row) => (
+                    <RecordDetails
+                      clientId={clientId}
+                      employeeName={formatEmployeeName(employee)}
+                      record={row}
+                      readOnly={readOnly}
+                    />
+                  ),
+                }}
+                meta={{ page: 1, pageSize: Math.max(total, 1), total }}
+                noun={['instruire', 'instruiri']}
+                status={records.status}
+                isFetching={records.isFetching}
+                sort={{
+                  sort: search.sort ?? defaultSort.sort,
+                  order: search.order ?? defaultSort.order,
+                }}
+                onSortChange={(next) =>
+                  onSearch({
+                    sort: next.sort === defaultSort.sort ? undefined : (next.sort as OwnSortKey),
+                    order: next.order === defaultSort.order ? undefined : next.order,
+                  })
+                }
+                onPageChange={() => undefined}
+                error={
+                  <WorkersListError
+                    error={records.error}
+                    testId="training-records"
+                    onRetry={() => void records.refetch()}
+                    retrying={records.isFetching}
+                    message="Nu am putut încărca instruirile. Încearcă din nou."
+                  />
+                }
+                empty={
+                  <EmptyState
+                    icon={SearchX}
+                    title="Nicio instruire nu se potrivește"
+                    data-testid="training-records-empty-filtered"
+                    actions={
+                      <Button
+                        variant="secondary"
+                        data-testid="training-records-empty-filtered-clear"
+                        onClick={() => changeFilters({})}
+                      >
+                        Șterge filtrele
+                      </Button>
                     }
-                    countLabel={trainingNoun}
-                    testId="training-records-filters"
-                    align="start"
-                  />
-                  <ListCount testId="training-records-count">
-                    {filtered ? (
-                      <>
-                        <b className="font-semibold text-foreground">{total}</b> din{' '}
-                        {trainingNoun(all.length)}
-                      </>
-                    ) : (
-                      trainingNoun(all.length)
-                    )}
-                  </ListCount>
-                </ListCardHeader>
-                <AppliedFilters
-                  facets={ownTrainingFacets}
-                  values={listFilters.values}
-                  onChange={changeFilters}
-                  testId="training-records-applied-filters"
-                />
-              </>
-            )}
-            <DataTable
-              testId="training-records-table"
-              rowTestId="training-record-item"
-              label={`Instruirile ${label}`}
-              columns={columns}
-              data={shown}
-              rowKey={rowKey}
-              onRowClick={toggle}
-              expansion={{
-                isOpen: (row) => opened.has(row.id),
-                onToggle: toggle,
-                label: (row) => `Detaliile instruirii ${trainingLabel(row.training)}`,
-                testId: 'training-record-open',
-                render: (row) => (
-                  <RecordDetails
-                    clientId={clientId}
-                    employeeName={formatEmployeeName(employee)}
-                    record={row}
-                    readOnly={readOnly}
-                  />
-                ),
-              }}
-              meta={{ page: 1, pageSize: Math.max(total, 1), total }}
-              noun={['instruire', 'instruiri']}
-              status={records.status}
-              isFetching={records.isFetching}
-              sort={{
-                sort: search.sort ?? defaultSort.sort,
-                order: search.order ?? defaultSort.order,
-              }}
-              onSortChange={(next) =>
-                onSearch({
-                  sort: next.sort === defaultSort.sort ? undefined : (next.sort as OwnSortKey),
-                  order: next.order === defaultSort.order ? undefined : next.order,
-                })
-              }
-              onPageChange={() => undefined}
-              error={
-                <WorkersListError
-                  error={records.error}
-                  testId="training-records"
-                  onRetry={() => void records.refetch()}
-                  retrying={records.isFetching}
-                  message="Nu am putut încărca instruirile. Încearcă din nou."
-                />
-              }
-              empty={
-                <EmptyState
-                  icon={SearchX}
-                  title="Nicio instruire nu se potrivește"
-                  data-testid="training-records-empty-filtered"
-                  actions={
-                    <Button
-                      variant="secondary"
-                      data-testid="training-records-empty-filtered-clear"
-                      onClick={() => changeFilters({})}
-                    >
-                      Șterge filtrele
-                    </Button>
-                  }
-                >
-                  Nicio instruire {label} a lucrătorului nu se potrivește filtrelor alese. Scoate
-                  unul dintre filtrele de mai sus sau pornește din nou de la toate instruirile.
-                </EmptyState>
-              }
-            />
-          </>
-        )}
+                  >
+                    Nicio instruire {label} a lucrătorului nu se potrivește filtrelor alese. Scoate
+                    unul dintre filtrele de mai sus sau pornește din nou de la toate instruirile.
+                  </EmptyState>
+                }
+              />
+            </>
+          )}
+        </div>
       </section>
 
       <TrainingDialog

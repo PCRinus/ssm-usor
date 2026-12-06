@@ -3,7 +3,7 @@ import { Outlet } from '@tanstack/react-router';
 import { HelpLink } from '@/components/help-link';
 import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
-import { TabSheet } from '@/components/tab-sheet';
+import { TabContent } from '@/components/tab-content';
 
 import { instructionSections } from './instruction-sections';
 
@@ -16,7 +16,7 @@ export function InstructionLibraryLayout() {
       </div>
       <SectionNav
         label="Secțiunile instrucțiunilor proprii"
-        variant="folder"
+
         className={phoneBleed}
       >
         {instructionSections.map(({ to, label, icon }) => (
@@ -25,9 +25,9 @@ export function InstructionLibraryLayout() {
           </SectionNavLink>
         ))}
       </SectionNav>
-      <TabSheet flush>
+      <TabContent block>
         <Outlet />
-      </TabSheet>
+      </TabContent>
     </div>
   );
 }
