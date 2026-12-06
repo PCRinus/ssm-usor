@@ -37,7 +37,9 @@ Below the list, once: "Ofertele prin e-mail sau SMS cer acordul prealabil al fir
 | `crestere`   | "Are 11 angajați în bilanțul pe 2025, față de 4 pe 2024."          | Ministerul Finanțelor balance sheets (CC BY 4.0) | Once a year, the national bulk file: average headcount grew by at least 2, or from 0 to at least 1.                                            |
 | `achizitie`  | "A cumpărat servicii SSM în martie 2025."                          | SEAP open data (CC BY 4.0)                       | Quarterly bulk files: direct purchases and award notices with SSM or SU CPV codes, by public buyers.                                           |
 
-A job offer from an established employer is a weak signal: every employer needs SSM from its first employee, so it most likely has a provider already (Mircea, 2026-12-06). The `angajeaza` signal therefore carries the context that makes it strong, and the list ranks those cases first: the employer's headcount in its last balance sheet (first employees: at most 2), its registration date (young: registered in the last 24 months), and a work locality in another county than its registered office (a new site; București and Ilfov count as one county). These come from ANAF's balance-sheet service (`webservicesp.anaf.ro/bilant`, reachable from a runner) and the company lookup. An offer with none of them stays, lower in the list, until the measuring run decides whether to keep it. The same holds for `crestere`: a jump from a written 0 is the strong case, and a balance sheet that leaves the headcount blank is not compared at all.
+A job offer from an established employer is a weak signal: every employer needs SSM from its first employee, so it most likely has a provider already (Mircea, 2026-12-06). The `angajeaza` signal therefore carries the context that makes it strong: first employees (at most 2 in the employer's last balance sheet); a young, small firm (registered in the last 24 months, with a headcount unknown or at most 9: a young firm of 159 is not a lead); or a new site (a work locality in another county than the registered office; București and Ilfov count as one county). These come from ANAF's balance-sheet service (`webservicesp.anaf.ro/bilant`, reachable from a runner) and the company lookup. For `crestere` only a jump from a written 0 is strong, and a balance sheet that leaves the headcount blank is not compared at all.
+
+**Radar lists a job offer or a growth only when it is strong** (Mircea, 2026-12-06: the useful leads are firms at the start of the road and new sites of existing ones). Weak ones stay stored, since they carry an employer's headcount between runs and serve the measuring run, but they are never listed, counted, drawn or named under a row's other signals. New firms and public purchases are listed whatever their strength; strength still ranks them. The daily ANOFM run reads every open offer again and rewrites its strength, so a change of the rule reaches the stored offers on the next run.
 
 A signal is shown for twelve months after its date (an open ANOFM offer until it closes), then dropped.
 
@@ -45,7 +47,7 @@ ONRC, the balance sheets and SEAP's bulk files are on data.gov.ro, which a runne
 
 ### Who is included
 
-Legal persons and public bodies only. Sole traders (PFA, II, IF) are left out: their name and address are the owner's personal data. Firms ANAF lists as inactive or struck off are left out.
+Legal persons and public bodies only, and in the list only those with a **phone or an e-mail**: an organisation with neither is never listed, counted or drawn (Mircea, 2026-12-06). The import keeps storing it, since a contact can arrive later. Sole traders (PFA, II, IF) are left out: their name and address are the owner's personal data. Firms ANAF lists as inactive or struck off are left out.
 
 ### Organisation details and contacts
 
@@ -62,7 +64,9 @@ At the matched Overture place when there is one; otherwise at its locality's cen
 
 ### The zone
 
-Per organization: a list of counties, by default the organization's own county, and the office position, by default the organization's locality centre. Owners change it in **Zona și sursele**, where they also turn signal kinds off. A distance filter (10 to 100 km from the office) narrows the list without changing the zone.
+Per organization: a list of counties, by default the organization's own county, and the office position, by default the organization's locality centre.
+
+An organisation is in a zone through its listed signals. A job offer at a new site counts in the work county, not the seat's: the organisation is listed to the work county's providers, its row's locality, map position (the work locality's centre, approximate) and distance are the work site's, and the seat's providers see it only if another listed signal puts it at the seat. Of several sites in one zone the row takes the place of its strongest signal, then the one nearest the office. Every other signal counts at the seat. An offer in Ilfov from a firm seated in București, or the reverse, counts in both, as one area. Owners change it in **Zona și sursele**, where they also turn signal kinds off. A distance filter (10 to 100 km from the office) narrows the list without changing the zone.
 
 ### Data model
 

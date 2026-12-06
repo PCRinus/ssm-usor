@@ -25,14 +25,20 @@ stored (100 CUIs a request, one request a second); sole traders (PFA, II, IF, AF
 professional offices), inactive and struck-off firms are left out with their signals. A run ends
 with the expiry sweep: signals a day past `expires_on`, then organisations left with none.
 
-A signal has strength 2, and the list ranks it first, when it says the organisation most likely
-has no provider yet: a job offer from an employer with at most 2 employees in its last balance
-sheet, registered in the last 24 months, or hiring in another county than its seat (București and
-Ilfov count as one); growth from a written headcount of 0. Growth is compared only between two
-written headcounts: a balance sheet that leaves the indicator blank is unknown, not 0. ANAF's
-balance-sheet service answers one CUI a request, 1.2 s each as measured, so `anofm` asks it for at most
-500 employers a run (some 10 minutes) and carries each answer in the employer's offers for the year
-it covers; until then an offer has no `employees` and is rated on the other two.
+A signal has strength 2 when it says the organisation most likely has no provider yet: a job offer
+from an employer with at most 2 employees in its last balance sheet, registered in the last 24
+months with a headcount unknown or at most 9, or hiring in another county than its seat (București
+and Ilfov count as one); growth from a written headcount of 0. Radar lists a job offer or a growth
+only at strength 2; the weak ones are stored all the same, for the headcounts they carry and the
+measuring run. Growth is compared only between two written headcounts: a balance sheet that leaves
+the indicator blank is unknown, not 0. ANAF's balance-sheet service answers one CUI a request, 1.2 s
+each as measured, so `anofm` asks it for at most 500 employers a run (some 10 minutes) and carries
+each answer in the employer's offers for the year it covers; until then an offer has no `employees`,
+and a young firm's offer is strong until its headcount says otherwise.
+
+Every `anofm` run reads all open offers again and upserts each with the strength worked out on the
+day, so a change of the rule reaches every stored offer on the next run. `mf` signals are written
+once a year; the from-0 rule has not changed, so they need no rerun.
 
 Options: `--limit <n>` passes at most n signals per source (a trial), `--sample <n>` prints rows
 of a dry run, `--dump <file>` writes a dry run's rows as JSON lines, `--anaf-refresh <n>` (default
@@ -148,8 +154,6 @@ local --balance-sheets 0` again; the radar tables were put back to their seed af
   ANAF's form, so an ONRC-born row changes once at its first refresh. When the refresh moves the
   seat to another locality, an exact position stays where Overture put it, with its contacts,
   until the next monthly `overture` run no longer matches it.
-- The page writes "Sediul e în …" whenever the seat's county differs from the work county,
-  București and Ilfov included, though such an offer is no longer strong.
 
 ## Credits and licences
 
