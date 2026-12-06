@@ -66,7 +66,9 @@ function ClientSection({ page, isOwner }: { page: ClientSectionPage; isOwner: bo
           title={clientSectionPages[page].title}
           facts={<CurrentClientHeaderFact />}
           actionsWidth="wide"
-          actions={<SectionSteps {...neighbours} testId="client-section-steps" />}
+          actions={
+            <SectionSteps {...neighbours} label="Secțiunile vecine" testId="client-section-steps" />
+          }
         />
         {client.archivedAt && (
           <Notice variant="warning" data-testid="client-archived-banner" title="Client arhivat">
@@ -77,7 +79,12 @@ function ClientSection({ page, isOwner }: { page: ClientSectionPage; isOwner: bo
       <TabContent block={tabBlock}>
         <Outlet />
       </TabContent>
-      <SectionSteps {...neighbours} testId="client-section-steps-bottom" className="mt-8" />
+      <SectionSteps
+        {...neighbours}
+        label="Secțiunea anterioară și următoare"
+        testId="client-section-steps-bottom"
+        className="mt-8"
+      />
     </div>
   );
 }
@@ -88,11 +95,13 @@ const stepLink =
 function SectionSteps({
   previous,
   next,
+  label,
   testId,
   className,
 }: {
   previous: ClientSectionRow | null;
   next: ClientSectionRow | null;
+  label: string;
   testId: string;
   className?: string;
 }) {
@@ -100,7 +109,7 @@ function SectionSteps({
   if (!previous && !next) return null;
   return (
     <nav
-      aria-label="Secțiunile vecine"
+      aria-label={label}
       data-testid={testId}
       className={cn('flex w-full items-center justify-between gap-x-6', className)}
     >

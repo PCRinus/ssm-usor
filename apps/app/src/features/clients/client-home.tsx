@@ -87,7 +87,11 @@ export function ClientHome() {
     : undefined;
 
   return (
-    <div data-testid="client-page" data-section="home">
+    <div
+      data-testid="client-page"
+      data-section="home"
+      data-state={overview ? 'ready' : overviewQuery.isError ? 'failed' : 'loading'}
+    >
       <div className="mb-8 space-y-5">
         <RecordHeader
           back={<BackLink to="/clienti" label="Înapoi la clienți" />}
@@ -598,9 +602,13 @@ function SectionLine({
   state: RowState | undefined;
 }) {
   const Icon = row.icon;
+  const labelId = useId();
+  const stateId = useId();
   return (
     <li className="border-t border-row-rule first:border-t-0">
       <Link
+        aria-labelledby={labelId}
+        aria-describedby={stateId}
         to={clientSectionPages[row.page].to}
         params={{ clientId }}
         hash={row.hash}
@@ -621,9 +629,12 @@ function SectionLine({
           <Icon className="size-4" />
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="text-sm font-medium">{row.label}</span>
+          <span id={labelId} className="text-sm font-medium">
+            {row.label}
+          </span>
           {state ? (
             <span
+              id={stateId}
               data-testid="client-section-state"
               data-tone={state.tone}
               className={cn('flex items-center gap-1.5 text-[0.8125rem]', stateText[state.tone])}
@@ -644,7 +655,7 @@ function SectionLine({
               <span className="truncate">{state.text}</span>
             </span>
           ) : (
-            <span className="truncate text-[0.8125rem] text-muted-foreground">
+            <span id={stateId} className="truncate text-[0.8125rem] text-muted-foreground">
               {row.description}
             </span>
           )}
