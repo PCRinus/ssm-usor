@@ -1,5 +1,5 @@
 begin;
-select plan(63);
+select plan(65);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -408,6 +408,23 @@ select is(
   pg_temp.cuis(pg_temp.radar(p_county_codes => '{IF}')) || pg_temp.cuis(pg_temp.radar(p_county_codes => '{B}')),
   array['121', '121'],
   'a București firm hiring in Ilfov is in an Ilfov zone and, București and Ilfov being one area, in a București zone'
+);
+
+select is(
+  (select jsonb_build_object('cuis', to_jsonb(pg_temp.cuis(r)), 'total', r -> 'total', 'signals', jsonb_array_length(pg_temp.item(r, '121') -> 'signals'))
+   from pg_temp.radar(p_county_codes => '{B,IF}') as r),
+  '{"cuis": ["121"], "total": 1, "signals": 1}'::jsonb,
+  'and once, with its offer once, in a zone of both'
+);
+
+insert into public.radar_organizations (cui, name, county_code, locality, phone, phone_source) values
+  ('131', 'Mu Fără Localitate S.R.L.', 'CJ', 'Cluj-Napoca', '0264 131 131', 'anaf');
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, strength) values
+  ('131', 'angajeaza', current_date - 1, current_date + 30, '{"workCountyCode": "SV"}', 'anofm', 't20', 2);
+
+select ok(
+  not pg_temp.cuis(pg_temp.radar(p_county_codes => '{SV,CJ}')) @> array['131'],
+  'an offer in another county without a work locality has no place, and lists the firm to no zone'
 );
 
 insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref) values
