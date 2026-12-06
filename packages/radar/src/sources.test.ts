@@ -6,12 +6,19 @@ import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { anofmCountyMap, offerSignal, readOffers } from './anofm';
-import { balanceSheetEditions, type CkanPackage, newestFirmSnapshot } from './ckan';
+import { anofmCountyMap, fetchAnofmOffers, offerSignal, readOffers } from './anofm';
+import { balanceSheetEditions, type CkanPackage, fileName, newestFirmSnapshot } from './ckan';
 import { jsonLines } from './duckdb';
 import { employeesColumn, grew, growthSignals, readHeadcounts } from './mf';
 import { odsRows } from './ods';
-import { isNewFirm, newFirmSignal, onrcDetails, type OnrcFirm, scanOnrc } from './onrc';
+import {
+  isNewFirm,
+  isSoleTrader,
+  newFirmSignal,
+  onrcDetails,
+  type OnrcFirm,
+  scanOnrc,
+} from './onrc';
 import { purchaseColumns, purchaseDomain, purchaseSignal } from './seap';
 
 const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
@@ -394,5 +401,38 @@ describe('DuckDB JSON lines', () => {
     const rows = [];
     for await (const row of jsonLines(path)) rows.push(row);
     expect(rows).toEqual([{ Denumire: 'Servicii\u2028SSM' }, { Denumire: 'PSI' }]);
+  });
+});
+
+describe('safety', () => {
+  const answering = (page: unknown) => ({
+    json: () => Promise.resolve(page),
+    download: () => Promise.reject(new Error('not used')),
+  });
+
+  it('never calls an empty or unreadable ANOFM answer complete', async () => {
+    const empty = await fetchAnofmOffers(answering({ rows: [], total: 0 }), { pauseMs: 0 });
+    expect(empty.complete).toBe(false);
+    const changed = await fetchAnofmOffers(
+      answering({ rows: Array.from({ length: 20 }, () => ({ id: 'x' })), total: 20 }),
+      { pageSize: 100, pauseMs: 0 }
+    );
+    expect(changed.complete).toBe(false);
+  });
+
+  it('takes a registration number starting with F for a sole trader', () => {
+    expect(
+      isSoleTrader({ legalForm: null, name: 'Atelier Proba', registrationCode: 'F33/1/2026' })
+    ).toBe(true);
+    expect(
+      isSoleTrader({ legalForm: null, name: 'Atelier Proba', registrationCode: 'J33/1/2026' })
+    ).toBe(false);
+  });
+
+  it('keeps a downloaded file inside the cache', () => {
+    const resource = { id: 'r1', url: 'https://data.gov.ro/x/..%2F..%2Fescape.csv' } as Parameters<
+      typeof fileName
+    >[0];
+    expect(fileName(resource)).toBe('escape.csv');
   });
 });

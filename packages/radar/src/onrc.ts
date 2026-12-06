@@ -59,8 +59,11 @@ export function readOnrcLine(line: string, columns: ReadonlyMap<string, number>)
   };
 }
 
-export const isSoleTrader = (firm: Pick<OnrcFirm, 'legalForm' | 'name'>) =>
-  isSoleTraderForm(firm.legalForm) || isSoleTraderName(firm.name);
+// Sole traders' registration numbers start with F (J for companies, C for cooperatives).
+export const isSoleTrader = (firm: Pick<OnrcFirm, 'legalForm' | 'name' | 'registrationCode'>) =>
+  isSoleTraderForm(firm.legalForm) ||
+  isSoleTraderName(firm.name) ||
+  /^F/iu.test(firm.registrationCode);
 
 export function onrcDetails(firm: OnrcFirm, caenCode: string | null): OrganizationDetails | null {
   if (!firm.countyCode || !firm.locality) return null;

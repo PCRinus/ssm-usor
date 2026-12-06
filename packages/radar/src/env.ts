@@ -59,13 +59,16 @@ function localTarget(cwd: string): Target {
   return { label: 'local', url: status.API_URL, secretKey: status.SECRET_KEY };
 }
 
-// Without --env, the workflow's environment names the project.
+// Without --env, the workflow's environment names the project. Radar runs on non-prod only until
+// production is switched on (ADR 049), so any other project is refused.
 function environmentTarget(env: NodeJS.ProcessEnv): Target {
   const parsed = z
     .object({ SUPABASE_URL: z.url(), SUPABASE_SECRET_KEY: z.string().min(1) })
     .safeParse(env);
   if (!parsed.success)
     throw new Error('Pass --env local|non-prod, or set SUPABASE_URL and SUPABASE_SECRET_KEY.');
+  if (new URL(parsed.data.SUPABASE_URL).hostname !== `${nonProdRef}.supabase.co`)
+    throw new Error('SUPABASE_URL does not point at non-prod; nothing was written.');
   return {
     label: new URL(parsed.data.SUPABASE_URL).hostname,
     url: parsed.data.SUPABASE_URL,

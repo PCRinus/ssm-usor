@@ -306,8 +306,11 @@ export function createSupabaseStore(
       }
     },
 
-    // Without a database function for it, the organisations left with no signal are found here.
+    // Without a database function for it, the organisations left with no signal are found here. The
+    // reads are not one snapshot and another run may be saving an organisation before its signals,
+    // so each candidate is checked again and only one untouched for an hour is deleted.
     async sweep(today) {
+      const untouchedSince = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       const { error, count } = await client
         .from('radar_signals')
         .delete({ count: 'exact' })
@@ -325,15 +328,26 @@ export function createSupabaseStore(
         (from, to) => client.from('radar_organizations').select('cui').order('cui').range(from, to),
         (row) => z.object({ cui: z.string() }).parse(row).cui
       );
-      const orphans = all.filter((cui) => !withSignals.has(cui));
-      for (const batch of chunks(orphans, keyBatch)) {
-        const { error: deleteError } = await client
-          .from('radar_organizations')
-          .delete()
+      const candidates = all.filter((cui) => !withSignals.has(cui));
+      let organizations = 0;
+      for (const batch of chunks(candidates, keyBatch)) {
+        const { data, error: checkError } = await client
+          .from('radar_signals')
+          .select('cui')
           .in('cui', batch);
+        fail('Checking organisations', checkError);
+        const signalled = new Set((data ?? []).map((row) => row.cui));
+        const orphans = batch.filter((cui) => !signalled.has(cui));
+        if (orphans.length === 0) continue;
+        const { error: deleteError, count: deleted } = await client
+          .from('radar_organizations')
+          .delete({ count: 'exact' })
+          .in('cui', orphans)
+          .lt('updated_at', untouchedSince);
         fail('Sweeping organisations', deleteError);
+        organizations += deleted ?? 0;
       }
-      return { signals: count ?? 0, organizations: orphans.length };
+      return { signals: count ?? 0, organizations };
     },
   };
 }

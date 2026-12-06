@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { foldText } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
@@ -40,8 +41,10 @@ export async function packageSearch(http: HttpClient, query: string, rows = 20) 
   return response.result.results;
 }
 
+// The name becomes a file in the cache, so a decoded slash must not lead out of it.
 export const fileName = (resource: CkanResource) =>
-  decodeURIComponent(new URL(resource.url).pathname.split('/').at(-1) ?? resource.id);
+  basename(decodeURIComponent(new URL(resource.url).pathname.split('/').at(-1) ?? resource.id)) ||
+  resource.id;
 
 export const findResource = (dataset: CkanPackage, file: RegExp) =>
   dataset.resources.find((resource) => file.test(fileName(resource).toLowerCase())) ?? null;

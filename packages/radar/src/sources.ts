@@ -157,7 +157,7 @@ export async function runOnrc(context: RunContext, deps: SourceDeps): Promise<Re
   const resource = findResource(snapshot, /^od_firme\.csv$/u)!;
   const path = await download(deps, 'onrc', resource, context.log);
   deps.onrcFile = path;
-  const signals: Signal[] = [];
+  const signals = new Map<string, Signal>();
   const candidates = new Map<string, Candidate>();
   const forms: Partial<Record<string, number>> = {};
   let soleTraders = 0;
@@ -168,19 +168,21 @@ export async function runOnrc(context: RunContext, deps: SourceDeps): Promise<Re
       return;
     }
     count(forms, firm.legalForm ?? 'none');
-    signals.push(newFirmSignal(firm, datasetPage(snapshot.name)));
+    const signal = newFirmSignal(firm, datasetPage(snapshot.name));
+    // One upsert batch may not hold the same key twice.
+    signals.set(signal.sourceRef, signal);
     candidates.set(firm.cui, {
       name: firm.name,
       details: onrcDetails(firm, null),
       website: firm.website,
     });
   });
-  const kept = capped(signals, deps.limit);
+  const kept = capped([...signals.values()], deps.limit);
   return {
     snapshot: snapshot.name,
     rows: scanned.rows,
     unreadable: scanned.unreadable,
-    newFirms: signals.length,
+    newFirms: signals.size,
     newFirmsByForm: forms,
     newSoleTradersLeftOut: soleTraders,
     ...(await ingest(context, kept, candidates)),

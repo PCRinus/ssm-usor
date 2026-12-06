@@ -140,6 +140,8 @@ export async function fetchAnofmOffers(
     offers: [...offers.values()],
     unreadable,
     total,
-    complete: offers.size + unreadable >= total,
+    // An empty answer or a changed format would otherwise read as "every offer has closed".
+    complete:
+      total > 0 && unreadable <= Math.max(10, total / 100) && offers.size + unreadable >= total,
   };
 }
