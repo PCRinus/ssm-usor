@@ -3,8 +3,7 @@ import type { ComponentProps } from 'react';
 
 import { whiteBlock } from './page-spacing';
 
-// A tab whose content is one list or table holds it in a single white block; any other tab sets
-// its sections on the page, each its own title over its own block.
+// `block` only for a tab that is one list or table; a tab of sections gives each its own block.
 export function TabContent({
   block = false,
   className,

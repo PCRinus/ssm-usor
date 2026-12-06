@@ -269,7 +269,7 @@ export function SectionTabs({
 }: {
   label: string;
   value: string;
-  /** The colour of the panel the open tab opens onto. */
+  /** The colour behind the row, which the scroll fades at its ends blend into. */
   surface?: string;
   className?: string;
   children: ReactNode;

@@ -3,8 +3,6 @@ import type { ReactNode } from 'react';
 
 import { HelpLink } from './help-link';
 
-// A block section sets its title on the page above a white block of fields, for a settings page
-// made of several sections; otherwise the title is a column beside the fields.
 export function FormSection({
   title,
   description,
