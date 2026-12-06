@@ -196,7 +196,7 @@ export async function runMf(context: RunContext, deps: SourceDeps): Promise<Repo
 
   async function headcounts(year: number) {
     const edition = editions.get(year)!;
-    const counts: Headcounts = { employees: new Map(), rows: 0, blanks: new Set() };
+    const counts: Headcounts = { employees: new Map(), rows: 0, blanks: 0 };
     for (const kind of ['bl_bs_sl', 'uu']) {
       const data = findResource(edition, new RegExp(`^web_${kind}_an${year}\\.txt$`, 'u'));
       const dictionary = findResource(edition, new RegExp(`^web_${kind}_an${year}\\.csv$`, 'u'));
@@ -219,12 +219,8 @@ export async function runMf(context: RunContext, deps: SourceDeps): Promise<Repo
     before.employees,
     after.employees,
     { from: yearFrom, to: yearTo },
-    { on: latest.metadata_created.slice(0, 10), url: datasetPage(latest.name) },
-    before.blanks
+    { on: latest.metadata_created.slice(0, 10), url: datasetPage(latest.name) }
   );
-  const fromBlank = signals.filter(
-    (signal) => before.blanks.has(signal.cui) || after.blanks.has(signal.cui)
-  ).length;
   const kept = capped(signals, deps.limit);
   const candidates = deps.onrcFile
     ? await scanOnrcCandidates(deps.onrcFile, new Set(kept.map((signal) => signal.cui)))
@@ -233,8 +229,9 @@ export async function runMf(context: RunContext, deps: SourceDeps): Promise<Repo
     years: `${yearFrom} → ${yearTo}`,
     editions: [editions.get(yearFrom)!.name, latest.name],
     rows: { [yearFrom]: before.rows, [yearTo]: after.rows },
+    blankHeadcounts: { [yearFrom]: before.blanks, [yearTo]: after.blanks },
     grew: signals.length,
-    grewOnlyWithABlankCountedAsNone: fromBlank,
+    grewFromNone: signals.filter((signal) => signal.strength === 2).length,
     ...(await ingest(context, kept, candidates)),
   };
 }

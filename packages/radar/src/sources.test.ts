@@ -194,48 +194,52 @@ describe('balance sheets', () => {
     expect(grew(10, 9)).toBe(false);
   });
 
-  it('rates growth from a written 0 strong, and from a blank not', () => {
+  it('rates growth from a written 0 strong', () => {
     const signals = growthSignals(
       new Map([
         ['90000014', 0],
-        ['90000022', 0],
         ['90000030', 3],
       ]),
       new Map([
         ['90000014', 4],
-        ['90000022', 4],
         ['90000030', 7],
       ]),
       { from: 2024, to: 2025 },
-      { on: '2026-06-11', url: 'https://data.gov.ro/dataset/situatii_financiare_2025' },
-      new Set(['90000022'])
+      { on: '2026-06-11', url: 'https://data.gov.ro/dataset/situatii_financiare_2025' }
     );
     expect(signals.map((signal) => [signal.cui, signal.strength])).toEqual([
       ['90000014', 2],
-      ['90000022', 1],
       ['90000030', 1],
     ]);
   });
 
-  it('compares two years, a blank headcount counting as none', async () => {
+  it('compares two years of written headcounts, a blank one being unknown', async () => {
     const before = await readHeadcounts(fixture('web_uu_an2024.txt'), 'I20');
     const after = await readHeadcounts(fixture('web_uu_an2025.txt'), 'I20');
-    expect(before.blanks).toEqual(new Set(['90000022']));
+    expect([before.blanks, after.blanks]).toEqual([1, 1]);
+    expect(before.employees.has('90000022')).toBe(false);
     const signals = growthSignals(
       before.employees,
       after.employees,
       { from: 2024, to: 2025 },
       { on: '2026-06-11', url: 'https://data.gov.ro/dataset/situatii_financiare_2025' }
     );
-    expect(signals.map((signal) => [signal.cui, signal.facts])).toEqual([
-      ['90000022', { yearFrom: 2024, employeesFrom: 0, yearTo: 2025, employeesTo: 1 }],
-      ['90000030', { yearFrom: 2024, employeesFrom: 10, yearTo: 2025, employeesTo: 12 }],
+    expect(signals.map((signal) => [signal.cui, signal.strength, signal.facts])).toEqual([
+      ['90000030', 1, { yearFrom: 2024, employeesFrom: 10, yearTo: 2025, employeesTo: 12 }],
+      ['90000057', 2, { yearFrom: 2024, employeesFrom: 0, yearTo: 2025, employeesTo: 1 }],
     ]);
     expect(signals[0]).toMatchObject({
       happenedOn: '2026-06-11',
       expiresOn: '2027-06-11',
-      sourceRef: '2025:90000022',
+      sourceRef: '2025:90000030',
     });
+  });
+
+  it('keeps a headcount written in one file when another leaves it blank', async () => {
+    const counts = await readHeadcounts(fixture('web_uu_an2025.txt'), 'I20');
+    await readHeadcounts(fixture('web_uu_an2024.txt'), 'I20', counts);
+    expect(counts.employees.get('90000065')).toBe(5);
+    expect(counts.employees.get('90000022')).toBe(1);
   });
 
   it('keeps the newest edition of each year', () => {

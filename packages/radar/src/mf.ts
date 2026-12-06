@@ -18,10 +18,10 @@ export function employeesColumn(dictionary: string) {
 }
 
 export interface Headcounts {
-  // A blank indicator in a filed balance sheet counts as none: the firm filed and declared nobody.
+  // Written headcounts only: a blank indicator says nothing about how many the firm employed.
   employees: Map<string, number>;
   rows: number;
-  blanks: Set<string>;
+  blanks: number;
 }
 
 export function readHeadcountLine(
@@ -38,7 +38,7 @@ export function readHeadcountLine(
 }
 
 export async function readHeadcounts(path: string, column: string, into?: Headcounts) {
-  const result: Headcounts = into ?? { employees: new Map(), rows: 0, blanks: new Set() };
+  const result: Headcounts = into ?? { employees: new Map(), rows: 0, blanks: 0 };
   const lines = createInterface({ input: createReadStream(path, 'latin1'), crlfDelay: Infinity });
   let columns: { cui: number; employees: number } | null = null;
   for await (const line of lines) {
@@ -53,9 +53,11 @@ export async function readHeadcounts(path: string, column: string, into?: Headco
     result.rows++;
     const row = readHeadcountLine(line, columns);
     if (!row) continue;
-    if (row.employees === null) result.blanks.add(row.cui);
-    const employees = row.employees ?? 0;
-    result.employees.set(row.cui, Math.max(employees, result.employees.get(row.cui) ?? 0));
+    if (row.employees === null) {
+      result.blanks++;
+      continue;
+    }
+    result.employees.set(row.cui, Math.max(row.employees, result.employees.get(row.cui) ?? 0));
   }
   return result;
 }
@@ -69,8 +71,7 @@ export function growthSignals(
   previous: ReadonlyMap<string, number>,
   latest: ReadonlyMap<string, number>,
   years: { from: number; to: number },
-  published: { on: string; url: string },
-  blankBefore: ReadonlySet<string> = new Set()
+  published: { on: string; url: string }
 ) {
   const signals: Signal[] = [];
   for (const [cui, employeesTo] of latest) {
@@ -85,8 +86,7 @@ export function growthSignals(
     signals.push({
       cui,
       kind: 'crestere',
-      // From a written 0 only: a blank headcount is no evidence the firm had nobody employed.
-      strength: employeesFrom === 0 && !blankBefore.has(cui) ? 2 : 1,
+      strength: employeesFrom === 0 ? 2 : 1,
       happenedOn: published.on,
       expiresOn: signalExpiry(published.on),
       facts,
