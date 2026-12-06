@@ -179,7 +179,7 @@ function Actions({
               </Link>
             ) : (
               <Link
-                to="/clienti/$clientId/detalii"
+                to="/clienti/$clientId"
                 params={{ clientId: existing.clientId }}
                 data-testid="radar-row-open"
               >

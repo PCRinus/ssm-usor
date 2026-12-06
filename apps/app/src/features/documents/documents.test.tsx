@@ -274,8 +274,8 @@ describe('client documents', () => {
     expect(places.map((place) => within(place).getByRole('heading').textContent)).toEqual([
       'Datele organizației',
       'Profilul tău',
-      'Detaliile clientului',
-      'Instruire și responsabili',
+      'Firmă și puncte de lucru',
+      'Program de instruire și responsabili',
     ]);
     const rows = screen.getAllByTestId('generate-missing-row');
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -1759,7 +1759,7 @@ describe('client documents', () => {
     const rows = await screen.findAllByTestId('documents-missing-row');
     expect(rows.map((row) => row.textContent)).toEqual(['Funcția reprezentantului legal']);
     expect(screen.getByTestId('documents-missing-place').textContent).toContain(
-      'Detaliile clientului'
+      'Firmă și puncte de lucru'
     );
 
     await user.click(rows[0]!);

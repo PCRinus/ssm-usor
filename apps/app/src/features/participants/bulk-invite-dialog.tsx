@@ -316,7 +316,7 @@ function BulkInviteForm({
                   testId="bulk-invite-without-address"
                   title={fromImport ? 'Fără email sau telefon pe fișă' : 'Fără email sau telefon'}
                   count={withoutAddress.length}
-                  description="Scrie unul ca să-l inviți acum. Gol, rămâne neinvitat; îl inviți oricând din pagina lui sau din fila Portal."
+                  description="Scrie unul ca să-l inviți acum. Gol, rămâne neinvitat; îl inviți oricând din pagina lui sau din Portal și semnături."
                 >
                   <RowList rows={withoutAddress} render={row} />
                 </InviteeGroup>

@@ -251,7 +251,7 @@ export function ContractDetailsSection({
             <p data-testid="contract-signer-hint" className="text-sm text-muted-foreground">
               {client.stage === 'lead'
                 ? 'Reprezentantul legal al firmei. Rămâne salvat la firmă și după ce devine client.'
-                : 'Reprezentantul legal din Detalii: ce schimbi aici se schimbă și acolo.'}
+                : 'Reprezentantul legal din Firmă, reprezentant și contacte: ce schimbi aici se schimbă și acolo.'}
             </p>
           </div>
           {text('clientRepresentativeName', 'Reprezentant legal', {

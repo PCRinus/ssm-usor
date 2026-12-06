@@ -322,7 +322,7 @@ export function ClientTrainingsPage() {
                 actions={!readOnly && recordButton}
               >
                 O instruire se înregistrează o dată, cu toți participanții, și apare în fișa
-                fiecăruia. Instruirile de dinainte, de pe fișele pe hârtie, se transcriu din tab-ul
+                fiecăruia. Instruirile de dinainte, de pe fișele pe hârtie, se transcriu din pagina
                 Lucrători.
               </EmptyState>
             )

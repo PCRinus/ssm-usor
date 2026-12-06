@@ -1,6 +1,8 @@
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { getRouteApi, Link } from '@tanstack/react-router';
 
+import { LinkText } from '@/features/employees/link-text';
+
 import { HeaderFact } from './record-header';
 
 const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
@@ -18,7 +20,7 @@ export function ClientFact({
     <p data-testid="client-fact" className={cn('flex min-w-0 gap-1.5 text-sm', className)}>
       <span className="shrink-0 text-muted-foreground">Client</span>
       <Link
-        to="/clienti/$clientId/detalii"
+        to="/clienti/$clientId"
         params={{ clientId }}
         className="min-w-0 wrap-anywhere hover:underline"
       >
@@ -38,12 +40,12 @@ export function CurrentClientHeaderFact() {
   return (
     <HeaderFact label="Client">
       <Link
-        to="/clienti/$clientId/detalii"
+        to="/clienti/$clientId"
         params={{ clientId: client.id }}
         data-testid="client-fact"
-        className="hover:underline"
+        className="underline-offset-[3px] hover:underline"
       >
-        {client.legalName}
+        <LinkText>{client.legalName}</LinkText>
       </Link>
     </HeaderFact>
   );

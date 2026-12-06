@@ -63,8 +63,8 @@ test('generating waits for the data the documents print, and says where it is fi
   await expect(page.getByTestId('generate-missing-place').getByRole('heading')).toHaveText([
     'Datele organizației',
     'Profilul tău',
-    'Detaliile clientului',
-    'Instruire și responsabili',
+    'Firmă și puncte de lucru',
+    'Program de instruire și responsabili',
     'Posturile de lucru',
     'Evaluarea riscurilor',
   ]);
@@ -93,8 +93,8 @@ test('generating waits for the data the documents print, and says where it is fi
   await expect(page.getByTestId('generate-missing-place').getByRole('heading')).toHaveText([
     'Datele organizației',
     'Profilul tău',
-    'Detaliile clientului',
-    'Instruire și responsabili',
+    'Firmă și puncte de lucru',
+    'Program de instruire și responsabili',
     'Posturile de lucru',
   ]);
 

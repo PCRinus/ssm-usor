@@ -4,7 +4,7 @@ import { BackLink } from '@/components/back-link';
 export function ImportParentBack({ detail }: { detail: ImportDetail }) {
   return detail.intoExistingClient && detail.client ? (
     <BackLink
-      to="/clienti/$clientId/detalii"
+      to="/clienti/$clientId"
       params={{ clientId: detail.client.id }}
       label="Înapoi la client"
     />

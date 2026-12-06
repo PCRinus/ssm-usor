@@ -40,7 +40,7 @@ export const Route = createFileRoute('/_authenticated/oferte/$leadId')({
     // A link kept from before the promotion still leads to the company.
     if (lead.stage === 'client') {
       throw redirect({
-        to: '/clienti/$clientId/detalii',
+        to: '/clienti/$clientId',
         params: { clientId: lead.id },
         replace: true,
         state: keepOpener,

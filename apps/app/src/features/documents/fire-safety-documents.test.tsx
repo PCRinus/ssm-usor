@@ -614,7 +614,7 @@ describe('client fire-safety documents', () => {
     const places = screen.getAllByTestId('generate-missing-place');
     expect(places.map((place) => within(place).getByRole('heading').textContent)).toEqual([
       'Datele organizației',
-      'Detaliile clientului',
+      'Firmă și puncte de lucru',
     ]);
     const rows = screen.getAllByTestId('generate-missing-row');
     expect(rows.map((row) => [row.textContent, row.getAttribute('href')])).toEqual([

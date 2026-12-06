@@ -15,7 +15,7 @@ const searchSchema = listPageSearchSchema(['name', 'portal']).extend({
 
 // Who of the client signs in to the portal and what waits for them there (ADR 022, ADR 023).
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/portal')({
-  staticData: { title: 'Portal' },
+  staticData: { title: 'Portal și semnături' },
   validateSearch: searchSchema,
   component: PortalRoute,
 });

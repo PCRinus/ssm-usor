@@ -21,7 +21,7 @@ const clientColumn = helper.accessor((row) => row.client.name, {
   meta: { cellClassName: 'max-w-48', skeletonClassName: 'w-36' },
   cell: ({ row, getValue }) => (
     <Link
-      to="/clienti/$clientId/detalii"
+      to="/clienti/$clientId"
       state={openedHere}
       params={{ clientId: row.original.client.id }}
       data-testid="organization-employees-client"

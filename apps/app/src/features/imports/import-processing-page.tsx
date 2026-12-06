@@ -207,7 +207,7 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
           data-testid="import-confirmed"
           action={
             <Button asChild variant="outline" size="sm">
-              <Link to="/clienti/$clientId/detalii" params={{ clientId: detail.client.id }}>
+              <Link to="/clienti/$clientId" params={{ clientId: detail.client.id }}>
                 Deschide clientul
               </Link>
             </Button>

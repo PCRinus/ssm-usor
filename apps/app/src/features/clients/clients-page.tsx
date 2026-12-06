@@ -332,7 +332,7 @@ export function ClientsPage() {
           rowKey={rowKey}
           onRowClick={(client) =>
             void navigate({
-              to: '/clienti/$clientId/detalii',
+              to: '/clienti/$clientId',
               params: { clientId: client.id },
               state: openedHere,
             })
