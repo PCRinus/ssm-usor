@@ -1682,6 +1682,7 @@ describe('POST /billing/stripe-webhook', () => {
         ]);
         await deliver(subscriptionEvent('customer.subscription.updated', 'evt_del3'), alerting);
 
+        expect(row(fake)).toMatchObject({ status: 'canceled', access_until: until });
         expect(discordPosts(fake)).toEqual([
           [
             '🟡 **Abonament anulat de Stripe după plăți eșuate** · production',
