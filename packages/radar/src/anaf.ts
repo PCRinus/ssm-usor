@@ -35,7 +35,6 @@ const anafEntrySchema = z.object({
       sdenumire_Localitate: text,
       sdenumire_Strada: text,
       snumar_Strada: text,
-      sdetalii_Adresa: text,
       scod_JudetAuto: text,
     })
     .partial()
@@ -87,11 +86,9 @@ export function readAnafEntry(entry: AnafEntry): AnafRecord {
           caenCode: /^\d{1,4}$/u.test(caen) ? caen.padStart(4, '0') : null,
           countyCode: county.data,
           locality,
-          addressLine: addressLine([
-            office.sdenumire_Strada,
-            office.snumar_Strada,
-            office.sdetalii_Adresa,
-          ]),
+          // The details (block, staircase, flat, room) are left out, as from the trade register's
+          // file: a firm's seat is often someone's home.
+          addressLine: addressLine([office.sdenumire_Strada, office.snumar_Strada]),
         }
       : null;
   return {

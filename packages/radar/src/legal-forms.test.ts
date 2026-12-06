@@ -91,7 +91,7 @@ describe("ANAF's response", () => {
       sdenumire_Localitate: 'Sat Exemplu Com. Exemplu',
       sdenumire_Strada: 'Str. Principală',
       snumar_Strada: '5',
-      sdetalii_Adresa: '',
+      sdetalii_Adresa: 'Bl. 3, Sc. A, Ap. 12',
       scod_JudetAuto: 'SV',
     },
   });
