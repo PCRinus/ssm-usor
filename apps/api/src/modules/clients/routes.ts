@@ -1,6 +1,7 @@
 import { createRoute } from '@hono/zod-openapi';
 import {
   clientListResponseSchema,
+  clientOverviewResponseSchema,
   clientOwnerNotesResponseSchema,
   clientResponseSchema,
   createClientRequestSchema,
@@ -63,6 +64,32 @@ export const getClientRoute = createRoute({
     },
     400: { description: 'Invalid path', content: errorContent },
     404: clientNotFoundResponse,
+    ...membershipErrors,
+  },
+});
+
+export const getClientOverviewRoute = createRoute({
+  method: 'get',
+  path: '/clients/{clientId}/overview',
+  operationId: 'getClientOverview',
+  summary: "Read where each part of a client's work stands, for its home page",
+  description:
+    "Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.",
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  request: { params: clientParams },
+  responses: {
+    200: {
+      description: 'The overview',
+      content: {
+        'application/json': {
+          schema: clientOverviewResponseSchema.meta({ id: 'ClientOverviewResponse' }),
+        },
+      },
+    },
+    400: { description: 'Invalid path', content: errorContent },
+    404: clientNotFoundResponse,
+    409: { description: 'The company is a lead', content: errorContent },
     ...membershipErrors,
   },
 });

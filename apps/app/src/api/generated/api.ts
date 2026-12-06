@@ -1124,6 +1124,174 @@ export interface CreateClientRequest {
   stage?: CreateClientRequestStage;
 }
 
+export type ClientOverviewResponseOverviewTraining = {
+  /** @minimum 0 */
+  employeeCount: number;
+  /** @minimum 0 */
+  untrainedCount: number;
+  /** @minimum 0 */
+  overdueCount: number;
+  /** @minimum 0 */
+  dueCount: number;
+  /** @minimum 0 */
+  attentionCount: number;
+  /** @nullable */
+  nextDueOn: string | null;
+};
+
+export type ClientOverviewResponseOverviewDocumentationOccupationalSafetyState =
+  (typeof ClientOverviewResponseOverviewDocumentationOccupationalSafetyState)[keyof typeof ClientOverviewResponseOverviewDocumentationOccupationalSafetyState];
+
+export const ClientOverviewResponseOverviewDocumentationOccupationalSafetyState = {
+  none: 'none',
+  in_progress: 'in_progress',
+  issued: 'issued',
+} as const;
+
+export type ClientOverviewResponseOverviewDocumentationOccupationalSafety = {
+  state: ClientOverviewResponseOverviewDocumentationOccupationalSafetyState;
+  /** @minimum 0 */
+  issuedCount: number;
+  /** @minimum 0 */
+  totalCount: number;
+  /** @minimum 0 */
+  missingDataCount: number;
+  /** @minimum 0 */
+  behindCount: number;
+};
+
+export type ClientOverviewResponseOverviewDocumentationFireSafetyState =
+  (typeof ClientOverviewResponseOverviewDocumentationFireSafetyState)[keyof typeof ClientOverviewResponseOverviewDocumentationFireSafetyState];
+
+export const ClientOverviewResponseOverviewDocumentationFireSafetyState = {
+  none: 'none',
+  in_progress: 'in_progress',
+  issued: 'issued',
+} as const;
+
+export type ClientOverviewResponseOverviewDocumentationFireSafety = {
+  state: ClientOverviewResponseOverviewDocumentationFireSafetyState;
+  /** @minimum 0 */
+  issuedCount: number;
+  /** @minimum 0 */
+  totalCount: number;
+  /** @minimum 0 */
+  missingDataCount: number;
+  /** @minimum 0 */
+  behindCount: number;
+};
+
+export type ClientOverviewResponseOverviewDocumentation = {
+  occupationalSafety: ClientOverviewResponseOverviewDocumentationOccupationalSafety;
+  fireSafety: ClientOverviewResponseOverviewDocumentationFireSafety;
+};
+
+export type ClientOverviewResponseOverviewMissingData = {
+  /** @minimum 0 */
+  organization?: number;
+  /** @minimum 0 */
+  profile?: number;
+  /** @minimum 0 */
+  company?: number;
+  /** @minimum 0 */
+  workplaces?: number;
+  /** @minimum 0 */
+  fireSafetyMeans?: number;
+  /** @minimum 0 */
+  training?: number;
+  /** @minimum 0 */
+  jobPositions?: number;
+  /** @minimum 0 */
+  riskEvaluations?: number;
+  /** @minimum 0 */
+  documents?: number;
+  /** @minimum 0 */
+  fireSafetyDocuments?: number;
+};
+
+/**
+ * @nullable
+ */
+export type ClientOverviewResponseOverviewFireChecksOverdue = {
+  /** @minimum 0 */
+  equipmentCount: number;
+  /** @minimum 0 */
+  installationCount: number;
+  since: string;
+  workplaceName: string;
+} | null;
+
+export type ClientOverviewResponseOverviewFireChecks = {
+  /** @nullable */
+  overdue: ClientOverviewResponseOverviewFireChecksOverdue;
+  /** @nullable */
+  nextOn: string | null;
+};
+
+export type ClientOverviewResponseOverviewContractState =
+  (typeof ClientOverviewResponseOverviewContractState)[keyof typeof ClientOverviewResponseOverviewContractState];
+
+export const ClientOverviewResponseOverviewContractState = {
+  none: 'none',
+  draft: 'draft',
+  issued: 'issued',
+  sent: 'sent',
+  received: 'received',
+  signed: 'signed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ClientOverviewResponseOverviewContract = {
+  state: ClientOverviewResponseOverviewContractState;
+  endingWithin60Days: boolean;
+} | null;
+
+export type ClientOverviewResponseOverviewImportStatus =
+  (typeof ClientOverviewResponseOverviewImportStatus)[keyof typeof ClientOverviewResponseOverviewImportStatus];
+
+export const ClientOverviewResponseOverviewImportStatus = {
+  ready: 'ready',
+  confirmed: 'confirmed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ClientOverviewResponseOverviewImport = {
+  id: string;
+  status: ClientOverviewResponseOverviewImportStatus;
+  /** @minimum 0 */
+  openPartCount: number;
+  expiresAt: string;
+} | null;
+
+export type ClientOverviewResponseOverview = {
+  /** @minimum 0 */
+  currentEmployeeCount: number;
+  training: ClientOverviewResponseOverviewTraining;
+  /** @nullable */
+  lastTrainingHeldOn: string | null;
+  /** @minimum 0 */
+  pendingSignatureCount: number;
+  documentation: ClientOverviewResponseOverviewDocumentation;
+  missingData: ClientOverviewResponseOverviewMissingData;
+  fireChecks: ClientOverviewResponseOverviewFireChecks;
+  /** @minimum 0 */
+  riskZoneSuggestionCount: number;
+  /** @minimum 0 */
+  fileCount: number;
+  /** @nullable */
+  contract: ClientOverviewResponseOverviewContract;
+  /** @nullable */
+  import: ClientOverviewResponseOverviewImport;
+};
+
+export interface ClientOverviewResponse {
+  overview: ClientOverviewResponseOverview;
+}
+
 /**
  * @nullable
  */
@@ -21380,6 +21548,145 @@ export const useDeleteClient = <TError = ErrorType<ApiErrorResponse>, TContext =
 > => {
   return useMutation(getDeleteClientMutationOptions(options), queryClient);
 };
+
+export const getGetClientOverviewUrl = (clientId: string) => {
+  return `/clients/${clientId}/overview`;
+};
+
+/**
+ * Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.
+ * @summary Read where each part of a client's work stands, for its home page
+ */
+export const getClientOverview = async (
+  clientId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ClientOverviewResponse> => {
+  return apiFetch<ClientOverviewResponse>(getGetClientOverviewUrl(clientId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetClientOverviewQueryKey = (clientId: string) => {
+  return [`/clients/${clientId}/overview`] as const;
+};
+
+export const getGetClientOverviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getClientOverview>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getClientOverview>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetClientOverviewQueryKey(clientId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientOverview>>> = ({ signal }) =>
+    getClientOverview(clientId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getClientOverview>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetClientOverviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getClientOverview>>
+>;
+export type GetClientOverviewQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.
+ * @summary Read where each part of a client's work stands, for its home page
+ */
+export function useGetClientOverview<
+  TData = Awaited<ReturnType<typeof getClientOverview>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getClientOverview>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getClientOverview>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.
+ * @summary Read where each part of a client's work stands, for its home page
+ */
+export function useGetClientOverview<
+  TData = Awaited<ReturnType<typeof getClientOverview>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getClientOverview>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getClientOverview>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.
+ * @summary Read where each part of a client's work stands, for its home page
+ */
+export function useGetClientOverview<
+  TData = Awaited<ReturnType<typeof getClientOverview>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getClientOverview>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.
+ * @summary Read where each part of a client's work stands, for its home page
+ */
+export function useGetClientOverview<
+  TData = Awaited<ReturnType<typeof getClientOverview>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getClientOverview>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetClientOverviewQueryOptions(clientId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getArchiveClientUrl = (clientId: string) => {
   return `/clients/${clientId}/archive`;

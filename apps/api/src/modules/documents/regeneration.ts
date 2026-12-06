@@ -195,29 +195,32 @@ export async function listDocumentsBehind(
 }
 
 // Counted in the database, as dashboard_summary counts them, whatever the number.
+export async function countDocumentsBehind(
+  db: DataClient,
+  of: { organizationId: string } | { clientId: string },
+  set: DocumentSet
+) {
+  const rows = db.from('documents_behind').select('document_id', { count: 'exact', head: true });
+  const { count, error } = await inSet(
+    'clientId' in of
+      ? rows.eq('client_id', of.clientId)
+      : rows.eq('organization_id', of.organizationId),
+    set
+  );
+  if (error) throw fromDatabaseError(error, 'documents behind count');
+  return count ?? 0;
+}
+
 export async function summarizeDocumentsBehind(
   db: DataClient,
   organizationId: string
 ): Promise<DocumentsBehindSummary> {
-  const count = (set: DocumentSet) =>
-    inSet(
-      db
-        .from('documents_behind')
-        .select('document_id', { count: 'exact', head: true })
-        .eq('organization_id', organizationId),
-      set
-    );
   const [ssm, su, running] = await Promise.all([
-    count('occupational_safety'),
-    count('fire_safety'),
+    countDocumentsBehind(db, { organizationId }, 'occupational_safety'),
+    countDocumentsBehind(db, { organizationId }, 'fire_safety'),
     runningJobs(db, organizationId),
   ]);
-  if (ssm.error) throw fromDatabaseError(ssm.error, 'documents behind count');
-  if (su.error) throw fromDatabaseError(su.error, 'documents behind count');
-  return {
-    counts: { occupational_safety: ssm.count ?? 0, fire_safety: su.count ?? 0 },
-    running,
-  };
+  return { counts: { occupational_safety: ssm, fire_safety: su }, running };
 }
 
 const unavailable = () => {

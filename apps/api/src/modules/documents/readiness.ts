@@ -1,0 +1,57 @@
+import type { DocumentReadinessResponse, DocumentSet } from '@ssm-usor/contracts';
+
+import type { DataClient } from '../../lib/db';
+import {
+  hasRiskEvaluator,
+  undecidedJobPositions,
+  waitingDocuments,
+  workersRepresentativeClash,
+} from './context';
+import { loadDocumentFacts, type Preparer } from './facts';
+import { incompleteFireSubstances } from './fire-safety';
+import { incompleteRiskEvaluations } from './risk-assessment';
+import { rulesOf } from './sets';
+
+export async function loadDocumentReadiness(
+  db: DataClient,
+  clientId: string,
+  preparer: Preparer,
+  set: DocumentSet
+): Promise<DocumentReadinessResponse> {
+  const facts = await loadDocumentFacts(db, clientId, preparer, set);
+  // The date and the first decision number are asked when generating; neither can be missing.
+  const missing = rulesOf(facts, {
+    issueDate: '2000-01-01',
+    period: null,
+    firstDecisionNumber: 1,
+  }).missing();
+  return {
+    ready: missing.length === 0,
+    missing,
+    hints:
+      facts.set === 'occupational_safety' && !hasRiskEvaluator(facts)
+        ? ['provider.riskEvaluator' as const]
+        : [],
+    currentEmployeeCount: facts.currentEmployeeCount,
+    workersRepresentativeClash: missing.includes(
+      'responsible.workers_representative_is_legal_representative'
+    )
+      ? workersRepresentativeClash(facts)
+      : null,
+    undecidedJobPositions: undecidedJobPositions(
+      facts,
+      facts.set === 'occupational_safety' ? ['equipment', 'instructions'] : ['fire_instructions']
+    ),
+    incompleteRiskEvaluations:
+      facts.set === 'occupational_safety'
+        ? incompleteRiskEvaluations(
+            facts.riskEvaluations,
+            facts.jobPositions,
+            facts.client.sensitiveGroupsState
+          )
+        : [],
+    waitingDocuments: facts.set === 'occupational_safety' ? waitingDocuments(facts) : [],
+    incompleteFireSubstances:
+      facts.set === 'fire_safety' ? incompleteFireSubstances(facts.fireSafety.substances) : [],
+  };
+}

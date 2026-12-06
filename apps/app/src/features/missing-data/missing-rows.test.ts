@@ -1,4 +1,6 @@
 import {
+  type MissingDataPlace,
+  missingDataRows,
   type MissingDocumentData,
   missingDocumentData,
   type MissingServiceContractData,
@@ -12,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createAppRouter } from '@/app/router';
 
+import { workplacesFocus } from './focus';
 import {
   contractMissingGroups,
   documentMissingGroups,
@@ -495,5 +498,58 @@ describe('the count of what is missing', () => {
     [101, '101 date de completat'],
   ])('says %i as "%s"', (count, label) => {
     expect(missingCountLabel(count)).toBe(label);
+  });
+});
+
+describe('the counts of the client overview', () => {
+  const placeOf = (group: MissingGroup, row: MissingGroup['rows'][number]): MissingDataPlace => {
+    if (group.place !== 'clientDetails') return group.place as MissingDataPlace;
+    const target = row.target as { search?: { focus?: string } } | undefined;
+    const focus = target?.search?.focus;
+    return (workplacesFocus as readonly (string | undefined)[]).includes(focus)
+      ? 'workplaces'
+      : 'company';
+  };
+  const appRows = (groups: MissingGroup[]) =>
+    groups
+      .flatMap((group) => group.rows.map((row) => ({ key: row.key, place: placeOf(group, row) })))
+      .sort((a, b) => a.key.localeCompare(b.key));
+
+  it('place every row where the generation form lists it', () => {
+    const readiness = {
+      missing: [...missingDocumentData],
+      undecidedJobPositions: [
+        {
+          id: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e',
+          name: 'Sudor',
+          undecided: ['equipment', 'fire_instructions'] as ('equipment' | 'fire_instructions')[],
+        },
+      ],
+      incompleteRiskEvaluations: [
+        {
+          evaluationId: 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f',
+          kind: 'job_position' as const,
+          jobPositionId: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e',
+          name: 'Sudor',
+          missing: ['factors', 'plan'] as ('factors' | 'plan')[],
+        },
+        {
+          evaluationId: null,
+          kind: 'sensitive_groups' as const,
+          jobPositionId: null,
+          name: 'Grupuri sensibile',
+          missing: ['factors'] as 'factors'[],
+        },
+      ],
+    };
+    const groups = documentMissingGroups({
+      ...readiness,
+      clientId,
+      clash: null,
+      canEditOrganization: true,
+    });
+    expect(missingDataRows(readiness).sort((a, b) => a.key.localeCompare(b.key))).toEqual(
+      appRows(groups)
+    );
   });
 });
