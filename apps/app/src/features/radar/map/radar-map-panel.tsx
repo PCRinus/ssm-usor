@@ -29,7 +29,8 @@ export interface RadarMapPanelProps {
   countyCodes: readonly CountyCode[];
   maxKm: number | undefined;
   selectedCui: string | null;
-  revealCui: string | null;
+  // A new object each time, so showing the same organisation again still moves the map.
+  reveal: { cui: string } | null;
   nameOf: (cui: string) => string | undefined;
   onSelect: (cui: string) => void;
   camera: React.RefObject<RadarMapCamera | null>;
@@ -58,7 +59,7 @@ export function RadarMapPanel({
   countyCodes,
   maxKm,
   selectedCui,
-  revealCui,
+  reveal,
   nameOf,
   onSelect,
   camera,
@@ -160,7 +161,7 @@ export function RadarMapPanel({
                 office={office}
                 maxKm={maxKm}
                 selectedCui={selectedCui}
-                revealCui={revealCui}
+                reveal={reveal}
                 onSelect={(cui) => {
                   setChoosing(null);
                   onSelect(cui);

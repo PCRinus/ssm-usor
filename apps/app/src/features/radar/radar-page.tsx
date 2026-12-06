@@ -83,18 +83,16 @@ const columns = helper.columns([
 const rowKey = (item: RadarRowItem) => item.cui;
 const rowElementId = (item: RadarRowItem) => `radar-row-${item.cui}`;
 
+// A callback ref: the card is replaced when the zone is first set, and the new one must be measured.
 function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
+  const [element, ref] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    setWidth(element.getBoundingClientRect().width);
-    if (typeof ResizeObserver === 'undefined') return;
+    if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [element]);
   return [ref, width] as const;
 }
 
@@ -132,7 +130,7 @@ export function RadarPage() {
   const split = cardWidth >= splitWidth;
   const [view, setView] = useState<'list' | 'map'>('list');
   const [selectedCui, setSelectedCui] = useState<string | null>(null);
-  const [revealCui, setRevealCui] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<{ cui: string } | null>(null);
   const [zoneOpen, setZoneOpen] = useState(false);
   const camera = useRef<RadarMapCamera | null>(null);
   const actions = useRadarActions();
@@ -211,7 +209,7 @@ export function RadarPage() {
 
   const locate = (cui: string) => {
     setSelectedCui(cui);
-    setRevealCui(cui);
+    setReveal({ cui });
     if (!split) setView('map');
   };
   const pickOnMap = (cui: string) => {
@@ -242,7 +240,10 @@ export function RadarPage() {
     stateOf: actions.stateOf,
     onLocate: locate,
     onAdd: actions.add,
-    onIgnore: actions.ignore,
+    onIgnore: (item) => {
+      if (item.cui === selectedCui) setSelectedCui(null);
+      actions.ignore(item);
+    },
     onRestore: actions.restore,
   };
 
@@ -257,7 +258,7 @@ export function RadarPage() {
       countyCodes={settings.countyCodes}
       maxKm={radarListFilters(listFilters.values).maxKm}
       selectedCui={selectedCui}
-      revealCui={revealCui}
+      reveal={reveal}
       nameOf={(cui) => names.get(cui)}
       onSelect={pickOnMap}
       camera={camera}

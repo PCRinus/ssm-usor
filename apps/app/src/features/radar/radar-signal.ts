@@ -106,7 +106,7 @@ function purchaseSentence(signal: Extract<RadarSignal, { kind: 'achizitie' }>) {
     facts.valueRon === null
       ? ''
       : `, în valoare de ${formatCount(Math.round(facts.valueRon))} ${countNoun(Math.round(facts.valueRon), 'leu', 'lei')}`;
-  return `A cumpărat servicii ${domain} în ${monthYear.format(localDate(signal.happenedOn))}: ${facts.title.trim()}${value}.`;
+  return `A cumpărat servicii ${domain} în ${monthYear.format(localDate(signal.happenedOn))}: ${facts.title.trim().replace(/\.+$/, '')}${value}.`;
 }
 
 export function radarSentence(signal: RadarSignal, homeCounty: CountyCode) {
@@ -122,8 +122,7 @@ export function radarSentence(signal: RadarSignal, homeCounty: CountyCode) {
   }
 }
 
-// The list is ranked by its strongest signal, so that one leads the row; the API lists them newest
-// first and the sort is stable, so the newest leads among equals.
+// The list is ranked by its strongest signal, so that one leads the row.
 export const rowSignals = (item: RadarItem): RadarSignal[] =>
   [...item.signals].sort((a, b) => b.strength - a.strength);
 
@@ -145,4 +144,12 @@ export function websiteLabel(value: string) {
     .replace(/\/$/, '');
 }
 
-export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+// A source may write two numbers in one field; only the first is dialled.
+export function telHref(phone: string) {
+  const first = phone.split(/[/,;]/)[0] ?? '';
+  const digits = first.replace(/[^\d+]/g, '');
+  return digits.replace(/\D/g, '').length >= 6 ? `tel:${digits}` : null;
+}
+
+export const mailHref = (email: string) =>
+  /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(email.trim()) ? `mailto:${email.trim()}` : null;

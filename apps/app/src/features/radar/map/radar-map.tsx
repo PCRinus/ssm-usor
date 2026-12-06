@@ -41,7 +41,7 @@ export interface RadarMapProps {
   maxKm: number | undefined;
   selectedCui: string | null;
   // Changes when the user picks a row, so the map shows its pin; a pick on the map does not move it.
-  revealCui: string | null;
+  reveal: { cui: string } | null;
   onSelect: (cui: string) => void;
   onChoose: (cuis: string[]) => void;
   onFailed: () => void;
@@ -165,9 +165,10 @@ export default function RadarMap(props: RadarMapProps) {
         const images = await Promise.all(
           markerImages().map(async (marker) => ({ ...marker, image: await loadImage(marker.svg) }))
         );
+        if (mapRef.current !== map) return;
         for (const marker of images) map.addImage(marker.id, marker.image);
       } catch {
-        latest.current.onFailed();
+        if (mapRef.current === map) latest.current.onFailed();
         return;
       }
       const current = latest.current;
@@ -330,7 +331,7 @@ export default function RadarMap(props: RadarMapProps) {
     };
   }, []);
 
-  const { points, office, maxKm, selectedCui, revealCui } = props;
+  const { points, office, maxKm, selectedCui, reveal } = props;
 
   useEffect(() => {
     const map = mapRef.current;
@@ -352,13 +353,13 @@ export default function RadarMap(props: RadarMapProps) {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !revealCui) return;
-    const point = latest.current.points.find((each) => each.cui === revealCui);
+    if (!map || !ready || !reveal) return;
+    const point = latest.current.points.find((each) => each.cui === reveal.cui);
     if (!point) return;
     const inView = map.getBounds().contains([point.lon, point.lat]);
     if (inView && map.getZoom() >= 11) return;
     map.easeTo({ center: [point.lon, point.lat], zoom: Math.max(map.getZoom(), 11), ...ease() });
-  }, [ready, revealCui]);
+  }, [ready, reveal]);
 
   // MapLibre's stylesheet sets the container to `position: relative` outside Tailwind's layers, so
   // it wins over `absolute inset-0` and the map would have no height.

@@ -1,7 +1,14 @@
 import type { RadarItem, RadarSignal } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { radarSentence, rowSignals, safeWebUrl, telHref, websiteLabel } from './radar-signal';
+import {
+  mailHref,
+  radarSentence,
+  rowSignals,
+  safeWebUrl,
+  telHref,
+  websiteLabel,
+} from './radar-signal';
 
 const base = { happenedOn: '2026-11-12', sourceUrl: null, strength: 1 } as const;
 
@@ -160,5 +167,9 @@ describe('contact links', () => {
     expect(websiteLabel('https://www.brutaria-sv.ro/')).toBe('brutaria-sv.ro');
     expect(telHref('0230 512 345')).toBe('tel:0230512345');
     expect(telHref('+40 (230) 512-345')).toBe('tel:+40230512345');
+    expect(telHref('0230 512 345 / 0722 111 222')).toBe('tel:0230512345');
+    expect(telHref('—')).toBeNull();
+    expect(mailHref(' office@brutaria-sv.ro ')).toBe('mailto:office@brutaria-sv.ro');
+    expect(mailHref('office@brutaria-sv.ro?bcc=x@y.ro')).toBeNull();
   });
 });

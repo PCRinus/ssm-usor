@@ -9,6 +9,7 @@ import { replayMask } from '@/app/observability/replay-masking';
 import { formatDate, formatDay } from '@/lib/dates';
 
 import {
+  mailHref,
   radarKindIcons,
   radarKindLabels,
   radarSentence,
@@ -114,7 +115,7 @@ function Contacts({ contacts }: { contacts: RadarRowItem['contacts'] }) {
         icon={Mail}
         label="E-mail"
         value={contacts.email}
-        href={contacts.email && `mailto:${contacts.email}`}
+        href={contacts.email && mailHref(contacts.email)}
         testId="radar-row-email"
       />
       {website && (
