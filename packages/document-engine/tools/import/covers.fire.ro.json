@@ -45,7 +45,8 @@
           "c) condițiile care determină ori favorizează producerea accidentelor și avariilor tehnologice și cauzele potențiale (riscurile) de incendiu și/sau explozie specifice; normele, regulile și măsurile de prevenire a acestora;",
           "d) descrierea, funcționarea, întreținerea și modul de utilizare a instalațiilor și sistemelor de protecție destinate prevenirii avariilor tehnologice și incendiilor;",
           "e) modul de acțiune a salariaților în cadrul serviciilor de urgență și în sprijinul acestora pentru realizarea intervenției operative și pentru limitarea și înlăturarea urmărilor situațiilor de urgență."
-        ]
+        ],
+        "closing": "Tematica este însoțită de graficul anual de instruire, cu zilele instructajului periodic."
       }
     },
     {
@@ -74,7 +75,10 @@
           "text": "Registru de control pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere a incendiilor;",
           "when": "installationRegister"
         },
-        "Registru de evidență a controlului stingătoarelor de incendiu."
+        "Registru de evidență a controlului stingătoarelor de incendiu;",
+        "Graficul și raportul exercițiilor de intervenție și evacuare;",
+        "Raport de control propriu;",
+        "Proces-verbal de instructaj pentru personalul din afara operatorului economic."
       ]
     }
   ],
