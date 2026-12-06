@@ -13,7 +13,7 @@ import { useId, useRef } from 'react';
 import { QuestionCitation } from './question-citation';
 import { type BankQuestion, minimumMessage } from './test-format';
 
-const panel = 'rounded-xl bg-card shadow-(--panel-shadow) outline outline-transparent';
+const panel = 'rounded-lg border bg-card';
 const actionButton = 'max-sm:w-full max-sm:px-2';
 
 export function QuestionItem({
@@ -173,7 +173,7 @@ export function QuestionItem({
       data-hidden={hidden}
       className={cn(
         hidden
-          ? 'rounded-xl bg-muted/50 px-4 py-3.5 shadow-(--panel-ring) outline outline-transparent sm:px-7 sm:py-[18px]'
+          ? 'rounded-lg border border-dashed bg-muted/50 px-4 py-3.5 sm:px-7 sm:py-[18px]'
           : cn(panel, 'px-4 py-[18px] sm:px-7 sm:py-6')
       )}
     >
