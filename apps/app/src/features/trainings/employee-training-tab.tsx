@@ -282,12 +282,15 @@ export function EmployeeTrainingTab({
     <div data-testid="employee-training-tab" data-domain={domain} className="grid gap-4">
       <div
         data-testid="training-tab-actions"
+        data-slot="section-actions"
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end"
       >
         {!isEmptyOrLoading(records.status, all.length) && recordButton}
         <TrainingSheetDownload clientId={clientId} employeeId={employeeId} domain={domain} />
       </div>
-      <TrainingSheetReadiness clientId={clientId} employeeId={employeeId} domain={domain} />
+      <div data-slot="section-actions" className="empty:hidden">
+        <TrainingSheetReadiness clientId={clientId} employeeId={employeeId} domain={domain} />
+      </div>
 
       <dl
         data-testid="training-status"

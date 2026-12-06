@@ -240,10 +240,11 @@ function TrainingProgramSummary({
       {categories.length === 0 ? (
         <NoPostsBlock action={<PositionsButton clientId={clientId} />} />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid divide-y">
           {categories.map(({ category, positions: held }) => (
             <CategoryBlock
               key={category}
+              row
               testId={`training-program-${category === 'execution' ? 'execution' : 'administrative'}`}
               category={category}
               positions={held}
