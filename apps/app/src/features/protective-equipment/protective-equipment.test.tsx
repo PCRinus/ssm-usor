@@ -147,7 +147,7 @@ describe("a job position's page", () => {
     expect(screen.queryByTestId('client-section')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Sudor' })).toBeTruthy();
     const client = screen.getByRole('link', { name: 'VELOCE CAFE SRL' });
-    expect(client.getAttribute('href')).toBe(positionsPage.replace(/\/posturi$/, '/detalii'));
+    expect(client.getAttribute('href')).toBe(positionsPage.replace(/\/posturi$/, ''));
     expect(screen.getByTestId('job-position-header-employees').textContent).toBe('3');
     const [back] = screen.getAllByTestId('page-back');
     expect(screen.getAllByTestId('page-back')).toHaveLength(1);

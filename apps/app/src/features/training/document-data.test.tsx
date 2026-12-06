@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -132,15 +132,15 @@ const mount = () => mountApp(authFixture(makeSession()).client, `/clienti/${clie
 installFetchMock();
 
 describe('client document data', () => {
-  it('is a section of the client, next to the employees', async () => {
+  it('is a page of the client, after its workers', async () => {
     mockApi();
     mount();
 
     expect(await screen.findByTestId('training-page')).toBeTruthy();
-    const current = screen
-      .getAllByTestId('client-section')
-      .filter((link) => link.getAttribute('aria-current') === 'page');
-    expect(current.map((link) => link.textContent)).toEqual(['Instruire și responsabili']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Program de instruire și responsabili'
+    );
+    expect(screen.getAllByTestId('client-section-previous')[0]!.textContent).toBe('Lucrători');
     expect(await screen.findByTestId('training-program-form')).toBeTruthy();
     expect(screen.queryByTestId('legal-representative-row')).toBeNull();
     expect(screen.queryByTestId('workplaces-card')).toBeNull();
@@ -220,7 +220,7 @@ describe('client document data', () => {
 
   it('saves the representative and the program apart, each sending only its own fields', async () => {
     mockApi({ positions: [welder, director] });
-    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+    const runtime = mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
     const user = userEvent.setup();
 
     // A client created without a representative gets one on its details.
@@ -231,7 +231,9 @@ describe('client document data', () => {
     await waitFor(() => expect(saves()).toEqual([savedRepresentative]));
     expect(await screen.findByText('Reprezentantul legal a fost salvat.')).toBeTruthy();
 
-    await user.click(screen.getByRole('link', { name: 'Instruire și responsabili' }));
+    await act(() =>
+      runtime.router.navigate({ to: '/clienti/$clientId/instruire', params: { clientId } })
+    );
     await user.click(await screen.findByTestId('details-training-duration-120'));
     await user.selectOptions(screen.getByTestId('details-first-month'), '2');
     await user.click(screen.getByTestId('details-administrative-interval-6'));

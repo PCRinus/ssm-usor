@@ -125,10 +125,9 @@ describe("a client's job positions", () => {
     expect(screen.queryByTestId('pager-summary')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Posturi de lucru' })).toBeNull();
 
-    const sections = screen.getAllByTestId('client-section').map((item) => item.textContent);
-    expect(sections.slice(0, 3)).toEqual(['Detalii', 'Lucrători', 'Posturi de lucru']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Posturi și riscuri');
     expect(screen.getAllByTestId('page-back')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Înapoi la clienți' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Înapoi la client' })).toBeTruthy();
   });
 
   it("links a post's workers, and those of them to train, to the workers list", async () => {

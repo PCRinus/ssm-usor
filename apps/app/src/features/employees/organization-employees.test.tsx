@@ -15,6 +15,7 @@ import { fetchMock, installFetchMock, mockApi as mockRoutes } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import {
+  clientOverviewRecord,
   clientRecord,
   documentDetailsRecord,
   employeeListItem,
@@ -105,6 +106,8 @@ function mockApi(list: (url: URL) => Response = () => Response.json(page([popesc
         return Response.json({ items: [] } satisfies FireInstallationListResponse);
       case `/imports?clientId=${navalId}&kind=client&status=confirmed`:
         return Response.json({ items: [] } satisfies ImportListResponse);
+      case `/clients/${navalId}/overview`:
+        return Response.json({ overview: clientOverviewRecord() });
     }
     if (url.pathname === '/clients') {
       return Response.json(
@@ -145,7 +148,8 @@ describe("the organization's employees", () => {
     expect(query.has('status')).toBe(false);
 
     await user.click(within(rows[1]!).getByTestId('organization-employees-client'));
-    expect(runtime.router.state.location.pathname).toBe(`/clienti/${navalId}/detalii`);
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${navalId}`);
+    await screen.findByTestId('client-todo');
   });
 
   it('links each name to the employee’s page under their client', async () => {

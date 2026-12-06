@@ -361,7 +361,7 @@ describe('Radar', () => {
       'Este clientul tău'
     );
     expect(within(row).getByTestId('radar-row-open').getAttribute('href')).toBe(
-      `/clienti/${leadId}/detalii`
+      `/clienti/${leadId}`
     );
   });
 

@@ -2,6 +2,7 @@ import type {
   ClientDocumentDetailsResponseDocumentDetails,
   ClientFireSafetyResponseFireSafety,
   ClientListResponseItemsItem,
+  ClientOverviewResponseOverview,
   ClientResponseClient,
   DutiesAcknowledgementResponse,
   EmployeeListResponseItemsItem,
@@ -68,6 +69,39 @@ export function clientRecord(overrides: Partial<ClientResponseClient> = {}): Cli
     createdAt: stamp,
     updatedAt: stamp,
     archivedAt: null,
+    ...overrides,
+  };
+}
+
+export function clientOverviewRecord(
+  overrides: Partial<ClientOverviewResponseOverview> = {}
+): ClientOverviewResponseOverview {
+  const set = {
+    state: 'issued',
+    issuedCount: 20,
+    totalCount: 20,
+    missingDataCount: 0,
+    behindCount: 0,
+  } as const;
+  return {
+    currentEmployeeCount: 6,
+    training: {
+      employeeCount: 6,
+      untrainedCount: 0,
+      overdueCount: 0,
+      dueCount: 0,
+      attentionCount: 0,
+      nextDueOn: null,
+    },
+    lastTrainingHeldOn: '2026-11-12',
+    pendingSignatureCount: 0,
+    documentation: { occupationalSafety: set, fireSafety: set },
+    missingData: {},
+    fireChecks: { overdue: null, nextOn: null },
+    riskZoneSuggestionCount: 0,
+    fileCount: 0,
+    contract: null,
+    import: null,
     ...overrides,
   };
 }

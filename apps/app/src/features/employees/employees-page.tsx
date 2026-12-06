@@ -198,7 +198,6 @@ export function EmployeesPage() {
 
   return (
     <div data-testid="employees-page">
-      <h2 className="sr-only">Lucrători</h2>
       {!readOnly && <OpenEmployeeImports clientId={clientId} />}
       <div className={cn('grid gap-5 border-b empty:hidden', sheetPadding)}>
         {!readOnly && <EmployeesOverStepNotice />}

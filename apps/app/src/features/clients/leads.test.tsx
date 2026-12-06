@@ -11,7 +11,13 @@ import type {
 import { installFetchMock, mockApi as mockRoutes, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
-import { clientId as leadId, clientRecord, meRecord, meResponse } from '@/test/records';
+import {
+  clientId as leadId,
+  clientOverviewRecord,
+  clientRecord,
+  meRecord,
+  meResponse,
+} from '@/test/records';
 
 const lead = clientRecord({
   legalName: 'VELOCITA URBANA SRL',
@@ -132,6 +138,9 @@ function mockApi(
         return routes.update?.(init, url) ?? Response.json({ client: lead });
       }
       if (path === `/clients/${leadId}/employees`) return Response.json(page([]));
+      if (path === `/clients/${leadId}/overview`) {
+        return Response.json({ overview: clientOverviewRecord() });
+      }
       if (path === `/clients/${leadId}/document-details`) {
         return Response.json({ documentDetails: emptyDetails });
       }
@@ -627,8 +636,8 @@ describe('leads', () => {
     expect(dialog.textContent).toContain('nu poate fi anulată');
     await user.click(screen.getByTestId('promote-lead-confirm'));
 
-    await screen.findByTestId('client-details-page');
-    expect(runtime.router.state.location.pathname).toBe(`/clienti/${leadId}/detalii`);
+    await screen.findByTestId('client-todo');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${leadId}`);
     expect(await screen.findByText('VELOCITA URBANA SRL este acum client.')).toBeTruthy();
   });
 
@@ -687,8 +696,8 @@ describe('leads', () => {
   it('sends the address of a promoted lead to the client', async () => {
     mockApi({ get: () => Response.json({ client: promoted }) });
     const runtime = mount(`/oferte/${leadId}`);
-    await screen.findByTestId('client-details-page');
-    expect(runtime.router.state.location.pathname).toBe(`/clienti/${leadId}/detalii`);
+    await screen.findByTestId('client-todo');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${leadId}`);
   });
 
   it.each([

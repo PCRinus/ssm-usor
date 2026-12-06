@@ -1,5 +1,5 @@
 import { readOnlyReason } from '@ssm-usor/contracts';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,7 +14,7 @@ import { readOnlyMessage, sessionExpiredMessage } from '@/lib/api-errors';
 import { installFetchMock, mockApi as mockRoutes, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
-import { clientRecord, meRecord, meResponse } from '@/test/records';
+import { clientOverviewRecord, clientRecord, meRecord, meResponse } from '@/test/records';
 
 const sampleClient = clientRecord({
   legalName: 'OMV PETROM SA',
@@ -136,7 +136,8 @@ function mockApi(
       | 'saveDetails'
       | 'employees'
       | 'notes'
-      | 'saveNotes',
+      | 'saveNotes'
+      | 'overview',
       Route
     >
   > = {}
@@ -158,6 +159,12 @@ function mockApi(
     }
     if (url.pathname === `/clients/${sampleClient.id}` && method === 'DELETE') {
       return routes.delete?.(init, url) ?? new Response(null, { status: 204 });
+    }
+    if (url.pathname === `/clients/${sampleClient.id}/overview` && method === 'GET') {
+      return (
+        routes.overview?.(init, url) ??
+        Response.json({ overview: clientOverviewRecord({ currentEmployeeCount: 8 }) })
+      );
     }
     if (url.pathname === `/clients/${sampleClient.id}/archive` && method === 'POST') {
       return routes.archive?.(init, url) ?? Response.json({ client: archivedClient });
@@ -782,7 +789,7 @@ describe('clients list', () => {
     const row = await screen.findByTestId('clients-row');
     await userEvent.setup().click(within(row).getByText('RO1590082'));
     await waitFor(() =>
-      expect(runtime.router.state.location.pathname).toBe(`/clienti/${sampleClient.id}/detalii`)
+      expect(runtime.router.state.location.pathname).toBe(`/clienti/${sampleClient.id}`)
     );
   });
 
@@ -938,41 +945,225 @@ describe('clients list', () => {
   });
 });
 
-describe('client section navigation', () => {
-  it('marks only the open section as the current page', async () => {
-    mockApi({ me: meAs('owner') });
-    mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}/angajati`);
-    const nav = await screen.findByRole('navigation', { name: 'Secțiunile clientului' });
-    const current = within(nav)
+describe('client home', () => {
+  const home = `/clienti/${sampleClient.id}`;
+  const sectionLabels = () =>
+    screen
       .getAllByTestId('client-section')
-      .filter((link) => link.getAttribute('aria-current') === 'page');
-    expect(current.map((link) => link.textContent)).toEqual(['Lucrători']);
+      .map((link) => link.querySelector('span > span')!.textContent);
+
+  it('is where a client opens, under its header, with every section in three groups', async () => {
+    mockApi({ me: meAs('owner') });
+    const runtime = mountApp(authFixture(makeSession()).client, home);
+    await screen.findByTestId('client-todo-none');
+    expect(runtime.router.state.location.pathname).toBe(home);
+    const header = screen.getByTestId('client-page').querySelector('header')!;
+    expect(within(header).getByRole('heading', { level: 1 }).textContent).toBe('OMV PETROM SA');
+    expect(header.textContent).toContain('RO1590082');
+    expect(screen.getByTestId('client-employee-count').textContent).toBe('8');
+    expect(screen.getByTestId('client-import')).toBeTruthy();
+    expect(screen.getByTestId('client-archive')).toBeTruthy();
+    expect(screen.getByTestId('client-todo-none').textContent).toBe(
+      'Nimic urgent pentru acest client.'
+    );
+    expect(
+      screen
+        .getAllByTestId('client-section-group')
+        .map((group) => group.querySelector('h2')!.textContent)
+    ).toEqual(['Lucrători și instruiri', 'Documentație', 'Datele clientului']);
+    expect(sectionLabels()).toEqual([
+      'Lucrători',
+      'Program de instruire și responsabili',
+      'Instruiri ținute',
+      'Portal și semnături',
+      'Documentație SSM',
+      'Documentație SU',
+      'Contract',
+      'Alte documente',
+      'Firmă, reprezentant și contacte',
+      'Puncte de lucru',
+      'Mijloace de apărare',
+      'Posturi și riscuri',
+    ]);
+    const states = Object.fromEntries(
+      screen
+        .getAllByTestId('client-section')
+        .map((link) => [
+          link.getAttribute('data-key'),
+          within(link).queryByTestId('client-section-state')?.textContent,
+        ])
+    );
+    expect(states).toMatchObject({
+      workers: '8 lucrători',
+      trainings: 'ultima pe 12.11.2026',
+      documents: 'Emisă',
+      company: 'Complet',
+      files: 'niciun fișier',
+    });
+    const workplaces = screen
+      .getAllByTestId('client-section')
+      .find((link) => link.getAttribute('data-key') === 'workplaces')!;
+    expect(workplaces.getAttribute('href')).toBe(`${home}/detalii#puncte-de-lucru`);
   });
 
-  it('shows directional controls only when more sections are offscreen', async () => {
+  it('keeps the contract from a specialist', async () => {
+    mockApi({ me: meAs('specialist') });
+    mountApp(authFixture(makeSession()).client, home);
+    await screen.findByTestId('client-todo-none');
+    expect(sectionLabels()).not.toContain('Contract');
+    expect(screen.queryByTestId('client-archive')).toBeNull();
+  });
+
+  it('says what is to do, the waiting import first, then the overdue, each with its way there', async () => {
+    mockApi({
+      me: meAs('owner'),
+      overview: () =>
+        Response.json({
+          overview: clientOverviewRecord({
+            training: { ...training({ dueCount: 2 }).training },
+            pendingSignatureCount: 5,
+            documentation: {
+              occupationalSafety: {
+                state: 'issued',
+                issuedCount: 20,
+                totalCount: 20,
+                missingDataCount: 0,
+                behindCount: 2,
+              },
+              fireSafety: {
+                state: 'in_progress',
+                issuedCount: 3,
+                totalCount: 24,
+                missingDataCount: 4,
+                behindCount: 0,
+              },
+            },
+            fireChecks: {
+              overdue: {
+                equipmentCount: 1,
+                installationCount: 0,
+                since: '2026-11-01',
+                workplaceName: 'Sediu social',
+              },
+              nextOn: null,
+            },
+            import: {
+              id: '9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f',
+              status: 'confirmed',
+              openPartCount: 3,
+              expiresAt: '2026-12-12T10:00:00+00:00',
+            },
+          }),
+        }),
+    });
+    const runtime = mountApp(authFixture(makeSession()).client, home);
+    const user = userEvent.setup();
+    await screen.findAllByTestId('client-todo-row');
+    const rows = screen.getAllByTestId('client-todo-row');
+    expect(rows.map((row) => row.getAttribute('data-key'))).toEqual([
+      'import',
+      'fire-checks',
+      'training-due',
+      'missing-su',
+      'behind-ssm',
+      'signatures',
+    ]);
+    expect(rows[1]!.textContent).toContain(
+      '1 stingător cu termenul de verificare depășit la Sediu social, din 01.11.2026'
+    );
+    expect(rows[3]!.textContent).toContain('4 date lipsă pentru Documentația SU');
+    const actions = screen.getAllByTestId('client-todo-action');
+    expect(actions.filter((action) => action.getAttribute('data-variant') === 'default')).toEqual([
+      actions[0],
+    ]);
+    const states = screen.getAllByTestId('client-section-state').map((state) => state.textContent);
+    expect(states).toContain('termen depășit');
+    expect(states).toContain('de actualizat');
+    expect(states).not.toContain('5 semnături în așteptare');
+    await user.click(within(rows[2]!).getByTestId('client-todo-action'));
+    await waitFor(() => expect(runtime.router.state.location.pathname).toBe(`${home}/angajati`));
+    expect(runtime.router.state.location.search).toMatchObject({ attention: 'trainingDue' });
+  });
+
+  it('shows the sections by name alone when what is to do cannot be read', async () => {
+    mockApi({
+      me: meAs('owner'),
+      overview: () => Response.json({ error: 'not_found', message: 'x' }, { status: 404 }),
+    });
+    mountApp(authFixture(makeSession()).client, home);
+    await screen.findByTestId('client-todo-failed');
+    expect(screen.queryAllByTestId('client-section-state')).toEqual([]);
+    expect(screen.getAllByTestId('client-section')).toHaveLength(12);
+  });
+
+  it('starts a client with nothing filled in from its first steps, with grey states', async () => {
+    mockApi({
+      me: meAs('owner'),
+      overview: () =>
+        Response.json({
+          overview: clientOverviewRecord({
+            currentEmployeeCount: 0,
+            training: { ...training({ employeeCount: 0 }).training },
+            lastTrainingHeldOn: null,
+            documentation: {
+              occupationalSafety: {
+                state: 'none',
+                issuedCount: 0,
+                totalCount: 20,
+                missingDataCount: 6,
+                behindCount: 0,
+              },
+              fireSafety: {
+                state: 'none',
+                issuedCount: 0,
+                totalCount: 24,
+                missingDataCount: 6,
+                behindCount: 0,
+              },
+            },
+            missingData: { company: 2, workplaces: 1 },
+          }),
+        }),
+    });
+    mountApp(authFixture(makeSession()).client, home);
+    const steps = await screen.findByTestId('client-first-steps');
+    expect(screen.queryByTestId('client-todo')).toBeNull();
+    expect(within(steps).getAllByTestId('client-first-step')).toHaveLength(5);
+    expect(
+      within(steps)
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('data-variant') === 'default')
+    ).toHaveLength(1);
+    const company = screen
+      .getAllByTestId('client-section')
+      .find((link) => link.getAttribute('data-key') === 'company')!;
+    const state = within(company).getByTestId('client-section-state');
+    expect(state.textContent).toBe('de completat');
+    expect(state.getAttribute('data-tone')).toBe('blank');
+  });
+});
+
+describe('client section pages', () => {
+  it('names the section and its client, with the way back home and its neighbours', async () => {
     mockApi({ me: meAs('owner') });
     mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}/angajati`);
-    const nav = await screen.findByRole('navigation', { name: 'Secțiunile clientului' });
-    const viewport = nav.querySelector<HTMLDivElement>('[data-slot="section-nav-viewport"]')!;
-    Object.defineProperties(viewport, {
-      clientWidth: { configurable: true, value: 320 },
-      scrollWidth: { configurable: true, value: 900 },
-    });
-    viewport.scrollBy = vi.fn();
-
-    fireEvent.scroll(viewport);
-    expect(within(nav).queryByRole('button', { name: /spre stânga/ })).toBeNull();
-    await userEvent.setup().click(within(nav).getByRole('button', { name: /spre dreapta/ }));
-    expect(viewport.scrollBy).toHaveBeenCalledWith({ left: 240, behavior: 'smooth' });
-
-    viewport.scrollLeft = 300;
-    fireEvent.scroll(viewport);
-    expect(within(nav).getByRole('button', { name: /spre stânga/ })).toBeTruthy();
-    expect(within(nav).getByRole('button', { name: /spre dreapta/ })).toBeTruthy();
-
-    viewport.scrollLeft = 580;
-    fireEvent.scroll(viewport);
-    expect(within(nav).queryByRole('button', { name: /spre dreapta/ })).toBeNull();
+    const page = await screen.findByTestId('client-page');
+    expect(page.getAttribute('data-section')).toBe('workers');
+    expect(within(page).getByRole('heading', { level: 1 }).textContent).toBe('Lucrători');
+    expect(screen.getByTestId('client-fact').getAttribute('href')).toBe(
+      `/clienti/${sampleClient.id}`
+    );
+    expect(screen.getByTestId('page-back').getAttribute('href')).toBe(
+      `/clienti/${sampleClient.id}`
+    );
+    expect(screen.queryByRole('navigation', { name: 'Secțiunile clientului' })).toBeNull();
+    for (const testId of ['client-section-steps', 'client-section-steps-bottom']) {
+      const steps = screen.getByTestId(testId);
+      expect(within(steps).queryByTestId('client-section-previous')).toBeNull();
+      expect(within(steps).getByTestId('client-section-next').textContent).toBe(
+        'Program de instruire și responsabili'
+      );
+    }
   });
 });
 
@@ -1226,32 +1417,26 @@ describe('client details', () => {
     addressLine: 'Str. Coralilor, nr. 22',
   };
 
-  it('is where a client opens, first among its sections, under a header of name, CUI and headcount', async () => {
+  it('shows the company, its people and its workplaces on a page of their own', async () => {
     mockApi({ me: meAs('owner') });
-    const runtime = mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}`);
+    mountApp(authFixture(makeSession()).client, detailsPath);
     const page = await screen.findByTestId('client-details-page');
-    expect(runtime.router.state.location.pathname).toBe(detailsPath);
-    await waitFor(() => expect(document.title).toBe('Detalii — OMV PETROM SA — SSM Ușor'));
+    await waitFor(() =>
+      expect(document.title).toBe('Firmă și puncte de lucru — OMV PETROM SA — SSM Ușor')
+    );
     await screen.findByTestId('owner-notes-card');
-    expect(screen.getAllByTestId('client-section').map((link) => link.textContent)).toEqual([
-      'Detalii',
-      'Lucrători',
-      'Posturi de lucru',
-      'Mijloace de apărare',
-      'Instruire și responsabili',
-      'Instruiri ținute',
-      'Documentație SSM',
-      'Documentație SU',
-      'Contract',
-      'Alte documente',
-      'Portal',
-    ]);
+    const steps = screen.getByTestId('client-section-steps');
+    expect(within(steps).queryByTestId('client-section-previous')).toBeNull();
+    expect(within(steps).getByTestId('client-section-next').textContent).toBe(
+      'Mijloace de apărare'
+    );
     const cards = Array.from(page.querySelectorAll(':scope > [data-testid]')).map((card) =>
       card.getAttribute('data-testid')
     );
-    expect(cards).toEqual(['company-people-panel', 'workplaces-card', 'owner-notes-card']);
+    expect(cards).toEqual(['company-people-panel', 'owner-notes-card']);
+    expect(page.querySelector('#puncte-de-lucru [data-testid="workplaces-card"]')).toBeTruthy();
     const header = screen.getByTestId('client-page').querySelector('header')!;
-    expect(header.textContent).toContain('RO1590082');
+    expect(header.textContent).toContain('OMV PETROM SA');
     expect(header.textContent).not.toContain('CAEN');
     expect(header.textContent).not.toContain('Sediu');
     expect(within(header).queryByText('Modifică')).toBeNull();
@@ -1348,7 +1533,7 @@ describe('client details', () => {
     await waitFor(() => expect(screen.queryByTestId('company-form')).toBeNull());
     expect(screen.getByTestId('company-trade-register').textContent).toBe('J1997008302407');
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Petrom Nou SA')
+      expect(screen.getByTestId('client-fact').textContent).toBe('Petrom Nou SA')
     );
   });
 
@@ -1894,22 +2079,30 @@ describe('client archiving', () => {
         return Response.json({ client });
       },
     });
-    mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}/angajati`);
+    const runtime = mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${sampleClient.id}/angajati`
+    );
     const user = userEvent.setup();
+    const sectionBanner = await screen.findByTestId('client-archived-banner');
+    expect(sectionBanner.textContent).toContain('Client arhivat');
+    expect(screen.queryByTestId('employees-start-ways')).toBeNull();
+    expect(screen.queryByTestId('client-restore')).toBeNull();
+    await act(() => runtime.router.navigate({ to: `/clienti/${sampleClient.id}` }));
     const banner = await screen.findByTestId('client-archived-banner');
     expect(banner.textContent).toContain('Client arhivat');
     expect(screen.queryByTestId('client-archive')).toBeNull();
-    expect(screen.queryByTestId('employees-start-ways')).toBeNull();
+    expect(screen.queryByTestId('client-todo')).toBeNull();
     await user.click(await screen.findByTestId('client-restore'));
     await user.click(await screen.findByTestId('client-archive-confirm'));
     await screen.findByTestId('client-archive');
     expect(screen.queryByTestId('client-archived-banner')).toBeNull();
-    expect(await screen.findByTestId('employees-start-ways')).toBeTruthy();
+    expect(await screen.findByTestId('client-todo')).toBeTruthy();
   });
 
   it('tells a specialist who can reactivate it', async () => {
     mockApi({ me: meAs('specialist'), get: () => Response.json({ client: archivedClient }) });
-    mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}/angajati`);
+    mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}`);
     const banner = await screen.findByTestId('client-archived-banner');
     expect(banner.textContent).toContain('Un admin al organizației îl poate reactiva.');
     expect(screen.queryByTestId('client-restore')).toBeNull();
@@ -1921,7 +2114,7 @@ describe('client archiving', () => {
 
     it('is offered only where the API says the caller may', async () => {
       mockApi({ me: meAs('owner'), get: archivedResponse(false) });
-      mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}/angajati`);
+      mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}`);
       await screen.findByTestId('client-restore');
       expect(screen.queryByTestId('client-delete')).toBeNull();
     });
@@ -1932,10 +2125,7 @@ describe('client archiving', () => {
         get: archivedResponse(true),
         list: () => Response.json(page([])),
       });
-      const runtime = mountApp(
-        authFixture(makeSession()).client,
-        `/clienti/${sampleClient.id}/angajati`
-      );
+      const runtime = mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}`);
       const user = userEvent.setup();
       await user.click(await screen.findByTestId('client-delete'));
       const dialog = await screen.findByTestId('client-delete-dialog');
@@ -2003,7 +2193,7 @@ describe('client archiving', () => {
             refuse = resolve;
           }),
       });
-      mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}/angajati`);
+      mountApp(authFixture(makeSession()).client, `/clienti/${sampleClient.id}`);
       const user = userEvent.setup();
       await user.click(await screen.findByTestId('client-delete'));
       await user.type(await screen.findByTestId('client-delete-name'), 'OMV PETROM SA');

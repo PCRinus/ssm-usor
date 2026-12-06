@@ -19,6 +19,7 @@ import { authFixture, makeSession } from '@/test/auth-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
 import {
   clientId,
+  clientOverviewRecord,
   clientRecord,
   dutiesNotIssued,
   employeeListItem,
@@ -160,6 +161,9 @@ function mockApi(
     if (url.pathname === `/clients/${clientId}` && method === 'GET') {
       return routes.client?.(init, url) ?? Response.json({ client: sampleClient });
     }
+    if (url.pathname === `/clients/${clientId}/overview` && method === 'GET') {
+      return Response.json({ overview: clientOverviewRecord() });
+    }
     if (url.pathname === `/clients/${clientId}/owner-notes` && method === 'GET') {
       return Response.json({ notes: { body: '', updatedAt: null } });
     }
@@ -276,21 +280,17 @@ const setDate = (element: HTMLElement, value: string) =>
 installFetchMock();
 
 describe('client employees list', () => {
-  it('shows the client header, its way back to the clients, and the employees with their status', async () => {
+  it('names its client under the title, with the way back to the client, and the employees with their status', async () => {
     mockApi({ list: () => Response.json(page([sampleEmployee])) });
     mountApp(authFixture(makeSession()).client, employeesPage);
     await screen.findByTestId('client-page');
-    expect(screen.getByRole('heading', { level: 1, name: 'OMV PETROM SA' })).toBeTruthy();
-    expect(screen.getByText('RO1590082')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Lucrători' })).toBeTruthy();
+    expect(screen.getByTestId('client-fact').textContent).toBe('OMV PETROM SA');
     expect(screen.queryByText('· Extracția petrolului brut')).toBeNull();
     expect(screen.queryByText('Sector 1 Mun. București, București')).toBeNull();
-    const current = screen
-      .getAllByTestId('client-section')
-      .filter((link) => link.getAttribute('aria-current') === 'page');
-    expect(current.map((link) => link.textContent)).toEqual(['Lucrători']);
     expect(screen.queryByRole('navigation', { name: 'breadcrumb' })).toBeNull();
-    const back = screen.getByRole('link', { name: 'Înapoi la clienți' });
-    expect(back.getAttribute('href')).toBe('/clienti');
+    const back = screen.getByRole('link', { name: 'Înapoi la client' });
+    expect(back.getAttribute('href')).toBe(`/clienti/${clientId}`);
     const row = await screen.findByTestId('employees-row');
     expect(within(row).getByText('Popescu Ion')).toBeTruthy();
     expect(within(row).getByText('Marca A-17')).toBeTruthy();
@@ -311,20 +311,32 @@ describe('client employees list', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-access-token');
   });
 
-  it('opens a client from the clients list on its details', async () => {
+  it('opens a client from the clients list on its home', async () => {
     mockApi();
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti');
     await userEvent.setup().click(await screen.findByTestId('clients-open'));
-    await screen.findByTestId('client-details-page');
-    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/detalii`);
+    await screen.findByTestId('client-todo');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}`);
     expect(requestsTo(`/clients/${clientId}`)).toHaveLength(1);
   });
 
-  it('redirects the bare client path to its details', async () => {
+  it('goes back from a section to the client home, and from there to the list', async () => {
     mockApi();
-    const runtime = mountApp(authFixture(makeSession()).client, `/clienti/${clientId}`);
-    await screen.findByTestId('client-details-page');
-    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/detalii`);
+    const runtime = mountApp(authFixture(makeSession()).client, '/clienti');
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('clients-open'));
+    await screen.findByTestId('client-todo');
+    const workers = screen
+      .getAllByTestId('client-section')
+      .find((link) => link.getAttribute('data-key') === 'workers')!;
+    await user.click(workers);
+    await screen.findByTestId('employees-page');
+    await user.click(screen.getByTestId('page-back'));
+    await screen.findByTestId('client-todo');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}`);
+    await user.click(screen.getByTestId('page-back'));
+    await screen.findByTestId('clients-row');
+    expect(runtime.router.state.location.pathname).toBe('/clienti');
   });
 
   it('filters former employees through the status search parameter', async () => {
@@ -358,11 +370,11 @@ describe('client employees list', () => {
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti');
     const user = userEvent.setup();
     await user.click(await screen.findByTestId('clients-open'));
-    await screen.findByTestId('client-details-page');
+    await screen.findByTestId('client-todo');
     await user.click(
-      within(screen.getByRole('navigation', { name: 'Secțiunile clientului' })).getByRole('link', {
-        name: 'Lucrători',
-      })
+      screen
+        .getAllByTestId('client-section')
+        .find((link) => link.getAttribute('data-key') === 'workers')!
     );
     await screen.findByTestId('employees-page');
     expect(runtime.router.history.length).toBe(3);
@@ -372,18 +384,18 @@ describe('client employees list', () => {
     expect(runtime.router.history.length).toBe(3);
 
     act(() => runtime.router.history.back());
-    await screen.findByTestId('client-details-page');
-    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/detalii`);
+    await screen.findByTestId('client-todo');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}`);
   });
 
-  it("puts the ways to add workers in the list's toolbar, under a heading only screen readers see", async () => {
+  it("puts the ways to add workers in the list's toolbar, under the page's title", async () => {
     mockApi({ list: () => Response.json(page([sampleEmployee])) });
     mountApp(authFixture(makeSession()).client, employeesPage);
     await screen.findByTestId('employees-row');
     const toolbar = screen.getByTestId('employees-toolbar');
     expect(within(toolbar).getByTestId('employees-add')).toBeTruthy();
     expect(within(toolbar).getByTestId('employees-import')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Lucrători' }).className).toContain('sr-only');
+    expect(screen.getByRole('heading', { name: 'Lucrători' }).tagName).toBe('H1');
   });
 
   it('pages through the list with the page in the URL', async () => {
