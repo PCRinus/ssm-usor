@@ -1,5 +1,5 @@
 begin;
-select plan(65);
+select plan(66);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -470,6 +470,20 @@ select is(
   (select jsonb_agg((signal ->> 'strength')::int) from jsonb_array_elements(pg_temp.item(pg_temp.radar(), '66') -> 'signals') as signal),
   '[2, 1]'::jsonb,
   'each signal says how strong it is, the strongest first'
+);
+
+insert into public.radar_organizations (cui, name, county_code, locality, lat, lon, position_precision, phone, phone_source) values
+  ('141', 'Nu Aproape S.R.L.', 'SV', 'Suceava', 47.6514, 26.2556, 'exact', '0230 141 141', 'anaf');
+insert into public.radar_localities (county_code, name, name_key, lat, lon) values
+  ('BT', 'Botoșani', 'botosani', 47.74, 26.66);
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, strength) values
+  ('141', 'achizitie', current_date - 3, current_date + 360, '{}', 'seap', 't21', 1),
+  ('141', 'angajeaza', current_date - 1, current_date + 30, '{"workCountyCode": "BT", "workLocality": "Botoșani"}', 'anofm', 't22', 2);
+
+select is(
+  pg_temp.item(pg_temp.radar(p_county_codes => '{SV,BT}', p_max_km => 10), '141') ->> 'locality',
+  'Suceava',
+  'a strong site beyond the distance asked does not hide a signal within it'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');

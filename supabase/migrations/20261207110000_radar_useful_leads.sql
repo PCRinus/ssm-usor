@@ -98,10 +98,12 @@ as $$
     ) pos
   ),
   -- The place of the strongest signal, so the row's lead sentence and its place agree; among
-  -- equals the one nearest the office, then the seat.
+  -- equals the one nearest the office, then the seat. Only places within the distance asked count,
+  -- or a far strong site would hide a near one.
   places as (
     select distinct on (cui) *
     from candidate_places
+    where p_max_km is null or distance_km <= p_max_km
     order by cui, strength desc, distance_km nulls last, site_county nulls first, locality
   ),
   matched as (
