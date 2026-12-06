@@ -1,4 +1,4 @@
-import { foldText } from '@ssm-usor/contracts';
+import { type CountyCode, foldText } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import type { AnafLookup } from './anaf';
@@ -9,9 +9,9 @@ import type { HiringFacts, Organization, Signal, SignalStrength } from './types'
 
 export const fewEmployees = 2;
 export const youngFirmMonths = 24;
-// One CUI a request at one request a second: a cap keeps the daily job inside its timeout, and
-// the employers left over are looked up on the following days.
-export const balanceSheetLimit = 1_200;
+// One CUI a request, 1.2 s each as measured: 500 take some 10 minutes, which keeps the whole ANOFM
+// step under 20 within the job's 45. The employers left over are looked up on the following days.
+export const balanceSheetLimit = 500;
 const balanceSheetPauseMs = 1_100;
 const balanceSheetFailuresInARow = 10;
 
@@ -62,6 +62,9 @@ export function createBalanceSheetLookup(
 
 export type StrongReason = 'few_employees' | 'young' | 'new_site';
 
+// Firms seated in București hire in Ilfov, and the reverse, as part of one labour market.
+const area = (county: CountyCode) => (county === 'IF' ? 'B' : county);
+
 export function strongReasons(facts: HiringFacts, today: string): StrongReason[] {
   const reasons: StrongReason[] = [];
   if (typeof facts.employees === 'number' && facts.employees <= fewEmployees)
@@ -71,7 +74,7 @@ export function strongReasons(facts: HiringFacts, today: string): StrongReason[]
   if (
     facts.workCountyCode &&
     facts.registeredCountyCode &&
-    facts.workCountyCode !== facts.registeredCountyCode
+    area(facts.workCountyCode) !== area(facts.registeredCountyCode)
   )
     reasons.push('new_site');
   return reasons;

@@ -91,6 +91,15 @@ describe('the employer behind a job offer', () => {
     expect(strongReasons({ ...established, employees: 2 }, today)).toEqual(['few_employees']);
     expect(strongReasons({ ...established, registeredOn: '2024-12-06' }, today)).toEqual(['young']);
     expect(strongReasons({ ...established, workCountyCode: 'B' }, today)).toEqual(['new_site']);
+    expect(
+      strongReasons({ ...established, registeredCountyCode: 'B', workCountyCode: 'IF' }, today)
+    ).toEqual([]);
+    expect(
+      strongReasons({ ...established, registeredCountyCode: 'IF', workCountyCode: 'B' }, today)
+    ).toEqual([]);
+    expect(
+      strongReasons({ ...established, registeredCountyCode: 'IF', workCountyCode: 'CJ' }, today)
+    ).toEqual(['new_site']);
     expect(strongReasons({ ...base, employees: null }, today)).toEqual([]);
   });
 
