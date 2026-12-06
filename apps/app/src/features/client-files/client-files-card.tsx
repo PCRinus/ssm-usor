@@ -7,10 +7,10 @@ import {
 } from '@ssm-usor/api-http/file-link';
 import { countOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import { Card } from '@ssm-usor/ui/components/card';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
 import { toast } from '@ssm-usor/ui/lib/toast';
+import { cn } from '@ssm-usor/ui/lib/utils';
 import { FileUp, SearchX, Upload } from 'lucide-react';
 import { type MouseEvent, type ReactNode, useId, useMemo, useState } from 'react';
 
@@ -30,6 +30,7 @@ import { AppliedFilters } from '@/components/list-filters/applied-filters';
 import { ListFilters } from '@/components/list-filters/list-filters';
 import type { ListFilterValues } from '@/components/list-filters/types';
 import { LoadFailed } from '@/components/load-failed';
+import { whiteBlock } from '@/components/page-spacing';
 import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { useMe } from '@/features/account/use-me';
@@ -440,17 +441,18 @@ export function ClientFilesCard({
   return (
     <>
       {title ? (
-        <Card
+        <section
           data-testid="client-files-card"
           aria-labelledby={titleId}
-          className="relative gap-0 overflow-hidden py-0"
-          {...dropHandlers}
+          className="grid min-w-0 gap-3"
         >
-          <h2 id={titleId} className="px-4 pt-5 pb-1 text-lg leading-snug font-semibold sm:px-5">
+          <h2 id={titleId} className="text-lg leading-snug font-semibold">
             {title}
           </h2>
-          {body}
-        </Card>
+          <div className={cn(whiteBlock, 'relative overflow-hidden')} {...dropHandlers}>
+            {body}
+          </div>
+        </section>
       ) : (
         <section
           data-testid={employee ? 'employee-files-card' : 'client-files-card'}
