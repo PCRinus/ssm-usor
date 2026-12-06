@@ -83,6 +83,8 @@ Dosarul trebuie să cuprindă **cel puțin** următoarele:
 
 Aceasta este lista din art. 18. Păstrează împreună autorizația și documentația ei: ai nevoie de ambele.
 
+Pe lângă raportul anual, cadrul tehnic prezintă administratorului **în fiecare semestru** raportul de evaluare a capacității de apărare împotriva incendiilor (art. 27 alin. (1) lit. j) din Legea nr. 307/2006).
+
 Actualizarea revine **celor care le-au întocmit și aprobat**, când se schimbă legislația/reglementările tehnice, personalul desemnat, construcțiile, instalațiile sau specificul activității (art. 19). După o astfel de schimbare, verifică ce documente trebuie refăcute.
 
 ## Ce listă ai sub pragul de salariați?
