@@ -141,6 +141,24 @@ const organizations: InventedOrganization[] = [
   },
 ];
 
+// Seated in Timiș and hiring in Suceava: Radar lists it to a Suceava zone, at the work site.
+const newSiteEmployer: OrganizationInsert = {
+  cui: cui('4710009'),
+  name: 'MONTAJ INDUSTRIAL VEST S.R.L.',
+  legal_form: 'SRL',
+  caen_code: '4321',
+  county_code: 'TM',
+  locality: 'Timișoara',
+  address_line: 'Calea Aradului nr. 5',
+  lat: 45.7537,
+  lon: 21.2257,
+  position_precision: 'locality',
+  phone: '0256 220 410',
+  phone_source: 'overture',
+  email: 'office@montajvest.example',
+  email_source: 'overture',
+};
+
 function organizationRow(organization: InventedOrganization): OrganizationInsert {
   const locality = localities.find((row) => row.name === organization.locality)!;
   const source = (value: string | null, from: string) => (value ? from : null);
@@ -219,7 +237,12 @@ function signalRows(today: Date): SignalInsert[] {
     };
   };
   return [
-    job(bakery!, 9_100_001, 'brutar', 2, 3),
+    job(bakery!, 9_100_001, 'brutar', 2, 3, {
+      employees: 2,
+      employeesYear: 2025,
+      registeredOn: '2018-05-02',
+      registeredCountyCode: 'SV',
+    }),
     dated(
       bakery!,
       'crestere',
@@ -242,7 +265,12 @@ function signalRows(today: Date): SignalInsert[] {
       'onrc',
       `seed-${transport!.cui}`
     ),
-    job(builder!, 9_100_003, 'zidar rosar-tencuitor', 5, 1),
+    job(builder!, 9_100_003, 'zidar rosar-tencuitor', 5, 1, {
+      employees: null,
+      employeesYear: 2025,
+      registeredOn: daysBefore(today, 240),
+      registeredCountyCode: 'SV',
+    }),
     job(builder!, 9_100_004, 'muncitor necalificat la demolarea clădirilor', 4, 6),
     job(hotel!, 9_100_005, 'cameristă hotel', 2, 14),
     dated(
@@ -275,6 +303,27 @@ function signalRows(today: Date): SignalInsert[] {
       `seed-${tailor!.cui}-2025`,
       2
     ),
+    {
+      cui: newSiteEmployer.cui,
+      kind: 'angajeaza',
+      happened_on: daysBefore(today, 4),
+      expires_on: daysAfter(today, 30),
+      strength: 2,
+      facts: {
+        occupation: 'electrician în construcții',
+        openPositions: 6,
+        workLocality: 'Fălticeni',
+        workCountyCode: 'SV',
+        offerId: 9_100_006,
+        employees: 48,
+        employeesYear: 2025,
+        registeredOn: '2009-09-21',
+        registeredCountyCode: 'TM',
+      },
+      source: 'anofm',
+      source_ref: '9100006',
+      source_url: null,
+    },
   ];
 }
 
@@ -290,14 +339,15 @@ function localityRows(): LocalityInsert[] {
 
 export function inventedRadar(today: Date) {
   return {
-    organizations: organizations.map(organizationRow),
+    organizations: [...organizations.map(organizationRow), newSiteEmployer],
     signals: signalRows(today),
     localities: localityRows(),
   };
 }
 
 // The seeded organization's company details are in Timiș; the zone is set to Suceava, where the
-// invented organisations are, unless an owner has chosen one already. One of the seeded leads is
+// invented organisations are or hire, unless an owner has chosen one already. The hotel's only
+// signal is an ordinary job offer, which Radar stores but does not list. One of the seeded leads is
 // also an organisation Radar finds, so the page shows one that is already an offer.
 export async function seedRadar(db: SeedClient, organizationId: string, today = new Date()) {
   const rows = inventedRadar(today);
@@ -320,19 +370,24 @@ export async function seedRadar(db: SeedClient, organizationId: string, today = 
       lat: localities[0].lat,
       lon: localities[0].lon,
       position_precision: 'locality',
+      phone: '0230 210 600',
+      phone_source: 'overture',
     });
     rows.signals.push({
       cui: lead.data.cui,
       kind: 'angajeaza',
       happened_on: daysBefore(today, 2),
       expires_on: daysAfter(today, 30),
-      strength: 1,
+      strength: 2,
       facts: {
         occupation: 'lucrător comercial',
         openPositions: 1,
         workLocality: 'Suceava',
         workCountyCode: 'SV',
         offerId: 9_100_099,
+        employees: 1,
+        employeesYear: 2025,
+        registeredCountyCode: 'SV',
       },
       source: 'anofm',
       source_ref: '9100099',

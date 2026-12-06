@@ -12,12 +12,26 @@ describe('inventedRadar', () => {
     for (const organization of rows.organizations) expect(isValidCui(organization.cui)).toBe(true);
   });
 
-  it('places every organisation in a seeded locality of Suceava', () => {
+  it('places every organisation, or the work site of its job offer, in a seeded locality of Suceava', () => {
     const names = new Set(rows.localities.map((row) => row.name));
     for (const organization of rows.organizations) {
-      expect(organization.county_code).toBe('SV');
-      expect(names.has(organization.locality)).toBe(true);
+      if (organization.county_code === 'SV') {
+        expect(names.has(organization.locality)).toBe(true);
+        continue;
+      }
+      const offers = rows.signals.filter((signal) => signal.cui === organization.cui);
+      for (const offer of offers) {
+        const facts = offer.facts as { workCountyCode: string; workLocality: string };
+        expect(offer.strength).toBe(2);
+        expect(facts.workCountyCode).toBe('SV');
+        expect(names.has(facts.workLocality)).toBe(true);
+      }
     }
+  });
+
+  it('gives every organisation a phone or an e-mail, as Radar lists no other', () => {
+    for (const organization of rows.organizations)
+      expect(Boolean(organization.phone || organization.email)).toBe(true);
   });
 
   it('gives each organisation a live signal and each source reference once', () => {
