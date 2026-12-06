@@ -1,0 +1,110 @@
+name: Radar import
+
+# Fills Radar's public tables (ADR 049): every morning ANOFM's open job offers and ANAF's refresh
+# of the organisations asked about longest ago, every month Overture's places and locality
+# centres, and by hand any of the three. ONRC, the balance sheets, SEAP and the public
+# institutions' list are on data.gov.ro, which refuses GitHub's network: they are imported with
+# `pnpm radar:import` from a home connection. Non-prod only until Radar is turned on in production.
+on:
+  schedule:
+    - cron: '40 4 * * *'
+    # Overture publishes a release in the third week of each month.
+    - cron: '10 5 25 * *'
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: Sources to import, separated by spaces (anofm, anaf, overture)
+        type: string
+        default: anofm anaf
+      dry_run:
+        description: Read everything and write nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-import
+  cancel-in-progress: false
+
+env:
+  DUCKDB_VERSION: v2.0.1
+  DUCKDB_SHA256: b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca
+
+jobs:
+  import:
+    name: Import Radar's sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: non-prod
+    steps:
+      - name: Check the branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::The Radar import runs from main only, not from $GITHUB_REF."
+            exit 1
+          fi
+
+      - name: Choose the sources
+        id: sources
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          REQUESTED: ${{ inputs.sources }}
+        shell: bash
+        run: |
+          if [[ "$SCHEDULE" == '10 5 25 * *' ]]; then
+            sources='overture'
+          elif [[ -n "$SCHEDULE" ]]; then
+            sources='anofm anaf'
+          else
+            sources="$REQUESTED"
+          fi
+          for source in $sources; do
+            case "$source" in
+              anofm | anaf | overture) ;;
+              *)
+                echo "::error::$source cannot run here: only anofm, anaf and overture answer GitHub's network."
+                exit 1
+                ;;
+            esac
+          done
+          echo "list=$sources" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build the import's workspace packages
+        run: pnpm --filter "@ssm-usor/radar^..." build
+
+      - name: Install DuckDB
+        if: contains(steps.sources.outputs.list, 'overture')
+        shell: bash
+        run: |
+          curl -fsSL -o duckdb.tar.gz \
+            "https://github.com/duckdb/duckdb/releases/download/${DUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          echo "${DUCKDB_SHA256}  duckdb.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/duckdb"
+          tar -xzf duckdb.tar.gz -C "$RUNNER_TEMP/duckdb"
+          echo "DUCKDB_PATH=$RUNNER_TEMP/duckdb/duckdb" >> "$GITHUB_ENV"
+
+      # The install sets up the developer hooks, whose nvm step fails on the runner.
+      - name: Import
+        env:
+          LEFTHOOK: '0'
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SOURCES: ${{ steps.sources.outputs.list }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          : "${SUPABASE_URL:?Set VITE_SUPABASE_URL in the non-prod environment's variables}"
+          : "${SUPABASE_SECRET_KEY:?Set SUPABASE_SECRET_KEY in the non-prod environment's secrets}"
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          read -ra sources <<< "$SOURCES"
+          pnpm --filter @ssm-usor/radar start "${sources[@]}" --cache-dir "$RUNNER_TEMP/radar" "${args[@]}"
