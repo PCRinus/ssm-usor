@@ -93,7 +93,7 @@ function mockApi(
       organization: { ...meResponse.membership.organization, name: 'Safety' },
       role: routes.role ?? 'owner',
     },
-    features: { offers: routes.offers ?? true },
+    features: { offers: routes.offers ?? true, radar: false },
   });
   mockRoutes(
     (init, url) => {

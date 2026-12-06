@@ -171,7 +171,7 @@ describe('GET /me', () => {
       smsThisMonth: null,
       creditsThisMonth: null,
       employeesOverStep: null,
-      features: { offers: true },
+      features: { offers: true, radar: true },
     });
   });
 
@@ -179,7 +179,24 @@ describe('GET /me', () => {
     mockUpstream({ subscription: { ...trialRow, plan: 'start', status: 'active' }, offers: false });
     expect(meResponseSchema.parse(await (await request('/me')).json()).features).toEqual({
       offers: false,
+      radar: false,
     });
+  });
+
+  it('says Radar is absent where its switch is off, as in production until it is turned on', async () => {
+    mockUpstream();
+    for (const bindings of [
+      { ...env, ENVIRONMENT: 'production' },
+      { ...env, ENVIRONMENT: 'non-prod', RADAR_ENABLED: 'false' },
+    ]) {
+      const response = await request('/me', {}, bindings);
+      expect(meResponseSchema.parse(await response.json()).features).toEqual({
+        offers: true,
+        radar: false,
+      });
+    }
+    const on = await request('/me', {}, { ...env, ENVIRONMENT: 'non-prod', RADAR_ENABLED: 'true' });
+    expect(meResponseSchema.parse(await on.json()).features).toEqual({ offers: true, radar: true });
   });
 
   it('leaves the plan features out instead of failing the page when they cannot be read', async () => {

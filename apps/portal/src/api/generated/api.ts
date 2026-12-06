@@ -148,6 +148,7 @@ export interface ApiErrorResponse {
   resumesAt?: string;
   /** @minimum 1 */
   employeeCount?: number;
+  clientId?: string;
   creditsRefunded?: boolean;
 }
 

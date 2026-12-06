@@ -6,6 +6,8 @@ export const planFeaturesSchema = z.object({
   // Offers and their contracts. Without them the existing offers are read, archived, restored
   // and turned into clients, and nothing else about them changes.
   offers: z.boolean(),
+  // Radar (ADR 049) follows offers, and is also switched per environment.
+  radar: z.boolean(),
 });
 
 export type PlanFeatures = z.infer<typeof planFeaturesSchema>;

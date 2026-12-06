@@ -37,6 +37,7 @@ import { organizationRouter } from './modules/organization';
 import { participantsRouter } from './modules/participants';
 import { portalRouter } from './modules/portal';
 import { protectiveEquipmentRouter } from './modules/protective-equipment';
+import { radarRouter } from './modules/radar';
 import { releasesRouter } from './modules/releases';
 import { riskEvaluationsRouter } from './modules/risk-evaluations';
 import { riskZonesRouter } from './modules/risk-zones';
@@ -142,6 +143,7 @@ export function createApp() {
   app.route('/', filesRouter);
   app.route('/', importsRouter);
   app.route('/', serviceContractsRouter);
+  app.route('/', radarRouter);
   app.route('/', contractReturnsRouter);
   app.route('/', organizationRouter);
   app.route('/', billingRouter);
