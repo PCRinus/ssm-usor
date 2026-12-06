@@ -224,19 +224,6 @@ export default function RadarMap(props: RadarMapProps) {
         },
       });
       map.addLayer({
-        id: 'cluster-count',
-        type: 'symbol',
-        source: 'orgs',
-        filter: ['has', 'point_count'],
-        layout: {
-          'text-field': ['get', 'point_count_abbreviated'],
-          'text-font': ['Noto Sans Bold'],
-          'text-size': 13,
-          'text-allow-overlap': true,
-        },
-        paint: { 'text-color': '#18342e' },
-      });
-      map.addLayer({
         id: 'pins',
         type: 'symbol',
         source: 'orgs',
@@ -253,8 +240,8 @@ export default function RadarMap(props: RadarMapProps) {
         },
       });
       // The default office is the locality's centre, where that town's approximate pins and its
-      // cluster sit: drawn above them and off to the corner, it hides neither the cluster's count
-      // nor itself.
+      // cluster sit: drawn above them and off to the corner, it stays visible, and a count drawn
+      // above it stays readable when a cluster sits beside it.
       map.addLayer({
         id: 'office',
         type: 'symbol',
@@ -272,6 +259,19 @@ export default function RadarMap(props: RadarMapProps) {
           'text-offset': [officeLabelOffset[0], officeLabelOffset[1]],
         },
         paint: { 'text-color': '#18342e', 'text-halo-color': '#f8f7f1', 'text-halo-width': 1.5 },
+      });
+      map.addLayer({
+        id: 'cluster-count',
+        type: 'symbol',
+        source: 'orgs',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 13,
+          'text-allow-overlap': true,
+        },
+        paint: { 'text-color': '#18342e' },
       });
       map.addLayer({
         id: 'selected',
