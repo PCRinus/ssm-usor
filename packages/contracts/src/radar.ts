@@ -25,6 +25,13 @@ export const radarHiringFactsSchema = z.object({
   workLocality: z.string().nullable(),
   workCountyCode: countyCodeSchema.nullable(),
   offerId: z.int(),
+  // What tells a new or small employer from an established one (ADR 049); missing on offers the
+  // import has not looked up. `employees` is from the last balance sheet, of `employeesYear`.
+  employees: z.int().min(0).nullable().optional(),
+  employeesYear: z.int().nullable().optional(),
+  registeredOn: isoDate.nullable().optional(),
+  // Of the registered office; another county than workCountyCode means a new site.
+  registeredCountyCode: countyCodeSchema.nullable().optional(),
 });
 
 export const radarNewFirmFactsSchema = z.object({
@@ -48,6 +55,9 @@ export const radarPurchaseFactsSchema = z.object({
 
 const signalBase = {
   happenedOn: isoDate,
+  // 2 when the import found what makes the signal likely to need a provider now (for a job offer:
+  // first employees, a young firm or a new site), else 1. The list ranks by it before the date.
+  strength: z.union([z.literal(1), z.literal(2)]),
   source: radarSignalSourceSchema,
   sourceUrl: z.string().nullable(),
 };
@@ -87,7 +97,7 @@ export const radarItemSchema = z.object({
     website: z.string().nullable(),
     websiteSource: radarContactSourceSchema.nullable(),
   }),
-  // The live signals of the kinds listed, newest first.
+  // The live signals of the kinds listed, newest first, whatever their strength.
   signals: z.array(radarSignalSchema),
   latestSignalOn: isoDate,
   // A signal of it was first seen after `newSince`.
@@ -135,6 +145,7 @@ export const saveRadarSettingsRequestSchema = z.object({
 export type SaveRadarSettingsRequest = z.infer<typeof saveRadarSettingsRequestSchema>;
 
 export const radarMinKm = 10;
+export const radarMaxPage = 10_000;
 export const radarMaxKm = 100;
 
 export const listRadarQuerySchema = z.object({
@@ -152,7 +163,10 @@ export const listRadarQuerySchema = z.object({
   maxKm: z.coerce.number().min(radarMinKm).max(radarMaxKm).optional(),
   q: listSearchSchema.optional(),
   dismissed: z.enum(['true', 'false']).default('false'),
-  page: z.coerce.number().int().min(1).default(1),
+  // The `newSince` of the visit's first page, sent back with every later page and filter, so that
+  // what is new does not change while the owner looks; without it, the last recorded visit.
+  since: z.iso.datetime({ offset: true }).optional(),
+  page: z.coerce.number().int().min(1).max(radarMaxPage).default(1),
   pageSize: z.coerce.number().int().min(1).max(maxPageSize).default(defaultPageSize),
 });
 
@@ -162,7 +176,7 @@ export const radarListResponseSchema = pageSchema(radarItemSchema).extend({
   // Every result of the filters with a position, not only the page's, up to radarMaxPoints.
   points: z.array(radarPointSchema),
   settings: radarSettingsSchema,
-  // The last visit before this one; null on the first.
+  // `since` when given, else the last visit recorded; null on the first visit.
   newSince: z.iso.datetime({ offset: true }).nullable(),
 });
 

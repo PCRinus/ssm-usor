@@ -84,19 +84,25 @@ const resultItem = {
     {
       kind: 'angajeaza',
       happened_on: '2026-12-03',
+      strength: 2,
       facts: {
         occupation: 'brutar',
         openPositions: 2,
         workLocality: 'Rădăuți',
         workCountyCode: 'SV',
         offerId: 9100001,
+        employees: 1,
+        employeesYear: 2025,
+        registeredOn: '2024-05-02',
+        registeredCountyCode: 'BT',
       },
       source: 'anofm',
-      source_url: null,
+      source_url: 'https://mediere.anofm.ro/app/module/mediere/job/9100001',
     },
     {
       kind: 'crestere',
       happened_on: '2026-06-01',
+      strength: 1,
       facts: { yearTo: 2025 },
       source: 'mf',
       source_url: null,
@@ -127,7 +133,6 @@ function mockUpstream(
       | 'offers'
       | 'settings'
       | 'saveSettings'
-      | 'updateSettings'
       | 'organization'
       | 'localities'
       | 'results'
@@ -146,7 +151,6 @@ function mockUpstream(
     '/rest/v1/rpc/current_organization_has_offers': (call) => handlers.offers?.(call) ?? true,
     'GET /rest/v1/radar_settings': (call) => handlers.settings?.(call) ?? [],
     'POST /rest/v1/radar_settings': (call) => handlers.saveSettings?.(call) ?? [],
-    'PATCH /rest/v1/radar_settings': (call) => handlers.updateSettings?.(call) ?? [],
     '/rest/v1/organizations': (call) =>
       handlers.organization?.(call) ?? [{ county_code: 'SV', locality: 'Mun. Suceava' }],
     '/rest/v1/radar_localities': (call) =>
@@ -317,15 +321,20 @@ describe('GET /radar', () => {
         {
           kind: 'angajeaza',
           happenedOn: '2026-12-03',
+          strength: 2,
           facts: {
             occupation: 'brutar',
             openPositions: 2,
             workLocality: 'Rădăuți',
             workCountyCode: 'SV',
             offerId: 9100001,
+            employees: 1,
+            employeesYear: 2025,
+            registeredOn: '2024-05-02',
+            registeredCountyCode: 'BT',
           },
           source: 'anofm',
-          sourceUrl: null,
+          sourceUrl: 'https://mediere.anofm.ro/app/module/mediere/job/9100001',
         },
       ],
       latestSignalOn: '2026-12-03',
@@ -333,6 +342,55 @@ describe('GET /radar', () => {
       existing: { stage: 'lead', clientId: clientRow.id },
       dismissedAt: null,
     });
+  });
+
+  it('counts what is new from the `since` the page sends instead of the last visit', async () => {
+    mockUpstream({ settings: () => [{ ...settingsRow, last_visit_at: '2026-12-06T09:00:00Z' }] });
+    const body = radarListResponseSchema.parse(
+      await (await request('/radar?since=2026-12-01T08:00:00%2B02:00&page=2')).json()
+    );
+    expect(body.newSince).toBe('2026-12-01T06:00:00.000Z');
+    expect(body.items[0]!.isNew).toBe(true);
+  });
+
+  it('reads a job offer without what the import looks up about the employer', async () => {
+    const [hiring] = resultItem.signals;
+    const facts = {
+      occupation: 'brutar',
+      openPositions: 2,
+      workLocality: 'Rădăuți',
+      workCountyCode: 'SV',
+      offerId: 9100001,
+    };
+    mockUpstream({
+      results: () => ({
+        ...radarResult,
+        items: [{ ...resultItem, signals: [{ ...hiring, strength: 1, facts }] }],
+      }),
+    });
+    const body = radarListResponseSchema.parse(await (await request('/radar')).json());
+    expect(body.items[0]!.signals[0]).toMatchObject({ strength: 1, facts });
+  });
+
+  it('links only web addresses', async () => {
+    mockUpstream({
+      results: () => ({
+        ...radarResult,
+        items: [
+          {
+            ...resultItem,
+            website: 'javascript:alert(1)',
+            signals: [{ ...resultItem.signals[0], source_url: 'data:text/html,x' }],
+          },
+          { ...resultItem, cui: '22', website: 'www.brutaria.example' },
+        ],
+      }),
+    });
+    const body = radarListResponseSchema.parse(await (await request('/radar')).json());
+    for (const item of body.items) {
+      expect(item.contacts).toMatchObject({ website: null, websiteSource: null });
+    }
+    expect(body.items[0]!.signals[0]!.sourceUrl).toBeNull();
   });
 
   it('leaves out a signal whose facts it cannot read, and marks nothing new on the first visit', async () => {
@@ -383,13 +441,18 @@ describe('GET /radar', () => {
     expect(callsTo('/rest/v1/rpc/radar_results')).toHaveLength(0);
   });
 
-  it.each(['?kinds=licitatie', '?maxKm=5', '?maxKm=101', '?dismissed=yes', '?pageSize=101'])(
-    'rejects %s',
-    async (query) => {
-      mockUpstream();
-      expect((await request(`/radar${query}`)).status).toBe(400);
-    }
-  );
+  it.each([
+    '?kinds=licitatie',
+    '?maxKm=5',
+    '?maxKm=101',
+    '?dismissed=yes',
+    '?pageSize=101',
+    '?page=10001',
+    '?since=2026-12-01',
+  ])('rejects %s', async (query) => {
+    mockUpstream();
+    expect((await request(`/radar${query}`)).status).toBe(400);
+  });
 });
 
 describe('the zone', () => {
@@ -398,6 +461,18 @@ describe('the zone', () => {
     const response = await request('/radar/settings');
     expect(radarSettingsSchema.parse(await response.json())).toEqual({
       countyCodes: ['SV', 'BT'],
+      office: { lat: 47.6514, lon: 26.2556 },
+      disabledKinds: ['crestere'],
+    });
+  });
+
+  it("keeps following the organization's county and locality after a visit", async () => {
+    mockUpstream({
+      settings: () => [{ ...settingsRow, county_codes: null, office_lat: null, office_lon: null }],
+    });
+    const response = await request('/radar/settings');
+    expect(radarSettingsSchema.parse(await response.json())).toEqual({
+      countyCodes: ['SV'],
       office: { lat: 47.6514, lon: 26.2556 },
       disabledKinds: ['crestere'],
     });
@@ -454,32 +529,16 @@ describe('the zone', () => {
 });
 
 describe('POST /radar/visit', () => {
-  it('records the visit on the saved zone', async () => {
-    mockUpstream({ updateSettings: () => [{ organization_id: testOrganizationId }] });
-    expect((await request('/radar/visit', { method: 'POST' })).status).toBe(204);
-    const [update] = callsTo('/rest/v1/radar_settings', 'PATCH');
-    expect(update!.body).toEqual({ last_visit_at: expect.any(String) });
-    expect(update!.url.searchParams.get('organization_id')).toBe(`eq.${testOrganizationId}`);
-    expect(callsTo('/rest/v1/radar_settings', 'POST')).toHaveLength(0);
-  });
-
-  it('keeps the default zone with the first visit', async () => {
+  it('records only when the visit was, leaving the zone as it is', async () => {
     mockUpstream();
     expect((await request('/radar/visit', { method: 'POST' })).status).toBe(204);
-    expect(callsTo('/rest/v1/radar_settings', 'POST')[0]!.body).toEqual({
+    const [call] = callsTo('/rest/v1/radar_settings', 'POST');
+    expect(call!.body).toEqual({
       organization_id: testOrganizationId,
-      county_codes: ['SV'],
-      office_lat: 47.6514,
-      office_lon: 26.2556,
-      disabled_kinds: [],
       last_visit_at: expect.any(String),
     });
-  });
-
-  it('keeps nothing for an organization without a county', async () => {
-    mockUpstream({ organization: () => [{ county_code: null, locality: null }] });
-    expect((await request('/radar/visit', { method: 'POST' })).status).toBe(204);
-    expect(callsTo('/rest/v1/radar_settings', 'POST')).toHaveLength(0);
+    expect(call!.headers.get('Prefer')).toContain('resolution=merge-duplicates');
+    expect(callsTo('/rest/v1/organizations')).toHaveLength(0);
   });
 });
 

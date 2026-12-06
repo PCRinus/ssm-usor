@@ -56,7 +56,9 @@ async function localityCentre(
   return found ? { lat: found.lat, lon: found.lon } : null;
 }
 
-async function defaultSettings(c: Context<ApiEnv>, db: DataClient): Promise<RadarSettings> {
+type Zone = Pick<RadarSettings, 'countyCodes' | 'office'>;
+
+async function defaultZone(c: Context<ApiEnv>, db: DataClient): Promise<Zone> {
   const { data, error } = await db
     .from('organizations')
     .select('county_code, locality')
@@ -64,29 +66,36 @@ async function defaultSettings(c: Context<ApiEnv>, db: DataClient): Promise<Rada
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'radar organization');
   const county = countyCodeSchema.safeParse(data?.county_code);
-  if (!county.success) return { countyCodes: [], office: null, disabledKinds: [] };
+  if (!county.success) return { countyCodes: [], office: null };
   const office = data?.locality
     ? await localityCentre(createAdminClient(c), county.data, data.locality)
     : null;
-  return { countyCodes: [county.data], office, disabledKinds: [] };
+  return { countyCodes: [county.data], office };
 }
 
 type SettingsRow = {
-  county_codes: string[];
+  county_codes: string[] | null;
   office_lat: number | null;
   office_lon: number | null;
   disabled_kinds: string[];
 };
 
-function toSettings(row: SettingsRow): RadarSettings {
+// A row without counties holds only a visit: the zone still follows the organization's details.
+async function toSettings(
+  c: Context<ApiEnv>,
+  db: DataClient,
+  row: SettingsRow | null
+): Promise<RadarSettings> {
+  // The database checks both lists against the same values.
+  const disabledKinds = (row?.disabled_kinds ?? []) as RadarSettings['disabledKinds'];
+  if (!row?.county_codes) return { ...(await defaultZone(c, db)), disabledKinds };
   return {
-    // The database checks both lists against the same values.
     countyCodes: row.county_codes as RadarSettings['countyCodes'],
     office:
       row.office_lat !== null && row.office_lon !== null
         ? { lat: row.office_lat, lon: row.office_lon }
         : null,
-    disabledKinds: row.disabled_kinds as RadarSettings['disabledKinds'],
+    disabledKinds,
   };
 }
 
@@ -97,9 +106,7 @@ async function loadSettings(c: Context<ApiEnv>, db: DataClient) {
     .eq('organization_id', c.get('membership').organizationId)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'radar settings');
-  return data
-    ? { settings: toSettings(data), lastVisitAt: data.last_visit_at }
-    : { settings: await defaultSettings(c, db), lastVisitAt: null };
+  return { settings: await toSettings(c, db, data), lastVisitAt: data?.last_visit_at ?? null };
 }
 
 const nullableNumber = z.number().nullable();
@@ -130,6 +137,7 @@ const resultItemSchema = z.object({
     z.object({
       kind: z.string(),
       happened_on: z.string(),
+      strength: z.int(),
       facts: z.unknown(),
       source: z.string(),
       source_url: nullableText,
@@ -146,15 +154,20 @@ const resultSchema = z.object({
 const contactSource = (value: string | null) =>
   radarItemSchema.shape.contacts.shape.phoneSource.catch(null).parse(value);
 
+// The page puts these in links, where a javascript: or data: address would run.
+const webAddress = (value: string | null) =>
+  value !== null && /^https?:\/\//i.test(value) && URL.canParse(value) ? value : null;
+
 // A signal whose facts the import wrote in another shape is left out rather than failing the page.
 function signalsOf(row: z.infer<typeof resultItemSchema>) {
   return row.signals.flatMap((signal) => {
     const parsed = radarSignalSchema.safeParse({
       kind: signal.kind,
       happenedOn: signal.happened_on,
+      strength: signal.strength,
       facts: signal.facts,
       source: signal.source,
-      sourceUrl: signal.source_url,
+      sourceUrl: webAddress(signal.source_url),
     });
     if (!parsed.success) console.error(`Radar signal of kind ${signal.kind} left out: bad facts`);
     return parsed.success ? [parsed.data] : [];
@@ -164,6 +177,7 @@ function signalsOf(row: z.infer<typeof resultItemSchema>) {
 const timestamp = (value: string) => new Date(value).getTime();
 
 function toItem(row: z.infer<typeof resultItemSchema>, newSince: string | null): RadarItem {
+  const website = webAddress(row.website);
   return {
     cui: row.cui,
     name: row.name,
@@ -181,8 +195,8 @@ function toItem(row: z.infer<typeof resultItemSchema>, newSince: string | null):
       phoneSource: contactSource(row.phone_source),
       email: row.email,
       emailSource: contactSource(row.email_source),
-      website: row.website,
-      websiteSource: contactSource(row.website_source),
+      website,
+      websiteSource: website === null ? null : contactSource(row.website_source),
     },
     signals: signalsOf(row),
     latestSignalOn: row.latest_signal_on,
@@ -196,7 +210,8 @@ export const listRadar: RouteHandler<typeof listRadarRoute, ApiEnv> = async (c) 
   const query = c.req.valid('query');
   const db = createDataClient(c);
   const { settings, lastVisitAt } = await loadSettings(c, db);
-  const newSince = lastVisitAt && new Date(lastVisitAt).toISOString();
+  const since = query.since ?? lastVisitAt;
+  const newSince = since && new Date(since).toISOString();
   const kinds = (query.kinds ?? radarSignalKinds).filter(
     (kind) => !settings.disabledKinds.includes(kind)
   );
@@ -243,7 +258,8 @@ export const getRadarSettings: RouteHandler<typeof getRadarSettingsRoute, ApiEnv
 
 export const saveRadarSettings: RouteHandler<typeof saveRadarSettingsRoute, ApiEnv> = async (c) => {
   const body = c.req.valid('json');
-  const { data, error } = await createDataClient(c)
+  const db = createDataClient(c);
+  const { data, error } = await db
     .from('radar_settings')
     .upsert(
       {
@@ -259,35 +275,20 @@ export const saveRadarSettings: RouteHandler<typeof saveRadarSettingsRoute, ApiE
     .select(settingsColumns)
     .single();
   if (error) throw fromDatabaseError(error, 'save radar settings');
-  return c.json(toSettings(data), 200);
+  return c.json(await toSettings(c, db, data), 200);
 };
 
 export const recordRadarVisit: RouteHandler<typeof recordRadarVisitRoute, ApiEnv> = async (c) => {
-  const db = createDataClient(c);
-  const organizationId = c.get('membership').organizationId;
-  const visitedAt = new Date().toISOString();
-  const updated = await db
+  const { error } = await createDataClient(c)
     .from('radar_settings')
-    .update({ last_visit_at: visitedAt })
-    .eq('organization_id', organizationId)
-    .select('organization_id');
-  if (updated.error) throw fromDatabaseError(updated.error, 'radar visit');
-  if (updated.data.length > 0) return c.body(null, 204);
-  const settings = await defaultSettings(c, db);
-  // Nothing to keep the visit against until the organization has a county or saves a zone.
-  if (settings.countyCodes.length === 0) return c.body(null, 204);
-  const inserted = await db.from('radar_settings').upsert(
-    {
-      organization_id: organizationId,
-      county_codes: settings.countyCodes,
-      office_lat: settings.office?.lat ?? null,
-      office_lon: settings.office?.lon ?? null,
-      disabled_kinds: settings.disabledKinds,
-      last_visit_at: visitedAt,
-    },
-    { onConflict: 'organization_id', ignoreDuplicates: true }
-  );
-  if (inserted.error) throw fromDatabaseError(inserted.error, 'radar visit');
+    .upsert(
+      {
+        organization_id: c.get('membership').organizationId,
+        last_visit_at: new Date().toISOString(),
+      },
+      { onConflict: 'organization_id' }
+    );
+  if (error) throw fromDatabaseError(error, 'radar visit');
   return c.body(null, 204);
 };
 

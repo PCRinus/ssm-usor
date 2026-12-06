@@ -14779,8 +14779,63 @@ export type RadarListResponseItemsItemSignalsItem =
           | 'VN'
           | null;
         offerId: number;
+        /**
+         * @minimum 0
+         * @nullable
+         */
+        employees?: number | null;
+        /** @nullable */
+        employeesYear?: number | null;
+        /** @nullable */
+        registeredOn?: string | null;
+        /** @nullable */
+        registeredCountyCode?:
+          | 'AB'
+          | 'AR'
+          | 'AG'
+          | 'BC'
+          | 'BH'
+          | 'BN'
+          | 'BT'
+          | 'BV'
+          | 'BR'
+          | 'B'
+          | 'BZ'
+          | 'CS'
+          | 'CL'
+          | 'CJ'
+          | 'CT'
+          | 'CV'
+          | 'DB'
+          | 'DJ'
+          | 'GL'
+          | 'GR'
+          | 'GJ'
+          | 'HR'
+          | 'HD'
+          | 'IL'
+          | 'IS'
+          | 'IF'
+          | 'MM'
+          | 'MH'
+          | 'MS'
+          | 'NT'
+          | 'OT'
+          | 'PH'
+          | 'SM'
+          | 'SJ'
+          | 'SB'
+          | 'SV'
+          | 'TR'
+          | 'TM'
+          | 'TL'
+          | 'VS'
+          | 'VL'
+          | 'VN'
+          | null;
       };
       happenedOn: string;
+      strength: 1 | 2;
       source: 'anofm' | 'onrc' | 'mf' | 'seap';
       /** @nullable */
       sourceUrl: string | null;
@@ -14793,6 +14848,7 @@ export type RadarListResponseItemsItemSignalsItem =
         caenCode: string | null;
       };
       happenedOn: string;
+      strength: 1 | 2;
       source: 'anofm' | 'onrc' | 'mf' | 'seap';
       /** @nullable */
       sourceUrl: string | null;
@@ -14808,6 +14864,7 @@ export type RadarListResponseItemsItemSignalsItem =
         employeesTo: number;
       };
       happenedOn: string;
+      strength: 1 | 2;
       source: 'anofm' | 'onrc' | 'mf' | 'seap';
       /** @nullable */
       sourceUrl: string | null;
@@ -14822,6 +14879,7 @@ export type RadarListResponseItemsItemSignalsItem =
         valueRon: number | null;
       };
       happenedOn: string;
+      strength: 1 | 2;
       source: 'anofm' | 'onrc' | 'mf' | 'seap';
       /** @nullable */
       sourceUrl: string | null;
@@ -19011,7 +19069,11 @@ export type ListRadarParams = {
   /** @maxLength 100 */
   q?: string;
   dismissed?: ListRadarDismissed;
-  /** @minimum 1 */
+  since?: string;
+  /**
+   * @minimum 1
+   * @maximum 10000
+   */
   page?: number;
   /**
    * @minimum 1
@@ -43097,7 +43159,7 @@ export const getListRadarUrl = (params?: ListRadarParams) => {
 };
 
 /**
- * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on: those with a strong signal first, then the newest signal first, then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is `since` when given, else the last visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it. A page records the visit once and sends the `newSince` of its first answer as `since` with every later page and filter, so that what is new stays new while the owner looks.
  * @summary The organisations in the organization's zone with a live signal
  */
 export const listRadar = async (
@@ -43142,7 +43204,7 @@ export type ListRadarQueryResult = NonNullable<Awaited<ReturnType<typeof listRad
 export type ListRadarQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on: those with a strong signal first, then the newest signal first, then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is `since` when given, else the last visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it. A page records the visit once and sends the `newSince` of its first answer as `since` with every later page and filter, so that what is new stays new while the owner looks.
  * @summary The organisations in the organization's zone with a live signal
  */
 export function useListRadar<
@@ -43165,7 +43227,7 @@ export function useListRadar<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on: those with a strong signal first, then the newest signal first, then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is `since` when given, else the last visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it. A page records the visit once and sends the `newSince` of its first answer as `since` with every later page and filter, so that what is new stays new while the owner looks.
  * @summary The organisations in the organization's zone with a live signal
  */
 export function useListRadar<
@@ -43188,7 +43250,7 @@ export function useListRadar<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on: those with a strong signal first, then the newest signal first, then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is `since` when given, else the last visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it. A page records the visit once and sends the `newSince` of its first answer as `since` with every later page and filter, so that what is new stays new while the owner looks.
  * @summary The organisations in the organization's zone with a live signal
  */
 export function useListRadar<
@@ -43203,7 +43265,7 @@ export function useListRadar<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on: those with a strong signal first, then the newest signal first, then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is `since` when given, else the last visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it. A page records the visit once and sends the `newSince` of its first answer as `since` with every later page and filter, so that what is new stays new while the owner looks.
  * @summary The organisations in the organization's zone with a live signal
  */
 export function useListRadar<
@@ -43231,7 +43293,7 @@ export const getGetRadarSettingsUrl = () => {
 };
 
 /**
- * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * Until an owner saves a zone: the organization's own county and the office at its locality's centre when Radar knows the locality, as they are now; a visit saves no zone. Every kind is on until turned off. An organization without a county has an empty zone until one is saved.
  * @summary The organization's Radar zone and the kinds of signal turned off
  */
 export const getRadarSettings = async (
@@ -43272,7 +43334,7 @@ export type GetRadarSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetRadarSettingsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * Until an owner saves a zone: the organization's own county and the office at its locality's centre when Radar knows the locality, as they are now; a visit saves no zone. Every kind is on until turned off. An organization without a county has an empty zone until one is saved.
  * @summary The organization's Radar zone and the kinds of signal turned off
  */
 export function useGetRadarSettings<
@@ -43294,7 +43356,7 @@ export function useGetRadarSettings<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * Until an owner saves a zone: the organization's own county and the office at its locality's centre when Radar knows the locality, as they are now; a visit saves no zone. Every kind is on until turned off. An organization without a county has an empty zone until one is saved.
  * @summary The organization's Radar zone and the kinds of signal turned off
  */
 export function useGetRadarSettings<
@@ -43316,7 +43378,7 @@ export function useGetRadarSettings<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * Until an owner saves a zone: the organization's own county and the office at its locality's centre when Radar knows the locality, as they are now; a visit saves no zone. Every kind is on until turned off. An organization without a county has an empty zone until one is saved.
  * @summary The organization's Radar zone and the kinds of signal turned off
  */
 export function useGetRadarSettings<
@@ -43330,7 +43392,7 @@ export function useGetRadarSettings<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * Until an owner saves a zone: the organization's own county and the office at its locality's centre when Radar knows the locality, as they are now; a visit saves no zone. Every kind is on until turned off. An organization without a county has an empty zone until one is saved.
  * @summary The organization's Radar zone and the kinds of signal turned off
  */
 export function useGetRadarSettings<
