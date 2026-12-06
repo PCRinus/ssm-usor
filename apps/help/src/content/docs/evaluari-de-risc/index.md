@@ -154,7 +154,7 @@ Fișa are trei carduri:
 
 ### Fișele în afara posturilor
 
-Pe tabul **Posturi de lucru** al clientului, cardul **Fișe de evaluare a riscurilor în afara posturilor** ține fișele care nu sunt ale unui post: a grupurilor sensibile și ale altor persoane expuse. Cu **Adaugă o fișă** dai un nume categoriei, de exemplu „Vizitatori” sau „Personalul firmelor de curățenie”, și o evaluezi ca pe un post.
+Pe pagina **Posturi și riscuri** a clientului, cardul **Fișe de evaluare a riscurilor în afara posturilor** ține fișele care nu sunt ale unui post: a grupurilor sensibile și ale altor persoane expuse. Cu **Adaugă o fișă** dai un nume categoriei, de exemplu „Vizitatori” sau „Personalul firmelor de curățenie”, și o evaluezi ca pe un post.
 
 O fișă în afara posturilor are, la sistemul de muncă, și **Sarcina de muncă** și **Persoanele expuse**, pe care un post le ia din activitățile și lucrătorii lui.
 
@@ -235,7 +235,7 @@ Un factor venit din bibliotecă arată sub descriere „În evaluarea … din bi
 
 O zonă cu risc ridicat și specific este un loc anume din unitate unde un pericol deosebit cere măsuri proprii: camera tabloului electric general, depozitul de substanțe de curățenie, zona de sudură, camera centralei termice. Legea nr. 319/2006, art. 13 lit. k), cere angajatorului să țină evidența acestor zone, iar H.G. nr. 1425/2006, art. 105, spune ce cuprinde evidența: numele și localizarea zonelor și măsurile stabilite pentru ele în urma evaluării riscurilor. Art. 106 cere ca zonele să fie aduse la cunoștința tuturor lucrătorilor, iar art. 107 face din acțiunile pentru aceste zone o prioritate a planului de prevenire și protecție.
 
-Pe tabul **Posturi de lucru** al clientului, cardul **Zone cu risc ridicat și specific** ține zonele clientului. Fiecare zonă are o denumire, locul de muncă și localizarea în el, de exemplu „parter, camera tehnică de lângă intrare”, factorii de risc legați de ea, fiecare cu nivelul lui de risc și cu fișa din care vine, și măsurile.
+Pe pagina **Posturi și riscuri** a clientului, cardul **Zone cu risc ridicat și specific** ține zonele clientului. Fiecare zonă are o denumire, locul de muncă și localizarea în el, de exemplu „parter, camera tehnică de lângă intrare”, factorii de risc legați de ea, fiecare cu nivelul lui de risc și cu fișa din care vine, și măsurile.
 
 ### Sugestiile din fișele de evaluare
 
@@ -278,7 +278,7 @@ Formularul de generare îți arată ce lipsește, fișă cu fișă, cu o legătu
 
 Evaluarea riscurilor are un subcapitol pentru fiecare fișă: întâi posturile, în ordinea alfabetică a denumirilor, apoi grupurile sensibile și celelalte fișe. Planul are câte un tabel pentru fiecare fișă. Un rând al lui e un factor care are cel puțin o măsură, întâi cei inacceptabili, apoi după nivel.
 
-Evidența zonelor cu risc ridicat și specific (documentul 9.2) așteaptă o hotărâre luată în cardul **Zone cu risc ridicat și specific** de pe tabul **Posturi de lucru** al clientului: adaugi zonele cu risc ridicat și specific ale clientului sau declari că nu are astfel de zone. Legea nr. 319/2006, art. 13 lit. k), cere angajatorului să țină evidența acestor zone, iar H.G. nr. 1425/2006, art. 105, spune ce cuprinde: numele și localizarea zonelor și măsurile stabilite pentru ele în urma evaluării riscurilor. De aceea fiecare zonă are nevoie de măsuri: de la factorii de risc legați sau scrise pentru zonă. O zonă ai cărei factori nu au măsuri de prevenire, au fost șterși sau țin de posturi arhivate așteaptă un factor cu măsuri sau măsurile ei.
+Evidența zonelor cu risc ridicat și specific (documentul 9.2) așteaptă o hotărâre luată în cardul **Zone cu risc ridicat și specific** de pe pagina **Posturi și riscuri** a clientului: adaugi zonele cu risc ridicat și specific ale clientului sau declari că nu are astfel de zone. Legea nr. 319/2006, art. 13 lit. k), cere angajatorului să țină evidența acestor zone, iar H.G. nr. 1425/2006, art. 105, spune ce cuprinde: numele și localizarea zonelor și măsurile stabilite pentru ele în urma evaluării riscurilor. De aceea fiecare zonă are nevoie de măsuri: de la factorii de risc legați sau scrise pentru zonă. O zonă ai cărei factori nu au măsuri de prevenire, au fost șterși sau țin de posturi arhivate așteaptă un factor cu măsuri sau măsurile ei.
 
 Până atunci, restul documentației se generează fără documentul 9.2. Formularul de generare arată deoparte ce așteaptă el, cu o legătură spre cardul zonelor; după ce ai hotărât, îl generezi cu **Generează documentele lipsă**.
 

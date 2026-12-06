@@ -8,7 +8,7 @@ export function PositionsLink({ clientId }: { clientId: string }) {
       params={{ clientId }}
       className="underline underline-offset-4"
     >
-      Posturi de lucru
+      Posturi și riscuri
     </Link>
   );
 }
@@ -17,7 +17,7 @@ export function PositionsButton({ clientId }: { clientId: string }) {
   return (
     <Button asChild variant="outline" size="sm" className="bg-card">
       <Link to="/clienti/$clientId/posturi" params={{ clientId }}>
-        Deschide Posturi de lucru
+        Deschide Posturi și riscuri
       </Link>
     </Button>
   );

@@ -282,7 +282,7 @@ După ce creezi sau completezi clientul, rămâi pe pagina importului. Dacă pac
 
 Când nu mai ai nimic de confirmat, pagina spune „Importul e încheiat.” și ce s-a preluat, de exemplu „Datele clientului, instrucțiunile și evaluările de risc sunt preluate. Poți genera documentația clientului.”, cu **Deschide clientul**. Sub ea, la **Ce am preluat**, vezi datele clientului și fiecare parte confirmată.
 
-La importurile unui client revii oricând din pagina lui **Firmă și puncte de lucru**. Un import cu părți de verificat e primul lucru din tab, cu câte părți mai ai și până când, de exemplu „2 părți de verificat până pe 19 noiembrie”, și cu **Verifică importul**. Celelalte sunt la sfârșitul tabului, sub **Importuri AI**, cel mai nou primul, cu ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat: **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Rândul deschide pagina importului. Vezi [Importurile AI](/clienti/detalii/#importurile-ai).
+La importurile unui client revii oricând din pagina lui **Firmă și puncte de lucru**. Un import cu părți de verificat e primul lucru de pe pagină, cu câte părți mai ai și până când, de exemplu „2 părți de verificat până pe 19 noiembrie”, și cu **Verifică importul**. Celelalte sunt la sfârșitul paginii, sub **Importuri AI**, cel mai nou primul, cu ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat: **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Rândul deschide pagina importului. Vezi [Importurile AI](/clienti/detalii/#importurile-ai).
 
 ## Importul lucrătorilor din fișe
 

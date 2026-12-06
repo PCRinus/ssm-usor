@@ -20,7 +20,7 @@ function positionFilter(value: string, search: string) {
 }
 
 // Picks one of the client's job positions (ADR 006). A row under the list, always there,
-// opens the same dialog as the "Posturi de lucru" section with the typed text as the name, and
+// opens the same dialog as the "Posturi și riscuri" page with the typed text as the name, and
 // the position it saves becomes the choice: a new hire into a new post stays one form, and the
 // post gets its category where it is created.
 export function JobPositionCombobox({

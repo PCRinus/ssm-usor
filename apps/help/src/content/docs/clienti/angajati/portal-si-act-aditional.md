@@ -138,9 +138,9 @@ Tabul **Portal** al unui client adună tot ce ține de portal: administratorul c
 
 ### Pornirea portalului
 
-Cât timp clientul nu are administrator și nicio invitație pentru unul, iar niciun lucrător nu are acces, tabul începe cu **Pornește portalul pentru acest client**, în doi pași: **Invită administratorul** și **Invită lucrătorii**. Îi faci pe amândoi; începe cu administratorul, ca să poată pregăti portalul la client. **Invită lucrătorii** face același lucru ca **Invită lucrători** din listă (vezi mai jos). Panoul dispare de îndată ce administratorul e invitat sau un lucrător are acces, iar în locul lui apare panoul administratorului.
+Cât timp clientul nu are administrator și nicio invitație pentru unul, iar niciun lucrător nu are acces, pagina începe cu **Pornește portalul pentru acest client**, în doi pași: **Invită administratorul** și **Invită lucrătorii**. Îi faci pe amândoi; începe cu administratorul, ca să poată pregăti portalul la client. **Invită lucrătorii** face același lucru ca **Invită lucrători** din listă (vezi mai jos). Panoul dispare de îndată ce administratorul e invitat sau un lucrător are acces, iar în locul lui apare panoul administratorului.
 
-Un client fără lucrători actuali nu are încă pe cine invita: tabul îți spune „Clientul nu are încă lucrători” și te trimite la tabul **Lucrători**, de unde îi adaugi.
+Un client fără lucrători actuali nu are încă pe cine invita: pagina îți spune „Clientul nu are încă lucrători” și te trimite la pagina **Lucrători**, de unde îi adaugi.
 
 ### Administratorul clientului
 
@@ -182,11 +182,11 @@ Un lucrător ales care între timp a primit acces sau o invitație, de pe rându
 
 ### Semnăturile în așteptare
 
-La sfârșitul tabului vezi rubricile din fișele clientului care așteaptă o semnătură: lucrătorul, ce se semnează, rubrica, cine semnează și când a fost cerută semnătura. Ordonezi lista după lucrător sau după data cererii. Lângă un lucrător fără actul adițional semnat apare avertismentul **Act adițional nesemnat**.
+La sfârșitul paginii vezi rubricile din fișele clientului care așteaptă o semnătură: lucrătorul, ce se semnează, rubrica, cine semnează și când a fost cerută semnătura. Ordonezi lista după lucrător sau după data cererii. Lângă un lucrător fără actul adițional semnat apare avertismentul **Act adițional nesemnat**.
 
 ### Portalul unui client arhivat
 
-La un client arhivat tabul rămâne de citit: nu mai inviți pe nimeni, nu retrimiți invitații și nu mai alegi lucrători. O invitație expirată nu mai apare ca avertisment, pentru că nu mai e nimic de făcut cu ea. Poți în continuare să revoci un acces sau o invitație, din meniul cu trei puncte al rândului sau din cel al administratorului, de exemplu când angajatorul cere asta după încheierea colaborării.
+La un client arhivat pagina rămâne de citit: nu mai inviți pe nimeni, nu retrimiți invitații și nu mai alegi lucrători. O invitație expirată nu mai apare ca avertisment, pentru că nu mai e nimic de făcut cu ea. Poți în continuare să revoci un acces sau o invitație, din meniul cu trei puncte al rândului sau din cel al administratorului, de exemplu când angajatorul cere asta după încheierea colaborării.
 
 ## Actul adițional privind semnarea electronică
 

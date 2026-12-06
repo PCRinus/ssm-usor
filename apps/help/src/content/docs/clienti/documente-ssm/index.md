@@ -140,7 +140,7 @@ Documentul face parte din documentația clientului, dar nu a fost generat încă
 
 ## Generarea
 
-Cât timp documentația nu are niciun document, tabul arată un panou verde, „Documentația SSM nu este generată încă”, cu butonul **Generează documentația**, iar dedesubt aceleași dosare, toate negenerate: arată ce va cuprinde documentația înainte să o generezi. Poți deschide un dosar ca să vezi documentele lui.
+Cât timp documentația nu are niciun document, pagina arată un panou verde, „Documentația SSM nu este generată încă”, cu butonul **Generează documentația**, iar dedesubt aceleași dosare, toate negenerate: arată ce va cuprinde documentația înainte să o generezi. Poți deschide un dosar ca să vezi documentele lui.
 
 Fereastra de generare îți cere data documentelor, de obicei data de început a contractului de prestări servicii cu clientul, și numărul primei decizii. Dacă lipsesc date pe care documentele le tipăresc, fereastra le arată pe rânduri, fiecare ducând la câmpul lui; documentele nu lasă niciun câmp gol.
 
@@ -182,4 +182,4 @@ Fereastra de generare spune ce înseamnă numărul de lucrători al clientului p
 
 ## Clientul arhivat
 
-La un client arhivat nu se mai generează și nu se mai emite nimic. Documentele lui se pot deschide, descărca și tipări în continuare. Dacă documentația lui nu a fost generată deloc, tabul arată doar un panou care spune că clientul este arhivat, fără dosare.
+La un client arhivat nu se mai generează și nu se mai emite nimic. Documentele lui se pot deschide, descărca și tipări în continuare. Dacă documentația lui nu a fost generată deloc, pagina arată doar un panou care spune că clientul este arhivat, fără dosare.
