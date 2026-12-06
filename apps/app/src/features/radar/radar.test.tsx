@@ -69,8 +69,8 @@ const quiet = item({
   position: null,
   distanceKm: null,
   contacts: {
-    phone: null,
-    phoneSource: null,
+    phone: '0230 520 315',
+    phoneSource: 'anaf',
     email: null,
     emailSource: null,
     website: null,
@@ -188,9 +188,10 @@ describe('Radar', () => {
 
     const other = await rowOf('TÂMPLĂRIA NORDULUI SRL');
     expect(within(other).queryByTestId('radar-row-new')).toBeNull();
-    expect(within(other).getByTestId('radar-row-no-contacts').textContent).toBe(
-      'Nu sunt publicate date de contact.'
+    expect(within(other).getByTestId('radar-row-phone').getAttribute('href')).toBe(
+      'tel:0230520315'
     );
+    expect(within(other).getByTestId('radar-row-email-missing').textContent).toBe('E-mail —');
     expect(within(other).queryByTestId('radar-row-locate')).toBeNull();
 
     const consent = screen.getByTestId('radar-consent');

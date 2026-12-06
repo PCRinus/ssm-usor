@@ -53,6 +53,15 @@ export interface RadarMapProps {
 }
 
 const maxZoom = 16;
+const officeOffset = 10;
+const officeSize = 24;
+const labelSize = 12;
+// In ems of the label, from the office's point: past the right edge of its shifted mark, level
+// with its middle.
+const officeLabelOffset = [
+  (officeOffset + officeSize + 4) / labelSize,
+  -(officeOffset + officeSize / 2) / labelSize,
+] as const;
 const minZoom = 5;
 const romania: RadarMapCamera = { center: [24.97, 45.94], zoom: 5.6 };
 
@@ -203,23 +212,6 @@ export default function RadarMap(props: RadarMapProps) {
       });
       source(map, 'ring')?.setData(ringData(current.office, current.maxKm));
       map.addLayer({
-        id: 'office',
-        type: 'symbol',
-        source: 'office',
-        layout: {
-          'icon-image': 'office',
-          'icon-allow-overlap': true,
-          'text-field': 'Biroul tău',
-          'text-font': ['Noto Sans Bold'],
-          'text-size': 12,
-          'text-optional': true,
-          'text-variable-anchor': ['left', 'right', 'bottom-left', 'top-left'],
-          'text-radial-offset': 1.25,
-          'text-justify': 'auto',
-        },
-        paint: { 'text-color': '#18342e', 'text-halo-color': '#f8f7f1', 'text-halo-width': 1.5 },
-      });
-      map.addLayer({
         id: 'clusters',
         type: 'circle',
         source: 'orgs',
@@ -259,6 +251,27 @@ export default function RadarMap(props: RadarMapProps) {
           'icon-anchor': 'bottom',
           'icon-allow-overlap': true,
         },
+      });
+      // The default office is the locality's centre, where that town's approximate pins and its
+      // cluster sit: drawn above them and off to the corner, it hides neither the cluster's count
+      // nor itself.
+      map.addLayer({
+        id: 'office',
+        type: 'symbol',
+        source: 'office',
+        layout: {
+          'icon-image': 'office',
+          'icon-anchor': 'bottom-left',
+          'icon-offset': [officeOffset, -officeOffset],
+          'icon-allow-overlap': true,
+          'text-field': 'Biroul tău',
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 12,
+          'text-optional': true,
+          'text-anchor': 'left',
+          'text-offset': [officeLabelOffset[0], officeLabelOffset[1]],
+        },
+        paint: { 'text-color': '#18342e', 'text-halo-color': '#f8f7f1', 'text-halo-width': 1.5 },
       });
       map.addLayer({
         id: 'selected',
