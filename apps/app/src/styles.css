@@ -7,7 +7,7 @@
     font-synthesis: none;
     text-rendering: optimizeLegibility;
 
-    /* App only: marketing and help share tokens.css, portal and admin keep its values.
+    /* Not in tokens.css: marketing, help, portal and admin keep today's colours.
        #8a978f is 3:1 on white but not on cream, so fields keep a white fill. */
     --input: #8a978f;
     --muted-foreground: #5a6962;
