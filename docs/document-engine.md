@@ -1122,9 +1122,15 @@ and at most one tail naming the act that amended the article, `– conf. H.G. 76
 The quotation runs on over the paragraphs that open with an alineat or a letter, `(2)` or `b)`,
 and over the list items a line ending in `:` or `;` introduces, and stops at an empty paragraph,
 a table, a chapter heading, the next marker or the next article of the document's own
-numbering. A **reference** is any other mention of an act by number and year; its article is the
-one after ` – art.` or the `art. N … din` just before it. Each citation records its template,
-paragraph and the innermost `{{#…}}` or `{{^…}}` section it sits in.
+numbering. A **reference** is any other mention of an act by number and year, one citation per
+article it names: the list after ` – art.`, its items joined by `, `, `și` or `sau` and
+sections allowed between them (`– art. 5 lit. b), {{#fromTenEmployees}}art. 17{{/fromTenEmployees}}
+și art. 97–105`), or the list that ends just before the act in `din` (`art. 16 și 17 din`), else
+the `art. N … din` just before it. A range names each of its articles, since the monitor compares
+articles one by one, but not those the portal lists as repealed (`repealedInRanges`: H.G.
+1425/2006 art. 155 and 156), which the monitor would hold for review on every check; `17¹` stays one article, and a number without `art.` counts only inside a
+list. Each citation records its template, paragraph and the innermost `{{#…}}` or `{{^…}}` section
+it sits in: for a reference after the act, the section its article stands in.
 
 ```bash
 pnpm --filter @ssm-usor/document-engine citations   # rewrites templates/citations.json

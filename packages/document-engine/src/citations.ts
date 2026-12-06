@@ -159,17 +159,100 @@ function continuesQuote(
   return opensLikeQuoteLine.test(text) || /(?::|;|; (?:sau|și))$/.test(previous.text.trim());
 }
 
-function articleAround(text: string, start: number, end: number, from: number) {
-  const after = new RegExp(String.raw`^ – [Aa]rt\. (${articleNumber})`, 'u').exec(text.slice(end));
-  if (after) return after[1]!;
-  const before = text.slice(Math.max(from, start - 80), start);
-  const articles = [
-    ...before.matchAll(new RegExp(String.raw`\b[Aa]rt\. (${articleNumber})`, 'gu')),
-  ];
-  const last = articles.at(-1);
-  if (!last) return null;
-  const between = before.slice(last.index + last[0].length);
-  return /^[^;]*\sdin\s$/.test(between) ? last[1]! : null;
+const conjunction = String.raw`(?<!\p{L})(?:și|sau)(?!\p{L})`;
+const listGap = new RegExp(String.raw`^(?:\s|,|${conjunction}|\{\{[#^/][^{}]+?\}\})*`, 'u');
+const listGoesOn = new RegExp(String.raw`,|${conjunction}`, 'u');
+const listItem = new RegExp(
+  String.raw`^(?<art>[Aa]rt\. )?(?<first>${articleNumber})(?: ?[–-] ?(?<last>${articleNumber}))?` +
+    String.raw`(?: alin\. ${alineat}(?:(?:, | și | – |–)${alineat})*)?` +
+    String.raw`(?: lit\. ${letter}(?:(?:, | și )${letter})*)?` +
+    String.raw`(?:,? (?:pct\.|punctul) \d+)?`,
+  'u'
+);
+// A number with no "art." before it is an article only where a list goes on or ends: "art. 16 și 17".
+const bareItemEnd = /^(?:$|[),.;]|\{\{| (?:și|sau|din)(?!\p{L}))/u;
+
+// Articles the portal lists as „Abrogat.” inside a range a template cites. The monitor finds no
+// text for such an article in either form and would hold its act for review on every check, so a
+// range leaves them out; an article repealed later still shows as repealed once, as it should.
+const repealedInRanges: Record<string, readonly string[]> = {
+  'hg-1425-2006': ['155', '156'],
+};
+
+function articlesOfRange(act: string, first: string, last: string | undefined) {
+  if (last === undefined) return [first];
+  const from = Number(first);
+  const to = Number(last);
+  // The monitor compares articles one by one, so a range names each article in it.
+  if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || to - from > 200) {
+    return [first, last];
+  }
+  return Array.from({ length: to - from + 1 }, (_, index) => String(from + index)).filter(
+    (article) => !repealedInRanges[act]?.includes(article)
+  );
+}
+
+interface NamedArticle {
+  article: string;
+  offset: number;
+}
+
+function articleList(act: string, text: string, at: number) {
+  const articles: NamedArticle[] = [];
+  let position = at;
+  let end = at;
+  while (true) {
+    const gap = articles.length === 0 ? '' : listGap.exec(text.slice(position))![0];
+    const start = position + gap.length;
+    const item = listItem.exec(text.slice(start));
+    if (!item) break;
+    const bare = !item.groups!.art;
+    const separated = listGoesOn.test(gap);
+    if (bare && (articles.length === 0 || !separated)) break;
+    if (bare && !bareItemEnd.test(text.slice(start + item[0].length))) break;
+    for (const article of articlesOfRange(act, item.groups!.first!, item.groups!.last)) {
+      articles.push({ article, offset: start });
+    }
+    position = end = start + item[0].length;
+  }
+  return { articles, end };
+}
+
+function articlesAround(
+  act: string,
+  text: string,
+  start: number,
+  end: number,
+  from: number
+): NamedArticle[] {
+  const after = /^ – (?:\{\{[#^/][^{}]+?\}\})*/u.exec(text.slice(end));
+  if (after) {
+    const { articles } = articleList(act, text, end + after[0].length);
+    if (articles.length > 0) return articles;
+  }
+  const mentioned = (length: number) => {
+    const windowStart = Math.max(from, start - length);
+    return [
+      ...text
+        .slice(windowStart, start)
+        .matchAll(new RegExp(String.raw`\b[Aa]rt\. (${articleNumber})`, 'gu')),
+    ].map((mention) => ({
+      article: mention[1]!,
+      at: windowStart + mention.index,
+      end: windowStart + mention.index + mention[0].length,
+    }));
+  };
+  for (const { at } of mentioned(200)) {
+    const list = articleList(act, text, at);
+    if (list.articles.length > 0 && /^ din $/.test(text.slice(list.end, start))) {
+      return list.articles.map(({ article }) => ({ article, offset: start }));
+    }
+  }
+  // Words may stand between an article and its act, "art. 20 … din", but not a whole sentence.
+  const last = mentioned(80).at(-1);
+  if (!last) return [];
+  const between = text.slice(last.end, start);
+  return /^[^;]*\sdin\s$/.test(between) ? [{ article: last.article, offset: start }] : [];
 }
 
 class Sections {
@@ -242,21 +325,25 @@ export function templateCitations(template: TemplateSource): Citation[] {
       previousEnd = end;
       if (quoted && start === markerPrefix.length + 1) continue;
       const act = parseAct(mention[0])!;
-      const article = articleAround(text, start, end, from);
-      const key = `${act.id} ${article}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      citations.push({
-        ...base,
-        paragraph: index,
-        lastParagraph: index,
-        block: sections.at(text, start),
-        form: 'reference',
-        act: act.id,
-        article,
-        locator: null,
-        text: null,
-      });
+      const articles = articlesAround(act.id, text, start, end, from);
+      const named = articles.length > 0 ? articles : [{ article: null, offset: start }];
+      for (const { article, offset } of named) {
+        const block = sections.at(text, offset);
+        const key = `${act.id} ${article} ${block}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        citations.push({
+          ...base,
+          paragraph: index,
+          lastParagraph: index,
+          block,
+          form: 'reference',
+          act: act.id,
+          article,
+          locator: null,
+          text: null,
+        });
+      }
     }
     sections.pass(text);
   });

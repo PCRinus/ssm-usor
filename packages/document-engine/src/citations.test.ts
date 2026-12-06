@@ -199,6 +199,79 @@ describe('a reference', () => {
     ).toEqual([
       ['lege-319-2006', '12'],
       ['lege-319-2006', '16'],
+      ['lege-319-2006', '17'],
+    ]);
+  });
+
+  it('takes every article of a list after the act, however its items are joined', () => {
+    expect(
+      found(
+        'În baza OMAI 163/2007 – art. 5 lit. b), art. 17 lit. c) și art. 24 alin. (1) sau art. 87, 88 și 89 și ale Legii 307/2006 – art. 27.'
+      )
+    ).toEqual([
+      ['omai-163-2007', '5'],
+      ['omai-163-2007', '17'],
+      ['omai-163-2007', '24'],
+      ['omai-163-2007', '87'],
+      ['omai-163-2007', '88'],
+      ['omai-163-2007', '89'],
+      ['lege-307-2006', '27'],
+    ]);
+  });
+
+  it('takes every article of a list before the act', () => {
+    expect(
+      found('Cu excepția celor de la art. 5, 6, 18 alin. (2), art. 23 și 25 din O.U.G. 96/2003.')
+    ).toEqual([
+      ['oug-96-2003', '5'],
+      ['oug-96-2003', '6'],
+      ['oug-96-2003', '18'],
+      ['oug-96-2003', '23'],
+      ['oug-96-2003', '25'],
+    ]);
+  });
+
+  it('takes each article of a range', () => {
+    expect(found('Conform OMAI 712/2005 – art. 32–34 și Legea 319/2006 – Art. 5 – 7, 9.')).toEqual([
+      ['omai-712-2005', '32'],
+      ['omai-712-2005', '33'],
+      ['omai-712-2005', '34'],
+      ['lege-319-2006', '5'],
+      ['lege-319-2006', '6'],
+      ['lege-319-2006', '7'],
+      ['lege-319-2006', '9'],
+    ]);
+  });
+
+  it('leaves out of a range the articles the portal lists as repealed', () => {
+    const articles = references('Potrivit H.G. 1425/2006 – art. 108–177.').map((c) => c.article);
+    expect(articles).toHaveLength(68);
+    expect(articles).toEqual(expect.arrayContaining(['154', '157']));
+    expect(articles).not.toEqual(expect.arrayContaining(['155']));
+    expect(articles).not.toEqual(expect.arrayContaining(['156']));
+  });
+
+  it('keeps an article with a superscript one article, in a list too', () => {
+    expect(found('Potrivit Legii 307/2006 – art. 12² și art. 17¹ alin. (1).')).toEqual([
+      ['lege-307-2006', '12²'],
+      ['lege-307-2006', '17¹'],
+    ]);
+  });
+
+  it('takes a bare number for an article only where the list goes on or ends', () => {
+    expect(found('Conform Legii 319/2006 – art. 16 și 10 lucrători.')).toEqual([
+      ['lege-319-2006', '16'],
+    ]);
+  });
+
+  it("takes the article named before the act with words between them, but not a sentence's", () => {
+    expect(
+      found(
+        'Conform art. 20 privind instruirea din Legea 319/2006. Vezi anexa 1 din H.G. 355/2007.'
+      )
+    ).toEqual([
+      ['lege-319-2006', '20'],
+      ['hg-355-2007', null],
     ]);
   });
 
@@ -222,6 +295,18 @@ describe('a reference', () => {
 });
 
 describe('the block a citation sits in', () => {
+  it('is, for each article of a list, the section the article stands in', () => {
+    expect(
+      cite(
+        'În baza OMAI 163/2007 – {{#fromTenEmployees}}art. 17 lit. j), {{/fromTenEmployees}}{{^fromTenEmployees}}art. 20 alin. (2){{/fromTenEmployees}} și art. 95.'
+      ).map((c) => [c.article, c.block])
+    ).toEqual([
+      ['17', '#fromTenEmployees'],
+      ['20', '^fromTenEmployees'],
+      ['95', null],
+    ]);
+  });
+
   it('is the innermost section open where the citation stands', () => {
     expect(
       cite(
