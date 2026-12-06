@@ -484,9 +484,10 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
 
 // The long sample's IPSU annexes two modules its execution posts apply, cited in every session.
 function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
-  const modules = long
-    ? 'I.P.S.U. Scări metalice, art.\u00a01–12; I.P.S.U. Aparat de sudură oxiacetilenică; '
-    : '';
+  const citations = long
+    ? ['I.P.S.U. Scări metalice, art.\u00a01–12', 'I.P.S.U. Aparat de sudură oxiacetilenică']
+    : [];
+  const modules = citations.map((citation) => `${citation}; `).join('');
   return {
     ownInstructionsRevision: { id: 'r-2', number: 1, versionIds: long ? ['v-2', 'v-3'] : [] },
     workplaceNames: long ? 'Sediu social, Depozit Str. Fabricii 3' : 'Sediu social',
@@ -499,6 +500,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
               label: 'Personal administrativ',
               posts: ['Manager magazin'],
               postsText: 'Manager magazin',
+              modules: [],
               workplaceTrainers: { workplaceManagers: null, technician: true },
               periodicTrainers: { workplaceManagers: null, technician: true },
               intervalLabel: '3 LUNI',
@@ -514,6 +516,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
         label: 'Personal de execuție',
         posts: ['Lucrător comercial', 'Barman preparator'],
         postsText: 'Lucrător comercial, Barman preparator',
+        modules: citations.map((citation) => ({ citation })),
         workplaceTrainers: {
           workplaceManagers: `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`,
           technician: false,

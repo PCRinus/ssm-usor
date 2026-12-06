@@ -1071,7 +1071,8 @@ describe('the fire-safety context', () => {
         label: 'Personal administrativ',
         posts: ['Contabil'],
         postsText: 'Contabil',
-        workplaceTrainers: { workplaceManagers: null, technician: true },
+        modules: [],
+        workplaceTrainers: { workplaceManagers: managers, technician: false },
         periodicTrainers: { workplaceManagers: null, technician: true },
         intervalLabel: '6 LUNI',
         sessions: [
@@ -1088,6 +1089,7 @@ describe('the fire-safety context', () => {
         label: 'Personal de execuție',
         posts: ['Sudor'],
         postsText: 'Sudor',
+        modules: [{ citation: hotWork }],
         workplaceTrainers: { workplaceManagers: managers, technician: false },
         periodicTrainers: { workplaceManagers: managers, technician: true },
         intervalLabel: '3 LUNI',
@@ -1148,6 +1150,28 @@ describe('the fire-safety context', () => {
       workplaceTrainers: { workplaceManagers: null, technician: true },
       periodicTrainers: { workplaceManagers: null, technician: true },
     });
+  });
+
+  it('has the heads of the workplaces give the administrative staff their workplace training, and the technician the heads', () => {
+    const [accountant] = facts.jobPositions;
+    const administrative = (currentEmployees: { employeeId: string | null; fullName: string }[]) =>
+      buildFireSafetyContext({
+        ...facts,
+        jobPositions: facts.jobPositions.map((position) =>
+          position === accountant ? { ...position, currentEmployees } : position
+        ),
+      }).fireThemes!.categories.find((block) => block.staffCategory === 'technical_administrative')!
+        .workplaceTrainers;
+    const head = { employeeId: null, fullName: 'Ioana PETRE' };
+    const clerk = { employeeId: null, fullName: 'Radu MIHAI' };
+    const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
+    expect(administrative([clerk])).toEqual({ workplaceManagers: managers, technician: false });
+    expect(administrative([head, clerk])).toEqual({
+      workplaceManagers: managers,
+      technician: true,
+    });
+    expect(administrative([head])).toEqual({ workplaceManagers: null, technician: true });
+    expect(administrative([])).toEqual({ workplaceManagers: null, technician: true });
   });
 
   it('leaves a staff category without posts out of the themes, and names a manager once', () => {

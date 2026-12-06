@@ -9,7 +9,7 @@
       "file": "1.0_fire_cover_decisions.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -131,7 +131,7 @@
       "file": "2.0_fire_cover_own_instructions.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -142,8 +142,8 @@
       "title": "Instrucțiuni proprii în domeniul situațiilor de urgență",
       "file": "2.1_fire_own_instructions.docx",
       "change": {
-        "kind": "correction",
-        "note": "Nota de la început trimite la OMAI 163/2007 art. 17 lit. b) de la 10 salariați și la art. 20 alin. (2) lit. a) sub 10, nu la amândouă."
+        "kind": "legal",
+        "note": "Cine observă un incendiu sună imediat la 112. Instrucțiunile nu mai trimit pe nimeni prin fum și nu mai cer deschiderea ferestrelor, desfacerea dozelor, împingerea unei mașini care arde sau apă pe carburantul aprins; stingătoarele folosite se reîncarcă la o persoană atestată. Art. 14 preia OMAI 163/2007 art. 17 de la 10 salariați și art. 20 alin. (2)–(3) sub 10. Regulile scrise pentru magazine se aplică oricărei activități, iar trimiterile din textele preluate numesc actul."
       }
     },
     {
@@ -154,8 +154,8 @@
       "title": "Copertă – Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.0_fire_cover_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii."
       }
     },
     {
@@ -166,8 +166,8 @@
       "title": "Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.1_fire_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Instruirea introductiv-generală cuprinde acum intervenția, evacuarea, primul ajutor și stingătoarele (OMAI 712/2005 art. 10), iar cele două planuri de 8 ore sunt reîmpărțite. Personalul administrativ primește instruirea la locul de muncă de la conducătorul locului de muncă, iar conducătorii de la cadrul tehnic (art. 16 și decizia privind instruirea); materialul citează instrucțiunile specifice ale posturilor și nu mai trimite la OMAI 106/2007 și OMAI 187/2010."
       }
     },
     {
@@ -179,7 +179,7 @@
       "file": "4.0_fire_cover_tests.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -263,7 +263,7 @@
       "file": "6.0_fire_cover_registers.docx",
       "change": {
         "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {

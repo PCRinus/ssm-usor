@@ -1180,6 +1180,7 @@
       {
         "intervalLabel": "6 LUNI",
         "label": "Personal administrativ",
+        "modules": [],
         "periodicTrainers": {
           "technician": true,
           "workplaceManagers": null
@@ -1202,13 +1203,18 @@
         ],
         "staffCategory": "technical_administrative",
         "workplaceTrainers": {
-          "technician": true,
-          "workplaceManagers": null
+          "technician": false,
+          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
         }
       },
       {
         "intervalLabel": "3 LUNI",
         "label": "Personal de execuție",
+        "modules": [
+          {
+            "citation": "I.P.S.U. Lucrul cu foc deschis, art. 1–7"
+          }
+        ],
         "periodicTrainers": {
           "technician": true,
           "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"

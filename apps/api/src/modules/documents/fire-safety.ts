@@ -64,6 +64,7 @@ import {
   type Identified,
   legalRepresentativeOf,
   type Person as BasePerson,
+  samePerson,
   withRole,
 } from './people';
 import { buildSiteSheet, type SiteSheetContext } from './site-sheet';
@@ -269,6 +270,7 @@ type FireThemesCategoryContext = {
   posts: string[];
   /** "Contabil, Sudor". */
   postsText: string;
+  modules: { citation: string }[];
   workplaceTrainers: FireTrainers;
   periodicTrainers: FireTrainers;
   intervalLabel: string;
@@ -1270,17 +1272,22 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
     legalRepresentative
   );
   const representative = facts.client.representativeName?.trim();
+  const representativeRow = representative
+    ? { employeeId: legalRepresentative.employeeId, fullName: representative }
+    : null;
   const technician = facts.organization.fireSafetyTechnicianName?.trim();
-  // The heads of the workplaces, or whoever trains the execution posts in their stead: the line
+  const leads = (person: Identified) =>
+    [...managerRows, ...(representativeRow ? [representativeRow] : [])].some((head) =>
+      samePerson(head, person, legalRepresentative)
+    );
+  // The heads of the workplaces, or whoever trains their staff in their stead: the line
   // runs on after the title ("… sau, după caz, …"), where glued words only break it early.
   const executionTrainers = (trainees: readonly Identified[]) => {
     const resolved = resolveTrainer(
       trainees,
       {
         managers: managerRows,
-        legalRepresentative: representative
-          ? { employeeId: legalRepresentative.employeeId, fullName: representative }
-          : null,
+        legalRepresentative: representativeRow,
         specialist: technician ? { employeeId: null, fullName: technician } : null,
       },
       legalRepresentative
@@ -1326,9 +1333,16 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
           ];
         });
         const execution = category === 'execution';
-        const managers = execution
-          ? executionTrainers(positions.flatMap((position) => position.currentEmployees))
-          : null;
+        const trainees = positions.flatMap((position) => position.currentEmployees);
+        const managers = execution ? executionTrainers(trainees) : null;
+        // OMAI 712/2005 art. 16 has the head of the workplace give the workplace training, and
+        // decision 2 the technician give it to the heads themselves.
+        const staff = trainees.filter((trainee) => !leads(trainee));
+        const staffTrainers = execution
+          ? managers
+          : staff.length > 0
+            ? executionTrainers(staff)
+            : null;
         const sessionMonths = trainingMonths(firstMonth, intervalMonths);
         const ranges = dealChapters(fireOwnInstructionsChapters, sessionMonths.length);
         return {
@@ -1336,7 +1350,11 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
           label,
           posts,
           postsText: posts.join(', '),
-          workplaceTrainers: { workplaceManagers: managers, technician: managers === null },
+          modules: modules.map((citation) => ({ citation })),
+          workplaceTrainers: {
+            workplaceManagers: staffTrainers,
+            technician: staffTrainers === null || (!execution && staff.length < trainees.length),
+          },
           // Decision 2 has the heads of the workplaces give the periodic training "și, după caz",
           // the technician, who alone trains the heads themselves.
           periodicTrainers: { workplaceManagers: managers, technician: true },

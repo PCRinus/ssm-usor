@@ -511,6 +511,7 @@ describe('fire-safety set', () => {
         label: 'Personal administrativ',
         posts: ['Manager magazin'],
         postsText: 'Manager magazin',
+        modules: [],
         workplaceTrainers: { workplaceManagers: null, technician: true },
         periodicTrainers: { workplaceManagers: null, technician: true },
         intervalLabel: '6 LUNI',
@@ -528,6 +529,7 @@ describe('fire-safety set', () => {
         label: 'Personal de execuție',
         posts: ['Barman'],
         postsText: 'Barman',
+        modules: [{ citation: 'I.P.S.U. Lucrul cu foc deschis, art. 1–7' }],
         workplaceTrainers: {
           workplaceManagers: 'Ion VLAD – conducătorul locului de muncă',
           technician: false,
@@ -1604,6 +1606,76 @@ describe('fire-safety set', () => {
     }
   });
 
+  it('has whoever sees a fire call 112, and no one sent into smoke, a burning car or a live junction box', () => {
+    const text = documentText(
+      renderDocument(read('fire/2.1_fire_own_instructions.docx'), stageTwoData)
+    );
+    expect(text).toContain(
+      'persoana care l-a observat anunță imediat incendiul la numărul unic de urgență 112'
+    );
+    expect(text).toContain(
+      'pompierii se anunță imediat la numărul unic de urgență 112 de persoana care a observat incendiul'
+    );
+    expect(text).toContain('nu deschideți ușile și ferestrele încăperii în care arde');
+    expect(text).toContain('nu aruncați apă cu jet sau cu găleata peste carburantul aprins');
+    expect(text).toContain('se predau pentru reîncărcare unei persoane atestate');
+    for (const gone of [
+      'la solicitarea șefului echipei de primă intervenție sau a conducerii se vor anunța',
+      'pătrunderea în interior se face',
+      'deschideți ferestrele pentru evacuarea fumului',
+      'desfaceți capacul dozei',
+      'împingeți mașina',
+      'chiar cu apă aruncată cu găleata',
+      'apă, sifon',
+      'neofalină, petrosin',
+      'neofalină, petrol',
+      'lămpile cu petrol',
+      'tip G',
+      'tip P',
+      'stingătorul P',
+      'pulbere (P)',
+      'tip IP și IPY',
+      'recuperate și repuse în funcțiune',
+      'se înfășoară cu un cearșaf',
+    ]) {
+      expect(text).not.toContain(gone);
+    }
+  });
+
+  it('quotes no commerce rules of OMAI 187/2010 and no client service to every client of the own instructions', () => {
+    const text = documentText(
+      renderDocument(read('fire/2.1_fire_own_instructions.docx'), stageTwoData)
+    );
+    expect(text).not.toContain('Preluare din OMAI 187/2010');
+    for (const gone of ['spațiile pentru comerț', 'servirea clienților', 'recepție marfă']) {
+      expect(text).not.toContain(gone);
+    }
+    expect(text).toContain(
+      'Controlul propriu al respectării normelor de apărare împotriva incendiilor este obligatoriu și se organizează potrivit art. 237 din prezentele instrucțiuni.'
+    );
+    expect(text).not.toMatch(/prezentul ordin|prezentele norme generale|prezentele dispoziții/);
+  });
+
+  it('quotes OMAI 163/2007 art. 17 in the own instructions from ten employees and art. 20 below', () => {
+    const textAt = (fromTenEmployees: boolean) =>
+      documentText(
+        renderDocument(read('fire/2.1_fire_own_instructions.docx'), {
+          ...stageTwoData,
+          fromTenEmployees,
+        })
+      );
+    const fromTen = '(Preluare din OMAI 163/2007 – art. 17) Actele de autoritate';
+    const underTen = '(Preluare din OMAI 163/2007 – art. 20 alin. (2) și (3))';
+    expect(textAt(true)).toContain(fromTen);
+    expect(textAt(true)).toContain(
+      'j) măsuri speciale de apărare împotriva incendiilor pentru perioadele caniculare sau secetoase.'
+    );
+    expect(textAt(true)).not.toContain(underTen);
+    expect(textAt(false)).toContain(underTen);
+    expect(textAt(false)).not.toContain(fromTen);
+    expect(textAt(true)).not.toContain('fromTenEmployees');
+  });
+
   it('gives every staff category with posts a block of the workplace and the periodic training', () => {
     const themes = 'fire/3.1_fire_training_themes.docx';
     const text = documentText(renderDocument(read(themes), stageTwoData));
@@ -1616,6 +1688,33 @@ describe('fire-safety set', () => {
     );
     expect(text).toContain('Decizia nr. 9 SU');
     expect(text).toMatch(/^NOIEMBRIE\nIPSU Art. 236 – 257; Afișate; Testare.\n120 min$/m);
+    expect(text).toContain(
+      'CONȚINUTUL MATERIALULUI DE INSTRUIRE: IPSU art. 105–130, 140–149, 215–235; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate'
+    );
+    expect(text).toContain(
+      'CONȚINUTUL MATERIALULUI DE INSTRUIRE: IPSU art. 105–130, 140–149, 215–235; instrucțiunile afișate'
+    );
+    expect(text).not.toMatch(/OMAI 106\/2007|OMAI 187\/2010/);
+    const headsAndStaff = documentText(
+      renderDocument(read(themes), {
+        ...stageTwoData,
+        fireThemes: {
+          ...fireThemes,
+          categories: [
+            {
+              ...fireThemes.categories[0]!,
+              workplaceTrainers: {
+                workplaceManagers: 'Ion VLAD – conducătorul locului de muncă',
+                technician: true,
+              },
+            },
+          ],
+        },
+      })
+    );
+    expect(headsAndStaff).toContain(
+      'CINE EFECTUEAZĂ INSTRUIREA: Ion VLAD – conducătorul locului de muncă; pentru conducătorii locurilor de muncă, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)\n'
+    );
     const sparseText = documentText(
       renderDocument(read(themes), { ...stageTwoData, fire: sparse, fireThemes: sparseThemes })
     );

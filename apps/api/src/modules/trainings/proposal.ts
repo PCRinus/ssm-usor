@@ -6,7 +6,7 @@ import type {
   TrainingProposal,
 } from '@ssm-usor/contracts';
 
-import type { Identified } from '../documents/people';
+import { type Identified, samePerson } from '../documents/people';
 import { monthNames } from '../documents/themes';
 import { resolveTrainer } from '../documents/trainer';
 
@@ -24,11 +24,11 @@ export const hiringPlans = {
   },
   su: {
     introductoryGeneral:
-      'IPSU art. 1–104, 131–139, 150–152, 236–245, 253–257; Legea 307/2006; Legea 481/2004; OMAI 712/2005; modul de acțiune în cazul unei situații de urgență; testare.',
-    workplaceOpening:
-      'IPSU art. 105–130, 140–149, 153–235, 246–252; instrucțiunile afișate la locul de muncă',
+      'IPSU art. 1–104, 131–139, 150–214, 236–257; Legea 307/2006; Legea 481/2004; OMAI 712/2005; modul de acțiune în cazul unei situații de urgență; testare.',
+    workplaceOpening: 'IPSU art. 105–130, 140–149, 215–235; ',
+    workplaceInstructions: 'instrucțiunile afișate la locul de muncă',
     workplaceClosing:
-      '; organizarea apărării împotriva incendiilor la locul de muncă; OMAI 1184/2006; OMAI 163/2007; OMAI 106/2007; OMAI 187/2010; prezentarea riscurilor de incendiu ale locului de muncă și a planului de evacuare; utilizarea stingătorului (demonstrații practice); deciziile interne în domeniul situațiilor de urgență.',
+      '; organizarea apărării împotriva incendiilor la locul de muncă; OMAI 1184/2006; OMAI 163/2007; prezentarea riscurilor de incendiu ale locului de muncă și a planului de evacuare; utilizarea stingătorului (demonstrații practice); deciziile interne în domeniul situațiilor de urgență.',
   },
 } as const;
 
@@ -155,16 +155,19 @@ function periodicMaterial(facts: ProposalFacts) {
   return { material: plain(session.content), minutes: minutesOf(session.duration) };
 }
 
-function ssmWorkplaceMaterial(facts: ProposalFacts) {
-  const { themes, position } = facts;
-  const modules =
-    themes && position ? ssmThemesPosition(themes.snapshot, position.name)?.modules : undefined;
-  const citations = Array.isArray(modules)
+const citationsOf = (modules: unknown) =>
+  Array.isArray(modules)
     ? modules.flatMap((module) => {
         const citation = record(module)?.citation;
         return typeof citation === 'string' ? [plain(citation)] : [];
       })
     : null;
+
+function ssmWorkplaceMaterial(facts: ProposalFacts) {
+  const { themes, position } = facts;
+  const citations = citationsOf(
+    themes && position ? ssmThemesPosition(themes.snapshot, position.name)?.modules : undefined
+  );
   const plan = hiringPlans.ssm;
   return {
     material: `${plan.workplaceOpening}${(citations ?? []).map((citation) => `${citation}; `).join('')}${plan.workplaceClosing}`,
@@ -176,10 +179,16 @@ function fireWorkplaceMaterial(facts: ProposalFacts) {
   const decision = record(
     record(record(facts.themes?.snapshot)?.fire)?.decisionNumbers
   )?.instructions;
+  const { themes, position } = facts;
+  const citations = citationsOf(
+    themes && position
+      ? fireThemesCategory(themes.snapshot, position.staffCategory)?.modules
+      : undefined
+  );
   const plan = hiringPlans.su;
   const reference = typeof decision === 'string' ? ` (Decizia nr. ${plain(decision)})` : '';
   return {
-    material: `${plan.workplaceOpening}${reference}${plan.workplaceClosing}`,
+    material: `${plan.workplaceOpening}${(citations ?? []).map((citation) => `${citation}; `).join('')}${plan.workplaceInstructions}${reference}${plan.workplaceClosing}`,
     fromThemes: reference !== '',
   };
 }
@@ -197,23 +206,37 @@ const printed = (person: ProposalPerson | null): ProposedTrainingPerson | null =
  * trains the technical-administrative staff, a workplace manager the others, and the legal
  * representative where the client names no manager, or where the manager would train only
  * themself; the specialist or the technician where that is the same person again (ADR 014,
- * ADR 019, amendments of 2026-10-22). Without a post, a workplace manager.
+ * ADR 019, amendments of 2026-10-22). In the fire-safety workplace training the technician
+ * trains only the heads of the workplaces and the legal representative, whom the workplace
+ * manager does not (ADR 019, amendment of 2026-12-06). Without a post, a workplace manager.
  */
 function positionTrainer(facts: ProposalFacts) {
   const { people } = facts;
   const external = facts.domain === 'ssm' ? people.specialist : people.fireSafetyTechnician;
-  if (facts.position?.staffCategory === 'technical_administrative') return external;
+  const trainees = facts.trainees ?? [];
+  const legalRepresentative = {
+    employeeId: people.legalRepresentative?.employeeId ?? null,
+    fullName: people.legalRepresentative?.name ?? null,
+  };
+  const heads = [people.workplaceManager, people.legalRepresentative].flatMap((person) =>
+    person ? [identified(person)] : []
+  );
+  const staffOnly =
+    facts.domain === 'su' &&
+    facts.phase === 'workplace' &&
+    trainees.length > 0 &&
+    trainees.every(
+      (trainee) => !heads.some((head) => samePerson(head, trainee, legalRepresentative))
+    );
+  if (facts.position?.staffCategory === 'technical_administrative' && !staffOnly) return external;
   const resolved = resolveTrainer(
-    facts.trainees ?? [],
+    trainees,
     {
       managers: people.workplaceManager ? [identified(people.workplaceManager)] : [],
       legalRepresentative: people.legalRepresentative && identified(people.legalRepresentative),
       specialist: external && identified(external),
     },
-    {
-      employeeId: people.legalRepresentative?.employeeId ?? null,
-      fullName: people.legalRepresentative?.name ?? null,
-    }
+    legalRepresentative
   );
   switch (resolved?.kind) {
     case 'managers':

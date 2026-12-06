@@ -41,7 +41,7 @@ describe('the hiring plans a training held is proposed from', () => {
       `CONȚINUTUL MATERIALULUI DE INSTRUIRE: ${hiringPlans.su.introductoryGeneral}`
     );
     expect(text).toContain(
-      `CONȚINUTUL MATERIALULUI DE INSTRUIRE: ${hiringPlans.su.workplaceOpening} (Decizia nr. {{fire.decisionNumbers.instructions}})${hiringPlans.su.workplaceClosing}`
+      `CONȚINUTUL MATERIALULUI DE INSTRUIRE: ${hiringPlans.su.workplaceOpening}{{#modules}}{{citation}}; {{/modules}}${hiringPlans.su.workplaceInstructions} (Decizia nr. {{fire.decisionNumbers.instructions}})${hiringPlans.su.workplaceClosing}`
     );
     expect(totals(text)).toEqual([`${hiringMinutes.su} min`, `${hiringMinutes.su} min`]);
   });
