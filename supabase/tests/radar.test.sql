@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(52);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -63,6 +63,11 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref) values ('1590082', 'licitatie', '2026-12-01', '2027-01-15', '{}', 'seap', '1') $$,
   '23514', null, 'a signal has one of the four kinds'
+);
+
+select throws_ok(
+  $$ insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, strength) values ('1590082', 'angajeaza', '2026-12-01', '2027-01-15', '{}', 'anofm', '9002', 3) $$,
+  '23514', null, 'a signal is strong or ordinary'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
@@ -143,6 +148,39 @@ select is(
   (select county_codes from public.radar_settings),
   '{SV}'::text[],
   'and the zone is the new one'
+);
+
+select lives_ok(
+  $$ insert into public.radar_settings (organization_id, last_visit_at) values ('11111111-0000-4000-8000-000000000001', now())
+     on conflict (organization_id) do update set last_visit_at = excluded.last_visit_at $$,
+  'an owner records a visit, as the API asks'
+);
+
+select is(
+  (select county_codes from public.radar_settings),
+  '{SV}'::text[],
+  'and the saved zone stays'
+);
+
+reset role;
+delete from public.radar_settings where organization_id = '11111111-0000-4000-8000-000000000001';
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
+
+select lives_ok(
+  $$ insert into public.radar_settings (organization_id, last_visit_at) values ('11111111-0000-4000-8000-000000000001', now())
+     on conflict (organization_id) do update set last_visit_at = excluded.last_visit_at $$,
+  'a visit before any zone is saved'
+);
+
+select is(
+  (select county_codes from public.radar_settings),
+  null::text[],
+  'leaves the zone unsaved, to be worked out from the organization when read'
+);
+
+select throws_ok(
+  $$ update public.radar_settings set office_lat = 47.65, office_lon = 26.25 $$,
+  '23514', null, 'an office is saved only with a zone'
 );
 
 delete from public.radar_dismissals where cui = '1590082';
@@ -291,6 +329,35 @@ select is(
   (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_offset => 1, p_limit => 2) -> 'points') as point),
   '["18547290", "14399840", "66"]'::jsonb,
   'and a point for every one with a position, not only the page'
+);
+
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, strength) values
+  ('66', 'angajeaza', current_date - 50, current_date + 10, '{}', 'anofm', 't9', 2),
+  ('22', 'angajeaza', current_date - 2, current_date - 1, '{}', 'anofm', 't10', 2),
+  ('22', 'firma_noua', current_date - 60, current_date + 300, '{}', 'onrc', 't11', 2);
+
+select is(
+  pg_temp.cuis(pg_temp.radar()),
+  array['66', '22', '18547290', '14399840'],
+  'an organisation with a strong live signal comes before the newer ordinary ones'
+);
+
+select is(
+  pg_temp.cuis(pg_temp.radar(p_kinds => '{angajeaza,crestere,achizitie}')),
+  array['66', '14399840', '22'],
+  'an expired strong signal, or one of a kind not asked for, does not lift it'
+);
+
+select is(
+  (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_limit => 1) -> 'points') as point),
+  '["66", "18547290", "14399840"]'::jsonb,
+  'the points come in the same order'
+);
+
+select is(
+  (select jsonb_agg((signal ->> 'strength')::int) from jsonb_array_elements(pg_temp.radar() -> 'items' -> 0 -> 'signals') as signal),
+  '[1, 2]'::jsonb,
+  'each signal says how strong it is'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');

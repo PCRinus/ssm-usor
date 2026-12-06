@@ -171,18 +171,26 @@ function signalRows(today: Date): SignalInsert[] {
     offerId: number,
     occupation: string,
     openPositions: number,
-    happenedDaysAgo: number
+    happenedDaysAgo: number,
+    employer?: {
+      employees: number | null;
+      employeesYear: number | null;
+      registeredOn: string | null;
+      registeredCountyCode: string | null;
+    }
   ): SignalInsert => ({
     cui: organization.cui,
     kind: 'angajeaza',
     happened_on: daysBefore(today, happenedDaysAgo),
     expires_on: daysAfter(today, 30),
+    strength: employer ? 2 : 1,
     facts: {
       occupation,
       openPositions,
       workLocality: organization.locality,
       workCountyCode: 'SV',
       offerId,
+      ...employer,
     },
     source: 'anofm',
     source_ref: String(offerId),
@@ -194,7 +202,8 @@ function signalRows(today: Date): SignalInsert[] {
     happenedDaysAgo: number,
     facts: SignalInsert['facts'],
     source: string,
-    sourceRef: string
+    sourceRef: string,
+    strength = 1
   ): SignalInsert => {
     const happenedOn = daysBefore(today, happenedDaysAgo);
     return {
@@ -202,6 +211,7 @@ function signalRows(today: Date): SignalInsert[] {
       kind,
       happened_on: happenedOn,
       expires_on: yearAfter(happenedOn),
+      strength,
       facts,
       source,
       source_ref: sourceRef,
@@ -218,7 +228,12 @@ function signalRows(today: Date): SignalInsert[] {
       'mf',
       `seed-${bakery!.cui}-2025`
     ),
-    job(joinery!, 9_100_002, 'dulgher', 3, 9),
+    job(joinery!, 9_100_002, 'dulgher', 3, 9, {
+      employees: 1,
+      employeesYear: 2025,
+      registeredOn: '2019-03-14',
+      registeredCountyCode: 'SV',
+    }),
     dated(
       transport!,
       'firma_noua',
@@ -257,7 +272,8 @@ function signalRows(today: Date): SignalInsert[] {
       120,
       { yearFrom: 2024, employeesFrom: 0, yearTo: 2025, employeesTo: 3 },
       'mf',
-      `seed-${tailor!.cui}-2025`
+      `seed-${tailor!.cui}-2025`,
+      2
     ),
   ];
 }
@@ -310,6 +326,7 @@ export async function seedRadar(db: SeedClient, organizationId: string, today = 
       kind: 'angajeaza',
       happened_on: daysBefore(today, 2),
       expires_on: daysAfter(today, 30),
+      strength: 1,
       facts: {
         occupation: 'lucrător comercial',
         openPositions: 1,
@@ -336,16 +353,20 @@ export async function seedRadar(db: SeedClient, organizationId: string, today = 
     .upsert(rows.signals, { onConflict: 'source,source_ref' });
   if (signals.error) throw new Error(`Could not seed the Radar signals: ${signals.error.message}`);
   const suceava = localities[0];
-  const settings = await db.from('radar_settings').upsert(
-    {
-      organization_id: organizationId,
-      county_codes: ['SV'],
-      office_lat: suceava.lat,
-      office_lon: suceava.lon,
-    },
-    { onConflict: 'organization_id', ignoreDuplicates: true }
-  );
+  const zone = { county_codes: ['SV'], office_lat: suceava.lat, office_lon: suceava.lon };
+  const settings = await db
+    .from('radar_settings')
+    .upsert(
+      { organization_id: organizationId, ...zone },
+      { onConflict: 'organization_id', ignoreDuplicates: true }
+    );
   if (settings.error) throw new Error(`Could not seed the Radar zone: ${settings.error.message}`);
+  const unsaved = await db
+    .from('radar_settings')
+    .update(zone)
+    .eq('organization_id', organizationId)
+    .is('county_codes', null);
+  if (unsaved.error) throw new Error(`Could not seed the Radar zone: ${unsaved.error.message}`);
   return {
     organizations: rows.organizations.length,
     signals: rows.signals.length,

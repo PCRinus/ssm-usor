@@ -32,6 +32,11 @@ describe('inventedRadar', () => {
     expect(new Set(references).size).toBe(references.length);
   });
 
+  it('makes some signals strong and keeps the rest ordinary, so the ranking shows', () => {
+    const strengths = new Set(rows.signals.map((signal) => signal.strength ?? 1));
+    expect([...strengths].sort()).toEqual([1, 2]);
+  });
+
   it('dates a signal from a balance sheet or a registration a year before it expires', () => {
     const growth = rows.signals.find((signal) => signal.kind === 'crestere')!;
     expect(growth.expires_on.slice(4)).toBe(growth.happened_on.slice(4));

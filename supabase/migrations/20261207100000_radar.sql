@@ -55,6 +55,9 @@ create table public.radar_signals (
   kind text not null constraint radar_signals_kind_value
     check (kind in ('angajeaza', 'firma_noua', 'crestere', 'achizitie')),
   happened_on date not null,
+  -- 2 when the import found what makes the signal likely to need a provider now (for a job offer:
+  -- first employees, a young firm or a new site), else 1. The list ranks by it before the date.
+  strength smallint not null default 1 constraint radar_signals_strength_value check (strength in (1, 2)),
   -- Twelve months after happened_on; for a job offer, the offer's own expiry.
   expires_on date not null,
   -- What the signal's sentence is built from, per kind, in packages/contracts.
@@ -98,14 +101,17 @@ revoke all on table public.radar_localities from anon, authenticated;
 
 -- Each organization's own -------------------------------------------------------------------
 
--- No row means the defaults: the organization's own county, the office at its locality's centre
--- and every kind of signal.
+-- No row, or no zone saved, means the defaults, worked out when read so that they follow the
+-- organization's details: its own county, the office at its locality's centre and every kind of
+-- signal. A visit keeps only last_visit_at and leaves the zone unsaved.
 create table public.radar_settings (
   organization_id uuid primary key references public.organizations (id) on delete cascade,
-  -- Not an array of the county_code domain, which the generated types read as unknown[].
-  county_codes text[] not null
+  -- Not an array of the county_code domain, which the generated types read as unknown[]. Null
+  -- until an owner saves a zone; the office is saved with it.
+  county_codes text[]
     constraint radar_settings_county_codes_valid check (
-      cardinality(county_codes) between 1 and 42
+      county_codes is null
+      or cardinality(county_codes) between 1 and 42
       and county_codes <@ array[
         'AB','AR','AG','BC','BH','BN','BT','BV','BR','B','BZ','CS','CL','CJ','CT','CV','DB',
         'DJ','GL','GR','GJ','HR','HD','IL','IS','IF','MM','MH','MS','NT','OT','PH','SM','SJ',
@@ -120,6 +126,7 @@ create table public.radar_settings (
   last_visit_at timestamptz,
   updated_at timestamptz not null default now(),
   updated_by uuid default auth.uid() references auth.users (id) on delete set null,
+  constraint radar_settings_office_with_zone check (county_codes is not null or office_lat is null),
   constraint radar_settings_office_whole check (
     (office_lat is null and office_lon is null)
     or (
@@ -214,6 +221,7 @@ as $$
       o.lat,
       o.lon,
       o.position_precision,
+      latest.strength,
       latest.happened_on as latest_signal_on,
       latest.kind as latest_kind,
       latest.first_seen_at as newest_first_seen_at,
@@ -227,6 +235,7 @@ as $$
     from public.radar_organizations o
     join lateral (
       select
+        max(s.strength) as strength,
         max(s.happened_on) as happened_on,
         max(s.first_seen_at) as first_seen_at,
         (array_agg(s.kind order by s.happened_on desc, s.first_seen_at desc))[1] as kind
@@ -250,7 +259,7 @@ as $$
   ),
   page as (
     select * from filtered
-    order by latest_signal_on desc, name, cui
+    order by strength desc, latest_signal_on desc, name, cui
     offset p_offset limit p_limit
   )
   select jsonb_build_object(
@@ -258,11 +267,11 @@ as $$
     'points', coalesce((
       select jsonb_agg(
         jsonb_build_object('cui', p.cui, 'lat', p.lat, 'lon', p.lon, 'precision', p.position_precision, 'kind', p.latest_kind)
-        order by p.latest_signal_on desc, p.name, p.cui
+        order by p.strength desc, p.latest_signal_on desc, p.name, p.cui
       )
       from (
         select * from filtered where lat is not null
-        order by latest_signal_on desc, name, cui
+        order by strength desc, latest_signal_on desc, name, cui
         limit 2000
       ) p
     ), '[]'::jsonb),
@@ -283,6 +292,7 @@ as $$
               jsonb_build_object(
                 'kind', s.kind,
                 'happened_on', s.happened_on,
+                'strength', s.strength,
                 'facts', s.facts,
                 'source', s.source,
                 'source_url', s.source_url
@@ -295,7 +305,7 @@ as $$
               and s.expires_on >= (pg_catalog.now() at time zone 'Europe/Bucharest')::date
           )
         )
-        order by page.latest_signal_on desc, page.name, page.cui
+        order by page.strength desc, page.latest_signal_on desc, page.name, page.cui
       )
       from page
       join public.radar_organizations o on o.cui = page.cui

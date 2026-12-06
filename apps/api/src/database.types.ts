@@ -4964,7 +4964,7 @@ export type Database = {
       };
       radar_settings: {
         Row: {
-          county_codes: string[];
+          county_codes: string[] | null;
           disabled_kinds: string[];
           last_visit_at: string | null;
           office_lat: number | null;
@@ -4975,7 +4975,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          county_codes: string[];
+          county_codes?: string[] | null;
           disabled_kinds?: string[];
           last_visit_at?: string | null;
           office_lat?: number | null;
@@ -4985,7 +4985,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
-          county_codes?: string[];
+          county_codes?: string[] | null;
           disabled_kinds?: string[];
           last_visit_at?: string | null;
           office_lat?: number | null;
@@ -5024,6 +5024,7 @@ export type Database = {
           source: string;
           source_ref: string;
           source_url: string | null;
+          strength: number;
         };
         ComputedFields: never;
         Insert: {
@@ -5038,6 +5039,7 @@ export type Database = {
           source: string;
           source_ref: string;
           source_url?: string | null;
+          strength?: number;
         };
         Update: {
           cui?: string;
@@ -5051,6 +5053,7 @@ export type Database = {
           source?: string;
           source_ref?: string;
           source_url?: string | null;
+          strength?: number;
         };
         Relationships: [
           {
