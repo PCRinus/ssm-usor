@@ -1,8 +1,4 @@
--- Four forms of the fire-safety set for every client, whatever its headcount (ADR 020, note of
--- 2026-12-06): 3.2 the annual training schedule (OMAI 712/2005 art. 22 and 25), 6.5 the drill
--- schedule and report (OMAI 163/2007 art. 145 and 147), 6.6 the own control report (art. 149
--- alin. (2)) and 6.7 the training record of outside staff (OMAI 712/2005 art. 44). Must match
--- documentApplies.
+-- Must match documentApplies (ADR 020, note of 2026-12-06).
 -- No search_path setting: a function with one is never inlined, and the list reads this per client.
 create or replace function public.built_in_document_types()
 returns table (document_group public.document_group, type_key text, applies_when text)

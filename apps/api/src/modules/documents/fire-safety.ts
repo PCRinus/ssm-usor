@@ -321,9 +321,7 @@ const monthKeys = [
  * `fireThemes`: it waits for neither the means of the workplaces nor a generated IPSU.
  */
 type FireTrainingScheduleContext = {
-  /** "2 ore". */
   periodicLabel: string;
-  /** "Sediul social, Atelierul mecanic", as the themes 3.1 name them. */
   workplaceNames: string;
   /**
    * One per staff category with current posts, technical-administrative first. Under each
@@ -333,7 +331,6 @@ type FireTrainingScheduleContext = {
   categories: (Record<(typeof monthKeys)[number], string> & {
     label: string;
     postsText: string;
-    /** "la 6 luni", "lunar". */
     periodicity: string;
     /**
      * The workplace managers as the themes 3.1 name the periodic trainers, before the technician,
@@ -655,7 +652,12 @@ export function missingFireSafetyData(
       (position) => position.needsFireInstructions !== null
     ),
     // The means list and the posted sheet print one block per workplace: none prints nothing.
-    'fire.workplaces': workplaces.length > 0 && workplaces.every(workplaceComplete),
+    // The drills and the control report print only names, addresses and installations.
+    'fire.workplaces':
+      workplaces.length > 0 &&
+      (typeKey === 'fire_drills' ||
+        typeKey === 'fire_control_report' ||
+        workplaces.every(workplaceComplete)),
     'fire.equipment': workplacesWithoutExtinguisher(facts).length === 0,
     'fire.substances':
       facts.fireSafety.substances.state === 'none' ||

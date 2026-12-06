@@ -168,6 +168,23 @@ describe('what the fire-safety set is missing', () => {
     }
   });
 
+  it('has the drills and the control report wait only for a listed workplace, not for its other facts', () => {
+    const incomplete = {
+      ...facts,
+      workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
+    };
+    expect(missingFireSafetyData(incomplete, 'fire_drills')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_control_report')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_means_list')).toEqual(['fire.workplaces']);
+    expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
+    const none = {
+      ...facts,
+      workplaces: facts.workplaces.map((workplace) => ({ ...workplace, officeHasActivity: false })),
+    };
+    expect(missingFireSafetyData(none, 'fire_drills')).toContain('fire.workplaces');
+    expect(missingFireSafetyData(none, 'fire_control_report')).toContain('fire.workplaces');
+  });
+
   it('asks a mobile site for neither an area nor a norm, and a fixed space for a norm that may be none', () => {
     const lacking = (changes: Partial<DocumentFacts['workplaces'][number]>) =>
       missingFireSafetyData({
@@ -1441,6 +1458,61 @@ describe('the fire-safety context', () => {
     expect(
       context.fireThemes!.categories.every(({ periodicTrainers }) => periodicTrainers.technician)
     ).toBe(true);
+  });
+
+  const scheduleMonths = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ] as const;
+
+  it.each([
+    [1, 11, ['nov', 'dec', 'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct']],
+    [2, 11, ['jan', 'mar', 'may', 'jul', 'sep', 'nov']],
+    [3, 11, ['feb', 'may', 'aug', 'nov']],
+    [6, 11, ['may', 'nov']],
+    [12, 11, ['nov']],
+    [6, 1, ['jan', 'jul']],
+    [12, 12, ['dec']],
+  ] as const)(
+    'fills the months of a category trained every %i months from month %i',
+    (interval, firstMonth, months) => {
+      const [, welder] = facts.jobPositions;
+      const categories = buildFireSafetyContext({
+        ...facts,
+        jobPositions: [welder!],
+        fireSafety: {
+          ...facts.fireSafety,
+          card: { ...card, workerTrainingIntervalMonths: interval, trainingFirstMonth: firstMonth },
+        },
+      }).fireTrainingSchedule.categories;
+      expect(categories.map(({ label }) => label)).toEqual(['Personal de execuție']);
+      const trained = scheduleMonths.filter((month) => categories[0]![month] !== '');
+      expect([...trained].sort()).toEqual([...months].sort());
+      expect(trained.every((month) => categories[0]![month] === '2–7')).toBe(true);
+    }
+  );
+
+  it('leaves a staff category without posts out of the schedule', () => {
+    const [, welder] = facts.jobPositions;
+    const categories = (jobPositions: DocumentFacts['jobPositions']) =>
+      buildFireSafetyContext({ ...facts, jobPositions }).fireTrainingSchedule.categories.map(
+        ({ label }) => label
+      );
+    expect(categories([welder!])).toEqual(['Personal de execuție']);
+    expect(categories(facts.jobPositions)).toEqual([
+      'Personal administrativ',
+      'Personal de execuție',
+    ]);
   });
 
   it('prints a training window of one day as that day', () => {

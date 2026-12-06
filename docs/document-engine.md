@@ -1434,7 +1434,8 @@ The API builds the data once per generation and merges every template with it
   that printed `fire` would wait for every fact the decisions wait for and change with each of
   them. Their gaps are only those of the facts they print (`printedAs`): the chart waits for
   decision 2's schedule, the workplace managers and the posts; the drills and the control report
-  for the workplaces; the outside staff record for none of the fire-safety data.
+  only for a listed workplace, since `missingFireSafetyData` asks their types for no other fact
+  of the workplaces; the outside staff record for none of the fire-safety data.
 
   | Name                                  | Example                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
   | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
