@@ -7,6 +7,7 @@ import {
   createEmployee,
   createOrganization,
   createWorkplace,
+  openClientSection,
   signIn,
 } from './support';
 
@@ -32,7 +33,7 @@ test('a client has the posts its employees fill, and a specialist keeps the list
     jobTitle: ' sudor ',
   });
   await signIn(page, owner.email, `/clienti/${clientId}/angajati`);
-  await page.getByRole('link', { name: 'Posturi de lucru' }).click();
+  await openClientSection(page, 'Posturi și riscuri');
 
   const rows = page.getByTestId('job-position-row');
   await expect(rows).toHaveCount(1);
@@ -159,15 +160,12 @@ test('a new hire goes into a post from the employee form, and can be moved to an
   await expect(row).toContainText('Electrician');
 
   // The post exists now, with one person in it.
-  await page.getByRole('link', { name: 'Posturi de lucru' }).click();
+  await openClientSection(page, 'Posturi și riscuri');
   const electrician = page.getByTestId('job-position-row').filter({ hasText: 'Electrician' });
   await expect(electrician.getByTestId('job-position-employees')).toHaveText('Un lucrător');
 
   // On the person's page the two facts stand apart, and the post can change on its own.
-  await page
-    .getByRole('navigation', { name: 'Secțiunile clientului' })
-    .getByRole('link', { name: 'Lucrători' })
-    .click();
+  await openClientSection(page, 'Lucrători');
   await row.getByRole('link').first().click();
   await expect(page.getByTestId('employee-job-position')).toHaveText('Electrician');
   await expect(page.getByText('Electrician întreținere')).toBeVisible();

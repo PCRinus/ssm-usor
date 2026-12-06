@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { cleanUp, createAccount, createClientCompany, createOrganization, signIn } from './support';
+import {
+  cleanUp,
+  createAccount,
+  createClientCompany,
+  createOrganization,
+  openClientSection,
+  signIn,
+} from './support';
 
 test.afterAll(cleanUp);
 
@@ -9,6 +16,8 @@ test('a member corrects what was entered about a client, one card at a time', as
   const organizationId = await createOrganization('Clienți E2E', owner.id);
   const clientId = await createClientCompany(organizationId, 'S.C. CLIENT GRESIT E2E S.R.L.');
   await signIn(page, owner.email, `/clienti/${clientId}`);
+  await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}$`));
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/detalii$`));
 
   await page.getByTestId('company-edit').click();
@@ -61,11 +70,14 @@ test('an owner archives a client, finds it among the archived, and restores it',
   await page.goto('/clienti');
   await page.getByTestId('clients-filter-archived').click();
   await page.getByTestId('clients-open').click();
-  await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/detalii$`));
+  await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}$`));
+  await expect(page.getByTestId('client-archived-banner')).toBeVisible();
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('client-archived-banner')).toBeVisible();
   await expect(page.getByTestId('company-people-panel')).toBeVisible();
   await expect(page.getByTestId('company-edit')).toHaveCount(0);
   await expect(page.getByTestId('contact-edit')).toHaveCount(0);
+  await page.getByTestId('page-back').click();
 
   await page.getByTestId('client-restore').click();
   await page.getByTestId('client-archive-confirm').click();

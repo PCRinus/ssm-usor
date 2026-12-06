@@ -1097,6 +1097,18 @@ export async function signIn(page: Page, email: string, path = '/dashboard') {
   await page.goto(path);
 }
 
+// From a section page, through the client's name under its title, to another section by its row
+// on the client's home.
+export async function openClientSection(page: Page, label: string) {
+  if ((await page.getByTestId('client-section').count()) === 0) {
+    await page.getByTestId('client-fact').click();
+  }
+  await page
+    .getByTestId('client-section')
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .click();
+}
+
 export async function signInThroughForm(page: Page, email: string, withPassword = password) {
   await page.goto('/autentificare');
   await page.getByTestId('login-email').fill(email);

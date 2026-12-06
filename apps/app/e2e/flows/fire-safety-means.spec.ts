@@ -7,6 +7,7 @@ import {
   createEmployee,
   createOrganization,
   createWorkplace,
+  openClientSection,
   signIn,
   updateClient,
 } from './support';
@@ -74,7 +75,7 @@ test("a specialist records a client's fire-safety training, smoking rule, workpl
     'În curtea interioară, lângă poarta de acces auto'
   );
 
-  await page.getByTestId('client-section').filter({ hasText: 'Mijloace de apărare' }).click();
+  await openClientSection(page, 'Mijloace de apărare');
   const means = page.getByTestId('fire-means-card');
   await expect(means).toHaveCount(1);
   await expect(means.getByTestId('fire-equipment-empty')).toBeVisible();
@@ -140,7 +141,7 @@ test("a specialist records a client's fire-safety training, smoking rule, workpl
   await expect(substances.getByTestId('fire-substance-row')).toContainText('Propan');
   await expect(substances.getByTestId('fire-substances-state')).toHaveText('1 substanță');
 
-  await page.getByTestId('client-section').filter({ hasText: 'Detalii' }).click();
+  await openClientSection(page, 'Puncte de lucru');
   const row = page.getByTestId('workplace-row');
   await expect(row.getByTestId('workplace-fire-incomplete')).toBeVisible();
   await row.click();
@@ -156,7 +157,7 @@ test("a specialist records a client's fire-safety training, smoking rule, workpl
   await expect(page.getByText('Punctul de lucru a fost salvat.')).toBeVisible();
   await expect(row.getByTestId('workplace-fire-incomplete')).toHaveCount(0);
 
-  await page.getByTestId('client-section').filter({ hasText: 'Mijloace de apărare' }).click();
+  await openClientSection(page, 'Mijloace de apărare');
   await expect(means).toContainText('Gelaterie · Str. Goethe 2, Timișoara, Timiș');
   await expect(means.getByTestId('fire-equipment-hint')).toHaveText(
     '1 stingător · minim orientativ 3 după anexa 6 la Normele generale de apărare împotriva incendiilor (OMAI 163/2007)'
@@ -164,7 +165,7 @@ test("a specialist records a client's fire-safety training, smoking rule, workpl
   await page.reload();
   await expect(means.getByTestId('fire-building-facts')).toContainText('P+1E');
 
-  await page.getByTestId('client-section').filter({ hasText: 'Detalii' }).click();
+  await openClientSection(page, 'Puncte de lucru');
   await row.click();
   await workplace.getByTestId('workplace-kind').selectOption('mobile_site');
   await expect(workplace.getByTestId('workplace-floor-area')).toHaveCount(0);
@@ -172,7 +173,7 @@ test("a specialist records a client's fire-safety training, smoking rule, workpl
   await workplace.getByTestId('workplace-save').click();
   await expect(workplace).toHaveCount(0);
   await expect(row.getByTestId('workplace-fire-incomplete')).toHaveCount(0);
-  await page.getByTestId('client-section').filter({ hasText: 'Mijloace de apărare' }).click();
+  await openClientSection(page, 'Mijloace de apărare');
   await expect(means.getByTestId('fire-equipment-hint')).toHaveText(
     '1 stingător · fără normă după anexa 6 la Normele generale de apărare împotriva incendiilor (OMAI 163/2007)'
   );

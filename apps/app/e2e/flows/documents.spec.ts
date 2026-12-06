@@ -16,6 +16,7 @@ import {
   evaluateRisks,
   expectSetGenerated,
   moduleFixture,
+  openClientSection,
   openDocumentSection,
   rowTitled,
   showDocumentFolders,
@@ -546,8 +547,9 @@ test("from 10 employees the set includes the decision on the workers' representa
   });
   await evaluateRisks(organizationId, clientId);
   await createInstructionModule(organizationId, owner.id, 'Lucrul cu foc deschis', 'su');
-  await signIn(page, owner.email, `/clienti/${clientId}/documente-ssm`);
+  await signIn(page, owner.email, `/clienti/${clientId}`);
   await expect(page.getByTestId('client-employee-count')).toHaveText('10');
+  await openClientSection(page, 'Documentație SSM');
   await page.getByTestId('documents-generate').click();
   await expect(page.getByTestId('generate-headcount')).toContainText(
     '10 lucrători în lista clientului, așa că se generează și decizia privind reprezentanții lucrătorilor'
@@ -594,7 +596,7 @@ test("from 10 employees the set includes the decision on the workers' representa
   await expect(page.getByTestId('instructions-state')).toHaveText('1 instrucțiune');
   await page.getByTestId('job-position-page').getByTestId('page-back').click();
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/documente-ssm`));
-  await page.getByTestId('client-section').filter({ hasText: 'Posturi de lucru' }).click();
+  await openClientSection(page, 'Posturi și riscuri');
   const positions = page.getByTestId('job-position-row');
   await expect(
     positions.filter({ hasText: 'Electrician' }).getByTestId('job-position-equipment')
