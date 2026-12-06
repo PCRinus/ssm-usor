@@ -48,6 +48,9 @@ const employees = (count: number) =>
 
 type HiringFacts = Extract<RadarSignal, { kind: 'angajeaza' }>['facts'];
 
+// The import treats București and Ilfov as one area when it rates an offer, so the row does too.
+const area = (county: string) => (county === 'IF' ? 'B' : county);
+
 function employerContext(facts: HiringFacts) {
   const parts: string[] = [];
   if (facts.employees != null) {
@@ -65,7 +68,7 @@ function employerContext(facts: HiringFacts) {
   if (
     facts.registeredCountyCode != null &&
     facts.workCountyCode != null &&
-    facts.registeredCountyCode !== facts.workCountyCode
+    area(facts.registeredCountyCode) !== area(facts.workCountyCode)
   ) {
     parts.push(`Sediul e în ${inCounty(facts.registeredCountyCode)}.`);
   }

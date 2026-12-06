@@ -74,6 +74,12 @@ describe('radarSentence', () => {
     expect(radarSentence(hiring({ registeredCountyCode: 'B' }), 'SV')).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Sediul e în București.'
     );
+    expect(
+      radarSentence(
+        hiring({ workLocality: 'Voluntari', workCountyCode: 'IF', registeredCountyCode: 'B' }),
+        'IF'
+      )
+    ).toBe('Are 3 locuri de muncă libere pentru dulgher, în Voluntari.');
     expect(radarSentence(hiring({ registeredCountyCode: 'SV' }), 'SV')).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.'
     );
