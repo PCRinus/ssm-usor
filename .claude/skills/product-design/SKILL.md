@@ -17,7 +17,7 @@ Read `house-style.md` before planning any board: it holds the checkable rules (t
 4. **One canvas page per topic.** Each page is a row per proposal: title note, desktop board 1440 wide, phone boards 390 wide beside it. Empty states and decided items get rows of their own below. A canvas that covers several topics (a tab's directions, another tab's states, a rename) gets one page per topic, planned up front. Never dump boards on one page.
 5. **Replace, never archive.** When a round supersedes a board, delete the old board. No archive pages, no earlier rounds kept beside the new one. Mark the chosen proposal with a note ("aleasă").
 6. **Publish early.** Publish as soon as the main rows render, then refine. Cap the run: no extra verification passes once the boards are right.
-7. **Check before presenting.** Render each board locally in headless Chrome: heights, wrapping at 390, and every join at 3x crop (folder tab to sheet, panel edges, shadows). He inspects joins at pixel level.
+7. **Check before presenting.** Render each board locally in headless Chrome: heights, wrapping at 390, and every join at 3x crop (tab underline to hairline, block edges, doubled borders). He inspects joins at pixel level.
 8. **Record the verdict.** What concerns one screen goes in that screen's memory note (canvas URL, chosen, rejected and why, open questions). Taste that holds for other screens goes into `house-style.md` in the pull request that ships the change.
 
 ## Who draws
@@ -27,7 +27,7 @@ Whoever draws (the main session, or an Opus subagent when Mircea asks for one) f
 ## Building from a verdict
 
 - Build in a git worktree, one pull request per step. The pull request carries screenshots under Evidence and, when members see the change, the `## Actualizări` block (CLAUDE.md "Pull requests").
-- Brief builders with the pattern by name: `SectionNav`, `TabSheet`, `Table`, the button variants, the list text colour rule, add-button placement. A brief that names a filter or a precedent instead of the pattern gets the wrong pattern.
+- Brief builders with the pattern by name: `SectionNav`, `SectionCard`, `TabContent`, `Table`, the button variants, the list text colour rule, add-button placement. A brief that names a filter or a precedent instead of the pattern gets the wrong pattern.
 - Do not copy a precedent's button placement or phone layout blindly; check it against `house-style.md`.
 - A behaviour a help article describes is updated in the same pull request.
 
