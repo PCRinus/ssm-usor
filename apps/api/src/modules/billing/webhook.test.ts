@@ -112,6 +112,31 @@ function paidInvoice(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function unpaidInvoice(
+  intentStatus: string,
+  nextAttempt: number | null,
+  overrides: Record<string, unknown> = {}
+) {
+  return {
+    ...paidInvoice({ status: 'open', number: 'YZSR1GVQ-0031', amount_due: 18029 }),
+    id: 'in_1Open',
+    status_transitions: { paid_at: null },
+    next_payment_attempt: nextAttempt,
+    payments: stripeList([
+      {
+        status: 'open',
+        payment: {
+          type: 'payment_intent',
+          payment_intent: { id: 'pi_1Open', object: 'payment_intent', status: intentStatus },
+        },
+      },
+    ]),
+    ...overrides,
+  };
+}
+
+const retrying = () => unpaidInvoice('requires_payment_method', now() + day);
+
 stubFetch();
 
 describe('POST /billing/stripe-webhook', () => {
@@ -475,6 +500,7 @@ describe('POST /billing/stripe-webhook', () => {
     it('keeps full access 14 days from the first failure, not from each retry', async () => {
       const fake = createFake();
       fake.tables.subscriptions!.push(paidRow(pro));
+      fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
       fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
         stripeSubscription({ status: 'past_due', choice: pro });
       const first = await deliver(failed('evt_fail1'));
@@ -1512,6 +1538,7 @@ describe('POST /billing/stripe-webhook', () => {
       it('tells the operator once that a renewal payment failed, not on each retry', async () => {
         const fake = createFake();
         fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
         fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
           stripeSubscription({ status: 'past_due', choice: pro });
 
@@ -1535,6 +1562,7 @@ describe('POST /billing/stripe-webhook', () => {
       it('leaves the date out when the subscription is not past due', async () => {
         const fake = createFake();
         fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
         fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
           stripeSubscription({ status: 'active', choice: pro, cancelAt: now() + 5 * day });
 
@@ -1544,6 +1572,88 @@ describe('POST /billing/stripe-webhook', () => {
         expect(discordPosts(fake)).toEqual([
           expect.stringContaining('De plată: 180,29 EUR\nStripe reîncearcă plata.\nCe faci:'),
         ]);
+      });
+
+      it('says that a renewal waiting for the client to confirm it is not retried', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        fake.stripe['GET /v1/invoices/in_1Open'] = () => unpaidInvoice('requires_action', null);
+
+        await deliver(
+          failed('evt_action', { attempt_count: 0, next_payment_attempt: null }),
+          alerting
+        );
+
+        const until = (row(fake).access_until as string).slice(0, 10);
+        expect(discordPosts(fake)).toEqual([
+          expect.stringContaining(
+            [
+              'De plată: 180,29 EUR',
+              `Banca cere ca clientul să confirme plata, iar Stripe nu o reîncearcă singur; acces complet până la ${until}.`,
+              'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; linkul de plată e pe factura din Stripe.',
+            ].join('\n')
+          ),
+        ]);
+      });
+
+      it('says when Stripe will not retry a declined payment', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        fake.stripe['GET /v1/invoices/in_1Open'] = () =>
+          unpaidInvoice('requires_payment_method', null);
+
+        await deliver(failed('evt_last'), alerting);
+
+        expect(discordPosts(fake)).toEqual([
+          expect.stringMatching(
+            /\nStripe nu mai reîncearcă plata; acces complet până la [\d-]+\.\nCe faci: ia legătura cu clientul\.$/
+          ),
+        ]);
+      });
+
+      // Stripe's events of 2026-12-02 for an annual upgrade paid with Revolut Pay: the payment
+      // failed while it waited for the redirect, before the invoice had a number, and was paid
+      // five seconds later.
+      const change = (id: string) =>
+        failed(id, {
+          billing_reason: 'subscription_update',
+          number: null,
+          attempt_count: 0,
+          next_payment_attempt: null,
+        });
+
+      it('posts nothing for a change that waits for the owner to confirm it in the browser', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({
+            choice: pro,
+            latestInvoice: 'in_1Open',
+            pendingUpdate: { expires_at: now() + day, subscription_items: [] },
+          });
+
+        const response = await deliver(change('evt_change1'), alerting);
+
+        expect(response.status).toBe(200);
+        expect(row(fake)).toMatchObject({ status: 'active', access_until: null });
+        expect(discordPosts(fake)).toEqual([]);
+      });
+
+      it('posts nothing for a payment the browser confirmed before the event was handled', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ choice: pro, latestInvoice: 'in_1Open' });
+        fake.stripe['GET /v1/invoices/in_1Open'] = () =>
+          unpaidInvoice('succeeded', null, { status: 'paid' });
+
+        await deliver(change('evt_change2'), alerting);
+
+        expect(discordPosts(fake)).toEqual([]);
       });
 
       it('posts nothing for a first charge that failed in the browser', async () => {

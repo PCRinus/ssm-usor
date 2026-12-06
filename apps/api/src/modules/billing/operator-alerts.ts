@@ -12,6 +12,10 @@ export type OblioDocumentRef = { kind: 'invoice' | 'proforma'; series: string; n
 
 type Money = { cents: number; currency: string };
 
+// What comes after a failed payment: Stripe's next retry, the payer's confirmation, which Stripe
+// does not retry, or nothing.
+export type PaymentNextStep = 'retry' | 'confirmation' | null;
+
 // A failure's own text never reaches Discord: Oblio's and validation messages can quote a
 // company's name, a PFA's CUI, an address or an email (ADR 037). It stays in the Worker's log.
 export type FailureCause =
@@ -53,6 +57,7 @@ export type BillingAlert = { organizationId: string } & (
       due: Money;
       // Null unless the subscription is past due, when its full access ends then.
       accessUntil: string | null;
+      next: PaymentNextStep;
     }
   | { kind: 'canceled_unpaid'; subscription: StripeObjectRef; accessUntil: string | null }
 );
@@ -65,6 +70,24 @@ export interface BillingAlerts {
 const codePattern = /^[A-Za-z][A-Za-z0-9_./-]{0,59}$/;
 
 export const ownCode = (code: string) => (codePattern.test(code) ? code : 'Error');
+
+function paymentNextLines(next: PaymentNextStep, accessUntil: string | null) {
+  const until = accessUntil ? `; acces complet până la ${day(accessUntil)}` : '';
+  switch (next) {
+    case 'retry':
+      return [
+        `Stripe reîncearcă plata${until}.`,
+        'Ce faci: nimic deocamdată; dacă plata nu trece, ia legătura cu clientul.',
+      ];
+    case 'confirmation':
+      return [
+        `Banca cere ca clientul să confirme plata, iar Stripe nu o reîncearcă singur${until}.`,
+        'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; linkul de plată e pe factura din Stripe.',
+      ];
+    case null:
+      return [`Stripe nu mai reîncearcă plata${until}.`, 'Ce faci: ia legătura cu clientul.'];
+  }
+}
 
 function causeLine(cause: FailureCause) {
   switch (cause.kind) {
@@ -166,10 +189,7 @@ export function billingAlertMessage(alert: BillingAlert): AlertMessage {
           organization,
           ...invoiceLines(alert.invoice),
           `De plată: ${amount(alert.due)}`,
-          alert.accessUntil
-            ? `Stripe reîncearcă plata; acces complet până la ${day(alert.accessUntil)}.`
-            : 'Stripe reîncearcă plata.',
-          'Ce faci: nimic deocamdată; dacă plata nu trece, ia legătura cu clientul.',
+          ...paymentNextLines(alert.next, alert.accessUntil),
         ],
       };
     case 'canceled_unpaid':

@@ -13,6 +13,7 @@ describe('billingAlertMessage', () => {
       invoice: { id: 'in_1Live', number: null, accountId: 'acct_1Live', livemode: true },
       due: { cents: 4719, currency: 'eur' },
       accessUntil: null,
+      next: 'retry',
     });
 
     expect(message.lines).toEqual([
