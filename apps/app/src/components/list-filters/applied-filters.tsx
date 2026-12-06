@@ -34,7 +34,7 @@ export function AppliedFilters<Key extends string>({
         <span
           key={facet.key}
           data-testid={`${testId}-${facet.key}`}
-          className="inline-flex h-8 max-w-full items-center rounded-[10px] border border-input bg-background pl-2.5 text-sm"
+          className="inline-flex h-8 max-w-full items-center rounded-[10px] border border-border bg-background pl-2.5 text-sm"
         >
           <span className="mr-1.5 shrink-0 text-muted-foreground">{facet.label}</span>
           <span className="truncate font-medium">{selectedLabels(facet, values).join(', ')}</span>

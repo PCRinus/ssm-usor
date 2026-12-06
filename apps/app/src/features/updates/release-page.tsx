@@ -78,7 +78,7 @@ function SectionLinks({
             hash={sectionIds[section.key]}
             className="flex h-11 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-sm whitespace-nowrap">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm whitespace-nowrap">
               <KindSquare kind={section.key} className="size-2 rounded-[2px]" />
               {section.title}, {section.count}
             </span>
@@ -145,7 +145,7 @@ function OtherReleases({
         to="/actualizari"
         search={{ luna: releaseMonthKey(release.publishedAt) }}
         data-testid="release-all"
-        className="flex sm:flex-1 sm:basis-[260px] flex-col justify-center gap-1 rounded-xl border border-dashed border-input px-4 py-3.5 outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-5 sm:py-4"
+        className="flex sm:flex-1 sm:basis-[260px] flex-col justify-center gap-1 rounded-xl border border-dashed border-border px-4 py-3.5 outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-5 sm:py-4"
       >
         <span className="text-[15px] font-semibold">Toate actualizările</span>
         {newest && (

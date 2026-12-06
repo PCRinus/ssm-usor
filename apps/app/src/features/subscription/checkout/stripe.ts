@@ -20,8 +20,8 @@ export const appearance: Appearance = {
   variables: {
     colorPrimary: '#18342e',
     colorText: '#18342e',
-    colorTextSecondary: '#65736d',
-    colorTextPlaceholder: '#65736d',
+    colorTextSecondary: '#5a6962',
+    colorTextPlaceholder: '#5a6962',
     colorBackground: '#ffffff',
     colorDanger: '#b42318',
     fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
@@ -30,7 +30,7 @@ export const appearance: Appearance = {
     spacingUnit: '4px',
   },
   rules: {
-    '.Input': { borderColor: '#ccd6ce', boxShadow: 'none' },
+    '.Input': { borderColor: '#8a978f', boxShadow: 'none' },
     '.Input:focus': { borderColor: '#18342e', boxShadow: '0 0 0 3px rgba(182, 216, 111, 0.6)' },
     '.Label': { color: '#30443e', fontWeight: '500' },
     '.Tab': { borderColor: '#d4ddd5', boxShadow: 'none' },

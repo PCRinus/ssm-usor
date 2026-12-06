@@ -274,7 +274,7 @@ export function RadarPage() {
         data-testid="radar-selected"
         className="[--table-inset:--spacing(5)]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-input bg-table-head px-5 py-3 text-[13px] font-semibold text-table-head-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border bg-table-head px-5 py-3 text-[13px] font-semibold text-table-head-foreground">
           <span>{title}</span>
           {action}
         </div>

@@ -74,7 +74,7 @@ export function PackLegend({ pack }: { pack: Pack }) {
             className={cn(
               'size-2.5 rounded-[3px]',
               statusTone[status],
-              status === 'missing' && 'border border-input'
+              status === 'missing' && 'border border-border'
             )}
           />
           <span>

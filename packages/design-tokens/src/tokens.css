@@ -50,6 +50,8 @@
     --table-head: var(--section-tab);
     --table-head-hover: var(--section-tab-hover);
     --table-head-foreground: var(--section-tab-foreground);
+    --table-head-rule: var(--input);
+    --row-rule: var(--border);
     --sidebar: var(--card);
     --sidebar-foreground: var(--foreground);
     --sidebar-primary: var(--primary);

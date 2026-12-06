@@ -30,7 +30,7 @@ export function SummaryRow({
   return (
     <div
       data-testid={testId}
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 border-t border-border/70 py-3 first:border-t-0 first:pt-1 sm:grid-cols-[12.5rem_minmax(0,1fr)_auto]"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 border-t border-row-rule py-3 first:border-t-0 first:pt-1 sm:grid-cols-[12.5rem_minmax(0,1fr)_auto]"
     >
       <dt
         className={cn(

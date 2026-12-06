@@ -227,7 +227,7 @@ function Stepper({
   onMore: () => void;
 }) {
   const button =
-    'grid size-10 cursor-pointer place-items-center rounded-[10px] border border-input bg-card disabled:cursor-not-allowed disabled:text-muted-foreground/50';
+    'grid size-10 cursor-pointer place-items-center rounded-[10px] border border-border bg-card disabled:cursor-not-allowed disabled:text-muted-foreground/50';
   return (
     <div className="grid gap-1">
       <div className="flex flex-wrap items-center justify-between gap-4">
