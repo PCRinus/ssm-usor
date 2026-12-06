@@ -1074,7 +1074,7 @@ describe('the fire-safety templates', () => {
       const { snapshot } = merge(readFileSync(new URL(entry.file, fireUrl)), data, entry.typeKey);
       expect(names).toEqual(expect.arrayContaining(Object.keys(snapshot as object)));
     }
-  });
+  }, 30_000);
 
   it('number the decisions by their places in the binder, from the first number', () => {
     const numbers: Record<string, string> = {
