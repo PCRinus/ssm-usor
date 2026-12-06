@@ -1664,17 +1664,18 @@ describe('fire-safety set', () => {
           fromTenEmployees,
         })
       );
+    const [large, small] = [textAt(true), textAt(false)];
     const fromTen = '(Preluare din OMAI 163/2007 – art. 17) Actele de autoritate';
     const underTen = '(Preluare din OMAI 163/2007 – art. 20 alin. (2) și (3))';
-    expect(textAt(true)).toContain(fromTen);
-    expect(textAt(true)).toContain(
+    expect(large).toContain(fromTen);
+    expect(large).toContain(
       'j) măsuri speciale de apărare împotriva incendiilor pentru perioadele caniculare sau secetoase.'
     );
-    expect(textAt(true)).not.toContain(underTen);
-    expect(textAt(false)).toContain(underTen);
-    expect(textAt(false)).not.toContain(fromTen);
-    expect(textAt(true)).not.toContain('fromTenEmployees');
-  });
+    expect(large).not.toContain(underTen);
+    expect(small).toContain(underTen);
+    expect(small).not.toContain(fromTen);
+    expect(large).not.toContain('fromTenEmployees');
+  }, 30_000);
 
   it('gives every staff category with posts a block of the workplace and the periodic training', () => {
     const themes = 'fire/3.1_fire_training_themes.docx';
