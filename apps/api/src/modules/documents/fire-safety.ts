@@ -1435,9 +1435,7 @@ function executionTrainersOf(
 }
 
 const workplaceNamesOf = (workplaces: FireSafetySetFacts['workplaces']) =>
-  registeredOfficeFirst(workplaces)
-    .map((workplace) => workplace.name.trim())
-    .join(', ');
+  workplaces.map((workplace) => workplace.name.trim()).join(', ');
 
 function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleContext {
   const card = facts.fireSafety.card!;
@@ -1474,17 +1472,16 @@ function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleCo
 const drillPeriods = ['Semestrul I', 'Semestrul II'];
 
 function fireDrills(facts: FireSafetySetFacts): FireDrillsContext {
-  const workplaces = registeredOfficeFirst(facts.workplaces);
   return {
     rows: drillPeriods.flatMap((period) =>
-      workplaces.map((workplace) => ({ workplace: workplace.name.trim(), period }))
+      facts.workplaces.map((workplace) => ({ workplace: workplace.name.trim(), period }))
     ),
   };
 }
 
 function fireControlReport(facts: FireSafetySetFacts): FireControlReportContext {
   return {
-    workplaces: registeredOfficeFirst(facts.workplaces).map((workplace) => {
+    workplaces: facts.workplaces.map((workplace) => {
       const installations = facts.fireSafety.installations
         .filter((installation) => installation.workplaceId === workplace.id)
         .map((installation) => installationText(installation.kind, installation.description));

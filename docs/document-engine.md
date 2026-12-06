@@ -501,10 +501,7 @@ instructions cover (2.0) prints above its title, as the sample's did. A cover ma
 how the themes are structured, as the sample's did in a box beside its title, and in its
 `closing` line that the annual training chart (3.2) comes with them. The registers cover (6.0)
 lists the drills, the own control report and the outside staff record after the extinguisher
-register. Covers 3.0 and 6.0 got these lines in the file, with the space above the hand-over
-block taken off by their height (24 pt and 29 pt are left), and in the definition, which no
-build has run since: rebuilt, 6.0 would be the lowest cover, under the 36 pt the builder leaves,
-and the block would move down on every fire-safety cover.
+register.
 
 The hand-over block starts at the same height on every cover of a set, so the covers of a
 binder differ only in their title and contents. The builder lays every cover of the set out
