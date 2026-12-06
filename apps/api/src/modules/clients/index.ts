@@ -11,10 +11,12 @@ import {
   saveClientOwnerNotes,
   updateClient,
 } from './handlers';
+import { getClientOverview } from './overview';
 import {
   archiveClientRoute,
   createClientRoute,
   deleteClientRoute,
+  getClientOverviewRoute,
   getClientOwnerNotesRoute,
   getClientRoute,
   listClientsRoute,
@@ -28,6 +30,7 @@ export const clientsRouter = createRouter()
   .openapi(listClientsRoute, listClients)
   .openapi(createClientRoute, createClient)
   .openapi(getClientRoute, getClient)
+  .openapi(getClientOverviewRoute, getClientOverview)
   .openapi(updateClientRoute, updateClient)
   .openapi(deleteClientRoute, deleteClient)
   .openapi(archiveClientRoute, archiveClient)

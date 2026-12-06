@@ -1584,6 +1584,274 @@
         },
         "required": ["legalName", "cui"]
       },
+      "ClientOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "overview": {
+            "type": "object",
+            "properties": {
+              "currentEmployeeCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "training": {
+                "type": "object",
+                "properties": {
+                  "employeeCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "untrainedCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "overdueCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "dueCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "attentionCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "nextDueOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "employeeCount",
+                  "untrainedCount",
+                  "overdueCount",
+                  "dueCount",
+                  "attentionCount",
+                  "nextDueOn"
+                ]
+              },
+              "lastTrainingHeldOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
+              },
+              "pendingSignatureCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "documentation": {
+                "type": "object",
+                "properties": {
+                  "occupationalSafety": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": ["none", "in_progress", "issued"]
+                      },
+                      "issuedCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "totalCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "missingDataCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "behindCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "issuedCount",
+                      "totalCount",
+                      "missingDataCount",
+                      "behindCount"
+                    ]
+                  },
+                  "fireSafety": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": ["none", "in_progress", "issued"]
+                      },
+                      "issuedCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "totalCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "missingDataCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "behindCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "issuedCount",
+                      "totalCount",
+                      "missingDataCount",
+                      "behindCount"
+                    ]
+                  }
+                },
+                "required": ["occupationalSafety", "fireSafety"]
+              },
+              "missingData": {
+                "type": "object",
+                "properties": {
+                  "organization": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "profile": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "company": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "workplaces": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fireSafetyMeans": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "training": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "jobPositions": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "riskEvaluations": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "documents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fireSafetyDocuments": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "fireChecks": {
+                "type": "object",
+                "properties": {
+                  "overdue": {
+                    "type": "object",
+                    "nullable": true,
+                    "properties": {
+                      "equipmentCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "installationCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "since": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "workplaceName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["equipmentCount", "installationCount", "since", "workplaceName"]
+                  },
+                  "nextOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  }
+                },
+                "required": ["overdue", "nextOn"]
+              },
+              "riskZoneSuggestionCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fileCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "contract": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": ["none", "draft", "issued", "sent", "received", "signed"]
+                  },
+                  "endingWithin60Days": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["state", "endingWithin60Days"]
+              },
+              "import": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["ready", "confirmed"]
+                  },
+                  "openPartCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["id", "status", "openPartCount", "expiresAt"]
+              }
+            },
+            "required": [
+              "currentEmployeeCount",
+              "training",
+              "lastTrainingHeldOn",
+              "pendingSignatureCount",
+              "documentation",
+              "missingData",
+              "fireChecks",
+              "riskZoneSuggestionCount",
+              "fileCount",
+              "contract",
+              "import"
+            ]
+          }
+        },
+        "required": ["overview"]
+      },
       "UpdateClientRequest": {
         "type": "object",
         "properties": {
@@ -31079,6 +31347,111 @@
           },
           "409": {
             "description": "The client is not archived; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/overview": {
+      "get": {
+        "operationId": "getClientOverview",
+        "summary": "Read where each part of a client's work stands, for its home page",
+        "description": "Counts and dates only, read at once: the training of its current employees, as the list of clients counts it, the date of the last training held, and the signatures still pending in every slot, as the client's Portal tab lists them; per documentation set its state, the rows of its missing-data list as `GET /clients/{clientId}/documents/readiness` names them, and the documents behind their template or instructions; `missingData`, the rows of both sets' lists by where they are filled in, a row both ask for counted once; the extinguishing equipment and installations of the workplaces with activity whose next check has passed, in Romania's today, with the earliest such date and its workplace, and the nearest check to come; the risk zone suggestions waiting; the files about the client itself the caller may see; the newest client import waiting for someone, ready for review or confirmed with library parts still open. `contract`, the service contract's state as the list of leads names it, is null for a member who is not an owner. An archived client answers as any other. A lead answers `409` with the reason `client_is_lead`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOverviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The company is a lead; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

@@ -40,6 +40,9 @@ import {
   requireOwnerForLeads,
   type SelectedClientRow,
   toClient,
+  toClientWork,
+  workColumns,
+  type WorkRow,
 } from './records';
 import type {
   archiveClientRoute,
@@ -95,28 +98,6 @@ const sortColumns: Record<ClientListSortKey, SortColumn[]> = {
   ],
   createdAt: [{ column: 'created_at' }],
 };
-
-const workColumns =
-  'client_since, documentation_issued_count, documentation_total_count, documentation_state, documentation_last_generated_at, fire_safety_issued_count, fire_safety_total_count, fire_safety_state, fire_safety_last_generated_at, training_employee_count, training_untrained_count, training_overdue_count, training_due_count, training_attention_count, next_training_due_on';
-
-type WorkRow = Pick<
-  Database['public']['Views']['client_list']['Row'],
-  | 'client_since'
-  | 'documentation_issued_count'
-  | 'documentation_total_count'
-  | 'documentation_state'
-  | 'documentation_last_generated_at'
-  | 'fire_safety_issued_count'
-  | 'fire_safety_total_count'
-  | 'fire_safety_state'
-  | 'fire_safety_last_generated_at'
-  | 'training_employee_count'
-  | 'training_untrained_count'
-  | 'training_overdue_count'
-  | 'training_due_count'
-  | 'training_attention_count'
-  | 'next_training_due_on'
->;
 
 type ListedRow = SelectedClientRow & Partial<WorkRow>;
 
@@ -176,26 +157,7 @@ function toClientListItem(row: ListedRow, adminTools: boolean): ClientListItem {
     serviceContractStateAt: null,
     serviceContractReturnExpiresAt: null,
     clientSince: row.client_since ?? row.created_at,
-    documentation: {
-      state: row.documentation_state ?? 'none',
-      issuedCount: row.documentation_issued_count ?? 0,
-      totalCount: row.documentation_total_count ?? 0,
-      lastGeneratedAt: row.documentation_last_generated_at ?? null,
-    },
-    fireSafetyDocumentation: {
-      state: row.fire_safety_state ?? 'none',
-      issuedCount: row.fire_safety_issued_count ?? 0,
-      totalCount: row.fire_safety_total_count ?? 0,
-      lastGeneratedAt: row.fire_safety_last_generated_at ?? null,
-    },
-    training: {
-      employeeCount: row.training_employee_count ?? 0,
-      untrainedCount: row.training_untrained_count ?? 0,
-      overdueCount: row.training_overdue_count ?? 0,
-      dueCount: row.training_due_count ?? 0,
-      attentionCount: row.training_attention_count ?? 0,
-      nextDueOn: row.next_training_due_on ?? null,
-    },
+    ...toClientWork(row),
   };
 }
 

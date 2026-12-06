@@ -92,7 +92,7 @@ export async function creatorNames(db: DataClient, rows: { created_by: string | 
   return new Map(data.map((profile) => [profile.user_id, profile.full_name]));
 }
 
-function expiresAtOf(row: Pick<ImportRow, 'status' | 'updated_at' | 'last_file'>) {
+export function expiresAtOf(row: Pick<ImportRow, 'status' | 'updated_at' | 'last_file'>) {
   if (row.status !== 'uploading' && row.status !== 'ready') return null;
   const changed = Math.max(
     ...[row.updated_at, ...(row.last_file ?? []).map((file) => file.updated_at)].map((at) =>

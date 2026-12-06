@@ -9,21 +9,14 @@ import { createFileStore } from '../../lib/files';
 import { createPdfConverter, requirePdfConverter } from '../../lib/pdf';
 import { documentArchive } from './archive';
 import {
-  hasRiskEvaluator,
-  undecidedJobPositions,
-  waitingDocuments,
-  workersRepresentativeClash,
-} from './context';
-import {
   documentAnnexFile,
   documentDownloadLink,
   documentWordFile,
   printDocument as print,
 } from './downloads';
-import { loadDocumentFacts } from './facts';
-import { incompleteFireSubstances } from './fire-safety';
 import { generateClientDocuments as generate, regenerateDocument as regenerate } from './generate';
 import { listClientDocuments as list } from './present';
+import { loadDocumentReadiness } from './readiness';
 import {
   listDocumentsBehind as listBehind,
   readRegenerationJob,
@@ -41,7 +34,6 @@ import {
   startDraftFromIssued,
   uploadDocumentFile as upload,
 } from './revisions';
-import { incompleteRiskEvaluations } from './risk-assessment';
 import type {
   attachDocumentSignedCopyRoute,
   confirmDocumentSignedCopyRoute,
@@ -67,7 +59,6 @@ import type {
   uploadClientDocumentRoute,
 } from './routes';
 import type { Actor } from './rows';
-import { rulesOf } from './sets';
 
 // During an impersonation the documents belong to the impersonated member's organization and
 // name them as the specialist, while `created_by` records the platform admin, as elsewhere.
@@ -82,43 +73,8 @@ export const getDocumentReadiness: RouteHandler<typeof getDocumentReadinessRoute
 ) => {
   const { clientId } = c.req.valid('param');
   const { set } = c.req.valid('query');
-  const facts = await loadDocumentFacts(createDataClient(c), clientId, c.get('membership'), set);
-  // The date and the first decision number are asked when generating; neither can be missing.
-  const missing = rulesOf(facts, {
-    issueDate: '2000-01-01',
-    period: null,
-    firstDecisionNumber: 1,
-  }).missing();
   return c.json(
-    {
-      ready: missing.length === 0,
-      missing,
-      hints:
-        facts.set === 'occupational_safety' && !hasRiskEvaluator(facts)
-          ? ['provider.riskEvaluator' as const]
-          : [],
-      currentEmployeeCount: facts.currentEmployeeCount,
-      workersRepresentativeClash: missing.includes(
-        'responsible.workers_representative_is_legal_representative'
-      )
-        ? workersRepresentativeClash(facts)
-        : null,
-      undecidedJobPositions: undecidedJobPositions(
-        facts,
-        facts.set === 'occupational_safety' ? ['equipment', 'instructions'] : ['fire_instructions']
-      ),
-      incompleteRiskEvaluations:
-        facts.set === 'occupational_safety'
-          ? incompleteRiskEvaluations(
-              facts.riskEvaluations,
-              facts.jobPositions,
-              facts.client.sensitiveGroupsState
-            )
-          : [],
-      waitingDocuments: facts.set === 'occupational_safety' ? waitingDocuments(facts) : [],
-      incompleteFireSubstances:
-        facts.set === 'fire_safety' ? incompleteFireSubstances(facts.fireSafety.substances) : [],
-    },
+    await loadDocumentReadiness(createDataClient(c), clientId, c.get('membership'), set),
     200
   );
 };
