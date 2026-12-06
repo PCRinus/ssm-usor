@@ -16,6 +16,7 @@ import {
   type UpstreamCall,
   type UpstreamRoutes,
 } from '../../test/upstream';
+import { loadRiskZones } from '../risk-zones/zones';
 
 const readiness = vi.hoisted(() => ({
   bySet: {} as Partial<Record<DocumentSet, Partial<DocumentReadinessResponse>>>,
@@ -258,6 +259,30 @@ describe('GET /clients/{clientId}/overview', () => {
       openPartCount: 0,
       expiresAt: '2026-12-16T10:00:00.000Z',
     });
+  });
+
+  it('counts no zone suggestions once "no zones" is declared or the client is archived', async () => {
+    vi.mocked(loadRiskZones).mockResolvedValueOnce({
+      state: 'none',
+      suggestions: [{}, {}],
+    } as never);
+    mockUpstream(routes());
+    const declared = clientOverviewResponseSchema.parse(
+      await (await request(`/clients/${clientId}/overview`)).json()
+    );
+    expect(declared.overview.riskZoneSuggestionCount).toBe(0);
+
+    mockUpstream(
+      routes({
+        '/rest/v1/client_list': () => [
+          { ...clientListRow, archived_at: '2026-12-01T10:00:00+00:00' },
+        ],
+      })
+    );
+    const archived = clientOverviewResponseSchema.parse(
+      await (await request(`/clients/${clientId}/overview`)).json()
+    );
+    expect(archived.overview.riskZoneSuggestionCount).toBe(0);
   });
 
   it('leaves the contract out for a member who is not an owner, without reading it', async () => {

@@ -31,12 +31,15 @@ type OverviewRow = Partial<WorkRow> & {
   stage: 'lead' | 'client';
   current_employee_count: number | null;
   contract_ending_within_60_days: boolean | null;
+  archived_at: string | null;
 };
 
 async function readClientRow(db: DataClient, clientId: string) {
   const { data, error } = await db
     .from('client_list')
-    .select(`stage, current_employee_count, contract_ending_within_60_days, ${workColumns}`)
+    .select(
+      `stage, current_employee_count, contract_ending_within_60_days, archived_at, ${workColumns}`
+    )
     .eq('id', clientId)
     .maybeSingle<OverviewRow>();
   if (error) throw fromDatabaseError(error, 'client overview');
@@ -263,7 +266,9 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
         },
         missingData: missingDataCounts([ssm, su]),
         fireChecks: checks,
-        riskZoneSuggestionCount: zones.suggestions.length,
+        // The zones card shows no suggestions once "no zones" is declared or the client is archived.
+        riskZoneSuggestionCount:
+          zones.state === 'none' || row.archived_at ? 0 : zones.suggestions.length,
         fileCount: files,
         contract:
           contract === null
