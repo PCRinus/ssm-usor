@@ -124,6 +124,7 @@ export function purchaseSignal(
     signal: {
       cui,
       kind: 'achizitie',
+      strength: 1,
       happenedOn: publishedOn,
       expiresOn,
       facts,

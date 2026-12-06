@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { sweepBefore } from './dates';
-import type { RadarStore } from './store';
+import { type EmployerHeadcount, employerHeadcount, type RadarStore } from './store';
 import {
   type Contact,
   contactSources,
@@ -39,6 +39,7 @@ export interface OrganizationRow {
 export interface SignalRow {
   cui: string;
   kind: string;
+  strength: number;
   happened_on: string;
   expires_on: string;
   facts: Record<string, unknown>;
@@ -131,6 +132,7 @@ export function signalRow(signal: Signal, now: string): SignalRow {
   return {
     cui: signal.cui,
     kind: signal.kind,
+    strength: signal.strength,
     happened_on: signal.happenedOn,
     expires_on: signal.expiresOn,
     facts: { ...signal.facts },
@@ -281,6 +283,31 @@ export function createSupabaseStore(
         fail('Dropping signals', error);
       }
       return unseen.length;
+    },
+
+    async employerHeadcounts(cuis) {
+      const found = new Map<string, EmployerHeadcount>();
+      for (const batch of chunks([...new Set(cuis)], keyBatch)) {
+        const stored = await readAll(
+          'Reading job offers',
+          (from, to) =>
+            client
+              .from('radar_signals')
+              .select('id,cui,facts')
+              .eq('kind', 'angajeaza')
+              .in('cui', batch)
+              .order('id')
+              .range(from, to),
+          (row) => z.object({ cui: z.string(), facts: z.unknown() }).parse(row)
+        );
+        for (const row of stored) {
+          const headcount = employerHeadcount(row.facts);
+          const current = found.get(row.cui);
+          if (headcount && (!current || headcount.employeesYear > current.employeesYear))
+            found.set(row.cui, headcount);
+        }
+      }
+      return found;
     },
 
     localities: () =>

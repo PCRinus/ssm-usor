@@ -1,6 +1,7 @@
 import { countyCodeSchema } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
+import { isDate } from './dates';
 import { type HttpClient, sleep } from './http';
 import { anafExclusion, anafLegalForm, type AnafStanding, type Exclusion } from './legal-forms';
 import { cleanText, localityName } from './names';
@@ -24,6 +25,7 @@ const anafEntrySchema = z.object({
     telefon: text,
     forma_juridica: text,
     forma_organizare: text,
+    data_inregistrare: text,
   }),
   stare_inactiv: z
     .object({ statusInactivi: z.boolean().catch(false), dataRadiere: text })
@@ -52,6 +54,7 @@ export interface AnafRecord {
   details: OrganizationDetails | null;
   exclusion: Exclusion | null;
   landline: string | null;
+  registeredOn: string | null;
 }
 
 export function addressLine(parts: (string | null | undefined)[]) {
@@ -96,6 +99,9 @@ export function readAnafEntry(entry: AnafEntry): AnafRecord {
     details,
     exclusion: anafExclusion(name, standing),
     landline: anafLandline(general.telefon),
+    registeredOn: isDate(general.data_inregistrare.trim())
+      ? general.data_inregistrare.trim()
+      : null,
   };
 }
 

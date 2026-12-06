@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 
 import { createAnafLookup } from '../src/anaf';
 import { bucharestDate } from '../src/dates';
+import { balanceSheetLimit } from '../src/employers';
 import { resolveTarget } from '../src/env';
 import { createHttpClient } from '../src/http';
 import type { RunContext } from '../src/pipeline';
@@ -44,6 +45,7 @@ Options:
   --dry-run              read everything, write nothing; reports what would be written
   --limit <n>            pass at most n signals per source (a trial run)
   --anaf-refresh <n>     organisations the anaf source re-reads (default 2000)
+  --balance-sheets <n>   employers whose headcount anofm asks ANAF for (default ${balanceSheetLimit})
   --sample <n>           in a dry run, print n produced rows per source (default 3)
   --cache-dir <path>     where downloads are kept (default the system's temporary folder)
   --dump <file>          in a dry run, write every organisation and signal as JSON lines
@@ -79,6 +81,7 @@ function samples(store: MemoryStore, source: string, size: number) {
           : null,
         website: organization?.website?.value ?? null,
         kind: signal.kind,
+        strength: signal.strength,
         happenedOn: signal.happenedOn,
         expiresOn: signal.expiresOn,
         facts: signal.facts,
@@ -94,6 +97,7 @@ async function main() {
       'dry-run': { type: 'boolean', default: false },
       limit: { type: 'string' },
       'anaf-refresh': { type: 'string', default: '2000' },
+      'balance-sheets': { type: 'string', default: String(balanceSheetLimit) },
       sample: { type: 'string', default: '3' },
       'cache-dir': { type: 'string' },
       'no-sweep': { type: 'boolean', default: false },
@@ -132,6 +136,7 @@ async function main() {
       : join(tmpdir(), 'ssm-usor-radar'),
     limit: values.limit === undefined ? null : Number(values.limit),
     anafRefreshLimit: Number(values['anaf-refresh']),
+    balanceSheetLimit: Number(values['balance-sheets']),
     onrcFile: null,
   };
 

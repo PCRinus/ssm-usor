@@ -1,6 +1,19 @@
 import { sweepBefore } from './dates';
 import type { Locality, Organization, Signal, SignalSource } from './types';
 
+export interface EmployerHeadcount {
+  employees: number | null;
+  employeesYear: number;
+}
+
+export function employerHeadcount(facts: unknown): EmployerHeadcount | null {
+  if (!facts || typeof facts !== 'object') return null;
+  const { employees, employeesYear } = facts as Record<string, unknown>;
+  if (typeof employeesYear !== 'number') return null;
+  if (employees !== null && typeof employees !== 'number') return null;
+  return { employees, employeesYear };
+}
+
 export interface SweepResult {
   signals: number;
   organizations: number;
@@ -15,6 +28,7 @@ export interface RadarStore {
   deleteOrganizations(cuis: readonly string[]): Promise<void>;
   saveSignals(signals: readonly Signal[]): Promise<void>;
   dropUnseenSignals(source: SignalSource, seen: ReadonlySet<string>): Promise<number>;
+  employerHeadcounts(cuis: readonly string[]): Promise<Map<string, EmployerHeadcount>>;
   localities(): Promise<Locality[]>;
   saveLocalities(localities: readonly Locality[]): Promise<void>;
   sweep(today: string): Promise<SweepResult>;
@@ -86,6 +100,18 @@ export function createMemoryStore(now: () => string = () => new Date().toISOStri
           dropped++;
         }
       return dropped;
+    },
+    async employerHeadcounts(cuis) {
+      const wanted = new Set(cuis);
+      const found = new Map<string, EmployerHeadcount>();
+      for (const signal of signals.values()) {
+        if (signal.kind !== 'angajeaza' || !wanted.has(signal.cui)) continue;
+        const headcount = employerHeadcount(signal.facts);
+        const current = found.get(signal.cui);
+        if (headcount && (!current || headcount.employeesYear > current.employeesYear))
+          found.set(signal.cui, headcount);
+      }
+      return found;
     },
     async localities() {
       return [...localities.values()];

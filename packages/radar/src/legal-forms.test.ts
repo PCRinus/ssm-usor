@@ -83,6 +83,7 @@ describe("ANAF's response", () => {
       forma_juridica: 'SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ',
       forma_organizare: 'PERSOANA JURIDICA',
       iban: '',
+      data_inregistrare: '2015-02-01',
       ...overrides,
     },
     stare_inactiv: { statusInactivi: false, dataRadiere: '' },
@@ -110,6 +111,7 @@ describe("ANAF's response", () => {
       },
       exclusion: null,
       landline: '0230000000',
+      registeredOn: '2015-02-01',
     });
   });
 

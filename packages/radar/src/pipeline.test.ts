@@ -25,12 +25,14 @@ const record = (cui: string, overrides: Partial<AnafRecord> = {}): AnafRecord =>
   details: details(cui),
   exclusion: null,
   landline: null,
+  registeredOn: '2015-03-02',
   ...overrides,
 });
 
 const signal = (cui: string, sourceRef: string, overrides: Partial<Signal> = {}): Signal => ({
   cui,
   kind: 'angajeaza',
+  strength: 1,
   happenedOn: '2026-12-01',
   expiresOn: '2027-01-31',
   facts: {

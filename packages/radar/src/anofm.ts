@@ -90,6 +90,7 @@ export function offerSignal(
     signal: {
       cui,
       kind: 'angajeaza',
+      strength: 1,
       happenedOn: createdOn,
       expiresOn,
       facts,

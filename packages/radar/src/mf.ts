@@ -69,7 +69,8 @@ export function growthSignals(
   previous: ReadonlyMap<string, number>,
   latest: ReadonlyMap<string, number>,
   years: { from: number; to: number },
-  published: { on: string; url: string }
+  published: { on: string; url: string },
+  blankBefore: ReadonlySet<string> = new Set()
 ) {
   const signals: Signal[] = [];
   for (const [cui, employeesTo] of latest) {
@@ -84,6 +85,8 @@ export function growthSignals(
     signals.push({
       cui,
       kind: 'crestere',
+      // From a written 0 only: a blank headcount is no evidence the firm had nobody employed.
+      strength: employeesFrom === 0 && !blankBefore.has(cui) ? 2 : 1,
       happenedOn: published.on,
       expiresOn: signalExpiry(published.on),
       facts,

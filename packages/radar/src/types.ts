@@ -11,7 +11,16 @@ export type ContactSource = (typeof contactSources)[number];
 
 export type PositionPrecision = 'exact' | 'locality';
 
-export interface HiringFacts {
+// Absent until the run has looked the employer up; employees null when it filed no balance
+// sheet for employeesYear.
+export interface EmployerFacts {
+  employees?: number | null;
+  employeesYear?: number | null;
+  registeredOn?: string | null;
+  registeredCountyCode?: CountyCode | null;
+}
+
+export interface HiringFacts extends EmployerFacts {
   occupation: string;
   openPositions: number;
   workLocality: string | null;
@@ -40,9 +49,13 @@ export interface PurchaseFacts {
 
 export type SignalFacts = HiringFacts | NewFirmFacts | GrowthFacts | PurchaseFacts;
 
+// 2 when the signal says the organisation most likely has no provider yet; the list ranks it first.
+export type SignalStrength = 1 | 2;
+
 export interface Signal {
   cui: string;
   kind: SignalKind;
+  strength: SignalStrength;
   happenedOn: string;
   expiresOn: string;
   facts: SignalFacts;

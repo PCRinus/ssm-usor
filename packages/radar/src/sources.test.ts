@@ -95,6 +95,7 @@ describe('ANOFM', () => {
       signal: {
         cui: '90000014',
         kind: 'angajeaza',
+        strength: 1,
         happenedOn: '2026-12-01',
         expiresOn: '2027-01-31',
         facts: {
@@ -191,6 +192,29 @@ describe('balance sheets', () => {
     expect(grew(4, 5)).toBe(false);
     expect(grew(0, 1)).toBe(true);
     expect(grew(10, 9)).toBe(false);
+  });
+
+  it('rates growth from a written 0 strong, and from a blank not', () => {
+    const signals = growthSignals(
+      new Map([
+        ['90000014', 0],
+        ['90000022', 0],
+        ['90000030', 3],
+      ]),
+      new Map([
+        ['90000014', 4],
+        ['90000022', 4],
+        ['90000030', 7],
+      ]),
+      { from: 2024, to: 2025 },
+      { on: '2026-06-11', url: 'https://data.gov.ro/dataset/situatii_financiare_2025' },
+      new Set(['90000022'])
+    );
+    expect(signals.map((signal) => [signal.cui, signal.strength])).toEqual([
+      ['90000014', 2],
+      ['90000022', 1],
+      ['90000030', 1],
+    ]);
   });
 
   it('compares two years, a blank headcount counting as none', async () => {
@@ -300,6 +324,7 @@ describe('SEAP', () => {
       signal: {
         cui: '90000049',
         kind: 'achizitie',
+        strength: 1,
         happenedOn: '2026-07-01',
         expiresOn: '2027-07-01',
         facts: {

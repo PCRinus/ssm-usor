@@ -46,7 +46,11 @@ export async function ingest(
   context: RunContext,
   signals: readonly Signal[],
   candidates: ReadonlyMap<string, Candidate>,
-  localities?: LocalityIndex
+  localities?: LocalityIndex,
+  prepare?: (
+    signals: Signal[],
+    organizations: ReadonlyMap<string, Organization>
+  ) => Promise<Signal[]>
 ): Promise<IngestReport> {
   const index = localities ?? indexLocalities(await context.store.localities());
   const cuis = [...new Set(signals.map((signal) => signal.cui))];
@@ -115,7 +119,7 @@ export async function ingest(
         : { ...signal, facts: { ...facts, caenCode: keep.get(signal.cui)!.caenCode } };
     });
   await context.store.saveOrganizations(changed);
-  await context.store.saveSignals(kept);
+  await context.store.saveSignals(prepare ? await prepare(kept, keep) : kept);
   return {
     signalsRead: signals.length,
     signalsSaved: kept.length,

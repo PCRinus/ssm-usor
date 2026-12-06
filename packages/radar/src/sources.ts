@@ -16,6 +16,7 @@ import {
 import { applyPlaces, applyUnitEmails } from './contacts';
 import { addDays, addMonths } from './dates';
 import { jsonLines, runDuckDb, xlsxToJsonLines } from './duckdb';
+import { addEmployerFacts, createBalanceSheetLookup, type EmployerReport } from './employers';
 import type { HttpClient } from './http';
 import { readUnitRow, type UnitContact, unitContactIndex } from './institutii';
 import { employeesColumn, growthSignals, type Headcounts, readHeadcounts } from './mf';
@@ -53,6 +54,7 @@ export interface SourceDeps {
   // A trial run's cap on the signals a source passes on.
   limit: number | null;
   anafRefreshLimit: number;
+  balanceSheetLimit: number;
   onrcFile: string | null;
 }
 
@@ -103,7 +105,18 @@ export async function runAnofm(context: RunContext, deps: SourceDeps): Promise<R
     candidates.set(outcome.signal.cui, { name: outcome.employerName });
   }
   const kept = capped(signals, deps.limit);
-  const ingested = await ingest(context, kept, candidates, localities);
+  let employers: EmployerReport | null = null;
+  const ingested = await ingest(context, kept, candidates, localities, async (ready, known) => {
+    const added = await addEmployerFacts(
+      context,
+      ready,
+      known,
+      createBalanceSheetLookup(deps.http),
+      deps.balanceSheetLimit
+    );
+    employers = added.report;
+    return added.signals;
+  });
   // An offer missing from a complete read has closed; after a partial one nothing is dropped.
   const closed =
     read.complete && deps.limit === null
@@ -120,6 +133,7 @@ export async function runAnofm(context: RunContext, deps: SourceDeps): Promise<R
     skipped,
     employers: new Set(kept.map((signal) => signal.cui)).size,
     ...ingested,
+    employerFacts: employers,
     closedOffersDropped: closed,
   };
 }
@@ -205,7 +219,8 @@ export async function runMf(context: RunContext, deps: SourceDeps): Promise<Repo
     before.employees,
     after.employees,
     { from: yearFrom, to: yearTo },
-    { on: latest.metadata_created.slice(0, 10), url: datasetPage(latest.name) }
+    { on: latest.metadata_created.slice(0, 10), url: datasetPage(latest.name) },
+    before.blanks
   );
   const fromBlank = signals.filter(
     (signal) => before.blanks.has(signal.cui) || after.blanks.has(signal.cui)

@@ -90,6 +90,7 @@ export function newFirmSignal(firm: OnrcFirm, datasetUrl: string): Signal {
   return {
     cui: firm.cui,
     kind: 'firma_noua',
+    strength: 1,
     happenedOn: registeredOn,
     expiresOn: signalExpiry(registeredOn),
     facts,
