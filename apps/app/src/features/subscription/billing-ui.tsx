@@ -13,6 +13,7 @@ export function BillingCard({
   title,
   aside,
   help,
+  inlineTitle = false,
   className,
   children,
   ...props
@@ -20,26 +21,40 @@ export function BillingCard({
   title?: string;
   aside?: ReactNode;
   help?: HelpTopic;
+  // Checkout is no tab page: its titles stay inside the block.
+  inlineTitle?: boolean;
 }) {
-  return (
-    <section
-      className={cn('flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-6', className)}
-      {...props}
-    >
-      {(title || aside) && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          {title && (
-            <div className="flex items-center gap-1">
-              <h2 data-slot="section-card-title" className="text-base font-semibold">
-                {title}
-              </h2>
-              {help && <HelpLink topic={help} label={`Ajutor: ${title}`} />}
-            </div>
-          )}
-          {aside && <span className="text-[13px] text-muted-foreground">{aside}</span>}
+  const heading = (title || aside) && (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      {title && (
+        <div className={cn('flex items-center gap-1', !inlineTitle && 'min-h-9')}>
+          <h2
+            data-slot="section-card-title"
+            className={
+              inlineTitle ? 'text-base font-semibold' : 'text-lg leading-snug font-semibold'
+            }
+          >
+            {title}
+          </h2>
+          {help && <HelpLink topic={help} label={`Ajutor: ${title}`} />}
         </div>
       )}
-      {children}
+      {aside && <span className="text-[13px] text-muted-foreground">{aside}</span>}
+    </div>
+  );
+  const block = 'flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-6';
+  if (inlineTitle || !heading) {
+    return (
+      <section className={cn(block, className)} {...props}>
+        {heading}
+        {children}
+      </section>
+    );
+  }
+  return (
+    <section className={cn('grid min-w-0 gap-3', className)} {...props}>
+      {heading}
+      <div className={block}>{children}</div>
     </section>
   );
 }
