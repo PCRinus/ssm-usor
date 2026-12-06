@@ -34,7 +34,9 @@ function wordingPass(text: string) {
 }
 
 describe("the import's wording pass", () => {
-  it('keeps the ordinal "a doua" while it spells the number "două"', () => {
+  // Some 5,600 patterns compiled one by one, as the import runs them: about a second alone, past
+  // the default five under a full turbo run.
+  it('keeps the ordinal "a doua" while it spells the number "două"', { timeout: 30_000 }, () => {
     expect(wordingPass('A doua oară, după doua ore, a doua victimă; A DOUA ZI, DOUA ORE')).toBe(
       'A doua oară, după două ore, a doua victimă; A DOUA ZI, DOUĂ ORE'
     );
