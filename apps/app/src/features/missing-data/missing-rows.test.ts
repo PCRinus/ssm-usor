@@ -504,7 +504,8 @@ describe('the count of what is missing', () => {
 describe('the counts of the client overview', () => {
   const placeOf = (group: MissingGroup, row: MissingGroup['rows'][number]): MissingDataPlace => {
     if (group.place !== 'clientDetails') return group.place as MissingDataPlace;
-    const focus = (row.target?.search as { focus?: string } | undefined)?.focus;
+    const target = row.target as { search?: { focus?: string } } | undefined;
+    const focus = target?.search?.focus;
     return (workplacesFocus as readonly (string | undefined)[]).includes(focus)
       ? 'workplaces'
       : 'company';
@@ -521,7 +522,7 @@ describe('the counts of the client overview', () => {
         {
           id: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e',
           name: 'Sudor',
-          undecided: ['equipment', 'fire_instructions'] as const,
+          undecided: ['equipment', 'fire_instructions'] as ('equipment' | 'fire_instructions')[],
         },
       ],
       incompleteRiskEvaluations: [
@@ -530,14 +531,14 @@ describe('the counts of the client overview', () => {
           kind: 'job_position' as const,
           jobPositionId: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e',
           name: 'Sudor',
-          missing: ['factors', 'plan'] as const,
+          missing: ['factors', 'plan'] as ('factors' | 'plan')[],
         },
         {
           evaluationId: null,
           kind: 'sensitive_groups' as const,
           jobPositionId: null,
           name: 'Grupuri sensibile',
-          missing: ['factors'] as const,
+          missing: ['factors'] as 'factors'[],
         },
       ],
     };
