@@ -1,7 +1,7 @@
-import type { RadarSignal } from '@ssm-usor/contracts';
+import type { RadarItem, RadarSignal } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { radarSentence, safeWebUrl, telHref, websiteLabel } from './radar-signal';
+import { radarSentence, rowSignals, safeWebUrl, telHref, websiteLabel } from './radar-signal';
 
 const base = { happenedOn: '2026-11-12', sourceUrl: null, strength: 1 } as const;
 
@@ -133,6 +133,16 @@ describe('radarSentence', () => {
     expect(radarSentence(purchase(null), 'SV')).toBe(
       'A cumpărat servicii SU în noiembrie 2026: Servicii de consultanță PSI.'
     );
+  });
+});
+
+describe('rowSignals', () => {
+  it('leads with the strongest signal, newest first among equals', () => {
+    const newest = hiring({ offerId: 3 });
+    const strong = { ...hiring({ offerId: 2 }), strength: 2, happenedOn: '2026-06-01' } as const;
+    const older = { ...hiring({ offerId: 1 }), happenedOn: '2026-05-01' };
+    const item = { signals: [newest, strong, older] } as unknown as RadarItem;
+    expect(rowSignals(item)).toEqual([strong, newest, older]);
   });
 });
 

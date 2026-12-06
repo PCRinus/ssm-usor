@@ -9,11 +9,11 @@ import { replayMask } from '@/app/observability/replay-masking';
 import { formatDate, formatDay } from '@/lib/dates';
 
 import {
-  leadingSignal,
   radarKindIcons,
   radarKindLabels,
   radarSentence,
   radarSourceLabels,
+  rowSignals,
   safeWebUrl,
   telHref,
   websiteLabel,
@@ -226,10 +226,9 @@ function Actions({
 
 export function RadarRow(props: RadarRowProps) {
   const { item, tab, measured, selected, onLocate } = props;
-  const signal = leadingSignal(item);
+  const [signal, ...others] = rowSignals(item);
   const Icon = signal ? radarKindIcons[signal.kind] : Radar;
   const sourceUrl = safeWebUrl(signal?.sourceUrl ?? null);
-  const others = item.signals.slice(1);
   const distance = !measured
     ? null
     : item.distanceKm === null

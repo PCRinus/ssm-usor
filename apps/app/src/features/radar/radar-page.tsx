@@ -165,7 +165,8 @@ export function RadarPage() {
   const data: RadarListResponse | undefined = list.data;
   const settings = data?.settings;
   if (settings && settings !== settingsSeen) setSettingsSeen(settings);
-  if (since === undefined && data && !list.isPlaceholderData) setSince(data.newSince);
+  if (since === undefined && data && list.isFetchedAfterMount && !list.isPlaceholderData)
+    setSince(data.newSince);
 
   useEffect(() => {
     if (list.isSuccess && !ignored) markRadarListShown();

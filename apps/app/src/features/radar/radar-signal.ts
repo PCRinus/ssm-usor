@@ -122,8 +122,10 @@ export function radarSentence(signal: RadarSignal, homeCounty: CountyCode) {
   }
 }
 
-// The newest signal leads the row; the API lists them newest first.
-export const leadingSignal = (item: RadarItem): RadarSignal | undefined => item.signals[0];
+// The list is ranked by its strongest signal, so that one leads the row; the API lists them newest
+// first and the sort is stable, so the newest leads among equals.
+export const rowSignals = (item: RadarItem): RadarSignal[] =>
+  [...item.signals].sort((a, b) => b.strength - a.strength);
 
 // The API sends only web addresses; a value from a public file is still never trusted to be one.
 export function safeWebUrl(value: string | null) {
