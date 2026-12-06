@@ -65,6 +65,7 @@ export * from './phone';
 export * from './plan-features';
 export * from './profile';
 export * from './protective-equipment';
+export * from './radar';
 export * from './releases';
 export * from './risk-evaluations';
 export * from './risk-levels';
@@ -173,6 +174,9 @@ export const apiErrorResponseSchema = z.object({
   resumesAt: z.iso.datetime({ offset: true }).optional(),
   // With `office_has_employees`: how many current employees work at the registered office.
   employeeCount: z.int().min(1).optional(),
+  // With a refusal to make a Radar organisation an offer because its CUI is taken: the client or
+  // offer that holds it.
+  clientId: z.uuid().optional(),
   // With a refusal of a safety data sheet's reading: true when the reading had been charged and
   // its credits were given back, false when they could not be; absent when nothing was charged.
   creditsRefunded: z.boolean().optional(),

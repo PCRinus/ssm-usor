@@ -144,6 +144,10 @@
             "type": "integer",
             "minimum": 1
           },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "creditsRefunded": {
             "type": "boolean"
           }
@@ -448,9 +452,12 @@
             "properties": {
               "offers": {
                 "type": "boolean"
+              },
+              "radar": {
+                "type": "boolean"
               }
             },
-            "required": ["offers"]
+            "required": ["offers", "radar"]
           }
         },
         "required": ["user", "profile", "membership"]
@@ -22905,6 +22912,719 @@
           }
         },
         "required": ["to"]
+      },
+      "RadarListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cui": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "legalForm": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "locality": {
+                  "type": "string"
+                },
+                "countyCode": {
+                  "type": "string",
+                  "enum": [
+                    "AB",
+                    "AR",
+                    "AG",
+                    "BC",
+                    "BH",
+                    "BN",
+                    "BT",
+                    "BV",
+                    "BR",
+                    "B",
+                    "BZ",
+                    "CS",
+                    "CL",
+                    "CJ",
+                    "CT",
+                    "CV",
+                    "DB",
+                    "DJ",
+                    "GL",
+                    "GR",
+                    "GJ",
+                    "HR",
+                    "HD",
+                    "IL",
+                    "IS",
+                    "IF",
+                    "MM",
+                    "MH",
+                    "MS",
+                    "NT",
+                    "OT",
+                    "PH",
+                    "SM",
+                    "SJ",
+                    "SB",
+                    "SV",
+                    "TR",
+                    "TM",
+                    "TL",
+                    "VS",
+                    "VL",
+                    "VN"
+                  ]
+                },
+                "addressLine": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "position": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "precision": {
+                      "type": "string",
+                      "enum": ["exact", "locality"]
+                    }
+                  },
+                  "required": ["lat", "lon", "precision"]
+                },
+                "distanceKm": {
+                  "type": "number",
+                  "nullable": true,
+                  "minimum": 0
+                },
+                "contacts": {
+                  "type": "object",
+                  "properties": {
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "phoneSource": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["overture", "onrc", "anaf", "institutii_publice", null]
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "emailSource": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["overture", "onrc", "anaf", "institutii_publice", null]
+                    },
+                    "website": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "websiteSource": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["overture", "onrc", "anaf", "institutii_publice", null]
+                    }
+                  },
+                  "required": [
+                    "phone",
+                    "phoneSource",
+                    "email",
+                    "emailSource",
+                    "website",
+                    "websiteSource"
+                  ]
+                },
+                "signals": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["angajeaza"]
+                          },
+                          "facts": {
+                            "type": "object",
+                            "properties": {
+                              "occupation": {
+                                "type": "string"
+                              },
+                              "openPositions": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "workLocality": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "workCountyCode": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "AB",
+                                  "AR",
+                                  "AG",
+                                  "BC",
+                                  "BH",
+                                  "BN",
+                                  "BT",
+                                  "BV",
+                                  "BR",
+                                  "B",
+                                  "BZ",
+                                  "CS",
+                                  "CL",
+                                  "CJ",
+                                  "CT",
+                                  "CV",
+                                  "DB",
+                                  "DJ",
+                                  "GL",
+                                  "GR",
+                                  "GJ",
+                                  "HR",
+                                  "HD",
+                                  "IL",
+                                  "IS",
+                                  "IF",
+                                  "MM",
+                                  "MH",
+                                  "MS",
+                                  "NT",
+                                  "OT",
+                                  "PH",
+                                  "SM",
+                                  "SJ",
+                                  "SB",
+                                  "SV",
+                                  "TR",
+                                  "TM",
+                                  "TL",
+                                  "VS",
+                                  "VL",
+                                  "VN",
+                                  null
+                                ]
+                              },
+                              "offerId": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "occupation",
+                              "openPositions",
+                              "workLocality",
+                              "workCountyCode",
+                              "offerId"
+                            ]
+                          },
+                          "happenedOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["anofm", "onrc", "mf", "seap"]
+                          },
+                          "sourceUrl": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["kind", "facts", "happenedOn", "source", "sourceUrl"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["firma_noua"]
+                          },
+                          "facts": {
+                            "type": "object",
+                            "properties": {
+                              "registeredOn": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "caenCode": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["registeredOn", "caenCode"]
+                          },
+                          "happenedOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["anofm", "onrc", "mf", "seap"]
+                          },
+                          "sourceUrl": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["kind", "facts", "happenedOn", "source", "sourceUrl"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["crestere"]
+                          },
+                          "facts": {
+                            "type": "object",
+                            "properties": {
+                              "yearFrom": {
+                                "type": "integer"
+                              },
+                              "employeesFrom": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "yearTo": {
+                                "type": "integer"
+                              },
+                              "employeesTo": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": ["yearFrom", "employeesFrom", "yearTo", "employeesTo"]
+                          },
+                          "happenedOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["anofm", "onrc", "mf", "seap"]
+                          },
+                          "sourceUrl": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["kind", "facts", "happenedOn", "source", "sourceUrl"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["achizitie"]
+                          },
+                          "facts": {
+                            "type": "object",
+                            "properties": {
+                              "domain": {
+                                "type": "string",
+                                "enum": ["ssm", "su"]
+                              },
+                              "cpvCode": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "valueRon": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["domain", "cpvCode", "title", "valueRon"]
+                          },
+                          "happenedOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["anofm", "onrc", "mf", "seap"]
+                          },
+                          "sourceUrl": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["kind", "facts", "happenedOn", "source", "sourceUrl"]
+                      }
+                    ]
+                  }
+                },
+                "latestSignalOn": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "isNew": {
+                  "type": "boolean"
+                },
+                "existing": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "stage": {
+                      "type": "string",
+                      "enum": ["lead", "client"]
+                    },
+                    "clientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["stage", "clientId"]
+                },
+                "dismissedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "cui",
+                "name",
+                "legalForm",
+                "locality",
+                "countyCode",
+                "addressLine",
+                "position",
+                "distanceKm",
+                "contacts",
+                "signals",
+                "latestSignalOn",
+                "isNew",
+                "existing",
+                "dismissedAt"
+              ]
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cui": {
+                  "type": "string"
+                },
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "precision": {
+                  "type": "string",
+                  "enum": ["exact", "locality"]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["angajeaza", "firma_noua", "crestere", "achizitie"]
+                }
+              },
+              "required": ["cui", "lat", "lon", "precision", "kind"]
+            }
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "countyCodes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "AB",
+                    "AR",
+                    "AG",
+                    "BC",
+                    "BH",
+                    "BN",
+                    "BT",
+                    "BV",
+                    "BR",
+                    "B",
+                    "BZ",
+                    "CS",
+                    "CL",
+                    "CJ",
+                    "CT",
+                    "CV",
+                    "DB",
+                    "DJ",
+                    "GL",
+                    "GR",
+                    "GJ",
+                    "HR",
+                    "HD",
+                    "IL",
+                    "IS",
+                    "IF",
+                    "MM",
+                    "MH",
+                    "MS",
+                    "NT",
+                    "OT",
+                    "PH",
+                    "SM",
+                    "SJ",
+                    "SB",
+                    "SV",
+                    "TR",
+                    "TM",
+                    "TL",
+                    "VS",
+                    "VL",
+                    "VN"
+                  ]
+                },
+                "maxItems": 42
+              },
+              "office": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": ["lat", "lon"]
+              },
+              "disabledKinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["angajeaza", "firma_noua", "crestere", "achizitie"]
+                }
+              }
+            },
+            "required": ["countyCodes", "office", "disabledKinds"]
+          },
+          "newSince": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": ["items", "page", "pageSize", "total", "points", "settings", "newSince"]
+      },
+      "RadarSettings": {
+        "type": "object",
+        "properties": {
+          "countyCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AB",
+                "AR",
+                "AG",
+                "BC",
+                "BH",
+                "BN",
+                "BT",
+                "BV",
+                "BR",
+                "B",
+                "BZ",
+                "CS",
+                "CL",
+                "CJ",
+                "CT",
+                "CV",
+                "DB",
+                "DJ",
+                "GL",
+                "GR",
+                "GJ",
+                "HR",
+                "HD",
+                "IL",
+                "IS",
+                "IF",
+                "MM",
+                "MH",
+                "MS",
+                "NT",
+                "OT",
+                "PH",
+                "SM",
+                "SJ",
+                "SB",
+                "SV",
+                "TR",
+                "TM",
+                "TL",
+                "VS",
+                "VL",
+                "VN"
+              ]
+            },
+            "maxItems": 42
+          },
+          "office": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": ["lat", "lon"]
+          },
+          "disabledKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["angajeaza", "firma_noua", "crestere", "achizitie"]
+            }
+          }
+        },
+        "required": ["countyCodes", "office", "disabledKinds"]
+      },
+      "SaveRadarSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "countyCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AB",
+                "AR",
+                "AG",
+                "BC",
+                "BH",
+                "BN",
+                "BT",
+                "BV",
+                "BR",
+                "B",
+                "BZ",
+                "CS",
+                "CL",
+                "CJ",
+                "CT",
+                "CV",
+                "DB",
+                "DJ",
+                "GL",
+                "GR",
+                "GJ",
+                "HR",
+                "HD",
+                "IL",
+                "IS",
+                "IF",
+                "MM",
+                "MH",
+                "MS",
+                "NT",
+                "OT",
+                "PH",
+                "SM",
+                "SJ",
+                "SB",
+                "SV",
+                "TR",
+                "TM",
+                "TL",
+                "VS",
+                "VL",
+                "VN"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 42
+          },
+          "office": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": ["lat", "lon"]
+          },
+          "disabledKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["angajeaza", "firma_noua", "crestere", "achizitie"]
+            }
+          }
+        },
+        "required": ["countyCodes", "office", "disabledKinds"]
+      },
+      "RadarOfferResponse": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["clientId"]
       },
       "ContractReturnResponse": {
         "type": "object",
@@ -51982,6 +52702,720 @@
           },
           "503": {
             "description": "The email could not be handed to the mail service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/radar": {
+      "get": {
+        "operationId": "listRadar",
+        "summary": "The organisations in the organization's zone with a live signal",
+        "description": "Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "kinds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 10,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "maxKm",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false"
+            },
+            "required": false,
+            "name": "dismissed",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of organisations, the map points and the zone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadarListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/radar/settings": {
+      "get": {
+        "operationId": "getRadarSettings",
+        "summary": "The organization's Radar zone and the kinds of signal turned off",
+        "description": "Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The zone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadarSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveRadarSettings",
+        "summary": "Replace the organization's Radar zone and the kinds of signal turned off",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRadarSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The zone as saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadarSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/radar/visit": {
+      "post": {
+        "operationId": "recordRadarVisit",
+        "summary": "Record a visit, from which the next visit counts what is new",
+        "description": "Also for a read-only organization, whose owners still read Radar: it changes nothing of theirs.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The visit is recorded"
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/radar/{cui}/dismiss": {
+      "post": {
+        "operationId": "dismissRadarOrganization",
+        "summary": "Ignore an organisation in Radar",
+        "description": "For every owner of the organization, until undone. Ignoring it again changes nothing.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{1,9}$"
+            },
+            "required": true,
+            "name": "cui",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The organisation is ignored"
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "undismissRadarOrganization",
+        "summary": "Stop ignoring an organisation in Radar",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{1,9}$"
+            },
+            "required": true,
+            "name": "cui",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The organisation is listed again"
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/radar/{cui}/offer": {
+      "post": {
+        "operationId": "offerRadarOrganization",
+        "summary": "Make an organisation from Radar an offer",
+        "description": "Creates a lead as `POST /clients` does, with the name, CUI, county, locality, address, CAEN and published phone and email Radar holds. A detail that a lead does not accept as it is, such as a phone too long, is left empty.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{1,9}$"
+            },
+            "required": true,
+            "name": "cui",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The lead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadarOfferResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or its plan has no offers (reason `radar_not_in_plan`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Radar is off in this environment, or knows no organisation with this CUI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The CUI is already a client (`cui_taken`), an archived client (`cui_taken_by_archived`) or an offer (`cui_taken_by_lead`) of the organization; `clientId` names it; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {

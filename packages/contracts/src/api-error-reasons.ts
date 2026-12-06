@@ -17,6 +17,7 @@ import { invitationErrorReasons } from './invitations';
 import { memberErrorReasons, onboardingErrorReasons } from './organizations';
 import { bulkInvitationFailureReasons, participantErrorReasons } from './participants';
 import { offersNotInPlanReason } from './plan-features';
+import { radarNotInPlanReason } from './radar';
 import { releaseErrorReasons } from './releases';
 import { riskEvaluationErrorReasons } from './risk-evaluations';
 import { riskZoneErrorReasons } from './risk-zones';
@@ -122,6 +123,7 @@ export const apiErrorReasons = [
   ...valuesOf(participantErrorReasons),
   bulkInvitationFailureReasons.contactNotSaved,
   offersNotInPlanReason,
+  radarNotInPlanReason,
   ...releaseErrorReasons,
   ...riskEvaluationErrorReasons,
   ...riskZoneErrorReasons,

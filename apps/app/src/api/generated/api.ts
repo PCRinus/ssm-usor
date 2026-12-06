@@ -125,6 +125,7 @@ export interface ApiErrorResponse {
   resumesAt?: string;
   /** @minimum 1 */
   employeeCount?: number;
+  clientId?: string;
   creditsRefunded?: boolean;
 }
 
@@ -332,6 +333,7 @@ export type MeResponseEmployeesOverStep = {
  */
 export type MeResponseFeatures = {
   offers: boolean;
+  radar: boolean;
 } | null;
 
 export interface MeResponse {
@@ -14592,6 +14594,585 @@ export interface SendServiceContractRequest {
   note?: string | null;
 }
 
+export type RadarListResponseItemsItemCountyCode =
+  (typeof RadarListResponseItemsItemCountyCode)[keyof typeof RadarListResponseItemsItemCountyCode];
+
+export const RadarListResponseItemsItemCountyCode = {
+  AB: 'AB',
+  AR: 'AR',
+  AG: 'AG',
+  BC: 'BC',
+  BH: 'BH',
+  BN: 'BN',
+  BT: 'BT',
+  BV: 'BV',
+  BR: 'BR',
+  B: 'B',
+  BZ: 'BZ',
+  CS: 'CS',
+  CL: 'CL',
+  CJ: 'CJ',
+  CT: 'CT',
+  CV: 'CV',
+  DB: 'DB',
+  DJ: 'DJ',
+  GL: 'GL',
+  GR: 'GR',
+  GJ: 'GJ',
+  HR: 'HR',
+  HD: 'HD',
+  IL: 'IL',
+  IS: 'IS',
+  IF: 'IF',
+  MM: 'MM',
+  MH: 'MH',
+  MS: 'MS',
+  NT: 'NT',
+  OT: 'OT',
+  PH: 'PH',
+  SM: 'SM',
+  SJ: 'SJ',
+  SB: 'SB',
+  SV: 'SV',
+  TR: 'TR',
+  TM: 'TM',
+  TL: 'TL',
+  VS: 'VS',
+  VL: 'VL',
+  VN: 'VN',
+} as const;
+
+export type RadarListResponseItemsItemPositionPrecision =
+  (typeof RadarListResponseItemsItemPositionPrecision)[keyof typeof RadarListResponseItemsItemPositionPrecision];
+
+export const RadarListResponseItemsItemPositionPrecision = {
+  exact: 'exact',
+  locality: 'locality',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RadarListResponseItemsItemPosition = {
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lon: number;
+  precision: RadarListResponseItemsItemPositionPrecision;
+} | null;
+
+/**
+ * @nullable
+ */
+export type RadarListResponseItemsItemContactsPhoneSource =
+  | (typeof RadarListResponseItemsItemContactsPhoneSource)[keyof typeof RadarListResponseItemsItemContactsPhoneSource]
+  | null;
+
+export const RadarListResponseItemsItemContactsPhoneSource = {
+  overture: 'overture',
+  onrc: 'onrc',
+  anaf: 'anaf',
+  institutii_publice: 'institutii_publice',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RadarListResponseItemsItemContactsEmailSource =
+  | (typeof RadarListResponseItemsItemContactsEmailSource)[keyof typeof RadarListResponseItemsItemContactsEmailSource]
+  | null;
+
+export const RadarListResponseItemsItemContactsEmailSource = {
+  overture: 'overture',
+  onrc: 'onrc',
+  anaf: 'anaf',
+  institutii_publice: 'institutii_publice',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RadarListResponseItemsItemContactsWebsiteSource =
+  | (typeof RadarListResponseItemsItemContactsWebsiteSource)[keyof typeof RadarListResponseItemsItemContactsWebsiteSource]
+  | null;
+
+export const RadarListResponseItemsItemContactsWebsiteSource = {
+  overture: 'overture',
+  onrc: 'onrc',
+  anaf: 'anaf',
+  institutii_publice: 'institutii_publice',
+} as const;
+
+export type RadarListResponseItemsItemContacts = {
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  phoneSource: RadarListResponseItemsItemContactsPhoneSource;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  emailSource: RadarListResponseItemsItemContactsEmailSource;
+  /** @nullable */
+  website: string | null;
+  /** @nullable */
+  websiteSource: RadarListResponseItemsItemContactsWebsiteSource;
+};
+
+export type RadarListResponseItemsItemSignalsItem =
+  | {
+      kind: 'angajeaza';
+      facts: {
+        occupation: string;
+        /** @minimum 0 */
+        openPositions: number;
+        /** @nullable */
+        workLocality: string | null;
+        /** @nullable */
+        workCountyCode:
+          | 'AB'
+          | 'AR'
+          | 'AG'
+          | 'BC'
+          | 'BH'
+          | 'BN'
+          | 'BT'
+          | 'BV'
+          | 'BR'
+          | 'B'
+          | 'BZ'
+          | 'CS'
+          | 'CL'
+          | 'CJ'
+          | 'CT'
+          | 'CV'
+          | 'DB'
+          | 'DJ'
+          | 'GL'
+          | 'GR'
+          | 'GJ'
+          | 'HR'
+          | 'HD'
+          | 'IL'
+          | 'IS'
+          | 'IF'
+          | 'MM'
+          | 'MH'
+          | 'MS'
+          | 'NT'
+          | 'OT'
+          | 'PH'
+          | 'SM'
+          | 'SJ'
+          | 'SB'
+          | 'SV'
+          | 'TR'
+          | 'TM'
+          | 'TL'
+          | 'VS'
+          | 'VL'
+          | 'VN'
+          | null;
+        offerId: number;
+      };
+      happenedOn: string;
+      source: 'anofm' | 'onrc' | 'mf' | 'seap';
+      /** @nullable */
+      sourceUrl: string | null;
+    }
+  | {
+      kind: 'firma_noua';
+      facts: {
+        registeredOn: string;
+        /** @nullable */
+        caenCode: string | null;
+      };
+      happenedOn: string;
+      source: 'anofm' | 'onrc' | 'mf' | 'seap';
+      /** @nullable */
+      sourceUrl: string | null;
+    }
+  | {
+      kind: 'crestere';
+      facts: {
+        yearFrom: number;
+        /** @minimum 0 */
+        employeesFrom: number;
+        yearTo: number;
+        /** @minimum 0 */
+        employeesTo: number;
+      };
+      happenedOn: string;
+      source: 'anofm' | 'onrc' | 'mf' | 'seap';
+      /** @nullable */
+      sourceUrl: string | null;
+    }
+  | {
+      kind: 'achizitie';
+      facts: {
+        domain: 'ssm' | 'su';
+        cpvCode: string;
+        title: string;
+        /** @nullable */
+        valueRon: number | null;
+      };
+      happenedOn: string;
+      source: 'anofm' | 'onrc' | 'mf' | 'seap';
+      /** @nullable */
+      sourceUrl: string | null;
+    };
+
+export type RadarListResponseItemsItemExistingStage =
+  (typeof RadarListResponseItemsItemExistingStage)[keyof typeof RadarListResponseItemsItemExistingStage];
+
+export const RadarListResponseItemsItemExistingStage = {
+  lead: 'lead',
+  client: 'client',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RadarListResponseItemsItemExisting = {
+  stage: RadarListResponseItemsItemExistingStage;
+  clientId: string;
+} | null;
+
+export type RadarListResponseItemsItem = {
+  cui: string;
+  name: string;
+  /** @nullable */
+  legalForm: string | null;
+  locality: string;
+  countyCode: RadarListResponseItemsItemCountyCode;
+  /** @nullable */
+  addressLine: string | null;
+  /** @nullable */
+  position: RadarListResponseItemsItemPosition;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  distanceKm: number | null;
+  contacts: RadarListResponseItemsItemContacts;
+  signals: RadarListResponseItemsItemSignalsItem[];
+  latestSignalOn: string;
+  isNew: boolean;
+  /** @nullable */
+  existing: RadarListResponseItemsItemExisting;
+  /** @nullable */
+  dismissedAt: string | null;
+};
+
+export type RadarListResponsePointsItemPrecision =
+  (typeof RadarListResponsePointsItemPrecision)[keyof typeof RadarListResponsePointsItemPrecision];
+
+export const RadarListResponsePointsItemPrecision = {
+  exact: 'exact',
+  locality: 'locality',
+} as const;
+
+export type RadarListResponsePointsItemKind =
+  (typeof RadarListResponsePointsItemKind)[keyof typeof RadarListResponsePointsItemKind];
+
+export const RadarListResponsePointsItemKind = {
+  angajeaza: 'angajeaza',
+  firma_noua: 'firma_noua',
+  crestere: 'crestere',
+  achizitie: 'achizitie',
+} as const;
+
+export type RadarListResponsePointsItem = {
+  cui: string;
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lon: number;
+  precision: RadarListResponsePointsItemPrecision;
+  kind: RadarListResponsePointsItemKind;
+};
+
+export type RadarListResponseSettingsCountyCodesItem =
+  (typeof RadarListResponseSettingsCountyCodesItem)[keyof typeof RadarListResponseSettingsCountyCodesItem];
+
+export const RadarListResponseSettingsCountyCodesItem = {
+  AB: 'AB',
+  AR: 'AR',
+  AG: 'AG',
+  BC: 'BC',
+  BH: 'BH',
+  BN: 'BN',
+  BT: 'BT',
+  BV: 'BV',
+  BR: 'BR',
+  B: 'B',
+  BZ: 'BZ',
+  CS: 'CS',
+  CL: 'CL',
+  CJ: 'CJ',
+  CT: 'CT',
+  CV: 'CV',
+  DB: 'DB',
+  DJ: 'DJ',
+  GL: 'GL',
+  GR: 'GR',
+  GJ: 'GJ',
+  HR: 'HR',
+  HD: 'HD',
+  IL: 'IL',
+  IS: 'IS',
+  IF: 'IF',
+  MM: 'MM',
+  MH: 'MH',
+  MS: 'MS',
+  NT: 'NT',
+  OT: 'OT',
+  PH: 'PH',
+  SM: 'SM',
+  SJ: 'SJ',
+  SB: 'SB',
+  SV: 'SV',
+  TR: 'TR',
+  TM: 'TM',
+  TL: 'TL',
+  VS: 'VS',
+  VL: 'VL',
+  VN: 'VN',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RadarListResponseSettingsOffice = {
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lon: number;
+} | null;
+
+export type RadarListResponseSettingsDisabledKindsItem =
+  (typeof RadarListResponseSettingsDisabledKindsItem)[keyof typeof RadarListResponseSettingsDisabledKindsItem];
+
+export const RadarListResponseSettingsDisabledKindsItem = {
+  angajeaza: 'angajeaza',
+  firma_noua: 'firma_noua',
+  crestere: 'crestere',
+  achizitie: 'achizitie',
+} as const;
+
+export type RadarListResponseSettings = {
+  /** @maxItems 42 */
+  countyCodes: RadarListResponseSettingsCountyCodesItem[];
+  /** @nullable */
+  office: RadarListResponseSettingsOffice;
+  disabledKinds: RadarListResponseSettingsDisabledKindsItem[];
+};
+
+export interface RadarListResponse {
+  items: RadarListResponseItemsItem[];
+  /** @minimum 1 */
+  page: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  pageSize: number;
+  /** @minimum 0 */
+  total: number;
+  points: RadarListResponsePointsItem[];
+  settings: RadarListResponseSettings;
+  /** @nullable */
+  newSince: string | null;
+}
+
+export type RadarSettingsCountyCodesItem =
+  (typeof RadarSettingsCountyCodesItem)[keyof typeof RadarSettingsCountyCodesItem];
+
+export const RadarSettingsCountyCodesItem = {
+  AB: 'AB',
+  AR: 'AR',
+  AG: 'AG',
+  BC: 'BC',
+  BH: 'BH',
+  BN: 'BN',
+  BT: 'BT',
+  BV: 'BV',
+  BR: 'BR',
+  B: 'B',
+  BZ: 'BZ',
+  CS: 'CS',
+  CL: 'CL',
+  CJ: 'CJ',
+  CT: 'CT',
+  CV: 'CV',
+  DB: 'DB',
+  DJ: 'DJ',
+  GL: 'GL',
+  GR: 'GR',
+  GJ: 'GJ',
+  HR: 'HR',
+  HD: 'HD',
+  IL: 'IL',
+  IS: 'IS',
+  IF: 'IF',
+  MM: 'MM',
+  MH: 'MH',
+  MS: 'MS',
+  NT: 'NT',
+  OT: 'OT',
+  PH: 'PH',
+  SM: 'SM',
+  SJ: 'SJ',
+  SB: 'SB',
+  SV: 'SV',
+  TR: 'TR',
+  TM: 'TM',
+  TL: 'TL',
+  VS: 'VS',
+  VL: 'VL',
+  VN: 'VN',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RadarSettingsOffice = {
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lon: number;
+} | null;
+
+export type RadarSettingsDisabledKindsItem =
+  (typeof RadarSettingsDisabledKindsItem)[keyof typeof RadarSettingsDisabledKindsItem];
+
+export const RadarSettingsDisabledKindsItem = {
+  angajeaza: 'angajeaza',
+  firma_noua: 'firma_noua',
+  crestere: 'crestere',
+  achizitie: 'achizitie',
+} as const;
+
+export interface RadarSettings {
+  /** @maxItems 42 */
+  countyCodes: RadarSettingsCountyCodesItem[];
+  /** @nullable */
+  office: RadarSettingsOffice;
+  disabledKinds: RadarSettingsDisabledKindsItem[];
+}
+
+export type SaveRadarSettingsRequestCountyCodesItem =
+  (typeof SaveRadarSettingsRequestCountyCodesItem)[keyof typeof SaveRadarSettingsRequestCountyCodesItem];
+
+export const SaveRadarSettingsRequestCountyCodesItem = {
+  AB: 'AB',
+  AR: 'AR',
+  AG: 'AG',
+  BC: 'BC',
+  BH: 'BH',
+  BN: 'BN',
+  BT: 'BT',
+  BV: 'BV',
+  BR: 'BR',
+  B: 'B',
+  BZ: 'BZ',
+  CS: 'CS',
+  CL: 'CL',
+  CJ: 'CJ',
+  CT: 'CT',
+  CV: 'CV',
+  DB: 'DB',
+  DJ: 'DJ',
+  GL: 'GL',
+  GR: 'GR',
+  GJ: 'GJ',
+  HR: 'HR',
+  HD: 'HD',
+  IL: 'IL',
+  IS: 'IS',
+  IF: 'IF',
+  MM: 'MM',
+  MH: 'MH',
+  MS: 'MS',
+  NT: 'NT',
+  OT: 'OT',
+  PH: 'PH',
+  SM: 'SM',
+  SJ: 'SJ',
+  SB: 'SB',
+  SV: 'SV',
+  TR: 'TR',
+  TM: 'TM',
+  TL: 'TL',
+  VS: 'VS',
+  VL: 'VL',
+  VN: 'VN',
+} as const;
+
+/**
+ * @nullable
+ */
+export type SaveRadarSettingsRequestOffice = {
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lon: number;
+} | null;
+
+export type SaveRadarSettingsRequestDisabledKindsItem =
+  (typeof SaveRadarSettingsRequestDisabledKindsItem)[keyof typeof SaveRadarSettingsRequestDisabledKindsItem];
+
+export const SaveRadarSettingsRequestDisabledKindsItem = {
+  angajeaza: 'angajeaza',
+  firma_noua: 'firma_noua',
+  crestere: 'crestere',
+  achizitie: 'achizitie',
+} as const;
+
+export interface SaveRadarSettingsRequest {
+  /**
+   * @minItems 1
+   * @maxItems 42
+   */
+  countyCodes: SaveRadarSettingsRequestCountyCodesItem[];
+  /** @nullable */
+  office: SaveRadarSettingsRequestOffice;
+  disabledKinds: SaveRadarSettingsRequestDisabledKindsItem[];
+}
+
+export interface RadarOfferResponse {
+  clientId: string;
+}
+
 export type ContractReturnResponseStatus =
   (typeof ContractReturnResponseStatus)[keyof typeof ContractReturnResponseStatus];
 
@@ -18419,6 +19000,32 @@ export type GetImportSourceParams = {
   /** @maxLength 200 */
   near?: string;
 };
+
+export type ListRadarParams = {
+  kinds?: string;
+  /**
+   * @minimum 10
+   * @maximum 100
+   */
+  maxKm?: number;
+  /** @maxLength 100 */
+  q?: string;
+  dismissed?: ListRadarDismissed;
+  /** @minimum 1 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  pageSize?: number;
+};
+
+export type ListRadarDismissed = (typeof ListRadarDismissed)[keyof typeof ListRadarDismissed];
+
+export const ListRadarDismissed = {
+  true: 'true',
+  false: 'false',
+} as const;
 
 export type UpdateInvoiceEmail200 = {
   /**
@@ -42473,6 +43080,693 @@ export const useSendServiceContract = <TError = ErrorType<ApiErrorResponse>, TCo
   TContext
 > => {
   return useMutation(getSendServiceContractMutationOptions(options), queryClient);
+};
+
+export const getListRadarUrl = (params?: ListRadarParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/radar?${stringifiedParams}` : `/radar`;
+};
+
+/**
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * @summary The organisations in the organization's zone with a live signal
+ */
+export const listRadar = async (
+  params?: ListRadarParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RadarListResponse> => {
+  return apiFetch<RadarListResponse>(getListRadarUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListRadarQueryKey = (params?: ListRadarParams) => {
+  return [`/radar`, ...(params ? [params] : [])] as const;
+};
+
+export const getListRadarQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRadar>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListRadarParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listRadar>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRadarQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRadar>>> = ({ signal }) =>
+    listRadar(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRadar>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListRadarQueryResult = NonNullable<Awaited<ReturnType<typeof listRadar>>>;
+export type ListRadarQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * @summary The organisations in the organization's zone with a live signal
+ */
+export function useListRadar<
+  TData = Awaited<ReturnType<typeof listRadar>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: undefined | ListRadarParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listRadar>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRadar>>,
+          TError,
+          Awaited<ReturnType<typeof listRadar>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * @summary The organisations in the organization's zone with a live signal
+ */
+export function useListRadar<
+  TData = Awaited<ReturnType<typeof listRadar>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListRadarParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listRadar>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRadar>>,
+          TError,
+          Awaited<ReturnType<typeof listRadar>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * @summary The organisations in the organization's zone with a live signal
+ */
+export function useListRadar<
+  TData = Awaited<ReturnType<typeof listRadar>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListRadarParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listRadar>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, on a plan with offers (ADR 049). The organisations of the zone's counties with a signal that has not expired, of the kinds asked for (`kinds`, comma-separated) among those the zone has on, newest signal first and then by name. `maxKm` keeps those within that distance of the office, leaving out those without a position, and is ignored without an office. `q` matches every term against the name, ignoring diacritics and legal forms, or the CUI. `dismissed=true` lists only the ignored ones instead. An organisation that is already a client or an offer is listed with `existing`. `points` holds every result with a position, not only the page's, up to 2000. `newSince` is the previous visit recorded with `POST /radar/visit`; an item is new when one of its signals was first seen after it.
+ * @summary The organisations in the organization's zone with a live signal
+ */
+export function useListRadar<
+  TData = Awaited<ReturnType<typeof listRadar>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListRadarParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listRadar>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListRadarQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetRadarSettingsUrl = () => {
+  return `/radar/settings`;
+};
+
+/**
+ * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * @summary The organization's Radar zone and the kinds of signal turned off
+ */
+export const getRadarSettings = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RadarSettings> => {
+  return apiFetch<RadarSettings>(getGetRadarSettingsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetRadarSettingsQueryKey = () => {
+  return [`/radar/settings`] as const;
+};
+
+export const getGetRadarSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRadarSettings>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRadarSettings>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRadarSettingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRadarSettings>>> = ({ signal }) =>
+    getRadarSettings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRadarSettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetRadarSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getRadarSettings>>>;
+export type GetRadarSettingsQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * @summary The organization's Radar zone and the kinds of signal turned off
+ */
+export function useGetRadarSettings<
+  TData = Awaited<ReturnType<typeof getRadarSettings>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRadarSettings>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRadarSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getRadarSettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * @summary The organization's Radar zone and the kinds of signal turned off
+ */
+export function useGetRadarSettings<
+  TData = Awaited<ReturnType<typeof getRadarSettings>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRadarSettings>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRadarSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getRadarSettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * @summary The organization's Radar zone and the kinds of signal turned off
+ */
+export function useGetRadarSettings<
+  TData = Awaited<ReturnType<typeof getRadarSettings>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRadarSettings>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Until an owner saves one: the organization's own county, the office at its locality's centre when Radar knows the locality, and every kind on. An organization without a county has an empty zone until one is saved.
+ * @summary The organization's Radar zone and the kinds of signal turned off
+ */
+export function useGetRadarSettings<
+  TData = Awaited<ReturnType<typeof getRadarSettings>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRadarSettings>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetRadarSettingsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveRadarSettingsUrl = () => {
+  return `/radar/settings`;
+};
+
+/**
+ * @summary Replace the organization's Radar zone and the kinds of signal turned off
+ */
+export const saveRadarSettings = async (
+  saveRadarSettingsRequest: SaveRadarSettingsRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RadarSettings> => {
+  return apiFetch<RadarSettings>(getSaveRadarSettingsUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveRadarSettingsRequest),
+  });
+};
+
+export const getSaveRadarSettingsMutationKey = () => ['saveRadarSettings'] as const;
+
+export const getSaveRadarSettingsMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveRadarSettings>>,
+    TError,
+    SaveRadarSettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveRadarSettings>>,
+  TError,
+  SaveRadarSettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveRadarSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveRadarSettings>>,
+    SaveRadarSettingsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveRadarSettings(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveRadarSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveRadarSettings>>
+>;
+export type SaveRadarSettingsMutationBody = SaveRadarSettingsRequest;
+export type SaveRadarSettingsMutationError = ErrorType<ApiErrorResponse>;
+export type SaveRadarSettingsMutationVariables = { data: SaveRadarSettingsRequest };
+
+/** @summary Replace the organization's Radar zone and the kinds of signal turned off */
+export const useSaveRadarSettings = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveRadarSettings>>,
+      TError,
+      SaveRadarSettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveRadarSettings>>,
+  TError,
+  SaveRadarSettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveRadarSettingsMutationOptions(options), queryClient);
+};
+
+export const getRecordRadarVisitUrl = () => {
+  return `/radar/visit`;
+};
+
+/**
+ * Also for a read-only organization, whose owners still read Radar: it changes nothing of theirs.
+ * @summary Record a visit, from which the next visit counts what is new
+ */
+export const recordRadarVisit = async (options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+  return apiFetch<void>(getRecordRadarVisitUrl(), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getRecordRadarVisitMutationKey = () => ['recordRadarVisit'] as const;
+
+export const getRecordRadarVisitMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordRadarVisit>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof recordRadarVisit>>, TError, void, TContext> => {
+  const mutationKey = getRecordRadarVisitMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordRadarVisit>>, void> = () => {
+    return recordRadarVisit(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordRadarVisitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordRadarVisit>>
+>;
+
+export type RecordRadarVisitMutationError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Also for a read-only organization, whose owners still read Radar: it changes nothing of theirs.
+ * @summary Record a visit, from which the next visit counts what is new
+ */
+export const useRecordRadarVisit = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordRadarVisit>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<Awaited<ReturnType<typeof recordRadarVisit>>, TError, void, TContext> => {
+  return useMutation(getRecordRadarVisitMutationOptions(options), queryClient);
+};
+
+export const getDismissRadarOrganizationUrl = (cui: string) => {
+  return `/radar/${cui}/dismiss`;
+};
+
+/**
+ * For every owner of the organization, until undone. Ignoring it again changes nothing.
+ * @summary Ignore an organisation in Radar
+ */
+export const dismissRadarOrganization = async (
+  cui: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getDismissRadarOrganizationUrl(cui), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getDismissRadarOrganizationMutationKey = () => ['dismissRadarOrganization'] as const;
+
+export const getDismissRadarOrganizationMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof dismissRadarOrganization>>,
+    TError,
+    DismissRadarOrganizationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof dismissRadarOrganization>>,
+  TError,
+  DismissRadarOrganizationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDismissRadarOrganizationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof dismissRadarOrganization>>,
+    DismissRadarOrganizationMutationVariables
+  > = (props) => {
+    const { cui } = props ?? {};
+
+    return dismissRadarOrganization(cui, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DismissRadarOrganizationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof dismissRadarOrganization>>
+>;
+
+export type DismissRadarOrganizationMutationError = ErrorType<ApiErrorResponse>;
+export type DismissRadarOrganizationMutationVariables = { cui: string };
+
+/**
+ * For every owner of the organization, until undone. Ignoring it again changes nothing.
+ * @summary Ignore an organisation in Radar
+ */
+export const useDismissRadarOrganization = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof dismissRadarOrganization>>,
+      TError,
+      DismissRadarOrganizationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof dismissRadarOrganization>>,
+  TError,
+  DismissRadarOrganizationMutationVariables,
+  TContext
+> => {
+  return useMutation(getDismissRadarOrganizationMutationOptions(options), queryClient);
+};
+
+export const getUndismissRadarOrganizationUrl = (cui: string) => {
+  return `/radar/${cui}/dismiss`;
+};
+
+/**
+ * @summary Stop ignoring an organisation in Radar
+ */
+export const undismissRadarOrganization = async (
+  cui: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getUndismissRadarOrganizationUrl(cui), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getUndismissRadarOrganizationMutationKey = () =>
+  ['undismissRadarOrganization'] as const;
+
+export const getUndismissRadarOrganizationMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof undismissRadarOrganization>>,
+    TError,
+    UndismissRadarOrganizationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof undismissRadarOrganization>>,
+  TError,
+  UndismissRadarOrganizationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUndismissRadarOrganizationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof undismissRadarOrganization>>,
+    UndismissRadarOrganizationMutationVariables
+  > = (props) => {
+    const { cui } = props ?? {};
+
+    return undismissRadarOrganization(cui, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UndismissRadarOrganizationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof undismissRadarOrganization>>
+>;
+
+export type UndismissRadarOrganizationMutationError = ErrorType<ApiErrorResponse>;
+export type UndismissRadarOrganizationMutationVariables = { cui: string };
+
+/** @summary Stop ignoring an organisation in Radar */
+export const useUndismissRadarOrganization = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof undismissRadarOrganization>>,
+      TError,
+      UndismissRadarOrganizationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof undismissRadarOrganization>>,
+  TError,
+  UndismissRadarOrganizationMutationVariables,
+  TContext
+> => {
+  return useMutation(getUndismissRadarOrganizationMutationOptions(options), queryClient);
+};
+
+export const getOfferRadarOrganizationUrl = (cui: string) => {
+  return `/radar/${cui}/offer`;
+};
+
+/**
+ * Creates a lead as `POST /clients` does, with the name, CUI, county, locality, address, CAEN and published phone and email Radar holds. A detail that a lead does not accept as it is, such as a phone too long, is left empty.
+ * @summary Make an organisation from Radar an offer
+ */
+export const offerRadarOrganization = async (
+  cui: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<RadarOfferResponse> => {
+  return apiFetch<RadarOfferResponse>(getOfferRadarOrganizationUrl(cui), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getOfferRadarOrganizationMutationKey = () => ['offerRadarOrganization'] as const;
+
+export const getOfferRadarOrganizationMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof offerRadarOrganization>>,
+    TError,
+    OfferRadarOrganizationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof offerRadarOrganization>>,
+  TError,
+  OfferRadarOrganizationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOfferRadarOrganizationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof offerRadarOrganization>>,
+    OfferRadarOrganizationMutationVariables
+  > = (props) => {
+    const { cui } = props ?? {};
+
+    return offerRadarOrganization(cui, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OfferRadarOrganizationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof offerRadarOrganization>>
+>;
+
+export type OfferRadarOrganizationMutationError = ErrorType<ApiErrorResponse>;
+export type OfferRadarOrganizationMutationVariables = { cui: string };
+
+/**
+ * Creates a lead as `POST /clients` does, with the name, CUI, county, locality, address, CAEN and published phone and email Radar holds. A detail that a lead does not accept as it is, such as a phone too long, is left empty.
+ * @summary Make an organisation from Radar an offer
+ */
+export const useOfferRadarOrganization = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof offerRadarOrganization>>,
+      TError,
+      OfferRadarOrganizationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof offerRadarOrganization>>,
+  TError,
+  OfferRadarOrganizationMutationVariables,
+  TContext
+> => {
+  return useMutation(getOfferRadarOrganizationMutationOptions(options), queryClient);
 };
 
 export const getLookupContractReturnUrl = () => {

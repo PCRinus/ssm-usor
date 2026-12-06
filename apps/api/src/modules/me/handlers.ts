@@ -11,7 +11,7 @@ import type { Context } from 'hono';
 import type { Database } from '../../database.types';
 import { createAdminClient } from '../../lib/admin-db';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
-import type { ApiEnv } from '../../lib/env';
+import { type ApiEnv, radarEnabled } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { hex } from '../../lib/hash';
 import { currentImpersonation, endActiveImpersonation } from '../../lib/impersonation';
@@ -182,7 +182,10 @@ export const getMe: RouteHandler<typeof meRoute, ApiEnv> = async (c) => {
         subscription.data && membership.data[0]
           ? toSubscription(subscription.data, membership.data[0].access)
           : null,
-      features: offers.error || offers.data === null ? null : { offers: offers.data },
+      features:
+        offers.error || offers.data === null
+          ? null
+          : { offers: offers.data, radar: offers.data && radarEnabled(c.env) },
       ...usage,
     } satisfies MeResponse,
     200

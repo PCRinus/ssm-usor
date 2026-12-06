@@ -61,6 +61,8 @@ export type ApiEnv = {
   Bindings: {
     // "production" or "non-prod", set by the deploy workflow; absent under `wrangler dev`.
     ENVIRONMENT?: string;
+    // Radar (ADR 049): "true" where it is on. Unset, it is on only outside a deployment.
+    RADAR_ENABLED?: string;
     SUPABASE_URL?: string;
     SUPABASE_PUBLISHABLE_KEY?: string;
     CORS_ORIGINS?: string;
@@ -197,3 +199,8 @@ export function apiOrigin(env: ApiEnv['Bindings']) {
 }
 
 export const isProduction = (env: ApiEnv['Bindings']) => env.ENVIRONMENT === 'production';
+
+// Every deployment sets ENVIRONMENT, so an unset switch can mean on only under `wrangler dev` and
+// the tests.
+export const radarEnabled = (env: ApiEnv['Bindings']) =>
+  env.RADAR_ENABLED === undefined ? !env.ENVIRONMENT : env.RADAR_ENABLED === 'true';

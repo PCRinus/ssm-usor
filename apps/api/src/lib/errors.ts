@@ -56,6 +56,7 @@ export class ApiError extends Error {
       | 'resumesAt'
       | 'employeeCount'
       | 'creditsRefunded'
+      | 'clientId'
     >
   ) {
     super(message);

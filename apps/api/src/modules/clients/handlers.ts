@@ -14,7 +14,6 @@ import {
   type LeadListFilters,
   leadSortKeys,
   normalizeCui,
-  type ServiceContractState,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
@@ -34,6 +33,14 @@ import { listPage, matchingEveryTerm, orderedBy, type SortColumn } from '../../l
 import { sentColumns } from '../../lib/partial-update';
 import { noticeEmployeesOverStepLater } from '../billing/employees-over-step-notices';
 import { clientNotFound, requireClient } from './lookup';
+import {
+  clientColumns,
+  cuiConflict,
+  insertClient,
+  requireOwnerForLeads,
+  type SelectedClientRow,
+  toClient,
+} from './records';
 import type {
   archiveClientRoute,
   createClientRoute,
@@ -47,76 +54,8 @@ import type {
   updateClientRoute,
 } from './routes';
 
-type ClientRow = Database['public']['Tables']['clients']['Row'];
-
-export const clientColumns =
-  'id, legal_name, cui, vat_payer, caen_code, trade_register_number, county_code, locality, address_line, legal_representative_name, declared_employee_count, current_employee_count, stage, contact_name, contact_email, contact_phone, promoted_at, created_at, updated_at, archived_at';
-
-// The documentation fields of ADR 005 get their own routes.
-type SelectedClientRow = Pick<
-  ClientRow,
-  | 'id'
-  | 'legal_name'
-  | 'cui'
-  | 'vat_payer'
-  | 'caen_code'
-  | 'trade_register_number'
-  | 'county_code'
-  | 'locality'
-  | 'address_line'
-  | 'legal_representative_name'
-  | 'declared_employee_count'
-  | 'stage'
-  | 'contact_name'
-  | 'contact_email'
-  | 'contact_phone'
-  | 'promoted_at'
-  | 'created_at'
-  | 'updated_at'
-  | 'archived_at'
-  | 'current_employee_count'
->;
-
-type ContractState = { service_contract_state?: ServiceContractState };
-
-export function toClient(row: SelectedClientRow & ContractState): Client {
-  return {
-    id: row.id,
-    legalName: row.legal_name,
-    cui: row.cui,
-    vatPayer: row.vat_payer,
-    caenCode: row.caen_code,
-    tradeRegisterNumber: row.trade_register_number,
-    // The database constrains county codes to the shared list.
-    countyCode: row.county_code as Client['countyCode'],
-    locality: row.locality,
-    addressLine: row.address_line,
-    legalRepresentativeName: row.legal_representative_name,
-    declaredEmployeeCount: row.declared_employee_count,
-    // A computed field, so the generated types cannot tell it is never null.
-    currentEmployeeCount: row.current_employee_count ?? 0,
-    stage: row.stage,
-    contactName: row.contact_name,
-    contactEmail: row.contact_email,
-    contactPhone: row.contact_phone,
-    promotedAt: row.promoted_at,
-    serviceContractState: row.service_contract_state ?? null,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    archivedAt: row.archived_at,
-  };
-}
-
 function clientResponse(c: Context<ApiEnv>, client: Client) {
   return { client, canDelete: client.archivedAt !== null && adminToolsAllowed(c) };
-}
-
-// The policies hide leads from a specialist, which would read as an empty list or a missing
-// row; this says why instead.
-function requireOwnerForLeads(role: string) {
-  if (role !== 'owner') {
-    throw new ApiError('forbidden', 'Only an owner of the organization works with leads.');
-  }
 }
 
 // The id keeps every order stable across pages.
@@ -409,63 +348,9 @@ export const getClient: RouteHandler<typeof getClientRoute, ApiEnv> = async (c) 
   return c.json(clientResponse(c, toClient(data)), 200);
 };
 
-// An archived client keeps its CUI, and the caller cannot see it in the list they came from.
-// Neither can a specialist see the lead that holds one: for them the holder is not there.
-async function cuiConflict(db: DataClient, cui: string) {
-  const holder = await db.from('clients').select('archived_at, stage').eq('cui', cui).maybeSingle();
-  if (holder.error) return fromDatabaseError(holder.error, 'find client by cui');
-  if (!holder.data || (holder.data.stage === 'lead' && !holder.data.archived_at)) {
-    return ApiError.conflict(
-      clientConflictReasons.cuiTakenByLead,
-      'A lead of your organization has this CUI.'
-    );
-  }
-  return holder.data.archived_at
-    ? ApiError.conflict(
-        clientConflictReasons.cuiTakenByArchived,
-        'An archived client of your organization has this CUI.'
-      )
-    : ApiError.conflict(
-        clientConflictReasons.cuiTaken,
-        'A client with this CUI already exists in your organization.'
-      );
-}
-
 export const createClient: RouteHandler<typeof createClientRoute, ApiEnv> = async (c) => {
-  const body = c.req.valid('json');
-  const membership = c.get('membership');
-  if (body.stage === 'lead') requireOwnerForLeads(membership.role);
-  // Validation guarantees a well-formed CUI; the prefix marks VAT registration.
-  const { cui, vatPrefix } = normalizeCui(body.cui)!;
-  const db = createDataClient(c);
-  const { data, error } = await db
-    .from('clients')
-    .insert({
-      organization_id: membership.organizationId,
-      legal_name: body.legalName,
-      cui,
-      vat_payer: body.vatPayer || vatPrefix,
-      caen_code: body.caenCode ?? null,
-      trade_register_number: body.tradeRegisterNumber ?? null,
-      county_code: body.countyCode ?? null,
-      locality: body.locality ?? null,
-      address_line: body.addressLine ?? null,
-      legal_representative_name: body.legalRepresentativeName ?? null,
-      declared_employee_count: body.declaredEmployeeCount ?? null,
-      contact_name: body.contactName ?? null,
-      contact_email: body.contactEmail ?? null,
-      contact_phone: body.contactPhone ?? null,
-      stage: body.stage,
-      created_by: c.get('user').id,
-    })
-    .select(clientColumns)
-    .single();
-  if (error) {
-    throw error.code === '23505'
-      ? await cuiConflict(db, cui)
-      : fromDatabaseError(error, 'create client');
-  }
-  return c.json(clientResponse(c, toClient(data)), 201);
+  const client = await insertClient(c, c.req.valid('json'));
+  return c.json(clientResponse(c, client), 201);
 };
 
 export const updateClient: RouteHandler<typeof updateClientRoute, ApiEnv> = async (c) => {

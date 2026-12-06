@@ -92,6 +92,8 @@
         "PORTAL_ORIGIN": "https://portal.non-prod.ssmusor.ro",
         "MARKETING_ORIGIN": "https://non-prod.ssmusor.ro",
         "ADMIN_ORIGIN": "https://admin.non-prod.ssmusor.ro",
+        // Off in production, which has no value, until Mircea turns it on (ADR 049).
+        "RADAR_ENABLED": "true",
       },
       "services": [
         { "binding": "MAIL", "service": "ssm-usor-mail-non-prod", "entrypoint": "Mail" },
