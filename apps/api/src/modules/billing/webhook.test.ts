@@ -500,7 +500,6 @@ describe('POST /billing/stripe-webhook', () => {
     it('keeps full access 14 days from the first failure, not from each retry', async () => {
       const fake = createFake();
       fake.tables.subscriptions!.push(paidRow(pro));
-      fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
       fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
         stripeSubscription({ status: 'past_due', choice: pro });
       const first = await deliver(failed('evt_fail1'));
@@ -511,6 +510,7 @@ describe('POST /billing/stripe-webhook', () => {
       await deliver(failed('evt_fail2'));
 
       expect(row(fake)).toMatchObject({ status: 'past_due', access_until: until });
+      expect(fake.calls.some((call) => call.url.pathname.startsWith('/v1/invoices'))).toBe(false);
     });
 
     it('leaves a first charge that failed in the browser alone', async () => {
@@ -1596,6 +1596,10 @@ describe('POST /billing/stripe-webhook', () => {
             ].join('\n')
           ),
         ]);
+        const read = fake.calls.find((call) => call.url.pathname === '/v1/invoices/in_1Open');
+        expect(read?.url.searchParams.getAll('expand[0]')).toEqual([
+          'payments.data.payment.payment_intent',
+        ]);
       });
 
       it('says when Stripe will not retry a declined payment', async () => {
@@ -1610,7 +1614,7 @@ describe('POST /billing/stripe-webhook', () => {
 
         expect(discordPosts(fake)).toEqual([
           expect.stringMatching(
-            /\nStripe nu mai reîncearcă plata; acces complet până la [\d-]+\.\nCe faci: ia legătura cu clientul\.$/
+            /\nStripe nu reîncearcă plata; acces complet până la [\d-]+\.\nCe faci: ia legătura cu clientul\.$/
           ),
         ]);
       });
@@ -1654,6 +1658,36 @@ describe('POST /billing/stripe-webhook', () => {
         await deliver(change('evt_change2'), alerting);
 
         expect(discordPosts(fake)).toEqual([]);
+      });
+
+      it('posts a change that failed after its pending update lapsed, with the number Stripe gave it', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ choice: pro, latestInvoice: 'in_1Open' });
+        fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
+
+        await deliver(change('evt_change3'), alerting);
+
+        expect(discordPosts(fake)).toEqual([
+          expect.stringContaining('Factura Stripe: YZSR1GVQ-0031 · in_1Open'),
+        ]);
+      });
+
+      it('answers the event and logs the alert it could not make when Stripe is down', async () => {
+        const fake = createFake();
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        fake.stripe['GET /v1/invoices/in_1Open'] = stripeDown;
+
+        const response = await deliver(failed('evt_down'), alerting);
+
+        expect(response.status).toBe(200);
+        expect(row(fake)).toMatchObject({ status: 'past_due' });
+        expect(discordPosts(fake)).toEqual([]);
+        expect(logged).toHaveBeenCalledWith(expect.stringMatching(/was not posted/));
       });
 
       it('posts nothing for a first charge that failed in the browser', async () => {

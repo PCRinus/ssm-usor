@@ -88,24 +88,32 @@ async function paymentFailed(handling: Handling, invoice: Stripe.Invoice) {
   // Stripe reports a payment that waits for the payer, for 3-D Secure or Revolut Pay, as failed.
   // A change charged now waits in the owner's browser (ADR 029) and, if it never goes through,
   // lapses with the subscription as it was.
-  if (invoice.billing_reason === 'subscription_update' && subscription.pending_update) return;
-  // The event's copy is as it was when sent: the browser may have paid it since, before this ran.
-  const current = await handling.access.stripe.invoices.retrieve(invoice.id, {
-    expand: ['payments.data.payment.payment_intent'],
-  });
-  if (current.status !== 'open') return;
-  handling.alerts.notify({
-    kind: 'payment_failed',
-    organizationId: row.organization_id,
-    invoice: {
-      id: invoice.id,
-      number: invoice.number,
-      accountId: handling.catalogue.accountId,
-      livemode: handling.access.livemode,
-    },
-    due: { cents: invoice.amount_due, currency: invoice.currency },
-    accessUntil: row.status === 'past_due' ? row.access_until : null,
-    next: nextStep(current),
+  if (
+    invoice.billing_reason === 'subscription_update' &&
+    subscription.pending_update &&
+    idOf(subscription.latest_invoice) === invoice.id
+  ) {
+    return;
+  }
+  const { stripe, livemode } = handling.access;
+  const { accountId } = handling.catalogue;
+  const organizationId = row.organization_id;
+  const accessUntil = row.status === 'past_due' ? row.access_until : null;
+  handling.alerts.notify(async () => {
+    // The event's copy is as it was when sent: the browser may have paid it since, and Stripe
+    // numbers an invoice only once it is finalized.
+    const current = await stripe.invoices.retrieve(invoice.id, {
+      expand: ['payments.data.payment.payment_intent'],
+    });
+    if (current.status !== 'open') return null;
+    return {
+      kind: 'payment_failed',
+      organizationId,
+      invoice: { id: current.id, number: current.number, accountId, livemode },
+      due: { cents: current.amount_due, currency: current.currency },
+      accessUntil,
+      next: nextStep(current),
+    };
   });
 }
 

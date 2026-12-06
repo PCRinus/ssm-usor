@@ -12,8 +12,7 @@ export type OblioDocumentRef = { kind: 'invoice' | 'proforma'; series: string; n
 
 type Money = { cents: number; currency: string };
 
-// What comes after a failed payment: Stripe's next retry, the payer's confirmation, which Stripe
-// does not retry, or nothing.
+// Stripe never retries a payment that waits for the payer's confirmation.
 export type PaymentNextStep = 'retry' | 'confirmation' | null;
 
 // A failure's own text never reaches Discord: Oblio's and validation messages can quote a
@@ -63,8 +62,9 @@ export type BillingAlert = { organizationId: string } & (
 );
 
 export interface BillingAlerts {
-  // Returns at once: the post runs after the response and never fails billing.
-  notify(alert: BillingAlert): void;
+  // Returns at once: the post, and the reads an alert is made from, run after the response and
+  // never fail billing. An alert made as null is not posted.
+  notify(alert: BillingAlert | (() => Promise<BillingAlert | null>)): void;
 }
 
 const codePattern = /^[A-Za-z][A-Za-z0-9_./-]{0,59}$/;
@@ -85,7 +85,7 @@ function paymentNextLines(next: PaymentNextStep, accessUntil: string | null) {
         'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; linkul de plată e pe factura din Stripe.',
       ];
     case null:
-      return [`Stripe nu mai reîncearcă plata${until}.`, 'Ce faci: ia legătura cu clientul.'];
+      return [`Stripe nu reîncearcă plata${until}.`, 'Ce faci: ia legătura cu clientul.'];
   }
 }
 
@@ -273,10 +273,14 @@ export function billingAlerts(
   return {
     notify(alert) {
       if (!sender.enabled) return;
+      const made = typeof alert === 'function' ? alert() : Promise.resolve(alert);
       later(
-        post(db, sender, alert).catch((error: unknown) => {
-          console.error(`A billing alert (${alert.kind}) was not posted: ${errorMessage(error)}`);
-        })
+        made
+          .then((ready) => (ready ? post(db, sender, ready) : undefined))
+          .catch((error: unknown) => {
+            const kind = typeof alert === 'function' ? '' : ` (${alert.kind})`;
+            console.error(`A billing alert${kind} was not posted: ${errorMessage(error)}`);
+          })
       );
     },
   };
