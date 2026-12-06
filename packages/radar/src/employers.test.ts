@@ -79,7 +79,7 @@ describe('the employer behind a job offer', () => {
     expect(balanceSheetEmployees({ an: 2025, cui: 90000014 })).toBeNull();
   });
 
-  it('rates an offer strong for few employees, a young firm or work in another county', () => {
+  it('rates an offer strong for few employees, a young small firm or work in another county', () => {
     const base = offer('90000014', 1).facts as HiringFacts;
     const established = {
       ...base,
@@ -89,7 +89,10 @@ describe('the employer behind a job offer', () => {
     };
     expect(strongReasons(established, today)).toEqual([]);
     expect(strongReasons({ ...established, employees: 2 }, today)).toEqual(['few_employees']);
-    expect(strongReasons({ ...established, registeredOn: '2024-12-06' }, today)).toEqual(['young']);
+    expect(strongReasons({ ...established, registeredOn: '2024-12-06' }, today)).toEqual([]);
+    expect(
+      strongReasons({ ...established, registeredOn: '2024-12-06', employees: 5 }, today)
+    ).toEqual(['young']);
     expect(strongReasons({ ...established, workCountyCode: 'B' }, today)).toEqual(['new_site']);
     expect(
       strongReasons({ ...established, registeredCountyCode: 'B', workCountyCode: 'IF' }, today)
@@ -101,6 +104,44 @@ describe('the employer behind a job offer', () => {
       strongReasons({ ...established, registeredCountyCode: 'IF', workCountyCode: 'CJ' }, today)
     ).toEqual(['new_site']);
     expect(strongReasons({ ...base, employees: null }, today)).toEqual([]);
+  });
+
+  it('rates a young firm strong only while it is small or its headcount is unknown', () => {
+    const young = {
+      ...(offer('90000014', 1).facts as HiringFacts),
+      registeredOn: '2025-02-10',
+      registeredCountyCode: 'SV' as const,
+    };
+    expect(strongReasons({ ...young, employees: 159, employeesYear: 2025 }, today)).toEqual([]);
+    expect(strongReasons({ ...young, employees: 10 }, today)).toEqual([]);
+    expect(strongReasons({ ...young, employees: 9 }, today)).toEqual(['young']);
+    expect(strongReasons({ ...young, employees: null, employeesYear: 2025 }, today)).toEqual([
+      'young',
+    ]);
+    expect(strongReasons(young, today)).toEqual(['young']);
+    expect(strongReasons({ ...young, employees: 2 }, today)).toEqual(['few_employees', 'young']);
+    expect(strongReasons({ ...young, employees: 159, workCountyCode: 'CJ' }, today)).toEqual([
+      'new_site',
+    ]);
+  });
+
+  it('rates a stored offer again on every run, so a rule change reaches the offers already saved', async () => {
+    const store = createMemoryStore();
+    await store.saveOrganizations([organization('90000014')]);
+    await store.saveSignals([{ ...offer('90000014', 1), strength: 2 }]);
+    const { signals } = await addEmployerFacts(
+      { store, anaf: anafWith({ '90000014': '2025-02-10' }), today, log: () => {} },
+      [offer('90000014', 1)],
+      new Map([['90000014', organization('90000014')]]),
+      async () => 159
+    );
+    await store.saveSignals(signals);
+    expect(store.signals().map((signal) => signal.strength)).toEqual([1]);
+    expect(signalRow(signals[0]!, '2026-12-06T10:00:00Z')).toMatchObject({
+      strength: 1,
+      source: 'anofm',
+      source_ref: '1',
+    });
   });
 
   it('carries a headcount from stored offers, asks for the rest up to the cap, and leaves the others unrated', async () => {

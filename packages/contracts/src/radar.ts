@@ -56,7 +56,8 @@ export const radarPurchaseFactsSchema = z.object({
 const signalBase = {
   happenedOn: isoDate,
   // 2 when the import found what makes the signal likely to need a provider now (for a job offer:
-  // first employees, a young firm or a new site), else 1. The list ranks by it before the date.
+  // first employees, a young small firm or a new site; for growth, from a written 0), else 1. A job
+  // offer or a growth is listed only at 2.
   strength: z.union([z.literal(1), z.literal(2)]),
   source: radarSignalSourceSchema,
   sourceUrl: z.string().nullable(),
@@ -83,6 +84,8 @@ export const radarItemSchema = z.object({
   name: z.string(),
   // As the source writes it (SRL, SA, ...), or 'institutie_publica'.
   legalForm: z.string().nullable(),
+  // Of the seat, or of the work site when only a job offer there puts the organisation in the
+  // zone; position and distanceKm follow it. countyCode stays the seat's.
   locality: z.string(),
   countyCode: countyCodeSchema,
   addressLine: z.string().nullable(),
@@ -97,7 +100,8 @@ export const radarItemSchema = z.object({
     website: z.string().nullable(),
     websiteSource: radarContactSourceSchema.nullable(),
   }),
-  // The live signals of the kinds listed, newest first, whatever their strength.
+  // The live signals of the kinds asked for that put it in the zone: those at the row's place
+  // first, then the strongest, then the newest.
   signals: z.array(radarSignalSchema),
   latestSignalOn: isoDate,
   // A signal of it was first seen after `newSince`.

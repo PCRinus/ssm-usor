@@ -9,6 +9,9 @@ import type { HiringFacts, Organization, Signal, SignalStrength } from './types'
 
 export const fewEmployees = 2;
 export const youngFirmMonths = 24;
+// A young firm that already employs more has most likely found a provider (Mircea, 2026-12-06:
+// one offer at a firm of 159 registered in February 2025 is not a lead).
+export const youngFirmMaxEmployees = 9;
 // One CUI a request, 1.2 s each as measured: 500 take some 10 minutes, which keeps the whole ANOFM
 // step under 20 within the job's 45. The employers left over are looked up on the following days.
 export const balanceSheetLimit = 500;
@@ -69,7 +72,11 @@ export function strongReasons(facts: HiringFacts, today: string): StrongReason[]
   const reasons: StrongReason[] = [];
   if (typeof facts.employees === 'number' && facts.employees <= fewEmployees)
     reasons.push('few_employees');
-  if (facts.registeredOn && facts.registeredOn >= addMonths(today, -youngFirmMonths))
+  if (
+    facts.registeredOn &&
+    facts.registeredOn >= addMonths(today, -youngFirmMonths) &&
+    (facts.employees == null || facts.employees <= youngFirmMaxEmployees)
+  )
     reasons.push('young');
   if (
     facts.workCountyCode &&

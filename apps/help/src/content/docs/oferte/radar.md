@@ -25,6 +25,7 @@ sources:
   - packages/contracts/src/radar.ts
   - apps/api/src/modules/radar/handlers.ts
   - supabase/migrations/20261207100000_radar.sql
+  - supabase/migrations/20261207110000_radar_useful_leads.sql
   - apps/app/src/features/radar/radar-page.tsx
   - apps/app/src/features/radar/radar-row.tsx
   - apps/app/src/features/radar/radar-signal.ts
@@ -32,7 +33,7 @@ sources:
   - apps/app/src/features/radar/map/radar-map-panel.tsx
 ---
 
-**Radar** îți arată organizațiile din zona ta despre care a apărut de curând un fapt public care le face, probabil, să aibă nevoie acum de servicii SSM și SU: angajează, s-au înființat, au mai mulți angajați sau au cumpărat servicii SSM ori SU. Pentru fiecare vezi faptul, sursa lui și datele de contact pe care organizația le-a publicat, și o poți adăuga la oferte cu un singur clic.
+**Radar** îți arată organizațiile din zona ta despre care a apărut de curând un fapt public care le face, probabil, să aibă nevoie acum de servicii SSM și SU, și care nu au, cel mai probabil, încă pe cineva care să le facă: își caută primii angajați, s-au înființat de curând, deschid un punct de lucru în alt județ, au angajați pentru prima dată sau au cumpărat servicii SSM ori SU. Pentru fiecare vezi faptul, sursa lui și datele de contact pe care organizația le-a publicat, și o poți adăuga la oferte cu un singur clic.
 
 Radar face parte din planul Profesional, ca ofertele, și îl văd doar adminii organizației.
 
@@ -42,11 +43,11 @@ Fiecare rând este o organizație și arată:
 
 - **numele** organizației;
 - **semnalul**, într-o propoziție: de exemplu „Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.”. La un loc de muncă urmează, când se cunosc, câți angajați avea firma în ultimul bilanț, luna în care s-a înființat și județul sediului, dacă e altul decât cel în care se lucrează: „Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.”;
-- dedesubt, mai mic: „Nou de la ultima vizită”, când semnalul a apărut după ultima ta vizită în Radar, tipul semnalului, data lui, localitatea, distanța față de biroul tău și sursa, cu legătură la anunțul original când sursa o publică;
-- **datele de contact**: telefonul, adresa de e-mail și site-ul. O liniuță arată un telefon sau un e-mail care lipsește, iar site-ul apare doar când organizația are unul; când nu există niciun contact, rândul spune „Nu sunt publicate date de contact.”;
+- dedesubt, mai mic: „Nou de la ultima vizită”, când semnalul a apărut după ultima ta vizită în Radar, tipul semnalului, data lui, localitatea, distanța față de biroul tău și sursa, cu legătură la anunțul original când sursa o publică. La o firmă care angajează într-un punct de lucru din zona ta, dar are sediul în alt județ, localitatea și distanța sunt ale punctului de lucru;
+- **datele de contact**: telefonul, adresa de e-mail și site-ul. Fiecare organizație din Radar are cel puțin un telefon sau un e-mail; o liniuță arată pe cel care lipsește, iar site-ul apare doar când organizația are unul;
 - butoanele **Adaugă la Oferte** și **Ignoră**.
 
-Când o organizație are mai multe semnale, rândul îl arată pe cel mai nou și le numește pe celelalte dedesubt. Lista începe cu organizațiile care au, probabil, nevoie de SSM chiar acum, de exemplu un angajator care își caută primii angajați, o firmă tânără sau una care deschide un punct de lucru în alt județ; urmează celelalte, de la semnalul cel mai nou.
+Când o organizație are mai multe semnale, rândul îl arată pe cel mai puternic și le numește pe celelalte dedesubt. Lista începe cu organizațiile care au, probabil, nevoie de SSM chiar acum: un angajator care își caută primii angajați, o firmă tânără și mică, una care deschide un punct de lucru în alt județ sau una care are angajați pentru prima dată; urmează firmele noi și achizițiile publice, de la semnalul cel mai nou.
 
 „Nou de la ultima vizită” se socotește de la vizita ta de dinainte: rămâne pe rânduri cât timp ești pe pagină și dispare după ce o părăsești. Vizita e comună pentru toți adminii organizației.
 
@@ -56,9 +57,9 @@ Radar nu spune că o organizație nu are deja un serviciu SSM: îți arată doar
 
 ## Semnalele și de unde vin
 
-- **Angajează**: un loc de muncă liber publicat la ANOFM (Agenția Națională pentru Ocuparea Forței de Muncă), cu meseria și localitatea în care se lucrează. Orice angajator are nevoie de SSM de la primul angajat, așa că anunțurile unui angajator nou, mic sau care deschide un punct de lucru în alt județ apar primele; București și Ilfov se socotesc aici un singur județ.
+- **Angajează**: un loc de muncă liber publicat la ANOFM (Agenția Națională pentru Ocuparea Forței de Muncă), cu meseria și localitatea în care se lucrează. Orice angajator are nevoie de SSM de la primul angajat, așa că un angajator cu vechime are, cel mai probabil, deja pe cineva. Radar arată anunțul doar când angajatorul avea cel mult doi angajați în ultimul bilanț, când firma s-a înființat în ultimele 24 de luni și are cel mult nouă angajați (sau numărul lor nu se cunoaște încă), ori când locul de muncă e în alt județ decât sediul; București și Ilfov se socotesc aici un singur județ.
 - **Firmă nouă**: o societate înregistrată în ultimele 90 de zile, din datele deschise ale ONRC (Oficiul Național al Registrului Comerțului), cu activitatea ei principală.
-- **Personal în creștere**: numărul mediu de angajați a crescut de la un bilanț la următorul, cu cel puțin doi sau de la zero la cel puțin unul, din bilanțurile publicate de Ministerul Finanțelor. Un bilanț în care numărul de angajați nu e completat nu intră în comparație.
+- **Personal în creștere**: firma nu avea niciun angajat într-un bilanț și are cel puțin unul în următorul, din bilanțurile publicate de Ministerul Finanțelor. O creștere de la câțiva angajați la mai mulți nu apare: firma are, cel mai probabil, deja pe cineva pentru SSM. Un bilanț în care numărul de angajați nu e completat nu intră în comparație.
 - **Achiziție publică SSM/SU**: o instituție publică a cumpărat servicii SSM sau SU, din datele deschise ale SEAP (Sistemul Electronic de Achiziții Publice).
 
 Bilanțurile și datele ONRC se actualizează cel mult o dată pe lună, așa că semnalele lor pot întârzia câteva săptămâni.
@@ -74,15 +75,17 @@ Radar arată doar contactele pe care organizația le-a publicat ea însăși:
 
 ## Cine apare și cine nu
 
-Apar doar societățile și instituțiile publice. **Persoanele fizice autorizate, întreprinderile individuale și cele familiale nu apar**: numele și adresa lor sunt datele personale ale celui care le deține. Nu apar nici firmele pe care ANAF le arată ca inactive sau radiate.
+Apar doar societățile și instituțiile publice care au publicat **un telefon sau o adresă de e-mail**; o organizație fără niciunul nu apare în listă, în numărătoare sau pe hartă, până când sursele publică unul. **Persoanele fizice autorizate, întreprinderile individuale și cele familiale nu apar**: numele și adresa lor sunt datele personale ale celui care le deține. Nu apar nici firmele pe care ANAF le arată ca inactive sau radiate.
 
 **Numerele de mobil din registrul ANAF nu apar**: un mobil găsit doar acolo este, de cele mai multe ori, numărul personal al fondatorului. Un mobil pe care firma l-a publicat ea însăși, de exemplu pe pagina ei, apare.
 
 ## Zona și sursele
 
-Zona este lista județelor în care cauți clienți. La început este județul organizației tale, din datele firmei. O schimbi din butonul **Zona și sursele**, unde alegi județele și tipurile de semnal pe care vrei să le vezi; un tip oprit nu mai apare nici în listă, nici în filtre. Zona e comună pentru toți adminii organizației.
+Zona este lista județelor în care cauți clienți. La început este județul organizației tale, din datele firmei.
 
-Distanța de pe fiecare rând se măsoară în linie dreaptă, de la biroul tău până la organizație, rotunjită la kilometru. Biroul este pus pe hartă în centrul localității din datele organizației tale; când Radar nu cunoaște localitatea, nu arată distanțe.
+O organizație intră în zona ta prin sediu, cu excepția unui loc de muncă din alt județ decât sediul: acesta o aduce în zona județului în care se lucrează, nu în a sediului. De exemplu, o firmă cu sediul în Timiș care angajează la Bacău apare la cei care caută în Bacău, cu localitatea și distanța punctului de lucru; la cei din Timiș apare doar dacă are și un alt semnal, de exemplu e firmă nouă. Când o firmă angajează în mai multe localități din zona ta, rândul o arată pe cea mai apropiată de birou. O schimbi din butonul **Zona și sursele**, unde alegi județele și tipurile de semnal pe care vrei să le vezi; un tip oprit nu mai apare nici în listă, nici în filtre. Zona e comună pentru toți adminii organizației.
+
+Distanța de pe fiecare rând se măsoară în linie dreaptă, de la biroul tău până la organizație sau până la punctul ei de lucru, rotunjită la kilometru. Biroul este pus pe hartă în centrul localității din datele organizației tale; când Radar nu cunoaște localitatea, nu arată distanțe.
 
 Din **Filtre** alegi tipurile de semnal și o distanță între 10 și 100 km față de birou. Filtrele îngustează lista fără să schimbe zona. Filtrul de distanță lasă deoparte organizațiile a căror poziție nu e cunoscută. Căutarea găsește o organizație după nume sau după CUI.
 
@@ -90,7 +93,7 @@ Din **Filtre** alegi tipurile de semnal și o distanță între 10 și 100 km fa
 
 Pe calculator, harta stă lângă listă; pe telefon alegi între **Listă** și **Hartă**. Harta arată biroul tău, toate organizațiile găsite (nu doar cele de pe pagina listei) și, când ai ales o distanță, cercul ei.
 
-Organizațiile apropiate se adună într-un cerc cu numărul lor; un clic pe cerc mărește harta acolo. Organizațiile din același punct, care nu se despart oricât ai mări, ți le arată pe nume. O organizație a cărei adresă exactă nu se cunoaște stă în centrul localității ei, cu un contur punctat, și rândul ei spune „Poziție aproximativă”.
+Organizațiile apropiate se adună într-un cerc cu numărul lor; un clic pe cerc mărește harta acolo. Organizațiile din același punct, care nu se despart oricât ai mări, ți le arată pe nume. O organizație a cărei adresă exactă nu se cunoaște stă în centrul localității ei, cu un contur punctat, și rândul ei spune „Poziție aproximativă”; la fel un punct de lucru, care stă în centrul localității în care se lucrează. Biroul tău stă puțin deasupra și la dreapta locului lui, ca să nu acopere cercul cu organizațiile din centrul localității și nici să fie acoperit de el.
 
 **Arată pe hartă**, pe un rând, îi arată locul pe hartă. Un clic pe o organizație de pe hartă îi arată rândul în listă sau, pe telefon, sub hartă.
 

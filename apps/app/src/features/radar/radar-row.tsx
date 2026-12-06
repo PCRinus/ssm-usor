@@ -95,13 +95,6 @@ function ContactLine({
 
 function Contacts({ contacts }: { contacts: RadarRowItem['contacts'] }) {
   const website = safeWebUrl(contacts.website);
-  if (!contacts.phone && !contacts.email && !website) {
-    return (
-      <p className="mt-2" data-testid="radar-row-no-contacts">
-        Nu sunt publicate date de contact.
-      </p>
-    );
-  }
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="radar-row-contacts">
       <ContactLine
