@@ -41,12 +41,12 @@ Radar face parte din planul Profesional, ca ofertele, și îl văd doar adminii 
 Fiecare rând este o organizație și arată:
 
 - **numele** organizației;
-- **semnalul**, într-o propoziție: de exemplu „Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.”;
+- **semnalul**, într-o propoziție: de exemplu „Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.”. La un loc de muncă urmează, când se cunosc, câți angajați avea firma în ultimul bilanț, luna în care s-a înființat și județul sediului, dacă e altul decât cel în care se lucrează: „Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.”;
 - dedesubt, mai mic: „Nou de la ultima vizită”, când semnalul a apărut după ultima ta vizită în Radar, tipul semnalului, data lui, localitatea, distanța față de biroul tău și sursa, cu legătură la anunțul original când sursa o publică;
-- **datele de contact**: telefonul, adresa de e-mail și site-ul. O liniuță arată un contact care lipsește; când nu există niciunul, rândul spune „Nu sunt publicate date de contact.”;
+- **datele de contact**: telefonul, adresa de e-mail și site-ul. O liniuță arată un telefon sau un e-mail care lipsește, iar site-ul apare doar când organizația are unul; când nu există niciun contact, rândul spune „Nu sunt publicate date de contact.”;
 - butoanele **Adaugă la Oferte** și **Ignoră**.
 
-Când o organizație are mai multe semnale, rândul îl arată pe cel mai nou și le numește pe celelalte dedesubt. Lista începe cu cele mai noi semnale.
+Când o organizație are mai multe semnale, rândul îl arată pe cel mai nou și le numește pe celelalte dedesubt. Lista începe cu organizațiile care au, probabil, nevoie de SSM chiar acum, de exemplu un angajator care își caută primii angajați, o firmă tânără sau una care deschide un punct de lucru în alt județ; urmează celelalte, de la semnalul cel mai nou.
 
 „Nou de la ultima vizită” se socotește de la vizita ta de dinainte: rămâne pe rânduri cât timp ești pe pagină și dispare după ce o părăsești. Vizita e comună pentru toți adminii organizației.
 
@@ -98,7 +98,7 @@ Dacă harta nu se încarcă, lista funcționează în continuare; **Reîncarcă 
 
 ## Adăugarea la oferte și ignorarea
 
-**Adaugă la Oferte** creează o ofertă cu numele, CUI-ul, județul, localitatea, adresa, codul CAEN, telefonul și e-mailul pe care Radar le are. O valoare pe care o ofertă nu o primește așa cum e, de exemplu un telefon prea lung, rămâne goală și o completezi tu. Rândul arată apoi „În Oferte”, cu **Deschide oferta**. O organizație care este deja oferta sau clientul tău arată asta în locul butonului de adăugare.
+**Adaugă la Oferte** creează o ofertă cu numele, CUI-ul, județul, localitatea, adresa, codul CAEN, telefonul și e-mailul pe care Radar le are. O valoare pe care o ofertă nu o primește așa cum e, de exemplu un telefon prea lung, rămâne goală și o completezi tu. Rândul arată apoi „În Oferte”, cu **Deschide oferta**. O organizație care este deja oferta sau clientul tău arată asta în locul butonului de adăugare. Când numele sau CUI-ul organizației, așa cum apar în sursele publice, nu se pot folosi pentru o ofertă, Radar îți spune asta și o adaugi tu din **Oferte**, cu datele ei corecte.
 
 **Ignoră** scoate organizația din listă pentru toți adminii organizației tale. Imediat după, **Anulează** o aduce înapoi. Organizațiile ignorate le găsești în tabul **Ignorate**, de unde le readuci cu **Readu în Radar**.
 
