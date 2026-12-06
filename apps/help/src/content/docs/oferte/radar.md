@@ -56,9 +56,9 @@ Radar nu spune că o organizație nu are deja un serviciu SSM: îți arată doar
 
 ## Semnalele și de unde vin
 
-- **Angajează**: un loc de muncă liber publicat la ANOFM (Agenția Națională pentru Ocuparea Forței de Muncă), cu meseria și localitatea în care se lucrează. Orice angajator are nevoie de SSM de la primul angajat, așa că anunțurile unui angajator nou, mic sau care deschide un punct de lucru în alt județ apar primele.
+- **Angajează**: un loc de muncă liber publicat la ANOFM (Agenția Națională pentru Ocuparea Forței de Muncă), cu meseria și localitatea în care se lucrează. Orice angajator are nevoie de SSM de la primul angajat, așa că anunțurile unui angajator nou, mic sau care deschide un punct de lucru în alt județ apar primele; București și Ilfov se socotesc aici un singur județ.
 - **Firmă nouă**: o societate înregistrată în ultimele 90 de zile, din datele deschise ale ONRC (Oficiul Național al Registrului Comerțului), cu activitatea ei principală.
-- **Personal în creștere**: numărul mediu de angajați a crescut de la un bilanț la următorul, cu cel puțin doi sau de la zero la cel puțin unul, din bilanțurile publicate de Ministerul Finanțelor.
+- **Personal în creștere**: numărul mediu de angajați a crescut de la un bilanț la următorul, cu cel puțin doi sau de la zero la cel puțin unul, din bilanțurile publicate de Ministerul Finanțelor. Un bilanț în care numărul de angajați nu e completat nu intră în comparație.
 - **Achiziție publică SSM/SU**: o instituție publică a cumpărat servicii SSM sau SU, din datele deschise ale SEAP (Sistemul Electronic de Achiziții Publice).
 
 Bilanțurile și datele ONRC se actualizează cel mult o dată pe lună, așa că semnalele lor pot întârzia câteva săptămâni.
@@ -120,4 +120,5 @@ Aici e descris cum se aplică regula în Radar; nu este un sfat juridic pentru s
 - **SEAP**: datele deschise ale achizițiilor publice, sub licența CC BY 4.0: cumpărările de servicii SSM și SU.
 - **ANAF**: datele firmelor din registrul contribuabililor, telefoanele fixe și, pentru locurile de muncă, numărul de angajați din ultimul bilanț.
 - **Overture Maps Foundation**: locurile publicate, sub licențele CDLA Permissive 2.0 și Apache 2.0: poziția pe hartă, telefonul, e-mailul și site-ul.
+- **Overture Maps Foundation**: localitățile, preluate din OpenStreetMap, sub licența ODbL 1.0: centrul localității, unde stă pe hartă o organizație a cărei adresă exactă nu se cunoaște.
 - **Harta**: © contributorii OpenStreetMap, cu hărțile de la OpenFreeMap și OpenMapTiles.
