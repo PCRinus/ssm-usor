@@ -3468,6 +3468,24 @@
     {
       "pattern": "furnize(?= instruc)",
       "replace": "furnizeze"
+    },
+    {
+      "pattern": "(?<=(?<!\\p{L})[aA] )doua(?![\\p{L}}])",
+      "replace": "dou⁠a"
+    },
+    {
+      "pattern": "(?<=(?<!\\p{L})A )DOUA(?![\\p{L}}])",
+      "replace": "DOU⁠A"
+    }
+  ],
+  "restore": [
+    {
+      "find": "dou⁠a",
+      "replace": "doua"
+    },
+    {
+      "find": "DOU⁠A",
+      "replace": "DOUA"
     }
   ],
   "grammar": {

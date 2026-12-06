@@ -252,6 +252,10 @@ function appendNew(text: string, token: Token, words: NewWords) {
     return text + name;
   }
   if (!token.self && /^\p{L}+$/u.test(token.text) && !/[ăâîșț]/i.test(token.text)) {
+    // "a doua" is the ordinal, which has no breve; the dictionary's "două" is the number (#390).
+    if (token.text.toLowerCase() === 'doua' && /(?<!\p{L})a\s+$/iu.test(text)) {
+      return text + token.text;
+    }
     const restored = words.dictionary[token.text.toLowerCase()];
     if (restored) {
       const spelled = matchCase(token.text, restored);
