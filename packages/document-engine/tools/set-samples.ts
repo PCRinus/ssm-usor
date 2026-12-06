@@ -553,6 +553,95 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
   };
 }
 
+function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
+  const workplaces = long
+    ? [
+        {
+          name: 'Punct de lucru Calea Aradului',
+          address: 'Timișoara, județul Timiș, Calea Aradului 112',
+          installations: '—',
+        },
+        {
+          name: 'Depozit central',
+          address: 'Ghiroda, județul Timiș, Str. Industriilor 4',
+          installations:
+            'Hidranți interiori – Câte doi pe fiecare nivel; Hidranți exteriori; Instalație de detectare, semnalizare și avertizare la incendiu',
+        },
+        {
+          name: 'Șantier Dumbrăvița',
+          address: 'Dumbrăvița, județul Timiș, Str. Petőfi Sándor 50',
+          installations: '—',
+        },
+      ]
+    : [
+        {
+          name: 'Punct de lucru',
+          address: 'Timișoara, județul Timiș, Str. Gheorghe Lazăr 24',
+          installations: '—',
+        },
+      ];
+  const months = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ];
+  const days = (trained: number[]) =>
+    Object.fromEntries(months.map((key, index) => [key, trained.includes(index + 1) ? '2–6' : '']));
+  const managers = `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`;
+  return {
+    fireDecisionNumbers: {
+      organization: '1 SU',
+      training: '2 SU',
+      openFire: '3 SU',
+      smoking: '4 SU',
+      technician: '5 SU',
+      instructions: '6 SU',
+      waste: '7 SU',
+      seasons: '8 SU',
+      control: '9 SU',
+    },
+    fireTrainingSchedule: {
+      periodicLabel: '2 ore',
+      workplaceNames: workplaces.map(({ name }) => name).join(', '),
+      categories: [
+        {
+          label: 'Personal tehnico-administrativ',
+          postsText: long
+            ? 'Administrator, Contabil, Responsabil aprovizionare'
+            : 'Manager magazin',
+          periodicity: 'la 3 luni',
+          ...days([2, 5, 8, 11]),
+          trainers: { workplaceManagers: null, technician: true },
+        },
+        {
+          label: 'Personal de execuție',
+          postsText: long
+            ? 'Lucrător comercial, Barman preparator, Cofetar, Muncitor necalificat la ambalarea produselor'
+            : 'Lucrător comercial, Barman preparator',
+          periodicity: long ? 'lunar' : 'la 3 luni',
+          ...days(long ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [2, 5, 8, 11]),
+          trainers: { workplaceManagers: managers, technician: true },
+        },
+      ],
+    },
+    fireDrills: {
+      rows: ['Semestrul I', 'Semestrul II'].flatMap((period) =>
+        workplaces.map(({ name }) => ({ workplace: name, period }))
+      ),
+    },
+    fireControlReport: { workplaces },
+  };
+}
+
 // The long sample's operator has fourteen employees, a filled building, an empty one and a
 // mobile site; the short one four employees and a building half filled. Built as the API builds
 // `fire.siteSheet`, a gap a null value.
@@ -1426,6 +1515,7 @@ function setSample(
   people: ReturnType<typeof person>[],
   fireSafetyTechnician: string
 ) {
+  const fireForms = fireFormsSample(people, people.length > 1);
   return {
     label,
     data: {
@@ -1667,6 +1757,10 @@ function setSample(
         annualReport: annualReportSample(people, people.length > 1),
       },
       fireThemes: fireThemesSample(people, people.length > 1),
+      fireDecisionNumbers: fireForms.fireDecisionNumbers,
+      fireTrainingSchedule: fireForms.fireTrainingSchedule,
+      fireDrills: fireForms.fireDrills,
+      fireControlReport: fireForms.fireControlReport,
       seasonsDecision: true,
       controlDecision: true,
       installationRegister: true,

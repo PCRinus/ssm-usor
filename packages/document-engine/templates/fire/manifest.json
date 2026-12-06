@@ -155,7 +155,7 @@
       "file": "3.0_fire_cover_training_themes.docx",
       "change": {
         "kind": "correction",
-        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii."
+        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii. Coperta spune că tematica este însoțită de graficul anual de instruire, document nou al secțiunii."
       }
     },
     {
@@ -168,6 +168,18 @@
       "change": {
         "kind": "correction",
         "note": "Instruirea introductiv-generală cuprinde acum intervenția, evacuarea, primul ajutor și stingătoarele (OMAI 712/2005 art. 10), iar cele două planuri de 8 ore sunt reîmpărțite. Personalul administrativ primește instruirea la locul de muncă de la conducătorul locului de muncă, iar conducătorii de la cadrul tehnic (art. 16 și decizia privind instruirea); materialul citează instrucțiunile specifice ale posturilor și nu mai trimite la OMAI 106/2007 și OMAI 187/2010."
+      }
+    },
+    {
+      "number": "3.2",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_training_schedule",
+      "title": "Graficul anual de instruire în domeniul situațiilor de urgență",
+      "file": "3.2_fire_training_schedule.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 22 și art. 25 din OMAI 712/2005: periodicitatea instructajului periodic și zilele în care se execută, pe categorii de salariați, cu cine îl efectuează, aprobat de conducătorul clientului."
       }
     },
     {
@@ -262,8 +274,8 @@
       "title": "Copertă – Registrele de evidență în domeniul situațiilor de urgență",
       "file": "6.0_fire_cover_registers.docx",
       "change": {
-        "kind": "layout",
-        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
+        "kind": "correction",
+        "note": "Coperta listează și documentele noi ale secțiunii: graficul și raportul exercițiilor de intervenție și evacuare, raportul de control propriu și procesul-verbal de instructaj pentru personalul din afara operatorului economic. Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului."
       }
     },
     {
@@ -316,6 +328,42 @@
       "change": {
         "kind": "correction",
         "note": "La litera h), masa stingătoarelor cu CO₂ sau agent curat, nu mai sunt căsuțe DA/NU, ca în anexa 2 a OMAI 135/2023, ci se înscrie masa constatată la cântărire; legenda e mai strânsă."
+      }
+    },
+    {
+      "number": "6.5",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_drills",
+      "title": "Graficul și raportul exercițiilor de intervenție și evacuare",
+      "file": "6.5_fire_drills.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 145 lit. a) și art. 147 din OMAI 163/2007: graficul exercițiilor, câte unul pe semestru la fiecare loc de muncă, și formularul raportului fiecărui exercițiu, cu referirile cerute de art. 147."
+      }
+    },
+    {
+      "number": "6.6",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_control_report",
+      "title": "Raport de control propriu",
+      "file": "6.6_fire_control_report.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 149 alin. (2) din OMAI 163/2007: formularul în care se consemnează construcțiile și instalațiile cuprinse în control, constatările și propunerile de măsuri, cu locurile de muncă ale clientului trecute deja."
+      }
+    },
+    {
+      "number": "6.7",
+      "originals": [],
+      "stage": 3,
+      "typeKey": "fire_outside_staff_training",
+      "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic",
+      "file": "6.7_fire_outside_staff_training.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou, cerut de art. 44 din OMAI 712/2005: procesul-verbal al instructajului persoanelor din afara clientului, cu categoriile de la art. 40, problematica de la art. 43 și tabelul cu numele și semnăturile celor instruiți."
       }
     },
     {

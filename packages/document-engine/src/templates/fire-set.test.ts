@@ -558,6 +558,56 @@ describe('fire-safety set', () => {
     { number: 1, title: 'Lucrul cu foc deschis', versionId: 'v-1', versionDate: '11.10.2026' },
     { number: 2, title: 'Depozitarea buteliilor', versionId: 'v-2', versionDate: '02.10.2026' },
   ];
+  const trainedIn = (months: number[]) =>
+    Object.fromEntries(
+      ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].map(
+        (key, index) => [key, months.includes(index + 1) ? '1–5' : '']
+      )
+    );
+  const fireForms = {
+    fireDecisionNumbers: fire.decisionNumbers,
+    fireTrainingSchedule: {
+      periodicLabel: '2 ore',
+      workplaceNames: 'Magazin, Depozit',
+      categories: [
+        {
+          label: 'Personal administrativ',
+          postsText: 'Manager magazin',
+          periodicity: 'la 6 luni',
+          ...trainedIn([2, 8]),
+          trainers: { workplaceManagers: null, technician: true },
+        },
+        {
+          label: 'Personal de execuție',
+          postsText: 'Barman',
+          periodicity: 'lunar',
+          ...trainedIn([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+          trainers: {
+            workplaceManagers: 'Ion VLAD – conducătorul locului de muncă',
+            technician: true,
+          },
+        },
+      ],
+    },
+    fireDrills: {
+      rows: [
+        { workplace: 'Magazin', period: 'Semestrul I' },
+        { workplace: 'Depozit', period: 'Semestrul I' },
+        { workplace: 'Magazin', period: 'Semestrul II' },
+        { workplace: 'Depozit', period: 'Semestrul II' },
+      ],
+    },
+    fireControlReport: {
+      workplaces: [
+        {
+          name: 'Magazin',
+          address: 'Timișoara, județul Timiș, Str. Lungă 5',
+          installations: 'Hidranți interiori – Unul pe nivel',
+        },
+        { name: 'Depozit', address: '—', installations: '—' },
+      ],
+    },
+  };
   const stageTwoData = {
     ...data,
     issueDate: '19.01.2026',
@@ -566,6 +616,7 @@ describe('fire-safety set', () => {
     annexes: fireAnnexes,
     noAnnexes: false,
     fireThemes,
+    ...fireForms,
     officeWithoutActivity: null,
   };
 
@@ -599,9 +650,19 @@ describe('fire-safety set', () => {
     }
   );
 
-  // Inside a loop a name is the item's, so only the dotted ones are held to the list.
+  // Inside a loop a name is the item's, so only the dotted ones are held to the list. The forms
+  // every client keeps print parts of their own, so that they wait for nothing `fire` waits for.
+  const ownParts = [
+    'fire.',
+    'fireSafetyTechnician.',
+    'fireThemes.',
+    'fireDecisionNumbers.',
+    'fireTrainingSchedule.',
+    'fireDrills.',
+    'fireControlReport.',
+  ];
   it.each(stageTwo)(
-    '%s asks for the shared facts, the `fire` object and the themes only',
+    '%s asks for the shared facts, the `fire` object, the themes and the parts of the forms only',
     (name) => {
       expect(
         templatePlaceholders(read(name)).filter(
@@ -609,13 +670,24 @@ describe('fire-safety set', () => {
             placeholder.includes('.') &&
             placeholder !== '.' &&
             !allowed.includes(placeholder) &&
-            !placeholder.startsWith('fire.') &&
-            !placeholder.startsWith('fireSafetyTechnician.') &&
-            !placeholder.startsWith('fireThemes.')
+            !ownParts.some((part) => placeholder.startsWith(part))
         )
       ).toEqual([]);
     }
   );
+
+  it.each([
+    'fire/3.2_fire_training_schedule.docx',
+    'fire/6.5_fire_drills.docx',
+    'fire/6.6_fire_control_report.docx',
+    'fire/6.7_fire_outside_staff_training.docx',
+  ])('%s prints nothing of `fire` or of the themes, whose gaps it does not wait for', (name) => {
+    expect(
+      templatePlaceholders(read(name)).filter(
+        (placeholder) => placeholder.startsWith('fire.') || placeholder.startsWith('fireThemes.')
+      )
+    ).toEqual([]);
+  });
 
   it.each(
     stageTwo.flatMap((name) => [
@@ -1558,12 +1630,21 @@ describe('fire-safety set', () => {
           installationRegister,
         })
       ).match(/^\d\. .*$/gm);
-    expect(cover(true)).toHaveLength(6);
+    expect(cover(true)).toHaveLength(9);
     expect(cover(true)![4]).toMatch(/^5\. Registru de control pentru instalațiile/);
     expect(cover(false)).toEqual([
       ...cover(true)!.slice(0, 4),
-      '5. Registru de evidență a controlului stingătoarelor de incendiu.',
+      '5. Registru de evidență a controlului stingătoarelor de incendiu;',
+      '6. Graficul și raportul exercițiilor de intervenție și evacuare;',
+      '7. Raport de control propriu;',
+      '8. Proces-verbal de instructaj pentru personalul din afara operatorului economic.',
     ]);
+  });
+
+  it('names the annual training schedule on the cover of the themes', () => {
+    expect(documentText(read('fire/3.0_fire_cover_training_themes.docx'))).toContain(
+      'Tematica este însoțită de graficul anual de instruire, cu zilele instructajului periodic.'
+    );
   });
 
   it('lists the fire-safety modules its positions apply as annexes, in the contents and in chapter XXIV', () => {
@@ -1818,5 +1899,91 @@ describe('fire-safety set', () => {
     ]) {
       expect(text).toContain(signer);
     }
+  });
+
+  it('schedules the periodic training of each staff category by month, its trainers named as in the themes', () => {
+    const rendered = renderDocument(read('fire/3.2_fire_training_schedule.docx'), stageTwoData);
+    const text = documentText(rendered);
+    expect(text).toContain('Anexă la Decizia nr. 5 SU');
+    expect(text).toContain('la locurile de muncă: Magazin, Depozit');
+    const rows = (
+      new PizZip(rendered)
+        .file('word/document.xml')!
+        .asText()
+        .match(/<w:tr>[\s\S]*?<\/w:tr>/g) ?? []
+    ).map((row) => (row.match(/<w:tc>[\s\S]*?<\/w:tc>/g) ?? []).map(documentTextOf));
+    const technician = 'S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)';
+    expect(rows.filter((cells) => cells.length === 16).slice(1)).toEqual([
+      [
+        '1.',
+        'Personal administrativ' + 'Manager magazin',
+        'la 6 luni',
+        ...['', '1–5', '', '', '', '', '', '1–5', '', '', '', ''],
+        technician,
+      ],
+      [
+        '2.',
+        'Personal de execuție' + 'Barman',
+        'lunar',
+        ...Array<string>(12).fill('1–5'),
+        `Ion VLAD – conducătorul locului de muncă sau, după caz, ${technician}`,
+      ],
+    ]);
+  });
+
+  it('plans a drill each half-year at every workplace, and reports on each under the seven headings of art. 147', () => {
+    const drills = (fromTenEmployees: boolean) =>
+      documentText(
+        renderDocument(read('fire/6.5_fire_drills.docx'), { ...stageTwoData, fromTenEmployees })
+      );
+    const text = drills(true);
+    expect(text).toMatch(/^1\.\nMagazin\nSemestrul I$/m);
+    expect(text).toMatch(/^4\.\nDepozit\nSemestrul II$/m);
+    for (const letter of 'abcdefg') expect(text).toMatch(new RegExp(`^${letter}\\) `, 'm'));
+    expect(text).toContain(
+      'b) mențiuni privind cunoașterea și capacitatea de punere în aplicare a sarcinilor ce revin personalului de la locul de muncă în caz de incendiu'
+    );
+    expect(text).toContain('art. 18 lit. l) și m)');
+    expect(drills(false)).not.toContain('art. 18');
+  });
+
+  it('fills the own control report with the workplaces, citing decision 9 only while the set holds it', () => {
+    const report = (controlDecision: boolean, fromTenEmployees: boolean) =>
+      documentText(
+        renderDocument(read('fire/6.6_fire_control_report.docx'), {
+          ...stageTwoData,
+          controlDecision,
+          fromTenEmployees,
+        })
+      );
+    const text = report(true, true);
+    expect(text).toContain(
+      '1.\nMagazin\nTimișoara, județul Timiș, Str. Lungă 5\nHidranți interiori – Unul pe nivel\n2.\nDepozit\n—\n—\nb)'
+    );
+    expect(text).toContain(
+      'art. 18 lit. r), potrivit Deciziei nr. 12 SU privind controlul propriu'
+    );
+    const smaller = report(false, false);
+    expect(smaller).not.toContain('Decizia');
+    expect(smaller).not.toContain('Deciziei');
+    expect(smaller).not.toContain('art. 18');
+    for (const heading of [
+      'a) construcțiile și instalațiile care au fost cuprinse în control',
+      'b) constatările rezultate din teren',
+      'c) propuneri de măsuri și acțiuni de înlăturare a deficiențelor și de îmbunătățire a activității',
+    ]) {
+      expect(text).toContain(heading);
+    }
+  });
+
+  it('records the training of outside staff by the categories of art. 40 and the matters of art. 43', () => {
+    const text = documentText(
+      renderDocument(read('fire/6.7_fire_outside_staff_training.docx'), stageTwoData)
+    );
+    for (const letter of 'abcde') expect(text).toMatch(new RegExp(`^${letter}\\) `, 'm'));
+    expect(text).toContain('e) vizitatori în grup de minimum 5 persoane');
+    expect(text).toContain('instruite sumar (în maximum 15 minute)');
+    expect(text).toContain('Decizia nr. 5 SU'.replace('Decizia', 'Deciziei'));
+    expect(text).toMatch(/^15\.$/m);
   });
 });
