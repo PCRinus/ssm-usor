@@ -360,5 +360,7 @@ export default function RadarMap(props: RadarMapProps) {
     map.easeTo({ center: [point.lon, point.lat], zoom: Math.max(map.getZoom(), 11), ...ease() });
   }, [ready, revealCui]);
 
-  return <div ref={container} className="absolute inset-0" data-testid="radar-map-canvas" />;
+  // MapLibre's stylesheet sets the container to `position: relative` outside Tailwind's layers, so
+  // it wins over `absolute inset-0` and the map would have no height.
+  return <div ref={container} className="size-full" data-testid="radar-map-canvas" />;
 }
