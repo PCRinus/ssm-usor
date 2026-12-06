@@ -21,7 +21,7 @@
       "file": "1.1_fire_decision_organization.docx",
       "change": {
         "kind": "legal",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. a) de la 10 salariați, art. 20 alin. (2) sub 10, și în preambul, și la elaborarea actelor de autoritate. Un client cu instalație de detectare, semnalizare și alarmare la incendiu sau cu sprinklere primește un punct nou: coordonatorul anunță inspectoratul, în scris și prin poșta electronică, în cel mult 24 de ore de la constatare, când instalația nu funcționează (Legea 307/2006 art. 19 alin. (1) lit. r¹))."
+        "note": "La elaborarea actelor de autoritate se citează și OMAI 163/2007 art. 5 lit. b). Un client cu instalație de detectare și alarmare sau cu sprinklere primește și punctul despre analiza întreruperii funcționării instalațiilor și măsurile alternative pentru evacuare (Legea 307/2006 art. 19 alin. (1) lit. r⁹)). Întreruperea curentului și a gazelor revine șefului echipei de primă intervenție, fără „electricianul angajat”."
       }
     },
     {
@@ -32,8 +32,8 @@
       "title": "Decizia privind instruirea în domeniul situațiilor de urgență",
       "file": "1.2_fire_decision_training.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. d) de la 10 salariați, art. 20 alin. (2) lit. c) sub 10."
+        "kind": "legal",
+        "note": "Cazurile de reluare a instructajului (absența de peste 30 de zile, schimbarea tehnologiei, după un incendiu) țin de instructajul specific locului de muncă (OMAI 712/2005 art. 17¹), nu de cel periodic. Personalul din afară se instruiește la locurile de muncă numite ale clientului (art. 41), pe categoriile din art. 40; vizitatorii, în cel mult 15 minute (art. 43 lit. c)). Echipa de primă intervenție trimite la decizia de organizare."
       }
     },
     {
@@ -44,8 +44,8 @@
       "title": "Decizia privind lucrul cu foc deschis",
       "file": "1.3_fire_decision_open_fire.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10."
+        "kind": "legal",
+        "note": "Permisul de lucru cu foc îl emite coordonatorul, numit în decizie, și i se predă înapoi la terminarea lucrului (OMAI 163/2007 art. 100 alin. (3)). Se adaugă interdicția lucrărilor cu foc în timpul programului cu publicul (art. 99 alin. (1)–(2)) și interdicția articolelor pirotehnice și a flăcării deschise de decor în spațiile cu public (Legea 307/2006 art. 19 alin. (1) lit. r¹⁶)). Fără contractele cu echipajele ISU."
       }
     },
     {
@@ -56,8 +56,8 @@
       "title": "Decizia privind fumatul",
       "file": "1.4_fire_decision_smoking.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. c) de la 10 salariați, art. 20 alin. (2) lit. b) sub 10."
+        "kind": "legal",
+        "note": "Se adaugă interdicția fumatului în locurile cu schele, cofraje și eșafodaje din materiale combustibile, în lanurile de cereale și în zonele împădurite (OMAI 163/2007 art. 106 alin. (3) lit. a))."
       }
     },
     {
@@ -68,8 +68,8 @@
       "title": "Decizia privind cadrul tehnic PSI",
       "file": "1.5_fire_decision_technician.docx",
       "change": {
-        "kind": "correction",
-        "note": "Sub 10 salariați temeiul nu mai trimite la OMAI 163/2007 art. 17 lit. i), care se aplică de la 10 salariați; rămâne Legea 307/2006."
+        "kind": "legal",
+        "note": "Coordonatorul urmărește activitatea cadrului tehnic și asigură participarea acestuia la controalele inspectoratului (Legea 307/2006 art. 19 alin. (1) lit. r¹³) și r¹⁴))."
       }
     },
     {
@@ -82,8 +82,8 @@
       "title": "Decizia privind instrucțiunile de apărare împotriva incendiilor",
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. b) de la 10 salariați, art. 20 alin. (2) lit. a) sub 10."
+        "kind": "legal",
+        "note": "Cadrul tehnic e o persoană autorizată (Legea 307/2006 art. 12 alin. (3)). Fișa obiectivului se prezintă doar când setul o are, registrul de control al instalațiilor doar unde există instalații, iar hidranții, butoanele de alarmare și iluminatul de siguranță doar la locurile de muncă care le au. Instrucțiunile se afișează în întregime sau în sinteză (OMAI 163/2007 art. 33 alin. (4)). Fără regulile de transport rutier fără legătură cu activitatea clientului."
       }
     },
     {
@@ -94,8 +94,8 @@
       "title": "Decizia privind colectarea deșeurilor",
       "file": "1.7_fire_decision_waste.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Deșeurile combustibile se colectează și obligatoriu la terminarea fiecărui schimb, în recipiente metalice cu capac, marcate (OMAI 163/2007 art. 87)."
       }
     },
     {
@@ -106,8 +106,8 @@
       "title": "Decizia privind perioadele caniculare și sezonul rece",
       "file": "1.8_fire_decision_seasons.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Stingătoarele protejate de îngheț sunt cele pe bază de apă sau cu spumă (OMAI 135/2023 art. 20 lit. b)), nu „cu spumă chimică”; gurile hidranților exteriori doar unde există. Se adaugă controlul instalațiilor de încălzire și al coșurilor înaintea sezonului rece (OMAI 163/2007 art. 96 lit. a)) și aducerea deciziei la cunoștința tuturor salariaților (art. 95 alin. (3)). Rezerva de apă se verifică doar unde există; fără apa de răcire recirculată și buteliile de hidrogen."
       }
     },
     {
@@ -118,8 +118,8 @@
       "title": "Decizia privind controlul propriu",
       "file": "1.9_fire_decision_control.docx",
       "change": {
-        "kind": "layout",
-        "note": "Doar fontul Arial în tot documentul, și în rândurile goale și la numerotare; editorul nu mai anunță fonturi înlocuite."
+        "kind": "legal",
+        "note": "Lista documentelor păstrează doar ce rezultă din control și din analiză, fără „sinteza lunară”; analiza se face semestrial sau anual și după incendii (OMAI 163/2007 art. 151), iar deciziile ei se aprobă printr-o hotărâre (art. 152 alin. (2)). Reprezentantul care e și coordonator apare o singură dată, cu ambele calități. Sub 10 salariați nu se mai citează art. 18 lit. r)."
       }
     },
     {
