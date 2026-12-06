@@ -1,5 +1,5 @@
 begin;
-select plan(4);
+select plan(5);
 
 select is(
   (select citation from public.test_questions where id = '00024002-0000-4000-8000-000000000011'),
@@ -29,6 +29,13 @@ select ok(
   (select text like 'Blocarea cu materiale %' from public.test_questions
    where id = '00024003-0000-4000-8000-000000000005'),
   'TPSU 5 speaks of materials, not of goods and packaging'
+);
+
+select ok(
+  (select explanation like 'Este interzisă blocarea căilor de acces, de evacuare și de intervenție cu materiale %'
+     and explanation not like '%scurt timp%' and explanation not like '%hidranți%'
+   from public.test_questions where id = '00024003-0000-4000-8000-000000000005'),
+  'TPSU 5 explains no more than OMAI 163/2007 art. 110 alin. (1) says'
 );
 
 select * from finish();

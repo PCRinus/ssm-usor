@@ -25,9 +25,12 @@ set text = 'Instructajul periodic în domeniul situațiilor de urgență se exec
     citation = 'O.M.A.I. 712/2005, art. 22'
 where id = '00024003-0000-4000-8000-000000000006' and organization_id is null;
 
--- TPSU 5 spoke of goods and packaging, a shop's words; OMAI 163/2007 art. 110 alin. (1) forbids
--- blocking the routes „cu materiale".
+-- TPSU 5 spoke of goods and packaging, a shop's words, and its explanation said more than the
+-- article it cites. OMAI 163/2007 art. 110 alin. (1): „Este interzisă blocarea căilor de acces, de
+-- evacuare și de intervenție cu materiale care reduc lățimea sau înălțimea liberă de circulație
+-- stabilită ori care prezintă pericol de incendiu sau explozie, precum și efectuarea unor
+-- modificări la acestea, prin care se înrăutățește situația inițială."
 update public.test_questions
 set text = 'Blocarea cu materiale a căilor de evacuare, salvare și intervenție în caz de incendiu, a hidranților, precum și a celorlalte mijloace de primă intervenție:',
-    explanation = 'Căile de acces, de evacuare și de intervenție nu se blochează cu materiale, nici măcar pentru scurt timp, iar accesul la hidranți, stingătoare și butoanele de alarmare rămâne liber. Un incendiu nu așteaptă să fie mutate lucrurile din drum.'
+    explanation = 'Este interzisă blocarea căilor de acces, de evacuare și de intervenție cu materiale care le reduc lățimea sau înălțimea liberă ori care prezintă pericol de incendiu sau explozie. Nici nu se fac la ele modificări care înrăutățesc situația inițială.'
 where id = '00024003-0000-4000-8000-000000000005' and organization_id is null;
