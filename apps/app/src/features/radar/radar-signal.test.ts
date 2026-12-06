@@ -30,86 +30,79 @@ const hiring = (
 
 describe('radarSentence', () => {
   it('counts the open positions and names where the work is', () => {
-    expect(radarSentence(hiring(), 'SV')).toBe(
+    expect(radarSentence(hiring())).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.'
     );
-    expect(radarSentence(hiring({ openPositions: 1 }), 'SV')).toBe(
+    expect(radarSentence(hiring({ openPositions: 1 }))).toBe(
       'Are 1 loc de muncă liber pentru dulgher, în Rădăuți.'
     );
-    expect(radarSentence(hiring({ openPositions: 20 }), 'SV')).toBe(
+    expect(radarSentence(hiring({ openPositions: 20 }))).toBe(
       'Are 20 de locuri de muncă libere pentru dulgher, în Rădăuți.'
     );
   });
 
-  it('names the county when the work is outside the zone’s own, and reads an advert without a count', () => {
-    expect(radarSentence(hiring({ workLocality: 'Iași', workCountyCode: 'IS' }), 'SV')).toBe(
-      'Are 3 locuri de muncă libere pentru dulgher, în Iași (județul Iași).'
+  it('names only the place of the work, and reads an advert without a count', () => {
+    expect(radarSentence(hiring({ workLocality: 'Iași', workCountyCode: 'IS' }))).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Iași.'
     );
     expect(
-      radarSentence(hiring({ openPositions: 0, workLocality: null, workCountyCode: null }), 'SV')
+      radarSentence(hiring({ openPositions: 0, workLocality: null, workCountyCode: null }))
     ).toBe('Are un anunț de angajare pentru dulgher.');
   });
 
   it('adds what the import knows of the employer after the offer', () => {
     expect(
-      radarSentence(hiring({ employees: 1, employeesYear: 2025, registeredOn: '2025-03-14' }), 'SV')
+      radarSentence(hiring({ employees: 1, employeesYear: 2025, registeredOn: '2025-03-14' }))
     ).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.'
     );
-    expect(radarSentence(hiring({ employees: 2, employeesYear: 2025 }), 'SV')).toBe(
+    expect(radarSentence(hiring({ employees: 2, employeesYear: 2025 }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Avea 2 angajați în bilanțul pe 2025.'
     );
-    expect(radarSentence(hiring({ employees: 0, employeesYear: 2025 }), 'SV')).toBe(
+    expect(radarSentence(hiring({ employees: 0, employeesYear: 2025 }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Nu avea niciun angajat în bilanțul pe 2025.'
     );
-    expect(radarSentence(hiring({ employees: 4, employeesYear: null }), 'SV')).toBe(
+    expect(radarSentence(hiring({ employees: 4, employeesYear: null }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Avea 4 angajați în ultimul bilanț.'
     );
   });
 
   it('names the county of the registered office only when the work is in another one', () => {
-    expect(radarSentence(hiring({ registeredCountyCode: 'IS' }), 'SV')).toBe(
+    expect(radarSentence(hiring({ registeredCountyCode: 'IS' }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Sediul e în județul Iași.'
     );
-    expect(radarSentence(hiring({ registeredCountyCode: 'B' }), 'SV')).toBe(
+    expect(radarSentence(hiring({ registeredCountyCode: 'B' }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Sediul e în București.'
     );
     expect(
       radarSentence(
-        hiring({ workLocality: 'Voluntari', workCountyCode: 'IF', registeredCountyCode: 'B' }),
-        'IF'
+        hiring({ workLocality: 'Voluntari', workCountyCode: 'IF', registeredCountyCode: 'B' })
       )
     ).toBe('Are 3 locuri de muncă libere pentru dulgher, în Voluntari.');
-    expect(radarSentence(hiring({ registeredCountyCode: 'SV' }), 'SV')).toBe(
+    expect(radarSentence(hiring({ registeredCountyCode: 'SV' }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.'
     );
-    expect(radarSentence(hiring({ registeredCountyCode: 'IS', workCountyCode: null }), 'SV')).toBe(
+    expect(radarSentence(hiring({ registeredCountyCode: 'IS', workCountyCode: null }))).toBe(
       'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.'
     );
   });
 
   it('gives a new firm’s registration day and its activity', () => {
     expect(
-      radarSentence(
-        {
-          ...base,
-          kind: 'firma_noua',
-          source: 'onrc',
-          facts: { registeredOn: '2026-10-03', caenCode: '1071' },
-        },
-        'SV'
-      )
+      radarSentence({
+        ...base,
+        kind: 'firma_noua',
+        source: 'onrc',
+        facts: { registeredOn: '2026-10-03', caenCode: '1071' },
+      })
     ).toMatch(/^Înregistrată la 3 octombrie 2026, activitate: fabricarea pâinii/);
     expect(
-      radarSentence(
-        {
-          ...base,
-          kind: 'firma_noua',
-          source: 'onrc',
-          facts: { registeredOn: '2026-10-03', caenCode: null },
-        },
-        'SV'
-      )
+      radarSentence({
+        ...base,
+        kind: 'firma_noua',
+        source: 'onrc',
+        facts: { registeredOn: '2026-10-03', caenCode: null },
+      })
     ).toBe('Înregistrată la 3 octombrie 2026.');
   });
 
@@ -120,10 +113,10 @@ describe('radarSentence', () => {
       source: 'mf',
       facts: { yearFrom: 2024, employeesFrom, yearTo: 2025, employeesTo },
     });
-    expect(radarSentence(growth(4, 9), 'SV')).toBe(
+    expect(radarSentence(growth(4, 9))).toBe(
       'Are 9 angajați în bilanțul pe 2025, față de 4 pe 2024.'
     );
-    expect(radarSentence(growth(0, 1), 'SV')).toBe(
+    expect(radarSentence(growth(0, 1))).toBe(
       'Are 1 angajat în bilanțul pe 2025, față de niciunul pe 2024.'
     );
   });
@@ -140,10 +133,10 @@ describe('radarSentence', () => {
         valueRon,
       },
     });
-    expect(radarSentence(purchase(24_500), 'SV')).toBe(
+    expect(radarSentence(purchase(24_500))).toBe(
       'A cumpărat servicii SU în noiembrie 2026: Servicii de consultanță PSI, în valoare de 24.500 de lei.'
     );
-    expect(radarSentence(purchase(null), 'SV')).toBe(
+    expect(radarSentence(purchase(null))).toBe(
       'A cumpărat servicii SU în noiembrie 2026: Servicii de consultanță PSI.'
     );
   });

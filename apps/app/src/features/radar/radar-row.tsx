@@ -248,7 +248,7 @@ export function RadarRow(props: RadarRowProps) {
         </p>
         {signal && (
           <p className="mt-1 leading-5" data-testid="radar-row-sentence">
-            {radarSentence(signal, item.countyCode)}
+            {radarSentence(signal)}
           </p>
         )}
         <p className="mt-1 text-[13px] leading-[18px] text-muted-foreground">
