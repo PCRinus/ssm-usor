@@ -340,10 +340,9 @@ type FireTrainingScheduleContext = {
   })[];
 };
 
-/** The drill schedule 6.5: one drill per half-year at every listed workplace, half-year by half-year. */
+/** One drill per half-year at every workplace: OMAI 262/2010 and 187/2010 ask "o dată la 6 luni". */
 type FireDrillsContext = { rows: { workplace: string; period: string }[] };
 
-/** The own control report 6.6, its first table filled with the listed workplaces. */
 type FireControlReportContext = {
   workplaces: { name: string; address: string; installations: string }[];
 };
