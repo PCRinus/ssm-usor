@@ -39,10 +39,40 @@ const monthYear = new Intl.DateTimeFormat('ro-RO', { month: 'long', year: 'numer
 
 const localDate = (isoDate: string) => isoToDate(isoDate) ?? new Date(`${isoDate}T00:00:00`);
 
-function hiringSentence(
-  facts: Extract<RadarSignal, { kind: 'angajeaza' }>['facts'],
-  homeCounty: CountyCode
-) {
+// București is a municipality, not a county.
+const inCounty = (code: CountyCode) =>
+  code === 'B' ? 'București' : `județul ${countyNames[code]}`;
+
+const employees = (count: number) =>
+  count === 0 ? 'niciun angajat' : countOf(count, 'angajat', 'angajați');
+
+type HiringFacts = Extract<RadarSignal, { kind: 'angajeaza' }>['facts'];
+
+function employerContext(facts: HiringFacts) {
+  const parts: string[] = [];
+  if (facts.employees != null) {
+    const year =
+      facts.employeesYear != null ? ` în bilanțul pe ${facts.employeesYear}` : ' în ultimul bilanț';
+    parts.push(
+      facts.employees === 0
+        ? `Nu avea niciun angajat${year}.`
+        : `Avea ${employees(facts.employees)}${year}.`
+    );
+  }
+  if (facts.registeredOn != null) {
+    parts.push(`Firmă înregistrată în ${monthYear.format(localDate(facts.registeredOn))}.`);
+  }
+  if (
+    facts.registeredCountyCode != null &&
+    facts.workCountyCode != null &&
+    facts.registeredCountyCode !== facts.workCountyCode
+  ) {
+    parts.push(`Sediul e în ${inCounty(facts.registeredCountyCode)}.`);
+  }
+  return parts;
+}
+
+function hiringSentence(facts: HiringFacts, homeCounty: CountyCode) {
   // The occupation stays as ANOFM writes it: its nouns cannot be put into the plural reliably.
   const posts =
     facts.openPositions > 0
@@ -51,11 +81,11 @@ function hiringSentence(
   const where = facts.workLocality
     ? `, în ${facts.workLocality}${
         facts.workCountyCode && facts.workCountyCode !== homeCounty
-          ? ` (județul ${countyNames[facts.workCountyCode]})`
+          ? ` (${inCounty(facts.workCountyCode)})`
           : ''
       }`
     : '';
-  return `Are ${posts} pentru ${facts.occupation}${where}.`;
+  return [`Are ${posts} pentru ${facts.occupation}${where}.`, ...employerContext(facts)].join(' ');
 }
 
 function newFirmSentence(facts: Extract<RadarSignal, { kind: 'firma_noua' }>['facts']) {
@@ -63,9 +93,6 @@ function newFirmSentence(facts: Extract<RadarSignal, { kind: 'firma_noua' }>['fa
   const registered = `Înregistrată la ${longDateFormat.format(localDate(facts.registeredOn))}`;
   return activity ? `${registered}, activitate: ${uncapitalized(activity)}.` : `${registered}.`;
 }
-
-const employees = (count: number) =>
-  count === 0 ? 'niciun angajat' : countOf(count, 'angajat', 'angajați');
 
 function growthSentence(facts: Extract<RadarSignal, { kind: 'crestere' }>['facts']) {
   const before = facts.employeesFrom === 0 ? 'niciunul' : formatCount(facts.employeesFrom);
@@ -98,12 +125,11 @@ export function radarSentence(signal: RadarSignal, homeCounty: CountyCode) {
 // The newest signal leads the row; the API lists them newest first.
 export const leadingSignal = (item: RadarItem): RadarSignal | undefined => item.signals[0];
 
-// Only a web address opens: a value from a public file is never trusted to be one.
+// The API sends only web addresses; a value from a public file is still never trusted to be one.
 export function safeWebUrl(value: string | null) {
   if (!value) return null;
-  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
   try {
-    const url = new URL(candidate);
+    const url = new URL(value);
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
   } catch {
     return null;

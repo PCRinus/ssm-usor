@@ -147,8 +147,14 @@ export function RadarPage() {
     ...(q ? { q } : {}),
     ...radarListFilters(listFilters.values),
   };
+  // The first answer's `newSince`, sent back with every later request of the visit so that what is
+  // new stays new while the owner looks. It stays out of the query keys: with it there, the first
+  // page would be read twice, and the cache is dropped when the page is left.
+  const [since, setSince] = useState<string | null>();
+  const withSince = (asked: ListRadarParams): ListRadarParams =>
+    since ? { ...asked, since } : asked;
   const params: ListRadarParams = { ...base, page, pageSize: defaultPageSize };
-  const list = useListRadar(params, {
+  const list = useListRadar(withSince(params), {
     request,
     query: {
       queryKey: key(getListRadarQueryKey(params)),
@@ -159,6 +165,7 @@ export function RadarPage() {
   const data: RadarListResponse | undefined = list.data;
   const settings = data?.settings;
   if (settings && settings !== settingsSeen) setSettingsSeen(settings);
+  if (since === undefined && data && !list.isPlaceholderData) setSince(data.newSince);
 
   useEffect(() => {
     if (list.isSuccess && !ignored) markRadarListShown();
@@ -167,7 +174,7 @@ export function RadarPage() {
   const items = data?.items;
   const onPage = selectedCui ? items?.find((item) => item.cui === selectedCui) : undefined;
   const oneParams: ListRadarParams = { ...base, q: selectedCui ?? '', page: 1, pageSize: 5 };
-  const elsewhere = useListRadar(oneParams, {
+  const elsewhere = useListRadar(withSince(oneParams), {
     request,
     query: {
       queryKey: key(getListRadarQueryKey(oneParams)),
@@ -192,7 +199,7 @@ export function RadarPage() {
       page: 1,
       pageSize: 1,
     };
-    return getListRadarQueryOptions(counted, {
+    return getListRadarQueryOptions(withSince(counted), {
       request,
       query: { queryKey: key(getListRadarQueryKey(counted)), enabled: ready },
     });

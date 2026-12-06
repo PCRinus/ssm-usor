@@ -43,6 +43,7 @@ const item = (overrides: Partial<RadarItem> = {}): RadarItem => ({
     {
       kind: 'angajeaza',
       happenedOn: '2026-11-28',
+      strength: 1,
       source: 'anofm',
       sourceUrl: 'https://mediere.anofm.ro/app/module/mediere/jobs/123',
       facts: {
@@ -79,6 +80,7 @@ const quiet = item({
     {
       kind: 'crestere',
       happenedOn: '2026-07-01',
+      strength: 1,
       source: 'mf',
       sourceUrl: null,
       facts: { yearFrom: 2024, employeesFrom: 2, yearTo: 2025, employeesTo: 7 },
@@ -181,7 +183,8 @@ describe('Radar', () => {
     expect(within(row).getByTestId('radar-row-email').getAttribute('href')).toBe(
       'mailto:office@brutaria-bucovinei.ro'
     );
-    expect(within(row).getByTestId('radar-row-website-missing').textContent).toContain('—');
+    expect(within(row).queryByTestId('radar-row-website-missing')).toBeNull();
+    expect(within(row).queryByTestId('radar-row-website')).toBeNull();
 
     const other = await rowOf('TÂMPLĂRIA NORDULUI SRL');
     expect(within(other).queryByTestId('radar-row-new')).toBeNull();
@@ -279,6 +282,70 @@ describe('Radar', () => {
         'Organizația este deja la tine, arhivată. O găsești printre clienții sau ofertele arhivate.'
       )
     ).toBeTruthy();
+  });
+
+  it('says when an organization cannot become an offer as Radar holds it, and lets the row be tried again', async () => {
+    mockApi({
+      routes: {
+        'POST /radar/41760933/offer': () =>
+          Response.json(
+            { error: 'unprocessable', message: 'Does not fit an offer.' },
+            { status: 422 }
+          ),
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(within(await rowOf('BRUTĂRIA')).getByTestId('radar-row-add'));
+    expect(
+      await screen.findByText(
+        'Numele sau CUI-ul organizației, așa cum apar în sursele publice, nu se pot folosi pentru o ofertă. Adaug-o din Oferte, cu datele ei corecte.'
+      )
+    ).toBeTruthy();
+    const add = within(await rowOf('BRUTĂRIA')).getByTestId('radar-row-add');
+    expect(add.textContent).toBe('Adaugă la Oferte');
+    expect((add as HTMLButtonElement).disabled).toBe(false);
+    expect(within(await rowOf('BRUTĂRIA')).queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps what is new fixed for the visit, and starts again after leaving', async () => {
+    const newSince = '2026-11-20T08:00:00+00:00';
+    mockApi({
+      list: (_init, url) =>
+        Response.json(
+          listOf([item(), quiet], {
+            total: 60,
+            newSince: url.searchParams.get('since') ?? newSince,
+          })
+        ),
+    });
+    mount();
+    const user = userEvent.setup();
+    const sinceOf = (index: number) =>
+      new URL(String(requestsTo('/radar').at(index)![0])).searchParams.get('since');
+
+    await rowOf('BRUTĂRIA');
+    expect(sinceOf(0)).toBeNull();
+    expect(requestsTo('/radar')).toHaveLength(1);
+
+    await user.click(await screen.findByTestId('pager-next'));
+    await waitFor(() => expect(requestsTo('/radar').length).toBeGreaterThan(1));
+    expect(sinceOf(-1)).toBe(newSince);
+
+    const read = requestsTo('/radar').length;
+    await user.click(within(await rowOf('BRUTĂRIA')).getByTestId('radar-row-ignore'));
+    await waitFor(() => expect(requestsTo('/radar').length).toBeGreaterThan(read));
+    for (const index of [...Array(requestsTo('/radar').length).keys()].slice(1)) {
+      expect(sinceOf(index)).toBe(newSince);
+    }
+
+    await user.click(await screen.findByTestId('nav-dashboard'));
+    await waitFor(() => expect(requestsTo('/radar/visit', 'POST')).toHaveLength(1));
+    const left = requestsTo('/radar').length;
+    await user.click(await screen.findByTestId('nav-radar'));
+    await rowOf('BRUTĂRIA');
+    expect(sinceOf(left)).toBeNull();
   });
 
   it('shows an organization that is already a client with a link to it', async () => {

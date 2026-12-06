@@ -117,13 +117,15 @@ function Contacts({ contacts }: { contacts: RadarRowItem['contacts'] }) {
         href={contacts.email && `mailto:${contacts.email}`}
         testId="radar-row-email"
       />
-      <ContactLine
-        icon={Globe}
-        label="Site"
-        value={website && websiteLabel(website)}
-        href={website}
-        testId="radar-row-website"
-      />
+      {website && (
+        <ContactLine
+          icon={Globe}
+          label="Site"
+          value={websiteLabel(website)}
+          href={website}
+          testId="radar-row-website"
+        />
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { radarSentence, safeWebUrl, telHref, websiteLabel } from './radar-signal';
 
-const base = { happenedOn: '2026-11-12', sourceUrl: null } as const;
+const base = { happenedOn: '2026-11-12', sourceUrl: null, strength: 1 } as const;
 
 const hiring = (
   facts: Partial<Extract<RadarSignal, { kind: 'angajeaza' }>['facts']> = {}
@@ -41,6 +41,38 @@ describe('radarSentence', () => {
     expect(
       radarSentence(hiring({ openPositions: 0, workLocality: null, workCountyCode: null }), 'SV')
     ).toBe('Are un anunț de angajare pentru dulgher.');
+  });
+
+  it('adds what the import knows of the employer after the offer', () => {
+    expect(
+      radarSentence(hiring({ employees: 1, employeesYear: 2025, registeredOn: '2025-03-14' }), 'SV')
+    ).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.'
+    );
+    expect(radarSentence(hiring({ employees: 2, employeesYear: 2025 }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Avea 2 angajați în bilanțul pe 2025.'
+    );
+    expect(radarSentence(hiring({ employees: 0, employeesYear: 2025 }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Nu avea niciun angajat în bilanțul pe 2025.'
+    );
+    expect(radarSentence(hiring({ employees: 4, employeesYear: null }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Avea 4 angajați în ultimul bilanț.'
+    );
+  });
+
+  it('names the county of the registered office only when the work is in another one', () => {
+    expect(radarSentence(hiring({ registeredCountyCode: 'IS' }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Sediul e în județul Iași.'
+    );
+    expect(radarSentence(hiring({ registeredCountyCode: 'B' }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți. Sediul e în București.'
+    );
+    expect(radarSentence(hiring({ registeredCountyCode: 'SV' }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.'
+    );
+    expect(radarSentence(hiring({ registeredCountyCode: 'IS', workCountyCode: null }), 'SV')).toBe(
+      'Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.'
+    );
   });
 
   it('gives a new firm’s registration day and its activity', () => {
@@ -105,8 +137,9 @@ describe('radarSentence', () => {
 });
 
 describe('contact links', () => {
-  it('opens only a web address, adding https to a bare domain', () => {
-    expect(safeWebUrl('brutaria-sv.ro')).toBe('https://brutaria-sv.ro/');
+  it('opens only a web address', () => {
+    expect(safeWebUrl('https://brutaria-sv.ro')).toBe('https://brutaria-sv.ro/');
+    expect(safeWebUrl('brutaria-sv.ro')).toBeNull();
     expect(safeWebUrl('http://www.brutaria-sv.ro/')).toBe('http://www.brutaria-sv.ro/');
     expect(safeWebUrl('javascript:alert(1)')).toBeNull();
     expect(safeWebUrl('mailto:office@brutaria-sv.ro')).toBeNull();

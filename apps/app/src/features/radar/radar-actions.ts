@@ -9,7 +9,7 @@ import {
   offerRadarOrganization,
   undismissRadarOrganization,
 } from '@/api/generated/api';
-import { apiErrorBody, apiErrorReason } from '@/api/http';
+import { apiErrorBody, apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { commonFailure } from '@/lib/api-errors';
 
@@ -53,6 +53,14 @@ export function useRadarActions() {
       void queryClient.invalidateQueries({ queryKey: getListClientsQueryKey() });
       void refreshList();
     } catch (cause) {
+      // The API words this refusal in English for its logs.
+      if (cause instanceof ApiHttpError && cause.status === 422) {
+        setState(item.cui, idle);
+        toast.error(
+          'Numele sau CUI-ul organizației, așa cum apar în sursele publice, nu se pot folosi pentru o ofertă. Adaug-o din Oferte, cu datele ei corecte.'
+        );
+        return;
+      }
       setState(
         item.cui,
         alreadyThere(cause) ?? {
