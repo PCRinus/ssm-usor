@@ -24,6 +24,8 @@ export interface ListFilterFacet<Key extends string = string> {
   // A period instead of options: its values are the first and the last day, ISO, either one
   // empty when open-ended.
   period?: true;
+  // One option at most, such as a distance: picking another replaces it.
+  single?: true;
 }
 
 export type ListFilterValues<Key extends string = string> = Readonly<
@@ -45,9 +47,10 @@ export function withFacet<Key extends string>(
   return { ...values, [key]: selected.some(Boolean) ? selected : undefined };
 }
 
-export function toggled(selected: readonly string[] | undefined, value: string) {
+export function toggled(selected: readonly string[] | undefined, value: string, single = false) {
   const current = selected ?? [];
-  return current.includes(value) ? current.filter((each) => each !== value) : [...current, value];
+  if (current.includes(value)) return current.filter((each) => each !== value);
+  return single ? [value] : [...current, value];
 }
 
 export function selectedLabels<Key extends string>(

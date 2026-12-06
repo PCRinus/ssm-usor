@@ -169,7 +169,7 @@ function FilterPanel<Key extends string>({
   onClose,
 }: ListFiltersProps<Key> & { onClose: () => void }) {
   const toggle = (facet: ListFilterFacet<Key>, value: string) =>
-    onChange(withFacet(values, facet.key, toggled(values[facet.key], value)));
+    onChange(withFacet(values, facet.key, toggled(values[facet.key], value, facet.single)));
   return (
     <>
       <div className="grid min-h-0 gap-x-6 gap-y-1 overflow-y-auto overscroll-contain p-4 pb-2 sm:grid-cols-2">
@@ -324,7 +324,9 @@ function FilterSheet<Key extends string>({
     }
   }, [drilledKey]);
   const toggle = (facet: ListFilterFacet<Key>, value: string) =>
-    setPending((current) => withFacet(current, facet.key, toggled(current[facet.key], value)));
+    setPending((current) =>
+      withFacet(current, facet.key, toggled(current[facet.key], value, facet.single))
+    );
   const apply = () => {
     onChange(pending);
     onClose();

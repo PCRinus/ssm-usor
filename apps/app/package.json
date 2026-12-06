@@ -38,6 +38,7 @@
     "fflate": "^0.8.3",
     "libphonenumber-js": "catalog:",
     "lucide-react": "^1.64.0",
+    "maplibre-gl": "6.19.0",
     "pdfjs-dist": "^6.5.438",
     "posthog-js": "1.455.4",
     "react": "^19.3.1",

@@ -1,0 +1,123 @@
+---
+title: Radar
+description: Ce îți arată Radar, de unde vin semnalele și datele de contact, zona în care cauți, harta, cum adaugi o organizație la oferte sau o ignori, și ce spune legea despre contactarea organizațiilor.
+topics:
+  - id: radar.pagina
+    heading: Ce îți arată Radar
+  - id: radar.semnale
+    heading: Semnalele și de unde vin
+  - id: radar.contacte
+    heading: Datele de contact
+  - id: radar.cine
+    heading: Cine apare și cine nu
+  - id: radar.zona
+    heading: Zona și sursele
+  - id: radar.harta
+    heading: Harta
+  - id: radar.oferte
+    heading: Adăugarea la oferte și ignorarea
+  - id: radar.contactare
+    heading: Contactarea organizațiilor
+  - id: radar.credit
+    heading: Sursele și licențele lor
+sources:
+  - docs/architecture/adr-049-radar.md
+  - packages/contracts/src/radar.ts
+  - apps/api/src/modules/radar/handlers.ts
+  - supabase/migrations/20261207100000_radar.sql
+  - apps/app/src/features/radar/radar-page.tsx
+  - apps/app/src/features/radar/radar-row.tsx
+  - apps/app/src/features/radar/radar-signal.ts
+  - apps/app/src/features/radar/radar-zone-dialog.tsx
+  - apps/app/src/features/radar/map/radar-map-panel.tsx
+---
+
+**Radar** îți arată organizațiile din zona ta despre care a apărut de curând un fapt public care le face, probabil, să aibă nevoie acum de servicii SSM și SU: angajează, s-au înființat, au mai mulți angajați sau au cumpărat servicii SSM ori SU. Pentru fiecare vezi faptul, sursa lui și datele de contact pe care organizația le-a publicat, și o poți adăuga la oferte cu un singur clic.
+
+Radar face parte din planul Profesional, ca ofertele, și îl văd doar adminii organizației.
+
+## Ce îți arată Radar
+
+Fiecare rând este o organizație și arată:
+
+- **numele** organizației;
+- **semnalul**, într-o propoziție: de exemplu „Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.”. La un loc de muncă urmează, când se cunosc, câți angajați avea firma în ultimul bilanț, luna în care s-a înființat și județul sediului, dacă e altul decât cel în care se lucrează: „Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.”;
+- dedesubt, mai mic: „Nou de la ultima vizită”, când semnalul a apărut după ultima ta vizită în Radar, tipul semnalului, data lui, localitatea, distanța față de biroul tău și sursa, cu legătură la anunțul original când sursa o publică;
+- **datele de contact**: telefonul, adresa de e-mail și site-ul. O liniuță arată un telefon sau un e-mail care lipsește, iar site-ul apare doar când organizația are unul; când nu există niciun contact, rândul spune „Nu sunt publicate date de contact.”;
+- butoanele **Adaugă la Oferte** și **Ignoră**.
+
+Când o organizație are mai multe semnale, rândul îl arată pe cel mai nou și le numește pe celelalte dedesubt. Lista începe cu organizațiile care au, probabil, nevoie de SSM chiar acum, de exemplu un angajator care își caută primii angajați, o firmă tânără sau una care deschide un punct de lucru în alt județ; urmează celelalte, de la semnalul cel mai nou.
+
+„Nou de la ultima vizită” se socotește de la vizita ta de dinainte: rămâne pe rânduri cât timp ești pe pagină și dispare după ce o părăsești. Vizita e comună pentru toți adminii organizației.
+
+Un semnal rămâne în Radar douăsprezece luni de la data lui; un loc de muncă de la ANOFM rămâne cât timp anunțul este deschis.
+
+Radar nu spune că o organizație nu are deja un serviciu SSM: îți arată doar un fapt public recent, iar tu decizi dacă merită contactată.
+
+## Semnalele și de unde vin
+
+- **Angajează**: un loc de muncă liber publicat la ANOFM (Agenția Națională pentru Ocuparea Forței de Muncă), cu meseria și localitatea în care se lucrează. Orice angajator are nevoie de SSM de la primul angajat, așa că anunțurile unui angajator nou, mic sau care deschide un punct de lucru în alt județ apar primele.
+- **Firmă nouă**: o societate înregistrată în ultimele 90 de zile, din datele deschise ale ONRC (Oficiul Național al Registrului Comerțului), cu activitatea ei principală.
+- **Personal în creștere**: numărul mediu de angajați a crescut de la un bilanț la următorul, cu cel puțin doi sau de la zero la cel puțin unul, din bilanțurile publicate de Ministerul Finanțelor.
+- **Achiziție publică SSM/SU**: o instituție publică a cumpărat servicii SSM sau SU, din datele deschise ale SEAP (Sistemul Electronic de Achiziții Publice).
+
+Bilanțurile și datele ONRC se actualizează cel mult o dată pe lună, așa că semnalele lor pot întârzia câteva săptămâni.
+
+## Datele de contact
+
+Radar arată doar contactele pe care organizația le-a publicat ea însăși:
+
+- telefonul, e-mailul și site-ul din locurile publicate în Overture Maps Foundation, atunci când un singur loc din aceeași localitate poartă exact numele organizației; când potrivirea nu e sigură, contactul lipsește, pentru că un număr greșit e mai rău decât niciunul;
+- site-ul din datele ONRC;
+- telefonul fix din registrul ANAF (numerele care încep cu 02 sau 03);
+- pentru instituțiile publice, contactele din lista instituțiilor publice publicată pe data.gov.ro.
+
+## Cine apare și cine nu
+
+Apar doar societățile și instituțiile publice. **Persoanele fizice autorizate, întreprinderile individuale și cele familiale nu apar**: numele și adresa lor sunt datele personale ale celui care le deține. Nu apar nici firmele pe care ANAF le arată ca inactive sau radiate.
+
+**Numerele de mobil din registrul ANAF nu apar**: un mobil găsit doar acolo este, de cele mai multe ori, numărul personal al fondatorului. Un mobil pe care firma l-a publicat ea însăși, de exemplu pe pagina ei, apare.
+
+## Zona și sursele
+
+Zona este lista județelor în care cauți clienți. La început este județul organizației tale, din datele firmei. O schimbi din butonul **Zona și sursele**, unde alegi județele și tipurile de semnal pe care vrei să le vezi; un tip oprit nu mai apare nici în listă, nici în filtre. Zona e comună pentru toți adminii organizației.
+
+Distanța de pe fiecare rând se măsoară în linie dreaptă, de la biroul tău până la organizație, rotunjită la kilometru. Biroul este pus pe hartă în centrul localității din datele organizației tale; când Radar nu cunoaște localitatea, nu arată distanțe.
+
+Din **Filtre** alegi tipurile de semnal și o distanță între 10 și 100 km față de birou. Filtrele îngustează lista fără să schimbe zona. Filtrul de distanță lasă deoparte organizațiile a căror poziție nu e cunoscută. Căutarea găsește o organizație după nume sau după CUI.
+
+## Harta
+
+Pe calculator, harta stă lângă listă; pe telefon alegi între **Listă** și **Hartă**. Harta arată biroul tău, toate organizațiile găsite (nu doar cele de pe pagina listei) și, când ai ales o distanță, cercul ei.
+
+Organizațiile apropiate se adună într-un cerc cu numărul lor; un clic pe cerc mărește harta acolo. Organizațiile din același punct, care nu se despart oricât ai mări, ți le arată pe nume. O organizație a cărei adresă exactă nu se cunoaște stă în centrul localității ei, cu un contur punctat, și rândul ei spune „Poziție aproximativă”.
+
+**Arată pe hartă**, pe un rând, îi arată locul pe hartă. Un clic pe o organizație de pe hartă îi arată rândul în listă sau, pe telefon, sub hartă.
+
+Dacă harta nu se încarcă, lista funcționează în continuare; **Reîncarcă harta** mai încearcă o dată.
+
+## Adăugarea la oferte și ignorarea
+
+**Adaugă la Oferte** creează o ofertă cu numele, CUI-ul, județul, localitatea, adresa, codul CAEN, telefonul și e-mailul pe care Radar le are. O valoare pe care o ofertă nu o primește așa cum e, de exemplu un telefon prea lung, rămâne goală și o completezi tu. Rândul arată apoi „În Oferte”, cu **Deschide oferta**. O organizație care este deja oferta sau clientul tău arată asta în locul butonului de adăugare. Când numele sau CUI-ul organizației, așa cum apar în sursele publice, nu se pot folosi pentru o ofertă, Radar îți spune asta și o adaugi tu din **Oferte**, cu datele ei corecte.
+
+**Ignoră** scoate organizația din listă pentru toți adminii organizației tale. Imediat după, **Anulează** o aduce înapoi. Organizațiile ignorate le găsești în tabul **Ignorate**, de unde le readuci cu **Readu în Radar**.
+
+## Contactarea organizațiilor
+
+Radar nu trimite nimic. Cum contactezi o organizație hotărăști tu, iar regulile sunt diferite după mijloc:
+
+- **E-mail și SMS**: o ofertă trimisă prin e-mail sau SMS este o comunicare comercială, iar Legea 506/2004 privind prelucrarea datelor cu caracter personal și protecția vieții private în sectorul comunicațiilor electronice, art. 12 alin. (1), o permite doar cu acordul prealabil și expres al destinatarului. Alin. (4) aplică aceeași regulă și abonaților care sunt persoane juridice, deci și firmelor și instituțiilor din Radar. Faptul că o firmă și-a publicat adresa de e-mail nu înseamnă că a fost de acord să primească oferte pe ea.
+- **Scrisoare prin poștă**: o scrisoare trimisă prin poștă nu folosește comunicațiile electronice, așa că nu intră sub această regulă.
+- **Telefon**: art. 12 alin. (1) se referă și la „orice altă metodă care folosește serviciile de comunicații electronice destinate publicului”. Unii citesc aceste cuvinte ca acoperind și apelurile făcute de un om, nu doar pe cele automate, iar nicio autoritate nu a lămurit încă problema. Când suni, prezintă-te, spune de unde ai numărul (din datele publice ale firmei) și oprește-te dacă ți se cere.
+
+Aici e descris cum se aplică regula în Radar; nu este un sfat juridic pentru situația ta.
+
+## Sursele și licențele lor
+
+- **ANOFM**: locurile de muncă publicate de Agenția Națională pentru Ocuparea Forței de Muncă.
+- **ONRC**: datele deschise ale Oficiului Național al Registrului Comerțului, sub licența CC BY 4.0: firmele noi, datele firmelor și site-urile lor.
+- **Ministerul Finanțelor**: bilanțurile publicate, sub licența CC BY 4.0: numărul mediu de angajați.
+- **SEAP**: datele deschise ale achizițiilor publice, sub licența CC BY 4.0: cumpărările de servicii SSM și SU.
+- **ANAF**: datele firmelor din registrul contribuabililor, telefoanele fixe și, pentru locurile de muncă, numărul de angajați din ultimul bilanț.
+- **Overture Maps Foundation**: locurile publicate, sub licențele CDLA Permissive 2.0 și Apache 2.0: poziția pe hartă, telefonul, e-mailul și site-ul.
+- **Harta**: © contributorii OpenStreetMap, cu hărțile de la OpenFreeMap și OpenMapTiles.
