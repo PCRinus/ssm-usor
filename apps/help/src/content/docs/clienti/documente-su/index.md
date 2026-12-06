@@ -15,7 +15,7 @@ sources:
   - apps/app/src/features/documents/pack-folder.tsx
 ---
 
-Tabul **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.
+Pagina **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.
 
 ## Secțiunile și numerele
 

@@ -132,9 +132,9 @@ Un lucrător care pleacă de la client își păstrează accesul: evidența lui 
 
 Tabul **Portal** al unui fost lucrător e doar de citit: arată accesul și actul adițional cum sunt, dar nu-l mai inviți și nu-i retrimiți invitația. Rămân **Revocă accesul**, cât timp îl are, și **Revocă invitația**, pentru o invitație încă deschisă.
 
-## Tabul Portal al clientului
+## Pagina Portal și semnături a clientului
 
-Tabul **Portal** al unui client adună tot ce ține de portal: administratorul clientului, lucrătorii cu accesul fiecăruia și semnăturile care așteaptă.
+Pagina **Portal și semnături** a unui client adună tot ce ține de portal: administratorul clientului, lucrătorii cu accesul fiecăruia și semnăturile care așteaptă.
 
 ### Pornirea portalului
 

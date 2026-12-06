@@ -60,7 +60,7 @@ Un client e o firmă pentru care lucrezi. Pe pagina lui ții tot ce îi priveșt
 - **Următorul termen**: cea mai apropiată zi, de azi înainte, la care un lucrător actual trebuie instruit din nou, la SSM sau la SU. O liniuță înseamnă că nu e niciun termen de azi înainte, de exemplu când toți lucrătorii sunt de instruit;
 - **Adăugat**: ziua în care firma a devenit client, adică ziua în care ai adăugat-o sau, dacă a fost întâi ofertă, ziua în care a devenit client.
 
-Lista e ordonată după denumire și împărțită pe pagini. O poți ordona după oricare dintre coloane. Un clic pe rând deschide pagina clientului. Din meniul de la capătul rândului ajungi la **Modifică**, care deschide același tab, și, dacă ești admin, la **Arhivează…**.
+Lista e ordonată după denumire și împărțită pe pagini. O poți ordona după oricare dintre coloane. Un clic pe rând deschide pagina clientului. Din meniul de la capătul rândului ajungi la **Modifică**, care deschide pagina **Firmă și puncte de lucru** a clientului, și, dacă ești admin, la **Arhivează…**.
 
 Deasupra listei vezi câți clienți are. Când cauți sau filtrezi, vezi câți se potrivesc din total, de exemplu „12 din 80 de clienți”.
 

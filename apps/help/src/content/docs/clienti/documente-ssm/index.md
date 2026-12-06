@@ -25,11 +25,11 @@ sources:
   - apps/app/src/features/documents/generate-documents-dialog.tsx
 ---
 
-Tabul **Documentație SSM** al unui client ține documentele de securitate și sănătate în muncă pe care aplicația le scrie cu datele clientului: deciziile, materialele de instruire, instrucțiunile proprii, tematica, testul, registrele, evaluarea riscurilor, planul de prevenire și celelalte. Sunt așezate ca în dosarul tipărit, pe secțiuni, fiecare secțiune într-un dosar al ei. Tabul **Documentație SU** arată la fel; ce are în plus este în [Documentația SU](/clienti/documente-su/).
+Pagina **Documentație SSM** a unui client ține documentele de securitate și sănătate în muncă pe care aplicația le scrie cu datele clientului: deciziile, materialele de instruire, instrucțiunile proprii, tematica, testul, registrele, evaluarea riscurilor, planul de prevenire și celelalte. Sunt așezate ca în dosarul tipărit, pe secțiuni, fiecare secțiune într-un dosar al ei. Pagina **Documentație SU** arată la fel; ce are în plus este în [Documentația SU](/clienti/documente-su/).
 
 ## Dosarele
 
-Tabul se deschide pe toată documentația. Sus vezi câte documente sunt emise, câte sunt de actualizat, câte sunt ciorne și câte nu sunt generate încă, apoi o bară cu aceleași stări și, lângă ea, câte documente sunt în câte secțiuni. Butoanele **Descarcă documentația** și **Generează…** stau tot aici, deasupra dosarelor.
+Pagina se deschide pe toată documentația. Sus vezi câte documente sunt emise, câte sunt de actualizat, câte sunt ciorne și câte nu sunt generate încă, apoi o bară cu aceleași stări și, lângă ea, câte documente sunt în câte secțiuni. Butoanele **Descarcă documentația** și **Generează…** stau tot aici, deasupra dosarelor.
 
 Dedesubt, fiecare secțiune a dosarului tipărit este un dosar, și cea care are un singur document. Un dosar arată:
 
