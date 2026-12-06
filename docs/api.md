@@ -2244,7 +2244,11 @@ The context also holds `fromTenEmployees`, 10 current employees or more by the c
 decisions 1 to 6 and the note of 2.1 cite OMAI 163/2007 art. 17 then and art. 20 alin. (2)
 below ten, and the schedules 5.4 art. 18 lit. q) then and Legea 307/2006 art. 27 alin. (1)
 lit. e) below ten. It also holds `hasDetectionOrSprinklers`, for decision 1 to assign the
-report of a failed detection or sprinkler installation to the inspectorate within 24 hours.
+report of a failed detection or sprinkler installation to the inspectorate within 24 hours;
+`siteSheetInSet`, for decision 6 to have the site sheet presented only while the set holds it;
+`hasWaterReserve`, for decision 8 to have a water reserve of its own checked daily; and
+`representativeIsCoordinator`, for decision 9 to name the representative once when they are also
+the coordinator.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in
 `datedDocumentTypeKeys`, today only `fire_annual_report`, is held once per client and

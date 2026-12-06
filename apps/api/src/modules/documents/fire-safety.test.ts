@@ -352,16 +352,19 @@ describe('the fire-safety context', () => {
         seasons: context.seasonsDecision,
         control: context.controlDecision,
         register: context.installationRegister,
+        siteSheet: context.siteSheetInSet,
       };
     };
-    expect(held(9)).toEqual({ seasons: false, control: false, register: false });
-    expect(held(10)).toEqual({ seasons: true, control: true, register: true });
+    expect(held(9)).toEqual({ seasons: false, control: false, register: false, siteSheet: false });
+    expect(held(10)).toEqual({ seasons: true, control: true, register: true, siteSheet: true });
     expect(held(4, ['fire_decision_control'])).toEqual({
       seasons: false,
       control: true,
       register: false,
+      siteSheet: false,
     });
     expect(held(4, ['fire_installation_register'])).toMatchObject({ register: true });
+    expect(held(4, ['fire_site_sheet'])).toMatchObject({ siteSheet: true });
   });
 
   it('holds the installation register under ten while the client has an installation it keeps', () => {
@@ -844,6 +847,35 @@ describe('the fire-safety context', () => {
       }).hasDetectionOrSprinklers;
     expect(atOffice(true)).toBe(true);
     expect(atOffice(false)).toBe(false);
+  });
+
+  it('says whether an active workplace has a water reserve of its own, which decision 8 has checked', () => {
+    const withReserve = (waterReserveM3: number | null, workplaceId = workshopId) =>
+      buildFireSafetyContext({
+        ...facts,
+        fireSafety: {
+          ...facts.fireSafety,
+          buildings: facts.fireSafety.buildings.map((building) => ({
+            ...building,
+            workplaceId,
+            waterReserveM3,
+          })),
+        },
+      }).hasWaterReserve;
+    expect(buildFireSafetyContext(facts).hasWaterReserve).toBe(false);
+    expect(withReserve(12)).toBe(true);
+    expect(withReserve(null)).toBe(false);
+    expect(withReserve(12, 'archived-workplace')).toBe(false);
+  });
+
+  it('says whether the legal representative is also the coordinator, for decision 9 to name them once', () => {
+    expect(buildFireSafetyContext(facts).representativeIsCoordinator).toBe(true);
+    expect(
+      buildFireSafetyContext({
+        ...facts,
+        client: { ...facts.client, representativeName: 'Ana IONESCU' },
+      }).representativeIsCoordinator
+    ).toBe(false);
   });
 
   it('leaves who collects the waste null when it is blank, for decision 7 to name the workers on duty', () => {
@@ -1363,7 +1395,9 @@ describe('a fire-safety document generated again', () => {
       'fire.substances',
     ]);
     const context = buildPartialFireSafetyContext(stageTwoGaps);
-    expect(Object.keys(context).sort()).toEqual(wholeKeysWithout('fire', 'fireThemes'));
+    expect(Object.keys(context).sort()).toEqual(
+      wholeKeysWithout('fire', 'fireThemes', 'representativeIsCoordinator')
+    );
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
     expect(context.extinguisherRegister).toEqual({ rows: [], blankRows: Array(9).fill({}) });
     expect(context.installationSheets).toEqual([

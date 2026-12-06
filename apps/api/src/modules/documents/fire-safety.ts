@@ -15,6 +15,7 @@ import {
   type FireSubstanceDetail,
   fireSubstanceDetails,
   type FireSubstancesState,
+  isLegalRepresentative,
   type KnowledgeTest,
   missingSubstanceEssentials,
   printedDate,
@@ -448,6 +449,22 @@ export type FireSafetyContext = {
    */
   hasDetectionOrSprinklers: boolean;
   /**
+   * The set holds the site sheet 7.1, which decision 6 then tells the workplace managers to
+   * present. Outside `fire`, as `hasDetectionOrSprinklers`.
+   */
+  siteSheetInSet: boolean;
+  /**
+   * A listed workplace's building has a water reserve of its own, which decision 8 has checked
+   * daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)). Outside `fire`, as
+   * `hasDetectionOrSprinklers`.
+   */
+  hasWaterReserve: boolean;
+  /**
+   * The legal representative is also the coordinator, whom decision 9 then names once with both
+   * roles. Outside `fire`, as `hasDetectionOrSprinklers`.
+   */
+  representativeIsCoordinator: boolean;
+  /**
    * The fire-safety modules the positions apply, each once, in group and title order: what the
    * own instructions 2.1 annex (ADR 012, amendment of 2026-10-11). Top level, as in the other
    * set, so only the document that prints them holds them in its snapshot.
@@ -586,13 +603,13 @@ const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext
   'provider.legalName': ['provider'],
   'provider.fireSafetyTechnician': ['fireSafetyTechnician'],
   'provider.fireSafetyTechnicianCertificate': ['fireSafetyTechnician'],
-  'client.representativeName': ['client'],
+  'client.representativeName': ['client', 'representativeIsCoordinator'],
   'client.representativeRole': ['client'],
   'fire.trainingSchedule': ['fire', 'fireThemes'],
   'fire.smokingPolicy': ['fire'],
   'fire.waste': ['fire'],
   'responsible.workplace_manager': ['fire', 'fireThemes'],
-  'responsible.fire_safety_coordinator': ['fire'],
+  'responsible.fire_safety_coordinator': ['fire', 'representativeIsCoordinator'],
   'responsible.fire_intervention_leader': ['fire'],
   'positions.any': ['fire', 'fireThemes'],
   'fire.instructions': ['annexes', 'noAnnexes', 'fireThemes'],
@@ -676,6 +693,18 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
           (installation.kind === 'detection_alarm' || installation.kind === 'sprinklers')
       );
     },
+    siteSheetInSet: () => inSet('fire_site_sheet'),
+    hasWaterReserve: () => {
+      const listedIds = new Set(listed.workplaces.map((workplace) => workplace.id));
+      return facts.fireSafety.buildings.some(
+        (building) => listedIds.has(building.workplaceId) && (building.waterReserveM3 ?? 0) > 0
+      );
+    },
+    representativeIsCoordinator: () =>
+      isLegalRepresentative(
+        withRole(listed.responsiblePersons, 'fire_safety_coordinator')[0]!,
+        legalRepresentativeOf(facts)
+      ),
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
     fireThemes: () => fireThemes(listed),

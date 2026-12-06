@@ -1257,6 +1257,7 @@
   },
   "fromTenEmployees": false,
   "hasDetectionOrSprinklers": true,
+  "hasWaterReserve": false,
   "installationRegister": true,
   "installationSheets": [
     {
@@ -1725,5 +1726,7 @@
     "representativeName": "Ana IONESCU",
     "representativeRole": "Administrator"
   },
-  "seasonsDecision": false
+  "representativeIsCoordinator": true,
+  "seasonsDecision": false,
+  "siteSheetInSet": false
 }
