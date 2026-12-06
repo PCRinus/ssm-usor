@@ -75,19 +75,14 @@ function employerContext(facts: HiringFacts) {
   return parts;
 }
 
-function hiringSentence(facts: HiringFacts, homeCounty: CountyCode) {
+function hiringSentence(facts: HiringFacts) {
   // The occupation stays as ANOFM writes it: its nouns cannot be put into the plural reliably.
   const posts =
     facts.openPositions > 0
       ? countOf(facts.openPositions, 'loc de muncă liber', 'locuri de muncă libere')
       : 'un anunț de angajare';
-  const where = facts.workLocality
-    ? `, în ${facts.workLocality}${
-        facts.workCountyCode && facts.workCountyCode !== homeCounty
-          ? ` (${inCounty(facts.workCountyCode)})`
-          : ''
-      }`
-    : '';
+  // The row already shows the place, in the provider's own zone; "Sediul e în …" names a seat elsewhere.
+  const where = facts.workLocality ? `, în ${facts.workLocality}` : '';
   return [`Are ${posts} pentru ${facts.occupation}${where}.`, ...employerContext(facts)].join(' ');
 }
 
@@ -112,10 +107,10 @@ function purchaseSentence(signal: Extract<RadarSignal, { kind: 'achizitie' }>) {
   return `A cumpărat servicii ${domain} în ${monthYear.format(localDate(signal.happenedOn))}: ${facts.title.trim().replace(/\.+$/, '')}${value}.`;
 }
 
-export function radarSentence(signal: RadarSignal, homeCounty: CountyCode) {
+export function radarSentence(signal: RadarSignal) {
   switch (signal.kind) {
     case 'angajeaza':
-      return hiringSentence(signal.facts, homeCounty);
+      return hiringSentence(signal.facts);
     case 'firma_noua':
       return newFirmSentence(signal.facts);
     case 'crestere':
