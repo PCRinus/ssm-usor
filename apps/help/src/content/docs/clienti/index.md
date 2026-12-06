@@ -28,6 +28,9 @@ sources:
   - apps/app/src/features/clients/clients-page.tsx
   - apps/app/src/features/clients/client-columns.tsx
   - apps/app/src/features/clients/training-cell.tsx
+  - apps/app/src/features/clients/client-home.tsx
+  - apps/app/src/features/clients/client-home-model.ts
+  - apps/app/src/features/clients/client-sections.ts
   - apps/app/src/components/list-filters/list-filters.tsx
   - supabase/migrations/20261118100000_client_list_filters.sql
   - apps/app/src/features/clients/documentation-badge.tsx
@@ -57,7 +60,7 @@ Un client e o firmă pentru care lucrezi. Pe pagina lui ții tot ce îi priveșt
 - **Următorul termen**: cea mai apropiată zi, de azi înainte, la care un lucrător actual trebuie instruit din nou, la SSM sau la SU. O liniuță înseamnă că nu e niciun termen de azi înainte, de exemplu când toți lucrătorii sunt de instruit;
 - **Adăugat**: ziua în care firma a devenit client, adică ziua în care ai adăugat-o sau, dacă a fost întâi ofertă, ziua în care a devenit client.
 
-Lista e ordonată după denumire și împărțită pe pagini. O poți ordona după oricare dintre coloane. Un clic pe rând deschide pagina clientului, la tabul **Detalii**. Din meniul de la capătul rândului ajungi la **Modifică**, care deschide același tab, și, dacă ești admin, la **Arhivează…**.
+Lista e ordonată după denumire și împărțită pe pagini. O poți ordona după oricare dintre coloane. Un clic pe rând deschide pagina clientului. Din meniul de la capătul rândului ajungi la **Modifică**, care deschide același tab, și, dacă ești admin, la **Arhivează…**.
 
 Deasupra listei vezi câți clienți are. Când cauți sau filtrezi, vezi câți se potrivesc din total, de exemplu „12 din 80 de clienți”.
 
@@ -112,16 +115,21 @@ Poți ordona lista după aceste coloane ca să vezi întâi clienții la care ma
 
 ## Pagina unui client
 
-În capul paginii vezi denumirea clientului, CUI-ul și câți lucrători actuali are. Dedesubt sunt taburile clientului:
+Un clic pe un client din listă deschide pagina lui. În capul paginii vezi denumirea clientului, CUI-ul și câți lucrători actuali are, cu **Importă cu AI** și, pentru admini, **Arhivează…**.
 
-- **Detalii**: datele firmei, reprezentantul legal, sediul și punctele de lucru, persoana de contact și, pentru admini, notițele. Vezi [Detalii](/clienti/detalii/);
-- **Lucrători**: lucrătorii clientului, cu instruirea și testarea lor. Vezi [Lucrători](/clienti/angajati/);
-- **Posturi de lucru**, **Mijloace de apărare**, **Instruire și responsabili** și **Instruiri ținute**: datele din care se întocmesc documentele și evidența instruirilor;
-- **Documentație SSM** și **Documentație SU**: cele două seturi de documente. Vezi [Documentația SSM](/clienti/documente-ssm/) și [Documentația SU](/clienti/documente-su/);
-- **Contract**: contractul de prestări servicii cu clientul, pe care îl văd doar adminii;
-- **Alte documente** și **Portal**.
+Dedesubt, **Ce e de făcut** strânge ce așteaptă acum la client, cel mai urgent primul: un import cu părți de verificat și termenul lui, verificările mijloacelor de apărare cu termenul depășit, lucrătorii de instruit sau cu instruirea scadentă în următoarele 30 de zile, datele care lipsesc documentației SSM sau SU, documentele de actualizat, zonele de risc sugerate, semnăturile care așteaptă în portal și, pentru admini, contractul care se încheie în următoarele 60 de zile. Fiecare rând are butonul care te duce acolo unde rezolvi. Când nu e nimic, scrie „Nimic urgent pentru acest client.”
 
-Documentele se întocmesc din ce completezi în celelalte taburi. Când îți lipsește ceva la generare, lista datelor lipsă te duce la câmpul de completat, pe tabul lui.
+Sub el sunt toate secțiunile clientului, în trei grupe. Fiecare rând arată pe scurt în ce stare e secțiunea, de exemplu **Complet**, „3 date de completat” sau „termen depășit”:
+
+- **Lucrători și instruiri**: **Lucrători** (vezi [Lucrători](/clienti/angajati/)), **Program de instruire și responsabili**, **Instruiri ținute** și **Portal și semnături**;
+- **Documentație**: **Documentație SSM** și **Documentație SU** (vezi [Documentația SSM](/clienti/documente-ssm/) și [Documentația SU](/clienti/documente-su/)), **Contract**, contractul de prestări servicii cu clientul, pe care îl văd doar adminii, și **Alte documente**;
+- **Datele clientului**: **Firmă, reprezentant și contacte** și **Puncte de lucru**, amândouă pe pagina **Firmă și puncte de lucru** (vezi [Firmă și puncte de lucru](/clienti/detalii/)), **Mijloace de apărare** și **Posturi și riscuri**.
+
+Un client nou, la care nu e completat încă nimic, are în locul listei **Primii pași**: firma, punctele de lucru, posturile, lucrătorii și apoi generarea documentației, în ordinea în care se completează.
+
+Fiecare secțiune se deschide pe o pagină a ei. Sub titlu e numele clientului, cu legătură înapoi la pagina lui, iar sus și jos ai legături spre secțiunea dinainte și cea de după din aceeași grupă. Săgeata din stânga titlului te întoarce la pagina clientului.
+
+Documentele se întocmesc din ce completezi în celelalte secțiuni. Când îți lipsește ceva la generare, lista datelor lipsă te duce la câmpul de completat, pe pagina lui.
 
 ## Arhivarea unui client
 
@@ -174,4 +182,4 @@ Ofertele, cu contractele lor, fac parte din planul **Profesional** și din perio
 - le poți arhiva, reactiva și transforma în clienți, ca până acum;
 - nu poți adăuga oferte noi și nu le poți modifica: datele firmei, persoana de contact, notițele, fișierele și contractul rămân cum sunt. Butoanele acestor acțiuni nu mai apar, iar o notă pe pagină îți spune de ce și te duce la [Abonament](/organizatie/abonament/).
 
-Contractul unui client îl lucrezi pe orice plan, pe tabul **Contract**. Și o ofertă transformată în client își are de atunci contractul acolo, unde îl poți modifica, emite și trimite ca pe al oricărui client.
+Contractul unui client îl lucrezi pe orice plan, pe pagina **Contract** a clientului. Și o ofertă transformată în client își are de atunci contractul acolo, unde îl poți modifica, emite și trimite ca pe al oricărui client.

@@ -89,7 +89,7 @@ Numărul documentului nu este numărul deciziei. O decizie poartă sub titlu „
 
 Documentul **13**, „Atribuții și răspunderi în domeniul securității și sănătății în muncă – anexe la fișele posturilor”, îl primește orice client. Legea nr. 319/2006, art. 13 lit. d), cere angajatorului să stabilească prin fișa postului atribuțiile și răspunderile fiecărui lucrător în domeniul securității și sănătății în muncă, iar H.G. nr. 1425/2006, art. 15 alin. (1) pct. 4, face din propunerea lor o activitate a serviciului de prevenire și protecție, cu aprobarea angajatorului. Fișa postului rămâne documentul angajatorului; documentul 13 îi dă partea de securitate și sănătate în muncă, câte o anexă pentru fiecare post.
 
-Pe prima pagină sunt semnăturile de predare: a ta, „Am propus și predat un exemplar”, și a angajatorului, „Am primit și aprobat”, apoi lista anexelor. Fiecare anexă începe pe o pagină nouă, în ordinea alfabetică a posturilor din tabul **Posturi de lucru**, și are rândul ei de aprobare, pentru că se păstrează la dosar lângă fișele postului respectiv. Un post fără angajați își primește și el anexa.
+Pe prima pagină sunt semnăturile de predare: a ta, „Am propus și predat un exemplar”, și a angajatorului, „Am primit și aprobat”, apoi lista anexelor. Fiecare anexă începe pe o pagină nouă, în ordinea alfabetică a posturilor din pagina **Posturi și riscuri**, și are rândul ei de aprobare, pentru că se păstrează la dosar lângă fișele postului respectiv. Un post fără angajați își primește și el anexa.
 
 O anexă cuprinde:
 

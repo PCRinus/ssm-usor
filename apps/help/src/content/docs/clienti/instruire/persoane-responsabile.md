@@ -15,7 +15,7 @@ sources:
   - apps/app/src/features/training/responsible-person-schema.ts
 ---
 
-Persoanele responsabile sunt oamenii pe care clientul îi numește prin decizii: cine face instruirea, cine dă primul ajutor, cine evaluează riscurile, cine acționează în caz de pericol grav și iminent, cine îi reprezintă pe lucrători și cine organizează apărarea împotriva incendiilor. Le găsești pe tabul **Instruire și responsabili**, în ultimul card.
+Persoanele responsabile sunt oamenii pe care clientul îi numește prin decizii: cine face instruirea, cine dă primul ajutor, cine evaluează riscurile, cine acționează în caz de pericol grav și iminent, cine îi reprezintă pe lucrători și cine organizează apărarea împotriva incendiilor. Le găsești pe pagina **Program de instruire și responsabili**, în ultimul card.
 
 ## Lista persoanelor responsabile
 

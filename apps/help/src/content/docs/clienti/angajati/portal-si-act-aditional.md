@@ -1,6 +1,6 @@
 ---
 title: Portalul și actul adițional
-description: Cum îi dai unui lucrător acces la portal, ce găsești pe tabul Portal al clientului și cum ții evidența actului adițional prin care lucrătorul acceptă să semneze electronic fișele de instruire.
+description: Cum îi dai unui lucrător acces la portal, ce găsești pe pagina Portal și semnături a clientului și cum ții evidența actului adițional prin care lucrătorul acceptă să semneze electronic fișele de instruire.
 topics:
   - id: angajati.portal
     heading: Accesul la portal
@@ -90,7 +90,7 @@ SMS-urile pleacă doar la numere din România (+40) și nu pleacă deloc în per
 - în perioada de probă, telefonul apare în dialog, dar nu se poate alege: sub el scrie „SMS, după ce alegi un plan”, iar dialogul îți spune că invitația și codurile de semnare pleacă pe email. Dacă lucrătorul are doar telefon, adaugă-i un email cu **Modifică datele**;
 - un număr din altă țară apare cu „SMS doar spre numere din România”. Dacă e singurul contact al lucrătorului, dialogul îți spune din ce țară e numărul și îți cere un email.
 
-La fel e și la invitarea administratorului clientului, din tabul **Portal**: în perioada de probă SMS-ul nu se poate alege, iar sub telefon scrie că SMS trimitem doar spre numere din România.
+La fel e și la invitarea administratorului clientului, din pagina **Portal și semnături**: în perioada de probă SMS-ul nu se poate alege, iar sub telefon scrie că SMS trimitem doar spre numere din România.
 
 Invitația e valabilă 30 de zile. Până o acceptă, vezi **Invitat**, cu data trimiterii și data la care expiră; după 30 de zile, **Invitație expirată**. **Retrimite**, pe rândul **Acces**, reînnoiește invitația și retrimite mesajul, cel mult o dată la 10 minute; până atunci, sub buton scrie ora de la care poți retrimite.
 
@@ -109,7 +109,7 @@ Fără email și fără telefon, rândul **Primește codul** arată „Fără em
 
 ### Invitarea lucrătorilor din fișe
 
-După un import de lucrători din fișele de instruire, îi inviți pe toți în portal deodată, cu **Invită în portal lucrătorii din fișe**. Butonul e în cardul pe care tabul **Lucrători** îl arată după confirmarea importului și la vizitele următoare, cât timp unii dintre lucrătorii aduși nu sunt nici invitați, nici în portal. Cu **Ascunde** nu-l mai vezi pentru acel import, în browserul în care lucrezi. Dacă mai multe importuri au lucrători de invitat, cardul îl arată pe cel mai recent; după ce îi inviți sau îl ascunzi, apare următorul.
+După un import de lucrători din fișele de instruire, îi inviți pe toți în portal deodată, cu **Invită în portal lucrătorii din fișe**. Butonul e în cardul pe care pagina **Lucrători** îl arată după confirmarea importului și la vizitele următoare, cât timp unii dintre lucrătorii aduși nu sunt nici invitați, nici în portal. Cu **Ascunde** nu-l mai vezi pentru acel import, în browserul în care lucrezi. Dacă mai multe importuri au lucrători de invitat, cardul îl arată pe cel mai recent; după ce îi inviți sau îl ascunzi, apare următorul.
 
 Dialogul începe cu ce găsesc lucrătorii în portal, în ordine: informarea despre cum le folosim datele, la care apasă „Am înțeles”; actul adițional privind semnarea electronică, primul lucru de semnat; apoi instruirile de acum înainte, pe care le semnează pe telefon. Instruirile transcrise de pe fișe rămân semnate pe hârtie și apar doar de citit. Nu li se cere niciun acord: informarea doar îi anunță, pentru că evidența instruirilor e o obligație legală a angajatorului.
 

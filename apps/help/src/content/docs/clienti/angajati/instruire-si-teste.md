@@ -1,6 +1,6 @@
 ---
 title: Instruirea și testele unui lucrător
-description: Ce arată taburile Instruire SSM și Instruire SU ale unui lucrător și tabul Instruiri ținute al clientului, cum se calculează termenul, când îl așteaptă un test, cum se întocmește fișa individuală și cum se semnează fișa atribuțiilor SSM.
+description: Ce arată taburile Instruire SSM și Instruire SU ale unui lucrător și pagina Instruiri ținute a clientului, cum se calculează termenul, când îl așteaptă un test, cum se întocmește fișa individuală și cum se semnează fișa atribuțiilor SSM.
 topics:
   - id: angajati.instruire
     heading: Taburile de instruire

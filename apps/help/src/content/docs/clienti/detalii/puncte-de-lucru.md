@@ -63,13 +63,13 @@ Un punct de lucru e un loc în care lucrează lucrătorii clientului: sediul, un
 
 ## Lista punctelor de lucru
 
-Punctele de lucru sunt pe tabul **Detalii**, în tabelul **Sediu și puncte de lucru**, cu sediul social primul și celelalte după denumire. Fiecare rând arată:
+Punctele de lucru sunt pe pagina **Firmă și puncte de lucru**, în tabelul **Sediu și puncte de lucru**, cu sediul social primul și celelalte după denumire. Fiecare rând arată:
 
 - **Denumire**, iar dedesubt felul locului: **Sediu social**, **Sediu social, fără activitate** (vezi [La sediul social se desfășoară activitate](#la-sediul-social-se-desfășoară-activitate)) sau **Șantier temporar sau mobil** (vezi [Felul locului de muncă](#felul-locului-de-muncă)). Unui punct de lucru căruia îi lipsesc date cerute de documentele SU îi vezi în locul lor, cu portocaliu, **Date SU incomplete** (vezi [Date SU incomplete](#date-su-incomplete));
 - **Adresă**, iar la sediul social, cu portocaliu, adresa din datele firmei când diferă (vezi [Când adresa sediului diferă](#când-adresa-sediului-diferă));
 - **Activitate** (vezi [Activitatea](#activitatea));
 - **Lucrători**: câți lucrători actuali au acest punct de lucru. Numărul duce la lista **Lucrători** a clientului, filtrată pe punctul de lucru, unde îi vezi pe aceiași lucrători;
-- **Mijloace de apărare**: câte stingătoare, alte echipamente și instalații are punctul de lucru pe tabul **Mijloace de apărare**, cu un link spre el, iar dedesubt cea mai apropiată verificare. Dacă a trecut termenul unei verificări, vezi cu roșu câte au verificarea depășită. Un punct de lucru la care se desfășoară activitate și nu are niciun stingător arată cu portocaliu **Niciun stingător**, pentru că documentele SU cer cel puțin unul.
+- **Mijloace de apărare**: câte stingătoare, alte echipamente și instalații are punctul de lucru pe pagina **Mijloace de apărare**, cu un link spre el, iar dedesubt cea mai apropiată verificare. Dacă a trecut termenul unei verificări, vezi cu roșu câte au verificarea depășită. Un punct de lucru la care se desfășoară activitate și nu are niciun stingător arată cu portocaliu **Niciun stingător**, pentru că documentele SU cer cel puțin unul.
 
 Când unii lucrători actuali nu au punct de lucru, tabelul se încheie cu rândul **Fără punct de lucru** și numărul lor. Numărul, ca și rândul, duce la lista **Lucrători** filtrată pe **Fără punct de lucru**, unde le poți alege punctul de lucru din fișa fiecăruia. Tot aici apar, deocamdată, și lucrătorii care lucrează la distanță. Lucrătorii care au un punct de lucru arhivat nu se numără nici la un rând.
 
@@ -105,7 +105,7 @@ Când e debifată:
 - documentele SU lasă sediul deoparte peste tot unde enumeră locurile de muncă: lista mijloacelor de apărare (5.1), fișa și instrucțiunile afișate la locul de muncă (5.2), decizia pentru perioadele caniculare și sezonul rece (1.8), graficele de verificare (5.4), registrele, raportul de evaluare (7.2) și tematica (3.1);
 - lista mijloacelor de apărare împotriva incendiilor spune într-un rând că la sediul social nu se desfășoară activitate, cu adresa sediului, ca să se vadă de ce acolo nu e niciun stingător;
 - adresa sediului rămâne adresa firmei unde documentele o tipăresc ca atare, de exemplu pe fișa obiectivului;
-- pe tabul **Mijloace de apărare** sediul nu mai are card. Ce ai completat înainte pentru el (datele SU, stingătoarele, instalațiile, verificările, clădirea) rămâne păstrat, dar nu se mai vede și nu se tipărește; revine dacă bifezi din nou căsuța;
+- pe pagina **Mijloace de apărare** sediul nu mai are card. Ce ai completat înainte pentru el (datele SU, stingătoarele, instalațiile, verificările, clădirea) rămâne păstrat, dar nu se mai vede și nu se tipărește; revine dacă bifezi din nou căsuța;
 - sediul nu mai poate fi ales ca punct de lucru al unui angajat, nici la importul angajaților din fișe;
 - sediul nu mai poate fi ales ca loc de muncă al unei persoane responsabile. O persoană legată de sediu dinainte rămâne așa, iar documentele SU o trec ca pe una legată de toate locurile de muncă.
 
@@ -162,7 +162,7 @@ Un șantier nu are suprafață utilă și nici normă de dotare cu stingătoare,
 
 ### Suprafața utilă
 
-În metri pătrați, un număr întreg între 1 și 1.000.000. Altfel vezi „Introdu suprafața în metri pătrați, un număr întreg de la 1 la 1.000.000.” Lista mijloacelor de apărare împotriva incendiilor o tipărește, iar tabul **Mijloace de apărare** o folosește ca să-ți arate câte stingătoare recomandă norma.
+În metri pătrați, un număr întreg între 1 și 1.000.000. Altfel vezi „Introdu suprafața în metri pătrați, un număr întreg de la 1 la 1.000.000.” Lista mijloacelor de apărare împotriva incendiilor o tipărește, iar pagina **Mijloace de apărare** o folosește ca să-ți arate câte stingătoare recomandă norma.
 
 ### Norma de dotare cu stingătoare
 
@@ -176,7 +176,7 @@ Categoria de construcție în care se încadrează spațiul, din anexa 6 a Norme
 
 Sub listă vezi ce cuprinde categoria aleasă. Pentru un spațiu care nu se încadrează în nicio categorie, de exemplu un atelier, alege **Fără normă din anexa 6**.
 
-Pe tabul **Mijloace de apărare**, lângă numărul de stingătoare al punctului de lucru, vezi minimul orientativ: suprafața împărțită la suprafața din normă, rotunjită în sus, cel puțin un stingător. La clădirile de locuit vezi „cel puțin unul pe nivel”, iar fără normă nu vezi niciun minim. Anexa socotește numărul după suprafața desfășurată; aplicația îl socotește din suprafața pe care o scrii aici.
+Pe pagina **Mijloace de apărare**, lângă numărul de stingătoare al punctului de lucru, vezi minimul orientativ: suprafața împărțită la suprafața din normă, rotunjită în sus, cel puțin un stingător. La clădirile de locuit vezi „cel puțin unul pe nivel”, iar fără normă nu vezi niciun minim. Anexa socotește numărul după suprafața desfășurată; aplicația îl socotește din suprafața pe care o scrii aici.
 
 Minimul e doar o indicație: nu se tipărește și nu oprește generarea. Anexa îl numește orientativ și spune că tipul și numărul de stingătoare le stabilește proiectantul sau, la construcțiile existente, scenariile de incendiu ori persoana cu atribuții, după riscul de incendiu și materialele din spațiu. Ce cere aplicația la generare e cel puțin un stingător la fiecare punct de lucru activ, în afară de sediul social la care nu se desfășoară activitate.
 
@@ -206,7 +206,7 @@ Rândul din listă arată că punctului de lucru îi lipsește cel puțin unul d
 
 ## Substanțele periculoase
 
-Pe tabul **Mijloace de apărare**, sub punctele de lucru, cardul **Substanțe periculoase** ține lista substanțelor periculoase ale clientului, pe care documentele SU o tipăresc în lista substanțelor periculoase (5.3). Pentru fiecare substanță scrii denumirea, clasificarea, cantitatea deținută și opt texte: proprietățile fizico-chimice, codurile de identificare, riscurile pentru sănătate și mediu, mijloacele de protecție, măsurile de intervenție și de prim ajutor, substanțele pentru stingere, locul de depozitare și modul de manipulare. Sub fiecare câmp scrie din ce secțiune a fișei cu date de securitate se copiază. Un text lăsat gol apare în listă ca loc de completat.
+Pe pagina **Mijloace de apărare**, sub punctele de lucru, cardul **Substanțe periculoase** ține lista substanțelor periculoase ale clientului, pe care documentele SU o tipăresc în lista substanțelor periculoase (5.3). Pentru fiecare substanță scrii denumirea, clasificarea, cantitatea deținută și opt texte: proprietățile fizico-chimice, codurile de identificare, riscurile pentru sănătate și mediu, mijloacele de protecție, măsurile de intervenție și de prim ajutor, substanțele pentru stingere, locul de depozitare și modul de manipulare. Sub fiecare câmp scrie din ce secțiune a fișei cu date de securitate se copiază. Un text lăsat gol apare în listă ca loc de completat.
 
 Fișa cu date de securitate o primește clientul de la furnizorul produsului. Regulamentul (CE) nr. 1907/2006 (REACH), art. 31 alin. (1), îi cere furnizorului unui produs periculos s-o dea, întocmită după anexa II, cu cele 16 secțiuni ale ei; alin. (5) cere ca fișa să fie într-o limbă oficială a statului în care se vinde produsul, iar alin. (8), s-o dea gratuit, pe hârtie sau electronic, cel târziu la prima livrare. Clasificarea din secțiunea 2 este cea după Regulamentul (CE) nr. 1272/2008 (CLP).
 

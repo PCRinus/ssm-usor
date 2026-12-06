@@ -1,6 +1,6 @@
 ---
-title: Detalii
-description: Tabul Detalii al clientului, parte cu parte, cu datele firmei, reprezentantul legal, persoana de contact, notițele și importurile AI, și documentele care le folosesc.
+title: Firmă și puncte de lucru
+description: Pagina Firmă și puncte de lucru a clientului, parte cu parte, cu datele firmei, reprezentantul legal, persoana de contact, notițele și importurile AI, și documentele care le folosesc.
 topics:
   - id: detalii.date-firma
     heading: Datele firmei
@@ -51,9 +51,9 @@ sources:
   - supabase/migrations/20261022100000_legal_representative_employee.sql
 ---
 
-**Detalii** e primul tab al clientului și ține ce știi despre firmă: datele ei, reprezentantul legal și persoana de contact, sediul și punctele de lucru și, pentru admini, notițele. Fiecare parte se modifică separat: **Modifică** deschide pe loc câmpurile ei, iar unde nu e încă nimic completat butonul se numește **Adaugă**.
+**Firmă și puncte de lucru** ține ce știi despre firmă: datele ei, reprezentantul legal și persoana de contact, sediul și punctele de lucru și, pentru admini, notițele. Fiecare parte se modifică separat: **Modifică** deschide pe loc câmpurile ei, iar unde nu e încă nimic completat butonul se numește **Adaugă**.
 
-Pe un client arhivat tabul se poate doar citi (vezi [Un client arhivat](/clienti/#un-client-arhivat)).
+Pe un client arhivat pagina se poate doar citi (vezi [Un client arhivat](/clienti/#un-client-arhivat)).
 
 ## Datele firmei
 
@@ -66,7 +66,7 @@ Panoul **Date firmă și persoane** arată, rând cu rând:
 - **Client din**, ziua în care clientul a fost adăugat sau, pentru o ofertă transformată în client, ziua transformării;
 - **Reprezentant legal** și **Persoană de contact**, fiecare cu butonul lui (vezi mai jos).
 
-Denumirea și CUI-ul sunt deasupra tabului, în capul paginii clientului, așa că panoul nu le mai repetă. Le modifici tot de aici: **Modifică datele firmei** deschide pe loc câmpurile firmei, cu denumirea și CUI-ul, numărul din Registrul Comerțului, codul CAEN și sediul social, inclusiv **Caută la ANAF**. Pe telefon butonul se numește doar **Modifică**. Câmpurile, căutarea la ANAF și regulile lor sunt explicate în [Adăugarea și modificarea unui client](/clienti/adaugare-si-modificare/#identificare).
+Denumirea și CUI-ul sunt în capul paginii clientului, așa că panoul nu le mai repetă. Le modifici tot de aici: **Modifică datele firmei** deschide pe loc câmpurile firmei, cu denumirea și CUI-ul, numărul din Registrul Comerțului, codul CAEN și sediul social, inclusiv **Caută la ANAF**. Pe telefon butonul se numește doar **Modifică**. Câmpurile, căutarea la ANAF și regulile lor sunt explicate în [Adăugarea și modificarea unui client](/clienti/adaugare-si-modificare/#identificare).
 
 ## Reprezentantul legal
 
@@ -119,15 +119,15 @@ Scrie-l cum vrei să apară pe documente, de exemplu „0721 000 000”. Aplica�
 
 Notițele le văd doar adminii organizației. Aici ții discuțiile, prețurile și pașii următori cu clientul, în cel mult 5000 de caractere. Notițele nu apar în niciun document și nici în portal.
 
-Pe tabul **Detalii** notițele se citesc ca text. **Modifică**, sau **Adaugă** cât timp nu ai scris nimic, deschide câmpul. **Salvează** le păstrează și închide câmpul, iar **Renunță** îl închide fără să schimbe nimic.
+Pe pagina **Firmă și puncte de lucru** notițele se citesc ca text. **Modifică**, sau **Adaugă** cât timp nu ai scris nimic, deschide câmpul. **Salvează** le păstrează și închide câmpul, iar **Renunță** îl închide fără să schimbe nimic.
 
 Pe pagina unei oferte câmpul notițelor e mereu deschis: scrii direct în el și salvezi cu **Salvează notițele**. Până atunci vezi „Modificări nesalvate”. Un client care a fost întâi ofertă își păstrează notițele de atunci.
 
 ## Importurile AI
 
-Cât timp un import al clientului are instrucțiuni proprii sau evaluări de risc pe care nu le-ai confirmat, tabul începe cu ele. Titlul spune câte părți mai ai de verificat și până când, de exemplu „2 părți de verificat până pe 26 noiembrie”: le poți confirma în cele 14 zile de după crearea sau completarea clientului, iar ziua din titlu e prima la care expiră una dintre ele. O parte care încă se citește sau a cărei citire s-a oprit nu intră în număr, fiindcă nu e încă gata de verificat; cât timp nicio parte nu e gata, titlul e „Ce mai ai de făcut până pe …”. Dedesubt vezi importul, cu ziua, cine l-a pornit și câte fișiere a avut, apoi părțile, de exemplu **IPSSM**, **IPSU** sau **Evaluări de risc**, fiecare cu starea ei. **Verifică importul** deschide pagina importului, de unde ajungi la fiecare parte. După ce le confirmi pe toate sau trece termenul, panoul dispare.
+Cât timp un import al clientului are instrucțiuni proprii sau evaluări de risc pe care nu le-ai confirmat, pagina începe cu ele, iar pagina clientului le arată primele la **Ce e de făcut**. Titlul spune câte părți mai ai de verificat și până când, de exemplu „2 părți de verificat până pe 26 noiembrie”: le poți confirma în cele 14 zile de după crearea sau completarea clientului, iar ziua din titlu e prima la care expiră una dintre ele. O parte care încă se citește sau a cărei citire s-a oprit nu intră în număr, fiindcă nu e încă gata de verificat; cât timp nicio parte nu e gata, titlul e „Ce mai ai de făcut până pe …”. Dedesubt vezi importul, cu ziua, cine l-a pornit și câte fișiere a avut, apoi părțile, de exemplu **IPSSM**, **IPSU** sau **Evaluări de risc**, fiecare cu starea ei. **Verifică importul** deschide pagina importului, de unde ajungi la fiecare parte. După ce le confirmi pe toate sau trece termenul, panoul dispare.
 
-Celelalte importuri confirmate sunt la sfârșitul tabului, sub **Importuri AI**, cel mai nou primul: ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat, **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Un import cu părți de verificat nu apare și aici, ca să nu-l vezi de două ori. Rândul deschide pagina importului, cu fișierele lui și cu instrucțiunile și evaluările de risc din pachet. Totul despre import e în [După crearea clientului](/clienti/import/#după-crearea-clientului).
+Celelalte importuri confirmate sunt la sfârșitul paginii, sub **Importuri AI**, cel mai nou primul: ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat, **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Un import cu părți de verificat nu apare și aici, ca să nu-l vezi de două ori. Rândul deschide pagina importului, cu fișierele lui și cu instrucțiunile și evaluările de risc din pachet. Totul despre import e în [După crearea clientului](/clienti/import/#după-crearea-clientului).
 
 ## Când documentele cer date de aici
 
