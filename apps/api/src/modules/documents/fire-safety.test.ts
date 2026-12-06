@@ -1399,6 +1399,94 @@ describe('the fire-safety context', () => {
     );
   });
 
+  it('schedules the periodic training of each category in the months of decision 2, on its days, its trainers those of the themes', () => {
+    const context = buildFireSafetyContext(facts);
+    const schedule = context.fireTrainingSchedule;
+    expect(schedule).toMatchObject({
+      periodicLabel: '2 ore',
+      workplaceNames: 'Sediul social, Atelier Ghiroda',
+    });
+    const trainedIn = (category: (typeof schedule.categories)[number]) =>
+      (
+        [
+          'jan',
+          'feb',
+          'mar',
+          'apr',
+          'may',
+          'jun',
+          'jul',
+          'aug',
+          'sep',
+          'oct',
+          'nov',
+          'dec',
+        ] as const
+      )
+        .filter((month) => category[month] !== '')
+        .map((month) => `${month} ${category[month]}`);
+    expect(schedule.categories.map(trainedIn)).toEqual([
+      ['feb 2–7', 'aug 2–7'],
+      ['feb 2–7', 'may 2–7', 'aug 2–7', 'nov 2–7'],
+    ]);
+    expect(schedule.categories.map(({ label, periodicity }) => [label, periodicity])).toEqual([
+      ['Personal administrativ', 'la 6 luni'],
+      ['Personal de execuție', 'la 3 luni'],
+    ]);
+    expect(schedule.categories.map(({ trainers }) => trainers)).toEqual(
+      context.fireThemes!.categories.map(({ periodicTrainers }) => periodicTrainers)
+    );
+  });
+
+  it('prints a training window of one day as that day', () => {
+    const oneDay = {
+      ...facts,
+      fireSafety: { ...facts.fireSafety, card: { ...card, trainingDayFrom: 3, trainingDayTo: 3 } },
+    };
+    expect(buildFireSafetyContext(oneDay).fireTrainingSchedule.categories[0]!.feb).toBe('3');
+  });
+
+  it('plans a drill each half-year at every active workplace, the registered office first', () => {
+    expect(buildFireSafetyContext(facts).fireDrills.rows).toEqual([
+      { workplace: 'Sediul social', period: 'Semestrul I' },
+      { workplace: 'Atelier Ghiroda', period: 'Semestrul I' },
+      { workplace: 'Sediul social', period: 'Semestrul II' },
+      { workplace: 'Atelier Ghiroda', period: 'Semestrul II' },
+    ]);
+  });
+
+  it('fills the own control report with each workplace, its address and its installations', () => {
+    expect(buildFireSafetyContext(facts).fireControlReport.workplaces).toEqual([
+      {
+        name: 'Sediul social',
+        address: 'București, Sector 1, Calea Victoriei 122A',
+        installations:
+          'Instalație de detectare, semnalizare și avertizare la incendiu; Hidranți interiori – Câte unul pe nivel',
+      },
+      {
+        name: 'Atelier Ghiroda',
+        address: 'Ghiroda, județul Timiș, Str. Industriilor 4',
+        installations: 'Hidranți exteriori – Doi hidranți în curte',
+      },
+    ]);
+    const bare = buildFireSafetyContext({
+      ...facts,
+      fireSafety: { ...facts.fireSafety, installations: [] },
+    });
+    expect(bare.fireControlReport.workplaces.map(({ installations }) => installations)).toEqual([
+      '—',
+      '—',
+    ]);
+  });
+
+  it('keeps the four forms every client keeps apart from `fire`, with the decision numbers they cite', () => {
+    const context = buildFireSafetyContext(facts);
+    expect(context.fireDecisionNumbers).toEqual(context.fire.decisionNumbers);
+    for (const part of ['fireTrainingSchedule', 'fireDrills', 'fireControlReport'] as const) {
+      expect(context.fire).not.toHaveProperty(part);
+    }
+  });
+
   it('cites a module without numbered articles by its title alone', () => {
     const sessions = buildFireSafetyContext({
       ...facts,
@@ -1530,7 +1618,14 @@ describe('a fire-safety document generated again', () => {
     ]);
     const context = buildPartialFireSafetyContext(stageTwoGaps);
     expect(Object.keys(context).sort()).toEqual(
-      wholeKeysWithout('fire', 'fireThemes', 'representativeIsCoordinator')
+      wholeKeysWithout(
+        'fire',
+        'fireThemes',
+        'representativeIsCoordinator',
+        'fireTrainingSchedule',
+        'fireDrills',
+        'fireControlReport'
+      )
     );
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
     expect(context.extinguisherRegister).toEqual({ rows: [], blankRows: Array(9).fill({}) });
@@ -1636,6 +1731,36 @@ describe('a gap in the fire-safety data', () => {
     ]) {
       expect(fireSafetyGapConcerns(code, ['client', 'fire'])).toBe(true);
       expect(fireSafetyGapConcerns(code, ['client', 'provider', 'branding'])).toBe(false);
+    }
+  });
+
+  it('concerns the forms every client keeps only for the facts they print', () => {
+    for (const code of [
+      'fire.trainingSchedule',
+      'responsible.workplace_manager',
+      'positions.any',
+    ]) {
+      expect(fireSafetyGapConcerns(code, ['fireTrainingSchedule'])).toBe(true);
+      expect(fireSafetyGapConcerns(code, ['fireDrills', 'fireControlReport'])).toBe(false);
+    }
+    expect(fireSafetyGapConcerns('fire.workplaces', ['fireDrills'])).toBe(true);
+    expect(fireSafetyGapConcerns('fire.workplaces', ['fireControlReport'])).toBe(true);
+    for (const code of [
+      'fire.smokingPolicy',
+      'fire.waste',
+      'fire.equipment',
+      'fire.substances',
+      'responsible.fire_safety_coordinator',
+      'responsible.fire_intervention_leader',
+    ]) {
+      expect(
+        fireSafetyGapConcerns(code, [
+          'fireDecisionNumbers',
+          'fireTrainingSchedule',
+          'fireDrills',
+          'fireControlReport',
+        ])
+      ).toBe(false);
     }
   });
 });

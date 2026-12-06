@@ -98,6 +98,10 @@
         },
         {
           "state": "negenerat",
+          "title": "Graficul anual de instruire în domeniul situațiilor de urgență"
+        },
+        {
+          "state": "negenerat",
           "title": "Test la angajare"
         },
         {
@@ -135,14 +139,26 @@
         {
           "state": "negenerat",
           "title": "Registru de evidență a controlului stingătoarelor de incendiu"
+        },
+        {
+          "state": "negenerat",
+          "title": "Graficul și raportul exercițiilor de intervenție și evacuare"
+        },
+        {
+          "state": "negenerat",
+          "title": "Raport de control propriu"
+        },
+        {
+          "state": "negenerat",
+          "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic"
         }
       ],
-      "documentsSummary": "Documente neîntocmite încă: 16.",
+      "documentsSummary": "Documente neîntocmite încă: 20.",
       "hasControls": false,
       "hasYearDecisions": true,
       "headcount": "6 angajați",
       "interventionLeader": "Ioana PETRE, Șef de echipă",
-      "missingCount": 16,
+      "missingCount": 20,
       "nextYear": 2027,
       "noControls": true,
       "noTrainingRecords": true,
@@ -1184,6 +1200,51 @@
       }
     ]
   },
+  "fireControlReport": {
+    "workplaces": [
+      {
+        "address": "București, Sector 1, Calea Victoriei 122A",
+        "installations": "Instalație de detectare, semnalizare și avertizare la incendiu; Hidranți interiori – Câte unul pe nivel",
+        "name": "Sediul social"
+      },
+      {
+        "address": "Ghiroda, județul Timiș, Str. Industriilor 4",
+        "installations": "Hidranți exteriori – Doi hidranți în curte",
+        "name": "Atelier Ghiroda"
+      }
+    ]
+  },
+  "fireDecisionNumbers": {
+    "control": "13 SU",
+    "instructions": "10 SU",
+    "openFire": "7 SU",
+    "organization": "5 SU",
+    "seasons": "12 SU",
+    "smoking": "8 SU",
+    "technician": "9 SU",
+    "training": "6 SU",
+    "waste": "11 SU"
+  },
+  "fireDrills": {
+    "rows": [
+      {
+        "period": "Semestrul I",
+        "workplace": "Sediul social"
+      },
+      {
+        "period": "Semestrul I",
+        "workplace": "Atelier Ghiroda"
+      },
+      {
+        "period": "Semestrul II",
+        "workplace": "Sediul social"
+      },
+      {
+        "period": "Semestrul II",
+        "workplace": "Atelier Ghiroda"
+      }
+    ]
+  },
   "fireSafetyTechnician": {
     "authorization": "nr. 12 din 15.09.2026, ISU Timiș",
     "certificate": "CT 1234/2024",
@@ -1273,6 +1334,54 @@
         "b0b0b0b0-0000-4000-8000-000000000003"
       ]
     },
+    "workplaceNames": "Sediul social, Atelier Ghiroda"
+  },
+  "fireTrainingSchedule": {
+    "categories": [
+      {
+        "apr": "",
+        "aug": "2–7",
+        "dec": "",
+        "feb": "2–7",
+        "jan": "",
+        "jul": "",
+        "jun": "",
+        "label": "Personal administrativ",
+        "mar": "",
+        "may": "",
+        "nov": "",
+        "oct": "",
+        "periodicity": "la 6 luni",
+        "postsText": "Contabil",
+        "sep": "",
+        "trainers": {
+          "technician": true,
+          "workplaceManagers": null
+        }
+      },
+      {
+        "apr": "",
+        "aug": "2–7",
+        "dec": "",
+        "feb": "2–7",
+        "jan": "",
+        "jul": "",
+        "jun": "",
+        "label": "Personal de execuție",
+        "mar": "",
+        "may": "2–7",
+        "nov": "2–7",
+        "oct": "",
+        "periodicity": "la 3 luni",
+        "postsText": "Sudor",
+        "sep": "",
+        "trainers": {
+          "technician": true,
+          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
+        }
+      }
+    ],
+    "periodicLabel": "2 ore",
     "workplaceNames": "Sediul social, Atelier Ghiroda"
   },
   "fromTenEmployees": false,

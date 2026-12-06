@@ -1127,17 +1127,17 @@ describe('the fire-safety templates', () => {
     };
     const small = printed(9);
     expect(small.decisions).toHaveLength(7);
-    expect(small.registers).toHaveLength(5);
+    expect(small.registers).toHaveLength(8);
     expect(small.instructions).toContain('a) executarea controalelor interne;');
     const large = printed(10);
     expect(large.decisions).toHaveLength(9);
-    expect(large.registers).toHaveLength(6);
+    expect(large.registers).toHaveLength(9);
     expect(large.instructions).toContain(
       'a) executarea controalelor interne conform planificării, Decizia nr. 13 SU;'
     );
     const smallWithHydrants = printed(9, facts.fireSafety.installations);
     expect(smallWithHydrants.decisions).toHaveLength(7);
-    expect(smallWithHydrants.registers).toHaveLength(6);
+    expect(smallWithHydrants.registers).toHaveLength(9);
   });
 
   it('print the workplaces, their means and their people', () => {

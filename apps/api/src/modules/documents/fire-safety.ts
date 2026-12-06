@@ -301,6 +301,53 @@ type FireThemesContext = {
   categories: FireThemesCategoryContext[];
 };
 
+const monthKeys = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+] as const;
+
+/**
+ * The annual training schedule 3.2 (OMAI 712/2005 art. 22 and 25), apart from `fire` and from
+ * `fireThemes`: it waits for neither the means of the workplaces nor a generated IPSU.
+ */
+type FireTrainingScheduleContext = {
+  /** "2 ore". */
+  periodicLabel: string;
+  /** "Sediul social, Atelierul mecanic", as the themes 3.1 name them. */
+  workplaceNames: string;
+  /**
+   * One per staff category with current posts, technical-administrative first. Under each
+   * month's key (`jan` … `dec`) the training days, "1–5", in a month the category trains in, and
+   * empty in the others: a name inside a loop of the template takes no dot.
+   */
+  categories: (Record<(typeof monthKeys)[number], string> & {
+    label: string;
+    postsText: string;
+    /** "la 6 luni", "lunar". */
+    periodicity: string;
+    /** As the themes 3.1 name the periodic trainers. */
+    trainers: FireTrainers;
+  })[];
+};
+
+/** The drill schedule 6.5: one drill per half-year at every listed workplace, half-year by half-year. */
+type FireDrillsContext = { rows: { workplace: string; period: string }[] };
+
+/** The own control report 6.6, its first table filled with the listed workplaces. */
+type FireControlReportContext = {
+  workplaces: { name: string; address: string; installations: string }[];
+};
+
 type FireScheduleRow = { what: string; interval: string; who: string; basis: string };
 
 type FireScheduleContext = {
@@ -490,6 +537,15 @@ export type FireSafetyContext = {
    * 2026-10-11).
    */
   fireThemes?: FireThemesContext;
+  /**
+   * The decisions' numbers again, outside `fire`, for the forms that print nothing else of it:
+   * the schedule 3.2 annexed to decision 2, the reports and records of section 6 naming decisions
+   * 2 and 9. They would otherwise wait for the facts `fire` waits for.
+   */
+  fireDecisionNumbers: Record<FireDecision, string>;
+  fireTrainingSchedule: FireTrainingScheduleContext;
+  fireDrills: FireDrillsContext;
+  fireControlReport: FireControlReportContext;
   /** Never merged as a name of its own: `fireSafetyDocumentData` gives each test its questions. */
   knowledgeTests: Record<'fire_test_hiring' | 'fire_test_annual', PrintedTest>;
 };
@@ -637,15 +693,15 @@ const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext
   'provider.fireSafetyTechnicianCertificate': ['fireSafetyTechnician'],
   'client.representativeName': ['client', 'representativeIsCoordinator'],
   'client.representativeRole': ['client'],
-  'fire.trainingSchedule': ['fire', 'fireThemes'],
+  'fire.trainingSchedule': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'fire.smokingPolicy': ['fire'],
   'fire.waste': ['fire'],
-  'responsible.workplace_manager': ['fire', 'fireThemes'],
+  'responsible.workplace_manager': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'responsible.fire_safety_coordinator': ['fire', 'representativeIsCoordinator'],
   'responsible.fire_intervention_leader': ['fire'],
-  'positions.any': ['fire', 'fireThemes'],
+  'positions.any': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'fire.instructions': ['annexes', 'noAnnexes', 'fireThemes'],
-  'fire.workplaces': ['fire'],
+  'fire.workplaces': ['fire', 'fireDrills', 'fireControlReport'],
   'fire.equipment': ['fire'],
   'fire.substances': ['fire'],
   'documents.fire_own_instructions': ['fireThemes'],
@@ -745,6 +801,10 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
     fireThemes: () => fireThemes(listed),
+    fireDecisionNumbers: () => fireDecisionNumbers(facts.firstDecisionNumber),
+    fireTrainingSchedule: () => fireTrainingSchedule(listed),
+    fireDrills: () => fireDrills(listed),
+    fireControlReport: () => fireControlReport(listed),
     knowledgeTests: () =>
       printedTests(facts.testQuestions, ['fire_test_hiring', 'fire_test_annual']),
   };
@@ -1326,26 +1386,14 @@ function fireSchedule({
   };
 }
 
-const articleRange = (from: number, to: number) =>
-  from === to ? `art.\u00a0${from}` : `art.\u00a0${from}–${to}`;
-
-// A file without a numbered list counts no articles, and "art. 1–0" would cite nothing.
-const fireModuleCitation = ({ title, articleCount }: { title: string; articleCount: number }) =>
-  articleCount > 0 ? `I.P.S.U. ${title}, ${articleRange(1, articleCount)}` : `I.P.S.U. ${title}`;
-
 /**
- * A staff category's sessions cite the fire-safety modules its posts apply, each whole, as the
- * newest IPSU revision annexes them, naming the posts that apply a module when others in the
- * category do not; a module the revision does not annex waits for the IPSU to be generated again
- * (ADR 014, ADR 012 amendment of 2026-10-11).
+ * The heads of the workplaces, or whoever trains the execution posts in their stead, as the themes
+ * 3.1 and the schedule 3.2 name them; null where the technician alone trains. The line runs on
+ * after the title ("… sau, după caz, …"), where glued words only break it early.
  */
-function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
-  const ipsu = facts.fireOwnInstructions;
-  if (!ipsu) return undefined;
-  const card = facts.fireSafety.card!;
-  const firstMonth = card.trainingFirstMonth!;
-  const periodicMinutes = card.periodicTrainingHours! * 60;
-  const instructionsDecision = fireDecisionNumbers(facts.firstDecisionNumber).instructions;
+function executionTrainersOf(
+  facts: Pick<FireSafetySetFacts, 'client' | 'organization' | 'responsiblePersons'>
+) {
   const legalRepresentative = legalRepresentativeOf(facts);
   const managerRows = distinctPeople(
     withRole(facts.responsiblePersons, 'workplace_manager'),
@@ -1356,13 +1404,7 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
     ? { employeeId: legalRepresentative.employeeId, fullName: representative }
     : null;
   const technician = facts.organization.fireSafetyTechnicianName?.trim();
-  const leads = (person: Identified) =>
-    [...managerRows, ...(representativeRow ? [representativeRow] : [])].some((head) =>
-      samePerson(head, person, legalRepresentative)
-    );
-  // The heads of the workplaces, or whoever trains their staff in their stead: the line
-  // runs on after the title ("… sau, după caz, …"), where glued words only break it early.
-  const executionTrainers = (trainees: readonly Identified[]) => {
+  return (trainees: readonly Identified[]) => {
     const resolved = resolveTrainer(
       trainees,
       {
@@ -1384,6 +1426,105 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
         return null;
     }
   };
+}
+
+const workplaceNamesOf = (workplaces: FireSafetySetFacts['workplaces']) =>
+  registeredOfficeFirst(workplaces)
+    .map((workplace) => workplace.name.trim())
+    .join(', ');
+
+function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleContext {
+  const card = facts.fireSafety.card!;
+  const executionTrainers = executionTrainersOf(facts);
+  const days =
+    card.trainingDayFrom === card.trainingDayTo
+      ? `${card.trainingDayFrom!}`
+      : `${card.trainingDayFrom!}–${card.trainingDayTo!}`;
+  return {
+    periodicLabel: countOf(card.periodicTrainingHours!, 'oră', 'ore').replace(' ', '\u00a0'),
+    workplaceNames: workplaceNamesOf(facts.workplaces),
+    categories: fireStaffCategories(facts).map(
+      ({ category, label, positions, posts, intervalMonths }) => {
+        const trained = new Set(trainingMonths(card.trainingFirstMonth!, intervalMonths));
+        const managers =
+          category === 'execution'
+            ? executionTrainers(positions.flatMap((position) => position.currentEmployees))
+            : null;
+        return {
+          ...(Object.fromEntries(
+            monthKeys.map((key, index) => [key, trained.has(index + 1) ? days : ''])
+          ) as Record<(typeof monthKeys)[number], string>),
+          label,
+          postsText: posts.join(', '),
+          periodicity:
+            intervalMonths === 1 ? 'lunar' : `la ${countOf(intervalMonths, 'lună', 'luni')}`,
+          trainers: { workplaceManagers: managers, technician: true },
+        };
+      }
+    ),
+  };
+}
+
+const drillPeriods = ['Semestrul I', 'Semestrul II'];
+
+function fireDrills(facts: FireSafetySetFacts): FireDrillsContext {
+  const workplaces = registeredOfficeFirst(facts.workplaces);
+  return {
+    rows: drillPeriods.flatMap((period) =>
+      workplaces.map((workplace) => ({ workplace: workplace.name.trim(), period }))
+    ),
+  };
+}
+
+function fireControlReport(facts: FireSafetySetFacts): FireControlReportContext {
+  return {
+    workplaces: registeredOfficeFirst(facts.workplaces).map((workplace) => {
+      const installations = facts.fireSafety.installations
+        .filter((installation) => installation.workplaceId === workplace.id)
+        .map((installation) => installationText(installation.kind, installation.description));
+      return {
+        name: workplace.name.trim(),
+        address: printedAddress(workplace) || '—',
+        installations: installations.length > 0 ? installations.join('; ') : '—',
+      };
+    }),
+  };
+}
+
+const articleRange = (from: number, to: number) =>
+  from === to ? `art.\u00a0${from}` : `art.\u00a0${from}–${to}`;
+
+// A file without a numbered list counts no articles, and "art. 1–0" would cite nothing.
+const fireModuleCitation = ({ title, articleCount }: { title: string; articleCount: number }) =>
+  articleCount > 0 ? `I.P.S.U. ${title}, ${articleRange(1, articleCount)}` : `I.P.S.U. ${title}`;
+
+/**
+ * A staff category's sessions cite the fire-safety modules its posts apply, each whole, as the
+ * newest IPSU revision annexes them, naming the posts that apply a module when others in the
+ * category do not; a module the revision does not annex waits for the IPSU to be generated again
+ * (ADR 014, ADR 012 amendment of 2026-10-11).
+ */
+function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
+  const ipsu = facts.fireOwnInstructions;
+  if (!ipsu) return undefined;
+  const card = facts.fireSafety.card!;
+  const firstMonth = card.trainingFirstMonth!;
+  const periodicMinutes = card.periodicTrainingHours! * 60;
+  const instructionsDecision = fireDecisionNumbers(facts.firstDecisionNumber).instructions;
+  const executionTrainers = executionTrainersOf(facts);
+  const legalRepresentative = legalRepresentativeOf(facts);
+  const managerRows = distinctPeople(
+    withRole(facts.responsiblePersons, 'workplace_manager'),
+    legalRepresentative
+  );
+  const representative = facts.client.representativeName?.trim();
+  const representativeRow = representative
+    ? { employeeId: legalRepresentative.employeeId, fullName: representative }
+    : null;
+  const leads = (person: Identified) =>
+    [...managerRows, ...(representativeRow ? [representativeRow] : [])].some((head) =>
+      samePerson(head, person, legalRepresentative)
+    );
   return {
     ownInstructionsRevision: {
       id: ipsu.revisionId,
@@ -1391,7 +1532,7 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
       // A draft generated again keeps its id; new module versions still date the themes.
       versionIds: ipsu.annexes.map((annex) => annex.versionId),
     },
-    workplaceNames: facts.workplaces.map((workplace) => workplace.name.trim()).join(', '),
+    workplaceNames: workplaceNamesOf(facts.workplaces),
     categories: fireStaffCategories(facts).map(
       ({ category, label, positions, posts, intervalMonths }) => {
         const applying = (moduleId: string) =>

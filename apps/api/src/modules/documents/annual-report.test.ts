@@ -146,19 +146,19 @@ describe('the annual report', () => {
       'Raportul anual de evaluare a capacității de apărare împotriva incendiilor'
     );
     expect(report.documents.some((document) => document.title.startsWith('Copertă'))).toBe(false);
-    expect(report.documents).toHaveLength(22);
+    expect(report.documents).toHaveLength(26);
     expect(report).toMatchObject({
-      missingCount: 19,
+      missingCount: 23,
       allGenerated: false,
-      documentsSummary: 'Documente neîntocmite încă: 19.',
+      documentsSummary: 'Documente neîntocmite încă: 23.',
     });
-    expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(19);
+    expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(23);
     expect(
       reportOf({
         currentEmployeeCount: 4,
         fireSafety: { ...facts.fireSafety, installations: [] },
       }).documents
-    ).toHaveLength(18);
+    ).toHaveLength(22);
   });
 
   it('says the documents are issued only when every one is, and drawn up otherwise', () => {
