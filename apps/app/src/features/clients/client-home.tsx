@@ -221,7 +221,11 @@ function HomeSection({
 }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} data-testid={testId} className="grid min-w-0 gap-3">
+    <section
+      aria-labelledby={headingId}
+      data-testid={testId}
+      className="grid min-w-0 content-start gap-3"
+    >
       <h2 id={headingId} className="text-lg leading-snug font-semibold">
         {title}
       </h2>
