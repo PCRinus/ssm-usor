@@ -620,7 +620,7 @@ function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
             : 'Manager magazin',
           periodicity: 'la 3 luni',
           ...days([2, 5, 8, 11]),
-          trainers: { workplaceManagers: null, technician: true },
+          trainingManagers: null,
         },
         {
           label: 'Personal de execuție',
@@ -629,7 +629,7 @@ function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
             : 'Lucrător comercial, Barman preparator',
           periodicity: long ? 'lunar' : 'la 3 luni',
           ...days(long ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [2, 5, 8, 11]),
-          trainers: { workplaceManagers: managers, technician: true },
+          trainingManagers: managers,
         },
       ],
     },

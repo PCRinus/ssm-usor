@@ -575,17 +575,14 @@ describe('fire-safety set', () => {
           postsText: 'Manager magazin',
           periodicity: 'la 6 luni',
           ...trainedIn([2, 8]),
-          trainers: { workplaceManagers: null, technician: true },
+          trainingManagers: null,
         },
         {
           label: 'Personal de execuție',
           postsText: 'Barman',
           periodicity: 'lunar',
           ...trainedIn([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
-          trainers: {
-            workplaceManagers: 'Ion VLAD – conducătorul locului de muncă',
-            technician: true,
-          },
+          trainingManagers: 'Ion VLAD – conducătorul locului de muncă',
         },
       ],
     },
@@ -1929,6 +1926,13 @@ describe('fire-safety set', () => {
         `Ion VLAD – conducătorul locului de muncă sau, după caz, ${technician}`,
       ],
     ]);
+    const withRootManagers = documentText(
+      renderDocument(read('fire/3.2_fire_training_schedule.docx'), {
+        ...stageTwoData,
+        workplaceManagers: [{ name: 'Ion VLAD' }],
+      })
+    );
+    expect(withRootManagers).not.toContain('[object Object]');
   });
 
   it('plans a drill each half-year at every workplace, and reports on each under the seven headings of art. 147', () => {

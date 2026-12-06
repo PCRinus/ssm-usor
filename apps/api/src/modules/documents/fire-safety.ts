@@ -335,12 +335,19 @@ type FireTrainingScheduleContext = {
     postsText: string;
     /** "la 6 luni", "lunar". */
     periodicity: string;
-    /** As the themes 3.1 name the periodic trainers. */
-    trainers: FireTrainers;
+    /**
+     * The workplace managers as the themes 3.1 name the periodic trainers, before the technician,
+     * who always trains too. A name no outer scope holds: the template's section on a null value
+     * reads on in the scopes above it.
+     */
+    trainingManagers: string | null;
   })[];
 };
 
-/** One drill per half-year at every workplace: OMAI 262/2010 and 187/2010 ask "o dată la 6 luni". */
+/**
+ * One drill per half-year at every workplace, for every client: OMAI 262/2010 (offices) and
+ * 187/2010 (commerce) ask "o dată la 6 luni"; OMAI 163/2007 sets no interval.
+ */
 type FireDrillsContext = { rows: { workplace: string; period: string }[] };
 
 type FireControlReportContext = {
@@ -1457,7 +1464,7 @@ function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleCo
           postsText: posts.join(', '),
           periodicity:
             intervalMonths === 1 ? 'lunar' : `la ${countOf(intervalMonths, 'lună', 'luni')}`,
-          trainers: { workplaceManagers: managers, technician: true },
+          trainingManagers: managers,
         };
       }
     ),

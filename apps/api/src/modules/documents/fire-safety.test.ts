@@ -1433,9 +1433,14 @@ describe('the fire-safety context', () => {
       ['Personal administrativ', 'la 6 luni'],
       ['Personal de execuție', 'la 3 luni'],
     ]);
-    expect(schedule.categories.map(({ trainers }) => trainers)).toEqual(
-      context.fireThemes!.categories.map(({ periodicTrainers }) => periodicTrainers)
+    expect(schedule.categories.map(({ trainingManagers }) => trainingManagers)).toEqual(
+      context.fireThemes!.categories.map(
+        ({ periodicTrainers }) => periodicTrainers.workplaceManagers
+      )
     );
+    expect(
+      context.fireThemes!.categories.every(({ periodicTrainers }) => periodicTrainers.technician)
+    ).toBe(true);
   });
 
   it('prints a training window of one day as that day', () => {

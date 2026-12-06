@@ -182,9 +182,9 @@ def training_schedule():
         + [heading_cell('Cine efectuează instruirea')],
     ]
     trainers = (
-        '{{#trainers}}{{#workplaceManagers}}{{workplaceManagers}} sau, după caz, {{/workplaceManagers}}'
-        '{{#technician}}{{provider.legalName}} – {{fireSafetyTechnician.name}} (cadru tehnic PSI)'
-        '{{/technician}}{{/trainers}}{{/fireTrainingSchedule.categories}}'
+        '{{#trainingManagers}}{{trainingManagers}} sau, după caz, {{/trainingManagers}}'
+        '{{provider.legalName}} – {{fireSafetyTechnician.name}} (cadru tehnic PSI)'
+        '{{/fireTrainingSchedule.categories}}'
     )
     category = Cell(
         [
@@ -541,7 +541,8 @@ def outside_staff_training():
             ),
             para(
                 'Instructajul se efectuează, după caz, de cadrul tehnic cu atribuții în domeniul prevenirii '
-                'și stingerii incendiilor sau de șeful locului de muncă respectiv (OMAI 712/2005 – art. 42).',
+                'și stingerii incendiilor, de personalul de specialitate în domeniul protecției civile sau '
+                'de șeful locului de muncă respectiv (OMAI 712/2005 – art. 42).',
                 before=120,
                 after=240,
             ),
@@ -586,7 +587,9 @@ def write(source, target, body, header=None):
                 parts[name] = xml.encode('utf-8')
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as package:
         for name in names:
-            package.writestr(name, parts[name])
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 6, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            package.writestr(info, parts[name])
 
 
 def main():

@@ -1354,10 +1354,7 @@
         "periodicity": "la 6 luni",
         "postsText": "Contabil",
         "sep": "",
-        "trainers": {
-          "technician": true,
-          "workplaceManagers": null
-        }
+        "trainingManagers": null
       },
       {
         "apr": "",
@@ -1375,10 +1372,7 @@
         "periodicity": "la 3 luni",
         "postsText": "Sudor",
         "sep": "",
-        "trainers": {
-          "technician": true,
-          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
-        }
+        "trainingManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
       }
     ],
     "periodicLabel": "2 ore",
