@@ -1,5 +1,5 @@
 begin;
-select plan(52);
+select plan(63);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -210,24 +210,39 @@ select is(
   'an ignored organisation stays ignored after the import drops it'
 );
 
-insert into public.radar_organizations (cui, name, county_code, locality, lat, lon, position_precision) values
-  ('14399840', 'Ștefănescu Construct S.R.L.', 'SV', 'Suceava', 47.6514, 26.2556, 'exact'),
-  ('18547290', 'Alfa Logistic S.R.L.', 'SV', 'Vatra Dornei', 47.3461, 25.3594, 'locality'),
-  ('22', 'Beta Brutărie S.R.L.', 'SV', 'Suceava', null, null, null),
-  ('33', 'Gama Expirată S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact'),
-  ('44', 'Delta Botoșani S.R.L.', 'BT', 'Botoșani', 47.74, 26.66, 'exact'),
-  ('55', 'Epsilon Ignorată S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact'),
-  ('66', 'Zeta Arhivată S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact');
+insert into public.radar_organizations (cui, name, county_code, locality, lat, lon, position_precision, phone, phone_source, email, email_source) values
+  ('14399840', 'Ștefănescu Construct S.R.L.', 'SV', 'Suceava', 47.6514, 26.2556, 'exact', '0230 111 111', 'anaf', null, null),
+  ('18547290', 'Alfa Logistic S.R.L.', 'SV', 'Vatra Dornei', 47.3461, 25.3594, 'locality', null, null, 'office@alfa.example', 'overture'),
+  ('22', 'Beta Brutărie S.R.L.', 'SV', 'Suceava', null, null, null, '0230 222 222', 'overture', null, null),
+  ('33', 'Gama Expirată S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact', '0230 333 333', 'overture', null, null),
+  ('44', 'Delta Botoșani S.R.L.', 'BT', 'Botoșani', 47.74, 26.66, 'exact', '0231 444 444', 'overture', null, null),
+  ('55', 'Epsilon Ignorată S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact', '0230 555 555', 'overture', null, null),
+  ('66', 'Zeta Arhivată S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact', '0230 666 666', 'overture', null, null),
+  ('77', 'Eta Fără Contact S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact', null, null, null, null),
+  ('88', 'Theta Stabilă S.R.L.', 'SV', 'Suceava', 47.65, 26.25, 'exact', '0230 888 888', 'overture', null, null),
+  ('99', 'Iota Timiș S.R.L.', 'TM', 'Timișoara', 45.7537, 21.2257, 'locality', '0256 999 999', 'anaf', null, null),
+  ('111', 'Kappa Cluj S.R.L.', 'CJ', 'Cluj-Napoca', 46.7712, 23.6236, 'locality', '0264 111 111', 'anaf', null, null),
+  ('121', 'Lambda București S.R.L.', 'B', 'București', 44.4268, 26.1025, 'locality', '021 121 121', 'anaf', null, null);
 
-insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, first_seen_at) values
-  ('14399840', 'angajeaza', current_date - 1, current_date + 30, '{}', 'anofm', 't1', now() - interval '1 hour'),
-  ('14399840', 'crestere', current_date - 100, current_date + 265, '{}', 'mf', 't2', now() - interval '30 days'),
-  ('18547290', 'firma_noua', current_date - 1, current_date + 364, '{}', 'onrc', 't3', now() - interval '2 days'),
-  ('22', 'crestere', current_date - 5, current_date + 360, '{}', 'mf', 't4', now() - interval '5 days'),
-  ('33', 'angajeaza', current_date - 40, current_date - 2, '{}', 'anofm', 't5', now() - interval '40 days'),
-  ('44', 'angajeaza', current_date, current_date + 30, '{}', 'anofm', 't6', now()),
-  ('55', 'angajeaza', current_date, current_date + 30, '{}', 'anofm', 't7', now()),
-  ('66', 'achizitie', current_date - 3, current_date + 362, '{}', 'seap', 't8', now());
+insert into public.radar_localities (county_code, name, name_key, lat, lon) values
+  ('SV', 'Suceava', 'suceava', 47.6514, 26.2556);
+
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, first_seen_at, strength) values
+  ('14399840', 'angajeaza', current_date - 1, current_date + 30, '{"workCountyCode": "SV", "workLocality": "Suceava"}', 'anofm', 't1', now() - interval '1 hour', 2),
+  ('14399840', 'crestere', current_date - 100, current_date + 265, '{}', 'mf', 't2', now() - interval '30 days', 1),
+  ('18547290', 'firma_noua', current_date - 1, current_date + 364, '{}', 'onrc', 't3', now() - interval '2 days', 1),
+  ('22', 'crestere', current_date - 5, current_date + 360, '{}', 'mf', 't4', now() - interval '5 days', 2),
+  ('33', 'angajeaza', current_date - 40, current_date - 2, '{}', 'anofm', 't5', now() - interval '40 days', 2),
+  ('44', 'angajeaza', current_date, current_date + 30, '{}', 'anofm', 't6', now(), 2),
+  ('55', 'angajeaza', current_date, current_date + 30, '{}', 'anofm', 't7', now(), 2),
+  ('66', 'achizitie', current_date - 3, current_date + 362, '{}', 'seap', 't8', now(), 1),
+  ('77', 'firma_noua', current_date, current_date + 364, '{}', 'onrc', 't12', now(), 2),
+  ('88', 'angajeaza', current_date, current_date + 30, '{"workCountyCode": "SV", "workLocality": "Suceava"}', 'anofm', 't13', now(), 1),
+  ('88', 'crestere', current_date, current_date + 364, '{}', 'mf', 't14', now(), 1),
+  ('99', 'angajeaza', current_date - 2, current_date + 30, '{"workCountyCode": "SV", "workLocality": "Rădăuți"}', 'anofm', 't15', now(), 2),
+  ('111', 'angajeaza', current_date - 4, current_date + 30, '{"workCountyCode": "SV", "workLocality": "Rădăuți"}', 'anofm', 't16', now(), 2),
+  ('111', 'angajeaza', current_date - 6, current_date + 30, '{"workCountyCode": "SV", "workLocality": "Suceava"}', 'anofm', 't17', now(), 2),
+  ('121', 'angajeaza', current_date - 1, current_date + 30, '{"workCountyCode": "IF", "workLocality": "Voluntari"}', 'anofm', 't18', now(), 2);
 
 insert into public.radar_dismissals (organization_id, cui) values ('11111111-0000-4000-8000-000000000001', '55');
 
@@ -243,11 +258,12 @@ create or replace function pg_temp.radar(
   p_offset integer default 0,
   p_limit integer default 25,
   p_office_lat double precision default 47.6514,
-  p_office_lon double precision default 26.2556
+  p_office_lon double precision default 26.2556,
+  p_county_codes text[] default '{SV}'
 )
 returns jsonb language sql as $$
   select public.radar_results(
-    '11111111-0000-4000-8000-000000000001', '{SV}', p_kinds, p_terms, p_dismissed, p_offset, p_limit, p_office_lat, p_office_lon, p_max_km
+    '11111111-0000-4000-8000-000000000001', p_county_codes, p_kinds, p_terms, p_dismissed, p_offset, p_limit, p_office_lat, p_office_lon, p_max_km
   );
 $$;
 
@@ -256,28 +272,49 @@ returns text[] language sql as $$
   select coalesce(array_agg(item.value ->> 'cui' order by item.ordinality), '{}') from jsonb_array_elements(p_result -> 'items') with ordinality as item (value, ordinality);
 $$;
 
+create or replace function pg_temp.item(p_result jsonb, p_cui text)
+returns jsonb language sql as $$
+  select item from jsonb_array_elements(p_result -> 'items') as item where item ->> 'cui' = p_cui;
+$$;
+
+create or replace function pg_temp.kinds(p_item jsonb)
+returns jsonb language sql as $$
+  select jsonb_agg(signal ->> 'kind') from jsonb_array_elements(p_item -> 'signals') as signal;
+$$;
+
 select is(
   pg_temp.cuis(pg_temp.radar()),
-  array['18547290', '14399840', '66', '22'],
-  'the zone''s organisations with a live signal, newest signal first, then by name; not the expired, the other county or the ignored'
+  array['14399840', '99', '111', '22', '18547290', '66'],
+  'the organisations a listed signal places in the zone, strong first, then newest signal, then by name; not the expired, the other county or the ignored'
 );
 
-select is((pg_temp.radar() ->> 'total')::int, 4, 'with their total');
+select is((pg_temp.radar() ->> 'total')::int, 6, 'with their total');
+
+select ok(
+  not pg_temp.cuis(pg_temp.radar()) @> array['77'],
+  'an organisation with neither a phone nor an e-mail is never listed'
+);
+
+select ok(
+  not pg_temp.cuis(pg_temp.radar()) @> array['88']
+    and not (select bool_or(point ->> 'cui' = '88') from jsonb_array_elements(pg_temp.radar() -> 'points') as point),
+  'nor one with only an ordinary job offer and an ordinary growth, in the list or on the map'
+);
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_kinds => '{crestere}')),
-  array['22', '14399840'],
-  'only the kinds asked for count'
+  array['22'],
+  'only the kinds asked for count, and an ordinary growth does not'
 );
 
 select is(
-  (select jsonb_agg(signal ->> 'kind') from jsonb_array_elements(pg_temp.radar() -> 'items' -> 1 -> 'signals') as signal),
-  '["angajeaza", "crestere"]'::jsonb,
-  'an organisation carries its live signals, newest first'
+  pg_temp.kinds(pg_temp.item(pg_temp.radar(), '14399840')),
+  '["angajeaza"]'::jsonb,
+  'an organisation carries only its listed signals, not an ordinary one'
 );
 
 select is(
-  (select jsonb_agg(signal ->> 'kind') from jsonb_array_elements(pg_temp.radar(p_kinds => '{angajeaza}') -> 'items' -> 0 -> 'signals') as signal),
+  pg_temp.kinds(pg_temp.item(pg_temp.radar(p_kinds => '{angajeaza}'), '14399840')),
   '["angajeaza"]'::jsonb,
   'of the kinds asked for only'
 );
@@ -285,25 +322,25 @@ select is(
 select is(pg_temp.cuis(pg_temp.radar(p_dismissed => true)), array['55'], 'the ignored ones, when asked for');
 
 select is(
-  pg_temp.radar() -> 'items' -> 1 -> 'existing',
+  pg_temp.item(pg_temp.radar(), '14399840') -> 'existing',
   '{"client_id": "c1c1c1c1-0000-4000-8000-000000000001", "stage": "lead"}'::jsonb,
   'an organisation that is already an offer says so'
 );
 
 select is(
-  pg_temp.radar() -> 'items' -> 2 -> 'existing',
+  pg_temp.item(pg_temp.radar(), '66') -> 'existing',
   'null'::jsonb,
   'an archived client does not count'
 );
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_max_km => 10)),
-  array['14399840', '66'],
+  array['14399840', '111', '66'],
   'a distance leaves out the farther ones and those without a position'
 );
 
 select ok(
-  (pg_temp.radar() -> 'items' -> 0 ->> 'distance_km')::float between 70 and 80,
+  (pg_temp.item(pg_temp.radar(), '18547290') ->> 'distance_km')::float between 70 and 80,
   'the distance is measured from the office'
 );
 
@@ -321,14 +358,72 @@ select is(
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_offset => 1, p_limit => 2)),
-  array['14399840', '66'],
+  array['99', '111'],
   'a page of them'
 );
 
 select is(
   (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_offset => 1, p_limit => 2) -> 'points') as point),
-  '["18547290", "14399840", "66"]'::jsonb,
+  '["14399840", "99", "111", "18547290", "66"]'::jsonb,
   'and a point for every one with a position, not only the page'
+);
+
+select is(
+  (select jsonb_build_object('locality', i ->> 'locality', 'lat', i -> 'lat', 'precision', i ->> 'position_precision', 'county', i ->> 'county_code')
+   from pg_temp.item(pg_temp.radar(), '99') as i),
+  '{"locality": "Rădăuți", "lat": 47.8445, "precision": "locality", "county": "TM"}'::jsonb,
+  'a firm seated elsewhere and hiring in the zone sits at the work locality''s centre, and keeps its seat''s county'
+);
+
+select ok(
+  (pg_temp.item(pg_temp.radar(), '99') ->> 'distance_km')::float between 25 and 40,
+  'with the distance from the office to the work site'
+);
+
+select is(
+  (select point from jsonb_array_elements(pg_temp.radar() -> 'points') as point where point ->> 'cui' = '99'),
+  '{"cui": "99", "lat": 47.8445, "lon": 25.9187, "precision": "locality", "kind": "angajeaza"}'::jsonb,
+  'and is drawn there'
+);
+
+select is(
+  pg_temp.cuis(pg_temp.radar(p_county_codes => '{TM}')),
+  '{}'::text[],
+  'a job offer in another county does not list the firm in its seat''s zone'
+);
+
+select is(
+  (select jsonb_build_object('locality', i ->> 'locality', 'distance', round((i ->> 'distance_km')::numeric)) from pg_temp.item(pg_temp.radar(), '111') as i),
+  '{"locality": "Suceava", "distance": 0}'::jsonb,
+  'of several work sites in the zone, the one nearest the office'
+);
+
+select is(
+  pg_temp.item(pg_temp.radar(), '111') -> 'signals' -> 0 -> 'facts' ->> 'workLocality',
+  'Suceava',
+  'leads the row'
+);
+
+select is(
+  pg_temp.cuis(pg_temp.radar(p_county_codes => '{IF}')) || pg_temp.cuis(pg_temp.radar(p_county_codes => '{B}')),
+  array['121', '121'],
+  'a București firm hiring in Ilfov is in an Ilfov zone and, București and Ilfov being one area, in a București zone'
+);
+
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref) values
+  ('99', 'firma_noua', current_date - 30, current_date + 330, '{}', 'onrc', 't19');
+
+select is(
+  (select jsonb_build_object('locality', i ->> 'locality', 'kinds', pg_temp.kinds(i))
+   from pg_temp.item(pg_temp.radar(p_county_codes => '{TM}', p_office_lat => null, p_office_lon => null), '99') as i),
+  '{"locality": "Timișoara", "kinds": ["firma_noua"]}'::jsonb,
+  'another listed signal brings the firm into its seat''s zone, at the seat, without the offer elsewhere'
+);
+
+select is(
+  pg_temp.kinds(pg_temp.item(pg_temp.radar(), '99')),
+  '["angajeaza"]'::jsonb,
+  'and the work county''s zone sees the offer only'
 );
 
 insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, strength) values
@@ -337,27 +432,27 @@ insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, sou
   ('22', 'firma_noua', current_date - 60, current_date + 300, '{}', 'onrc', 't11', 2);
 
 select is(
-  pg_temp.cuis(pg_temp.radar()),
-  array['66', '22', '18547290', '14399840'],
+  pg_temp.cuis(pg_temp.radar(p_county_codes => '{SV}', p_kinds => '{angajeaza,firma_noua,achizitie}')),
+  array['14399840', '99', '66', '111', '22', '18547290'],
   'an organisation with a strong live signal comes before the newer ordinary ones'
 );
 
 select is(
-  pg_temp.cuis(pg_temp.radar(p_kinds => '{angajeaza,crestere,achizitie}')),
-  array['66', '14399840', '22'],
+  pg_temp.cuis(pg_temp.radar(p_kinds => '{firma_noua,achizitie}')),
+  array['22', '18547290', '66'],
   'an expired strong signal, or one of a kind not asked for, does not lift it'
 );
 
 select is(
-  (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_limit => 1) -> 'points') as point),
-  '["66", "18547290", "14399840"]'::jsonb,
+  (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_kinds => '{firma_noua,achizitie}', p_limit => 1) -> 'points') as point),
+  '["18547290", "66"]'::jsonb,
   'the points come in the same order'
 );
 
 select is(
-  (select jsonb_agg((signal ->> 'strength')::int) from jsonb_array_elements(pg_temp.radar() -> 'items' -> 0 -> 'signals') as signal),
-  '[1, 2]'::jsonb,
-  'each signal says how strong it is'
+  (select jsonb_agg((signal ->> 'strength')::int) from jsonb_array_elements(pg_temp.item(pg_temp.radar(), '66') -> 'signals') as signal),
+  '[2, 1]'::jsonb,
+  'each signal says how strong it is, the strongest first'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
