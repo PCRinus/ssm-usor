@@ -1038,6 +1038,12 @@ describe('fire-safety set', () => {
       'sau prin acționarea celui mai apropiat buton de alarmare, unde există,'
     );
     expect(full).toContain('și menținerea în funcțiune a iluminatului de siguranță;');
+    expect(full).toContain(
+      '(centrala și butoanele de semnalizare a incendiilor, stația de pompe de incendiu, hidranții de incendiu, stingătoarele,'
+    );
+    expect(full).toContain(
+      'de iluminat, de forță și de iluminat de siguranță și sursele de rezervă destinate'
+    );
     const hydrantsOnly = render({});
     expect(hydrantsOnly).toContain(' și a hidranților interiori;');
     expect(hydrantsOnly).not.toContain('dispozitivelor de alarmare');
@@ -1045,11 +1051,15 @@ describe('fire-safety set', () => {
     expect(hydrantsOnly).not.toContain('iluminatului de siguranță');
     const bare = render(
       { siteSheetInSet: false, installationRegister: false },
-      { hasInteriorHydrants: false, hasInstallations: false }
+      { hasInteriorHydrants: false, hasExteriorHydrants: false, hasInstallations: false }
     );
     expect(bare).not.toContain('fișei obiectivului');
     expect(bare).not.toContain('registrului de control al instalațiilor');
     expect(bare).not.toContain('hidranților interiori');
+    expect(bare).toContain(
+      'punctele de comandă ale acestora (stingătoarele, posturile telefonice etc.);'
+    );
+    expect(bare).toContain('întrerupătoarele instalațiilor electrice de iluminat și de forță.');
     expect(bare).toMatch(/prin viu grai, iar incendiul se anunță la numărul unic de urgență 112/);
     expect(render({ installationRegister: false })).not.toContain(
       'registrului de control al instalațiilor'
