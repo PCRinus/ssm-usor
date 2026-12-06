@@ -1,6 +1,6 @@
 ---
 title: Documentația SU
-description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele pe care le primește orice client și raportul anual pe ani.
+description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele pe care le primește orice client și raportul de evaluare pe semestre.
 sources:
   - docs/architecture/adr-016-fire-safety-documents.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
@@ -28,18 +28,17 @@ Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosar
 | 4. Teste de verificare a cunoștințelor                     | 4.0 coperta, 4.1 testul la angajare, 4.2 testul anual                                                                                                                                                                                                                                            |
 | 5. Mijloace de apărare și organizarea la locul de muncă    | 5.1 lista mijloacelor, 5.2 organizarea la locul de muncă, 5.3 lista substanțelor periculoase, 5.4 graficele de întreținere și verificare                                                                                                                                                         |
 | 6. Registre și formulare SU                                | 6.0 coperta, 6.1 evidența exercițiilor, controalelor și permiselor, 6.2 permisul de lucru cu foc, 6.3 registrul instalațiilor, 6.4 registrul stingătoarelor, 6.5 graficul și raportul exercițiilor, 6.6 raportul de control propriu, 6.7 procesul-verbal de instructaj al personalului din afară |
-| 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul anual de evaluare                                                                                                                                                                                                                                            |
+| 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul de evaluare                                                                                                                                                                                                                                                  |
 
 Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 
 ## Documentele cerute de la 10 lucrători
 
-Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Patru documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
+Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Trei documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
 
 - 1.8 decizia privind perioadele caniculare și sezonul rece;
 - 1.9 decizia privind controlul propriu;
-- 7.1 fișa obiectivului;
-- 7.2 raportul anual de evaluare.
+- 7.1 fișa obiectivului.
 
 **6.3, registrul de control pentru instalațiile de apărare împotriva incendiilor**, urmează instalațiile clientului (Ordinul MAI nr. 163/2007, art. 142). Clientul îl primește de la 10 lucrători și, sub 10, când are pe tabul **Mijloace de apărare** cel puțin o instalație de detectare, semnalizare și avertizare la incendiu, hidranți interiori sau exteriori, sprinklere, o instalație de evacuare a fumului sau una de detectare a gazelor. Iluminatul de siguranță, instalația de paratrăsnet și celelalte instalații nu îl aduc singure. Se iau în seamă doar instalațiile punctelor de lucru care apar în documentație.
 
@@ -57,8 +56,14 @@ Tot pentru orice client sunt cele trei formulare de la sfârșitul dosarului 6:
 
 Un document care nu i se aplică clientului nu apare în dosare și nici în numărători. Unul care a fost generat rămâne în documentație, chiar dacă numărul de lucrători scade sub 10 sau instalațiile sunt șterse. Fereastra de generare spune ce înseamnă numărul de lucrători și instalațiile clientului.
 
-## Raportul anual pe ani
+## Raportul de evaluare pe semestre
 
-Raportul anual de evaluare se face pentru un an. La generare alegi anul de referință; alt an face un document nou, alături de cel de anul trecut, nu o revizie a lui. În dosarul 7 apare raportul celui mai nou an, iar sub el **Anii anteriori** deschide rapoartele de dinainte, fiecare cu meniul lui.
+Cadrul tehnic prezintă conducerii „semestrial sau ori de câte ori situația impune, raportul de evaluare a capacității de apărare împotriva incendiilor” (Legea nr. 307/2006, art. 27 alin. (1) lit. j), în forma modificată prin OUG nr. 17/2026). De aceea raportul 7.2 îl primește orice client, oricâți lucrători are, câte unul pe semestru: semestrul I (ianuarie – iunie) și semestrul II (iulie – decembrie).
 
-La un client cu cel puțin 10 lucrători, când toate celelalte documente există, butonul de generare devine **Generează pentru alt an**.
+La generare alegi semestrul de referință și anul; e propus semestrul în curs. Alt semestru face un document nou, alături de cele de dinainte, nu o revizie a lor. În dosarul 7 apare raportul celui mai nou semestru, iar sub el **Semestrele anterioare** deschide rapoartele de dinainte, fiecare cu meniul lui. Când toate celelalte documente există, butonul de generare devine **Generează pentru alt semestru**. La începutul fiecărui semestru, în lista clienților documentația SU trece din nou **În lucru** până generezi și emiți raportul noului semestru.
+
+Raportul cuprinde semestrul lui: deciziile emise, instruirile ținute și testele promovate în acel semestru. La un client cu cel puțin 10 lucrători, raportul pe semestrul II ține loc și de raportul anual de evaluare cerut de Ordinul MAI nr. 163/2007, art. 18 lit. c), așa că el cuprinde întregul an și propune măsurile pentru anul următor; raportul pe semestrul I cuprinde doar semestrul lui. Temeiul tipărit este Legea nr. 307/2006, art. 27 alin. (1) lit. j), și Ordinul MAI nr. 163/2007, art. 151 și art. 152, care spun cum se analizează activitatea și ce cuprinde raportul de analiză; la raportul care ține loc de raport anual se adaugă art. 18 lit. c).
+
+În tabelul documentelor setului, starea fiecăruia se scrie „emis”, „în curs de întocmire” (doar ciornă), „în curs de actualizare” (o ciornă după o revizie emisă) sau „neîntocmit”.
+
+Rapoartele anuale făcute înainte de această schimbare au devenit rapoartele pe semestrul II al anului lor, cu reviziile și fișierele lor, fiindcă acela este raportul care ține loc de raport anual.

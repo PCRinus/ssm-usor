@@ -2261,20 +2261,25 @@ the rest of the fire-safety data does not mark their drafts.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in
 `datedDocumentTypeKeys`, today only `fire_annual_report`, is held once per client and
-**period**, a year, instead of once per client; every document carries `period`, the year for
-a dated one and null for the rest. The generation's optional `period` (2000 to 2100) is the
-year its dated types are made for, the current year in Romania when left out: a dated type
-with no document of that year gets one, beside the documents of other years, and one of that
-year is left alone and listed under `skipped`, like any document that exists. The other types
+**period**, a half-year, instead of once per client; every document carries `period`, the
+year times ten plus the half for a dated one (20261 January to June 2026, 20262 July to
+December) and null for the rest. The generation's optional `period` (20001 to 21002, last
+digit 1 or 2) is the half-year its dated types are made for, the current half in Romania when
+left out: a dated type with no document of that half gets one, beside the documents of other
+halves, and one of that half is left alone and listed under `skipped`, like any document that exists. The other types
 ignore it. A dated document is merged after the rest of the run, from the facts read again,
-because it reports on the set: the annual report states every document of the set with its
-revisions, the decisions issued in its year, and the fire-safety trainings and test results
-recorded in it. Those are read, every row, only for the year of a dated document generated or
-compared, never for another document. Its data is the set's context with `fire.annualReport` for its year; every other
+because it reports on the set: the evaluation report states every document of the set with
+its revisions, the decisions issued in the time it covers, and the fire-safety trainings and
+test passes recorded in it. It covers its half, except the second half's report from ten
+employees, which serves as the annual report and covers the year (ADR 020, amendment of
+2026-12-06), so the records of a second half are read from 1 January. Those are read, every
+row, only for the period of a dated document generated or compared, never for another
+document. Its data is the set's context with `fire.annualReport` for its period; every other
 document's `fire` has no `annualReport`, so issuing a document or recording a training marks
 only the report's draft as changed, not the whole set's. Generating a dated document again keeps its period. The list
 returns a dated type once per period, the newest first; the upload takes `?period=` to name
-the year's document, the newest when left out; a download's file name carries the year.
+the half's document, the newest when left out; a download's file name carries the half,
+"semestrul II 2026".
 
 Generating creates every document type the client does not have yet as revision 1, in draft:
 the row first, then the file at `<organization>/<client>/<document>/1.docx` in the private
@@ -2354,7 +2359,7 @@ document has no draft; an issued file cannot be written by anyone.
 the same checks. `typeKey` is a built-in type of either set, `documentTypeKeys` or
 `fireSafetyDocumentTypeKeys`, and the document is looked for in that type's set. The file replaces the draft, or starts the next draft beside the issued revision,
 keeping the generation and so the date. An uploaded revision has no template and no data
-snapshot, so it never reports `dataChanged`. For a dated type, `?period=` names the year's
+snapshot, so it never reports `dataChanged`. For a dated type, `?period=` names the half's
 document, the newest when left out. A document that does not exist yet answers `409`
 with the reason `not_generated_yet`: its number and date come from a generation. Issuing, deleting the draft,
 downloading and the editor work on an uploaded document as on any other.
@@ -2375,8 +2380,8 @@ a module it cites ([ADR 014](architecture/adr-014-training-themes.md), amendment
 2026-10-22): an issued revision is frozen and never "Date modificate", so this is what tells
 someone the themes went stale after issuing. Only active clients count (not archived, not
 leads), and the service contract never does: its data comes from its own page. Of a dated type
-only the client's newest period counts (ADR 020): an earlier year's report is what was written
-for that year. The database view `documents_behind` decides it, under the caller's policies.
+only the client's newest period counts (ADR 020): an earlier half's report is what was written
+for that half. The database view `documents_behind` decides it, under the caller's policies.
 
 `GET /documents/behind` lists the organization's documents behind by type, in the pack's
 order: the template's `title`, its `set`, its `newestVersion` (`version`, `kind`, `note`),

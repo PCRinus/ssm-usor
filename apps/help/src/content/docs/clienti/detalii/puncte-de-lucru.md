@@ -102,7 +102,7 @@ Căsuța apare doar la sediul social și e bifată de la început. Debifeaz-o c�
 Când e debifată:
 
 - dialogul nu mai arată secțiunea **Apărare împotriva incendiilor**, iar documentele SU nu cer pentru sediu nici date SU, nici stingător;
-- documentele SU lasă sediul deoparte peste tot unde enumeră locurile de muncă: lista mijloacelor de apărare (5.1), fișa și instrucțiunile afișate la locul de muncă (5.2), decizia pentru perioadele caniculare și sezonul rece (1.8), graficele de verificare (5.4), registrele, raportul anual (7.2) și tematica (3.1);
+- documentele SU lasă sediul deoparte peste tot unde enumeră locurile de muncă: lista mijloacelor de apărare (5.1), fișa și instrucțiunile afișate la locul de muncă (5.2), decizia pentru perioadele caniculare și sezonul rece (1.8), graficele de verificare (5.4), registrele, raportul de evaluare (7.2) și tematica (3.1);
 - lista mijloacelor de apărare împotriva incendiilor spune într-un rând că la sediul social nu se desfășoară activitate, cu adresa sediului, ca să se vadă de ce acolo nu e niciun stingător;
 - adresa sediului rămâne adresa firmei unde documentele o tipăresc ca atare, de exemplu pe fișa obiectivului;
 - pe tabul **Mijloace de apărare** sediul nu mai are card. Ce ai completat înainte pentru el (datele SU, stingătoarele, instalațiile, verificările, clădirea) rămâne păstrat, dar nu se mai vede și nu se tipărește; revine dacă bifezi din nou căsuța;
