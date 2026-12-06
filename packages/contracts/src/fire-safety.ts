@@ -137,7 +137,7 @@ export const fireExtinguishingAgentLabels: Record<FireExtinguishingAgent, string
   co2: 'Dioxid de carbon (CO₂)',
   foam: 'Spumă mecanică',
   water: 'Apă pulverizată',
-  clean_agent: 'Gaz inert',
+  clean_agent: 'Agent curat',
 };
 
 const agentLetters: Record<FireExtinguishingAgent, string> = {

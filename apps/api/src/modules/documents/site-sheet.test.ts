@@ -44,7 +44,7 @@ describe('the site sheet', () => {
       '– Atelier Ghiroda: Ghiroda, județul Timiș, Str. Industriilor 4\nTelefon, fax, e-mail pentru fiecare: DE COMPLETAT'
     );
     expect(valueOf(identity, 'Număr de înregistrare din registrul comerțului')).toBe(
-      'J35/1234/2008, CUI 14399840'
+      'J35/1234/2008'
     );
     expect(valueOf(identity, `${technician} – nume și prenume`)).toBe(
       'Radu STAN, reprezentant al S.C. SERVICIU EXTERN DEMO S.R.L.'
@@ -69,9 +69,7 @@ describe('the site sheet', () => {
       client: { ...facts.client, contactName: 'Ana CONTABIL', tradeRegisterNumber: null },
     });
     expect(valueOf(identity, 'Administrator/Conducător – telefon serviciu')).toBeNull();
-    expect(valueOf(identity, 'Număr de înregistrare din registrul comerțului')).toBe(
-      'CUI 14399840'
-    );
+    expect(valueOf(identity, 'Număr de înregistrare din registrul comerțului')).toBeNull();
   });
 
   it('gives each general fact per building, the registered office first, a gap for a building that has none', () => {
@@ -201,7 +199,7 @@ describe('the site sheet', () => {
     expect(valueOf(workshop!.technical, 'Sisteme și instalații tehnologice')).toBe(
       'Aparate de sudură, polizoare unghiulare'
     );
-    expect(valueOf(workshop!.technical, 'Sisteme de detectare a incendiilor')).toBe('nu există');
+    expect(valueOf(workshop!.technical, 'Sisteme de detectare a incendiilor')).toBeNull();
     expect(valueOf(workshop!.technical, 'Sisteme de alarmare/avertizare')).toBeNull();
     expect(valueOf(workshop!.technical, 'Hidranți exteriori')).toBe(
       'există; doi hidranți în curte'
@@ -320,6 +318,28 @@ describe('the site sheet', () => {
       )
     ).toBe(
       '– stingătoarele: S.C. FOC STOP S.R.L.\n– hidranți exteriori: DE COMPLETAT\n– instalație de detectare, semnalizare și avertizare la incendiu: S.C. ALARM SERVICE S.R.L.\n– hidranți interiori: DE COMPLETAT\nVerificările se fac după graficele de întreținere și verificare.'
+    );
+  });
+
+  it('names the coordinator once when he also leads the intervention team', () => {
+    const alarm = (variant: Partial<DocumentFacts> = {}) =>
+      valueOf(sheetOf(variant).organization, 'Organizarea alarmării');
+    expect(alarm()).toContain(
+      'Florin Cristian TALOȘ asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, Ioana PETRE, anunță 112'
+    );
+    const [coordinator, leader] = facts.responsiblePersons;
+    expect(
+      alarm({
+        responsiblePersons: [
+          { ...coordinator!, roles: [...coordinator!.roles, 'fire_intervention_leader'] },
+          {
+            ...leader!,
+            roles: leader!.roles.filter((role) => role !== 'fire_intervention_leader'),
+          },
+        ],
+      })
+    ).toContain(
+      'Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor și șeful echipei de primă intervenție, asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112;'
     );
   });
 

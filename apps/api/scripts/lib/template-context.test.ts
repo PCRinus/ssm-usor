@@ -1155,7 +1155,7 @@ describe('the fire-safety templates', () => {
     expect(sheet).toContain('– stingătoare: Ioana PETRE și Florin Cristian TALOȘ;');
     expect(sheet).toContain('– hidranți interiori: Florin Cristian TALOȘ;');
     const seasons = documentText(renderDocument(file('fire_decision_seasons'), data));
-    expect(seasons).toContain('Atelier Ghiroda (atelier de sudură);\nSediul social (birouri).');
+    expect(seasons).toContain('Sediul social (birouri);\nAtelier Ghiroda (atelier de sudură).');
     const training = documentText(renderDocument(file('fire_decision_training'), data));
     expect(training).toContain(
       'personalul administrativ (Contabil) va fi instruit o dată la 6 luni, respectiv în lunile februarie și august, între zilele 2 și 7 ale lunii;'
@@ -1191,9 +1191,7 @@ describe('the fire-safety templates', () => {
       renderDocument(file, { ...buildFireSafetyContext({ ...facts, currentEmployeeCount: 12 }) })
     );
     expect(text).toContain('FIȘA OBIECTIVULUI');
-    expect(text).toContain(
-      'Număr de înregistrare din registrul comerțului\nJ35/1234/2008, CUI 14399840'
-    );
+    expect(text).toContain('Număr de înregistrare din registrul comerțului\nJ35/1234/2008\n');
     expect(text).toContain(
       '1.2.1. Clădirea 1: Sediul social, București, Sector 1, Calea Victoriei 122A'
     );
@@ -1425,7 +1423,8 @@ describe('the fire-safety templates', () => {
     expect(text).toContain(
       '– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a05\u00a0SU din 19.01.2026;'
     );
-    expect(text).toContain('2.1. Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4');
+    expect(text).toContain('2.1. Sediul social, București, Sector 1, Calea Victoriei 122A');
+    expect(text).toContain('2.2. Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4');
     expect(text).toContain(
       'Lista mijloacelor de apărare împotriva incendiilor\nciornă, rev.\u00a01'
     );

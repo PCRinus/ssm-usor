@@ -41,7 +41,7 @@ describe('the annual report', () => {
   });
 
   it('counts the means of each workplace by kind, with the next dates of their checks', () => {
-    const [workshop, office] = reportOf().workplaces;
+    const [office, workshop] = reportOf().workplaces;
     expect(workshop).toEqual({
       name: 'Atelier Ghiroda',
       place: 'Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4',

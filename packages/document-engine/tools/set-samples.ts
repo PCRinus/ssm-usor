@@ -167,6 +167,7 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
     firstIntervention: [{ ...first!, roleLabel: 'șef echipă de primă intervenție' }],
     firstInterventionNames: first!.name,
     interventionLeaderName: first!.name,
+    smokingPlace: long ? null : 'în curtea interioară, lângă poarta de acces auto',
     ...extra,
   });
   const workplaces = long
@@ -1025,7 +1026,9 @@ function inventoryRegisterSample(long: boolean) {
         ],
         blankRows: blank(7),
       },
-      installationSheets: [{ first: true, number: '', name: '', place: '', maintainer: '' }],
+      installationSheets: [
+        { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
+      ],
     };
   }
   const depot = 'Depozit central';
@@ -1058,6 +1061,7 @@ function inventoryRegisterSample(long: boolean) {
       ['Instalație de detectare, semnalizare și avertizare la incendiu', 'S.C. ALARME DEMO S.R.L.'],
     ].map(([name, maintainer], index) => ({
       first: index === 0,
+      blank: false,
       number: String(index + 1),
       name: name!,
       place: depot,

@@ -584,6 +584,7 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
       undecidedJobPositions: [],
       incompleteRiskEvaluations: [],
       incompleteFireSubstances: [],
+      workplacesWithoutExtinguisher: [],
       waitingDocuments: [],
     });
     const positions = upstreamCalls()
@@ -724,6 +725,7 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
       undecidedJobPositions: [],
       incompleteRiskEvaluations: [],
       incompleteFireSubstances: [],
+      workplacesWithoutExtinguisher: [],
       waitingDocuments: [],
     });
   });
@@ -1473,6 +1475,7 @@ describe('POST /clients/{clientId}/documents/generate', () => {
         undecidedJobPositions: [],
         incompleteRiskEvaluations: [],
         incompleteFireSubstances: [],
+        workplacesWithoutExtinguisher: [],
       },
       status: 201,
     },
@@ -3493,6 +3496,7 @@ describe('the fire-safety set', () => {
       undecidedJobPositions: [],
       incompleteRiskEvaluations: [],
       incompleteFireSubstances: [],
+      workplacesWithoutExtinguisher: [],
       waitingDocuments: [],
     });
   });
@@ -3928,7 +3932,13 @@ describe('the fire-safety set', () => {
         fireEquipment,
       });
       const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
-      return documentReadinessResponseSchema.parse(await response.json()).missing;
+      const body = documentReadinessResponseSchema.parse(await response.json());
+      expect(body.workplacesWithoutExtinguisher).toEqual(
+        body.missing.includes('fire.equipment')
+          ? [{ id: workplaceRow.id, name: workplaceRow.name }]
+          : []
+      );
+      return body.missing;
     };
     expect(await missing({})).toEqual([]);
     expect(
@@ -4056,6 +4066,7 @@ describe('the fire-safety set', () => {
     expect(documentReadinessResponseSchema.parse(await listed.json())).toMatchObject({
       ready: true,
       incompleteFireSubstances: [],
+      workplacesWithoutExtinguisher: [],
     });
     expect(searchParam('/rest/v1/fire_substances', 'client_id')).toBe(`eq.${clientId}`);
   });

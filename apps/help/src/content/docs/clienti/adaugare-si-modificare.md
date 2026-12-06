@@ -131,7 +131,7 @@ Codul CAEN e opțional. Fișa obiectivului (7.1) din setul SU îl tipărește la
 
 ### Numărul din Registrul Comerțului
 
-Numărul de ordine din Registrul Comerțului, de exemplu „J40/1234/2020”. Cel mult 40 de caractere. Fișa obiectivului îl tipărește lângă CUI.
+Numărul de ordine din Registrul Comerțului, de exemplu „J40/1234/2020”. Cel mult 40 de caractere. Fișa obiectivului îl tipărește la rândul numărului de înregistrare din registrul comerțului; fără el, rândul rămâne de completat.
 
 E opțional în formular, dar contractul de prestări servicii îl cere: fără el, nu poți genera contractul.
 

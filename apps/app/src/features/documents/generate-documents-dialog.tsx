@@ -157,6 +157,7 @@ function GenerateDocumentsForm({
         undecidedJobPositions: readiness.data.undecidedJobPositions,
         incompleteRiskEvaluations: readiness.data.incompleteRiskEvaluations,
         incompleteFireSubstances: readiness.data.incompleteFireSubstances,
+        workplacesWithoutExtinguisher: readiness.data.workplacesWithoutExtinguisher,
         canEditOrganization: isOwner,
         set,
       })

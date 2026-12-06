@@ -931,7 +931,8 @@ their tab bars read.
   first choice is disabled while the list has entries. `?focus=fire-substances` points at the
   choice while undecided, opens the add dialog when the list is chosen but empty, and opens the
   first incomplete entry at its first missing field. The missing-data row of `fire.substances`
-  names the incomplete substances from the readiness's `incompleteFireSubstances`.
+  names the incomplete substances from the readiness's `incompleteFireSubstances`, and the row
+  of `fire.equipment` the workplaces without an extinguisher from `workplacesWithoutExtinguisher`.
   The dialog opens with a notice "Completează din fișa cu date de securitate" (ADR 018, amendment of 2026-11-11,
   `safety-sheet-reader.tsx`): its cost and what is left (the import's `CreditsLine`; the button
   disabled when the balance does not cover 3 credits) and "Alege fișa (PDF)", which checks the type

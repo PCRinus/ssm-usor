@@ -8651,6 +8651,11 @@ export type DocumentReadinessResponseIncompleteFireSubstancesItem = {
   missing: DocumentReadinessResponseIncompleteFireSubstancesItemMissingItem[];
 };
 
+export type DocumentReadinessResponseWorkplacesWithoutExtinguisherItem = {
+  id: string;
+  name: string;
+};
+
 export interface DocumentReadinessResponse {
   ready: boolean;
   missing: DocumentReadinessResponseMissingItem[];
@@ -8663,6 +8668,7 @@ export interface DocumentReadinessResponse {
   incompleteRiskEvaluations: DocumentReadinessResponseIncompleteRiskEvaluationsItem[];
   waitingDocuments: DocumentReadinessResponseWaitingDocumentsItem[];
   incompleteFireSubstances: DocumentReadinessResponseIncompleteFireSubstancesItem[];
+  workplacesWithoutExtinguisher: DocumentReadinessResponseWorkplacesWithoutExtinguisherItem[];
 }
 
 export type ClientDocumentListResponseItemsItemDraftStatus =

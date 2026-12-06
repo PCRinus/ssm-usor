@@ -97,7 +97,7 @@ const isFromTenEmployees = (
 
 function extinguisherLine(units: readonly Unit[]) {
   const groups = extinguisherGroups(units);
-  if (groups.length === 0) return 'nu există';
+  if (groups.length === 0) return null;
   const counted = groups
     .map((group) => `${group.label} – ${group.units.length}\u00a0buc.`)
     .join(', ');
@@ -117,10 +117,13 @@ function installationLine(installation: Installation) {
   return ['există', ...parts].join('; ');
 }
 
-/** Absent from the inventory, a kind prints as "nu există": the inventory is the record. */
+/**
+ * A kind the inventory lacks is a gap, not "nu există": an installation not entered yet would
+ * otherwise be denied in a signed sheet the inspectorate keeps.
+ */
 const inventoried = (installations: readonly Installation[], kind: FireInstallationKind) => {
   const found = installations.filter((installation) => installation.kind === kind);
-  return found.length > 0 ? found.map(installationLine).join('\n') : 'nu există';
+  return found.length > 0 ? found.map(installationLine).join('\n') : null;
 };
 
 function both(
@@ -167,9 +170,6 @@ export function buildSiteSheet({
   const technicianName = trimmed(organization.fireSafetyTechnicianName);
   const certificate = trimmed(organization.fireSafetyTechnicianCertificate);
   const providerName = trimmed(organization.legalName);
-  const tradeRegister = [trimmed(client.tradeRegisterNumber), `CUI ${client.cui.trim()}`]
-    .filter(Boolean)
-    .join(', ');
 
   const branches = workplaces.filter((workplace) => !workplace.registeredOffice);
   const pointsOfWork =
@@ -227,8 +227,8 @@ export function buildSiteSheet({
     ),
     row(
       'Număr de înregistrare din registrul comerțului',
-      tradeRegister,
-      'numărul de ordine în registrul comerțului sau codul unic de înregistrare'
+      trimmed(client.tradeRegisterNumber),
+      'numărul de ordine în registrul comerțului'
     ),
     row(
       `${technicianLabel} – nume și prenume`,
@@ -622,7 +622,11 @@ export function buildSiteSheet({
   const organizationRows = [
     row(
       'Organizarea alarmării',
-      `da, prin ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor: ${coordinatorName} asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, ${people.interventionLeader.name}, anunță 112; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+      `da, prin ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor: ${
+        samePerson(coordinatorName, people.interventionLeader.name)
+          ? `${coordinatorName}, coordonatorul privind apărarea împotriva incendiilor și șeful echipei de primă intervenție, asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112`
+          : `${coordinatorName} asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, ${people.interventionLeader.name}, anunță 112`
+      }; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
       'dacă este organizată și pe baza căror documente'
     ),
     row(

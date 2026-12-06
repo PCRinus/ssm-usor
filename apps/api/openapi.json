@@ -12136,6 +12136,22 @@
               },
               "required": ["id", "name", "missing"]
             }
+          },
+          "workplacesWithoutExtinguisher": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "name"]
+            }
           }
         },
         "required": [
@@ -12147,7 +12163,8 @@
           "undecidedJobPositions",
           "incompleteRiskEvaluations",
           "waitingDocuments",
-          "incompleteFireSubstances"
+          "incompleteFireSubstances",
+          "workplacesWithoutExtinguisher"
         ]
       },
       "ClientDocumentListResponse": {

@@ -23,6 +23,10 @@
     ],
     "rows": [
       {
+        "place": "Sediul social",
+        "type": "SM9 – Spumă mecanică, 9 l"
+      },
+      {
         "place": "Atelier Ghiroda – Hala de producție",
         "type": "P6 – Pulbere, 6 kg, nr. inventar 0012"
       },
@@ -37,10 +41,6 @@
       {
         "place": "Atelier Ghiroda",
         "type": "P50 – Pulbere, 50 kg, carosabil"
-      },
-      {
-        "place": "Sediul social",
-        "type": "SM9 – Spumă mecanică, 9 l"
       }
     ]
   },
@@ -178,6 +178,32 @@
       "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE",
       "workplaces": [
         {
+          "name": "Sediul social",
+          "place": "Sediul social, București, Sector 1, Calea Victoriei 122A",
+          "rows": [
+            {
+              "next": "—",
+              "quantity": "1 buc.",
+              "what": "Stingător SM9 – spumă mecanică, 9 l"
+            },
+            {
+              "next": "—",
+              "quantity": "1 buc.",
+              "what": "Pătură antifoc"
+            },
+            {
+              "next": "12.09.2026",
+              "quantity": "1 instalație",
+              "what": "Instalație de detectare, semnalizare și avertizare la incendiu"
+            },
+            {
+              "next": "12.03.2027",
+              "quantity": "1 instalație",
+              "what": "Hidranți interiori – Câte unul pe nivel"
+            }
+          ]
+        },
+        {
           "name": "Atelier Ghiroda",
           "place": "Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4",
           "rows": [
@@ -205,32 +231,6 @@
               "next": "—",
               "quantity": "1 instalație",
               "what": "Hidranți exteriori – Doi hidranți în curte"
-            }
-          ]
-        },
-        {
-          "name": "Sediul social",
-          "place": "Sediul social, București, Sector 1, Calea Victoriei 122A",
-          "rows": [
-            {
-              "next": "—",
-              "quantity": "1 buc.",
-              "what": "Stingător SM9 – spumă mecanică, 9 l"
-            },
-            {
-              "next": "—",
-              "quantity": "1 buc.",
-              "what": "Pătură antifoc"
-            },
-            {
-              "next": "12.09.2026",
-              "quantity": "1 instalație",
-              "what": "Instalație de detectare, semnalizare și avertizare la incendiu"
-            },
-            {
-              "next": "12.03.2027",
-              "quantity": "1 instalație",
-              "what": "Hidranți interiori – Câte unul pe nivel"
             }
           ]
         }
@@ -297,6 +297,57 @@
     },
     "schedules": [
       {
+        "activity": "Birouri",
+        "activityRunOn": "birouri",
+        "empty": false,
+        "hasRows": true,
+        "name": "Sediul social",
+        "rows": [
+          {
+            "basis": "OMAI 135/2023 – art. 8; rezultatele se înscriu în registrul de evidență a controlului stingătoarelor",
+            "interval": "lunar",
+            "what": "Controlul fiecărui stingător de incendiu (SM9 – 1 buc.)",
+            "who": "Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz"
+          },
+          {
+            "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
+            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
+            "what": "Verificarea stingătoarelor de către o firmă atestată (SM9 – 1 buc.)",
+            "who": "firmă atestată"
+          },
+          {
+            "basis": "OMAI 135/2023 – art. 12 lit. a)–c)",
+            "interval": "după fiecare utilizare; la cel mult 3 ani de la ultima reîncărcare sau la expirarea valabilității date de producător, dacă este mai devreme",
+            "what": "Reîncărcarea stingătoarelor (SM9 – 1 buc.)",
+            "who": "firmă atestată"
+          },
+          {
+            "basis": "OMAI 135/2023 – art. 19",
+            "interval": "la 20 de ani de la data fabricării, marcată pe corpul stingătorului, dacă producătorul nu dispune o perioadă mai scurtă",
+            "what": "Scoaterea din uz a stingătoarelor la sfârșitul duratei de viață (SM9 – 1 buc.)",
+            "who": "firmă atestată"
+          },
+          {
+            "basis": "următoarea verificare: 12.09.2026",
+            "interval": "la 6 luni",
+            "what": "Instalație de detectare, semnalizare și avertizare la incendiu",
+            "who": "S.C. ALARM SERVICE S.R.L."
+          },
+          {
+            "basis": "următoarea verificare: 12.03.2027",
+            "interval": "conform instrucțiunilor producătorului",
+            "what": "Hidranți interiori – Câte unul pe nivel",
+            "who": "firmă atestată"
+          },
+          {
+            "basis": "—",
+            "interval": "anual",
+            "what": "Instalația de utilizare a gazelor naturale",
+            "who": "Operatorul de distribuție"
+          }
+        ]
+      },
+      {
         "activity": "Atelier de sudură",
         "activityRunOn": "atelier de sudură",
         "empty": false,
@@ -317,26 +368,32 @@
           },
           {
             "basis": "OMAI 135/2023 – art. 9; ultimul service: 15.01.2026 și 12.03.2026; următorul service: 15.01.2027 și 12.03.2027",
-            "interval": "anual",
+            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
             "what": "Verificarea stingătoarelor de către o firmă atestată (P6 – 2 buc.)",
             "who": "S.C. FOC STOP S.R.L."
           },
           {
             "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
-            "interval": "anual",
+            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
             "what": "Verificarea stingătoarelor de către o firmă atestată (P50 carosabil – 1 buc.)",
             "who": "S.C. Foc Stop S.R.L."
           },
           {
             "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
-            "interval": "anual",
+            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
             "what": "Verificarea stingătoarelor de către o firmă atestată (G5 – 1 buc.)",
             "who": "firmă atestată"
           },
           {
-            "basis": "OMAI 135/2023 – art. 12",
-            "interval": "după fiecare utilizare și la cel mult 3 ani sau la termenul producătorului, dacă este mai scurt",
+            "basis": "OMAI 135/2023 – art. 12 lit. a)–d)",
+            "interval": "după fiecare utilizare; la cel mult 3 ani de la ultima reîncărcare sau la expirarea valabilității date de producător, dacă este mai devreme; iar cele cu CO₂ sau agent curat, și ori de câte ori masa încărcăturii scade sub toleranța de umplere",
             "what": "Reîncărcarea stingătoarelor (P6 – 2 buc., P50 carosabil – 1 buc., G5 – 1 buc.)",
+            "who": "S.C. FOC STOP S.R.L."
+          },
+          {
+            "basis": "OMAI 135/2023 – art. 19; fabricate în 2021 (P6 – 1 buc.): cel târziu în 2041; fabricate în 2022 (P6 – 1 buc.): cel târziu în 2042",
+            "interval": "la 20 de ani de la data fabricării, marcată pe corpul stingătorului, dacă producătorul nu dispune o perioadă mai scurtă",
+            "what": "Scoaterea din uz a stingătoarelor la sfârșitul duratei de viață (P6 – 2 buc., P50 carosabil – 1 buc., G5 – 1 buc.)",
             "who": "S.C. FOC STOP S.R.L."
           },
           {
@@ -344,51 +401,6 @@
             "interval": "conform instrucțiunilor producătorului",
             "what": "Hidranți exteriori – Doi hidranți în curte",
             "who": "firmă atestată"
-          }
-        ]
-      },
-      {
-        "activity": "Birouri",
-        "activityRunOn": "birouri",
-        "empty": false,
-        "hasRows": true,
-        "name": "Sediul social",
-        "rows": [
-          {
-            "basis": "OMAI 135/2023 – art. 8; rezultatele se înscriu în registrul de evidență a controlului stingătoarelor",
-            "interval": "lunar",
-            "what": "Controlul fiecărui stingător de incendiu (SM9 – 1 buc.)",
-            "who": "Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz"
-          },
-          {
-            "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
-            "interval": "anual",
-            "what": "Verificarea stingătoarelor de către o firmă atestată (SM9 – 1 buc.)",
-            "who": "firmă atestată"
-          },
-          {
-            "basis": "OMAI 135/2023 – art. 12",
-            "interval": "după fiecare utilizare și la cel mult 3 ani sau la termenul producătorului, dacă este mai scurt",
-            "what": "Reîncărcarea stingătoarelor (SM9 – 1 buc.)",
-            "who": "firmă atestată"
-          },
-          {
-            "basis": "următoarea verificare: 12.09.2026",
-            "interval": "la 6 luni",
-            "what": "Instalație de detectare, semnalizare și avertizare la incendiu",
-            "who": "S.C. ALARM SERVICE S.R.L."
-          },
-          {
-            "basis": "următoarea verificare: 12.03.2027",
-            "interval": "conform instrucțiunilor producătorului",
-            "what": "Hidranți interiori – Câte unul pe nivel",
-            "who": "firmă atestată"
-          },
-          {
-            "basis": "—",
-            "interval": "anual",
-            "what": "Instalația de utilizare a gazelor naturale",
-            "who": "Operatorul de distribuție"
           }
         ]
       }
@@ -449,7 +461,7 @@
             {
               "hint": "dacă există; tipul de alimentare, categoria (continuarea lucrului, evacuare, intervenție) și spațiile protejate",
               "title": "Iluminat de siguranță",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "se enumeră sistemele și instalațiile tehnologice, dacă există",
@@ -459,7 +471,7 @@
             {
               "hint": "dacă există; sistemul de acționare și spațiile protejate",
               "title": "Sistem/dispozitiv de evacuare a fumului și gazelor fierbinți",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "dacă există; tipul, spațiile protejate, firma atestată care o întreține și ultima verificare",
@@ -479,12 +491,12 @@
             {
               "hint": "dacă există; spațiile protejate",
               "title": "Sisteme de detectare a gazelor",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "tipul (sprinklere, apă pulverizată etc.), zonele protejate, numărul capetelor de refulare",
               "title": "Instalații speciale de stingere cu apă",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "dacă există; tipul, zonele protejate, numărul capetelor de refulare",
@@ -499,7 +511,7 @@
             {
               "hint": "dacă există; dacă este verificată de o firmă atestată",
               "title": "Instalație de protecție împotriva trăsnetului",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "pe tipodimensiuni; dacă sunt verificate de o firmă atestată",
@@ -514,7 +526,7 @@
             {
               "hint": "dacă există; numărul, distanța față de clădire și pe ce laturi, alimentarea",
               "title": "Hidranți exteriori",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "rezerva de apă (m³); pompele (număr, m³/min)",
@@ -592,7 +604,7 @@
             {
               "hint": "dacă există; tipul de alimentare, categoria (continuarea lucrului, evacuare, intervenție) și spațiile protejate",
               "title": "Iluminat de siguranță",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "se enumeră sistemele și instalațiile tehnologice, dacă există",
@@ -602,12 +614,12 @@
             {
               "hint": "dacă există; sistemul de acționare și spațiile protejate",
               "title": "Sistem/dispozitiv de evacuare a fumului și gazelor fierbinți",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "dacă există; tipul, spațiile protejate, firma atestată care o întreține și ultima verificare",
               "title": "Sisteme de detectare a incendiilor",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "dacă există; tipul: sonoră (bandă preînregistrată, megafon etc.) sau silențioasă",
@@ -622,12 +634,12 @@
             {
               "hint": "dacă există; spațiile protejate",
               "title": "Sisteme de detectare a gazelor",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "tipul (sprinklere, apă pulverizată etc.), zonele protejate, numărul capetelor de refulare",
               "title": "Instalații speciale de stingere cu apă",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "dacă există; tipul, zonele protejate, numărul capetelor de refulare",
@@ -642,7 +654,7 @@
             {
               "hint": "dacă există; dacă este verificată de o firmă atestată",
               "title": "Instalație de protecție împotriva trăsnetului",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "pe tipodimensiuni; dacă sunt verificate de o firmă atestată",
@@ -652,7 +664,7 @@
             {
               "hint": "dacă există; alimentarea de la rețeaua orașului sau din rezerva de apă (m³)",
               "title": "Hidranți interiori/coloane uscate",
-              "value": "nu există"
+              "value": null
             },
             {
               "hint": "dacă există; numărul, distanța față de clădire și pe ce laturi, alimentarea",
@@ -766,9 +778,9 @@
           "value": "– Atelier Ghiroda: Ghiroda, județul Timiș, Str. Industriilor 4\nTelefon, fax, e-mail pentru fiecare: DE COMPLETAT"
         },
         {
-          "hint": "numărul de ordine în registrul comerțului sau codul unic de înregistrare",
+          "hint": "numărul de ordine în registrul comerțului",
           "title": "Număr de înregistrare din registrul comerțului",
-          "value": "J35/1234/2008, CUI 14399840"
+          "value": "J35/1234/2008"
         },
         {
           "hint": "numele și prenumele cadrului tehnic",
@@ -989,6 +1001,81 @@
     ],
     "workplaces": [
       {
+        "activity": "Birouri",
+        "activityRunOn": "birouri",
+        "address": "București, Sector 1, Calea Victoriei 122A",
+        "alarmInstallations": [
+          {
+            "description": "",
+            "kindLabel": "Instalație de detectare, semnalizare și avertizare la incendiu"
+          }
+        ],
+        "areaLabel": "180 m²",
+        "assemblyPoint": "Curtea interioară",
+        "combustibleMaterials": "Hârtie, mobilier",
+        "extinguisherCount": 1,
+        "extinguishers": [
+          {
+            "agentLabel": "Spumă mecanică",
+            "capacityLabel": "9 l",
+            "code": "SM9",
+            "count": 1,
+            "wheeled": false
+          }
+        ],
+        "extinguishingInstallations": [
+          {
+            "description": "Câte unul pe nivel",
+            "kindLabel": "Hidranți interiori"
+          }
+        ],
+        "fireRiskEquipment": "Calculatoare, imprimante",
+        "first": true,
+        "firstIntervention": [
+          {
+            "jobTitle": "Administrator",
+            "jobTitleRunOn": "administrator",
+            "name": "Florin Cristian TALOȘ",
+            "roleLabel": "coordonator privind apărarea împotriva incendiilor"
+          }
+        ],
+        "firstInterventionNames": "Florin Cristian TALOȘ",
+        "hasEmergencyLighting": false,
+        "hasExteriorHydrants": false,
+        "hasInstallations": true,
+        "hasInteriorHydrants": true,
+        "hasPlaces": false,
+        "ignitionSources": "Instalația electrică",
+        "installations": [
+          {
+            "description": "",
+            "kindLabel": "Instalație de detectare, semnalizare și avertizare la incendiu"
+          },
+          {
+            "description": "Câte unul pe nivel",
+            "kindLabel": "Hidranți interiori"
+          }
+        ],
+        "interventionLeaderName": "Florin Cristian TALOȘ",
+        "manager": {
+          "jobTitle": "Administrator",
+          "jobTitleRunOn": "administrator",
+          "name": "Florin Cristian TALOȘ"
+        },
+        "meansByPlace": [],
+        "name": "Sediul social",
+        "normLabel": "Clădiri administrative (1 buc./300 m²)",
+        "otherEquipment": [
+          {
+            "count": 1,
+            "kindLabel": "Pătură antifoc"
+          }
+        ],
+        "smokingPlace": "în curtea interioară, lângă poarta de acces auto",
+        "specificMeasures": "",
+        "specificMeasuresRunOn": ""
+      },
+      {
         "activity": "Atelier de sudură",
         "activityRunOn": "atelier de sudură",
         "address": "Ghiroda, județul Timiș, Str. Industriilor 4",
@@ -1027,7 +1114,7 @@
           }
         ],
         "fireRiskEquipment": "Aparate de sudură, polizoare unghiulare",
-        "first": true,
+        "first": false,
         "firstIntervention": [
           {
             "jobTitle": "Șef de echipă",
@@ -1091,82 +1178,9 @@
             "kindLabel": "Ladă cu nisip"
           }
         ],
+        "smokingPlace": "în curtea interioară, lângă poarta de acces auto",
         "specificMeasures": "Sudura numai cu permis de lucru cu foc.",
         "specificMeasuresRunOn": "sudura numai cu permis de lucru cu foc."
-      },
-      {
-        "activity": "Birouri",
-        "activityRunOn": "birouri",
-        "address": "București, Sector 1, Calea Victoriei 122A",
-        "alarmInstallations": [
-          {
-            "description": "",
-            "kindLabel": "Instalație de detectare, semnalizare și avertizare la incendiu"
-          }
-        ],
-        "areaLabel": "180 m²",
-        "assemblyPoint": "Curtea interioară",
-        "combustibleMaterials": "Hârtie, mobilier",
-        "extinguisherCount": 1,
-        "extinguishers": [
-          {
-            "agentLabel": "Spumă mecanică",
-            "capacityLabel": "9 l",
-            "code": "SM9",
-            "count": 1,
-            "wheeled": false
-          }
-        ],
-        "extinguishingInstallations": [
-          {
-            "description": "Câte unul pe nivel",
-            "kindLabel": "Hidranți interiori"
-          }
-        ],
-        "fireRiskEquipment": "Calculatoare, imprimante",
-        "first": false,
-        "firstIntervention": [
-          {
-            "jobTitle": "Administrator",
-            "jobTitleRunOn": "administrator",
-            "name": "Florin Cristian TALOȘ",
-            "roleLabel": "coordonator privind apărarea împotriva incendiilor"
-          }
-        ],
-        "firstInterventionNames": "Florin Cristian TALOȘ",
-        "hasEmergencyLighting": false,
-        "hasExteriorHydrants": false,
-        "hasInstallations": true,
-        "hasInteriorHydrants": true,
-        "hasPlaces": false,
-        "ignitionSources": "Instalația electrică",
-        "installations": [
-          {
-            "description": "",
-            "kindLabel": "Instalație de detectare, semnalizare și avertizare la incendiu"
-          },
-          {
-            "description": "Câte unul pe nivel",
-            "kindLabel": "Hidranți interiori"
-          }
-        ],
-        "interventionLeaderName": "Florin Cristian TALOȘ",
-        "manager": {
-          "jobTitle": "Administrator",
-          "jobTitleRunOn": "administrator",
-          "name": "Florin Cristian TALOȘ"
-        },
-        "meansByPlace": [],
-        "name": "Sediul social",
-        "normLabel": "Clădiri administrative (1 buc./300 m²)",
-        "otherEquipment": [
-          {
-            "count": 1,
-            "kindLabel": "Pătură antifoc"
-          }
-        ],
-        "specificMeasures": "",
-        "specificMeasuresRunOn": ""
       }
     ]
   },
@@ -1267,25 +1281,28 @@
   "installationRegister": true,
   "installationSheets": [
     {
+      "blank": false,
       "first": true,
-      "maintainer": "",
-      "name": "Hidranți exteriori – Doi hidranți în curte",
-      "number": "1",
-      "place": "Atelier Ghiroda"
-    },
-    {
-      "first": false,
       "maintainer": "S.C. ALARM SERVICE S.R.L.",
       "name": "Instalație de detectare, semnalizare și avertizare la incendiu",
+      "number": "1",
+      "place": "Sediul social"
+    },
+    {
+      "blank": false,
+      "first": false,
+      "maintainer": "",
+      "name": "Hidranți interiori – Câte unul pe nivel",
       "number": "2",
       "place": "Sediul social"
     },
     {
+      "blank": false,
       "first": false,
       "maintainer": "",
-      "name": "Hidranți interiori – Câte unul pe nivel",
+      "name": "Hidranți exteriori – Doi hidranți în curte",
       "number": "3",
-      "place": "Sediul social"
+      "place": "Atelier Ghiroda"
     }
   ],
   "issueDate": "19.01.2026",

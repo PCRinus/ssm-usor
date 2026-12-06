@@ -2209,9 +2209,10 @@ where no activity takes place (ADR 041), and `fire.substances` (the substances s
 ADR 041). Any of them refuses the whole set. Its readiness lists nothing else; its
 `undecidedJobPositions` names the positions behind `fire.instructions`, each with
 `undecided: ['fire_instructions']`, its `incompleteFireSubstances` the listed substances behind
-`fire.substances`, each `{ id, name, missing }` with `classification`, `quantity` or both, and
-its `incompleteRiskEvaluations` and `workersRepresentativeClash` are empty; the occupational
-safety set's `incompleteFireSubstances` is empty. Generating the fire-safety themes 3.1 again also needs
+`fire.substances`, each `{ id, name, missing }` with `classification`, `quantity` or both, its
+`workplacesWithoutExtinguisher` the listed workplaces behind `fire.equipment`, each `{ id, name }`,
+and its `incompleteRiskEvaluations` and `workersRepresentativeClash` are empty; the occupational
+safety set's `incompleteFireSubstances` and `workplacesWithoutExtinguisher` are empty. Generating the fire-safety themes 3.1 again also needs
 an IPSU revision whose annexes they cite, `documents.fire_own_instructions`, which readiness
 never lists, as generating the set makes the IPSU before the themes (ADR 012, amendment of
 2026-10-11). Its generation requires `firstDecisionNumber`, at most

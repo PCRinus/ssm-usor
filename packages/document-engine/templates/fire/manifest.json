@@ -214,8 +214,8 @@
       "title": "Lista mijloacelor de apărare împotriva incendiilor",
       "file": "5.1_fire_means_list.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Fiecare loc de muncă își trece și instalațiile de apărare împotriva incendiilor; la aria utilă se precizează că minimul orientativ din anexa 6 se raportează la suprafața desfășurată; tabelul anexei 6 trece la sfârșit, cu nota anexei, iar în lista accesoriilor pentru trecerea apei numărul hidranților rămâne de completat."
       }
     },
     {
@@ -226,8 +226,8 @@
       "title": "Organizarea apărării împotriva incendiilor la locul de muncă",
       "file": "5.2_fire_workplace_organization.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "II.2 trimite la stingătoarele repartizate prin decizia privind instrucțiunile, nu „Nu este cazul”, și nu mai trece paratrăsnetul; II.3 rămâne de completat când clientul folosește substanțe periculoase; II.5 adaugă cine acționează în afara programului (OMAI 163/2007 art. 26 alin. (2)); un șantier nu mai primește locul pentru fumat și persoana de intervenție ale sediului."
       }
     },
     {
@@ -238,8 +238,8 @@
       "title": "Lista substanțelor periculoase",
       "file": "5.3_fire_substances_list.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. p) de la 10 salariați, art. 20 alin. (3) lit. g) sub 10; lista se actualizează permanent și se transmite inspectoratului pentru situații de urgență (Legea 307/2006 art. 19 alin. (1) lit. f))."
       }
     },
     {
@@ -251,7 +251,7 @@
       "file": "5.4_fire_maintenance_schedules.docx",
       "change": {
         "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați; sub 10, Legea 307/2006 art. 27 alin. (1) lit. e), care cere cadrului tehnic graficele de verificare la orice client."
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați; sub 10, Legea 307/2006 art. 27 alin. (1) lit. e), care cere cadrului tehnic graficele de verificare la orice client; verificarea de către firma atestată la 12 luni după expirarea garanției și la deficiențe (OMAI 135/2023 art. 9); reîncărcarea citează art. 12 lit. a)–d); scoaterea din uz la 20 de ani de la fabricare (art. 19), cu anul limită când anul fabricației e cunoscut."
       }
     },
     {
@@ -278,8 +278,8 @@
       "title": "Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc",
       "file": "6.1_fire_registers.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Evidența exercițiilor precizează că se înscriu și exercițiile de evacuare și că se anexează concluziile fiecărui exercițiu; în registrul controalelor, coloana „Observații” devine „Deficiențe constatate și măsuri propuse”."
       }
     },
     {
@@ -302,8 +302,8 @@
       "title": "Registru de control pentru instalațiile de apărare împotriva incendiilor",
       "file": "6.3_fire_installation_register.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Fișele se întocmesc numai pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere; fără ele, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală."
       }
     },
     {
@@ -314,8 +314,8 @@
       "title": "Registru de evidență a controlului stingătoarelor de incendiu",
       "file": "6.4_fire_extinguisher_register.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "La litera h), masa stingătoarelor cu CO₂ sau agent curat, nu mai sunt căsuțe DA/NU, ca în anexa 2 a OMAI 135/2023, ci se înscrie masa constatată la cântărire; legenda e mai strânsă."
       }
     },
     {
@@ -326,8 +326,8 @@
       "title": "Fișa obiectivului",
       "file": "7.1_fire_site_sheet.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "correction",
+        "note": "Rândul numărului din registrul comerțului nu mai tipărește CUI-ul; instalațiile neintroduse rămân de completat, nu „nu există”; coordonatorul care conduce și echipa de primă intervenție e numit o singură dată; un exemplar se trimite la inspectoratul pentru situații de urgență (OMAI 163/2007 art. 18 lit. b))."
       }
     },
     {

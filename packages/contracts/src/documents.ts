@@ -512,6 +512,9 @@ export const documentReadinessResponseSchema = z.object({
       missing: z.array(z.enum(fireSubstanceEssentials)).min(1),
     })
   ),
+  // The listed workplaces behind `fire.equipment`, which have no extinguisher yet; empty for the
+  // occupational safety set.
+  workplacesWithoutExtinguisher: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
 
 export type DocumentReadinessResponse = z.infer<typeof documentReadinessResponseSchema>;

@@ -65,6 +65,7 @@ describe('fire-safety set', () => {
     installationSheets: [
       {
         first: true,
+        blank: false,
         number: '1',
         name: 'Hidranți interiori – Unul pe nivel',
         place: 'Magazin',
@@ -72,6 +73,7 @@ describe('fire-safety set', () => {
       },
       {
         first: false,
+        blank: false,
         number: '2',
         name: 'Instalație de detectare, semnalizare și avertizare la incendiu',
         place: 'Depozit',
@@ -122,6 +124,7 @@ describe('fire-safety set', () => {
     firstIntervention: [{ ...person, roleLabel: 'șef echipă de primă intervenție' }],
     firstInterventionNames: 'Ion VLAD',
     interventionLeaderName: 'Ion VLAD',
+    smokingPlace: 'în curtea interioară',
   };
   const fire = {
     representativeRoleRunOn: 'administrator',
@@ -581,7 +584,7 @@ describe('fire-safety set', () => {
     );
   });
 
-  const inventoryItemNames = ['type', 'place', 'first', 'number', 'name', 'maintainer'];
+  const inventoryItemNames = ['type', 'place', 'first', 'blank', 'number', 'name', 'maintainer'];
 
   it.each(stageOne)(
     '%s asks only for the shared facts, the technician, the inventory and whether the set holds the installation register',
@@ -750,8 +753,8 @@ describe('fire-safety set', () => {
     ],
     [
       'fire/5.4_fire_maintenance_schedules.docx',
-      'în baza prevederilor OMAI 163/2007 – art. 18 lit. q) și ale OMAI 135/2023 – art. 8, art. 9 și art. 12.',
-      'în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. e) și ale OMAI 135/2023 – art. 8, art. 9 și art. 12.',
+      'în baza prevederilor OMAI 163/2007 – art. 18 lit. q) și ale OMAI 135/2023 – art. 8, art. 9, art. 12 și art. 19.',
+      'în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. e) și ale OMAI 135/2023 – art. 8, art. 9, art. 12 și art. 19.',
     ],
     [
       'fire/2.1_fire_own_instructions.docx',
@@ -852,7 +855,9 @@ describe('fire-safety set', () => {
       renderDocument(read('fire/5.1_fire_means_list.docx'), { ...stageTwoData, fire: site })
     );
     expect(list).toContain('Șantier Dumbrăvița (lucrări de construcții)');
-    expect(list).toContain('Aria utilă\n—\nNorma de dotare (OMAI 163/2007, anexa 6)\n—\n');
+    expect(list).toContain(
+      'Aria utilă (minimul orientativ din anexa 6 se raportează la suprafața desfășurată)\n—\nNorma de dotare (OMAI 163/2007, anexa 6)\n—\n'
+    );
     expect(list).toContain('Total stingătoare\nbuc.\n3');
     for (const file of ['5.2_fire_workplace_organization', '1.8_fire_decision_seasons']) {
       expect(
@@ -891,6 +896,10 @@ describe('fire-safety set', () => {
     );
     expect(documentText(renderDocument(read(sheet), { ...stageTwoData, fire: sparse }))).toContain(
       '– fumatul este interzis în toate spațiile și pe întreaga incintă a unității, conform Deciziei nr. 7 SU;'
+    );
+    const site = { ...fire, workplaces: [{ ...workplace, smokingPlace: null }] };
+    expect(documentText(renderDocument(read(sheet), { ...stageTwoData, fire: site }))).toContain(
+      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform Deciziei nr. 7 SU;'
     );
   });
 
@@ -1181,6 +1190,29 @@ describe('fire-safety set', () => {
     );
     const xml = new PizZip(register).file('word/document.xml')!.asText();
     expect(xml.match(/<w:br w:type="page"\/>/g)).toHaveLength(3);
+    expect(text).not.toContain('nu are înregistrată nicio instalație');
+  });
+
+  it('says a unit has no installation and leaves one sheet blank for the first', () => {
+    const text = documentText(
+      renderDocument(read('fire/6.3_fire_installation_register.docx'), {
+        ...data,
+        installationSheets: [
+          { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
+        ],
+      })
+    );
+    expect(text).toContain(
+      'Unitatea nu are înregistrată nicio instalație de detectare, semnalizare, alarmare, alertare, limitare sau stingere a incendiilor. Pentru fiecare instalație de acest fel pusă în funcțiune se completează o fișă ca cea de mai jos.'
+    );
+    expect(text.match(/^REGISTRU DE CONTROL$/gm)).toHaveLength(1);
+    expect(text).toMatch(/^Nr\. crt\. \(fișă\)\nDenumirea instalației\nProducător/m);
+  });
+
+  it('records the evacuation exercises with the intervention ones, their conclusions attached', () => {
+    expect(documentText(renderDocument(read('fire/6.1_fire_registers.docx'), data))).toContain(
+      'EVIDENȚA EXERCIȚIILOR DE INTERVENȚIE\nefectuate la S.C. CLIENT DEMO S.R.L.\n(se înscriu și exercițiile de evacuare; concluziile rezultate din fiecare exercițiu se anexează)'
+    );
   });
 
   it('cites decision 9 for the internal controls only while the set holds it', () => {
@@ -1228,7 +1260,7 @@ describe('fire-safety set', () => {
     );
     expect(list).toContain('LISTA SUBSTANȚELOR PERICULOASE');
     expect(list).toContain(
-      'Lista substanțelor periculoase utilizate în cadrul S.C. CLIENT DEMO S.R.L., întocmită în baza prevederilor Legii 307/2006 – art. 19 alin. (1) lit. f) și ale OMAI 163/2007 – art. 18 lit. p) și art. 20 alin. (3) lit. g).'
+      'Lista substanțelor periculoase utilizate în cadrul S.C. CLIENT DEMO S.R.L., întocmită în baza prevederilor Legii 307/2006 – art. 19 alin. (1) lit. f) și ale OMAI 163/2007 – art. 18 lit. p). Lista se actualizează permanent, ori de câte ori se schimbă substanțele utilizate sau cantitățile lor, și se transmite inspectoratului pentru situații de urgență.'
     );
     expect(list).toContain('Substanța 1: Propan');
     expect(list).toContain('Substanța 2: Diluant');
@@ -1269,6 +1301,9 @@ describe('fire-safety set', () => {
     expect(text).toContain('FIȘA OBIECTIVULUI\n(OPERATORUL ECONOMIC/INSTITUȚIA)');
     expect(text).toContain(
       'Fișa obiectivului S.C. CLIENT DEMO S.R.L., întocmită în baza prevederilor OMAI 163/2007 – art. 18 lit. b) și art. 19, după modelul în vigoare al fișei obiectivului.'
+    );
+    expect(text).toContain(
+      'Un exemplar din fișa obiectivului se trimite la inspectoratul județean/al municipiului București pentru situații de urgență.'
     );
     expect(text).toContain('Denumirea operatorului economic/instituției\nS.C. CLIENT DEMO S.R.L.');
     expect(text).toContain(
@@ -1383,7 +1418,7 @@ describe('fire-safety set', () => {
     const text = documentText(rendered);
     expect(text).toContain('GRAFICELE DE ÎNTREȚINERE ȘI VERIFICARE');
     expect(text).toContain(
-      'Graficele de întreținere și verificare a mijloacelor tehnice de apărare împotriva incendiilor din dotarea S.C. CLIENT DEMO S.R.L., întocmite în baza prevederilor OMAI 163/2007 – art. 18 lit. q) și ale OMAI 135/2023 – art. 8, art. 9 și art. 12'
+      'Graficele de întreținere și verificare a mijloacelor tehnice de apărare împotriva incendiilor din dotarea S.C. CLIENT DEMO S.R.L., întocmite în baza prevederilor OMAI 163/2007 – art. 18 lit. q) și ale OMAI 135/2023 – art. 8, art. 9, art. 12 și art. 19'
     );
     expect(text).toContain('Magazin (gelaterie)');
     expect(text).toContain('Ce se verifică\nPeriodicitatea\nCine efectuează\nTemei / observații');
@@ -1434,14 +1469,14 @@ describe('fire-safety set', () => {
       '1. Mijloace de alarmare/alertare\nTelefon 112 – serviciul profesionist pentru situații de urgență\nInstalație de detectare și alarmare la incendiu – Centrală\nConducătorul locului de muncă: Ion VLAD, șef magazin'
     );
     expect(text).toContain(
-      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nHidranți interiori – Unul pe nivel\n3.'
+      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nHidranți interiori – Unul pe nivel\nStingătoarele repartizate prin Decizia nr. 9 SU\n3. Mijloace de protecție a salariaților\nDE COMPLETAT\n4.'
     );
     expect(text).toContain(
       'Loc de adunare: Parcarea din spate\nCăile de evacuare au iluminat de siguranță.'
     );
     const bare = documentText(renderDocument(read(sheet), { ...stageTwoData, fire: sparse }));
     expect(bare).toContain(
-      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nNu este cazul\n3.'
+      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nStingătoarele repartizate prin Decizia nr. 9 SU\n3. Mijloace de protecție a salariaților\nNu este cazul\n4.'
     );
     expect(bare).not.toContain('iluminat de siguranță');
   });
@@ -1763,10 +1798,12 @@ describe('fire-safety set', () => {
     expect(text).not.toMatch(/periodic/i);
   });
 
-  it('prints the checks of OMAI 135/2023 annex 2, each answered yes or no', () => {
+  // Annex 2 answers a) to g) yes or no; h) is the mass found by weighing.
+  it('prints the checks of OMAI 135/2023 annex 2, each answered yes or no but the mass', () => {
     const text = documentText(read('fire/6.4_fire_extinguisher_register.docx'));
-    expect(text.match(/^DA$/gm)).toHaveLength(8);
-    expect(text.match(/^NU$/gm)).toHaveLength(8);
+    expect(text.match(/^DA$/gm)).toHaveLength(7);
+    expect(text.match(/^NU$/gm)).toHaveLength(7);
+    expect(text).toMatch(/^kg$/m);
     for (const letter of 'abcdefgh') expect(text).toMatch(new RegExp(`^${letter}\\)`, 'm'));
   });
 
