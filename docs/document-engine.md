@@ -1333,7 +1333,7 @@ The API builds the data once per generation and merges every template with it
   The proposal of a training held ([ADR 021](architecture/adr-021-training-records-and-individual-sheets.md),
   `apps/api/src/modules/trainings/proposal.ts`) reads the newest themes revision's snapshot: a
   position's `name`, `sessions` (`month`, `content`, `duration`) and `modules[].citation` here,
-  a category's `staffCategory` and `sessions` in `fireThemes.categories`, and
+  a category's `staffCategory`, `sessions` and `modules[].citation` in `fireThemes.categories`, and
   `fire.decisionNumbers.instructions`; renaming any of them changes what is proposed. The two
   hiring plans' content lines and totals are copied there from 4.1 and the SU 3.1 and held to the
   templates by `apps/api/scripts/lib/training-plans.test.ts`.

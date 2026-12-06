@@ -580,14 +580,16 @@ occupational safety, by the position's staff category for fire safety, with
 the material is null and the duration the schedule's. A hiring training proposes 240 minutes
 (occupational safety) or 480 (fire safety) and the content line of the 4.1 or 3.1 plan, the
 occupational safety workplace plan citing the position's modules from the themes and the
-fire-safety one the instructions decision. A supplementary training proposes 60 minutes and no
+fire-safety one its staff category's modules and the instructions decision. A supplementary training proposes 60 minutes and no
 material. The people follow "Who signs what": the specialist is the caller, by their profile's
 name and professional title; the workplace manager is the first one the client designated,
 else the legal representative; the fire-safety technician is the organization's, as `Cadru
 tehnic PSI`. The introductory general training is the specialist's (the technician's in fire
 safety); the workplace, periodic and supplementary trainings are the workplace manager's for
 execution staff and the specialist's (the technician's) for technical-administrative staff,
-as the themes have it; the specialist verifies every occupational safety training and nobody
+as the themes have it, save the fire-safety workplace training of technical-administrative
+staff, which is the workplace manager's unless an attendee is a head of the workplace or the
+legal representative (ADR 019, amendment of 2026-12-06); the specialist verifies every occupational safety training and nobody
 a fire-safety one; the trainer of a workplace training admits to work. A `jobPositionId` of
 another client is `400`.
 
