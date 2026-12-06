@@ -2229,7 +2229,9 @@ as decision 1.5's) `fire_decision_seasons`, `fire_decision_control`,
 (`fireSafetyTypeKeysFromTenEmployees`) are not generated and the list names them under
 `notApplicable`, save the installation register while the client has, on a workplace the set
 lists, an installation of `fireInstallationKindsWithRegister` (OMAI 163/2007 art. 142, ADR 020
-note of 2026-12-03); `fire_maintenance_schedules` is for every client. One that exists stays in the list and in the set, and
+note of 2026-12-03); `fire_maintenance_schedules` is for every client, as are the training
+chart `fire_training_schedule` and the forms `fire_drills`, `fire_control_report` and
+`fire_outside_staff_training` (ADR 020 note of 2026-12-06), which add no readiness code. One that exists stays in the list and in the set, and
 generating it again works as for any document. No readiness code belongs to them alone, so the
 readiness is the same either side of ten. Its templates are merged with a context of their own,
 `client`, `provider`, `fireSafetyTechnician` (`name`, `certificate`, `authorization`),
@@ -2252,6 +2254,10 @@ report of a failed detection or sprinkler installation to the inspectorate withi
 `hasWaterReserve`, for decision 8 to have a water reserve of its own checked daily; and
 `representativeIsCoordinator`, for decision 9 to name the representative once when they are also
 the coordinator.
+The training chart 3.2, the drills 6.5 and the own control report 6.6 print
+`fireTrainingSchedule`, `fireDrills` and `fireControlReport`, and 3.2 and 6.7 cite decision 2 by
+`fireDecisionNumbers`, never `fire`, so they wait only for the facts they print and an edit to
+the rest of the fire-safety data does not mark their drafts.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in
 `datedDocumentTypeKeys`, today only `fire_annual_report`, is held once per client and

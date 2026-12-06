@@ -738,7 +738,10 @@ below ten while the client has a `fire_installations` row of a kind the register
 (detection and alarm, hydrants, sprinklers, smoke exhaust, gas detection) on an unarchived
 workplace with activity; `built_in_document_types` names its rule
 `from_ten_employees_or_installations`, and `client_list` counts it that way. The schedules
-(`fire_maintenance_schedules`) are for every client (ADR 020, note of 2026-12-03). Nothing is
+(`fire_maintenance_schedules`) are for every client (ADR 020, note of 2026-12-03), as are the
+training chart (`fire_training_schedule`), the drills (`fire_drills`), the own control report
+(`fire_control_report`) and the outside staff record (`fire_outside_staff_training`), rule
+`always` (ADR 020, note of 2026-12-06). Nothing is
 stored for it: the facts read which of the five have a revision, and the merge data carries `seasonsDecision`,
 `controlDecision` and `installationRegister` beside `fire`, so a draft of a cover is marked
 "Date modificate" when the client crosses ten, not when any other fact changes.
