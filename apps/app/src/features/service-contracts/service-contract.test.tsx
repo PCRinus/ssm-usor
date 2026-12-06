@@ -873,7 +873,10 @@ describe('the contract of a client', () => {
     expect((await screen.findByTestId('contract-owners-only')).textContent).toContain(
       'Doar adminii organizației pot vedea contractul'
     );
-    expect(screen.queryByTestId('client-section-previous')?.textContent).not.toBe('Contract');
+    expect(screen.getAllByTestId('client-section-previous')[0]!.textContent).toBe(
+      'Documentație SU'
+    );
+    expect(screen.getAllByTestId('client-section-next')[0]!.textContent).toBe('Alte documente');
     expect(requestsTo(`/clients/${leadId}/service-contract`, 'GET')).toHaveLength(0);
   });
 });

@@ -35,16 +35,21 @@ const toneOrder: Record<TodoTone, number> = { late: 0, todo: 1, plain: 2 };
 
 const dataToFill = (count: number) => `${countOf(count, 'dată', 'date')} de completat`;
 
-// Nothing filled in yet: no worker, no documentation started, no training held, no file and no
-// import. The overview has no count of workplaces or positions, so a client with only those is
-// still shown its first steps, which start with them.
+const hasData = (overview: ClientOverview) =>
+  overview.currentEmployeeCount > 0 ||
+  overview.documentation.occupationalSafety.state !== 'none' ||
+  overview.documentation.fireSafety.state !== 'none' ||
+  overview.lastTrainingHeldOn !== null ||
+  overview.fileCount > 0 ||
+  overview.fireChecks.nextOn !== null ||
+  overview.fireChecks.overdue !== null;
+
+// Nothing filled in yet and nothing to do but fill it in: the data a new client misses is all
+// it has to do. The overview has no count of workplaces or positions, so a client with only
+// those is still shown its first steps, which start with them.
 export const isNewClient = (overview: ClientOverview) =>
-  overview.currentEmployeeCount === 0 &&
-  overview.documentation.occupationalSafety.state === 'none' &&
-  overview.documentation.fireSafety.state === 'none' &&
-  overview.lastTrainingHeldOn === null &&
-  overview.fileCount === 0 &&
-  overview.import === null;
+  !hasData(overview) &&
+  todoRows(overview, (iso) => iso).every((row) => row.key.startsWith('missing-'));
 
 export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => string) {
   const rows: TodoRow[] = [];
@@ -109,7 +114,11 @@ export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => s
         : {
             key: 'to-train',
             tone: 'todo',
-            strong: `${countOf(training.attentionCount, 'lucrător', 'lucrători')} neinstruiți`,
+            strong: countOf(
+              training.attentionCount,
+              'lucrător neinstruit',
+              'lucrători neinstruiți'
+            ),
             after: ' încă',
             action: 'Vezi lucrătorii de instruit',
             target: { kind: 'workers', attention: 'toTrain' },
@@ -138,7 +147,7 @@ export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => s
       rows.push({
         key: `missing-${key}`,
         tone: 'todo',
-        strong: `${countOf(set.missingDataCount, 'dată lipsă', 'date lipsă')}`,
+        strong: countOf(set.missingDataCount, 'dată lipsă', 'date lipsă'),
         after: ` pentru Documentația ${name}`,
         action: 'Completează datele',
         target,
@@ -152,7 +161,7 @@ export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => s
       rows.push({
         key: `behind-${key}`,
         tone: 'todo',
-        strong: `${countOf(set.behindCount, `document ${name}`, `documente ${name}`)}`,
+        strong: countOf(set.behindCount, `document ${name}`, `documente ${name}`),
         after: ' de actualizat',
         action: 'Deschide documentele',
         target,

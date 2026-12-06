@@ -154,10 +154,11 @@ export const visibleRows = (rows: readonly ClientSectionRow[], isOwner: boolean)
   rows.filter((row) => isOwner || !row.ownerOnly);
 
 // The neighbours of a page are the rows before and after its own in its group; a page that
-// several rows lead to (the company and its workplaces) is passed over as one.
+// several rows lead to (the company and its workplaces) is passed over as one. A specialist who
+// opens the contract by its address still gets its neighbours, though the home hides its row.
 export function sectionNeighbours(page: ClientSectionPage, isOwner: boolean) {
   for (const group of clientSectionGroups) {
-    const rows = visibleRows(group.rows, isOwner);
+    const rows = group.rows.filter((row) => isOwner || !row.ownerOnly || row.page === page);
     const first = rows.findIndex((row) => row.page === page);
     if (first === -1) continue;
     const last = rows.map((row) => row.page).lastIndexOf(page);

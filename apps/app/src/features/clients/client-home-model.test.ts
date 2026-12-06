@@ -58,6 +58,125 @@ describe('what is to do for a client', () => {
   });
 });
 
+describe('the counts on a client home', () => {
+  const sentence = (row: { before?: string; strong: string; after?: string } | undefined) =>
+    `${row?.before ?? ''}${row?.strong}${row?.after ?? ''}`;
+  const training = (attentionCount: number, dueCount = 0) => ({
+    employeeCount: 40,
+    untrainedCount: attentionCount,
+    overdueCount: 0,
+    dueCount,
+    attentionCount,
+    nextDueOn: null,
+  });
+  const set = (missingDataCount: number, behindCount: number) => ({
+    state: 'issued' as const,
+    issuedCount: 20,
+    totalCount: 20,
+    missingDataCount,
+    behindCount,
+  });
+  const sentences = (count: number) => {
+    const overview = clientOverviewRecord({
+      training: training(count, count),
+      documentation: { occupationalSafety: set(count, count), fireSafety: set(0, 0) },
+      fireChecks: {
+        overdue: {
+          equipmentCount: count,
+          installationCount: count,
+          since: '2026-11-01',
+          workplaceName: 'Sediu',
+        },
+        nextOn: null,
+      },
+      riskZoneSuggestionCount: count,
+      pendingSignatureCount: count,
+      import: {
+        id: '9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f',
+        status: 'confirmed',
+        openPartCount: count,
+        expiresAt: '2026-12-12T10:00:00+00:00',
+      },
+    });
+    return Object.fromEntries(todoRows(overview, day).map((row) => [row.key, sentence(row)]));
+  };
+
+  it('agree with one', () => {
+    expect(sentences(1)).toEqual({
+      import: 'Importul din documentația veche are 1 parte de verificat până pe 2026-12-12',
+      'fire-checks':
+        '1 stingător și 1 instalație cu termenul de verificare depășit la Sediu, din 01.11.2026',
+      'to-train': '1 lucrător neinstruit încă',
+      'training-due': '1 lucrător cu instruirea scadentă în următoarele 30 de zile',
+      'missing-ssm': '1 dată lipsă pentru Documentația SSM',
+      'behind-ssm': '1 document SSM de actualizat',
+      'risk-zones': '1 zonă de risc sugerată de verificat',
+      signatures: '1 semnătură în așteptare în portal',
+    });
+  });
+
+  it('agree with two to nineteen', () => {
+    expect(sentences(2)).toEqual({
+      import: 'Importul din documentația veche are 2 părți de verificat până pe 2026-12-12',
+      'fire-checks':
+        '2 stingătoare și 2 instalații cu termenul de verificare depășit la Sediu, din 01.11.2026',
+      'to-train': '2 lucrători neinstruiți încă',
+      'training-due': '2 lucrători cu instruirea scadentă în următoarele 30 de zile',
+      'missing-ssm': '2 date lipsă pentru Documentația SSM',
+      'behind-ssm': '2 documente SSM de actualizat',
+      'risk-zones': '2 zone de risc sugerate de verificat',
+      signatures: '2 semnături în așteptare în portal',
+    });
+  });
+
+  it('put "de" before the noun from twenty on', () => {
+    expect(sentences(20)).toEqual({
+      import: 'Importul din documentația veche are 20 de părți de verificat până pe 2026-12-12',
+      'fire-checks':
+        '20 de stingătoare și 20 de instalații cu termenul de verificare depășit la Sediu, din 01.11.2026',
+      'to-train': '20 de lucrători neinstruiți încă',
+      'training-due': '20 de lucrători cu instruirea scadentă în următoarele 30 de zile',
+      'missing-ssm': '20 de date lipsă pentru Documentația SSM',
+      'behind-ssm': '20 de documente SSM de actualizat',
+      'risk-zones': '20 de zone de risc sugerate de verificat',
+      signatures: '20 de semnături în așteptare în portal',
+    });
+  });
+
+  it('agree in the overdue part of the workers to train', () => {
+    const overview = (overdueCount: number) =>
+      clientOverviewRecord({ training: { ...training(25), overdueCount } });
+    expect(sentence(todoRows(overview(1), day)[0])).toBe(
+      '25 de lucrători de instruit, dintre care 1 lucrător cu termenul instruirii depășit'
+    );
+    expect(sentence(todoRows(overview(20), day)[0])).toBe(
+      '25 de lucrători de instruit, dintre care 20 de lucrători cu termenul instruirii depășit'
+    );
+  });
+
+  it('agree in the states of the sections', () => {
+    const states = (count: number) =>
+      rowStates(
+        clientOverviewRecord({
+          currentEmployeeCount: count,
+          fileCount: count,
+          missingData: { company: count },
+        })
+      );
+    expect(
+      [1, 2, 20].map((count) => [
+        states(count).workers?.text,
+        states(count).files?.text,
+        states(count).company?.text,
+      ])
+    ).toEqual([
+      ['1 lucrător', '1 fișier', '1 dată de completat'],
+      ['2 lucrători', '2 fișiere', '2 date de completat'],
+      ['20 de lucrători', '20 de fișiere', '20 de date de completat'],
+    ]);
+  });
+});
+
 describe('a new client', () => {
   const fresh = clientOverviewRecord({
     currentEmployeeCount: 0,
@@ -87,6 +206,39 @@ describe('a new client', () => {
     expect(isNewClient(clientOverviewRecord())).toBe(false);
   });
 
+  it('is not one when something besides its empty data is to be done', () => {
+    expect(isNewClient({ ...fresh, pendingSignatureCount: 1 })).toBe(false);
+    expect(isNewClient({ ...fresh, riskZoneSuggestionCount: 1 })).toBe(false);
+    expect(isNewClient({ ...fresh, contract: { state: 'signed', endingWithin60Days: true } })).toBe(
+      false
+    );
+    expect(
+      isNewClient({ ...fresh, contract: { state: 'signed', endingWithin60Days: false } })
+    ).toBe(true);
+  });
+
+  it('is not one with an overdue extinguisher, though it has no worker yet', () => {
+    const overdue = {
+      ...fresh,
+      fireChecks: {
+        overdue: {
+          equipmentCount: 1,
+          installationCount: 0,
+          since: '2026-11-01',
+          workplaceName: 'Sediu',
+        },
+        nextOn: null,
+      },
+    };
+    expect(isNewClient(overdue)).toBe(false);
+    const [row] = todoRows(overdue, day);
+    expect(row).toMatchObject({ key: 'fire-checks', tone: 'late' });
+    expect(`${row!.strong}${row!.after}`).toBe(
+      '1 stingător cu termenul de verificare depășit la Sediu, din 01.11.2026'
+    );
+    expect(rowStates(overdue).fireSafetyMeans).toEqual({ tone: 'late', text: 'termen depășit' });
+  });
+
   it('shows what is still empty in grey, not as a warning', () => {
     const states = newClientRowStates(fresh);
     expect(states.company).toEqual({ tone: 'blank', text: 'de completat' });
@@ -110,6 +262,12 @@ describe('the neighbours of a client section', () => {
     const { previous, next } = sectionNeighbours('details', true);
     expect(previous).toBeNull();
     expect(next).toMatchObject({ label: 'Mijloace de apărare' });
+  });
+
+  it('are there for a specialist who opens the contract by its address', () => {
+    const { previous, next } = sectionNeighbours('contract', false);
+    expect(previous).toMatchObject({ label: 'Documentație SU' });
+    expect(next).toMatchObject({ label: 'Alte documente' });
   });
 
   it('skip the contract for a specialist', () => {
