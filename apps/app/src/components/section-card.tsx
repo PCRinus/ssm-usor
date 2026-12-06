@@ -24,10 +24,7 @@ type SectionCardProps = Omit<ComponentProps<'section'>, 'title'> & {
   longTitle?: boolean;
 };
 
-// The title and its actions sit on the page, above one white block that holds the content. The
-// action shares the title's row while both fit, and takes its own row before the title is
-// squeezed under it. The description runs the full width below both, or takes a hidden title's
-// place beside the action. `className` styles the block.
+// `className` styles the block, not the title line above it.
 export function SectionCard({
   title,
   description,

@@ -133,7 +133,11 @@ export function RiskFactorsCard({
       }
     >
       {error && (
-        <Notice variant="destructive" data-testid="risk-factors-error">
+        <Notice
+          variant="destructive"
+          data-testid="risk-factors-error"
+          className={cn(factors.length > 0 && 'mt-4')}
+        >
           {error}
         </Notice>
       )}
