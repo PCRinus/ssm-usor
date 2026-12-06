@@ -1295,7 +1295,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
   ];
   return {
     year: 2026,
-    periodTitle: 'semestrul II 2026',
+    periodTitle: long ? 'semestrul II 2026 (raport anual)' : 'semestrul II 2026',
     annual: long,
     covered: long ? 'anul 2026' : 'semestrul II al anului 2026',
     next: long ? 'anul 2027' : 'semestrul I al anului 2027',

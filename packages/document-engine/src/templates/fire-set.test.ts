@@ -181,7 +181,7 @@ describe('fire-safety set', () => {
     },
     annualReport: {
       year: 2026,
-      periodTitle: 'semestrul II 2026',
+      periodTitle: 'semestrul II 2026 (raport anual)',
       annual: true,
       covered: 'anul 2026',
       next: 'anul 2027',
@@ -1433,13 +1433,13 @@ describe('fire-safety set', () => {
     const rendered = renderDocument(file, stageTwoData);
     const text = documentText(rendered);
     expect(text).toContain(
-      'RAPORTUL DE EVALUARE A CAPACITĂȚII DE APĂRARE ÎMPOTRIVA INCENDIILOR\npe semestrul II 2026'
+      'RAPORTUL DE EVALUARE A CAPACITĂȚII DE APĂRARE ÎMPOTRIVA INCENDIILOR\npe semestrul II 2026 (raport anual)'
     );
     expect(text).toContain(
       'Raport întocmit pentru S.C. CLIENT DEMO S.R.L. în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. j) și ale OMAI 163/2007 – art. 18 lit. c), art. 151 și art. 152, pentru analiza de către conducere a activității de apărare împotriva incendiilor din anul 2026. Raportul pe semestrul al II-lea ține loc și de raportul anual de evaluare a nivelului de apărare împotriva incendiilor, de aceea cuprinde întregul an.'
     );
     expect(new PizZip(rendered).file('word/header1.xml')!.asText()).toContain(
-      'Raportul de evaluare a capacității de apărare împotriva incendiilor – semestrul II 2026'
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor – semestrul II 2026 (raport anual)'
     );
     expect(text).not.toMatch(/ciornă|negenerat/);
     expect(text).toContain(
