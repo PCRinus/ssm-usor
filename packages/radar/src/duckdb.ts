@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
-import { createInterface } from 'node:readline';
+
+import { textLines } from './lines';
 
 // The DuckDB command line, not its Node binding: a native package would be installed for every
 // workspace install and CI job, while only this importer needs it.
@@ -28,8 +28,7 @@ export function runDuckDb(sql: string, binary = duckdbBinary()) {
 }
 
 export async function* jsonLines<T = unknown>(path: string): AsyncGenerator<T> {
-  const lines = createInterface({ input: createReadStream(path, 'utf8'), crlfDelay: Infinity });
-  for await (const line of lines) if (line.trim()) yield JSON.parse(line) as T;
+  for await (const line of textLines(path)) if (line.trim()) yield JSON.parse(line) as T;
 }
 
 export async function xlsxToJsonLines(workbook: string, output: string) {

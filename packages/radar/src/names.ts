@@ -53,7 +53,7 @@ const unitWords =
 // Bucharest's sectors are one locality.
 export function localityName(raw: string | null | undefined, countyCode?: CountyCode | null) {
   let value = cleanText(raw);
-  if (!value) return null;
+  if (!value || /\*|neg[aă]sit/iu.test(value)) return null;
   if (countyCode === 'B' || /^(?:mun\.?|municipiul)\s+bucure[sș]ti\b/iu.test(value))
     return bucharest;
   if (/\bsector(?:ul)?\s*\d/iu.test(value) && /bucure[sș]ti/iu.test(value)) return bucharest;
@@ -62,7 +62,7 @@ export function localityName(raw: string | null | undefined, countyCode?: County
   const village =
     /^sat(?:ul)?\s+(.+?)\s+(?:com\.?|comuna|or[sș]\.?|ora[sș]|mun\.?|municipiul)\s+.+$/iu.exec(
       value
-    );
+    ) ?? /^(.+?)\s+(?:com\.|or[sș]\.|mun\.)\s+.+$/iu.exec(value);
   if (village) value = village[1]!;
   for (let previous = ''; previous !== value;) {
     previous = value;

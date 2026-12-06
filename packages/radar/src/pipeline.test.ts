@@ -138,6 +138,28 @@ describe('ingest', () => {
     });
     expect(store.signals()[0]!.facts).toEqual({ registeredOn: '2026-11-20', caenCode: '4120' });
   });
+
+  it('finds a locality the register still spells with î inside a word', async () => {
+    const { store, context } = setup([
+      record('90000014', {
+        details: details('90000014', { countyCode: 'MS', locality: 'Sîngeorgiu de Mureș' }),
+      }),
+    ]);
+    store.saveLocalities([
+      {
+        countyCode: 'MS',
+        name: 'Sângeorgiu de Mureș',
+        nameKey: 'sangeorgiu de mures',
+        lat: 46.57,
+        lon: 24.6,
+      },
+    ]);
+    await ingest(context, [signal('90000014', '1')], new Map());
+    expect(store.organizationList()[0]).toMatchObject({
+      locality: 'Sângeorgiu de Mureș',
+      position: { precision: 'locality' },
+    });
+  });
 });
 
 describe('the ANAF refresh and the sweep', () => {

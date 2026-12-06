@@ -1,11 +1,9 @@
-import { createReadStream } from 'node:fs';
-import { createInterface } from 'node:readline';
-
 import { type CountyCode, isValidCui, normalizeCui } from '@ssm-usor/contracts';
 
 import { addressLine } from './anaf';
 import { addDays, dayMonthYear, signalExpiry } from './dates';
 import { isSoleTraderForm, isSoleTraderName, onrcLegalForm } from './legal-forms';
+import { textLines } from './lines';
 import { cleanText, cleanWebsite, countyCodeFromName, localityName } from './names';
 import type { NewFirmFacts, OrganizationDetails, Signal } from './types';
 
@@ -103,14 +101,10 @@ export function newFirmSignal(firm: OnrcFirm, datasetUrl: string): Signal {
 
 // The national file is some 700 MB; it is read line by line, never held whole.
 export async function scanOnrc(path: string, onFirm: (firm: OnrcFirm) => void) {
-  const lines = createInterface({
-    input: createReadStream(path, { encoding: 'utf8' }),
-    crlfDelay: Infinity,
-  });
   let columns: Map<string, number> | null = null;
   let rows = 0;
   let unreadable = 0;
-  for await (const line of lines) {
+  for await (const line of textLines(path)) {
     if (!columns) {
       columns = onrcColumns(line);
       continue;

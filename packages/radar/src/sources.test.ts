@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { anofmCountyMap, offerSignal, readOffers } from './anofm';
 import { balanceSheetEditions, type CkanPackage, newestFirmSnapshot } from './ckan';
+import { jsonLines } from './duckdb';
 import { employeesColumn, grew, growthSignals, readHeadcounts } from './mf';
 import { odsRows } from './ods';
 import { isNewFirm, newFirmSignal, onrcDetails, type OnrcFirm, scanOnrc } from './onrc';
@@ -353,5 +354,16 @@ describe('SEAP', () => {
         'Valoare achizitie (RON)': '1245.8',
       },
     ]);
+  });
+});
+
+describe('DuckDB JSON lines', () => {
+  it('keeps a line separator inside a value as text', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'radar-jsonl-'));
+    const path = join(dir, 'rows.jsonl');
+    writeFileSync(path, '{"Denumire":"Servicii\u2028SSM"}\r\n\n{"Denumire":"PSI"}');
+    const rows = [];
+    for await (const row of jsonLines(path)) rows.push(row);
+    expect(rows).toEqual([{ Denumire: 'Servicii\u2028SSM' }, { Denumire: 'PSI' }]);
   });
 });

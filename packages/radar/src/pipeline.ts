@@ -3,6 +3,7 @@ import { type Exclusion, isSoleTraderName } from './legal-forms';
 import {
   approximatePosition,
   indexLocalities,
+  knownLocality,
   type LocalityIndex,
   mergeContact,
   organizationProblem,
@@ -92,6 +93,7 @@ export async function ingest(
     const organization = withDetails(null, details);
     organization.phone = record?.landline ? { value: record.landline, source: 'anaf' } : null;
     organization.website = candidate?.website ? { value: candidate.website, source: 'onrc' } : null;
+    organization.locality = knownLocality(organization.countyCode, organization.locality, index);
     organization.position = approximatePosition(organization, index);
     const problem = organizationProblem(organization);
     if (problem) {
@@ -156,6 +158,7 @@ export async function refreshFromAnaf(context: RunContext, limit: number): Promi
       continue;
     }
     const next = record.details ? withDetails(organization, record.details) : { ...organization };
+    next.locality = knownLocality(next.countyCode, next.locality, index);
     if (next.locality !== organization.locality || next.countyCode !== organization.countyCode)
       next.position = next.position?.precision === 'exact' ? next.position : null;
     next.position = approximatePosition(next, index);

@@ -19,6 +19,8 @@ describe('localityName', () => {
     ['Sat Zetea Com. Zetea', 'HR', 'Zetea'],
     ['Sector 2 Mun. Bucureşti', 'B', 'București'],
     ['Sat Ilişeşti, Comuna Ilişeşti', 'SV', 'Ilișești'],
+    ['Mamaia Mun. Constanţa', 'CT', 'Mamaia'],
+    ['Eforie Nord Orş. Eforie', 'CT', 'Eforie Nord'],
     ['Municipiul Târgu Mureş', 'MS', 'Târgu Mureș'],
     ['Bucureşti Sectorul 6', null, 'București'],
     ['Suceava > SUCEAVA > SUCEAVA', 'SV', 'Suceava'],
@@ -28,8 +30,9 @@ describe('localityName', () => {
     expect(localityName(raw, county)).toBe(expected);
   });
 
-  it('gives nothing for an empty field', () => {
+  it('gives nothing for an empty field or a placeholder', () => {
     expect(localityName('  ', 'SV')).toBeNull();
+    expect(localityName('***localitatea negasita***', 'PH')).toBeNull();
   });
 });
 

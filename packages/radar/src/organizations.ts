@@ -61,6 +61,21 @@ export function indexLocalities(localities: Iterable<Locality>): LocalityIndex {
   return index;
 }
 
+// Before 1993 â inside a word was written î, and registers still hold some names that way
+// (Sîngeorgiu de Mureș); Overture writes them as they are spelt today.
+const modernSpelling = (name: string) =>
+  name.replace(/(?<=\p{L})î(?=\p{L})/gu, 'â').replace(/(?<=\p{L})Î(?=\p{L})/gu, 'Â');
+
+export function knownLocality(
+  countyCode: string,
+  locality: string,
+  localities: LocalityIndex
+): string {
+  if (localities.has(localityIndexKey(countyCode, locality))) return locality;
+  const modern = localities.get(localityIndexKey(countyCode, modernSpelling(locality)));
+  return modern?.name ?? locality;
+}
+
 export function approximatePosition(
   organization: Organization,
   localities: LocalityIndex
