@@ -95,12 +95,15 @@ export function RadarMapPanel({
       <div
         role="group"
         aria-label="Controale hartă"
-        className="flex h-12 items-center gap-2 border-b border-input bg-table-head px-3"
+        className={cn(
+          'flex items-center border-b border-input bg-table-head',
+          phone ? 'min-h-12 flex-wrap gap-1.5 px-2 py-2' : 'h-12 gap-2 px-3'
+        )}
       >
         <Button
           size="sm"
           variant="secondary"
-          className={cn('bg-card', phone && 'h-11')}
+          className={cn('bg-card', phone && 'h-11 px-2.5')}
           disabled={!zoom?.canZoomIn || failed}
           onClick={() => controls.current?.zoomIn()}
         >
@@ -109,7 +112,7 @@ export function RadarMapPanel({
         <Button
           size="sm"
           variant="secondary"
-          className={cn('bg-card', phone && 'h-11')}
+          className={cn('bg-card', phone && 'h-11 px-2.5')}
           disabled={!zoom?.canZoomOut || failed}
           onClick={() => controls.current?.zoomOut()}
         >
@@ -118,7 +121,7 @@ export function RadarMapPanel({
         <Button
           size="sm"
           variant="secondary"
-          className={cn('bg-card', phone && 'h-11')}
+          className={cn('bg-card', phone && 'h-11 px-2.5')}
           disabled={disabled}
           data-testid="radar-map-zone"
           onClick={() => controls.current?.showZone()}

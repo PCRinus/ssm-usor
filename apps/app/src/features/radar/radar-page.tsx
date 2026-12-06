@@ -267,7 +267,11 @@ export function RadarPage() {
 
   const selectedBlock = (title: string, action: React.ReactNode) =>
     selectedItem && (
-      <section aria-label={title} data-testid="radar-selected">
+      <section
+        aria-label={title}
+        data-testid="radar-selected"
+        className="[--table-inset:--spacing(5)]"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-y border-input bg-table-head px-5 py-3 text-[13px] font-semibold text-table-head-foreground">
           <span>{title}</span>
           {action}
