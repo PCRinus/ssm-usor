@@ -133,7 +133,7 @@ test('a new hire goes into a post from the employee form, and can be moved to an
   await page.getByTestId('employee-hired-at').fill('10.01.2024');
 
   // The way to a post the client lacks is a row of the list, there before anything is typed.
-  // It opens the dialog of "Posturi de lucru" with what was typed, where the post gets its
+  // It opens the dialog of "Posturi și riscuri" with what was typed, where the post gets its
   // category; saved, it is the choice, and the contract title follows it.
   await page.getByTestId('employee-job-position').click();
   await expect(page.getByTestId('employee-job-position-add')).toBeVisible();

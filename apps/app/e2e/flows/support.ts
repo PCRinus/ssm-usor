@@ -1097,15 +1097,16 @@ export async function signIn(page: Page, email: string, path = '/dashboard') {
   await page.goto(path);
 }
 
-// From a section page, through the client's name under its title, to another section by its row
-// on the client's home.
 export async function openClientSection(page: Page, label: string) {
-  if ((await page.getByTestId('client-section').count()) === 0) {
+  const clientPage = page.getByTestId('client-page');
+  await expect(clientPage).toBeVisible();
+  if ((await clientPage.getAttribute('data-section')) !== 'home') {
     await page.getByTestId('client-fact').click();
+    await expect(clientPage).toHaveAttribute('data-section', 'home');
   }
   await page
-    .getByTestId('client-section')
-    .filter({ has: page.getByText(label, { exact: true }) })
+    .getByRole('link', { name: label, exact: true })
+    .and(page.getByTestId('client-section'))
     .click();
 }
 

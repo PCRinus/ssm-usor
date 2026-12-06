@@ -27,7 +27,7 @@ test('a member corrects what was entered about a client, one card at a time', as
   await page.getByTestId('client-address').fill('Str. Corectă, nr. 1');
   await page.getByTestId('company-save').click();
   await expect(page.getByTestId('company-address')).toHaveText(/^Str\. Corectă, nr\. 1\b/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('S.C. CLIENT CORECT E2E S.R.L.');
+  await expect(page.getByTestId('client-fact')).toHaveText('S.C. CLIENT CORECT E2E S.R.L.');
 
   await page.getByTestId('contact-edit').click();
   await page.getByTestId('client-contact-name').fill('Andrei Pop');
@@ -37,7 +37,7 @@ test('a member corrects what was entered about a client, one card at a time', as
 
   // The saved record, not the cache, after a reload: neither card took back the other's data.
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('S.C. CLIENT CORECT E2E S.R.L.');
+  await expect(page.getByTestId('client-fact')).toHaveText('S.C. CLIENT CORECT E2E S.R.L.');
   await expect(page.getByTestId('company-address')).toHaveText(/^Str\. Corectă, nr\. 1\b/);
   await expect(page.getByTestId('contact-name')).toHaveText('Andrei Pop');
 });
@@ -82,5 +82,6 @@ test('an owner archives a client, finds it among the archived, and restores it',
   await page.getByTestId('client-restore').click();
   await page.getByTestId('client-archive-confirm').click();
   await expect(page.getByTestId('client-archived-banner')).toHaveCount(0);
+  await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('company-edit')).toBeVisible();
 });

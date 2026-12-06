@@ -107,7 +107,7 @@ test("a specialist sets a client's representative role and training schedule", a
     lastName: 'Popescu',
     jobTitle: 'Tâmplar',
   });
-  await signIn(page, owner.email, `/clienti/${clientId}`);
+  await signIn(page, owner.email, `/clienti/${clientId}/detalii`);
   await expect(page.getByTestId('legal-representative-name')).toHaveText('Maria Popescu');
   await page.getByTestId('legal-representative-edit').click();
   await page.getByTestId('details-representative-is-employee').click();

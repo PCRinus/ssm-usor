@@ -174,7 +174,10 @@ test('the fire-safety set asks for its own data and the first decision number, i
     '7.2 Raportul de evaluare a capacității de apărare împotriva incendiilor - semestrul II 2025 - rev. 1.docx'
   );
 
-  await page.getByRole('link', { name: 'Documentație SSM' }).click();
+  await page
+    .getByRole('navigation', { name: 'Secțiunile vecine' })
+    .getByRole('link', { name: 'Documentație SSM' })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/documente-ssm$`));
   await expect(page.getByTestId('documents-empty')).toBeVisible();
 });

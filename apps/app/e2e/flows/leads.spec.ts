@@ -96,7 +96,8 @@ test('an owner adds a lead, keeps notes, and turns it into a client the team the
   await page.getByTestId('lead-promote').click();
   await expect(page.getByTestId('promote-lead-dialog')).toContainText('nu poate fi anulată');
   await page.getByTestId('promote-lead-confirm').click();
-  await expect(page.getByTestId('client-todo')).toBeVisible();
+  await expect(page.getByTestId('client-page')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('client-first-steps')).toBeVisible();
   await expect(page).toHaveURL(/\/clienti\/[0-9a-f-]+$/);
   await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('owner-notes-text')).toHaveText(
@@ -358,7 +359,7 @@ test('an owner sends the issued contract of a lead, takes the signed copy back, 
   await expect(page.getByTestId('contract-issued')).toHaveText('Emis · rev. 1');
   await expect(page.getByTestId('contract-signed')).toBeVisible();
   // The documentation set does not list it.
-  await page.getByRole('link', { name: 'Documentație SSM' }).click();
+  await openClientSection(page, 'Documentație SSM');
   await expect(page.getByTestId('documents-empty')).toBeVisible();
 
   await signOut(page);
@@ -412,7 +413,8 @@ test('on Start an owner reads a lead and turns it into a client, and changes not
 
   await page.getByTestId('lead-promote').click();
   await page.getByTestId('promote-lead-confirm').click();
-  await expect(page.getByTestId('client-todo')).toBeVisible();
+  await expect(page.getByTestId('client-page')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('client-first-steps')).toBeVisible();
   await openClientSection(page, 'Firmă, reprezentant și contacte');
   await expect(page.getByTestId('contact-edit')).toBeVisible();
 });
