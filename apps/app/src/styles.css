@@ -203,9 +203,8 @@ tr[data-pointed] {
   box-shadow: none;
 }
 
-/* The cream fill of an outline button reads as a tint on white. */
-:is([data-slot='section-card'], [data-slot='tab-content'])
-  :is([data-slot='card'], [data-slot='tab-block'])
-  [data-variant='outline'] {
+/* The cream fill of an outline button reads as a tint on white. Keyed on the title line, the one
+   place in a tab on cream, since many white blocks are hand-built and carry no slot. */
+[data-slot='tab-content'] [data-variant='outline']:not([data-slot='section-actions'] *) {
   --background: var(--card);
 }
