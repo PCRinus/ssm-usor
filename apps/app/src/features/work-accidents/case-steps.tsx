@@ -33,7 +33,12 @@ export function CaseSteps({
   const [shownCurrent, setShownCurrent] = useState(currentKey);
   if (currentKey !== shownCurrent) {
     setShownCurrent(currentKey);
-    if (currentKey) setOpened((previous) => new Set(previous).add(currentKey));
+    setOpened((previous) => {
+      const next = new Set(previous);
+      if (shownCurrent) next.delete(shownCurrent);
+      if (currentKey) next.add(currentKey);
+      return next;
+    });
   }
   const toggle = (key: string) =>
     setOpened((previous) => {

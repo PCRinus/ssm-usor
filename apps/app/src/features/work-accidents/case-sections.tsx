@@ -233,7 +233,7 @@ export function SendingsSection({ accident }: { accident: AccidentCase }) {
           <TableRow>
             <TableHead>Data</TableHead>
             <TableHead className="w-full min-w-48">Ce s-a trimis</TableHead>
-            <TableHead className="min-w-40">Cui</TableHead>
+            <TableHead className="min-w-56">Cui</TableHead>
             <TableHead className="min-w-32">Nr. înregistrare</TableHead>
             <TableHead className="min-w-32">Răspuns</TableHead>
           </TableRow>
