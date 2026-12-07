@@ -6,9 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { documentTextOf, read } from './read';
 
 type Sign = { name: string; meaning: string | null; pictures: string[] };
+type Group = { heading: string; signs: Sign[] };
 const catalogue = JSON.parse(
   readFileSync(new URL('../../tools/import/pictures/catalogue.ro.json', import.meta.url), 'utf8')
-) as { '2.2': { heading: string; signs: Sign[] }[]; '11': Sign[] };
+) as { '2.2': Group[]; '11': Sign[]; 'fire/2.1': Group[] };
+const fireInstructions = 'fire/2.1_fire_own_instructions.docx';
 
 const emuPerMm = 914400 / 25.4;
 const pictureOf = (name: string, target: string) => {
@@ -55,9 +57,16 @@ const tablesOf = (xml: string) => xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? [];
 describe.each([
   ['2.1_general_training_material.docx', catalogue['2.2'].flatMap((group) => group.signs)],
   ['11.1_employer_briefing.docx', catalogue['11']],
+  [fireInstructions, catalogue['fire/2.1'].flatMap((group) => group.signs)],
 ])('the sign catalogue of %s', (name, signs) => {
   const body = new PizZip(read(name)).file('word/document.xml')!.asText();
-  const catalogues = tablesOf(body).filter((table) => table.includes('<w:drawing'));
+  const fire = name === fireInstructions;
+  const chapter = fire
+    ? body.slice(body.indexOf('Capitolul XX.'), body.indexOf('Capitolul XXI.'))
+    : '';
+  const catalogues = fire
+    ? tablesOf(chapter)
+    : tablesOf(body).filter((table) => table.includes('<w:drawing'));
 
   it('prints every sign once, in order, with its meaning where it has one', () => {
     const printed = catalogues.flatMap((table) =>
@@ -76,7 +85,9 @@ describe.each([
     const signPictures = picturesOf(name).filter((picture) =>
       catalogues.some((table) => table.includes(picture.drawing))
     );
-    expect(signPictures).toHaveLength(signs.flatMap((sign) => sign.pictures).length);
+    expect(signPictures.map((picture) => picture.target)).toEqual(
+      signs.flatMap((sign) => sign.pictures.map((file) => `media/${file}.png`))
+    );
     for (const picture of signPictures) {
       expect(picture.width).toBeCloseTo(14, 2);
       expect(Math.round((picture.width / 25.4) * 600)).toBe(picture.pixels.width);
@@ -92,6 +103,13 @@ describe.each([
     expect(media(name).filter((part) => !shown.has(part))).toEqual([]);
     expect(media(name).filter((part) => !part.endsWith('.png'))).toEqual([]);
   });
+});
+
+it('keeps the original category headings in chapter XX of the fire instructions', () => {
+  const text = documentTextOf(
+    new PizZip(read(fireInstructions)).file('word/document.xml')!.asText()
+  );
+  for (const { heading } of catalogue['fire/2.1']) expect(text).toContain(heading);
 });
 
 describe('2.1_general_training_material.docx', () => {

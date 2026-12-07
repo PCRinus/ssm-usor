@@ -1228,7 +1228,7 @@ describe('the fire-safety context', () => {
         modules: [],
         workplaceTrainers: { workplaceManagers: managers, technician: false },
         periodicTrainers: { workplaceManagers: null, technician: true },
-        intervalLabel: '6 LUNI',
+        intervalLabel: '6 luni',
         sessions: [
           { month: 'FEBRUARIE', content: `${administrative[0]}; ${posted}`, duration: '120 min' },
           {
@@ -1246,7 +1246,7 @@ describe('the fire-safety context', () => {
         modules: [{ citation: hotWork }],
         workplaceTrainers: { workplaceManagers: managers, technician: true },
         periodicTrainers: { workplaceManagers: managers, technician: true },
-        intervalLabel: '3 LUNI',
+        intervalLabel: '3 luni',
         sessions: ['FEBRUARIE', 'MAI', 'AUGUST', 'NOIEMBRIE'].map((month, index) => ({
           month,
           content: `${execution[index]}; ${hotWork}; ${posted}${index === 3 ? '; testare.' : ''}`,
@@ -1382,7 +1382,7 @@ describe('the fire-safety context', () => {
         workplaceManagers: 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă',
         technician: true,
       },
-      intervalLabel: '1 LUNĂ',
+      intervalLabel: '1 lună',
     });
     expect(themes[0]!.sessions).toHaveLength(12);
     expect(themes[0]!.sessions.every((session) => session.duration === '180 min')).toBe(true);
@@ -1729,6 +1729,11 @@ describe('the fire-safety context', () => {
     expect(hiring.questions).toHaveLength(12);
     expect(annual.test).toMatchObject({ code: 'TPSU' });
     expect(annual.questions).toHaveLength(10);
+    for (const test of [hiring, annual]) {
+      expect(test.questions).toEqual(
+        expect.arrayContaining([expect.objectContaining({ number: 3, keyLabels: 'a), b)' })])
+      );
+    }
     expect(setRules.fire_safety.data(facts, 'fire_registers', null)).not.toHaveProperty(
       'questions'
     );

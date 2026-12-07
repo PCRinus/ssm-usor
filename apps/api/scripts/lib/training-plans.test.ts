@@ -38,10 +38,10 @@ describe('the hiring plans a training held is proposed from', () => {
   it('are the content lines and durations of the fire-safety training themes 3.1', () => {
     const text = paragraphs('fire/3.1_fire_training_themes.docx');
     expect(text).toContain(
-      `CONȚINUTUL MATERIALULUI DE INSTRUIRE: ${hiringPlans.su.introductoryGeneral}`
+      `Conținutul materialului de instruire: ${hiringPlans.su.introductoryGeneral}`
     );
     expect(text).toContain(
-      `CONȚINUTUL MATERIALULUI DE INSTRUIRE: ${hiringPlans.su.workplaceOpening}{{#modules}}{{citation}}; {{/modules}}${hiringPlans.su.workplaceInstructions} (Decizia nr. {{fire.decisionNumbers.instructions}})${hiringPlans.su.workplaceClosing}`
+      `Conținutul materialului de instruire: ${hiringPlans.su.workplaceOpening}{{#modules}}{{citation}}; {{/modules}}${hiringPlans.su.workplaceInstructions} (Decizia nr. {{fire.decisionNumbers.instructions}})${hiringPlans.su.workplaceClosing}`
     );
     expect(totals(text)).toEqual([`${hiringMinutes.su} min`, `${hiringMinutes.su} min`]);
   });

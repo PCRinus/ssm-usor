@@ -7,13 +7,12 @@
   "result": ["Rezultatul testării (minimum 70% răspunsuri corecte):", "Admis / Respins"],
   "answers": ["Nr. întrebării", "Răspunsul dat"],
   "key": ["Nr. întrebării", "Răspunsul corect"],
+  "specimen": "SPECIMEN CU RĂSPUNSURILE CORECTE",
   "tests": [
     {
       "file": "5.1_test_hiring.docx",
       "title": "TEST DE VERIFICARE A CUNOȘTINȚELOR LA ANGAJARE (TASSM)",
-      "specimen": "SPECIMEN CU RĂSPUNSURILE CORECTE",
-      "keyTitle": "RĂSPUNSURILE CORECTE",
-      "keyLabels": true
+      "keyTitle": "RĂSPUNSURILE CORECTE"
     },
     {
       "file": "fire/4.1_fire_test_hiring.docx",

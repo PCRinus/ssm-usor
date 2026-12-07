@@ -1,8 +1,10 @@
-"""Writes the pictures of `pictures/` into the occupational safety set, without an office.
+"""Writes the pictures of `pictures/` into the safety sets, without an office.
 
 2.1's safety signs and 11.1's sign types become a catalogue (`pictures/catalogue.ro.json`): under
 a short heading per kind, two signs to a row of a table without lines, each sign 14 mm wide
 beside its name in bold and, where it says more than the name, one line of its meaning in 9 pt.
+The fire-safety 2.1's chapter XX uses that layout for its existing wording, with a picture
+only where the catalogue has a sign of the same meaning.
 2.1's chapters XIV and XV open with an illustration, and its Fig. 1 shows the two hazard bands
 and a drawn barrier. 9's method figures are plotted (`pictures/make_pictures.py`), and its two
 formulas that were pictures of an old equation editor are formulas like the others.
@@ -15,6 +17,7 @@ import json
 import os
 import re
 import struct
+import sys
 import zipfile
 from xml.sax.saxutils import escape
 
@@ -200,13 +203,15 @@ def catalogue(package, signs, indent=0):
                       f'{paragraph("", keep=keep, size=2)}</w:tc>')
         for column in range(2):
             sign = signs[first + column] if first + column < len(signs) else None
-            pictures = ''
+            pictures = paragraph('', keep=keep, size=2)
             text = ''
             if sign:
-                for index, picture in enumerate(sign['pictures']):
-                    last = index == len(sign['pictures']) - 1
-                    pictures += paragraph(package.drawing(picture, sign['name'], width_mm=14),
-                                          after=ROW_GAP if last else 57, keep=keep)
+                if sign['pictures']:
+                    pictures = ''.join(
+                        paragraph(package.drawing(picture, sign['name'], width_mm=14),
+                                  after=ROW_GAP if index == len(sign['pictures']) - 1 else 57, keep=keep)
+                        for index, picture in enumerate(sign['pictures'])
+                    )
                 meaning = sign.get('meaning')
                 text = paragraph(run(sign['name'], bold=True), after=20 if meaning else ROW_GAP, keep=keep)
                 if meaning:
@@ -279,6 +284,24 @@ def general_training_material(package, data):
     replace_between(package, r'^Exemplu:$', r'^Fig\. 1\. Mijloc de împrejmuire', figure)
 
 
+def fire_own_instructions(package, groups):
+    xml = package.document
+    elements = body_elements(xml)
+    chapter = find(elements, xml, r'^Capitolul XX\. Semnalizări și marcaje')
+    lead = find(elements, xml, r'^Indicatoarele de securitate pentru situații de urgență', chapter + 1)
+    following = find(elements, xml, r'^Capitolul XXI\.', lead + 1)
+    start, end = elements[lead][2], elements[following][1]
+    content = ''.join(
+        paragraph(run(group['heading'], bold=True), before=240, after=120, keep=True)
+        + catalogue(package, group['signs'])
+        for group in groups
+    )
+    existing = ''.join(run_text for run_text in TEXT.findall(xml[start:end]) if run_text.strip() != '–')
+    if re.sub(r'\s+', '', existing) != re.sub(r'\s+', '', text_of(content)):
+        raise ValueError('The sign catalogue must preserve the wording of chapter XX.')
+    package.document = xml[:start] + content + xml[end:]
+
+
 def list_text_indent(package, paragraph_xml):
     """Where a list item's text starts: its own indent, or its list level's."""
     own = re.search(r'<w:pPr>.*?<w:ind w:left="(\d+)"', paragraph_xml, re.S)
@@ -325,7 +348,11 @@ def main():
         data = json.load(file)
     for name, build in (('2.1_general_training_material.docx', lambda package: general_training_material(package, data)),
                         ('11.1_employer_briefing.docx', lambda package: employer_briefing(package, data)),
-                        ('9.1_risk_assessment.docx', risk_assessment)):
+                        ('9.1_risk_assessment.docx', risk_assessment),
+                        ('fire/2.1_fire_own_instructions.docx',
+                         lambda package: fire_own_instructions(package, data['fire/2.1']))):
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         package = Package(name)
         build(package)
         package.save()

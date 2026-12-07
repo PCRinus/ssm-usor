@@ -541,6 +541,60 @@
       ]
     }
   ],
+  "fire/2.1": [
+    {
+      "heading": "a) indicatoare de interzicere (cerc roșu, barat):",
+      "signs": [
+        { "name": "„FUMATUL INTERZIS”;", "pictures": ["P002"] },
+        {
+          "name": "„FUMATUL ȘI ACCESUL CU FLACĂRĂ DESCHISĂ SUNT INTERZISE”;",
+          "pictures": ["P003"]
+        },
+        { "name": "„ACCESUL INTERZIS CU FLACĂRĂ DESCHISĂ”;", "pictures": ["P003"] },
+        {
+          "name": "„ESTE INTERZISĂ STINGEREA CU APĂ A CIRCUITELOR ELECTRICE”;",
+          "pictures": ["P011"]
+        },
+        {
+          "name": "„ACCESUL INTERZIS PERSOANELOR NEAUTORIZATE”",
+          "meaning": "(de exemplu, la centrala termică);",
+          "pictures": []
+        }
+      ]
+    },
+    {
+      "heading": "b) indicatoare de obligare (cerc albastru):",
+      "signs": [{ "name": "„STINGEREA ȚIGĂRII ESTE OBLIGATORIE”;", "pictures": [] }]
+    },
+    {
+      "heading": "c) indicatoare de avertizare (triunghi galben):",
+      "signs": [
+        { "name": "„ATENȚIE! LICHID INFLAMABIL”;", "pictures": ["W021"] },
+        { "name": "„ATENȚIE! PERICOL DE EXPLOZIE”;", "pictures": ["W002"] },
+        { "name": "„ATENȚIE! PERICOL DE INCENDIU”;", "pictures": [] },
+        {
+          "name": "„ATENȚIE! INFLAMABIL”",
+          "meaning": "(de exemplu, la cabina de gaz metan);",
+          "pictures": ["W021"]
+        }
+      ]
+    },
+    {
+      "heading": "d) indicatoare de salvare și evacuare (dreptunghi verde):",
+      "signs": [{ "name": "„DIRECȚIE DE EVACUARE”;", "pictures": ["arrow-safe-condition"] }]
+    },
+    {
+      "heading": "e) indicatoare pentru echipamentele de luptă împotriva incendiilor (dreptunghi roșu):",
+      "signs": [
+        { "name": "„ÎNTRERUPĂTOR GENERAL”;", "pictures": [] },
+        { "name": "„STINGĂTOR”;", "pictures": ["F001"] },
+        { "name": "„HIDRANT”;", "pictures": [] },
+        { "name": "„ALARMĂ ANTIINCENDIU”;", "pictures": [] },
+        { "name": "„TELEFON POMPIERI”;", "pictures": ["F006"] },
+        { "name": "„BRANȘAMENT DE APĂ”.", "pictures": [] }
+      ]
+    }
+  ],
   "11": [
     {
       "id": "11-1",

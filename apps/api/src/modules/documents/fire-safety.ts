@@ -1634,7 +1634,7 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
           // Decision 2 has the heads of the workplaces give the periodic training "și, după caz",
           // the technician, who alone trains the heads themselves.
           periodicTrainers: { workplaceManagers: managers, technician: true },
-          intervalLabel: themeIntervalLabel(intervalMonths),
+          intervalLabel: themeIntervalLabel(intervalMonths).toLocaleLowerCase('ro'),
           sessions: sessionMonths.map((month, index) => {
             const range = ranges[index]!;
             return {

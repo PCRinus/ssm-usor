@@ -97,7 +97,7 @@ describe('the chapters the training themes cite', () => {
     ]);
     expect([...rows].sort((a, b) => a[0]! - b[0]!)).toEqual(chapters);
     const summaries = [
-      ...text.matchAll(/^CONȚINUTUL MATERIALULUI DE INSTRUIRE: IPSU art\. ([^;]+);/gm),
+      ...text.matchAll(/^Conținutul materialului de instruire: IPSU art\. ([^;]+);/gm),
     ]
       .flatMap(([, list]) => list!.split(', '))
       .map((range) => range.split('–').map(Number));

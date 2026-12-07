@@ -541,7 +541,7 @@ describe('fire-safety set', () => {
         modules: [],
         workplaceTrainers: { workplaceManagers: null, technician: true },
         periodicTrainers: { workplaceManagers: null, technician: true },
-        intervalLabel: '6 LUNI',
+        intervalLabel: '6 luni',
         sessions: [
           { month: 'FEBRUARIE', content: 'IPSU Art. 1 – 130; Afișate', duration: '120 min' },
           {
@@ -565,7 +565,7 @@ describe('fire-safety set', () => {
           workplaceManagers: 'Ion VLAD – conducătorul locului de muncă',
           technician: true,
         },
-        intervalLabel: '3 LUNI',
+        intervalLabel: '3 luni',
         sessions: [
           { month: 'FEBRUARIE', content: 'IPSU Art. 1 – 76; Afișate', duration: '120 min' },
           {
@@ -721,6 +721,8 @@ describe('fire-safety set', () => {
     'fire.',
     'fireSafetyTechnician.',
     'fireThemes.',
+    'workplaceTrainers.',
+    'periodicTrainers.',
     'fireDecisionNumbers.',
     'fireTrainingSchedule.',
     'fireDrills.',
@@ -2023,21 +2025,29 @@ describe('fire-safety set', () => {
 
   it('gives every staff category with posts a block of the workplace and the periodic training', () => {
     const themes = 'fire/3.1_fire_training_themes.docx';
-    const text = documentText(renderDocument(read(themes), stageTwoData));
-    expect(text.match(/^FUNCȚIA: Personal administrativ \(Manager magazin\)$/gm)).toHaveLength(2);
+    const text = documentText(
+      renderDocument(read(themes), { ...stageTwoData, workplaceManagers: [{ name: 'Ion VLAD' }] })
+    );
+    expect(text).not.toContain('[object Object]');
+    expect(text).toContain('Periodicitate: la 6 luni');
+    expect(text).toContain('Periodicitate: la 3 luni');
     expect(text).toContain(
-      'CINE EFECTUEAZĂ INSTRUIREA: Ion VLAD – conducătorul locului de muncă\n'
+      'Cine efectuează instruirea: S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)'
+    );
+    expect(text.match(/^Funcția: Personal administrativ \(Manager magazin\)$/gm)).toHaveLength(2);
+    expect(text).toContain(
+      'Cine efectuează instruirea: Ion VLAD – conducătorul locului de muncă\n'
     );
     expect(text).toContain(
-      'CINE EFECTUEAZĂ INSTRUIREA: Ion VLAD – conducătorul locului de muncă sau, după caz, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)'
+      'Cine efectuează instruirea: Ion VLAD – conducătorul locului de muncă sau, după caz, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)'
     );
     expect(text).toContain('Decizia nr. 9 SU');
     expect(text).toMatch(/^NOIEMBRIE\nIPSU Art. 236 – 257; Afișate; Testare.\n120 min$/m);
     expect(text).toContain(
-      'CONȚINUTUL MATERIALULUI DE INSTRUIRE: IPSU art. 105–130, 140–149, 215–235; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate'
+      'Conținutul materialului de instruire: IPSU art. 105–130, 140–149, 215–235; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate'
     );
     expect(text).toContain(
-      'CONȚINUTUL MATERIALULUI DE INSTRUIRE: IPSU art. 105–130, 140–149, 215–235; instrucțiunile afișate'
+      'Conținutul materialului de instruire: IPSU art. 105–130, 140–149, 215–235; instrucțiunile afișate'
     );
     expect(text).not.toMatch(/OMAI 106\/2007|OMAI 187\/2010/);
     const headsAndStaff = documentText(
@@ -2058,19 +2068,19 @@ describe('fire-safety set', () => {
       })
     );
     expect(headsAndStaff).toContain(
-      'CINE EFECTUEAZĂ INSTRUIREA: Ion VLAD – conducătorul locului de muncă; pentru conducătorii locurilor de muncă și reprezentantul legal, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)\n'
+      'Cine efectuează instruirea: Ion VLAD – conducătorul locului de muncă; pentru conducătorii locurilor de muncă și reprezentantul legal, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)\n'
     );
     const sparseText = documentText(
       renderDocument(read(themes), { ...stageTwoData, fire: sparse, fireThemes: sparseThemes })
     );
     expect(sparseText).not.toContain('Personal administrativ');
-    expect(sparseText.match(/^FUNCȚIA: Personal de execuție \(Barman\)$/gm)).toHaveLength(2);
+    expect(sparseText.match(/^Funcția: Personal de execuție \(Barman\)$/gm)).toHaveLength(2);
   });
 
   it("names the workplaces in every chapter of the themes, and keeps each plan's last rows with its total", () => {
     const themes = 'fire/3.1_fire_training_themes.docx';
     const text = documentText(renderDocument(read(themes), stageTwoData));
-    expect(text.match(/^LOCUL DE MUNCĂ: Magazin, Depozit$/gm)).toHaveLength(5);
+    expect(text.match(/^Locul de muncă: Magazin, Depozit$/gm)).toHaveLength(5);
     expect(text).not.toContain('--');
     const plans = (bodyOf(themes).match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? []).filter((table) =>
       table.includes('TIMP TOTAL DE INSTRUIRE')

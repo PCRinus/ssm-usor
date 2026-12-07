@@ -1304,10 +1304,10 @@ describe('the fire-safety templates', () => {
       )
     );
     const text = documentText(renderDocument(file, { ...buildFireSafetyContext(facts) }));
-    expect(text).toContain('FUNCȚIA: Personal administrativ (Contabil)');
-    expect(text).toContain('FUNCȚIA: Personal de execuție (Sudor)');
+    expect(text).toContain('Funcția: Personal administrativ (Contabil)');
+    expect(text).toContain('Funcția: Personal de execuție (Sudor)');
     expect(text).toContain(
-      'CINE EFECTUEAZĂ INSTRUIREA: Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă sau, după caz, S.C. SERVICIU EXTERN DEMO S.R.L. – Radu STAN (cadru tehnic PSI)'
+      'Cine efectuează instruirea: Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă sau, după caz, S.C. SERVICIU EXTERN DEMO S.R.L. – Radu STAN (cadru tehnic PSI)'
     );
     expect(text).toMatch(/^NOIEMBRIE\nIPSU art\.\u00a0215–257; .+; testare\.\n120 min$/m);
     expect(text).toMatch(

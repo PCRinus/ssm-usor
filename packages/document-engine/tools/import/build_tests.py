@@ -6,8 +6,8 @@ The questions are the organization's question bank, merged in as `questions`, so
 is the same for every test but its title and the heading of its key: the title and the line
 saying that a question may have several correct answers, the questions, the table for the name,
 the date, the two signatures and the result, the empty answer sheet, then on a new page, under a
-framed heading where the spec names one (`specimen`), the same questions again and the key, in
-the options' own labels where the spec asks for them (`keyLabels`). Only `word/document.xml` is
+framed heading (`specimen`), the same questions again and the key in the options' own labels
+(`keyLabels`). Only `word/document.xml` is
 written, as plain OOXML: each file keeps its own package, the box of document details in its
 header and the branding footer included, and loses the pictures its original body held.
 """
@@ -147,15 +147,12 @@ def numbered(heading, value):
     return table(widths, [head, body], margin=80)
 
 
-def specimen(test, title):
-    """The copy for the examiner opens a page under a heading that says so, or under the title."""
-    if not test.get('specimen'):
-        return [text(test['title'], page=True, **title)]
-    heading = text(test['specimen'], page=True, size=12, bold=True, align='center', after=240, keep=True)
+def specimen(label):
+    heading = text(label, page=True, size=12, bold=True, align='center', after=240, keep=True)
     side = '<w:{0} w:val="single" w:sz="8" w:space="4" w:color="000000"/>'
     framed = ('<w:widowControl/><w:pBdr>' + ''.join(side.format(edge) for edge in ('top', 'left', 'bottom', 'right'))
               + f'</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="{HEADER_FILL}"/>')
-    return [heading.replace('<w:widowControl/>', framed, 1), text(test['title'], **title)]
+    return heading.replace('<w:widowControl/>', framed, 1)
 
 
 def body(spec, test):
@@ -174,11 +171,12 @@ def body(spec, test):
         identity(spec),
         text('', after=120, keep=True),
         numbered(spec['answers'], ''),
-        *specimen(test, title),
+        specimen(spec['specimen']),
+        text(test['title'], **title),
         text(spec['several'], **several),
         questions(),
         text(test['keyTitle'], bold=True, align='center', before=240, after=120, keep=True),
-        numbered(spec['key'], '{{keyLabels}}' if test.get('keyLabels') else '{{key}}'),
+        numbered(spec['key'], '{{keyLabels}}'),
         closing,
     ])
 
