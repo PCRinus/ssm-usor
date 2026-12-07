@@ -7,6 +7,7 @@ sources:
   - packages/contracts/src/documents.ts
   - packages/contracts/src/fire-safety.ts
   - apps/api/src/modules/documents/annual-report.ts
+  - packages/document-engine/templates/fire/1.6_fire_decision_instructions.docx
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/documents-card.tsx
@@ -33,6 +34,8 @@ Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosar
 | 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul de evaluare                                                                                                                                                                                                                                                  |
 
 Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
+
+În anexa deciziei privind instrucțiunile de apărare împotriva incendiilor (1.6), rubrica **Întocmit** păstrează locul pentru semnătură. Dacă la punctul de lucru nu ai desemnat un conducător, linia pentru numele lui rămâne liberă.
 
 ## Documentele cerute de la 10 lucrători
 

@@ -12,7 +12,7 @@ import re
 
 from table_style import (LOOP_TAGS_ONLY, P_PR_ORDER, PARAGRAPH, R_PR_ORDER, RUN, TC_PR_ORDER,
                          at_least, body_blocks, bold, edit_cell, edit_row_properties, edit_runs,
-                         element, keep_next, put, rebuilt, text_of, with_cells)
+                         element, is_signature_date, keep_next, put, rebuilt, text_of, with_cells)
 
 SIGNING_ROOM = 1417  # twips, 25 mm
 LABEL = 'semnătura și ștampila'
@@ -294,11 +294,13 @@ def signing_padding(table):
 
 def fire_side(table, column):
     paragraphs = [(text_of(p).strip(), p) for p in column_paragraphs(table, column)]
+    if all(not text and not re.search(r'<w:(?:drawing|object|pict)\b|<m:oMath', p) for text, p in paragraphs):
+        return [], None, None, None, None
     paragraphs = [(text, p) for text, p in paragraphs if text and text != LABEL]
     if len(paragraphs) == 2 and paragraphs[1][0] == WRITE_IN:
         return [paragraphs[0][1]], None, None, None, paragraphs[1][1]
 
-    date = paragraphs.pop()[1] if paragraphs and paragraphs[-1][0].startswith('Data:') else None
+    date = paragraphs.pop()[1] if paragraphs and is_signature_date(paragraphs[-1][1]) else None
     names = [index for index, (text, _) in enumerate(paragraphs) if NAME.fullmatch(text)]
     if len(names) != 1 or len(paragraphs) < 3 or '{{' in paragraphs[0][0]:
         return None
@@ -312,8 +314,10 @@ def fire_side(table, column):
 def fire_signer_table(table):
     if has_lines(table) or 'HouseTable' in table or len(re.findall(r'<w:gridCol\b', table)) != 2:
         return None
+    if not all(len(CELL.findall(row)) == 2 for row in ROW.findall(table)):
+        return None
     sides = [fire_side(table, column) for column in range(2)]
-    if any(side is None for side in sides):
+    if any(side is None for side in sides) or not any(side[0] for side in sides):
         return None
     columns = [cell_properties(table, column) for column in range(2)]
     padding = signing_padding(table)
@@ -321,13 +325,13 @@ def fire_signer_table(table):
     has_dates = any(date for _, _, _, date, _ in sides)
     lines, roles, signing, dates = [], [], [], []
     for headings, role, name, date, write_in in sides:
-        lines.append(''.join(spaced(line, 0, 0) for line in headings))
+        lines.append(''.join(spaced(line, 0, 0) for line in headings) or '<w:p/>')
         if has_roles:
             roles.append(spaced(role, ROLE_ABOVE if has_dates else 0, 0) if role else
-                         '<w:p><w:pPr><w:keepNext/></w:pPr></w:p>')
-        caption = label(role, padding) if role else label(write_in, padding, WRITE_IN)
+                         '<w:p><w:pPr><w:keepNext/></w:pPr></w:p>' if write_in else '<w:p/>')
+        caption = label(role, padding) if role else label(write_in, padding, WRITE_IN) if write_in else None
         name_line = spaced(edit_runs(name, bold(True)), NAME_ABOVE, 0, keep=has_dates) if name else ''
-        signing.append(spaced(caption, keep=bool(name)) + name_line)
+        signing.append(spaced(caption, keep=bool(name)) + name_line if caption else '<w:p/>')
         if has_dates:
             dates.append(spaced(date, DATE_ABOVE, BLOCK_BELOW, keep=False) if date else '<w:p/>')
 
@@ -401,12 +405,12 @@ def fire_signing_space(xml):
             before = index - 1
             while before >= 0:
                 prev_kind, prev_start, prev_end = blocks[before]
-                previous = xml[prev_start:prev_end]
+                previous = edits.get(prev_start, (prev_end, xml[prev_start:prev_end]))[1]
                 said = text_of(previous).strip()
                 before -= 1
                 if prev_kind == 'p' and (not said or LOOP_TAGS_ONLY.fullmatch(said)):
                     continue
-                if prev_kind == 'p' and said.startswith('Data:'):
+                if prev_kind == 'p' and is_signature_date(previous):
                     edits[prev_start] = (prev_end, spaced(previous, 120, 80))
                 else:
                     edits[prev_start] = (prev_end, keep_with_signers(previous))

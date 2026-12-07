@@ -153,6 +153,41 @@ class DecisionPages(unittest.TestCase):
 
 
 class FireSigningSpace(unittest.TestCase):
+    def test_a_named_signer_can_have_an_empty_cell_beside_them(self):
+        table = (
+            HANDOVER.split('<w:tr>')[0] + '<w:tr>'
+            + cell('<w:p/>')
+            + cell(paragraph('Aprobat'), paragraph('{{client.representativeName}}'),
+                   paragraph('{{client.representativeRole}}'))
+            + '</w:tr></w:tbl>'
+        )
+        once = fire_signing_space(table)
+        rows = re.findall(r'<w:tr>.*?</w:tr>', once)
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all('<w:p/></w:tc>' in row for row in rows))
+        self.assertEqual(once.count(LABEL), 1)
+        self.assertEqual(fire_signing_space(once), once)
+
+    def test_two_exam_signature_rows_each_get_write_in_room(self):
+        row = ('<w:tr>' + cell(paragraph('Semnătura persoanei testate:'))
+               + cell(paragraph('Semnătura examinatorului:')) + '</w:tr>')
+        table = '<w:tbl>' + row + row + '</w:tbl>'
+        once = fire_signing_space(table)
+        self.assertEqual(once.count('<w:trHeight w:val="851" w:hRule="atLeast"/>'), 2)
+        self.assertEqual(fire_signing_space(once), once)
+
+    def test_a_second_signing_table_does_not_replace_the_first_tables_layout(self):
+        table = (
+            HANDOVER.split('<w:tr>')[0] + '<w:tr>'
+            + cell(paragraph('Am efectuat controlul'), paragraph('Numele, funcția și semnătura'))
+            + cell(paragraph('Aprobat'), paragraph('{{client.representativeName}}'),
+                   paragraph('{{client.representativeRole}}'))
+            + '</w:tr></w:tbl>'
+        )
+        once = fire_signing_space(table + table)
+        self.assertEqual(once.count(LABEL), 2)
+        self.assertEqual(fire_signing_space(once), once)
+
     def test_the_form_keeps_its_write_in_and_the_named_signer_uses_the_same_signing_row(self):
         table = (
             HANDOVER.split('<w:tr>')[0] + '<w:tr>'
@@ -170,10 +205,10 @@ class FireSigningSpace(unittest.TestCase):
         self.assertIn('<w:keepNext w:val="true"/>', once.split('<w:tbl>')[0])
         self.assertEqual(fire_signing_space(once), once)
 
-    def test_the_annex_keeps_its_grid_date_and_manager_fallback(self):
+    def test_the_annex_keeps_its_grid_date_and_optional_manager(self):
         rows = [
             ['Întocmit', 'Verificat', 'Aprobat'],
-            ['{{#manager}}{{name}}{{/manager}}{{^manager}}—{{/manager}}',
+            ['{{#manager}}{{name}}{{/manager}}',
              '{{fireSafetyTechnician.name}}', '{{client.representativeName}}'],
             ['Conducătorul locului de muncă', 'Cadru tehnic PSI', '{{client.representativeRole}}'],
             ['Data întocmirii: {{issueDate}}', 'Data verificării: {{issueDate}}', 'Data aprobării: {{issueDate}}'],

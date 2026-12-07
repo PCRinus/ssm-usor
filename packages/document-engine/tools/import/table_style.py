@@ -35,6 +35,7 @@ GROUP_FILL = 'F1F4EF'
 WIDE_COLUMNS = 6
 PADDING = (('top', 40), ('left', 85), ('bottom', 40), ('right', 85))  # twips
 HOUSE_TABLE = 'HouseTable'
+FLOWING_ROWS = '<w:tblCaption w:val="FlowingRows"/>'
 FORM_GRID = '<w:tblCaption w:val="FormGrid"/>'
 HOUSE_TABLE_STYLE = (f'<w:style w:type="table" w:customStyle="1" w:styleId="{HOUSE_TABLE}">'
                      '<w:name w:val="Tabel SSM Ușor"/><w:uiPriority w:val="99"/></w:style>')
@@ -428,7 +429,21 @@ def row_height(row):
     return int(match.group(1)) if match and match.group(2) != 'auto' else 0
 
 
-def estimated_height(row, grid):
+def estimated_paragraph_height(paragraph, width, rotated=False, with_spacing=False):
+    size = paragraph_size(paragraph) / 2
+    pieces = re.split(r'<w:(?:br|cr)\b[^>]*/>', paragraph)
+    lines = 1 if rotated else sum(
+        max(1, math.ceil(unescaped_length(text_of(piece)) * CHARACTER_WIDTH * size * 20 / width))
+        for piece in pieces)
+    height = lines * LINE_HEIGHT * size * 20
+    if not with_spacing:
+        return height
+    spacing = element(element(paragraph, 'pPr') or '', 'spacing') or ''
+    return height + sum(
+        int(value) for value in re.findall(r' w:(?:before|after)="(\d+)"', spacing))
+
+
+def estimated_height(row, grid, with_spacing=False):
     """A row's height in twips, guessed from its text: enough to tell a row that may take a page."""
     padding = sum(width for side, width in PADDING if side in ('top', 'bottom'))
     across = sum(width for side, width in PADDING if side in ('left', 'right'))
@@ -438,14 +453,8 @@ def estimated_height(row, grid):
             continue
         width = max(sum(grid[column:column + span(cell)]) - across, 200)
         rotated = '<w:textDirection' in cell_properties(cell)
-        height = padding
-        for paragraph in PARAGRAPH.findall(cell):
-            size = paragraph_size(paragraph) / 2
-            pieces = re.split(r'<w:(?:br|cr)\b[^>]*/>', paragraph)
-            lines = 1 if rotated else sum(
-                max(1, math.ceil(unescaped_length(text_of(piece)) * CHARACTER_WIDTH * size * 20 / width))
-                for piece in pieces)
-            height += lines * LINE_HEIGHT * size * 20
+        height = padding + sum(estimated_paragraph_height(p, width, rotated, with_spacing)
+                               for p in PARAGRAPH.findall(cell))
         tallest = max(tallest, height)
     return max(tallest, row_height(row))
 
@@ -463,7 +472,8 @@ def closes_its_page(following):
     return 0 < length <= CLOSING_LENGTH
 
 
-def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=False, pauses=False):
+def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=False, pauses=False,
+                  free_tail=False, trailing_room=0):
     """For each row, whether it may not split and whether it keeps with the next row (rule A).
     A list people sign by hand may start under the text that asks for the signatures rather
     than move whole to the next page; a table kept whole keeps its last row with a `closing`
@@ -474,7 +484,8 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=F
     groups = [header <= index < len(rows) - 1 and is_group_row(row, grid) for index, row in enumerate(rows)]
     if any(tall):
         # LibreOffice keeps a row with a next one that may split, so a group's name never ends a page.
-        return [not each for each in tall], tied_tail(groups, heights, tall, header, room)
+        keeps = groups if free_tail else tied_tail(groups, heights, tall, header, room)
+        return [not each for each in tall], keep_with_tail(keeps, heights, tall, header, room, trailing_room)
     keeps = [False] * len(rows)
     signed = signed or is_signed_list(rows, header)
     if not signed and len(rows) - header <= WHOLE_ROWS and sum(heights) <= room:
@@ -490,10 +501,71 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=F
         for index in range(header + 1, len(rows) - 1):
             if text_of(rows[index]).strip() == 'PAUZA':
                 keeps[index - 1:index + 1] = [True, True]
-    keeps = tied_tail([keep or group for keep, group in zip(keeps, groups)], heights, tall, header, room)
+    keeps = [keep or group for keep, group in zip(keeps, groups)]
+    if pauses:
+        cap_row_keeps(keeps, heights, header, room)
+    if not free_tail:
+        keeps = tied_tail(keeps, heights, tall, header, room)
     if closing and all(keeps[:-1]):
         keeps[-1] = True
-    return [True] * len(rows), keeps
+    return [True] * len(rows), keep_with_tail(keeps, heights, tall, header, room, trailing_room)
+
+
+def cap_row_keeps(keeps, heights, header, room):
+    start = 0
+    for index, keep in enumerate(keeps[:-1]):
+        if keep and sum(heights[start:index + 2]) + sum(heights[:min(start, header)]) > room:
+            keeps[index] = False
+        if not keeps[index]:
+            start = index + 1
+
+
+def keep_with_tail(keeps, heights, tall, header, room, trailing_room):
+    if not trailing_room or not keeps or tall[-1]:
+        return keeps
+    last = len(keeps) - 1
+    start = last
+    while start > 0 and keeps[start - 1]:
+        start -= 1
+    moving = sum(heights[start:]) + sum(heights[:min(start, header)]) + trailing_room
+    while start < last and moving > room:
+        if start >= header:
+            moving -= heights[start]
+        start += 1
+    if moving <= room:
+        if start > 0:
+            keeps[start - 1] = False
+        keeps[last] = True
+    return keeps
+
+
+def is_signature_date(paragraph):
+    return re.match(r'^Data\s*:', text_of(paragraph).strip()) is not None
+
+
+def following_keep_height(following, width, *, date_only=False):
+    height = 0
+    for kind, start, end in body_blocks(following):
+        block = following[start:end]
+        if kind == 'p' and LOOP_TAGS_ONLY.fullmatch(text_of(block).strip()):
+            continue
+        if not height and date_only and (kind != 'p' or not is_signature_date(block)):
+            break
+        if kind == 'p':
+            height += estimated_paragraph_height(block, width, with_spacing=True)
+            if not keeps_following(block):
+                break
+        else:
+            grid = grid_of(block)
+            for row in ROW.findall(block):
+                height += estimated_height(row, grid, with_spacing=True)
+                if not keeps_following(row):
+                    return height
+    return height
+
+
+def keeps_following(block):
+    return re.search(rf'<w:keepNext{ON}/>', block) is not None
 
 
 def tied_tail(keeps, heights, tall, header, room):
@@ -750,7 +822,8 @@ def set_paragraphs_marks(row, change):
 
 
 def house_table(table, kind, header_size=None, snap=True, closing=False, keep_room=KEEP_ROOM, *,
-                header=None, fire=False, form=False, signed=False, pauses=False, trailing=False):
+                header=None, fire=False, form=False, signed=False, pauses=False, free_tail=False,
+                trailing_room=0):
     rows = ROW.findall(table)
     wide = len(grid_of(table)) > WIDE_COLUMNS
     if snap:
@@ -799,9 +872,11 @@ def house_table(table, kind, header_size=None, snap=True, closing=False, keep_ro
             aligned_row(row, grid, alignments, merged_onto(row, styled[index + 1] if index + 1 < len(styled) else ''),
                         signed, fire)
             for index, row in enumerate(styled) if index >= header]
-    cant_split, keeps = keep_together(styled, header, grid, closing, keep_room, signed=signed, pauses=pauses)
-    if trailing and cant_split[-1]:
-        keeps[-1] = True
+    if FLOWING_ROWS in table:
+        cant_split = keeps = [index < header for index in range(len(styled))]
+    else:
+        cant_split, keeps = keep_together(styled, header, grid, closing, keep_room, signed=signed, pauses=pauses,
+                                         free_tail=free_tail, trailing_room=trailing_room)
     styled = [apply_keep(row, cant, keep) for row, cant, keep in zip(styled, cant_split, keeps)]
     table = edit_properties(table, 'tblPr', house_table_properties(side_padding))
     return rebuilt(table, rows, styled)

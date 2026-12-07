@@ -92,37 +92,35 @@ function leastHeight(row: string) {
 }
 
 /** A row's height in twips, guessed from its text: enough to tell a row that may take a page. */
-function estimatedHeight(row: string, grid: number[]) {
+function estimatedHeight(row: string, grid: number[], withSpacing = false) {
   let tallest = 0;
   for (const { column, cell } of columnsOf(row)) {
     if (continuesMerge(cell)) continue;
-    const width = Math.max(
-      grid.slice(column, column + spanOf(cell)).reduce((sum, each) => sum + each, 0) -
-        padding.horizontal,
-      200
-    );
+    const width = cellWidth(cell, column, grid);
     const rotated = cellProperties(cell).includes('<w:textDirection');
     let height = padding.vertical;
     for (const [paragraph] of cell.matchAll(paragraphPattern)) {
-      const size = paragraphSize(paragraph) / 2;
-      const lines = rotated
-        ? 1
-        : paragraph
-            .split(/<w:(?:br|cr)\b[^>]*\/>/)
-            .reduce(
-              (sum, piece) =>
-                sum +
-                Math.max(
-                  1,
-                  Math.ceil((lengthOf(textOf(piece)) * characterWidth * size * 20) / width)
-                ),
-              0
-            );
-      height += lines * lineHeight * size * 20;
+      height += estimatedParagraphHeight(paragraph, width, rotated, withSpacing);
     }
     tallest = Math.max(tallest, height);
   }
   return Math.max(tallest, leastHeight(row));
+}
+
+function estimatedParagraphHeight(
+  paragraph: string,
+  width: number,
+  rotated = false,
+  withSpacing = false
+) {
+  const lines = rotated ? 1 : paragraphLines(paragraph, width);
+  const height = lines * lineHeight * paragraphSize(paragraph) * 10;
+  if (!withSpacing) return height;
+  const spacing = /<w:spacing\b[^>]*\/>/.exec(paragraph)?.[0] ?? '';
+  return [...spacing.matchAll(/ w:(?:before|after)="(\d+)"/g)].reduce(
+    (total, [, value]) => total + Number(value),
+    height
+  );
 }
 
 // The fill of a row of one cell across the table that names the group of rows under it: 6's
@@ -142,7 +140,8 @@ function keepTogether(
   header: number,
   grid: number[],
   room: number,
-  policy: ReadonlySet<string>
+  policy: ReadonlySet<string>,
+  trailingRoom: number
 ) {
   const heights = rows.map((row) => estimatedHeight(row, grid));
   const tall = rows.map(
@@ -151,10 +150,15 @@ function keepTogether(
   const groups = rows.map(
     (row, index) => index >= header && index < rows.length - 1 && isGroupRow(row, grid)
   );
+  const finish = (keeps: boolean[]) => {
+    const internal = policy.has('free-tail') ? keeps : tiedTail(keeps, heights, tall, header, room);
+    keepWithTail(internal, heights, tall, header, room, trailingRoom);
+    return internal;
+  };
   if (tall.some(Boolean)) {
     return {
       cantSplit: tall.map((each) => !each),
-      keeps: tiedTail(groups, heights, tall, header, room),
+      keeps: finish(groups),
     };
   }
   const total = (count: number) => heights.slice(0, count).reduce((sum, each) => sum + each, 0);
@@ -177,11 +181,50 @@ function keepTogether(
         keeps[index] = true;
       }
     }
+    capRowKeeps(keeps, heights, header, room);
   }
   return {
     cantSplit: rows.map(() => true),
-    keeps: tiedTail(keeps, heights, tall, header, room),
+    keeps: finish(keeps),
   };
+}
+
+const sum = (values: number[], start: number, end?: number) =>
+  values.slice(start, end).reduce((total, each) => total + each, 0);
+
+function capRowKeeps(keeps: boolean[], heights: number[], header: number, room: number) {
+  let start = 0;
+  for (let index = 0; index < keeps.length - 1; index += 1) {
+    if (
+      keeps[index] &&
+      sum(heights, start, index + 2) + sum(heights, 0, Math.min(start, header)) > room
+    )
+      keeps[index] = false;
+    if (!keeps[index]) start = index + 1;
+  }
+}
+
+function keepWithTail(
+  keeps: boolean[],
+  heights: number[],
+  tall: boolean[],
+  header: number,
+  room: number,
+  trailingRoom: number
+) {
+  const last = keeps.length - 1;
+  if (last < 0 || !trailingRoom || tall[last]) return;
+  let start = last;
+  while (start > 0 && keeps[start - 1]) start -= 1;
+  let moving = sum(heights, start) + sum(heights, 0, Math.min(start, header)) + trailingRoom;
+  while (start < last && moving > room) {
+    if (start >= header) moving -= heights[start]!;
+    start += 1;
+  }
+  if (moving <= room) {
+    if (start > 0) keeps[start - 1] = false;
+    keeps[last] = true;
+  }
 }
 
 /**
@@ -200,9 +243,7 @@ function tiedTail(
   if (last - header < 1 || tall[last - 1] || tall[last]) return keeps;
   let start = last - 1;
   while (start > 0 && keeps[start - 1]) start -= 1;
-  const sum = (from: number, to: number) =>
-    heights.slice(from, to).reduce((total, each) => total + each, 0);
-  const moving = sum(start, keeps.length) + (start >= header ? sum(0, header) : 0);
+  const moving = sum(heights, start) + (start >= header ? sum(heights, 0, header) : 0);
   if (moving > room) return keeps;
   return keeps.map((keep, index) => keep || index === last - 1);
 }
@@ -538,6 +579,31 @@ function closesItsPage(following: string) {
 export const flowingRows = '<w:tblCaption w:val="FlowingRows"/>';
 
 const fireTableCaption = /<w:tblCaption w:val="FireHouseTable(?: ([a-z -]+))?"\/>/;
+const gridOf = (table: string) =>
+  [...table.matchAll(/<w:gridCol\b[^>]*?\bw:w="(\d+)"/g)].map((match) => Number(match[1]));
+const followingBlock = new RegExp(`^(?:${paragraphPattern.source}|<w:tbl>[\\s\\S]*?<\\/w:tbl>)`);
+const keepsFollowing = /<w:keepNext(?: w:val="(?:true|1|on)")?\/>/;
+
+function followingKeepHeight(following: string, width: number, dateOnly: boolean) {
+  let height = 0;
+  let rest = following.trimStart();
+  for (let block = followingBlock.exec(rest)?.[0]; block; block = followingBlock.exec(rest)?.[0]) {
+    const paragraph = block.startsWith('<w:p');
+    if (!height && dateOnly && (!paragraph || !/^Data\s*:/.test(textOf(block).trim()))) break;
+    if (paragraph) {
+      height += estimatedParagraphHeight(block, width, false, true);
+      if (!keepsFollowing.test(block)) break;
+    } else {
+      const grid = gridOf(block);
+      for (const [row] of block.matchAll(rowPattern)) {
+        height += estimatedHeight(row, grid, true);
+        if (!keepsFollowing.test(row)) return height;
+      }
+    }
+    rest = rest.slice(block.length).trimStart();
+  }
+  return height;
+}
 
 function laidOut(table: string, following: string, room: number, policy: ReadonlySet<string>) {
   const fire = policy.has('fire');
@@ -545,9 +611,11 @@ function laidOut(table: string, following: string, room: number, policy: Readonl
   const rows = [...table.matchAll(rowPattern)].map((match) => match[0]);
   let header = 0;
   while (header < rows.length && isHeader(rows[header]!)) header += 1;
-  const grid = [...table.matchAll(/<w:gridCol\b[^>]*?\bw:w="(\d+)"/g)].map((match) =>
-    Number(match[1])
-  );
+  const grid = gridOf(table);
+  const trailingRoom =
+    policy.has('tail') || policy.has('date-tail')
+      ? followingKeepHeight(following, Math.max(sum(grid, 0), 200), policy.has('date-tail'))
+      : 0;
   const withMarks = fire
     ? rows
     : mergedDown(rows, header).map((row, index) =>
@@ -575,14 +643,8 @@ function laidOut(table: string, following: string, room: number, policy: Readonl
         cantSplit: marked.map((_, index) => index < header),
         keeps: marked.map((_, index) => index < header),
       }
-    : keepTogether(marked, header, grid, room, policy);
+    : keepTogether(marked, header, grid, room, policy, trailingRoom);
   if (!flowing && closesItsPage(following) && keeps.slice(0, -1).every(Boolean))
-    keeps[keeps.length - 1] = true;
-  const next = new RegExp(`^${paragraphPattern.source}`).exec(following)?.[0] ?? '';
-  if (
-    cantSplit.at(-1) &&
-    (policy.has('tail') || (policy.has('date-tail') && textOf(next).startsWith('Data:')))
-  )
     keeps[keeps.length - 1] = true;
   let index = 0;
   return table
@@ -602,9 +664,7 @@ function keepEquipmentOpening(before: string, table: string, room: number) {
   );
   if (heading < 0) return before;
   const opening = paragraphs.slice(heading);
-  const grid = [...table.matchAll(/<w:gridCol\b[^>]*?\bw:w="(\d+)"/g)].map((match) =>
-    Number(match[1])
-  );
+  const grid = gridOf(table);
   const rows = [...table.matchAll(rowPattern)].map(([row]) => row);
   const width = grid.reduce((total, column) => total + column, 0);
   const height = opening.reduce(

@@ -252,6 +252,15 @@ class Cells(unittest.TestCase):
         framed = body('<w:tbl><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">– Semnătura –</w:t></w:r></w:p></w:tc></w:tr></w:tbl>')
         self.assertEqual(dash_lines_in_cells(framed), framed)
 
+    def test_hangs_items_ending_in_a_dash_including_when_both_glyphs_match(self):
+        cell = ('<w:tbl><w:tr><w:tc><w:p><w:r><w:t>– Interval 5 -</w:t><w:br/>'
+                '<w:t>– Interval 6 –</w:t></w:r></w:p></w:tc></w:tr></w:tbl>')
+        split = dash_lines_in_cells(body(cell))
+        self.assertEqual(split.count('<w:tab/>'), 2)
+        self.assertIn('Interval 5 -</w:t>', split)
+        self.assertIn('Interval 6 –</w:t>', split)
+        self.assertEqual(dash_lines_in_cells(split), split)
+
 
 class Again(unittest.TestCase):
     def test_changes_nothing_the_second_time(self):

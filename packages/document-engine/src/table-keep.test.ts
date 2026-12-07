@@ -72,7 +72,12 @@ describe('keeping the house tables together once merged', () => {
   it('keeps a signed fire register breakable and centred with both end groups intact', () => {
     const marked = house + '<w:tblCaption w:val="FireHouseTable signed tail"/>';
     const rows = rowsOf(
-      renderDocument(docx(table(marked, header + loopRow)), { people: people(5, '—') })
+      renderDocument(
+        docx(table(marked, header + loopRow) + '<w:p><w:r><w:t>Data:</w:t></w:r></w:p>'),
+        {
+          people: people(5, '—'),
+        }
+      )
     );
     expect(rows.map(keepsWithNext)).toEqual([true, true, false, false, true, true]);
     expect(rows.every(staysWhole)).toBe(true);
@@ -97,6 +102,57 @@ describe('keeping the house tables together once merged', () => {
       true,
       false,
     ]);
+  });
+
+  it('breaks a chain of training pauses that would exceed one page with the repeated header', () => {
+    const marked = house + '<w:tblCaption w:val="FireHouseTable pauses"/>';
+    const height = '<w:trHeight w:val="1500"/>';
+    const body = ['1.', 'PAUZA', '2.', 'PAUZA', '3.', 'PAUZA', '4.', 'PAUZA', '5.']
+      .map((text) => `<w:tr><w:trPr>${height}</w:trPr>${cell(text)}${cell('')}</w:tr>`)
+      .join('');
+    const rows = rowsOf(
+      renderDocument(
+        docx(table(marked, header.replace('<w:tblHeader/>', `${height}<w:tblHeader/>`) + body)),
+        {}
+      )
+    );
+    expect(rows.map(keepsWithNext)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('keeps the last row with the following text without pulling an oversized row chain with it', () => {
+    const marked = house + '<w:tblCaption w:val="FireHouseTable tail"/>';
+    const body = ['1.', '2.', '3.']
+      .map(
+        (text) => `<w:tr><w:trPr><w:trHeight w:val="1800"/></w:trPr>${cell(text)}${cell('')}</w:tr>`
+      )
+      .join('');
+    const following =
+      '<w:p><w:pPr><w:spacing w:before="2300"/></w:pPr><w:r><w:t>Note</w:t></w:r></w:p>';
+    const rows = rowsOf(renderDocument(docx(table(marked, body) + following), {}));
+    expect(rows.map(keepsWithNext)).toEqual([false, true, true]);
+  });
+
+  it.each([
+    [' Data : 06.12.2026', true],
+    ['Dată de verificare: ______', false],
+  ])('only ties the last maintenance row to a signature date (%s)', (date, kept) => {
+    const marked = house + '<w:tblCaption w:val="FireHouseTable date-tail"/>';
+    const following = `<w:p><w:r><w:t xml:space="preserve">${date}</w:t></w:r></w:p>`;
+    const rows = rowsOf(
+      renderDocument(docx(table(marked, header + loopRow) + following), { people: people(1) })
+    );
+    expect(keepsWithNext(rows.at(-1)!)).toBe(kept);
   });
 
   it('lets a table marked to flow break anywhere after its header, tied to the first row', () => {

@@ -20,13 +20,9 @@ sys.path.insert(0, '/work/tools/import')
 from import_templates import (  # noqa: E402
     FONT, HANDOVER, MARGINS, SMALL_PRINT, TITLE_SIZE, _elements, add_branding, build_header,
     fill_section, insert_handover, prop, start_office, sweep, write_paragraph)
-from table_style import TBL_PR_ORDER, edit_properties, put, top_level_tables  # noqa: E402
+from table_style import FLOWING_ROWS, TBL_PR_ORDER, edit_properties, put, top_level_tables  # noqa: E402
 
 MARKER = '@@content@@'
-# The merge keeps a short table whole and moves it, with the sentence before it, to the next
-# page, which would leave the first page with little but the hand-over block
-# (`src/table-keep.ts`).
-FLOWING_ROWS = '<w:tblCaption w:val="FlowingRows"/>'
 
 
 def set_up_pages(document):
@@ -77,6 +73,7 @@ def splittable_body_row(match):
 
 
 def let_rows_flow(path):
+    # A row forced onto the next page can leave the first page with only the hand-over block.
     with zipfile.ZipFile(path) as archive:
         entries = [(item, archive.read(item.filename)) for item in archive.infolist()]
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
