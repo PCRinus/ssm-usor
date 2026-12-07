@@ -180,6 +180,16 @@ The vocabulary of SSM Ușor. One product, one vocabulary: code, documentation, i
 
 **Evaluation profile** (_evaluare de risc_ in the library): a named set of risk factors with classes, prevention measures and plan fields, and the work-system texts, kept by the organization and copied into risk evaluations; its plan fields are defaults the client's sheet changes. A copied factor remembers the profile it came from, as provenance only: the two change apart. A profile is **in use** while any client's factor points at it, and then can be archived but not deleted. The profiles are the **risk library**, shown as "Evaluări de risc", which starts empty; the app ships no risk text. ADR 015, ADR 036. Avoid: profile on screen, which also names the member's own profile; template, catalogue.
 
+## Work accidents
+
+**Event** (_eveniment_): what the law asks an employer to communicate within 24 hours: an accident at work, on the commute or on the road, a dangerous incident or a disappearance (Legea 319/2006 art. 5). A minor accident (_accident ușor_) is an event too. ADR 050. Avoid: incident on its own, which is the dangerous incident.
+
+**Accident case** (_dosarul accidentului_, the code's case): one event at a client, from its communication to its registration: the place, the **victims** (each with their consequence and who registers them, the client or another employer named in text), who investigates, the steps with their deadlines, the documents and the sendings. Who investigates, its **route**, is suggested from the victims' consequences: the employer's commission, the ITM, or the minor-accident route; the specialist can move a case to the ITM. A case ends registered, as „Nu este accident de muncă” or as „Declarație arhivată”, and can be reopened when a consequence changes. ADR 050. Avoid: incident, ticket, file, and dossier on its own, which is the numbered PDF sent to the ITM.
+
+**Statement** (_declarație_): what one person declares about an event, on the annex 14 form, given and signed in the portal by a worker of the client, or given on paper and uploaded; never edited once signed, only voided and asked for again; it goes into the dossier with a copy a commission member certifies. The parents' names and the identity document it asks for stay on the statement, never on the employee. ADR 050. Avoid: testimony, report.
+
+**FIAM** (_formularul pentru înregistrarea accidentului de muncă_): the registration form of Ordinul 3/2007, one per injured person, filled from the case, the employee and the client, on the app's own template, with the codes of the order's annex 3. Its annex (_Anexa FIAM_) reports the end of the incapacity. ADR 050. Avoid: registration sheet.
+
 ## Documents
 
 **Document**: one document type, once, for a client, with its revisions; a dated type once per period. Part of one of the client's two **documentation sets**, or its service contract. ADR 005. Avoid: file (that is what a revision has), pack as something users see, and sheet, which is generated about one employee and never kept.
