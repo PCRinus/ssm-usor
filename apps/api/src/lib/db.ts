@@ -58,13 +58,13 @@ export function supabaseConfigOf(env: ApiEnv['Bindings']) {
 
 // Row-level security in the database is the authorization layer: this client acts with the
 // caller's token, never the secret key.
-export function createDataClient(c: Context<ApiEnv>) {
+export function createDataClient(c: Context<ApiEnv>, options?: { detached?: boolean }) {
   const config = supabaseConfig(c);
   return createClient<Database>(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
       headers: { Authorization: `Bearer ${c.get('accessToken')}` },
-      fetch: requestFetch(c, 8_000),
+      fetch: timedFetch(8_000, options?.detached ? undefined : c.req.raw.signal),
     },
   });
 }

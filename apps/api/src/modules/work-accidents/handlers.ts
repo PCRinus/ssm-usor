@@ -19,6 +19,8 @@ import {
   findSending,
   findWorkAccident,
   listWorkAccidentRows,
+  sendingColumns,
+  toSending,
   toWorkAccident,
   toWorkAccidentSummary,
 } from './cases';
@@ -38,6 +40,7 @@ import type {
   reopenWorkAccidentRoute,
   replaceWorkAccidentCommissionRoute,
   updateWorkAccidentRoute,
+  updateWorkAccidentSendingRoute,
   updateWorkAccidentStepRoute,
   updateWorkAccidentTriggersRoute,
 } from './routes';
@@ -146,7 +149,9 @@ export const listWorkAccidents: RouteHandler<typeof listWorkAccidentsRoute, ApiE
   const { clientId } = c.req.valid('param');
   const db = createDataClient(c);
   await requireClient(db, clientId);
-  const rows = await listWorkAccidentRows(db, clientId);
+  const rows = await listWorkAccidentRows(db, clientId, {
+    includeDeleting: c.get('membership').role === 'owner',
+  });
   const now = new Date();
   return c.json({ items: rows.map((row) => toWorkAccidentSummary(row, now)) }, 200);
 };
@@ -317,6 +322,29 @@ export const createWorkAccidentSending: RouteHandler<
   return c.json({ sending: await findSending(db, caseId, data) }, 201);
 };
 
+export const updateWorkAccidentSending: RouteHandler<
+  typeof updateWorkAccidentSendingRoute,
+  ApiEnv
+> = async (c) => {
+  const { clientId, caseId, sendingId } = c.req.valid('param');
+  const { registrationNumber, answer, answerNote } = c.req.valid('json');
+  const db = createDataClient(c);
+  await requireOpenCase(db, clientId, caseId);
+  const { data, error } = await db
+    .from('work_accident_sendings')
+    .update(
+      sentColumns({ registration_number: registrationNumber, answer, answer_note: answerNote })
+    )
+    .eq('client_id', clientId)
+    .eq('case_id', caseId)
+    .eq('id', sendingId)
+    .select(sendingColumns)
+    .maybeSingle();
+  if (error) throw workAccidentDatabaseError(error, 'update accident sending');
+  if (!data) throw new ApiError('not_found', 'This sending does not exist in the accident case.');
+  return c.json({ sending: toSending(data) }, 200);
+};
+
 async function saveEnding(
   db: DataClient,
   clientId: string,
@@ -350,7 +378,13 @@ export const closeWorkAccident: RouteHandler<typeof closeWorkAccidentRoute, ApiE
       'This ending does not apply to the current case state.'
     );
   }
-  if (current.work_accident_evidence_files.some((file) => !file.ready_at || file.deleting_at))
+  const pendingUploadCutoff = now.getTime() - 10 * 60 * 1000;
+  if (
+    current.work_accident_evidence_files.some(
+      (file) =>
+        file.deleting_at || (!file.ready_at && Date.parse(file.created_at) >= pendingUploadCutoff)
+    )
+  )
     throw evidenceUnavailable();
   return c.json(await saveEnding(db, clientId, current, ending, now), 200);
 };

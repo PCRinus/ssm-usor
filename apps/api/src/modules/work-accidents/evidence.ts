@@ -116,8 +116,9 @@ async function uploadEvidence(
     return { file: toEvidence(ready.data) };
   } catch (failure) {
     try {
-      await markForDeletion(db, file);
-      await removeEvidence(db, store, [file]);
+      const cleanupDb = createDataClient(c, { detached: true });
+      await markForDeletion(cleanupDb, file);
+      await removeEvidence(cleanupDb, createFileStore(c, { detached: true }), [file]);
     } catch (cleanup) {
       console.warn('Accident evidence cleanup failed', failureLabel(cleanup));
     }

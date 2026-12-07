@@ -125,6 +125,7 @@ const evidenceRows = '/rest/v1/work_accident_evidence_files';
 const saveCase = '/rest/v1/rpc/save_work_accident';
 const saveStep = '/rest/v1/rpc/save_work_accident_step';
 const saveSending = '/rest/v1/rpc/add_work_accident_sending';
+const sendings = '/rest/v1/work_accident_sendings';
 const prepareDelete = '/rest/v1/rpc/prepare_work_accident_delete';
 const replaceCommission = '/rest/v1/rpc/replace_work_accident_commission';
 const storage = '/storage/v1/object/client-files';
@@ -167,6 +168,22 @@ it('lists case names and the next step without victim personal records', async (
   expect(callsTo(getRows)[0]!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
 });
 
+it.each(['owner', 'specialist'] as const)(
+  'scopes the deletion list to the %s role',
+  async (role) => {
+    upstream({
+      '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
+      [getRows]: ({ url }) =>
+        url.searchParams.has('deleting_at') ? [] : [{ ...row, deleting_at: now }],
+    });
+    const response = await request(base);
+    expect(response.status).toBe(200);
+    expect(workAccidentListResponseSchema.parse(await response.json()).items).toMatchObject(
+      role === 'owner' ? [{ id: caseId, deletingAt: now, nextStep: null }] : []
+    );
+  }
+);
+
 it('sends the intake and defaults the outside employer in one request', async () => {
   upstream();
   const response = await request(base, 'POST', {
@@ -205,6 +222,13 @@ it('recomputes the suggestion with a victim change and keeps their case identity
     p_changes: { suggested_route: 'minor', route_override: 'itm' },
     p_victims: [{ id: victimId, consequence: 'minor', registering_employer_name: null }],
   });
+});
+
+it('explains why a victim with existing records cannot be removed', async () => {
+  upstream({ [saveCase]: () => dbError('WAC06') });
+  const response = await request(path, 'PATCH', { victims: [] });
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('work_accident_victim_in_use');
 });
 
 it('returns 404 for a case outside the client and scopes lookup using both ids', async () => {
@@ -279,7 +303,7 @@ it('records a sending and its evidence IDs in the same RPC', async () => {
   };
   upstream({
     [saveSending]: () => sendingId,
-    '/rest/v1/work_accident_sendings': () => Response.json(entry),
+    [sendings]: () => Response.json(entry),
   });
   const response = await request(`${path}/sendings`, 'POST', {
     step: 'communication',
@@ -297,6 +321,62 @@ it('records a sending and its evidence IDs in the same RPC', async () => {
   expect(
     workAccidentSendingResponseSchema.parse(await response.json()).sending.evidenceFileIds
   ).toEqual([fileId]);
+});
+
+it('updates only the supplied sending answer fields under the requested client and case', async () => {
+  upstream({
+    [sendings]: () => [
+      {
+        id: sendingId,
+        step: 'communication',
+        victim_id: null,
+        sent_on: '2026-12-03',
+        recipient: 'ITM București',
+        channel: 'online_form',
+        registration_number: '2026/10',
+        answer: 'approved',
+        answer_note: null,
+        created_at: now,
+        work_accident_sending_files: [{ evidence_file_id: fileId }],
+      },
+    ],
+  });
+  const response = await request(`${path}/sendings/${sendingId}`, 'PATCH', {
+    answer: 'approved',
+    answerNote: null,
+  });
+  expect(response.status).toBe(200);
+  expect(workAccidentSendingResponseSchema.parse(await response.json()).sending).toMatchObject({
+    answer: 'approved',
+    registrationNumber: '2026/10',
+    evidenceFileIds: [fileId],
+  });
+  const [patched] = callsTo(sendings);
+  expect(patched?.method).toBe('PATCH');
+  expect(patched?.body).toEqual({ answer: 'approved', answer_note: null });
+  expect(patched?.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
+  expect(patched?.url.searchParams.get('case_id')).toBe(`eq.${caseId}`);
+  expect(patched?.url.searchParams.get('id')).toBe(`eq.${sendingId}`);
+});
+
+it('rejects sending changes outside the three editable fields and respects both freezes', async () => {
+  upstream();
+  const url = `${path}/sendings/${sendingId}`;
+  expect((await request(url, 'PATCH', { sentOn: '2026-12-04', answer: 'returned' })).status).toBe(
+    400
+  );
+  expect((await request(url, 'PATCH', {})).status).toBe(400);
+  expect(callsTo(sendings)).toHaveLength(0);
+
+  upstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });
+  expect(await reasonOf(await request(url, 'PATCH', { answer: 'approved' }))).toBe(
+    'client_archived'
+  );
+  upstream({ [getRows]: () => [{ ...row, ending: 'registered', closed_at: now }] });
+  expect(await reasonOf(await request(url, 'PATCH', { answer: 'approved' }))).toBe(
+    'work_accident_closed'
+  );
+  expect(callsTo(sendings)).toHaveLength(0);
 });
 
 it('reserves a new evidence version and exposes it only after the object upload', async () => {
@@ -333,6 +413,68 @@ it('reserves a new evidence version and exposes it only after the object upload'
   });
   expect(callsTo(`${storage}/${version.storage_path}`)).toHaveLength(1);
 });
+
+it('cleans up a reserved upload when the request aborts during the Storage write', async () => {
+  const abort = new AbortController();
+  upstream({
+    [evidenceRows]: (call) => {
+      if (call.method === 'POST') return Response.json({ ...file, ready_at: null });
+      expect(call.init?.signal?.aborted).toBe(false);
+      return Response.json(null);
+    },
+    [`${storage}/${file.storage_path}`]: () => {
+      abort.abort();
+      return Response.json({ message: 'Upload aborted' }, { status: 500 });
+    },
+    [storage]: (call) => {
+      expect(call.init?.signal?.aborted).toBe(false);
+      return [];
+    },
+  });
+  const response = await apiRequest(
+    `${path}/evidence?fileName=Nota.pdf&explanation=Rampa`,
+    {
+      method: 'POST',
+      signal: abort.signal,
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Blob(['%PDF-1.7']),
+    },
+    env
+  );
+  expect(response.status).toBeGreaterThanOrEqual(500);
+  expect(callsTo(evidenceRows).map(({ method }) => method)).toEqual(['POST', 'PATCH', 'DELETE']);
+  expect(callsTo(storage)).toHaveLength(1);
+});
+
+it.each([
+  { createdAt: '2026-12-05T09:49:59.000Z', deletingAt: null, status: 200, state: 'pending' },
+  { createdAt: '2026-12-05T09:50:00.000Z', deletingAt: null, status: 409, state: 'pending' },
+  { createdAt: '2026-12-05T09:49:59.000Z', deletingAt: now, status: 409, state: 'deleting' },
+])(
+  'returns $state evidence created at $createdAt and answers close with $status',
+  async ({ createdAt, deletingAt, status, state }) => {
+    const closable = {
+      ...row,
+      work_accident_steps: (['communication', 'investigation'] as const).map((step) => ({
+        step,
+        victim_id: null,
+        completed_at: now,
+        note: null,
+        extended_due_on: null,
+      })),
+      work_accident_evidence_files: [
+        { ...file, ready_at: null, created_at: createdAt, deleting_at: deletingAt },
+      ],
+    };
+    upstream({
+      [getRows]: ({ method }) => (method === 'PATCH' ? [{ id: caseId }] : [closable]),
+    });
+    const detail = workAccidentCaseResponseSchema.parse(await (await request(path)).json());
+    expect(detail.case.files).toMatchObject([{ id: fileId, state }]);
+    const ending = await request(`${path}/ending`, 'PUT', { ending: 'not_work_accident' });
+    expect(ending.status).toBe(status);
+  }
+);
 
 it('stops locked evidence deletion before touching Storage even when the lock was concurrent', async () => {
   upstream({ [evidenceRows]: (call) => (call.method === 'PATCH' ? dbError('WAC03') : [file]) });

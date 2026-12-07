@@ -7,6 +7,7 @@ import {
   maxWorkAccidentEvidenceBytes,
   replaceWorkAccidentCommissionRequestSchema,
   updateWorkAccidentRequestSchema,
+  updateWorkAccidentSendingRequestSchema,
   updateWorkAccidentStepRequestSchema,
   updateWorkAccidentTriggersRequestSchema,
   uploadWorkAccidentEvidenceQuerySchema,
@@ -192,6 +193,26 @@ export const createWorkAccidentSendingRoute = createRoute({
   responses: {
     ...errors,
     201: {
+      description: 'The sending',
+      content: json(workAccidentSendingResponseSchema.meta({ id: 'WorkAccidentSendingResponse' })),
+    },
+  },
+});
+export const updateWorkAccidentSendingRoute = createRoute({
+  ...standard,
+  method: 'patch',
+  path: `${one}/sendings/{sendingId}`,
+  operationId: 'updateWorkAccidentSending',
+  summary: 'Record the registration number or answer received for a sending',
+  request: {
+    params: caseParams.extend({ sendingId: z.uuid() }),
+    body: body(
+      updateWorkAccidentSendingRequestSchema.meta({ id: 'UpdateWorkAccidentSendingRequest' })
+    ),
+  },
+  responses: {
+    ...errors,
+    200: {
       description: 'The sending',
       content: json(workAccidentSendingResponseSchema.meta({ id: 'WorkAccidentSendingResponse' })),
     },

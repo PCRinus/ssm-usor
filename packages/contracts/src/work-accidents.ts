@@ -199,6 +199,11 @@ export const createWorkAccidentSendingRequestSchema = sendingFacts
     evidenceFileIds: true,
   })
   .extend({ evidenceFileIds: sendingFacts.shape.evidenceFileIds.max(250).optional() });
+export const updateWorkAccidentSendingRequestSchema = sendingFacts
+  .pick({ registrationNumber: true, answer: true, answerNote: true })
+  .partial()
+  .strict()
+  .refine((fields) => Object.keys(fields).length > 0, 'At least one field is required.');
 export const workAccidentSendingSchema = sendingFacts.extend({
   id: z.uuid(),
   createdAt: timestamp,
@@ -217,6 +222,7 @@ export const workAccidentEvidenceSchema = z.object({
   mimeType: z.string(),
   sizeBytes: z.int(),
   uploadedBy: z.uuid().nullable(),
+  state: z.enum(['pending', 'ready', 'deleting']),
   lockedAt: timestamp.nullable(),
   createdAt: timestamp,
 });
@@ -328,6 +334,7 @@ const caseSummary = caseFacts.pick({ kind: true, occurredAt: true, description: 
   route: workAccidentRouteSchema,
   routeOverride: caseFacts.shape.routeOverride,
   ending: workAccidentEndingSchema,
+  deletingAt: timestamp.nullable(),
   nextStep: workAccidentStepSchema.nullable(),
   victims: z.array(
     workAccidentVictimSchema.pick({ id: true, displayName: true, consequence: true })
@@ -405,4 +412,5 @@ export const workAccidentErrorReasons = {
   evidenceLocked: 'work_accident_evidence_locked',
   evidenceUnavailable: 'work_accident_evidence_unavailable',
   invalidStep: 'work_accident_invalid_step',
+  victimInUse: 'work_accident_victim_in_use',
 } as const;

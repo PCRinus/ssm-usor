@@ -29834,6 +29834,11 @@
                   "type": "string",
                   "enum": ["none", "registered", "not_work_accident", "declaration_archived"]
                 },
+                "deletingAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
                 "nextStep": {
                   "type": "object",
                   "nullable": true,
@@ -29942,6 +29947,7 @@
                 "route",
                 "routeOverride",
                 "ending",
+                "deletingAt",
                 "nextStep",
                 "victims"
               ]
@@ -29989,6 +29995,11 @@
               "ending": {
                 "type": "string",
                 "enum": ["none", "registered", "not_work_accident", "declaration_archived"]
+              },
+              "deletingAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
               },
               "nextStep": {
                 "type": "object",
@@ -30630,6 +30641,10 @@
                       "nullable": true,
                       "format": "uuid"
                     },
+                    "state": {
+                      "type": "string",
+                      "enum": ["pending", "ready", "deleting"]
+                    },
                     "lockedAt": {
                       "type": "string",
                       "nullable": true,
@@ -30648,6 +30663,7 @@
                     "mimeType",
                     "sizeBytes",
                     "uploadedBy",
+                    "state",
                     "lockedAt",
                     "createdAt"
                   ]
@@ -30838,6 +30854,7 @@
               "route",
               "routeOverride",
               "ending",
+              "deletingAt",
               "nextStep",
               "victims",
               "place",
@@ -31687,6 +31704,29 @@
         },
         "required": ["step", "sentOn", "recipient", "channel"]
       },
+      "UpdateWorkAccidentSendingRequest": {
+        "type": "object",
+        "properties": {
+          "registrationNumber": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "answer": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["approved", "returned", "other", null]
+          },
+          "answerNote": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "additionalProperties": false
+      },
       "WorkAccidentEvidenceResponse": {
         "type": "object",
         "properties": {
@@ -31719,6 +31759,10 @@
                 "nullable": true,
                 "format": "uuid"
               },
+              "state": {
+                "type": "string",
+                "enum": ["pending", "ready", "deleting"]
+              },
               "lockedAt": {
                 "type": "string",
                 "nullable": true,
@@ -31737,6 +31781,7 @@
               "mimeType",
               "sizeBytes",
               "uploadedBy",
+              "state",
               "lockedAt",
               "createdAt"
             ]
@@ -66034,6 +66079,138 @@
         },
         "responses": {
           "201": {
+            "description": "The sending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentSendingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client or the requested case record was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case or client is read-only, the record changed, or the action conflicts with the current state; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/sendings/{sendingId}": {
+      "patch": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "updateWorkAccidentSending",
+        "summary": "Record the registration number or answer received for a sending",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "sendingId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkAccidentSendingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "The sending",
             "content": {
               "application/json": {

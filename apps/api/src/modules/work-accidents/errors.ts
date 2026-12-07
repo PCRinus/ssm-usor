@@ -54,6 +54,11 @@ export function workAccidentDatabaseError(
     case 'WAC05':
     case '40P01':
       return workAccidentChanged();
+    case 'WAC06':
+      return ApiError.conflict(
+        workAccidentErrorReasons.victimInUse,
+        'A victim with sendings, statements, or case documents cannot be removed.'
+      );
     case '22023':
       return new ApiError('validation_error');
     default:

@@ -18483,6 +18483,8 @@ export type WorkAccidentListResponseItemsItem = {
   routeOverride: WorkAccidentListResponseItemsItemRouteOverride;
   ending: WorkAccidentListResponseItemsItemEnding;
   /** @nullable */
+  deletingAt: string | null;
+  /** @nullable */
   nextStep: WorkAccidentListResponseItemsItemNextStep;
   victims: WorkAccidentListResponseItemsItemVictimsItem[];
 };
@@ -18952,6 +18954,15 @@ export type WorkAccidentCaseResponseCaseSendingsItem = {
   createdAt: string;
 };
 
+export type WorkAccidentCaseResponseCaseFilesItemState =
+  (typeof WorkAccidentCaseResponseCaseFilesItemState)[keyof typeof WorkAccidentCaseResponseCaseFilesItemState];
+
+export const WorkAccidentCaseResponseCaseFilesItemState = {
+  pending: 'pending',
+  ready: 'ready',
+  deleting: 'deleting',
+} as const;
+
 export type WorkAccidentCaseResponseCaseFilesItem = {
   id: string;
   /** @nullable */
@@ -18962,6 +18973,7 @@ export type WorkAccidentCaseResponseCaseFilesItem = {
   sizeBytes: number;
   /** @nullable */
   uploadedBy: string | null;
+  state: WorkAccidentCaseResponseCaseFilesItemState;
   /** @nullable */
   lockedAt: string | null;
   createdAt: string;
@@ -19080,6 +19092,8 @@ export type WorkAccidentCaseResponseCase = {
   /** @nullable */
   routeOverride: WorkAccidentCaseResponseCaseRouteOverride;
   ending: WorkAccidentCaseResponseCaseEnding;
+  /** @nullable */
+  deletingAt: string | null;
   /** @nullable */
   nextStep: WorkAccidentCaseResponseCaseNextStep;
   victims: WorkAccidentCaseResponseCaseVictimsItem[];
@@ -19805,6 +19819,45 @@ export interface CreateWorkAccidentSendingRequest {
   evidenceFileIds?: string[];
 }
 
+/**
+ * @nullable
+ */
+export type UpdateWorkAccidentSendingRequestAnswer =
+  | (typeof UpdateWorkAccidentSendingRequestAnswer)[keyof typeof UpdateWorkAccidentSendingRequestAnswer]
+  | null;
+
+export const UpdateWorkAccidentSendingRequestAnswer = {
+  approved: 'approved',
+  returned: 'returned',
+  other: 'other',
+} as const;
+
+export interface UpdateWorkAccidentSendingRequest {
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  registrationNumber?: string | null;
+  /** @nullable */
+  answer?: UpdateWorkAccidentSendingRequestAnswer;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   * @nullable
+   */
+  answerNote?: string | null;
+}
+
+export type WorkAccidentEvidenceResponseFileState =
+  (typeof WorkAccidentEvidenceResponseFileState)[keyof typeof WorkAccidentEvidenceResponseFileState];
+
+export const WorkAccidentEvidenceResponseFileState = {
+  pending: 'pending',
+  ready: 'ready',
+  deleting: 'deleting',
+} as const;
+
 export type WorkAccidentEvidenceResponseFile = {
   id: string;
   /** @nullable */
@@ -19815,6 +19868,7 @@ export type WorkAccidentEvidenceResponseFile = {
   sizeBytes: number;
   /** @nullable */
   uploadedBy: string | null;
+  state: WorkAccidentEvidenceResponseFileState;
   /** @nullable */
   lockedAt: string | null;
   createdAt: string;
@@ -52790,6 +52844,109 @@ export const useCreateWorkAccidentSending = <
   TContext
 > => {
   return useMutation(getCreateWorkAccidentSendingMutationOptions(options), queryClient);
+};
+
+export const getUpdateWorkAccidentSendingUrl = (
+  clientId: string,
+  caseId: string,
+  sendingId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/sendings/${sendingId}`;
+};
+
+/**
+ * @summary Record the registration number or answer received for a sending
+ */
+export const updateWorkAccidentSending = async (
+  clientId: string,
+  caseId: string,
+  sendingId: string,
+  updateWorkAccidentSendingRequest: UpdateWorkAccidentSendingRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentSendingResponse> => {
+  return apiFetch<WorkAccidentSendingResponse>(
+    getUpdateWorkAccidentSendingUrl(clientId, caseId, sendingId),
+    {
+      ...options,
+      method: 'PATCH',
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+      body: JSON.stringify(updateWorkAccidentSendingRequest),
+    }
+  );
+};
+
+export const getUpdateWorkAccidentSendingMutationKey = () => ['updateWorkAccidentSending'] as const;
+
+export const getUpdateWorkAccidentSendingMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorkAccidentSending>>,
+    TError,
+    UpdateWorkAccidentSendingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorkAccidentSending>>,
+  TError,
+  UpdateWorkAccidentSendingMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateWorkAccidentSendingMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorkAccidentSending>>,
+    UpdateWorkAccidentSendingMutationVariables
+  > = (props) => {
+    const { clientId, caseId, sendingId, data } = props ?? {};
+
+    return updateWorkAccidentSending(clientId, caseId, sendingId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWorkAccidentSendingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorkAccidentSending>>
+>;
+export type UpdateWorkAccidentSendingMutationBody = UpdateWorkAccidentSendingRequest;
+export type UpdateWorkAccidentSendingMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateWorkAccidentSendingMutationVariables = {
+  clientId: string;
+  caseId: string;
+  sendingId: string;
+  data: UpdateWorkAccidentSendingRequest;
+};
+
+/** @summary Record the registration number or answer received for a sending */
+export const useUpdateWorkAccidentSending = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateWorkAccidentSending>>,
+      TError,
+      UpdateWorkAccidentSendingMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorkAccidentSending>>,
+  TError,
+  UpdateWorkAccidentSendingMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateWorkAccidentSendingMutationOptions(options), queryClient);
 };
 
 export const getUploadWorkAccidentEvidenceUrl = (

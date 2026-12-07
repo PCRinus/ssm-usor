@@ -24,10 +24,10 @@ import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
 const steps = 'work_accident_steps(step, victim_id, completed_at, note, extended_due_on)';
 const victimState =
   'id, consequence, registering_employer_name, work_accident_incapacity_periods(started_on, ended_on, outcome)';
-const sendingColumns =
+export const sendingColumns =
   'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id)';
 const caseStateColumns = `id, kind, occurred_at, description, suggested_route, route_override,
-  start, ending, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
+  start, ending, deleting_at, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
   investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, ${steps}` as const;
 
 function caseListQuery(db: DataClient) {
@@ -68,9 +68,14 @@ export async function findWorkAccident(db: DataClient, clientId: string, caseId:
   return data;
 }
 
-export async function listWorkAccidentRows(db: DataClient, clientId: string, openOnly = false) {
+export async function listWorkAccidentRows(
+  db: DataClient,
+  clientId: string,
+  { openOnly = false, includeDeleting = false } = {}
+) {
   return everyRow((from, to) => {
-    const query = caseListQuery(db).eq('client_id', clientId).is('deleting_at', null);
+    const query = caseListQuery(db).eq('client_id', clientId);
+    if (!includeDeleting) query.is('deleting_at', null);
     if (openOnly) query.eq('ending', 'none');
     return query.order('occurred_at', { ascending: false }).order('id').range(from, to);
   }, 'list accident cases');
@@ -168,7 +173,9 @@ function caseSummary(
     route: row.route_override ?? row.suggested_route,
     routeOverride: row.route_override === 'itm' ? row.route_override : null,
     ending: row.ending,
-    nextStep: row.ending === 'none' ? nextWorkAccidentStep(stepList) : null,
+    deletingAt: row.deleting_at,
+    nextStep:
+      row.ending === 'none' && row.deleting_at === null ? nextWorkAccidentStep(stepList) : null,
     victims: row.work_accident_victims.map((victim) => ({
       id: victim.id,
       displayName: victimDisplayName(victim),
@@ -186,7 +193,7 @@ export async function loadWorkAccidentOverview(
   clientId: string,
   now: Date
 ): Promise<WorkAccidentOverview> {
-  const rows = await listWorkAccidentRows(db, clientId, true);
+  const rows = await listWorkAccidentRows(db, clientId, { openOnly: true });
   const nearest = nearestWorkAccidentDeadline(rows.flatMap((row) => caseState(row, now).steps));
   if (!nearest?.dueOn) return null;
   return { dueOn: nearest.dueOn, dueAt: nearest.dueAt, overdue: nearest.state === 'overdue' };
@@ -201,6 +208,7 @@ export function toEvidence(row: EvidenceRow): WorkAccidentEvidence {
     mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
     uploadedBy: row.uploaded_by,
+    state: row.deleting_at ? 'deleting' : row.ready_at ? 'ready' : 'pending',
     lockedAt: row.locked_at,
     createdAt: row.created_at,
   };
@@ -301,7 +309,6 @@ export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase 
       .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) || a.id.localeCompare(b.id)),
     sendings,
     files: row.work_accident_evidence_files
-      .filter((file) => file.ready_at !== null && file.deleting_at === null)
       .map(toEvidence)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     createdBy: row.created_by,

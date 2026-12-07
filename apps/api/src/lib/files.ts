@@ -20,11 +20,11 @@ const importsBucket = 'imports';
 const importCopiesBucket = 'import-copies';
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-export function createFileStore(c: Context<ApiEnv>) {
+export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boolean }) {
   const config = supabaseConfigOf(c.env);
   return fileStore(
     c.env,
-    c.req.raw.signal,
+    options?.detached ? undefined : c.req.raw.signal,
     config.SUPABASE_PUBLISHABLE_KEY,
     `Bearer ${c.get('accessToken')}`
   );
@@ -305,7 +305,12 @@ function fileStore(
 
 export type FileStore = ReturnType<typeof createFileStore>;
 
-export const clientObjectBuckets = [documentsBucket, clientFilesBucket, importsBucket] as const;
+export const clientObjectBuckets = [
+  documentsBucket,
+  clientFilesBucket,
+  importsBucket,
+  workAccidentStatementsBucket,
+] as const;
 export type ClientObjectBucket = (typeof clientObjectBuckets)[number];
 
 // Storage answers a duplicate with HTTP 400 and the status 409 in its body.
