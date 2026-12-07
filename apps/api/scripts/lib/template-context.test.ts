@@ -1458,7 +1458,7 @@ describe('the fire-safety templates', () => {
     );
   }, 60_000);
 
-  it('refuse the drills, the control report, the extinguisher register and the schedule 3.2 without a listed workplace', () => {
+  it('refuse the drills, the control report, the extinguisher register, the schedule 3.2 and the outside staff record without a listed workplace', () => {
     const noneListed = {
       ...facts,
       workplaces: facts.workplaces.map((workplace) => ({ ...workplace, officeHasActivity: false })),
@@ -1472,6 +1472,7 @@ describe('the fire-safety templates', () => {
           'fire_extinguisher_register',
           'fire_drills',
           'fire_control_report',
+          'fire_outside_staff_training',
         ],
         'fire.workplaces'
       )
