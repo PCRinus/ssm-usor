@@ -57,6 +57,24 @@ describe('hangDashLines', () => {
     }
   });
 
+  it('hangs marked site-sheet values inside their cell and preserves the plain line', () => {
+    const value =
+      '<w:p><w:pPr><w:pStyle w:val="DashLines"/></w:pPr>' +
+      '<w:r><w:t>– Magazin: Timișoara</w:t><w:br/><w:t>Acces din curte</w:t>' +
+      '<w:br/><w:t>- Depozit: Arad</w:t></w:r></w:p>';
+    const xml = hangDashLines(table(value, { header: 'Valoare' }));
+    const paragraphs = paragraphsOf(xml);
+    expect(paragraphs.map(textOf)).toEqual([
+      '–⇥Magazin: Timișoara',
+      'Acces din curte',
+      '–⇥Depozit: Arad',
+    ]);
+    expect(paragraphs[0]).toContain('<w:ind w:left="170" w:hanging="170"/>');
+    expect(paragraphs[1]).not.toContain('<w:ind');
+    expect(paragraphs[2]).toContain('<w:ind w:left="170" w:hanging="170"/>');
+    expect(hangDashLines(xml)).toBe(xml);
+  });
+
   it("hangs the items of the plan's actions column as it does the measures", () => {
     const merged = paragraph(
       '<w:r><w:t xml:space="preserve">– Contractarea verificării.</w:t><w:br/><w:t xml:space="preserve">– Instruirea.</w:t></w:r>'
