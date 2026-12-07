@@ -187,3 +187,8 @@ export const apiErrorResponseSchema = z.object({
 export type ApiErrorResponse = Omit<z.infer<typeof apiErrorResponseSchema>, 'reason'> & {
   reason?: ApiErrorReason;
 };
+
+export * from './work-accident-deadlines';
+export * from './work-accidents';
+export * from './worker-facts';
+export * from './working-days';
