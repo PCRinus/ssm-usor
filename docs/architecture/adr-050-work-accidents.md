@@ -1,6 +1,6 @@
 # ADR 050: Work accidents, from the first call to the registers
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 - Extends [ADR 022](adr-022-participants-and-the-portal.md): participants give and sign statements in the portal and download their own accident documents there.
 - Amends [ADR 023](adr-023-advanced-electronic-signature.md): the signing agreement and the annex to the internal rules cover statements in an accident investigation, not only training records.
