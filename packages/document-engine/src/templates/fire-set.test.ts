@@ -2198,14 +2198,14 @@ describe('fire-safety set', () => {
         '1.',
         'Personal administrativ' + 'Manager magazin',
         'la 6 luni',
-        ...['', '1‑5', '', '', '', '', '', '1‑5', '', '', '', ''],
+        ...['', '1–\u20605', '', '', '', '', '', '1–\u20605', '', '', '', ''],
         technician,
       ],
       [
         '2.',
         'Personal de execuție' + 'Barman',
         'lunar',
-        ...Array<string>(12).fill('1‑5'),
+        ...Array<string>(12).fill('1–\u20605'),
         `Ion VLAD – conducătorul locului de muncă sau, după caz, ${technician}`,
       ],
     ]);

@@ -180,9 +180,9 @@ def numbered_blank_rows(count, columns):
 
 def training_schedule():
     width = LANDSCAPE_WIDTH
-    # Four Arial digits and a nonbreaking hyphen at 8 pt need just over 20 pt before side padding.
-    month = 605
-    widths = [600, 2450, 1300] + [month] * 12
+    # Four Arial digits and an en dash at 8 pt need just over 22 pt besides the side padding.
+    month = 640
+    widths = [500, 2130, 1300] + [month] * 12
     widths.append(width - sum(widths))
     # One heading row: a heading merged over two rows prints its second line beside the months,
     # where a PDF reader runs the two into one word.

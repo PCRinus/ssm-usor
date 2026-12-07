@@ -417,12 +417,21 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
     const { lines, pages } = await linesOf(await convert(docx));
     expect(pages).toBe(1);
     const ranges = lines
-      .map((_, index) => lines.slice(index, index + 3))
-      .filter((parts) => /^29[-‑]31$/.test(parts.map(({ text }) => text).join('')));
+      .map((_, index) =>
+        [1, 2, 3, 4]
+          .map((size) => lines.slice(index, index + size))
+          .find(
+            (parts) =>
+              parts
+                .map(({ text }) => text)
+                .join('')
+                .replaceAll('\u2060', '') === range
+          )
+      )
+      .filter((parts) => parts !== undefined);
     expect(ranges).toHaveLength(2);
-    for (const [from, hyphen, to] of ranges) {
-      expect(from!.top).toBeCloseTo(hyphen!.top);
-      expect(to!.top).toBeCloseTo(hyphen!.top);
+    for (const parts of ranges) {
+      for (const part of parts) expect(part.top).toBeCloseTo(parts[0]!.top);
     }
     expect(lines.some(({ text }) => text.startsWith('Instructajul se consemnează'))).toBe(true);
     expect(lines.some(({ text }) => text.startsWith('Data: '))).toBe(true);

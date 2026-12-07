@@ -636,7 +636,9 @@ function keepTrainingDaysTogether(row: string) {
   return row.replace(cellPattern, (cell) => {
     const month = column >= 3 && column < 15;
     column += spanOf(cell);
-    return month ? cell.replace(/(<w:t\b[^>]*>)(\d{1,2})–(\d{1,2})(<\/w:t>)/g, '$1$2‑$3$4') : cell;
+    return month
+      ? cell.replace(/(<w:t\b[^>]*>)(\d{1,2})–(\d{1,2})(<\/w:t>)/g, '$1$2–\u2060$3$4')
+      : cell;
   });
 }
 

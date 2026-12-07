@@ -1643,7 +1643,7 @@ applies the same table pass as the sweep and writes the committed templates dire
 chart's heading is one row: a heading merged over two rows prints its second line
 beside the month numerals, where the converted text runs the two into one word. Month
 columns fit two-digit day ranges at 8 pt with house padding. The merge joins the endpoints
-in the month cells with a nonbreaking hyphen, and the chart, note, date and signature
+in the month cells with an en dash and a word joiner after it, so a range never breaks, and the chart, note, date and signature
 block share the landscape page.
 
 For `decision_training`, `training` has `periodicDuration`, `intervalPhrase`, `dayFrom`, and
