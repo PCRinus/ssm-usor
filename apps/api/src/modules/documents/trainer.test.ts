@@ -69,15 +69,15 @@ describe('who trains', () => {
     ).toEqual({ kind: 'managers', managers: [namesake] });
   });
 
-  it('goes by the name for a client without the link, however it is typed', () => {
+  it('takes an employee for someone else than an administrator off the employee list, whatever their names', () => {
     const administrator = { employeeId: null, fullName: 'popescu maria' };
     expect(
       resolveTrainer(
         [owner],
         { managers: [administrator], legalRepresentative: administrator, specialist },
-        unlinked
+        { employeeId: null, fullName: 'Maria Popescu' }
       )
-    ).toEqual({ kind: 'specialist' });
+    ).toEqual({ kind: 'managers', managers: [administrator] });
   });
 
   it('keeps a head who trains a group they belong to', () => {

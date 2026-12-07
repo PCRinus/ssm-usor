@@ -727,7 +727,7 @@ describe('client responsible persons', () => {
     expect(bodiesOf(listPath, 'POST')).toEqual([]);
   });
 
-  it('names both people when the legal representative is chosen to represent the workers', async () => {
+  it('says the person is the legal representative when they are chosen to represent the workers', async () => {
     mockApi({
       details: { ...emptyDetails, legalRepresentativeName: 'LUCA Paolo Antonio' },
       update: () =>
@@ -749,7 +749,7 @@ describe('client responsible persons', () => {
     await user.click(screen.getByTestId('responsible-save'));
 
     expect((await screen.findByTestId('responsible-roles-error')).textContent).toContain(
-      '„Paolo-Antonio Luca” are același nume ca reprezentantul legal al clientului, „LUCA Paolo Antonio”'
+      'Paolo-Antonio Luca este reprezentantul legal al clientului și nu poate fi și reprezentantul lucrătorilor.'
     );
     expect(screen.getByTestId('responsible-dialog')).toBeTruthy();
   });
@@ -864,10 +864,14 @@ describe('client responsible persons', () => {
     expect(screen.queryByTestId('responsible-actions')).toBeNull();
   });
 
-  it("opens the representative who has the legal representative's name, at the role", async () => {
+  it('opens the representative who is the legal representative, at the role', async () => {
     mockApi({
       items: [{ ...manager, roles: ['workplace_manager', 'workers_representative'] }],
-      details: { ...emptyDetails, legalRepresentativeName: 'LUCA Paolo Antonio' },
+      details: {
+        ...emptyDetails,
+        legalRepresentativeName: 'LUCA Paolo Antonio',
+        legalRepresentativeEmployeeId: employee.id,
+      },
     });
     mountApp(
       authFixture(makeSession()).client,
@@ -876,7 +880,7 @@ describe('client responsible persons', () => {
     const dialog = await screen.findByTestId('responsible-dialog');
     expect(within(dialog).getByRole('heading').textContent).toBe('Modifică persoana responsabilă');
     expect(within(dialog).getByTestId('responsible-clash').textContent).toContain(
-      'Paolo-Antonio Luca are același nume ca reprezentantul legal al clientului'
+      'Paolo-Antonio Luca este reprezentantul legal al clientului'
     );
     await waitFor(() =>
       expect(document.activeElement?.id).toBe('responsible-role-workers_representative')

@@ -636,7 +636,7 @@ describe('client documents', () => {
     expect(notice).not.toContain('se generează și');
   });
 
-  it("names the representative who has the legal representative's name", async () => {
+  it('names the representative who is the legal representative', async () => {
     mockApi({
       readiness: {
         ready: false,
@@ -652,7 +652,7 @@ describe('client documents', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-missing-place')).textContent).toContain(
-      '„Talos Florin” are același nume ca reprezentantul legal al clientului, „Florin TALOȘ”'
+      '„Talos Florin” este reprezentantul legal al clientului, „Florin TALOȘ”'
     );
   });
 

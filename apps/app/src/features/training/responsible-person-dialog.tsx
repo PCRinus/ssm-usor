@@ -201,12 +201,9 @@ function ResponsiblePersonForm({
         status === 409 &&
         body?.reason === responsiblePersonConflictReasons.workersRepresentativeIsLegalRepresentative
       ) {
-        const legalRepresentative = details.data?.documentDetails.legalRepresentativeName;
         form.setError('roles', {
           type: personalError,
-          message: legalRepresentative
-            ? `„${values.fullName.trim()}” are același nume ca reprezentantul legal al clientului, „${legalRepresentative}”, și nu poate fi și reprezentantul lucrătorilor.`
-            : `${values.fullName.trim()} este reprezentantul legal al clientului și nu poate fi și reprezentantul lucrătorilor.`,
+          message: `${values.fullName.trim()} este reprezentantul legal al clientului și nu poate fi și reprezentantul lucrătorilor.`,
         });
         return;
       }
@@ -269,9 +266,8 @@ function ResponsiblePersonForm({
         </DialogHeader>
         {person && pointedRole === 'workers_representative' && (
           <Notice variant="warning" data-testid="responsible-clash" className="mt-5">
-            <Masked>{person.fullName}</Masked> are același nume ca reprezentantul legal al
-            clientului, așa că nu poate fi și reprezentantul lucrătorilor. Debifează rolul aici și
-            numește alt lucrător.
+            <Masked>{person.fullName}</Masked> este reprezentantul legal al clientului, așa că nu
+            poate fi și reprezentantul lucrătorilor. Debifează rolul aici și numește alt lucrător.
           </Notice>
         )}
         <div className="mt-5 grid gap-5 sm:grid-cols-2">

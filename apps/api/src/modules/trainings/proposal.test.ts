@@ -312,6 +312,18 @@ describe('trainingProposal', () => {
     ).toMatchObject({ trainer: manager, admittedBy: manager });
   });
 
+  it('has the workplace manager give the fire-safety workplace training to an employee named like the representative, who is not on the employee list', () => {
+    expect(
+      trainingProposal({
+        ...base,
+        domain: 'su',
+        phase: 'workplace',
+        themes: fireThemes,
+        trainees: [{ employeeId: 'e-namesake', fullName: representative.name }],
+      })
+    ).toMatchObject({ trainer: manager, admittedBy: manager });
+  });
+
   it('proposes an hour and no material for a supplementary training', () => {
     expect(trainingProposal({ ...base, phase: 'supplementary' })).toEqual({
       durationMinutes: 60,

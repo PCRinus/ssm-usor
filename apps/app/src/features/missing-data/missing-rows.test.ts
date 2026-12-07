@@ -357,7 +357,7 @@ describe('the rows of the generation form', () => {
     });
     const { container } = render(createElement(Fragment, null, group!.rows[0]!.detail));
     expect(container.textContent).toBe(
-      '„Talos Florin” are același nume ca reprezentantul legal al clientului, „Florin TALOȘ”.'
+      '„Talos Florin” este reprezentantul legal al clientului, „Florin TALOȘ”.'
     );
     expect(
       Array.from(container.querySelectorAll('[data-replay-mask]'), (name) => name.textContent)

@@ -90,7 +90,7 @@ Bifează căsuța când reprezentantul legal e și pe lista de lucrători a clie
 
 Cu legătura făcută, documentele îl numesc o singură dată, nu o dată ca administrator și încă o dată ca lucrător. Tot după ea aplicația îl deosebește pe administrator de lucrători, de exemplu când verifică dacă reprezentantul lucrătorilor nu e chiar reprezentantul legal.
 
-Fără legătură, aplicația compară numele, fără să țină cont de litere mari, diacritice sau ordinea cuvintelor. Comparația poate să încurce doi oameni cu același nume, așa că fă legătura când reprezentantul e și lucrător.
+Fără legătură, reprezentantul legal nu e lucrător al clientului: un lucrător cu același nume e alt om, pe care documentele îl numesc separat și îl instruiesc ca pe ceilalți lucrători. Așa că fă legătura când reprezentantul e și lucrător, altfel documentele îl numesc de două ori. Doar o persoană responsabilă care nu e în lista lucrătorilor e recunoscută ca reprezentant legal după nume, fără să conteze literele mari, diacriticele sau ordinea cuvintelor.
 
 Ca să-ți fie mai ușor:
 

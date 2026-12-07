@@ -37,6 +37,7 @@ const identityOf = (person: Identified, legalRepresentative: LegalRepresentative
     ? legalRepresentative.employeeId
     : null);
 
+// An employee is never someone off the employee list, whatever their names.
 export function samePerson(
   first: Identified,
   second: Identified,
@@ -44,9 +45,8 @@ export function samePerson(
 ) {
   const firstId = identityOf(first, legalRepresentative);
   const secondId = identityOf(second, legalRepresentative);
-  return firstId && secondId
-    ? firstId === secondId
-    : samePersonByName(first.fullName, second.fullName);
+  if (firstId || secondId) return firstId === secondId;
+  return samePersonByName(first.fullName, second.fullName);
 }
 
 export function distinctPeople<Item extends Identified>(

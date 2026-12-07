@@ -194,6 +194,19 @@ describe('what is missing', () => {
       expect(workersRepresentativeClash(facts)).toBeNull();
     });
 
+    it('may be an employee named like a legal representative who is not on the employee list', () => {
+      const namesake = {
+        ...facts,
+        currentEmployeeCount: 12,
+        responsiblePersons: [
+          ...facts.responsiblePersons,
+          representative('Florin Cristian TALOȘ', true, 'e1e1e1e1-0000-4000-8000-000000000010'),
+        ],
+      };
+      expect(workersRepresentativeClash(namesake)).toBeNull();
+      expect(missingDocumentData(namesake)).toEqual([]);
+    });
+
     it('go by the linked employee once the representative is one, not by the name', () => {
       const owner = 'e1e1e1e1-0000-4000-8000-000000000009';
       const linked = {
@@ -372,7 +385,7 @@ describe('the merge context', () => {
     expect(context).not.toHaveProperty('workplaceManager');
   });
 
-  it('names a person once, by the linked employee when the representative is one, else by name', () => {
+  it('names a person once by the linked employee, and an employee named like a representative off the list as someone else', () => {
     const owner = 'e1e1e1e1-0000-4000-8000-000000000009';
     const asEmployee = {
       employeeId: owner,
@@ -382,13 +395,14 @@ describe('the merge context', () => {
       currentEmployee: true,
       workplaceId: null,
     };
-    const byName = buildDocumentContext({
+    const unlinked = buildDocumentContext({
       ...facts,
       responsiblePersons: [...facts.responsiblePersons, asEmployee],
     });
-    expect(byName.firstAiders.map((person) => person.name)).toEqual([
+    expect(unlinked.firstAiders.map((person) => person.name)).toEqual([
       'Florin Cristian TALOȘ',
       'Ioana PETRE',
+      'Taloș Florin-Cristian',
     ]);
     const linked = buildDocumentContext({
       ...facts,

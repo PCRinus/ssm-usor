@@ -443,9 +443,7 @@ export function isLegalRepresentative(
   person: PersonRef,
   legalRepresentative: LegalRepresentativeRef
 ): boolean {
-  if (person.employeeId && legalRepresentative.employeeId) {
-    return person.employeeId === legalRepresentative.employeeId;
-  }
+  if (person.employeeId) return person.employeeId === legalRepresentative.employeeId;
   const name = legalRepresentative.fullName?.trim();
   return Boolean(name) && samePerson(person.fullName, name!);
 }

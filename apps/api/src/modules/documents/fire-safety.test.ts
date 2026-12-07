@@ -968,6 +968,18 @@ describe('the fire-safety context', () => {
         client: { ...facts.client, representativeName: 'Ana IONESCU' },
       }).representativeIsCoordinator
     ).toBe(false);
+    const asEmployee = (representativeEmployeeId: string | null) =>
+      buildFireSafetyContext({
+        ...facts,
+        client: { ...facts.client, representativeEmployeeId },
+        responsiblePersons: facts.responsiblePersons.map((person) =>
+          person.roles.includes('fire_safety_coordinator')
+            ? { ...person, employeeId: 'e1e1e1e1-0000-4000-8000-000000000009' }
+            : person
+        ),
+      }).representativeIsCoordinator;
+    expect(asEmployee('e1e1e1e1-0000-4000-8000-000000000009')).toBe(true);
+    expect(asEmployee(null)).toBe(false);
   });
 
   it('leaves who collects the waste null when it is blank, for decision 7 to name the workers on duty', () => {
@@ -1262,8 +1274,8 @@ describe('the fire-safety context', () => {
         ),
       }).fireThemes!.categories.find((block) => block.staffCategory === 'technical_administrative')!
         .workplaceTrainers;
-    const head = { employeeId: null, fullName: 'Ioana PETRE' };
-    const clerk = { employeeId: null, fullName: 'Radu MIHAI' };
+    const head = { employeeId: 'e1e1e1e1-0000-4000-8000-000000000002', fullName: 'Ioana PETRE' };
+    const clerk = { employeeId: 'e1e1e1e1-0000-4000-8000-000000000009', fullName: 'Radu MIHAI' };
     const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
     expect(administrative([clerk])).toEqual({ workplaceManagers: managers, technician: false });
     expect(administrative([head, clerk])).toEqual({
@@ -1302,6 +1314,23 @@ describe('the fire-safety context', () => {
       workplaceManagers: managers,
       technician: true,
     });
+  });
+
+  it('has the heads of the workplaces train an employee named like the administrator, who is not on the employee list', () => {
+    const [, welder] = facts.jobPositions;
+    const namesake = {
+      employeeId: 'e1e1e1e1-0000-4000-8000-000000000010',
+      fullName: facts.client.representativeName!,
+    };
+    const execution = buildFireSafetyContext({
+      ...facts,
+      jobPositions: facts.jobPositions.map((position) =>
+        position === welder ? { ...position, currentEmployees: [namesake] } : position
+      ),
+    }).fireThemes!.categories.find((block) => block.staffCategory === 'execution')!;
+    const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
+    expect(execution.workplaceTrainers).toEqual({ workplaceManagers: managers, technician: false });
+    expect(execution.periodicTrainers).toEqual({ workplaceManagers: managers, technician: true });
   });
 
   it('leaves a staff category without posts out of the themes, and names a manager once', () => {

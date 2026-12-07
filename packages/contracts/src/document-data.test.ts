@@ -152,6 +152,18 @@ describe('isLegalRepresentative', () => {
     );
   });
 
+  it('tells an employee by the link alone, whatever the names', () => {
+    const employee = { employeeId: 'e-1', fullName: 'Ana Pop' };
+    expect(isLegalRepresentative(employee, person('Ana Pop'))).toBe(false);
+    expect(isLegalRepresentative(employee, { employeeId: 'e-2', fullName: 'Ana Pop' })).toBe(false);
+    expect(isLegalRepresentative(employee, { employeeId: 'e-1', fullName: 'Maria Ionescu' })).toBe(
+      true
+    );
+    expect(
+      isLegalRepresentative(person('Pop Ana'), { employeeId: 'e-1', fullName: 'Ana Pop' })
+    ).toBe(true);
+  });
+
   it('takes no one for a representative whose name has no letters', () => {
     expect(isLegalRepresentative(person('-'), person('--'))).toBe(false);
   });

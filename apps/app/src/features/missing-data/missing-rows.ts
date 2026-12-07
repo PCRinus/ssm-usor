@@ -305,7 +305,7 @@ export const documentMissingData: Record<
     label: 'Alt reprezentant al lucrătorilor',
     detail: ({ clash }) =>
       clash
-        ? maskPeople`„${clash.representativeName}” are același nume ca reprezentantul legal al clientului, „${clash.legalRepresentativeName}”.`
+        ? maskPeople`„${clash.representativeName}” este reprezentantul legal al clientului, „${clash.legalRepresentativeName}”.`
         : 'Reprezentantul legal al clientului nu îi poate reprezenta și pe lucrători.',
     target: ({ clientId }) => to.training(clientId, 'workers-representative-clash'),
   },

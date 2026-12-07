@@ -1001,9 +1001,14 @@ describe('/clients/{clientId}/responsible-persons', () => {
 
   describe("as the workers' representative", () => {
     const representative = { ...body, roles: ['workers_representative'] };
-    const withLegalRepresentative = (name: string) =>
+    const withLegalRepresentative = (name: string, linkedEmployeeId: string | null = null) =>
       mockUpstream({
-        clients: () => Response.json({ ...activeClient, legal_representative_name: name }),
+        clients: () =>
+          Response.json({
+            ...activeClient,
+            legal_representative_name: name,
+            legal_representative_employee_id: linkedEmployeeId,
+          }),
         responsiblePersons: () => Response.json(responsiblePersonRow, { status: 201 }),
       });
 
@@ -1014,8 +1019,8 @@ describe('/clients/{clientId}/responsible-persons', () => {
       expect(callsTo('/rest/v1/client_responsible_persons')).toHaveLength(0);
     });
 
-    it("refuses the client's legal representative, however the name is typed", async () => {
-      withLegalRepresentative('POPESCU Ion');
+    it("refuses the employee linked as the client's legal representative, whatever the names", async () => {
+      withLegalRepresentative('Maria Ionescu', employeeId);
       for (const [method, url] of [
         ['POST', path],
         ['PUT', `${path}/${responsiblePersonRow.id}`],
@@ -1029,8 +1034,10 @@ describe('/clients/{clientId}/responsible-persons', () => {
       expect(callsTo('/rest/v1/client_responsible_persons')).toHaveLength(0);
     });
 
-    it('takes another employee', async () => {
+    it('takes another employee, even one named like a legal representative who is not on the employee list', async () => {
       withLegalRepresentative('Maria Popescu');
+      expect((await request(path, 'POST', representative)).status).toBe(201);
+      withLegalRepresentative('POPESCU Ion');
       expect((await request(path, 'POST', representative)).status).toBe(201);
     });
   });
