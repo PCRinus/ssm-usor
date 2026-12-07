@@ -119,6 +119,79 @@ describe('annexParagraphs', () => {
   });
 });
 
+describe('citations in a fire-safety annex', () => {
+  const note = '(Preluare din Ordinul 262/ 2010, Art. 2)';
+
+  it('sets the office citation after the article tab and starts the alineat at the margin', () => {
+    const body =
+      'Prin spatii si constructii pentru birouri se intelege orice cladire destinata activitatilor de birou, inclusiv spatiile de depozitare si administrative aferente acestora.';
+    const xml = part(
+      renderAnnex(
+        'su',
+        { blocks: [{ kind: 'article', paragraphs: [`${note} (1) ${body}`] }] },
+        suAnnexData
+      ),
+      'word/document.xml'
+    );
+    const paragraphs = xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g)!;
+    const article = paragraphs.find((line) => line.includes('w:val="AnnexArticle"'))!;
+    expect(paragraphTexts(article)).toEqual([`Art. 1.\t${note}`]);
+    expect(article).toContain('<w:keepNext/>');
+    expect(article).toContain(
+      `<w:i/><w:iCs/></w:rPr><w:tab/><w:t xml:space="preserve">${note}</w:t>`
+    );
+    const alineat = paragraphs.find((line) => line.includes(body))!;
+    expect(alineat).toContain('<w:pStyle w:val="AnnexParagraph"/>');
+    expect(alineat).toContain('<w:b/></w:rPr><w:t>(1)</w:t>');
+    expect(paragraphTexts(alineat)).toEqual([`(1) ${body}`]);
+  });
+
+  it('splits only consecutive alineats after a sentence and keeps legal cross-references inline', () => {
+    const first = '(1) Se aplică instrucțiunile de exploatare.';
+    const second = '(2) Prin derogare se aplică alin. (3) Pentru celelalte situații.';
+    const third = '(3) Modelul „(4)” rămâne parte din text. (5) Nu este următorul alineat.';
+    const fourth = '(4) Se aplică și aici.';
+    const lines = annexParagraphs(
+      {
+        blocks: [
+          { kind: 'article', paragraphs: [`${note} ${first} ${second} ${third} ${fourth}`] },
+          {
+            kind: 'article',
+            paragraphs: ['O trimitere la alin. (2) în text. (3) Altă trimitere.'],
+          },
+        ],
+      },
+      { articles: true, fireSafety: true }
+    );
+    expect(lines.map((line) => line.article || line.paragraph)).toEqual([
+      { number: 1, text: note },
+      first,
+      second,
+      third,
+      fourth,
+      { number: 2, text: 'O trimitere la alin. (2) în text. (3) Altă trimitere.' },
+    ]);
+  });
+
+  it('italicizes a note with a nested reference and leaves prose on the article line', () => {
+    const note = '(Preluare din Ordinul 262/ 2010, Art. 2 alin. (1))';
+    const xml = part(
+      renderAnnex(
+        'su',
+        { blocks: [{ kind: 'article', paragraphs: [`${note} Se aplică și aici.`] }] },
+        suAnnexData
+      ),
+      'word/document.xml'
+    );
+    expect(xml).toContain(
+      `<w:i/><w:iCs/></w:rPr><w:tab/><w:t xml:space="preserve">${note}</w:t></w:r>`
+    );
+    expect(xml).toContain(
+      '<w:r><w:rPr></w:rPr><w:t xml:space="preserve"> Se aplică și aici.</w:t>'
+    );
+  });
+});
+
 describe.each([
   {
     domain: 'ssm' as const,

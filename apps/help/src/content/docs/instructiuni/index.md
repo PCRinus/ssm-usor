@@ -27,6 +27,7 @@ sources:
   - docs/architecture/adr-012-own-instructions.md
   - packages/contracts/src/instruction-body.ts
   - packages/contracts/src/instruction-splitter.ts
+  - packages/document-engine/src/annex.ts
   - apps/app/src/features/instructions/*.tsx
   - apps/app/src/features/instructions/instruction-draft.ts
   - apps/app/src/features/imports/library/*.tsx
@@ -80,6 +81,7 @@ Cât timp instrucțiunea nu are niciun articol, deasupra secțiunilor apare „A
 - **Textul gri** din fiecare căsuță e un îndemn: spune ce să scrii acolo. Nu se salvează și nu se tipărește, iar o secțiune lăsată goală nu apare în anexă.
 - **Arată un exemplu** pune în secțiune un articol scris de noi, ca model. Îl adaptezi sau îl ștergi.
 - Fiecare rând dintr-un articol e un paragraf. Un rând care începe cu „a)”, „1.”, „–” sau „•” se tipărește ca punct al unei enumerări. În instrucțiunile SSM, un rând care începe cu altă bulină („•”, „▪”, „»”, „-”) se tipărește tot cu „–”, ca listele din partea comună.
+- În anexele SU, o notă de tipul „(Preluare din …)” de la începutul unui paragraf se tipărește cu litere cursive. Alineatul care urmează începe pe un rând nou, cu numărul îngroșat. Dacă două alineate sunt scrise pe același rând, aplicația le desparte la sfârșitul propoziției când numerele lor sunt consecutive. Trimiterile din text, cum ar fi „alin. (2)”, rămân în propoziție.
 - **Previzualizare** îți arată anexa așa cum se tipărește, chiar înainte să salvezi.
 
 După ultimul articol, anexa tipărește singură „Acte normative avute în vedere”: Legea nr. 319/2006 și H.G. nr. 1425/2006 la IPSSM, Legea nr. 307/2006 și normele generale aprobate prin O.M.A.I. nr. 163/2007 la IPSU. Nu le scrii tu.

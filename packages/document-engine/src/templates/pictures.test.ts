@@ -112,6 +112,18 @@ it('keeps the original category headings in chapter XX of the fire instructions'
   for (const { heading } of catalogue['fire/2.1']) expect(text).toContain(heading);
 });
 
+it('gives each unillustrated fire-safety sign the full width of its catalogue column', () => {
+  const body = new PizZip(read(fireInstructions)).file('word/document.xml')!.asText();
+  const chapter = body.slice(body.indexOf('Capitolul XX.'), body.indexOf('Capitolul XXI.'));
+  const cells = tablesOf(chapter).flatMap((table) => table.match(/<w:tc>[\s\S]*?<\/w:tc>/g) ?? []);
+  const signs = catalogue['fire/2.1'].flatMap((group) => group.signs);
+  for (const sign of signs) {
+    const cell = cells.find((each) => documentTextOf(each).startsWith(sign.name));
+    expect(cell, sign.name).toBeDefined();
+    expect(cell!.includes('<w:gridSpan w:val="2"/>'), sign.name).toBe(sign.pictures.length === 0);
+  }
+});
+
 describe('2.1_general_training_material.docx', () => {
   const body = new PizZip(read('2.1_general_training_material.docx'))
     .file('word/document.xml')!

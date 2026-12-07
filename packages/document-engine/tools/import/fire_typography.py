@@ -41,6 +41,10 @@ CONFIRMATION_LISTS = (
 )
 OPEN_FIRE_CITATION = 'securitate la incendiu (Legea 307/2006 – art. 19 alin. (1) lit. r16)).'
 NUMBERED_CELLS = {'5.2_fire_workplace_organization.docx'}
+FIRE_INSTRUCTIONS = '2.1_fire_own_instructions.docx'
+PREFACE_LEGAL_ACTS = 'Actele normative de bază în domeniul situațiilor de urgență, avute în vedere la elaborarea acestui'
+PREFACE_BIBLIOGRAPHY = ('Actele normative de bază în domeniul situațiilor de urgență, avute în vedere la elaborarea '
+                        'prezentului document, sunt menționate în bibliografia de la finalul instrucțiunilor.')
 NUMBER_HANG = 227  # 4 mm, a bold "5." and the room after it
 MERGED_LINES = {'7.1_fire_site_sheet.docx'}
 TRAINING_THEMES = '3.1_fire_training_themes.docx'
@@ -73,7 +77,70 @@ def fire_typography(document, styles, name):
         document, styles = dash_lines_marked(document, styles)
     if name == TRAINING_THEMES:
         document = training_theme_rubrics(document)
+    if name == FIRE_INSTRUCTIONS:
+        document = breakable_instructions_title(keep_instruction_tails(document))
     return closed(tagged_dashes_in_cells(document)), styles
+
+
+def fire_instructions_preface(document):
+    preface = document.split('docPartGallery w:val="Table of Contents"', 1)[0]
+    lead = None
+    for kind, start, end in body_blocks(preface):
+        if kind != 'p':
+            continue
+        paragraph = document[start:end]
+        said = unescaped(text_of(paragraph))
+        if said.startswith(PREFACE_LEGAL_ACTS) and said.endswith('sunt:'):
+            lead = (start, paragraph, len(said))
+        if lead and said.startswith('Prezentul document este completat cu informații utile'):
+            begin, introduction, length = lead
+            reference = replace_text_range(introduction, 0, length, PREFACE_BIBLIOGRAPHY)
+            reference = edit_properties(reference, 'pPr', lambda inner: put(
+                inner, 'keepNext', '<w:keepNext w:val="false"/>', P_PR_ORDER))
+            return document[:begin] + set_spacing(reference, 0, 120) + document[start:]
+    return document
+
+
+INSTRUCTION_TAIL_LEADS = (
+    '(1) Utilajele folosite pentru descărcarea sau încărcarea mărfurilor',
+    '(2) Instalațiile electrice se verifică și se întrețin numai',
+    '(1) Raportul de analiză conține următoarele:',
+)
+INSTRUCTION_TAIL_ARTICLE = 'Este interzisă amplasarea pe căile de evacuare a ușilor false'
+
+
+def keep_instruction_tails(document):
+    edits = []
+    for kind, start, end in body_blocks(document):
+        if kind != 'p':
+            continue
+        paragraph = document[start:end]
+        said = unescaped(text_of(paragraph))
+        if said.startswith(INSTRUCTION_TAIL_LEADS):
+            edits.append((start, end, edit_properties(
+                paragraph, 'pPr', lambda inner: put(inner, 'keepNext', '<w:keepNext/>', P_PR_ORDER))))
+        elif said.startswith(INSTRUCTION_TAIL_ARTICLE):
+            edits.append((start, end, edit_properties(
+                paragraph, 'pPr', lambda inner: put(inner, 'keepLines', '<w:keepLines/>', P_PR_ORDER))))
+    for start, end, paragraph in reversed(edits):
+        document = document[:start] + paragraph + document[end:]
+    return document
+
+
+def breakable_instructions_title(document):
+    word = 'echipamentelor'
+    for kind, start, end in body_blocks(document):
+        if kind != 'p':
+            continue
+        paragraph = document[start:end]
+        said = unescaped(text_of(paragraph))
+        if not said.startswith('Capitolul XXIV.') or word not in said or '<w:softHyphen/>' in paragraph:
+            continue
+        at = said.index(word)
+        title = replace_text_range(paragraph, at, at + len(word), 'echipa\u00admentelor')
+        title = title.replace('\u00ad', '</w:t><w:softHyphen/><w:t xml:space="preserve">', 1)
+        return document[:start] + title + document[end:]
+    return document
 
 
 def training_theme_rubrics(document):
