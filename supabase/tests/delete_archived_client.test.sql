@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(33);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -201,6 +201,52 @@ insert into storage.objects (bucket_id, name) values
   ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.pdf'),
   ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.page-1.jpg');
 
+create function pg_temp.accident_key(n integer) returns uuid language sql immutable as $$
+  select ('9a000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
+$$;
+
+insert into public.work_accident_cases
+  (id, organization_id, client_id, kind, occurred_at, workplace_id, description, suggested_route, start)
+values (pg_temp.accident_key(1), '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001',
+  'accident', now(), 'a0a0a0a0-0000-4000-8000-000000000001', 'S-a produs o cădere.', 'commission', 'event');
+
+insert into public.work_accident_commission_members (organization_id, client_id, case_id, name, job_title, role, sort_order)
+select organization_id, client_id, id, 'Ana Ilie', 'Coordonator', 'chair', 0
+from public.work_accident_cases where id = pg_temp.accident_key(1);
+
+insert into public.work_accident_statements (id, organization_id, client_id, case_id, employee_id, role)
+select pg_temp.accident_key(2), organization_id, client_id, id, 'e1e1e1e1-0000-4000-8000-000000000001', 'witness'
+from public.work_accident_cases where id = pg_temp.accident_key(1);
+update public.work_accident_statements set state = 'signed', signed_at = now(),
+  signed_pdf_path = storage_prefix || '/signed.pdf'
+where id = pg_temp.accident_key(2);
+
+insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group,
+  work_accident_case_id, work_accident_statement_id)
+select pg_temp.accident_key(3), organization_id, client_id, 'accident_statement', 'Declarație', 'other', case_id, id
+from public.work_accident_statements where id = pg_temp.accident_key(2);
+insert into public.document_revisions (organization_id, document_id, revision, docx_path)
+select organization_id, id, 1, organization_id || '/' || client_id || '/' || id || '/1.docx'
+from public.client_documents where id = pg_temp.accident_key(3);
+
+insert into public.work_accident_evidence_files
+  (id, organization_id, client_id, case_id, original_file_name, explanation, mime_type, sha256, size_bytes)
+select pg_temp.accident_key(4), organization_id, client_id, id, 'Notă.pdf', 'Rampa', 'application/pdf', repeat('a', 64), 8
+from public.work_accident_cases where id = pg_temp.accident_key(1);
+insert into storage.objects (bucket_id, name)
+select 'client-files', storage_path from public.work_accident_evidence_files where id = pg_temp.accident_key(4)
+union all select 'work-accident-statements', signed_pdf_path from public.work_accident_statements where id = pg_temp.accident_key(2)
+union all select 'documents', docx_path from public.document_revisions where document_id = pg_temp.accident_key(3);
+update public.work_accident_evidence_files set ready_at = now() where id = pg_temp.accident_key(4);
+
+insert into public.work_accident_sendings (id, organization_id, client_id, case_id, step, sent_on, recipient, channel)
+select pg_temp.accident_key(5), organization_id, client_id, id, 'communication', current_date, 'ITM București', 'online_form'
+from public.work_accident_cases where id = pg_temp.accident_key(1);
+insert into public.work_accident_sending_files (organization_id, client_id, case_id, sending_id, evidence_file_id)
+select organization_id, client_id, case_id, id, pg_temp.accident_key(4)
+from public.work_accident_sendings where id = pg_temp.accident_key(5);
+update public.work_accident_cases set ending = 'registered', closed_at = now() where id = pg_temp.accident_key(1);
+
 select is(
   (select state from public.employee_signing_agreements where employee_id = 'e1e1e1e1-0000-4000-8000-000000000001'),
   'signed_electronically',
@@ -229,6 +275,8 @@ select throws_ok(
 );
 select pg_temp.act_as_postgres();
 
+set constraints all immediate;
+set constraints public.client_documents_work_accident_statement deferred;
 set local role service_role;
 
 select throws_ok(
@@ -254,6 +302,8 @@ select results_eq(
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000001.pdf'),
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000002.jpg'),
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000003.pdf'),
+    ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/work-accidents/9a000000-0000-4000-8000-000000000001/9a000000-0000-4000-8000-000000000004'),
+    ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/9a000000-0000-4000-8000-000000000003/1.docx'),
     ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d0d0d0d0-0000-4000-8000-000000000001/1.docx'),
     ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d0d0d0d0-0000-4000-8000-000000000001/1.pdf'),
     ('documents', '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-1/v2-c.pdf'),
@@ -265,11 +315,18 @@ select results_eq(
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000001.pdf'),
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000001.txt'),
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.page-1.jpg'),
-    ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.pdf') $$,
+    ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.pdf'),
+    ('work-accident-statements', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/work-accidents/9a000000-0000-4000-8000-000000000001/statements/9a000000-0000-4000-8000-000000000002/signed.pdf') $$,
   'the client''s objects are returned, unrecorded earlier versions too, under its organization or under their kind as older evidence is, and no other client''s'
 );
 
 select is((select count(*) from public.clients where id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'the client is gone');
+select is((select count(*) from public.work_accident_cases where id = pg_temp.accident_key(1)), 0::bigint, 'its communicated case is gone');
+select is((select count(*) from public.work_accident_commission_members where case_id = pg_temp.accident_key(1)), 0::bigint, 'its commission is gone');
+select is((select count(*) from public.work_accident_statements where id = pg_temp.accident_key(2)), 0::bigint, 'its signed statement is gone');
+select is((select count(*) from public.work_accident_evidence_files where id = pg_temp.accident_key(4)), 0::bigint, 'its locked evidence is gone');
+select is((select count(*) from public.work_accident_sending_files where sending_id = pg_temp.accident_key(5)), 0::bigint, 'its evidence links are gone');
+select is((select count(*) from public.document_revisions where document_id = pg_temp.accident_key(3)), 0::bigint, 'its case document revisions are gone');
 select is((select count(*) from public.client_workplaces where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'its workplaces are gone');
 select is((select count(*) from public.job_position_equipment where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'its equipment is gone');
 select is((select count(*) from public.risk_zones where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'its risk zones are gone, with their links');
@@ -300,9 +357,10 @@ select is(
      'training_signatures_written_once', 'agreement_signatures_written_once',
      'test_sheet_signatures_written_once', 'test_sheets_kept', 'test_attempts_frozen',
      'test_attempt_keys_frozen', 'test_results_protect_from_attempt',
-     'employee_signing_agreements_retain_recorded'
+     'employee_signing_agreements_retain_recorded', 'work_accident_cases_protect_state',
+     'work_accident_cases_remove_document_rows', 'work_accident_evidence_verify_state', 'protect_statement'
    ) and tgenabled = 'O'),
-  8::bigint,
+  12::bigint,
   'the evidence triggers are enabled again'
 );
 
