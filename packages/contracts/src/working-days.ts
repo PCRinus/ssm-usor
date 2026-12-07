@@ -16,6 +16,7 @@ const fixedHolidays = [
 const orthodoxEasterByYear: Readonly<Record<number, string>> = {
   2026: '2026-04-12',
   2027: '2027-05-02',
+  2028: '2028-04-16',
 };
 
 export function addCalendarDays(day: string, days: number) {

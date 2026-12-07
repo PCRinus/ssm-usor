@@ -233,6 +233,55 @@ describe('employer deadlines', () => {
 });
 
 describe('case endings', () => {
+  it.each(['unknown', 'obvious_invalidity', 'confirmed_invalidity', 'death'] as const)(
+    'plans the FIAM annex for %s according to whether incapacity was recorded',
+    (consequence) => {
+      const outcomes =
+        consequence === 'death'
+          ? 'death'
+          : consequence === 'unknown'
+            ? 'return_to_work'
+            : 'invalidity';
+      const periods = [
+        { startedOn: '2026-04-09', endedOn: '2026-04-30', outcome: outcomes },
+      ] as const;
+      const records = [done('communication'), done('registers'), done('fiam', victim.id)];
+      const withoutPeriod: Case = {
+        ...accident,
+        route: 'itm',
+        victims: [{ ...victim, consequence }],
+      };
+      const withoutPeriodSteps = workAccidentStepStates(withoutPeriod, records, now);
+      expect(withoutPeriodSteps.find(({ step }) => step === 'fiam_annex')?.state).toBe(
+        consequence === 'death' ? undefined : 'waiting_for_trigger'
+      );
+      expect(availableWorkAccidentEndings(withoutPeriod, withoutPeriodSteps, true)).toEqual(
+        consequence === 'death' ? ['registered'] : []
+      );
+
+      const withPeriod: Case = {
+        ...withoutPeriod,
+        victims: [{ ...victim, consequence, incapacityPeriods: [...periods] }],
+      };
+      const withPeriodSteps = workAccidentStepStates(withPeriod, records, now);
+      expect(withPeriodSteps.find(({ step }) => step === 'fiam_annex')).toMatchObject({
+        dueOn: '2026-05-08',
+        state: 'due',
+      });
+      expect(availableWorkAccidentEndings(withPeriod, withPeriodSteps, true)).toEqual([]);
+      for (const facts of [withoutPeriod, withPeriod]) {
+        const completed = workAccidentStepStates(
+          facts,
+          [...records, done('fiam_annex', victim.id)],
+          now
+        );
+        expect(availableWorkAccidentEndings(facts, completed, true)).toEqual(
+          consequence === 'unknown' ? [] : ['registered']
+        );
+      }
+    }
+  );
+
   it('allows closure as registered after each applicable annex and the register are done', () => {
     const records = [done('communication'), done('registers'), done('fiam', victim.id)];
     expect(availableWorkAccidentEndings(accident, stepsFor({}, records), true)).toEqual([]);

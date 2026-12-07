@@ -93,7 +93,7 @@ function planSteps(accident: CaseFacts): { step: WorkAccidentStepKey; victimId: 
       steps.push({ step: 'fiam', victimId: victim.id });
     }
     for (const victim of fiamVictims) {
-      if (victim.consequence === 'temporary_incapacity' || victim.incapacityPeriods.length > 0) {
+      if (victim.consequence !== 'death' || victim.incapacityPeriods.length > 0) {
         steps.push({ step: 'fiam_annex', victimId: victim.id });
       }
     }
@@ -230,6 +230,9 @@ export function availableWorkAccidentEndings(
   );
   if (
     done('communication') &&
+    !accident.victims.some(
+      ({ registration, consequence }) => registration.type === 'client' && consequence === 'unknown'
+    ) &&
     registration.every(({ state }) => state === 'done') &&
     (registration.length > 0 || done(report))
   )
