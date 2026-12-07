@@ -1,0 +1,90 @@
+name: ITM directory check
+
+on:
+  schedule:
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: itm-directory-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: non-prod
+    env:
+      LEFTHOOK: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Check official ITM sources and links
+        shell: bash
+        run: |
+          pnpm --filter @ssm-usor/contracts itm:check "$RUNNER_TEMP/itm-directory.json" "$RUNNER_TEMP/itm-directory.md"
+          cat "$RUNNER_TEMP/itm-directory.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the directory issue
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          title='Directorul ITM: date de verificat'
+          label='itm-directory'
+          summary="$RUNNER_TEMP/itm-directory.md"
+          has_findings=$(jq '.findings | length > 0' "$RUNNER_TEMP/itm-directory.json")
+          label_exists=$(gh label list --search "$label" --json name --jq 'any(.[]; .name == "itm-directory")')
+          issue=''
+          if [[ "$label_exists" == true ]]; then
+            issue=$(gh issue list --state open --label "$label" --limit 100 --json number,title,body,url |
+              jq -c --arg title "$title" '[.[] | select(.title == $title)] | first // empty')
+          fi
+
+          if [[ "$has_findings" == false ]]; then
+            if [[ -n "$issue" ]]; then
+              gh issue close "$(jq -r '.number' <<< "$issue")" \
+                --comment 'Ultima verificare a directorului ITM a trecut fără semnalări.'
+            fi
+          elif [[ -z "$issue" ]]; then
+            if [[ "$label_exists" == false ]]; then
+              gh label create "$label" --description 'Verificarea periodică a directorului ITM' --color 1D76DB
+            fi
+            issue_url=$(gh issue create --title "$title" --label "$label" --body-file "$summary")
+            echo "url=$issue_url" >> "$GITHUB_OUTPUT"
+          elif [[ "$(jq -r '.body' <<< "$issue")" != "$(cat "$summary")" ]]; then
+            gh issue edit "$(jq -r '.number' <<< "$issue")" --body-file "$summary"
+            echo "url=$(jq -r '.url' <<< "$issue")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notify legislation Discord
+        if: steps.issue.outputs.url != ''
+        env:
+          DISCORD_LEGISLATION_WEBHOOK: ${{ secrets.DISCORD_LEGISLATION_WEBHOOK }}
+          ISSUE_URL: ${{ steps.issue.outputs.url }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { discordWebhook, noPreview } from './packages/discord/src/index.ts';
+
+          const webhook = discordWebhook(process.env.DISCORD_LEGISLATION_WEBHOOK, {
+            what: 'ITM directory alert',
+          });
+          if (webhook.enabled) {
+            await webhook.send({
+              content: `Directorul ITM are date de verificat. ${noPreview(process.env.ISSUE_URL)}`,
+            });
+          } else {
+            console.warn('::warning::DISCORD_LEGISLATION_WEBHOOK is not set.');
+          }
+          JS

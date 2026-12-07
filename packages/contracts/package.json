@@ -23,15 +23,20 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
-    "test": "vitest run"
+    "test": "vitest run",
+    "itm:check": "node --import tsx scripts/check-itm-directory.ts"
   },
   "dependencies": {
     "libphonenumber-js": "catalog:",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^24.19.2",
+    "parse5": "^8.1.1",
+    "pdfjs-dist": "^6.5.438",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }
