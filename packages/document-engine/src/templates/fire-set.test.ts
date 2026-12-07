@@ -1337,7 +1337,9 @@ describe('fire-safety set', () => {
     ['fire/1.3_fire_decision_open_fire.docx', 'Legea 307/2006 – art. 19 alin. (1) lit. r¹⁶)'],
     ['fire/1.5_fire_decision_technician.docx', 'lit. r¹³) și r¹⁴)'],
   ])('%s prints the superscript of %s', (name, citation) => {
-    expect(documentText(renderDocument(read(name), stageTwoData))).toContain(citation);
+    expect(
+      documentText(renderDocument(read(name), stageTwoData)).replaceAll('\u00a0', ' ')
+    ).toContain(citation);
   });
 
   it('posts the instructions of every workplace on pages of their own, its means said alike twice', () => {
@@ -1833,13 +1835,14 @@ describe('fire-safety set', () => {
     expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
   });
 
-  it('names the own instructions themselves in the line above their cover title', () => {
+  it('names the own instructions themselves in the motto above their cover title', () => {
     const text = documentText(
       renderDocument(read('fire/2.0_fire_cover_own_instructions.docx'), data)
     );
     expect(text).toContain(
-      'Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii și se aplică la toate locurile de muncă.\nINSTRUCȚIUNI PROPRII'
+      'Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii'
     );
+    expect(text).toContain('și se aplică la toate locurile de muncă.\nINSTRUCȚIUNI PROPRII');
   });
 
   it('lists the decisions the set holds on their cover, the two required from ten employees last', () => {

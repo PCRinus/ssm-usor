@@ -19,6 +19,7 @@ WORKPLACE_HEADING = '{{name}} ({{activityRunOn}})'
 UNIT_ACCESSORIES = 'Tabel 2. Lista dotării cu accesorii pentru trecerea apei a hidranților exteriori'
 REFERENCE_TITLE = 'NUMĂR ORIENTATIV DE STINGĂTOARE PORTATIVE'
 REFERENCE_ROOM = 400 * 20
+ANNEX_CLOSING = 'după întreruperea curentului, examinează victima'
 FOLLOW_UP_FIELDS = {
     '6.7': ('Alte reguli și pericole prezentate',),
     '7.2': ('Calitatea și funcționarea', 'Controalele efectuate'),
@@ -198,6 +199,7 @@ def fire_table(table, number, following):
     date_tail = number in ('5.3', '5.4')
     rubrics = number == '5.3'
     free_tail = rubrics or (signed and number in ('6.1', '6.3'))
+    spare_tail = signed and number in ('1.5', '1.6') and '{{#fire.designated}}' in table
     trailing_room = following_keep_height(following, sum(grid_of(table)), date_only=date_tail) \
         if trailing or date_tail else 0
     room = REFERENCE_ROOM if reference else page_room(following)
@@ -207,7 +209,8 @@ def fire_table(table, number, following):
     flags = ['FireHouseTable']
     flags += [name for name, enabled in (('form', form), ('signed', signed), ('tail', trailing),
                                         ('pauses', pauses), ('opening', opening), ('date-tail', date_tail),
-                                        ('free-tail', free_tail), ('rubrics', rubrics), ('reference', reference))
+                                        ('free-tail', free_tail), ('rubrics', rubrics), ('reference', reference),
+                                        ('spare-tail', spare_tail))
               if enabled]
     return edit_properties(table, 'tblPr', lambda inner: put(
         inner, 'tblCaption', f'<w:tblCaption w:val="{" ".join(flags)}"/>', TBL_PR_ORDER))
@@ -216,11 +219,13 @@ def fire_table(table, number, following):
 def fire_table_leads(xml, number):
     changes = {}
     in_equipment = False
+    in_annex_closing = False
     previous_paragraph = None
     orientative_notes = False
     for tag, start, end in body_blocks(xml):
         if tag != 'p':
             in_equipment = False
+            in_annex_closing = False
             previous_paragraph = None
             orientative_notes = False
             continue
@@ -228,8 +233,12 @@ def fire_table_leads(xml, number):
         said = text_of(paragraph).strip()
         if number == '1.6':
             in_equipment = in_equipment or said.startswith(EQUIPMENT_OPENING)
-            if in_equipment:
+            in_annex_closing = in_annex_closing or said.startswith(ANNEX_CLOSING)
+            if in_equipment or in_annex_closing:
                 changes[start] = (end, keep_next(paragraph, True))
+            if in_annex_closing:
+                changes[start] = (end, set_paragraph(changes[start][1], lambda inner: put(
+                    inner, 'keepLines', '<w:keepLines/>', P_PR_ORDER)))
         if number == '2.1':
             if said.startswith(('d)ori de câte ori se constată scăderea masei', '(Preluare din OMAI 135/2023 – art. 19) Durata')):
                 changes[start] = (end, set_paragraph(paragraph, lambda inner: put(

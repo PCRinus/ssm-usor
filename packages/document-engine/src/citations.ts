@@ -318,14 +318,15 @@ export function templateCitations(template: TemplateSource): Citation[] {
 
     const seen = new Set<string>();
     let previousEnd = 0;
-    for (const mention of text.matchAll(actMention)) {
+    const referenceText = text.replaceAll('\u00a0', ' ');
+    for (const mention of referenceText.matchAll(actMention)) {
       const start = mention.index;
       const end = start + mention[0].length;
       const from = previousEnd;
       previousEnd = end;
       if (quoted && start === markerPrefix.length + 1) continue;
       const act = parseAct(mention[0])!;
-      const articles = articlesAround(act.id, text, start, end, from);
+      const articles = articlesAround(act.id, referenceText, start, end, from);
       const named = articles.length > 0 ? articles : [{ article: null, offset: start }];
       for (const { article, offset } of named) {
         const block = sections.at(text, offset);
