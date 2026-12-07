@@ -224,6 +224,60 @@ describe.skipIf(!converter)('the converted fire-safety covers', () => {
 });
 
 describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
+  it('keeps the means reference and its notes together on the signing page', async () => {
+    for (const { data } of setSamples) {
+      const docx = renderDocument(read('fire/5.1_fire_means_list.docx'), data);
+      const pdf = await convert(docx);
+      const { lines, pages } = await linesOf(pdf);
+      for (const label of [
+        'NUMĂR ORIENTATIV DE STINGĂTOARE',
+        '1. Clădiri administrative:',
+        '2. Clădiri comerciale:',
+        '3. Clădiri de locuit',
+        '4. Clădiri civile cu funcțiuni mixte',
+        '5. Alte amenajări:',
+        '*) Performanța',
+        'Notă: Tipul și numărul',
+        'semnătura și ștampila',
+      ]) {
+        expect(lines.find(({ text }) => text.startsWith(label))?.page, label).toBe(pages);
+      }
+      expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
+    }
+  }, 60_000);
+
+  it('repeats the substance name on the page with its final rubric and signatures', async () => {
+    const { data } = setSamples.find(({ label }) => label === 'long')!;
+    const docx = renderDocument(read('fire/5.3_fire_substances_list.docx'), data);
+    const pdf = await convert(docx);
+    const { lines, pages } = await linesOf(pdf);
+    const last = data.fire.substances.entries.at(-1)!;
+    const substance = lines.filter(({ text }) => text.startsWith(`Substanța 2: ${last.name}`));
+    expect(substance.map(({ page }) => page)).toEqual([pages - 1, pages]);
+    for (const label of ['Modul de manipulare', 'Data:', 'semnătura și ștampila']) {
+      expect(
+        lines.some(({ page, text }) => page === pages && text.startsWith(label)),
+        label
+      ).toBe(true);
+    }
+    expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
+  }, 60_000);
+
+  it('fits a compact four-row schedule with its signing block', async () => {
+    const { data } = setSamples[0]!;
+    const schedule = data.fire.schedules[0]!;
+    const docx = renderDocument(read('fire/5.4_fire_maintenance_schedules.docx'), {
+      ...data,
+      fire: { ...data.fire, schedules: [{ ...schedule, rows: schedule.rows.slice(0, 4) }] },
+    });
+    const pdf = await convert(docx);
+    const { lines, pages } = await linesOf(pdf);
+    expect(pages).toBe(1);
+    expect(lines.filter(({ text }) => text === 'Periodicitatea')).toHaveLength(1);
+    expect(lines.filter(({ text }) => text === 'semnătura și ștampila')).toHaveLength(2);
+    expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
+  }, 60_000);
+
   it('prints the long trainer column and keeps both signing spaces together', async () => {
     const { data } = setSamples.find(({ label }) => label === 'long')!;
     const docx = renderDocument(read('fire/3.2_fire_training_schedule.docx'), data);

@@ -473,22 +473,27 @@ def closes_its_page(following):
 
 
 def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=False, pauses=False,
-                  free_tail=False, trailing_room=0):
+                  free_tail=False, trailing_room=0, date_tail=False, rubrics=False):
     """For each row, whether it may not split and whether it keeps with the next row (rule A).
     A list people sign by hand may start under the text that asks for the signatures rather
     than move whole to the next page; a table kept whole keeps its last row with a `closing`
     sentence."""
     heights = [estimated_height(row, grid) for row in rows]
-    tall = [unescaped_length(text_of(row)) > TALL_ROW_TEXT or height > TALL_ROW_ROOM
-            for row, height in zip(rows, heights)]
+    if rubrics:
+        header_height = sum(heights[:header])
+        tall = [height + header_height > room for height in heights]
+    else:
+        tall = [unescaped_length(text_of(row)) > TALL_ROW_TEXT or height > TALL_ROW_ROOM
+                for row, height in zip(rows, heights)]
+    date_break = date_tail and trailing_room > 0 and sum(heights) + trailing_room > room
     groups = [header <= index < len(rows) - 1 and is_group_row(row, grid) for index, row in enumerate(rows)]
     if any(tall):
         # LibreOffice keeps a row with a next one that may split, so a group's name never ends a page.
-        keeps = groups if free_tail else tied_tail(groups, heights, tall, header, room)
+        keeps = groups if free_tail or date_break else tied_tail(groups, heights, tall, header, room)
         return [not each for each in tall], keep_with_tail(keeps, heights, tall, header, room, trailing_room)
     keeps = [False] * len(rows)
     signed = signed or is_signed_list(rows, header)
-    if not signed and len(rows) - header <= WHOLE_ROWS and sum(heights) <= room:
+    if not signed and not date_break and len(rows) - header <= WHOLE_ROWS and sum(heights) <= room:
         chain = len(rows) - 1
     else:
         # A row keeps with the next one: the header and the first body row tie the second to them.
@@ -504,7 +509,7 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=F
     keeps = [keep or group for keep, group in zip(keeps, groups)]
     if pauses:
         cap_row_keeps(keeps, heights, header, room)
-    if not free_tail:
+    if not free_tail and not date_break:
         keeps = tied_tail(keeps, heights, tall, header, room)
     if closing and all(keeps[:-1]):
         keeps[-1] = True
@@ -823,7 +828,7 @@ def set_paragraphs_marks(row, change):
 
 def house_table(table, kind, header_size=None, snap=True, closing=False, keep_room=KEEP_ROOM, *,
                 header=None, fire=False, form=False, signed=False, pauses=False, free_tail=False,
-                trailing_room=0):
+                trailing_room=0, date_tail=False, rubrics=False):
     rows = ROW.findall(table)
     wide = len(grid_of(table)) > WIDE_COLUMNS
     if snap:
@@ -876,7 +881,8 @@ def house_table(table, kind, header_size=None, snap=True, closing=False, keep_ro
         cant_split = keeps = [index < header for index in range(len(styled))]
     else:
         cant_split, keeps = keep_together(styled, header, grid, closing, keep_room, signed=signed, pauses=pauses,
-                                         free_tail=free_tail, trailing_room=trailing_room)
+                                         free_tail=free_tail, trailing_room=trailing_room,
+                                         date_tail=date_tail, rubrics=rubrics)
     styled = [apply_keep(row, cant, keep) for row, cant, keep in zip(styled, cant_split, keeps)]
     table = edit_properties(table, 'tblPr', house_table_properties(side_padding))
     return rebuilt(table, rows, styled)

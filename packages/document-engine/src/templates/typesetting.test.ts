@@ -1129,7 +1129,6 @@ describe('house styles of the fire-safety set', () => {
   );
 
   it.each([
-    ['fire/5.3_fire_substances_list.docx', /^Substanța \{\{\$index\}\}: /, 22],
     ['fire/7.2_fire_annual_report.docx', /^\d\. /, 24],
     ['fire/7.2_fire_annual_report.docx', /^\d\.\{\{\$index\}\}\. /, 22],
     ['fire/1.6_fire_decision_instructions.docx', /^[IVX]+\. \S/, 24],
@@ -1175,17 +1174,15 @@ describe('house styles of the fire-safety set', () => {
     expect(numbering).toMatch(/<w:numFmt w:val="upperLetter"\/><w:lvlText w:val="%1\."\/>/);
   });
 
-  it.each(['fire/5.1_fire_means_list.docx', 'fire/7.2_fire_annual_report.docx'])(
-    '%s hangs a typed dash one tier in, a tab after it',
-    (name) => {
-      const dashes = paragraphsOf(bodyOf(name).replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, '')).filter(
-        (paragraph) => /^–\t?\S/.test(documentTextOf(paragraph).replace(/^– /, '–'))
-      );
-      const hung = dashes.filter((paragraph) => paragraph.includes('<w:tab/>'));
-      expect(hung.length).toBeGreaterThan(0);
-      for (const dash of hung) expect(dash).toContain('<w:ind w:left="720" w:hanging="360"/>');
-    }
-  );
+  it('hangs a typed dash one tier in, a tab after it, in the annual report', () => {
+    const body = bodyOf('fire/7.2_fire_annual_report.docx');
+    const dashes = paragraphsOf(body.replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, '')).filter((paragraph) =>
+      /^–\t?\S/.test(documentTextOf(paragraph).replace(/^– /, '–'))
+    );
+    const hung = dashes.filter((paragraph) => paragraph.includes('<w:tab/>'));
+    expect(hung.length).toBeGreaterThan(0);
+    for (const dash of hung) expect(dash).toContain('<w:ind w:left="720" w:hanging="360"/>');
+  });
 
   it.each(fireFiles)('%s keeps the paragraph Word needs after a closing table', (name) => {
     const body = bodyOf(name);
@@ -1227,7 +1224,7 @@ describe('Word 2013 page layout of both safety sets', () => {
 
   it.each([
     ['fire/3.2_fire_training_schedule.docx', 2, 3],
-    ['fire/5.1_fire_means_list.docx', 6, 3],
+    ['fire/5.1_fire_means_list.docx', 7, 3],
     ['fire/6.1_fire_registers.docx', 3, 0],
     ['fire/6.4_fire_extinguisher_register.docx', 3, 0],
   ] as const)(

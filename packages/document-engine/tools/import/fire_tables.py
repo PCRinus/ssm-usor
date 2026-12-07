@@ -1,10 +1,11 @@
 import re
 
-from table_style import (HOUSE_TABLE, P_PR_ORDER, ROW, RUN, TBL_PR_ORDER, around_tables,
+from table_style import (HOUSE_TABLE, PARAGRAPH, P_PR_ORDER, ROW, RUN, TBL_PR_ORDER, around_tables,
                          at_least, body_blocks, edit_properties, edit_row_properties, following_keep_height, grid_of,
                          header_count, house_table, in_schema_order, is_signed_list, keep_next, kind_of,
                          page_room, put, rebuilt, set_paragraph, set_paragraphs_marks, size_of, sized,
-                         text_of, with_house_style)
+                         text_of, with_cells, with_house_style, with_text, with_widths)
+from typography import set_spacing
 
 TRAINING_SHEET = 'fisa_instructaj_su.docx'
 ROW_DIVIDER = ('<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="20" '
@@ -12,6 +13,12 @@ ROW_DIVIDER = ('<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:l
 SIGNING_HEIGHT = 851
 REGISTER_HEADERS = ('6.1', '6.3', '6.4')
 EQUIPMENT_OPENING = 'VI. Mijloacele de apărare împotriva incendiilor'
+INSTALLATION_LIST = 'Instalații de apărare împotriva incendiilor:'
+PLACEMENT_LIST = 'Amplasarea mijloacelor de primă intervenție:'
+WORKPLACE_HEADING = '{{name}} ({{activityRunOn}})'
+UNIT_ACCESSORIES = 'Tabel 2. Lista dotării cu accesorii pentru trecerea apei a hidranților exteriori'
+REFERENCE_TITLE = 'NUMĂR ORIENTATIV DE STINGĂTOARE PORTATIVE'
+REFERENCE_ROOM = 400 * 20
 FOLLOW_UP_FIELDS = {
     '6.7': ('Alte reguli și pericole prezentate',),
     '7.2': ('Calitatea și funcționarea', 'Controalele efectuate'),
@@ -27,6 +34,86 @@ def split_table(table, at):
 
 def marked_house(inner):
     return put(inner, 'tblStyle', f'<w:tblStyle w:val="{HOUSE_TABLE}"/>', TBL_PR_ORDER)
+
+
+def spanning_row(paragraph, columns, header=False):
+    span = f'<w:gridSpan w:val="{columns}"/>' if columns > 1 else ''
+    properties = '<w:trPr><w:tblHeader/></w:trPr>' if header else ''
+    return f'<w:tr>{properties}<w:tc><w:tcPr>{span}</w:tcPr>{paragraph}</w:tc></w:tr>'
+
+
+def compact_line(paragraph):
+    return set_paragraph(paragraph, lambda inner: put(
+        inner, 'spacing', '<w:spacing w:before="0" w:after="0"/>', P_PR_ORDER))
+
+
+def named_table(table, heading):
+    widths = grid_of(table)
+    row = with_cells(spanning_row(compact_line(heading), len(widths), header=True),
+                     lambda column, cell: with_widths(cell, column, widths))
+    return table.replace('</w:tblGrid>', '</w:tblGrid>' + row, 1)
+
+
+def installation_table(heading, item, width):
+    title = with_text(heading, INSTALLATION_LIST + ' {{name}}')
+    item = with_text(heading, '{{-w:tr installations}}' + text_of(item).removeprefix('–')
+                     + '{{/installations}}')
+    table = (f'<w:tbl><w:tblPr><w:tblStyle w:val="{HOUSE_TABLE}"/></w:tblPr>'
+             f'<w:tblGrid><w:gridCol w:w="{width}"/></w:tblGrid>'
+             + spanning_row(compact_line(item), 1) + '</w:tbl>')
+    return ROW_DIVIDER + named_table(table, title)
+
+
+def name_list_tables(xml, number):
+    blocks = list(body_blocks(xml))
+    texts = [text_of(xml[start:end]).strip() for _, start, end in blocks]
+    edits = []
+
+    def block(index):
+        _, start, end = blocks[index]
+        return xml[start:end]
+
+    def replace(start_index, end_index, value):
+        edits.append((blocks[start_index][1], blocks[end_index][2], value))
+
+    workplace = block(texts.index(WORKPLACE_HEADING)) if WORKPLACE_HEADING in texts else None
+    for index, (tag, start, end) in enumerate(blocks):
+        said = texts[index]
+        if number == '5.1':
+            if tag == 'tbl' and said.startswith('Mijloc de primă intervențieU/M'):
+                table = PARAGRAPH.sub(lambda p: with_text(p.group(), 'Mijloc de primă intervenție – {{name}}'),
+                                      block(index), count=1)
+                replace(index, index, table)
+            if tag == 'tbl' and said.startswith('AmplasamentMijloc') and texts[index - 1] == PLACEMENT_LIST:
+                heading = with_text(block(index - 1), PLACEMENT_LIST + ' {{name}}')
+                replace(index - 1, index, ROW_DIVIDER + named_table(block(index), heading))
+            if tag == 'p' and said == INSTALLATION_LIST:
+                inventory = next(block(i) for i in range(index) if blocks[i][0] == 'tbl')
+                width = sum(grid_of(inventory))
+                replace(index, index + 3, installation_table(block(index), block(index + 2), width))
+            if tag == 'p' and said == UNIT_ACCESSORIES:
+                replace(index, index, with_text(block(index), UNIT_ACCESSORIES + ' la nivelul unității'))
+            if tag == 'tbl' and said.startswith('Nr. crt.Denumirea accesoriului'):
+                replace(index, index, block(index).replace('în role de 20 m</w:t>', 'în role de 20\u00a0m</w:t>'))
+            if tag == 'tbl' and said.startswith('Categorii de construcții') and grid_of(block(index)) != [10970, 3600]:
+                replace(index, index, regrid_table(block(index), [10970, 3600]))
+        if number == '5.3' and tag == 'p' and said.startswith('Substanța {{$index}}: '):
+            replace(index, index + 1, ROW_DIVIDER + named_table(block(index + 1), block(index)))
+        if number == '5.4' and tag == 'p' and said == WORKPLACE_HEADING and texts[index + 1] == '{{#empty}}':
+            replace(index, index + 1, block(index + 1) + block(index))
+        if number == '5.4' and tag == 'tbl' and said.startswith('Ce se verificăPeriodicitatea'):
+            table = regrid_table(xml[start:end], [2500, 2450, 2175, 2230])
+            replace(index, index, ROW_DIVIDER + named_table(table, workplace))
+    for start, end, value in reversed(edits):
+        xml = xml[:start] + value + xml[end:]
+    return xml
+
+
+def regrid_table(table, widths):
+    grid = '<w:tblGrid>' + ''.join(f'<w:gridCol w:w="{width}"/>' for width in widths) + '</w:tblGrid>'
+    table = re.sub(r'<w:tblGrid>.*?</w:tblGrid>', grid, table, count=1, flags=re.S)
+    return ROW.sub(lambda row: with_cells(row.group(0),
+                    lambda column, cell: with_widths(cell, column, widths)), table)
 
 
 def separate_fire_tables(xml, number):
@@ -77,7 +164,7 @@ def fire_table(table, number, following):
     rows = ROW.findall(table)
     first = text_of(rows[0]).strip()
     header = header_count(rows)
-    form = header == 0
+    form = header == 0 or number == '5.3'
     if number == '5.2' and first.startswith('I. Prevenirea'):
         form, header = True, 0
     if number == '7.1' and first.startswith('1.2.'):
@@ -99,6 +186,7 @@ def fire_table(table, number, following):
     register = bool(header) and number in REGISTER_HEADERS
     size = 16 if register or len(grid_of(table)) > 6 else 20
     table = fire_table_sizes(table, size, preserve_hints=number in ('5.3', '7.1', '7.2'))
+    reference = number == '5.1' and first.startswith('Categorii de construcții')
     trailing = (first.startswith(('1. Producătorul stingătorului', 'Categorii de construcții',
                                  'Aria utilă ', '{{#fire.siteSheet.organization}}',
                                  'ConcluziiDE COMPLETAT'))
@@ -107,17 +195,19 @@ def fire_table(table, number, following):
                                        ('6.7', 'Nr. crt.Numele și prenumeleFirmaFuncția sau activitateaSemnătura')))
     pauses = number == '3.1'
     opening = number == '1.6' and first.startswith('Nr. crt.TipAgent de stingere')
-    date_tail = number == '5.4'
-    free_tail = signed and number in ('6.1', '6.3')
+    date_tail = number in ('5.3', '5.4')
+    rubrics = number == '5.3'
+    free_tail = rubrics or (signed and number in ('6.1', '6.3'))
     trailing_room = following_keep_height(following, sum(grid_of(table)), date_only=date_tail) \
         if trailing or date_tail else 0
-    table = house_table(table, 'house', 14 if register else size, snap=False, keep_room=page_room(following),
+    room = REFERENCE_ROOM if reference else page_room(following)
+    table = house_table(table, 'house', 14 if register else size, snap=False, keep_room=room,
                         header=header, fire=True, form=form, signed=signed, pauses=pauses,
-                        free_tail=free_tail, trailing_room=trailing_room)
+                        free_tail=free_tail, trailing_room=trailing_room, date_tail=date_tail, rubrics=rubrics)
     flags = ['FireHouseTable']
     flags += [name for name, enabled in (('form', form), ('signed', signed), ('tail', trailing),
                                         ('pauses', pauses), ('opening', opening), ('date-tail', date_tail),
-                                        ('free-tail', free_tail))
+                                        ('free-tail', free_tail), ('rubrics', rubrics), ('reference', reference))
               if enabled]
     return edit_properties(table, 'tblPr', lambda inner: put(
         inner, 'tblCaption', f'<w:tblCaption w:val="{" ".join(flags)}"/>', TBL_PR_ORDER))
@@ -148,9 +238,14 @@ def fire_table_leads(xml, number):
                     prev_start, prev_end = previous_paragraph
                     changes[prev_start] = (prev_end, keep_next(xml[prev_start:prev_end], True))
             previous_paragraph = (start, end) if said.startswith('c)la cel mult 3 ani') else None
-        if number == '5.1' and (orientative_notes or said.startswith('*) Performanța de stingere')):
-            orientative_notes = True
-            changes[start] = (end, keep_next(paragraph, True))
+        if number == '5.1':
+            if said.startswith(REFERENCE_TITLE):
+                changes[start] = (end, set_spacing(paragraph, before=120))
+            if said.startswith('*) Performanța de stingere'):
+                orientative_notes = True
+                changes[start] = (end, keep_next(set_spacing(paragraph, after=0), True))
+            elif orientative_notes:
+                changes[start] = (end, keep_next(set_spacing(paragraph, after=0), True) if said else '')
         if number == '6.7' and said.startswith(('Instructajul se efectuează, după caz', 'Nr. __________ din')):
             changes[start] = (end, keep_next(paragraph, False))
     for start, (end, paragraph) in sorted(changes.items(), reverse=True):
@@ -161,6 +256,8 @@ def fire_table_leads(xml, number):
 def fire_tables(xml, file_name):
     number = file_name.split('_', 1)[0]
     xml = separate_fire_tables(xml, number)
+    if number in ('5.1', '5.3', '5.4'):
+        xml = name_list_tables(xml, number)
     for tag, start, end in reversed(list(body_blocks(xml))):
         if tag != 'tbl':
             continue
