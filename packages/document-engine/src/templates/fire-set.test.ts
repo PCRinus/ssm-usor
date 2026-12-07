@@ -1,7 +1,7 @@
 import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
-import { person as personOf } from '../../tools/set-samples';
+import { person as personOf, setSamples } from '../../tools/set-samples';
 import { renderDocument, templatePlaceholders } from '../render';
 import { documentText } from '../text';
 import {
@@ -2118,6 +2118,25 @@ describe('fire-safety set', () => {
     }
   });
 
+  it('aligns the merged periodic prose at the top left and centres the month and duration', () => {
+    const { data } = setSamples.find(({ label }) => label === 'long')!;
+    const docx = renderDocument(read('fire/3.1_fire_training_themes.docx'), data);
+    const xml = new PizZip(docx).file('word/document.xml')!.asText();
+    const tables = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? [];
+    const periodic = tables.filter((table) => documentTextOf(table).startsWith('Luna'));
+    expect(periodic).toHaveLength(data.fireThemes.categories.length);
+    for (const table of periodic) {
+      const rows = table.match(/<w:tr>[\s\S]*?<\/w:tr>/g)!;
+      for (const row of rows.slice(1)) {
+        const [month, content, duration] = row.match(/<w:tc>[\s\S]*?<\/w:tc>/g)!;
+        expect(content).toContain('<w:jc w:val="left"/>');
+        expect(content).toContain('<w:vAlign w:val="top"/>');
+        expect(month).toContain('<w:jc w:val="center"/>');
+        expect(duration).toContain('<w:jc w:val="center"/>');
+      }
+    }
+  });
+
   // OMAI 712/2005 art. 13 and 18 ask eight hours of training, which the breaks are not.
   it('counts eight hours of training in each plan, its breaks without minutes', () => {
     const text = documentText(read('fire/3.1_fire_training_themes.docx'));
@@ -2179,14 +2198,14 @@ describe('fire-safety set', () => {
         '1.',
         'Personal administrativ' + 'Manager magazin',
         'la 6 luni',
-        ...['', '1–5', '', '', '', '', '', '1–5', '', '', '', ''],
+        ...['', '1–\u20605', '', '', '', '', '', '1–\u20605', '', '', '', ''],
         technician,
       ],
       [
         '2.',
         'Personal de execuție' + 'Barman',
         'lunar',
-        ...Array<string>(12).fill('1–5'),
+        ...Array<string>(12).fill('1–\u20605'),
         `Ion VLAD – conducătorul locului de muncă sau, după caz, ${technician}`,
       ],
     ]);

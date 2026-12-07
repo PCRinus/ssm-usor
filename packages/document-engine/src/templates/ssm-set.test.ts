@@ -464,11 +464,11 @@ describe('knowledge tests', () => {
       const text = documentText(renderDocument(read(name), { ...header, ...data }));
       expect(text).not.toContain('{{');
       expect(text.match(/^\d+\. /gm)).toHaveLength(count * 2);
-      expect(
-        text.match(
-          /^TEST( ANUAL)? DE VERIFICARE .*\nLa fiecare întrebare pot fi corecte unul sau mai multe răspunsuri\.$/gm
-        )
-      ).toHaveLength(2);
+      const directions =
+        code === 'TASSM'
+          ? 'La fiecare întrebare pot fi corecte unul sau mai multe răspunsuri.'
+          : 'La fiecare întrebare există una sau mai multe variante corecte.';
+      expect(text.split(`\n${directions}\n`)).toHaveLength(3);
       expect(text).toContain(
         'Rezultatul testării (minimum 70% răspunsuri corecte):\nAdmis / Respins'
       );
@@ -494,16 +494,25 @@ describe('knowledge tests', () => {
     }
   );
 
-  it.each(knowledgeTests)('%s opens the specimen on a page of its own', (_code, name) => {
-    const paragraphs: string[] = bodyOf(name).match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? [];
+  it.each(knowledgeTests)('%s opens the specimen on a page of its own', (code, name) => {
+    const body = bodyOf(name);
+    const paragraphs: string[] = body.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? [];
     const titles = paragraphs.filter((paragraph) =>
       /^TEST( ANUAL)? DE VERIFICARE /.test(documentTextOf(paragraph))
     );
     expect(titles).toHaveLength(2);
     expect(titles[0]).toContain('<w:pageBreakBefore w:val="false"/>');
-    const opening = paragraphs[paragraphs.lastIndexOf(titles[1]!) - 1]!;
+    const openingIndex = paragraphs.lastIndexOf(titles[1]!) - 1;
+    const opening = paragraphs[openingIndex]!;
     expect(documentTextOf(opening)).toBe('SPECIMEN CU RĂSPUNSURILE CORECTE');
-    expect(opening).toContain('<w:pageBreakBefore w:val="true"/>');
+    if (code === 'TASSM') {
+      expect(opening).toContain('<w:pageBreakBefore w:val="true"/>');
+    } else {
+      expect(paragraphs[openingIndex - 1]).toContain('<w:sectPr>');
+      expect(body.match(/<w:sectPr>[\s\S]*?<\/w:sectPr>/g)?.at(-1)).toContain(
+        'w:type="default" r:id="rIdExaminerHeader"'
+      );
+    }
     expect(opening).toContain('<w:pBdr>');
   });
 

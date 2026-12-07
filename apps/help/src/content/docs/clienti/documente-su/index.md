@@ -11,6 +11,9 @@ sources:
   - packages/document-engine/templates/fire/5.1_fire_means_list.docx
   - packages/document-engine/templates/fire/5.3_fire_substances_list.docx
   - packages/document-engine/templates/fire/5.4_fire_maintenance_schedules.docx
+  - packages/document-engine/templates/fire/3.2_fire_training_schedule.docx
+  - packages/document-engine/templates/fire/4.1_fire_test_hiring.docx
+  - packages/document-engine/templates/fire/4.2_fire_test_annual.docx
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/documents-card.tsx
@@ -41,6 +44,8 @@ Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 În deciziile 1.5 și 1.6, cele două rânduri de completat din procesul-verbal de luare la cunoștință rămân lângă ultimul nume din listă, dacă există unul. La fiecare loc de muncă, semnăturile și datele din anexa deciziei 1.6 rămân pe aceeași pagină cu finalul instrucțiunilor. Rubrica **Întocmit** păstrează locul pentru semnătură. Dacă locul de muncă nu are un conducător desemnat, linia pentru numele lui rămâne liberă, de completat de mână.
 
 Lista mijloacelor de apărare (5.1) și graficele de întreținere și verificare (5.4) repetă denumirea locului de muncă atunci când un tabel continuă pe altă pagină. Lista accesoriilor pentru hidranții exteriori privește întreaga unitate. Lista substanțelor periculoase (5.3) repetă denumirea substanței când rubricile ei continuă pe altă pagină.
+
+La testele SU (4.1 și 4.2), exemplarul examinatorului are mențiunea **Specimen cu răspunsurile corecte** în antetul fiecărei pagini.
 
 ## Documentele cerute de la 10 lucrători
 

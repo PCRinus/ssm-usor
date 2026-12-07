@@ -326,7 +326,14 @@ describe('typesetting', () => {
         for (const text of headers) {
           expect(text).toContain('Data întocmirii documentului:{{issueDate}}');
           expect(text).toContain('Întocmit pentru:{{client.legalName}}');
-          expect(text).toMatch(/Cod document:.+Denumire document:.+(Pag\. |Anexa \{\{number\}\})/);
+          const label =
+            /^fire\/4\.[12]_fire_test_/.test(name) &&
+            text.includes('Specimen cu răspunsurile corecte')
+              ? 'Specimen cu răspunsurile corecte'
+              : 'Denumire document:';
+          expect(text).toMatch(
+            new RegExp(`Cod document:.+${label}.+(Pag\\. |Anexa \\{\\{number\\}\\})`)
+          );
         }
       }
       const footers = parts.filter((file) => /word\/footer\d*\.xml/.test(file));

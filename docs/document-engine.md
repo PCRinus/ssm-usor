@@ -1592,8 +1592,15 @@ eight-hour plans, which `apps/api/scripts/lib/theme-chapters.test.ts` holds to t
 chapters. Chapters II and III loop on `fireThemes.categories`. Trainer lines use the category's
 `workplaceTrainers` or `periodicTrainers` fields explicitly and print the wording for the trainers
 present. Rubric labels are in sentence case and the interval prints in lower case, as in the
-occupational safety themes. The tests keep the sample's questions as they were asked, their wording corrected,
-renumbered after the ones ADR 019 leaves out. The list of dangerous substances (5.3, ADR 018's amendment of
+occupational safety themes. The introductory plan keeps teaching rows 11–18, their pauses and
+the total together when they fit with the repeated heading. This balances the two pages and
+keeps the break between teaching rows. The periodic plans align the prose column to the left
+after merging, with multiline rows aligned at the top and the month and duration centred.
+The tests keep the sample's questions, correct their wording and renumber them after the ones
+ADR 019 leaves out. The SU directions say each question has one or more correct options. A
+next-page section opens the examiner copy under the specimen banner and labels its running
+header „Specimen cu răspunsurile corecte”; page numbers continue across both copies.
+The list of dangerous substances (5.3, ADR 018's amendment of
 2026-10-11) was written by hand in OOXML, not drawn through LibreOffice: Docker was down the day
 it was made. It reuses 4.1's package (styles, the box of document details with its own code
 `LSP` and name, the footer) and a body in the same markup the import writes, so the typesetting
@@ -1634,7 +1641,10 @@ of the work permit 6.2, portrait and without a header, as the other forms of sec
 control report's three bold lettered headings keep their full bold runs on a sweep. The builder
 applies the same table pass as the sweep and writes the committed templates directly. The
 chart's heading is one row: a heading merged over two rows prints its second line
-beside the month numerals, where the converted text runs the two into one word.
+beside the month numerals, where the converted text runs the two into one word. Month
+columns fit two-digit day ranges at 8 pt with house padding. The merge joins the endpoints
+in the month cells with an en dash and a word joiner after it, so a range never breaks, and the chart, note, date and signature
+block share the landscape page.
 
 For `decision_training`, `training` has `periodicDuration`, `intervalPhrase`, `dayFrom`, and
 `dayTo`. The booleans `administrative` and `worker` say which interval paragraphs print.

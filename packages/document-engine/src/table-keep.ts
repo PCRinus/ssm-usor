@@ -196,6 +196,12 @@ function keepTogether(
         keeps[index] = true;
       }
     }
+    if (policy.has('introductory-plan')) {
+      const start = rows.findIndex((row) => textOf(row).startsWith('11.'));
+      if (start >= header && total(header) + sum(heights, start) <= room) {
+        keeps.fill(true, start, -1);
+      }
+    }
     capRowKeeps(keeps, heights, header, room);
   }
   return {
@@ -445,9 +451,11 @@ function columnAlignments(rows: string[], header: number, fire: boolean) {
         (label) =>
           textColumn.test(label) ||
           (fire &&
-            /^(?:Funcția|Amplasament|Locul|\d+\. Loc amplasare|Categorii de construcții)/i.test(
+            (/^(?:Funcția|Amplasament|Locul|\d+\. Loc amplasare|Categorii de construcții)/i.test(
               label
-            ))
+            ) ||
+              (label === 'Conținutul materialului de instruire' &&
+                labels.get(0)?.includes('Luna'))))
       )
     )
       alignments.set(column, 'left');
@@ -623,12 +631,28 @@ function followingKeepHeight(following: string, width: number, dateOnly: boolean
   return height;
 }
 
+function keepTrainingDaysTogether(row: string) {
+  let column = 0;
+  return row.replace(cellPattern, (cell) => {
+    const month = column >= 3 && column < 15;
+    column += spanOf(cell);
+    return month
+      ? cell.replace(/(<w:t\b[^>]*>)(\d{1,2})–(\d{1,2})(<\/w:t>)/g, '$1$2–\u2060$3$4')
+      : cell;
+  });
+}
+
 function laidOut(table: string, following: string, room: number, policy: ReadonlySet<string>) {
   const fire = policy.has('fire');
   const flowing = table.includes(flowingRows);
   const rows = [...table.matchAll(rowPattern)].map((match) => match[0]);
   let header = 0;
   while (header < rows.length && isHeader(rows[header]!)) header += 1;
+  if (policy.has('training-months')) {
+    for (let index = header; index < rows.length; index += 1) {
+      rows[index] = keepTrainingDaysTogether(rows[index]!);
+    }
+  }
   const grid = gridOf(table);
   const trailingRoom =
     policy.has('tail') || policy.has('date-tail')

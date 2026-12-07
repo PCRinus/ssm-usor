@@ -1,7 +1,8 @@
 import re
 
-from table_style import (HOUSE_TABLE, PARAGRAPH, P_PR_ORDER, ROW, RUN, TBL_PR_ORDER, around_tables,
-                         at_least, body_blocks, edit_properties, edit_row_properties, following_keep_height, grid_of,
+from table_style import (HOUSE_TABLE, PARAGRAPH, P_PR_ORDER, ROW, RUN, TBL_PR_ORDER, apply_keep, around_tables,
+                         at_least, body_blocks, edit_properties, edit_row_properties, estimated_height,
+                         following_keep_height, grid_of,
                          header_count, house_table, in_schema_order, is_signed_list, keep_next, kind_of,
                          page_room, put, rebuilt, set_paragraph, set_paragraphs_marks, size_of, sized,
                          text_of, with_cells, with_house_style, with_text, with_widths)
@@ -195,6 +196,8 @@ def fire_table(table, number, following):
                 or (number, first) in (('6.6', 'Nr. crt.Numele și prenumeleFuncțiaDataSemnătura'),
                                        ('6.7', 'Nr. crt.Numele și prenumeleFirmaFuncția sau activitateaSemnătura')))
     pauses = number == '3.1'
+    introductory_plan = (pauses and header < len(rows) and first.startswith('Nr. crt.Conținutul')
+                         and 'IPSU art. 1–6' in text_of(rows[header]))
     opening = number == '1.6' and first.startswith('Nr. crt.TipAgent de stingere')
     date_tail = number in ('5.3', '5.4')
     rubrics = number == '5.3'
@@ -206,11 +209,19 @@ def fire_table(table, number, following):
     table = house_table(table, 'house', 14 if register else size, snap=False, keep_room=room,
                         header=header, fire=True, form=form, signed=signed, pauses=pauses,
                         free_tail=free_tail, trailing_room=trailing_room, date_tail=date_tail, rubrics=rubrics)
+    if introductory_plan:
+        rows = ROW.findall(table)
+        grid = grid_of(table)
+        start = next(index for index, row in enumerate(rows) if text_of(row).startswith('11.'))
+        if sum(estimated_height(row, grid) for row in rows[:header] + rows[start:]) <= room:
+            kept = [apply_keep(row, True, True) for row in rows[start:-1]]
+            table = rebuilt(table, rows, rows[:start] + kept + rows[-1:])
     flags = ['FireHouseTable']
     flags += [name for name, enabled in (('form', form), ('signed', signed), ('tail', trailing),
                                         ('pauses', pauses), ('opening', opening), ('date-tail', date_tail),
                                         ('free-tail', free_tail), ('rubrics', rubrics), ('reference', reference),
-                                        ('spare-tail', spare_tail))
+                                        ('spare-tail', spare_tail), ('introductory-plan', introductory_plan),
+                                        ('training-months', number == '3.2' and len(grid_of(table)) == 16))
               if enabled]
     return edit_properties(table, 'tblPr', lambda inner: put(
         inner, 'tblCaption', f'<w:tblCaption w:val="{" ".join(flags)}"/>', TBL_PR_ORDER))

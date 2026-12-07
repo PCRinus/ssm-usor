@@ -2,6 +2,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
 
 import { ssmAnnexData } from '../../tools/annex-samples';
+import { knowledgeTestData, knowledgeTestTemplates } from '../../tools/knowledge-test-samples';
 import { person, setSamples } from '../../tools/set-samples';
 import { renderAnnex } from '../annex';
 import { renderDocument } from '../render';
@@ -405,9 +406,35 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
 
   it('prints the long trainer column and keeps both signing spaces together', async () => {
     const { data } = setSamples.find(({ label }) => label === 'long')!;
-    const docx = renderDocument(read('fire/3.2_fire_training_schedule.docx'), data);
+    const range = '29–31';
+    const docx = renderDocument(read('fire/3.2_fire_training_schedule.docx'), {
+      ...data,
+      fireTrainingSchedule: {
+        ...data.fireTrainingSchedule,
+        categories: data.fireTrainingSchedule.categories.map((row) => ({ ...row, feb: range })),
+      },
+    });
     const { lines, pages } = await linesOf(await convert(docx));
     expect(pages).toBe(1);
+    const ranges = lines
+      .map((_, index) =>
+        [1, 2, 3, 4]
+          .map((size) => lines.slice(index, index + size))
+          .find(
+            (parts) =>
+              parts
+                .map(({ text }) => text)
+                .join('')
+                .replaceAll('\u2060', '') === range
+          )
+      )
+      .filter((parts) => parts !== undefined);
+    expect(ranges).toHaveLength(2);
+    for (const parts of ranges) {
+      for (const part of parts) expect(part.top).toBeCloseTo(parts[0]!.top);
+    }
+    expect(lines.some(({ text }) => text.startsWith('Instructajul se consemnează'))).toBe(true);
+    expect(lines.some(({ text }) => text.startsWith('Data: '))).toBe(true);
     const lastMonth = lines.find(({ text }) => text === 'XII')!;
     const trainerColumn = lines
       .filter(({ page, left, top }) => page === 1 && left > lastMonth.left && top > lastMonth.top)
@@ -439,6 +466,55 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
     expect(lastPage.some(({ text }) => text.includes('Evidența incendiilor'))).toBe(true);
     expect(lastPage.filter(({ text }) => text === 'semnătura și ștampila')).toHaveLength(2);
   }, 60_000);
+});
+
+describe.skipIf(!converter)('the converted fire-safety training plans and tests', () => {
+  it('keeps eight teaching rows and their pauses on the introductory continuation', async () => {
+    for (const { data } of setSamples) {
+      const docx = renderDocument(read('fire/3.1_fire_training_themes.docx'), data);
+      const { lines } = await linesOf(await convert(docx));
+      const lessonRows = (onPage: number) =>
+        lines.filter(({ page, text }) => page === onPage && /^(?:\d+\.|PAUZA)$/.test(text.trim()));
+      expect(lessonRows(1).at(-1)?.text.trim()).toBe('10.');
+      const continuation = lessonRows(2).map(({ text }) => text.trim());
+      expect(continuation).toEqual([
+        '11.',
+        'PAUZA',
+        '12.',
+        '13.',
+        '14.',
+        '15.',
+        '16.',
+        'PAUZA',
+        '17.',
+        'PAUZA',
+        '18.',
+      ]);
+      expect(lines.some(({ page, text }) => page === 2 && text === 'TIMP TOTAL DE INSTRUIRE')).toBe(
+        true
+      );
+    }
+  }, 60_000);
+
+  it.each(['TASU', 'TPSU'] as const)(
+    '%s identifies the examiner copy on every page of that copy',
+    async (code) => {
+      const { data } = setSamples.find(({ label }) => label === 'long')!;
+      const docx = renderDocument(read(knowledgeTestTemplates[code]), {
+        ...data,
+        ...knowledgeTestData(code, 12),
+      });
+      const { lines, pages } = await linesOf(await convert(docx));
+      const banner = lines.find(({ text }) => text === 'SPECIMEN CU RĂSPUNSURILE CORECTE')!;
+      const markers = lines.filter(({ text }) => text === 'Specimen cu răspunsurile corecte');
+      expect(banner.page).toBeLessThan(pages);
+      expect(markers.map(({ page }) => page)).toEqual(
+        Array.from({ length: pages - banner.page + 1 }, (_, index) => banner.page + index)
+      );
+      expect(markers[0]!.top).toBeLessThan(banner.top);
+    },
+    60_000
+  );
 });
 
 describe.skipIf(!converter)('the lists the occupational safety set has signed by hand', () => {
