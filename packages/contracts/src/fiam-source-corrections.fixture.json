@@ -1,0 +1,1783 @@
+{
+  "sources": {
+    "portal": "https://legislatie.just.ro/Public/DetaliiDocument/79176",
+    "facsimile": "https://www.inspectiamuncii.ro/documents/656708/1337746/FIAM_2007.pdf/8b2bbeaf-5e83-4cd2-86e5-6f9b76565ebc",
+    "selectableText": "https://www.pensii-botosani.ro/img/uploads/file/Legislatie/Ordin_3_2007.pdf"
+  },
+  "normalization": [
+    "Use Romanian comma-below characters and replace the old breve encoding ã with ă.",
+    "Join wrapped descriptions and normalize spaces around parentheses and commas.",
+    "For a shared material-agent code, keep the first published label and the additional labels in order."
+  ],
+  "classificationLabels": [
+    {
+      "list": "deviation",
+      "code": "00",
+      "before": "Nu exista informații",
+      "after": "Nu există informații"
+    },
+    {
+      "list": "deviation",
+      "code": "10",
+      "before": "Abaterea cauzată de probleme electrice, explozii, incendii - nespecificata",
+      "after": "Abaterea cauzată de probleme electrice, explozii, incendii - nespecificată"
+    },
+    {
+      "list": "deviation",
+      "code": "11",
+      "before": "Probleme electrice datorită deteriorarii echipamentului - contact indirect",
+      "after": "Probleme electrice datorită deteriorării echipamentului - contact indirect"
+    },
+    {
+      "list": "deviation",
+      "code": "19",
+      "before": "Alte grupuri 10 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 10 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "20",
+      "before": "Abaterea prin inundare, rasturnare, scurgere de vapori, emisii de gaze nespecificata",
+      "after": "Abaterea prin inundare, răsturnare, scurgere de vapori, emisii de gaze nespecificată"
+    },
+    {
+      "list": "deviation",
+      "code": "21",
+      "before": "Stare solida - inundare, rasturnare",
+      "after": "Stare solidă - inundare, răsturnare"
+    },
+    {
+      "list": "deviation",
+      "code": "22",
+      "before": "Stare lichidă - scurgere, innoroire, curgere, improscare, stropire",
+      "after": "Stare lichidă - scurgere, înnoroire, curgere, împroșcare, stropire"
+    },
+    {
+      "list": "deviation",
+      "code": "23",
+      "before": "Stare gazoasa - vaporizare, aerosoli, formațiuni gazoase",
+      "after": "Stare gazoasă - vaporizare, aerosoli, formațiuni gazoase"
+    },
+    {
+      "list": "deviation",
+      "code": "29",
+      "before": "Alte grupuri 20 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 20 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "30",
+      "before": "Spargerea, explozia, craparea, alunecarea, prăbușirea, daramarea Agentului material - nespecificate",
+      "after": "Spargerea, explozia, crăparea, alunecarea, prăbușirea, dărâmarea Agentului material - nespecificate"
+    },
+    {
+      "list": "deviation",
+      "code": "32",
+      "before": "Explozia - ce cauzează craparea (pentru lemn,sticla, metal, piatra, plastic, altele)",
+      "after": "Explozia - ce cauzează crăparea (pentru lemn, sticlă, metal, piatră, plastic, altele)"
+    },
+    {
+      "list": "deviation",
+      "code": "33",
+      "before": "Alunecare, prabusire, daramare a Agentului material (asupra victimei)",
+      "after": "Alunecare, prăbușire, dărâmare a Agentului material (asupra victimei)"
+    },
+    {
+      "list": "deviation",
+      "code": "34",
+      "before": "Alunecare, prabusire, daramare a Agentului material (tras de victima)",
+      "after": "Alunecare, prăbușire, dărâmare a Agentului material (tras de victimă)"
+    },
+    {
+      "list": "deviation",
+      "code": "35",
+      "before": "Alunecare, prabusire, daramare a Agentului material - aflat la nivelul victimei",
+      "after": "Alunecare, prăbușire, dărâmare a Agentului material – aflat la nivelul victimei"
+    },
+    {
+      "list": "deviation",
+      "code": "39",
+      "before": "Alte grupuri 30 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 30 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "40",
+      "before": "Pierderea controlului (total sau parțial) asupra masinii, mijloacelor de transport sau echipamentelor de lucru, instrumentelor acționate manual, obiectelor, animalelor-nespecificate",
+      "after": "Pierderea controlului (total sau parțial) asupra mașinii, mijloacelor de transport sau echipamentelor de lucru, instrumentelor acționate manual, obiectelor, animalelor-nespecificate"
+    },
+    {
+      "list": "deviation",
+      "code": "41",
+      "before": "Pierderea controlului (total sau parțial)- al masinii (inclusiv pornirea nedorita) sau al materialului de lucru",
+      "after": "Pierderea controlului (total sau parțial)- al mașinii (inclusiv pornirea nedorită) sau al materialului de lucru"
+    },
+    {
+      "list": "deviation",
+      "code": "42",
+      "before": "Pierderea controlului (total sau parțial) - asupra masinii, mijloacelor de transport sau echipamentelor de lucru, (motorizate sau nu)",
+      "after": "Pierderea controlului (total sau parțial) - asupra mașinii, mijloacelor de transport sau echipamentelor de lucru, (motorizate sau nu)"
+    },
+    {
+      "list": "deviation",
+      "code": "43",
+      "before": "Pierderea controlului (total sau parțial) - asupra instrumentelor de lucru (motorizati sau nu) sau asupra materialului conținut de instrumentul de lucru",
+      "after": "Pierderea controlului (total sau parțial) - asupra instrumentelor de lucru (motorizate sau nu) sau asupra materialului conținut de instrumentul de lucru"
+    },
+    {
+      "list": "deviation",
+      "code": "44",
+      "before": "Pierderea controlului (total sau parțial) - asupra obiectului (mutat, manuit, etc.)",
+      "after": "Pierderea controlului (total sau parțial) - asupra obiectului (mutat, mânuit, etc.)"
+    },
+    {
+      "list": "deviation",
+      "code": "49",
+      "before": "Alte grupuri 40 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 40 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "59",
+      "before": "Alte grupuri 50 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 50 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "60",
+      "before": "Miscarea corpului conducand la leziuni externe - nespecificate",
+      "after": "Mișcarea corpului conducând la leziuni externe - nespecificate"
+    },
+    {
+      "list": "deviation",
+      "code": "61",
+      "before": "Călcarea pe un obiect ascutit",
+      "after": "Călcarea pe un obiect ascuțit"
+    },
+    {
+      "list": "deviation",
+      "code": "62",
+      "before": "Așezarea în genunchi, așezarea pe scaun, inclinarea",
+      "after": "Așezarea în genunchi, așezarea pe scaun, înclinarea"
+    },
+    {
+      "list": "deviation",
+      "code": "63",
+      "before": "Agatarea sau cararea pe moment a unui obiect",
+      "after": "Agățarea sau cărarea pe moment a unui obiect"
+    },
+    {
+      "list": "deviation",
+      "code": "64",
+      "before": "Miscari necoordonate, acțiuni nesincronizate",
+      "after": "Mișcări necoordonate, acțiuni nesincronizate"
+    },
+    {
+      "list": "deviation",
+      "code": "69",
+      "before": "Alte grupuri 60 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 60 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "70",
+      "before": "Miscarea corpului conducand la leziuni interne - nespecificate",
+      "after": "Mișcarea corpului conducând la leziuni interne - nespecificate"
+    },
+    {
+      "list": "deviation",
+      "code": "71",
+      "before": "Urcarea, cararea, ridicarea în picioare",
+      "after": "Urcarea, cărarea, ridicarea în picioare"
+    },
+    {
+      "list": "deviation",
+      "code": "72",
+      "before": "Impingerea, tragerea",
+      "after": "Împingerea, tragerea"
+    },
+    {
+      "list": "deviation",
+      "code": "74",
+      "before": "Rotirea, invartirea",
+      "after": "Rotirea, învârtirea"
+    },
+    {
+      "list": "deviation",
+      "code": "75",
+      "before": "Călcarea gresita, rasucirea piciorului sau a calcaiului, alunecare fără prabusire",
+      "after": "Călcarea greșită, răsucirea piciorului sau a călcâiului, alunecare fără prăbușire"
+    },
+    {
+      "list": "deviation",
+      "code": "79",
+      "before": "Alte grupuri 70 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 70 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "80",
+      "before": "Socul, inghetul, violenta, agresiunea, amenințarea- nespecificate",
+      "after": "Șocul, înghețul, violența, agresiunea, amenințarea- nespecificate"
+    },
+    {
+      "list": "deviation",
+      "code": "81",
+      "before": "Socul, inghetul",
+      "after": "Șocul, înghețul"
+    },
+    {
+      "list": "deviation",
+      "code": "83",
+      "before": "Violenta, agresiunea, amenințarea- din partea altor companii asupra victimelor care isi îndeplinesc sarcinile de lucru (soferii mijloacelor de transport, etc.)",
+      "after": "Violența, agresiunea, amenințarea- din partea altor companii asupra victimelor care își îndeplinesc sarcinile de lucru (șoferii mijloacelor de transport, etc.)"
+    },
+    {
+      "list": "deviation",
+      "code": "85",
+      "before": "Prezenta victimei sau a unei terțe persoane în postura de a crea un pericol pentru ea însăși, sau o alta posibilitate",
+      "after": "Prezența victimei sau a unei terțe persoane în postura de a crea un pericol pentru ea însăși, sau o altă posibilitate"
+    },
+    {
+      "list": "deviation",
+      "code": "89",
+      "before": "Alte grupuri 80 de tipul Abatere nespecificata mai sus",
+      "after": "Alte grupuri 80 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "list": "deviation",
+      "code": "99",
+      "before": "Alte abateri neprezentate în clasificarea de mai sus --------------------------------------------------------------------------------------",
+      "after": "Alte abateri neprezentate în clasificarea de mai sus"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "00",
+      "before": "Nu exista informații",
+      "after": "Nu există informații"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "10",
+      "before": "Operare mecanică - nespecificata",
+      "after": "Operare mecanică - nespecificată"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "11",
+      "before": "Pornirea, oprirea masinii de lucru",
+      "after": "Pornirea, oprirea mașinii de lucru"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "12",
+      "before": "Alimentarea, descărcarea masinii de lucru",
+      "after": "Alimentarea, descărcarea mașinii de lucru"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "13",
+      "before": "Monitorizare, operarea sau conducerea masinii",
+      "after": "Monitorizare, operarea sau conducerea mașinii"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "19",
+      "before": "Alte grupuri 10 de tipul Acțiune fizica efectivă nespecificata mai sus",
+      "after": "Alte grupuri 10 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "20",
+      "before": "Activități cu instrumente de mana - nespecificate",
+      "after": "Activități cu instrumente de mână - nespecificate"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "21",
+      "before": "Activități cu instrumente de mana, acționate manual",
+      "after": "Activități cu instrumente de mână, acționate manual"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "22",
+      "before": "Activități cu instrumente de mana, motorizate",
+      "after": "Activități cu instrumente de mână, motorizate"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "29",
+      "before": "Alte grupuri 20 de tipul Acțiune fizica efectivă nespecificata mai sus",
+      "after": "Alte grupuri 20 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "30",
+      "before": "Conducerea mijloacelor de transport sau a echipamentelor de lucru nespecificata",
+      "after": "Conducerea mijloacelor de transport sau a echipamentelor de lucru nespecificată"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "39",
+      "before": "Alte grupuri 30 de tipul Acțiune fizica efectivă nespecificata mai sus",
+      "after": "Alte grupuri 30 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "40",
+      "before": "Manuirea obiectelor - nespecificata",
+      "after": "Mânuirea obiectelor - nespecificată"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "42",
+      "before": "Strângerea, indoirea, ruperea, refacerea, desurubarea, rotirea",
+      "after": "Strângerea, îndoirea, ruperea, refacerea, deșurubarea, rotirea"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "43",
+      "before": "Fortarea, agatarea, ridicarea, așezarea- pe o poziție verticala",
+      "after": "Forțarea, agățarea, ridicarea, așezarea- pe o poziție verticală"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "47",
+      "before": "Deschiderea, impingerea",
+      "after": "Deschiderea, împingerea"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "50",
+      "before": "Ducerea obiectelor în mana - nespecificata",
+      "after": "Ducerea obiectelor în mână - nespecificată"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "52",
+      "before": "Orizontala - tragerea, impingerea, rostogolirea unui obiect",
+      "after": "Orizontală - tragerea, împingerea, rostogolirea unui obiect"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "53",
+      "before": "Transportarea unei incarcaturi - de către o persoana",
+      "after": "Transportarea unei încărcături - de către o persoană"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "60",
+      "before": "Mutarea obiectelor - nespecificata",
+      "after": "Mutarea obiectelor - nespecificată"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "61",
+      "before": "Mers, alergare, urcare, coborare, etc.",
+      "after": "Mers, alergare, urcare, coborâre, etc."
+    },
+    {
+      "list": "physicalActivity",
+      "code": "63",
+      "before": "Sarituri",
+      "after": "Sărituri"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "64",
+      "before": "Tarare, catarare, etc.",
+      "after": "Târâre, cățărare, etc."
+    },
+    {
+      "list": "physicalActivity",
+      "code": "66",
+      "before": "Inot, scufundare",
+      "after": "Înot, scufundare"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "70",
+      "before": "Prezenta - nespecificata",
+      "after": "Prezența - nespecificată"
+    },
+    {
+      "list": "physicalActivity",
+      "code": "99",
+      "before": "Alte grupuri 50 de tipul Acțiune fizica efectivă nespecificata sau neprezentata în clasificarea de mai sus",
+      "after": "Alte grupuri 50 de tipul Acțiune fizică efectivă nespecificată sau neprezentată în clasificarea de mai sus"
+    },
+    {
+      "list": "workingProcess",
+      "code": "00",
+      "before": "Nu exista informații",
+      "after": "Nu există informații"
+    },
+    {
+      "list": "workingProcess",
+      "code": "19",
+      "before": "Alte grupuri 10 de tipul Activitate desfasurata nespecificata mai sus",
+      "after": "Alte grupuri 10 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "list": "workingProcess",
+      "code": "29",
+      "before": "Alte grupuri 20 de tipul Activitate desfasurata nespecificata mai sus",
+      "after": "Alte grupuri 20 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "list": "workingProcess",
+      "code": "39",
+      "before": "Alte activități 30 de tipul Activitate desfasurata nespecificata mai sus",
+      "after": "Alte activități 30 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "list": "workingProcess",
+      "code": "41",
+      "before": "Servicii publice de ajutor și asistenta către publicul larg",
+      "after": "Servicii publice de ajutor și asistența către publicul larg"
+    },
+    {
+      "list": "workingProcess",
+      "code": "49",
+      "before": "Alte activități 40 de tipul Activitate desfasurata nespecificata mai sus",
+      "after": "Alte activități 40 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "list": "workingProcess",
+      "code": "50",
+      "before": "Alte activități relationate activităților codificate 10,20,30 and 40nespecificate",
+      "after": "Alte activități relaționate activităților codificate 10, 20, 30 și 40 – nespecificate"
+    },
+    {
+      "list": "workingProcess",
+      "code": "53",
+      "before": "Curatarea zonei de lucru, a mașinilor - industrial sau manual",
+      "after": "Curățarea zonei de lucru, a mașinilor - industrial sau manual"
+    },
+    {
+      "list": "workingProcess",
+      "code": "59",
+      "before": "Alte grupuri 50 de tipul Activitate desfasurata nespecificata mai sus",
+      "after": "Alte grupuri 50 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "list": "workingProcess",
+      "code": "69",
+      "before": "Alte grupuri 60 de tipul Activitate desfasurata nespecificata mai sus",
+      "after": "Alte grupuri 60 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "list": "workerCauses",
+      "code": "04",
+      "before": "Efectuare necorespunzătoare de pozitionari, consolidări, fixări etc.",
+      "after": "Efectuare necorespunzătoare de poziționări, consolidări, fixări etc."
+    },
+    {
+      "list": "workerCauses",
+      "code": "05",
+      "before": "Efectuare necorespunzătoare de asamblari",
+      "after": "Efectuare necorespunzătoare de asamblări"
+    },
+    {
+      "list": "workerCauses",
+      "code": "08",
+      "before": "Efectuare, în afară sarcinilor de munca a pornirii de mijloace de transport, instalații, mașini / utilaje",
+      "after": "Efectuare, în afară sarcinilor de muncă a pornirii de mijloace de transport, instalații, mașini / utilaje"
+    },
+    {
+      "list": "workerCauses",
+      "code": "09",
+      "before": "Efectuare, în afară sarcinilor de munca a întreruperii functionarii instalațiilor, mașinilor și utilajelor",
+      "after": "Efectuare, în afară sarcinilor de muncă a întreruperii funcționării instalațiilor, mașinilor și utilajelor"
+    },
+    {
+      "list": "workerCauses",
+      "code": "10",
+      "before": "Efectuare, în afară sarcinilor de munca a alimentarii cu curent electric sau fluide",
+      "after": "Efectuare, în afară sarcinilor de muncă a alimentării cu curent electric sau fluide"
+    },
+    {
+      "list": "workerCauses",
+      "code": "11",
+      "before": "Efectuare, în afară sarcinilor de munca a opririi alimentarii cu curent electric sau fluide",
+      "after": "Efectuare, în afară sarcinilor de muncă a opririi alimentării cu curent electric sau fluide"
+    },
+    {
+      "list": "workerCauses",
+      "code": "12",
+      "before": "Expunere, în afară sarcinilor de munca prin deplasare/stationare în locuri/zone cu pericol permanent/temporar",
+      "after": "Expunere, în afară sarcinilor de muncă prin deplasare/staționare în locuri/zone cu pericol permanent/temporar"
+    },
+    {
+      "list": "workerCauses",
+      "code": "15",
+      "before": "Caderi la același nivel prin dezechilibrare",
+      "after": "Căderi la același nivel prin dezechilibrare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "16",
+      "before": "Caderi la același nivel prin alunecare",
+      "after": "Căderi la același nivel prin alunecare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "17",
+      "before": "Caderi la același nivel prin antrenare",
+      "after": "Căderi la același nivel prin antrenare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "18",
+      "before": "Caderi la același nivel prin împiedicare",
+      "after": "Căderi la același nivel prin împiedicare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "19",
+      "before": "Caderi de la înălțime prin pasire în gol",
+      "after": "Căderi de la înălțime prin pășire în gol"
+    },
+    {
+      "list": "workerCauses",
+      "code": "20",
+      "before": "Caderi de la înălțime prin dezechilibrare",
+      "after": "Căderi de la înălțime prin dezechilibrare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "21",
+      "before": "Caderi de la înălțime prin alunecare",
+      "after": "Căderi de la înălțime prin alunecare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "22",
+      "before": "Caderi de la înălțime prin antrenare",
+      "after": "Căderi de la înălțime prin antrenare"
+    },
+    {
+      "list": "workerCauses",
+      "code": "23",
+      "before": "Caderi de la înălțime datorită reactiilor spontane inadecvate în caz de pericol",
+      "after": "Căderi de la înălțime datorită reacțiilor spontane inadecvate în caz de pericol"
+    },
+    {
+      "list": "workerCauses",
+      "code": "24",
+      "before": "Prezenta la lucru sub influenta alcoolului",
+      "after": "Prezența la lucru sub influența alcoolului"
+    },
+    {
+      "list": "workerCauses",
+      "code": "25",
+      "before": "Prezenta la lucru în stare de oboseala",
+      "after": "Prezența la lucru în stare de oboseală"
+    },
+    {
+      "list": "workerCauses",
+      "code": "26",
+      "before": "Prezenta la lucru sub influenta unor medicamente",
+      "after": "Prezența la lucru sub influența unor medicamente"
+    },
+    {
+      "list": "workerCauses",
+      "code": "27",
+      "before": "Prezenta la lucru sub influenta unor stări emotionale puternice",
+      "after": "Prezența la lucru sub influența unor stări emoționale puternice"
+    },
+    {
+      "list": "workerCauses",
+      "code": "28",
+      "before": "Prezenta la lucru cu anihilarea brusca a capacității functionale",
+      "after": "Prezența la lucru cu anihilarea bruscă a capacității funcționale"
+    },
+    {
+      "list": "workerCauses",
+      "code": "29",
+      "before": "Prezenta la lucru în condiții psiho-fiziologice necorespunzătoare datorate altor cauze",
+      "after": "Prezența la lucru în condiții psiho-fiziologice necorespunzătoare datorate altor cauze"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "112",
+      "before": "Viteza curentilor de aer",
+      "after": "Viteza curenților de aer"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "113",
+      "before": "Aeroionizarea pozitiva excesiva",
+      "after": "Aeroionizarea pozitivă excesivă"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "120",
+      "before": "Stralucire mare",
+      "after": "Strălucire mare"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "121",
+      "before": "Orbire directa sau prin reflexie",
+      "after": "Orbire directă sau prin reflexie"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "122",
+      "before": "Palpaire",
+      "after": "Pâlpâire"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "123",
+      "before": "Radiatii infrarosii (calorice)",
+      "after": "Radiații infraroșii (calorice)"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "124",
+      "before": "Radiatii ultraviolete",
+      "after": "Radiații ultraviolete"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "126",
+      "before": "Radiatii electromagnetice cu frecventa inalta, medie și joasa",
+      "after": "Radiații electromagnetice cu frecvență înaltă, medie și joasă"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "128",
+      "before": "Radiatii ionizante alfa",
+      "after": "Radiații ionizante alfa"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "130",
+      "before": "Radiatii ionizante gamma",
+      "after": "Radiații ionizante gamma"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "132",
+      "before": "Trasnete",
+      "after": "Trăsnete"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "133",
+      "before": "Inundatii",
+      "after": "Inundații"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "134",
+      "before": "Vant",
+      "after": "Vânt"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "135",
+      "before": "Grindina",
+      "after": "Grindină"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "137",
+      "before": "Alunecări,surpari, prabusiri de teren sau copaci",
+      "after": "Alunecări, surpări, prăbușiri de teren sau copaci"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "138",
+      "before": "Avalanse",
+      "after": "Avalanșe"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "143",
+      "before": "Pulberi,gaze,vapori explozivi în aer",
+      "after": "Pulberi, gaze, vapori explozivi în aer"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "146",
+      "before": "Virusi",
+      "after": "Viruși"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "156",
+      "before": "Mediu mlastinos",
+      "after": "Mediu mlăștinos"
+    },
+    {
+      "list": "environmentCauses",
+      "code": "162",
+      "before": "Stări de panica",
+      "after": "Stări de panică"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "30",
+      "before": "Deplasări sub efectul gravitatiei prin alunecare",
+      "after": "Deplasări sub efectul gravitației prin alunecare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "31",
+      "before": "Deplasări sub efectul gravitatiei prin rostogolire/rulare",
+      "after": "Deplasări sub efectul gravitației prin rostogolire/rulare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "32",
+      "before": "Deplasări sub efectul gravitatiei prin rasturnare",
+      "after": "Deplasări sub efectul gravitației prin răsturnare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "33",
+      "before": "Deplasări sub efectul gravitatiei prin cadere libera",
+      "after": "Deplasări sub efectul gravitației prin cădere liberă"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "34",
+      "before": "Deplasări sub efectul gravitatiei prin scurgere",
+      "after": "Deplasări sub efectul gravitației prin scurgere"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "35",
+      "before": "Deplasări sub efectul gravitatiei prin deversare",
+      "after": "Deplasări sub efectul gravitației prin deversare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "36",
+      "before": "Deplasări sub efectul gravitatiei prin surpare",
+      "after": "Deplasări sub efectul gravitației prin surpare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "37",
+      "before": "Deplasări sub efectul gravitatiei prin prabusire",
+      "after": "Deplasări sub efectul gravitației prin prăbușire"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "38",
+      "before": "Deplasări sub efectul gravitatiei prin scufundare",
+      "after": "Deplasări sub efectul gravitației prin scufundare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "39",
+      "before": "Miscari ale mașinilor, mecanismelor, în funcționare normală",
+      "after": "Mișcări ale mașinilor, mecanismelor, în funcționare normală"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "41",
+      "before": "Miscari ale mașinilor, mecanismelor, întrerupte contraindicat",
+      "after": "Mișcări ale mașinilor, mecanismelor, întrerupte contraindicat"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "42",
+      "before": "Miscari ale mașinilor, mecanismelor, în condiții de imposibilitate a declansarii (pornirii)",
+      "after": "Mișcări ale mașinilor, mecanismelor, în condiții de imposibilitate a declanșării (pornirii)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "43",
+      "before": "Miscari ale mașinilor, mecanismelor, în condiții de imposibilitate a întreruperii (opririi)",
+      "after": "Mișcări ale mașinilor, mecanismelor, în condiții de imposibilitate a întreruperii (opririi)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "44",
+      "before": "Miscari ale mașinilor, mecanismelor, în condiții de imposibilitate a dozarii",
+      "after": "Mișcări ale mașinilor, mecanismelor, în condiții de imposibilitate a dozării"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "45",
+      "before": "Miscari functionale și disfunctionale, devieri de la traiectoriile normale",
+      "after": "Mișcări funcționale și disfuncționale, devieri de la traiectoriile normale (ex: ale pieselor în mișcare, ale mijloacelor de transport)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "46",
+      "before": "Miscari functionale și disfunctionale, balans",
+      "after": "Mișcări funcționale și disfuncționale, balans"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "47",
+      "before": "Miscari functionale și disfunctionale, recul (ex: al unui furtun, al unei manivele)",
+      "after": "Mișcări funcționale și disfuncționale, recul (ex: al unui furtun, al unei manivele)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "48",
+      "before": "Miscari functionale și disfunctionale, socuri excesive la pornire sau oprire",
+      "after": "Mișcări funcționale și disfuncționale, șocuri excesive la pornire sau oprire"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "49",
+      "before": "Miscari functionale și disfunctionale, desprinderea și proiectarea de corpuri, particule (ex: la polizare)",
+      "after": "Mișcări funcționale și disfuncționale, desprinderea și proiectarea de corpuri, particule (ex: la polizare)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "50",
+      "before": "Miscari functionale și disfunctionale, jet, eruptie (materiale lichide, gazoase sau pulverulente)",
+      "after": "Mișcări funcționale și disfuncționale, jet, erupție (materiale lichide, gazoase sau pulverulente)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "51",
+      "before": "Obiecte sau suprafețe intepatoare",
+      "after": "Obiecte sau suprafețe înțepătoare"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "52",
+      "before": "Obiecte sau suprafețe cu muchii taioase",
+      "after": "Obiecte sau suprafețe cu muchii tăioase"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "56",
+      "before": "Obiecte sau suprafețe cu denivelari",
+      "after": "Obiecte sau suprafețe cu denivelări"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "59",
+      "before": "Pericol de electrocutare directa",
+      "after": "Pericol de electrocutare directă"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "60",
+      "before": "Pericol de electrocutare indirecta",
+      "after": "Pericol de electrocutare indirectă"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "62",
+      "before": "Vibratii excesive ale sculelor, utilajelor, elementelor de construcție datorate curentului electric",
+      "after": "Vibrații excesive ale sculelor, utilajelor, elementelor de construcție datorate curentului electric"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "66",
+      "before": "Flacari-flame datorate curentului electric",
+      "after": "Flăcări-flame datorate curentului electric"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "72",
+      "before": "Contact sau manipulare culturi de virusi",
+      "after": "Contact sau manipulare culturi de viruși"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "73",
+      "before": "Contact sau manipulare culturi de richeti",
+      "after": "Contact sau manipulare culturi de richeți"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "74",
+      "before": "Contact sau manipulare culturi de spirocheti",
+      "after": "Contact sau manipulare culturi de spirocheți"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "80",
+      "before": "Contactul prelungit cu apa (prezenta în obiectul muncii sau în spațiul de lucru)",
+      "after": "Contactul prelungit cu apă (prezența în obiectul muncii sau în spațiul de lucru)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "81",
+      "before": "Efort static mare (prin intensitate și/sau durata)",
+      "after": "Efort static mare (prin intensitate și/sau durată)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "82",
+      "before": "Dificultatea efectuării miscarilor și riscul contactelor periculoase legate de spațiul de munca",
+      "after": "Dificultatea efectuării mișcărilor și riscul contactelor periculoase legate de spațiul de muncă"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "83",
+      "before": "Forta fizica excesiva",
+      "after": "Forță fizică excesivă"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "84",
+      "before": "Viteza de execuție excesiva",
+      "after": "Viteză de execuție excesivă"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "85",
+      "before": "Subsolicitare fizica (ex.: în sarcina de supraveghere)",
+      "after": "Subsolicitare fizică (ex.: în sarcina de supraveghere)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "86",
+      "before": "Suprasolicitare senzoriala (ex.: asamblari de piese mici)",
+      "after": "Suprasolicitare senzorială (ex.: asamblări de piese mici)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "87",
+      "before": "Distribuția excesiva a atentiei în condiții de ritm impus",
+      "after": "Distribuția excesivă a atenției în condiții de ritm impus (ex.: activitate de dispecerat)"
+    },
+    {
+      "list": "equipmentCauses",
+      "code": "90",
+      "before": "Precizie mare a miscarilor în spațiu și/sau în timp",
+      "after": "Precizie mare a mișcărilor în spațiu și/sau în timp"
+    },
+    {
+      "list": "taskCauses",
+      "code": "092",
+      "before": "Omisiuni în prestabilirea operațiilor de munca",
+      "after": "Omisiuni în prestabilirea operațiilor de muncă"
+    },
+    {
+      "list": "taskCauses",
+      "code": "093",
+      "before": "Erori în prestabilirea operațiilor de munca",
+      "after": "Erori în prestabilirea operațiilor de muncă"
+    },
+    {
+      "list": "taskCauses",
+      "code": "094",
+      "before": "Repartizare executant cu pregătire profesională necorespunzătoare pe locurile de munca",
+      "after": "Repartizare executant cu pregătire profesională necorespunzătoare pe locurile de muncă"
+    },
+    {
+      "list": "taskCauses",
+      "code": "095",
+      "before": "Repartizare executant cu instruire incompleta în domeniul securității și sănătății în munca",
+      "after": "Repartizare executant cu instruire incompletă în domeniul securității și sănătății în munca"
+    },
+    {
+      "list": "taskCauses",
+      "code": "096",
+      "before": "Repartizare executant cu incompatibilități psiho-fiziologice fata de cerințele locului de munca",
+      "after": "Repartizare executant cu incompatibilități psiho-fiziologice față de cerințele locului de muncă"
+    },
+    {
+      "list": "taskCauses",
+      "code": "100",
+      "before": "Neasigurarea corelării și/sau coordonării unor operații de munca desfășurate în cadrul unor lucrări complexe",
+      "after": "Neasigurarea corelării și/sau coordonării unor operații de muncă desfășurate în cadrul unor lucrări complexe"
+    },
+    {
+      "list": "taskCauses",
+      "code": "105",
+      "before": "Neasigurarea condițiilor normate privitoare la mediul de munca",
+      "after": "Neasigurarea condițiilor normate privitoare la mediul de muncă (microclimă, iluminat, zgomot și vibrații, radiații, etc.)"
+    },
+    {
+      "list": "taskCauses",
+      "code": "106",
+      "before": "Prevenirea unui ritm de munca necorespunzător",
+      "after": "Prevenirea unui ritm de muncă necorespunzător"
+    },
+    {
+      "list": "citizenship",
+      "code": "3",
+      "before": "Cetățenii în afară UE",
+      "after": "Cetățenii din afara UE"
+    },
+    {
+      "list": "contact",
+      "code": "00",
+      "before": "Nu exista informații",
+      "after": "Nu există informații"
+    },
+    {
+      "list": "contact",
+      "code": "11",
+      "before": "Contact indirect cu arc electric, scanteie, fulger(pasiv)",
+      "after": "Contact indirect cu arc electric, scânteie, fulger(pasiv)"
+    },
+    {
+      "list": "contact",
+      "code": "13",
+      "before": "Contact cu flacara sau cu obiecte sau medii fierbinti sau arzand",
+      "after": "Contact cu flacără sau cu obiecte sau medii fierbinți sau arzând"
+    },
+    {
+      "list": "contact",
+      "code": "14",
+      "before": "Contact cu obiecte sau medii reci sau inghetate",
+      "after": "Contact cu obiecte sau medii reci sau înghețate"
+    },
+    {
+      "list": "contact",
+      "code": "15",
+      "before": "Contact cu substanțe nocive - pe cale nazala sau bucala, prin inhalare",
+      "after": "Contact cu substanțe nocive - pe cale nazală sau bucală, prin inhalare"
+    },
+    {
+      "list": "contact",
+      "code": "17",
+      "before": "Contact cu substanțe nocive - pe cale digestiva prin inghitire",
+      "after": "Contact cu substanțe nocive - pe cale digestivă prin înghițire"
+    },
+    {
+      "list": "contact",
+      "code": "19",
+      "before": "Alte grupuri 10 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 10 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "20",
+      "before": "Inundare, acoperire, invaluire - nespecificate",
+      "after": "Inundare, acoperire, învăluire - nespecificate"
+    },
+    {
+      "list": "contact",
+      "code": "23",
+      "before": "Invaluit în, inconjurat de particule gazoase sau arzand în aer",
+      "after": "Învăluit în, înconjurat de particule gazoase sau arzând în aer"
+    },
+    {
+      "list": "contact",
+      "code": "29",
+      "before": "Alte grupuri 20 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 20 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "30",
+      "before": "Impact orizontal sau vertical cu obiecte stationare (victima fiind în mișcare) - nespecificate",
+      "after": "Impact orizontal sau vertical cu obiecte staționare (victima fiind în mișcare) - nespecificate"
+    },
+    {
+      "list": "contact",
+      "code": "31",
+      "before": "Mișcare verticala, prabusire pe/sau frontal (rezultând o cazatura)",
+      "after": "Mișcare verticală, prăbușire pe/sau frontal (rezultând o căzătură)"
+    },
+    {
+      "list": "contact",
+      "code": "32",
+      "before": "Mișcare orizontala, prabusire pe/sau frontal",
+      "after": "Mișcare orizontală, prăbușire pe/sau frontal"
+    },
+    {
+      "list": "contact",
+      "code": "39",
+      "before": "Alte grupuri 30 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 30 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "40",
+      "before": "Coliziune cu un obiect în mișcare-nespecificat",
+      "after": "Coliziune cu un obiect în mișcare – nespecificat"
+    },
+    {
+      "list": "contact",
+      "code": "42",
+      "before": "Coliziune - cu un obiect în cadere",
+      "after": "Coliziune - cu un obiect în cădere"
+    },
+    {
+      "list": "contact",
+      "code": "44",
+      "before": "Coliziune - cu un obiect în rotație,mișcare, obiecte transportate, vehicule",
+      "after": "Coliziune - cu un obiect în rotație, mișcare, obiecte transportate, vehicule"
+    },
+    {
+      "list": "contact",
+      "code": "45",
+      "before": "Coliziune - cu un obiect, inclusiv vehicule - coliziune cu o persoana",
+      "after": "Coliziune – cu un obiect, inclusiv vehicule – coliziune cu o persoană (victima fiind în mișcare)"
+    },
+    {
+      "list": "contact",
+      "code": "49",
+      "before": "Alte grupuri 40 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 40 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "50",
+      "before": "Contact cu un Agent Material ascutit, cu vârf, contondent-nespecificat",
+      "after": "Contact cu un Agent Material ascuțit, cu vârf, contondent-nespecificat"
+    },
+    {
+      "list": "contact",
+      "code": "51",
+      "before": "Contact cu un Agent Material ascutit(cutit, lama, etc.)",
+      "after": "Contact cu un Agent Material ascuțit(cuțit, lamă, etc.)"
+    },
+    {
+      "list": "contact",
+      "code": "52",
+      "before": "Contact cu un Agent Material cu vârf ascutit (cui, instrument ascutit, etc.)",
+      "after": "Contact cu un Agent Material cu vârf ascuțit (cui, instrument ascuțit, etc.)"
+    },
+    {
+      "list": "contact",
+      "code": "59",
+      "before": "Alte grupuri 50 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 50 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "60",
+      "before": "Capcane, cazaturi - nespecificate",
+      "after": "Capcane, căzături - nespecificate"
+    },
+    {
+      "list": "contact",
+      "code": "61",
+      "before": "Capcane, cazaturi - în",
+      "after": "Capcane, căzături - în"
+    },
+    {
+      "list": "contact",
+      "code": "62",
+      "before": "Capcane, cazaturi - sub",
+      "after": "Capcane, căzături - sub"
+    },
+    {
+      "list": "contact",
+      "code": "63",
+      "before": "Capcane, cazaturi - între",
+      "after": "Capcane, căzături - între"
+    },
+    {
+      "list": "contact",
+      "code": "64",
+      "before": "Un membru, mana, sau deget rupt, sau tăiat(amputat)",
+      "after": "Un membru, mână, sau deget rupt, sau tăiat(amputat)"
+    },
+    {
+      "list": "contact",
+      "code": "69",
+      "before": "Alte grupuri 60 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 60 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "72",
+      "before": "Leziuni fizice - din cauza radiatiilor, zgomotului, luminii sau presiunii",
+      "after": "Leziuni fizice - din cauza radiațiilor, zgomotului, luminii sau presiunii"
+    },
+    {
+      "list": "contact",
+      "code": "73",
+      "before": "Socuri sau presiuni mentale",
+      "after": "Șocuri sau presiuni mentale"
+    },
+    {
+      "list": "contact",
+      "code": "79",
+      "before": "Alte grupuri 70 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 70 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "80",
+      "before": "Muscatura, zgarietura, etc. (provocate de către un animal sau de om) nespecificate",
+      "after": "Mușcătură, zgârietură, etc. (provocate de către un animal sau de om) nespecificate"
+    },
+    {
+      "list": "contact",
+      "code": "81",
+      "before": "Muscatura",
+      "after": "Mușcătură"
+    },
+    {
+      "list": "contact",
+      "code": "82",
+      "before": "Intepaturi provocate de insecte sau de pești",
+      "after": "Înțepături provocate de insecte sau de pești"
+    },
+    {
+      "list": "contact",
+      "code": "83",
+      "before": "Lovituri, muscaturi, strangulari",
+      "after": "Lovituri, mușcături, strangulări"
+    },
+    {
+      "list": "contact",
+      "code": "89",
+      "before": "Alte grupuri 80 de tipul Contacte - Modalități de ranire nespecificate mai sus",
+      "after": "Alte grupuri 80 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "list": "contact",
+      "code": "99",
+      "before": "Alte Contacte - Modalități de ranire neprezentate în clasificarea de mai sus ----------------------------------------------------------------------------------------",
+      "after": "Alte Contacte - Modalități de rănire neprezentate în clasificarea de mai sus"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "000",
+      "before": "Nu exista informații",
+      "after": "Nu există informații"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "010",
+      "before": "Zona industriala-nespecificata",
+      "after": "Zonă industrială-nespecificată"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "011",
+      "before": "Zona productiva, fabrica, atelier",
+      "after": "Zonă productivă, fabrică, atelier"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "023",
+      "before": "Exploatări miniere, excavații, santuri (inclusiv exploatări miniere și cariere de piatra)",
+      "after": "Exploatări miniere, excavații, șanțuri (inclusiv exploatări miniere și cariere de piatră)"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "025",
+      "before": "Construcții - pe / peste apa",
+      "after": "Construcții - pe / peste apă"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "032",
+      "before": "Ferme - imasuri",
+      "after": "Ferme - imașuri"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "040",
+      "before": "Arii de activitate tertiare, birouri, zone de distractie, divertisment nespecificate",
+      "after": "Arii de activitate terțiare, birouri, zone de distracție, divertisment nespecificate"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "041",
+      "before": "Birouri, sali de ședința, biblioteci etc.",
+      "after": "Birouri, săli de ședință, biblioteci etc."
+    },
+    {
+      "list": "workEnvironment",
+      "code": "042",
+      "before": "Instituții de învățământ, școli, școli secundare, colegii, universități, crese, asistenta medicală",
+      "after": "Instituții de învățământ, școli, școli secundare, colegii, universități, creșe, asistența medicală"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "043",
+      "before": "Zone diverse(inclusiv strazile cu spații comerciale)",
+      "after": "Zone diverse (inclusiv străzile cu spații comerciale)"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "044",
+      "before": "Restaurante, zone de petrecere a timpului liber, zone de vizita temporară(inclusiv muzee, sali de auditie, stadioane, etc.)",
+      "after": "Restaurante, zone de petrecere a timpului liber, zone de vizită temporară (inclusiv muzee, săli de audiție, stadioane, etc.)"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "061",
+      "before": "Zone publice deschise (autostrazi, șosele, parcari, sali de asteptare ale garilor și aeroporturilor, etc.)",
+      "after": "Zone publice deschise (autostrăzi, șosele, parcări, săli de așteptare ale gărilor și aeroporturilor, etc.)"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "062",
+      "before": "Mijloace de transport- terestre sau feroviare - private sau publice",
+      "after": "Mijloace de transport – terestre sau feroviare – private sau publice (toate tipurile: tren, autobuz, mașină, etc.)"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "063",
+      "before": "Zone asimilate locurilor publice, dar cu acces restrictionat: linii de tren, piste de aterizare, piste pentru cursele de mașini",
+      "after": "Zone asimilate locurilor publice, dar cu acces restricționat: linii de tren, piste de aterizare, piste pentru cursele de mașini"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "081",
+      "before": "Zone acoperite - sali de sport, sali de gimnastica, piscine acoperite",
+      "after": "Zone acoperite - săli de sport, săli de gimnastică, piscine acoperite"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "091",
+      "before": "Zone la înălțime - fixe (acoperisuri, terase, etc.)",
+      "after": "Zone la înălțime - fixe (acoperișuri, terase, etc.)"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "110",
+      "before": "Pe/peste apa, exclusiv părțile din construcții - nespecificate",
+      "after": "Pe/peste apă, exclusiv părțile din construcții - nespecificate"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "111",
+      "before": "Mări și oceane – aboard all types of vessels, platforms, ships, boats, barges",
+      "after": "Mări și oceane – la bordul tuturor tipurilor de nave, platforme, vapoare, bărci, barje"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "112",
+      "before": "Lacuri, râuri, porturi - bordul tuturor tipurilor de vase, platforme, vapoare, barci, barje",
+      "after": "Lacuri, râuri, porturi - bordul tuturor tipurilor de vase, platforme, vapoare, bărci, barje"
+    },
+    {
+      "list": "workEnvironment",
+      "code": "121",
+      "before": "Medii cu presiune ridicată-sub apa (sarituri)",
+      "after": "Medii cu presiune ridicată – sub apă (sărituri)"
+    },
+    {
+      "list": "materialAgent",
+      "code": "10.16.03.00",
+      "before": null,
+      "after": "Mașini pentru umplerea sacilor"
+    },
+    {
+      "list": "materialAgent",
+      "code": "10.16.04.00",
+      "before": null,
+      "after": "Mașini de cusut, lipit ambalajele"
+    }
+  ],
+  "materialCodeTranscription": [
+    {
+      "before": "01.02.01 03",
+      "after": "01.02.01.03",
+      "label": "Alte suprafeţe alunecoase, inclusiv din cauza lichidelor (cu excepţia apei) sau a altor substanţe imprastiate pe podea: ulei, grasime, etc."
+    },
+    {
+      "before": "05.02.04 01",
+      "after": "05.02.04.01",
+      "label": "Instalaţii electrice(fixe, de joasa tensiune)"
+    },
+    {
+      "before": "07.04.04 0X",
+      "after": "07.04.04.0X",
+      "label": "Cutit circular"
+    },
+    {
+      "before": "10.02 07.0H",
+      "after": "10.02.07.0H",
+      "label": "Maşini rotative"
+    },
+    {
+      "before": "10.02.09 00",
+      "after": "10.02.09.00",
+      "label": "Maşini de filtrat şi separat, prese"
+    },
+    {
+      "before": "10.01.01.00",
+      "after": "10.03.01.00",
+      "label": "Maşini pentru procese chimice, reactoare industriale"
+    },
+    {
+      "before": "10.01.01.00",
+      "after": "10.03.01.01",
+      "label": "Echipamente pentru tratamentul cu pesticide"
+    },
+    {
+      "before": "10.01.01.02",
+      "after": "10.03.01.02",
+      "label": "Reactoare, echipamente de distilare"
+    },
+    {
+      "before": "10.01.01.03",
+      "after": "10.03.01.03",
+      "label": "Bãi şi alte echipamente pentru tratamente chimice"
+    },
+    {
+      "before": "10.07.05.00",
+      "after": "10.07.05.0F",
+      "label": "Prese pentru cãlcat"
+    },
+    {
+      "before": "10.0S.03.00",
+      "after": "10.08.03.00",
+      "label": "Maşini de netezit (cu cilindri)"
+    },
+    {
+      "before": "10.08.03.06",
+      "after": "10.08.03.0B",
+      "label": "Maşini de indoit, de curbat(tuburi, profile, etc.)"
+    },
+    {
+      "before": "10.10.06 0X",
+      "after": "10.10.06.0X",
+      "label": "Masina de tamponat"
+    },
+    {
+      "before": "10.10.15 0X",
+      "after": "10.10.15.0X",
+      "label": "Strung pentru lemn, strung pentru piele"
+    },
+    {
+      "before": "10.10.99 00",
+      "after": "10.10.99.00",
+      "label": "Alte aparate pentru slefuirea suprafeţelor"
+    },
+    {
+      "before": "10.13 04.0E",
+      "after": "10.13.04.0E",
+      "label": "Masina de cusut Minerva"
+    },
+    {
+      "before": "l0.15.12.0X",
+      "after": "10.15.12.0X",
+      "label": "Maşini pentru fixarea spiralelor pe caiete"
+    },
+    {
+      "before": "10.16 01.0Y",
+      "after": "10.16.01.0Y",
+      "label": "Masina de comprimat"
+    },
+    {
+      "before": "10.16.04.0Y",
+      "after": "10.16.04.00",
+      "label": "Alte maşini de impachetat"
+    },
+    {
+      "before": "11.01.99.00",
+      "after": "17.02.99.00",
+      "label": "Alte calculatoare şi echipamente de birou automate"
+    }
+  ],
+  "materialWordSpelling": {
+    "(cu excepția": " (cu excepția",
+    "(ski, role)": "(schiuri, role)",
+    "..": ".",
+    "Acoperisuri": "Acoperișuri",
+    "Aparatura": "Aparatură",
+    "Aprinzatoare": "Aprinzătoare",
+    "Aschii": "Așchii",
+    "Batator": "Bătător",
+    "Biciclete, scooters": "Biciclete, trotinete",
+    "Brate": "Brațe",
+    "Cabina": "Cabină",
+    "Caramizi": "Cărămizi",
+    "Carlige": "Cârlige",
+    "Casti": "Căști",
+    "Cizela": "Cizelă",
+    "Cleste": "Clește",
+    "Clesti": "Clești",
+    "Cobra": "Cobră",
+    "Cutit": "Cuțit",
+    "Cutite": "Cuțite",
+    "Cuva": "Cuvă",
+    "Dalti": "Dălți",
+    "Deschizator": "Deschizător",
+    "Desfacator": "Desfăcător",
+    "Despicator": "Despicător",
+    "Distrugator": "Distrugător",
+    "Fantani": "Fântâni",
+    "Fierastrau": "Fierăstrău",
+    "Foarfeca": "Foarfecă",
+    "Ghilotina": "Ghilotină",
+    "Impletitor": "Împletitor",
+    "Incalzitoare": "Încălzitoare",
+    "Incarcatoare": "Încărcătoare",
+    "Incarcaturi": "Încărcături",
+    "Intrari": "Intrări",
+    "Lama": "Lamă",
+    "Lampi": "Lămpi",
+    "Lant": "Lanț",
+    "Lanturi": "Lanțuri",
+    "Masa de ": "Masă de ",
+    "Masina": "Mașină",
+    "Matrite": "Matrițe",
+    "Maturi": "Mături",
+    "Misina": "Mișină",
+    "Misini": "Mașini",
+    "Moara": "Moară",
+    "Morisca": "Morișcă",
+    "Motociclete, scooters": "Motociclete, scutere",
+    "Paianjeni": "Păianjeni",
+    "Paleti": "Paleți",
+    "Paraziti": "Paraziți",
+    "Parghii": "Pârghii",
+    "Partitii": "Partiții",
+    "Peste": "Pește",
+    "Piulita": "Piuliță",
+    "Presa": "Presă",
+    "Punti": "Punți",
+    "Rascheta": "Rașchetă",
+    "Rasnita": "Râșniță",
+    "Razatoare": "Răzătoare",
+    "Razuitoare": "Răzuitoare",
+    "Roti": "Roți",
+    "Sabloane": "Șabloane",
+    "Sapaligi": "Săpăligi",
+    "Sasiuri": "Șasiuri",
+    "Scripeti": "Scripeți",
+    "Serpi": "Șerpi",
+    "Sfasietor": "Sfâșietor",
+    "Slotter": "Mașină de mortezat",
+    "Spalator": "Spălător",
+    "Surubelnite": "Șurubelnițe",
+    "Suruburi": "Șuruburi",
+    "Tabacarii": "Tăbăcării",
+    "Taietoare": "Tăietoare",
+    "Taietor": "Tăietor",
+    "Telecabina": "Telecabină",
+    "Toba": "Tobă",
+    "Tocator": "Tocător",
+    "Transportor pe curle": "Transportor pe curele",
+    "Urina": "Urină",
+    "Uscatoare": "Uscătoare",
+    "Uscator": "Uscător",
+    "Usi": "Uși",
+    "Vestimentatie": "Vestimentație",
+    "acoperisuri": "acoperișuri",
+    "actionata": "acționată",
+    "adresa": "adresă",
+    "afanat": "afânat",
+    "agricultura": "agricultură",
+    "apa": "apă",
+    "aparatura": "aparatură",
+    "asamblarilor": "asamblărilor",
+    "aschiat": "așchiat",
+    "aschii": "așchii",
+    "ascutit": "ascuțit",
+    "aspiratie": "aspirație",
+    "autogena": "autogenă",
+    "barbierit": "bărbierit",
+    "barne": "bârne",
+    "bataie": "bătaie",
+    "blanuri": "blănuri",
+    "bobina": "bobină",
+    "brate": "brațe",
+    "bucatarie": "bucătărie",
+    "busteni": "bușteni",
+    "ca": "că",
+    "cadere": "cădere",
+    "cantarirea": "cântărirea",
+    "captusit": "căptușit",
+    "caramida": "cărămidă",
+    "caramizi": "cărămizi",
+    "carlige": "cârlige",
+    "carnii": "cărnii",
+    "cartus": "cartuș",
+    "carucioare": "cărucioare",
+    "cauza": "cauză",
+    "ciocanele": "ciocănele",
+    "ciocolata": "ciocolată",
+    "circulara": "circulară",
+    "clesti": "clești",
+    "coborator": "coborâtor",
+    "comanda": "comandă",
+    "continua": "continuă",
+    "coperti": "coperți",
+    "crapat": "crăpat",
+    "crema": "cremă",
+    "crescatorie": "crescătorie",
+    "croaziera": "croazieră",
+    "curatare": "curățare",
+    "curatat": "curățat",
+    "curentilor": "curenților",
+    "cutit": "cuțit",
+    "cutite": "cuțite",
+    "cutitelor": "cuțitelor",
+    "cuva": "cuvă",
+    "daltuit": "dăltuit",
+    "daracit": "dărăcit",
+    "descarcator": "descărcător",
+    "desurubat": "deșurubat",
+    "dilutie": "diluție",
+    "din lenm": "din lemn",
+    "doua": "două",
+    "dubla": "dublă",
+    "electrica": "electrică",
+    "electricc": "electrice",
+    "eruptii": "erupții",
+    "esafoduri": "eșafoduri",
+    "exista": "există",
+    "extractia": "extracția",
+    "fantani": "fântâni",
+    "fierastrau": "fierăstrău",
+    "fixa": "fixă",
+    "flacara": "flacără",
+    "flacarii": "flăcării",
+    "flama": "flamă",
+    "forma": "formă",
+    "frictiune": "fricțiune",
+    "fride": "firide",
+    "gaurit": "găurit",
+    "ghetii": "gheții",
+    "gradina": "grădină",
+    "grane": "grâne",
+    "grasime": "grăsime",
+    "grupa": "grupă",
+    "hartei": "hârtiei",
+    "hrana": "hrană",
+    "impachetare": "împachetare",
+    "impachetat": "împachetat",
+    "imprastiat": "împrăștiat",
+    "imprastiate": "împrăștiate",
+    "impreunat": "împreunat",
+    "inalta": "înaltă",
+    "incapsulat": "încapsulat",
+    "incarcatoare": "încărcătoare",
+    "incarcaturilor": "încărcăturilor",
+    "indoit": "îndoit",
+    "industriala": "industrială",
+    "infiletare": "înfiletare",
+    "infiletat": "înfiletat",
+    "inghetata": "înghețată",
+    "innodat": "înnodat",
+    "inpachetat": "împachetat",
+    "insurubare": "înșurubare",
+    "insurubat": "înșurubat",
+    "interna": "internă",
+    "intins": "întins",
+    "inundatii": "inundații",
+    "invelirea": "învelirea",
+    "invelit": "învelit",
+    "joasa": "joasă",
+    "jonctiune": "joncțiune",
+    "jonctiuni": "joncțiuni",
+    "lacuit": "lăcuit",
+    "lama": "lamă",
+    "lamela": "lamelă",
+    "lant": "lanț",
+    "lastari": "lăstari",
+    "leagane": "leagăne",
+    "legatorie": "legătorie",
+    "longitudinala": "longitudinală",
+    "macelarie": "măcelărie",
+    "macinat": "măcinat",
+    "mainilor": "mâinilor",
+    "mana": "mână",
+    "mancarea": "mâncarea",
+    "maner": "mâner",
+    "masina": "mașina",
+    "masinii": "mașinii",
+    "medicina": "medicină",
+    "melitat": "melițat",
+    "mica": "mică",
+    "moara": "moară",
+    "mobila": "mobilă",
+    "nava": "navă",
+    "navale": "năvale",
+    "neprezentati": "neprezentați",
+    "neprezventate": "neprezentate",
+    "nucleara": "nucleară",
+    "ocupational": "ocupațional",
+    "oxiacetilena": "oxiacetilenă",
+    "paleti": "paleți",
+    "pana": "până",
+    "panglica": "panglică",
+    "panificatie": "panificație",
+    "parghii": "pârghii",
+    "parlit": "pârlit",
+    "partii": "părții",
+    "partitii": "partiții",
+    "parul": "părul",
+    "pedala": "pedală",
+    "peste": "pește",
+    "piatra": "piatră",
+    "pieptanat": "pieptănat",
+    "pisator": "pisător",
+    "pivotanta": "pivotantă",
+    "plasma": "plasmă",
+    "portionat": "porționat",
+    "pozitionat": "poziționat",
+    "prajituri": "prăjituri",
+    "presa": "presă",
+    "proba": "probă",
+    "punti": "punți",
+    "radiatii": "radiații",
+    "raspa": "rașpă",
+    "rasucirea": "răsucirea",
+    "reactie": "reacție",
+    "reincalzit": "reîncălzit",
+    "rezistenta": "rezistență",
+    "robineti": "robineți",
+    "rotativa": "rotativă",
+    "roti": "roți",
+    "rotile": "roțile",
+    "rutiera": "rutieră",
+    "sabloane": "șabloane",
+    "saliva": "salivă",
+    "santuri": "șanțuri",
+    "santuti": "șanțuri",
+    "sarma": "sârmă",
+    "sasiuri": "șasiuri",
+    "scanteie": "scânteie",
+    "scara": "scară",
+    "schite": "schițe",
+    "scripeti": "scripeți",
+    "serpi": "șerpi",
+    "sfasiat": "sfâșiat",
+    "siguranta": "siguranță",
+    "ski-uri": "schiuri",
+    "slefuirea": "șlefuirea",
+    "slefuit": "șlefuit",
+    "smaltuit": "smălțuit",
+    "sofer": "șofer",
+    "solventi": "solvenți",
+    "spalare": "spălare",
+    "sperma": "spermă",
+    "spirala": "spirală",
+    "spuma": "spumă",
+    "stantat": "ștanțat",
+    "sticla": "sticlă",
+    "sticlarie": "sticlărie",
+    "strangere": "strângere",
+    "sudura": "sudură",
+    "suprafata": "suprafață",
+    "sursa": "sursă",
+    "suruburi": "șuruburi",
+    "sustinere": "susținere",
+    "tabacarie": "tăbăcărie",
+    "tabacarii": "tăbăcării",
+    "taierea": "tăierea",
+    "taietoare": "tăietoare",
+    "taietor": "tăietor",
+    "taieturi": "tăieturi",
+    "temperatura": "temperatură",
+    "tesut": "țesut",
+    "textila": "textilă",
+    "tigla": "țiglă",
+    "tigle": "țigle",
+    "tocator": "tocător",
+    "transat": "tranșat",
+    "tubulatura": "tubulatură",
+    "urina": "urină",
+    "uscatoare": "uscătoare",
+    "usi": "uși",
+    "vascoase": "vâscoase",
+    "ventilatia": "ventilația",
+    "vestimentatie": "vestimentație",
+    "vibratii": "vibrații",
+    "zapezii": "zăpezii",
+    "zavoare": "zăvoare",
+    "zimtat": "zimțat"
+  }
+}

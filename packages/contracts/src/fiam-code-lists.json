@@ -1,0 +1,3252 @@
+{
+  "deviation": [
+    {
+      "code": "00",
+      "label": "Nu există informații"
+    },
+    {
+      "code": "10",
+      "label": "Abaterea cauzată de probleme electrice, explozii, incendii - nespecificată"
+    },
+    {
+      "code": "11",
+      "label": "Probleme electrice datorită deteriorării echipamentului - contact indirect"
+    },
+    {
+      "code": "12",
+      "label": "Probleme electrice - contact indirect"
+    },
+    {
+      "code": "13",
+      "label": "Explozii"
+    },
+    {
+      "code": "14",
+      "label": "Incendii"
+    },
+    {
+      "code": "19",
+      "label": "Alte grupuri 10 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "20",
+      "label": "Abaterea prin inundare, răsturnare, scurgere de vapori, emisii de gaze nespecificată"
+    },
+    {
+      "code": "21",
+      "label": "Stare solidă - inundare, răsturnare"
+    },
+    {
+      "code": "22",
+      "label": "Stare lichidă - scurgere, înnoroire, curgere, împroșcare, stropire"
+    },
+    {
+      "code": "23",
+      "label": "Stare gazoasă - vaporizare, aerosoli, formațiuni gazoase"
+    },
+    {
+      "code": "24",
+      "label": "Material pulverizant - fum, praf/particule în suspensie/emisii"
+    },
+    {
+      "code": "29",
+      "label": "Alte grupuri 20 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "30",
+      "label": "Spargerea, explozia, crăparea, alunecarea, prăbușirea, dărâmarea Agentului material - nespecificate"
+    },
+    {
+      "code": "31",
+      "label": "Spargerea materialului - la zona de contact"
+    },
+    {
+      "code": "32",
+      "label": "Explozia - ce cauzează crăparea (pentru lemn, sticlă, metal, piatră, plastic, altele)"
+    },
+    {
+      "code": "33",
+      "label": "Alunecare, prăbușire, dărâmare a Agentului material (asupra victimei)"
+    },
+    {
+      "code": "34",
+      "label": "Alunecare, prăbușire, dărâmare a Agentului material (tras de victimă)"
+    },
+    {
+      "code": "35",
+      "label": "Alunecare, prăbușire, dărâmare a Agentului material – aflat la nivelul victimei"
+    },
+    {
+      "code": "39",
+      "label": "Alte grupuri 30 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "40",
+      "label": "Pierderea controlului (total sau parțial) asupra mașinii, mijloacelor de transport sau echipamentelor de lucru, instrumentelor acționate manual, obiectelor, animalelor-nespecificate"
+    },
+    {
+      "code": "41",
+      "label": "Pierderea controlului (total sau parțial)- al mașinii (inclusiv pornirea nedorită) sau al materialului de lucru"
+    },
+    {
+      "code": "42",
+      "label": "Pierderea controlului (total sau parțial) - asupra mașinii, mijloacelor de transport sau echipamentelor de lucru, (motorizate sau nu)"
+    },
+    {
+      "code": "43",
+      "label": "Pierderea controlului (total sau parțial) - asupra instrumentelor de lucru (motorizate sau nu) sau asupra materialului conținut de instrumentul de lucru"
+    },
+    {
+      "code": "44",
+      "label": "Pierderea controlului (total sau parțial) - asupra obiectului (mutat, mânuit, etc.)"
+    },
+    {
+      "code": "45",
+      "label": "Pierderea controlului (total sau parțial) - asupra unui animal"
+    },
+    {
+      "code": "49",
+      "label": "Alte grupuri 40 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "50",
+      "label": "Alunecarea-împiedicarea și prăbușirea unei persoane - nespecificate"
+    },
+    {
+      "code": "51",
+      "label": "Prăbușirea persoanei - la un nivel inferior poziției anterioare"
+    },
+    {
+      "code": "52",
+      "label": "Alunecarea - împiedicarea și prăbușirea persoanei - la același nivel"
+    },
+    {
+      "code": "59",
+      "label": "Alte grupuri 50 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "60",
+      "label": "Mișcarea corpului conducând la leziuni externe - nespecificate"
+    },
+    {
+      "code": "61",
+      "label": "Călcarea pe un obiect ascuțit"
+    },
+    {
+      "code": "62",
+      "label": "Așezarea în genunchi, așezarea pe scaun, înclinarea"
+    },
+    {
+      "code": "63",
+      "label": "Agățarea sau cărarea pe moment a unui obiect"
+    },
+    {
+      "code": "64",
+      "label": "Mișcări necoordonate, acțiuni nesincronizate"
+    },
+    {
+      "code": "69",
+      "label": "Alte grupuri 60 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "70",
+      "label": "Mișcarea corpului conducând la leziuni interne - nespecificate"
+    },
+    {
+      "code": "71",
+      "label": "Urcarea, cărarea, ridicarea în picioare"
+    },
+    {
+      "code": "72",
+      "label": "Împingerea, tragerea"
+    },
+    {
+      "code": "73",
+      "label": "Așezarea, ridicarea"
+    },
+    {
+      "code": "74",
+      "label": "Rotirea, învârtirea"
+    },
+    {
+      "code": "75",
+      "label": "Călcarea greșită, răsucirea piciorului sau a călcâiului, alunecare fără prăbușire"
+    },
+    {
+      "code": "79",
+      "label": "Alte grupuri 70 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "80",
+      "label": "Șocul, înghețul, violența, agresiunea, amenințarea- nespecificate"
+    },
+    {
+      "code": "81",
+      "label": "Șocul, înghețul"
+    },
+    {
+      "code": "82",
+      "label": "Violența, agresiunea, amenințarea – între angajații companiei aflați sub autoritatea companiei angajatoare"
+    },
+    {
+      "code": "83",
+      "label": "Violența, agresiunea, amenințarea- din partea altor companii asupra victimelor care își îndeplinesc sarcinile de lucru (șoferii mijloacelor de transport, etc.)"
+    },
+    {
+      "code": "84",
+      "label": "Agresiunea, atacul - unui animal"
+    },
+    {
+      "code": "85",
+      "label": "Prezența victimei sau a unei terțe persoane în postura de a crea un pericol pentru ea însăși, sau o altă posibilitate"
+    },
+    {
+      "code": "89",
+      "label": "Alte grupuri 80 de tipul Abatere nespecificată mai sus"
+    },
+    {
+      "code": "99",
+      "label": "Alte abateri neprezentate în clasificarea de mai sus"
+    }
+  ],
+  "physicalActivity": [
+    {
+      "code": "00",
+      "label": "Nu există informații"
+    },
+    {
+      "code": "10",
+      "label": "Operare mecanică - nespecificată"
+    },
+    {
+      "code": "11",
+      "label": "Pornirea, oprirea mașinii de lucru"
+    },
+    {
+      "code": "12",
+      "label": "Alimentarea, descărcarea mașinii de lucru"
+    },
+    {
+      "code": "13",
+      "label": "Monitorizare, operarea sau conducerea mașinii"
+    },
+    {
+      "code": "19",
+      "label": "Alte grupuri 10 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "code": "20",
+      "label": "Activități cu instrumente de mână - nespecificate"
+    },
+    {
+      "code": "21",
+      "label": "Activități cu instrumente de mână, acționate manual"
+    },
+    {
+      "code": "22",
+      "label": "Activități cu instrumente de mână, motorizate"
+    },
+    {
+      "code": "29",
+      "label": "Alte grupuri 20 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "code": "30",
+      "label": "Conducerea mijloacelor de transport sau a echipamentelor de lucru nespecificată"
+    },
+    {
+      "code": "31",
+      "label": "Conducerea mijloacelor de transport sau a echipamentelor de lucru mobile și motorizate"
+    },
+    {
+      "code": "32",
+      "label": "Conducerea mijloacelor de transport sau a echipamentelor de lucru mobile și nemotorizate"
+    },
+    {
+      "code": "33",
+      "label": "Pasager la bordul unui mijloc de transport"
+    },
+    {
+      "code": "39",
+      "label": "Alte grupuri 30 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "code": "40",
+      "label": "Mânuirea obiectelor - nespecificată"
+    },
+    {
+      "code": "41",
+      "label": "Ținerea, apucarea, plasarea - pe nivel orizontal"
+    },
+    {
+      "code": "42",
+      "label": "Strângerea, îndoirea, ruperea, refacerea, deșurubarea, rotirea"
+    },
+    {
+      "code": "43",
+      "label": "Forțarea, agățarea, ridicarea, așezarea- pe o poziție verticală"
+    },
+    {
+      "code": "44",
+      "label": "Aruncarea, bruscarea"
+    },
+    {
+      "code": "45",
+      "label": "Deschiderea, închiderea (unei cutii, pachet, colet)"
+    },
+    {
+      "code": "46",
+      "label": "Turnarea, umplerea, udarea, vopsirea, golirea"
+    },
+    {
+      "code": "47",
+      "label": "Deschiderea, împingerea"
+    },
+    {
+      "code": "49",
+      "label": "Alte grupuri 30 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "code": "50",
+      "label": "Ducerea obiectelor în mână - nespecificată"
+    },
+    {
+      "code": "51",
+      "label": "Verticală – ridicarea, ridicarea, coborârea unui obiect"
+    },
+    {
+      "code": "52",
+      "label": "Orizontală - tragerea, împingerea, rostogolirea unui obiect"
+    },
+    {
+      "code": "53",
+      "label": "Transportarea unei încărcături - de către o persoană"
+    },
+    {
+      "code": "59",
+      "label": "Alte grupuri 40 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "code": "60",
+      "label": "Mutarea obiectelor - nespecificată"
+    },
+    {
+      "code": "61",
+      "label": "Mers, alergare, urcare, coborâre, etc."
+    },
+    {
+      "code": "62",
+      "label": "Intrare, ieșire"
+    },
+    {
+      "code": "63",
+      "label": "Sărituri"
+    },
+    {
+      "code": "64",
+      "label": "Târâre, cățărare, etc."
+    },
+    {
+      "code": "65",
+      "label": "Ridicare, așezare(pe scaun)"
+    },
+    {
+      "code": "66",
+      "label": "Înot, scufundare"
+    },
+    {
+      "code": "67",
+      "label": "Mutare"
+    },
+    {
+      "code": "69",
+      "label": "Alte grupuri 50 de tipul Acțiune fizică efectivă nespecificată mai sus"
+    },
+    {
+      "code": "70",
+      "label": "Prezența - nespecificată"
+    },
+    {
+      "code": "99",
+      "label": "Alte grupuri 50 de tipul Acțiune fizică efectivă nespecificată sau neprezentată în clasificarea de mai sus"
+    }
+  ],
+  "workingProcess": [
+    {
+      "code": "00",
+      "label": "Nu există informații"
+    },
+    {
+      "code": "10",
+      "label": "Producție, fabricare, procesare, depozitare - toate tipurile- nespecificate"
+    },
+    {
+      "code": "11",
+      "label": "Producție, fabricare, procesare - toate tipurile"
+    },
+    {
+      "code": "12",
+      "label": "Depozitare - toate tipurile"
+    },
+    {
+      "code": "19",
+      "label": "Alte grupuri 10 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "code": "20",
+      "label": "Excavații, Construcții, Reparații, Demolări - nespecificate"
+    },
+    {
+      "code": "21",
+      "label": "Excavații"
+    },
+    {
+      "code": "22",
+      "label": "Construcții - construcția clădirilor"
+    },
+    {
+      "code": "23",
+      "label": "Construcții - construcții civile, infrastructuri, șosele, poduri, baraje, porturi"
+    },
+    {
+      "code": "24",
+      "label": "Remodelare, reparații, extensii, lucrări întreținere a construcțiilor toate tipurile de construcții"
+    },
+    {
+      "code": "25",
+      "label": "Demolări - toate tipurile de construcții"
+    },
+    {
+      "code": "29",
+      "label": "Alte grupuri 20 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "code": "30",
+      "label": "Activități agricole, forestiere, horticole, piscicole, creșterea animalelor-nespecificate"
+    },
+    {
+      "code": "31",
+      "label": "Activități agricole - cultivarea suprafețelor agricole"
+    },
+    {
+      "code": "32",
+      "label": "Activități agricole - legumicultura, horticultura"
+    },
+    {
+      "code": "33",
+      "label": "Activități agricole - creșterea animalelor"
+    },
+    {
+      "code": "34",
+      "label": "Activități forestiere"
+    },
+    {
+      "code": "35",
+      "label": "Piscicultura, pescuit"
+    },
+    {
+      "code": "39",
+      "label": "Alte activități 30 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "code": "40",
+      "label": "Activități intelectuale - nespecificate"
+    },
+    {
+      "code": "41",
+      "label": "Servicii publice de ajutor și asistența către publicul larg"
+    },
+    {
+      "code": "42",
+      "label": "Activități intelectuale - activități didactice, procesare de date, munca de birou, organizare, conducere"
+    },
+    {
+      "code": "43",
+      "label": "Activități comerciale – cumpărare, vânzare și servicii asociate"
+    },
+    {
+      "code": "49",
+      "label": "Alte activități 40 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "code": "50",
+      "label": "Alte activități relaționate activităților codificate 10, 20, 30 și 40 – nespecificate"
+    },
+    {
+      "code": "51",
+      "label": "Punerea în funcțiune, pregătirea de lucru, instalarea, montarea, dezasamblarea instalațiilor"
+    },
+    {
+      "code": "52",
+      "label": "Întreținerea, repararea, ajustarea"
+    },
+    {
+      "code": "53",
+      "label": "Curățarea zonei de lucru, a mașinilor - industrial sau manual"
+    },
+    {
+      "code": "54",
+      "label": "Conducerea generală, de toate tipurile"
+    },
+    {
+      "code": "55",
+      "label": "Monitorizarea, inspecția proceselor de producție, a mijloacelor de transport, echipamentelor - cu sau fără echipamente de motorizare"
+    },
+    {
+      "code": "59",
+      "label": "Alte grupuri 50 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "code": "60",
+      "label": "Activități sportive, artistice și de mișcare - nespecificate"
+    },
+    {
+      "code": "61",
+      "label": "Activități de mișcare, inclusiv la bordul mijloacelor de transport"
+    },
+    {
+      "code": "62",
+      "label": "Activități sportive, artistice"
+    },
+    {
+      "code": "69",
+      "label": "Alte grupuri 60 de tipul Activitate desfășurată nespecificată mai sus"
+    },
+    {
+      "code": "99",
+      "label": "Alte \"Activități desfășurate\" neprezentate în clasificarea de mai sus"
+    }
+  ],
+  "materialSuffix": [
+    {
+      "code": "0A",
+      "label": "Piatră, minereuri"
+    },
+    {
+      "code": "0B",
+      "label": "Metal"
+    },
+    {
+      "code": "0C",
+      "label": "Lemn"
+    },
+    {
+      "code": "0D",
+      "label": "Cauciuc, plastic"
+    },
+    {
+      "code": "0E",
+      "label": "Hârtie, carton"
+    },
+    {
+      "code": "0F",
+      "label": "Textile"
+    },
+    {
+      "code": "0G",
+      "label": "Piele"
+    },
+    {
+      "code": "0H",
+      "label": "Alimente"
+    }
+  ],
+  "workerCauses": [
+    {
+      "code": "00",
+      "label": "CAUZE DEPENDENTE DE EXECUTANT – nespecifice"
+    },
+    {
+      "code": "01",
+      "label": "Neutilizarea mijloacelor de protecție din dotare"
+    },
+    {
+      "code": "02",
+      "label": "Neefectuare la timp de operații indispensabile securității muncii"
+    },
+    {
+      "code": "03",
+      "label": "Efectuare necorespunzătoare de comenzi, manevre"
+    },
+    {
+      "code": "04",
+      "label": "Efectuare necorespunzătoare de poziționări, consolidări, fixări etc."
+    },
+    {
+      "code": "05",
+      "label": "Efectuare necorespunzătoare de asamblări"
+    },
+    {
+      "code": "06",
+      "label": "Efectuare necorespunzătoare de reglaje"
+    },
+    {
+      "code": "07",
+      "label": "Utilizare necorespunzătoare a mijloacelor de protecție"
+    },
+    {
+      "code": "08",
+      "label": "Efectuare, în afară sarcinilor de muncă a pornirii de mijloace de transport, instalații, mașini / utilaje"
+    },
+    {
+      "code": "09",
+      "label": "Efectuare, în afară sarcinilor de muncă a întreruperii funcționării instalațiilor, mașinilor și utilajelor"
+    },
+    {
+      "code": "10",
+      "label": "Efectuare, în afară sarcinilor de muncă a alimentării cu curent electric sau fluide"
+    },
+    {
+      "code": "11",
+      "label": "Efectuare, în afară sarcinilor de muncă a opririi alimentării cu curent electric sau fluide"
+    },
+    {
+      "code": "12",
+      "label": "Expunere, în afară sarcinilor de muncă prin deplasare/staționare în locuri/zone cu pericol permanent/temporar"
+    },
+    {
+      "code": "13",
+      "label": "Comunicări accidentogene prin conținutul lor"
+    },
+    {
+      "code": "14",
+      "label": "Comunicări accidentogene prin defecțiunile transmiterii"
+    },
+    {
+      "code": "15",
+      "label": "Căderi la același nivel prin dezechilibrare"
+    },
+    {
+      "code": "16",
+      "label": "Căderi la același nivel prin alunecare"
+    },
+    {
+      "code": "17",
+      "label": "Căderi la același nivel prin antrenare"
+    },
+    {
+      "code": "18",
+      "label": "Căderi la același nivel prin împiedicare"
+    },
+    {
+      "code": "19",
+      "label": "Căderi de la înălțime prin pășire în gol"
+    },
+    {
+      "code": "20",
+      "label": "Căderi de la înălțime prin dezechilibrare"
+    },
+    {
+      "code": "21",
+      "label": "Căderi de la înălțime prin alunecare"
+    },
+    {
+      "code": "22",
+      "label": "Căderi de la înălțime prin antrenare"
+    },
+    {
+      "code": "23",
+      "label": "Căderi de la înălțime datorită reacțiilor spontane inadecvate în caz de pericol"
+    },
+    {
+      "code": "24",
+      "label": "Prezența la lucru sub influența alcoolului"
+    },
+    {
+      "code": "25",
+      "label": "Prezența la lucru în stare de oboseală"
+    },
+    {
+      "code": "26",
+      "label": "Prezența la lucru sub influența unor medicamente"
+    },
+    {
+      "code": "27",
+      "label": "Prezența la lucru sub influența unor stări emoționale puternice"
+    },
+    {
+      "code": "28",
+      "label": "Prezența la lucru cu anihilarea bruscă a capacității funcționale"
+    },
+    {
+      "code": "29",
+      "label": "Prezența la lucru în condiții psiho-fiziologice necorespunzătoare datorate altor cauze"
+    }
+  ],
+  "environmentCauses": [
+    {
+      "code": "000",
+      "label": "CAUZE DEPENDENTE DE MEDIUL DE MUNCĂ – nespecifice"
+    },
+    {
+      "code": "108",
+      "label": "Temperatura aerului ridicată"
+    },
+    {
+      "code": "109",
+      "label": "Temperatura aerului scăzută"
+    },
+    {
+      "code": "110",
+      "label": "Umiditatea aerului ridicată"
+    },
+    {
+      "code": "111",
+      "label": "Umiditatea aerului scăzută"
+    },
+    {
+      "code": "112",
+      "label": "Viteza curenților de aer"
+    },
+    {
+      "code": "113",
+      "label": "Aeroionizarea pozitivă excesivă"
+    },
+    {
+      "code": "114",
+      "label": "Presiune scăzută a aerului"
+    },
+    {
+      "code": "115",
+      "label": "Presiune ridicată a aerului"
+    },
+    {
+      "code": "116",
+      "label": "Suprapresiune în adâncimea apelor"
+    },
+    {
+      "code": "117",
+      "label": "Zgomot excesiv"
+    },
+    {
+      "code": "118",
+      "label": "Ultrasunete"
+    },
+    {
+      "code": "119",
+      "label": "Nivel de iluminare scăzut"
+    },
+    {
+      "code": "120",
+      "label": "Strălucire mare"
+    },
+    {
+      "code": "121",
+      "label": "Orbire directă sau prin reflexie"
+    },
+    {
+      "code": "122",
+      "label": "Pâlpâire"
+    },
+    {
+      "code": "123",
+      "label": "Radiații infraroșii (calorice)"
+    },
+    {
+      "code": "124",
+      "label": "Radiații ultraviolete"
+    },
+    {
+      "code": "125",
+      "label": "Microunde"
+    },
+    {
+      "code": "126",
+      "label": "Radiații electromagnetice cu frecvență înaltă, medie și joasă"
+    },
+    {
+      "code": "127",
+      "label": "Laseri"
+    },
+    {
+      "code": "128",
+      "label": "Radiații ionizante alfa"
+    },
+    {
+      "code": "129",
+      "label": "Radiații ionizante beta"
+    },
+    {
+      "code": "130",
+      "label": "Radiații ionizante gamma"
+    },
+    {
+      "code": "131",
+      "label": "Potențial electrostatic"
+    },
+    {
+      "code": "132",
+      "label": "Trăsnete"
+    },
+    {
+      "code": "133",
+      "label": "Inundații"
+    },
+    {
+      "code": "134",
+      "label": "Vânt"
+    },
+    {
+      "code": "135",
+      "label": "Grindină"
+    },
+    {
+      "code": "136",
+      "label": "Viscol"
+    },
+    {
+      "code": "137",
+      "label": "Alunecări, surpări, prăbușiri de teren sau copaci"
+    },
+    {
+      "code": "138",
+      "label": "Avalanșe"
+    },
+    {
+      "code": "139",
+      "label": "Seisme"
+    },
+    {
+      "code": "140",
+      "label": "Gaze, aerosoli, vapori toxici"
+    },
+    {
+      "code": "141",
+      "label": "Gaze, aerosoli, vapori caustici"
+    },
+    {
+      "code": "142",
+      "label": "Pulberi, gaze, vapori inflamabili în aer"
+    },
+    {
+      "code": "143",
+      "label": "Pulberi, gaze, vapori explozivi în aer"
+    },
+    {
+      "code": "144",
+      "label": "Pulberi pneumoconiogene"
+    },
+    {
+      "code": "145",
+      "label": "Bacterii"
+    },
+    {
+      "code": "146",
+      "label": "Viruși"
+    },
+    {
+      "code": "147",
+      "label": "Richeți"
+    },
+    {
+      "code": "148",
+      "label": "Spirocheți"
+    },
+    {
+      "code": "149",
+      "label": "Ciuperci"
+    },
+    {
+      "code": "150",
+      "label": "Protozoare"
+    },
+    {
+      "code": "151",
+      "label": "Mediu subteran"
+    },
+    {
+      "code": "152",
+      "label": "Mediu aerian"
+    },
+    {
+      "code": "153",
+      "label": "Altitudini mari"
+    },
+    {
+      "code": "154",
+      "label": "Mediu acvatic"
+    },
+    {
+      "code": "155",
+      "label": "Mediu subacvatic"
+    },
+    {
+      "code": "156",
+      "label": "Mediu mlăștinos"
+    },
+    {
+      "code": "157",
+      "label": "Mediu extraterestru"
+    },
+    {
+      "code": "158",
+      "label": "Mediu cu conținut redus de oxigen"
+    },
+    {
+      "code": "159",
+      "label": "Relații neprincipiale între șef și subaltern"
+    },
+    {
+      "code": "160",
+      "label": "Relații neprincipiale între membrii colectivului"
+    },
+    {
+      "code": "161",
+      "label": "Activitate în condiții de izolare socială"
+    },
+    {
+      "code": "162",
+      "label": "Stări de panică"
+    },
+    {
+      "code": "163",
+      "label": "Alte cauze"
+    }
+  ],
+  "equipmentCauses": [
+    {
+      "code": "00",
+      "label": "CAUZE DEPENDENTE DE MIJLOACELE DE PRODUCȚIE – nespecifice"
+    },
+    {
+      "code": "30",
+      "label": "Deplasări sub efectul gravitației prin alunecare"
+    },
+    {
+      "code": "31",
+      "label": "Deplasări sub efectul gravitației prin rostogolire/rulare"
+    },
+    {
+      "code": "32",
+      "label": "Deplasări sub efectul gravitației prin răsturnare"
+    },
+    {
+      "code": "33",
+      "label": "Deplasări sub efectul gravitației prin cădere liberă"
+    },
+    {
+      "code": "34",
+      "label": "Deplasări sub efectul gravitației prin scurgere"
+    },
+    {
+      "code": "35",
+      "label": "Deplasări sub efectul gravitației prin deversare"
+    },
+    {
+      "code": "36",
+      "label": "Deplasări sub efectul gravitației prin surpare"
+    },
+    {
+      "code": "37",
+      "label": "Deplasări sub efectul gravitației prin prăbușire"
+    },
+    {
+      "code": "38",
+      "label": "Deplasări sub efectul gravitației prin scufundare"
+    },
+    {
+      "code": "39",
+      "label": "Mișcări ale mașinilor, mecanismelor, în funcționare normală"
+    },
+    {
+      "code": "40",
+      "label": "Mișcări ale mașinilor, mecanismelor, declanșate contraindicat"
+    },
+    {
+      "code": "41",
+      "label": "Mișcări ale mașinilor, mecanismelor, întrerupte contraindicat"
+    },
+    {
+      "code": "42",
+      "label": "Mișcări ale mașinilor, mecanismelor, în condiții de imposibilitate a declanșării (pornirii)"
+    },
+    {
+      "code": "43",
+      "label": "Mișcări ale mașinilor, mecanismelor, în condiții de imposibilitate a întreruperii (opririi)"
+    },
+    {
+      "code": "44",
+      "label": "Mișcări ale mașinilor, mecanismelor, în condiții de imposibilitate a dozării"
+    },
+    {
+      "code": "45",
+      "label": "Mișcări funcționale și disfuncționale, devieri de la traiectoriile normale (ex: ale pieselor în mișcare, ale mijloacelor de transport)"
+    },
+    {
+      "code": "46",
+      "label": "Mișcări funcționale și disfuncționale, balans"
+    },
+    {
+      "code": "47",
+      "label": "Mișcări funcționale și disfuncționale, recul (ex: al unui furtun, al unei manivele)"
+    },
+    {
+      "code": "48",
+      "label": "Mișcări funcționale și disfuncționale, șocuri excesive la pornire sau oprire"
+    },
+    {
+      "code": "49",
+      "label": "Mișcări funcționale și disfuncționale, desprinderea și proiectarea de corpuri, particule (ex: la polizare)"
+    },
+    {
+      "code": "50",
+      "label": "Mișcări funcționale și disfuncționale, jet, erupție (materiale lichide, gazoase sau pulverulente)"
+    },
+    {
+      "code": "51",
+      "label": "Obiecte sau suprafețe înțepătoare"
+    },
+    {
+      "code": "52",
+      "label": "Obiecte sau suprafețe cu muchii tăioase"
+    },
+    {
+      "code": "53",
+      "label": "Obiecte sau suprafețe abrazive"
+    },
+    {
+      "code": "54",
+      "label": "Obiecte sau suprafețe alunecoase"
+    },
+    {
+      "code": "55",
+      "label": "Obiecte sau suprafețe adezive"
+    },
+    {
+      "code": "56",
+      "label": "Obiecte sau suprafețe cu denivelări"
+    },
+    {
+      "code": "57",
+      "label": "Corpuri sau suprafețe cu temperaturi ridicate"
+    },
+    {
+      "code": "58",
+      "label": "Corpuri sau suprafețe cu temperaturi scăzute"
+    },
+    {
+      "code": "59",
+      "label": "Pericol de electrocutare directă"
+    },
+    {
+      "code": "60",
+      "label": "Pericol de electrocutare indirectă"
+    },
+    {
+      "code": "61",
+      "label": "Pericol de electrocutare la tensiune de pas"
+    },
+    {
+      "code": "62",
+      "label": "Vibrații excesive ale sculelor, utilajelor, elementelor de construcție datorate curentului electric"
+    },
+    {
+      "code": "63",
+      "label": "Explozii datorate curentului electric"
+    },
+    {
+      "code": "64",
+      "label": "Implozii datorate curentului electric"
+    },
+    {
+      "code": "65",
+      "label": "Incendii datorate curentului electric"
+    },
+    {
+      "code": "66",
+      "label": "Flăcări-flame datorate curentului electric"
+    },
+    {
+      "code": "67",
+      "label": "Contact sau manipulare substanțe toxice"
+    },
+    {
+      "code": "68",
+      "label": "Contact sau manipulare substanțe caustice"
+    },
+    {
+      "code": "69",
+      "label": "Contact sau manipulare substanțe inflamabile"
+    },
+    {
+      "code": "70",
+      "label": "Contact sau manipulare substanțe explozive"
+    },
+    {
+      "code": "71",
+      "label": "Contact sau manipulare culturi de bacterii"
+    },
+    {
+      "code": "72",
+      "label": "Contact sau manipulare culturi de viruși"
+    },
+    {
+      "code": "73",
+      "label": "Contact sau manipulare culturi de richeți"
+    },
+    {
+      "code": "74",
+      "label": "Contact sau manipulare culturi de spirocheți"
+    },
+    {
+      "code": "75",
+      "label": "Contact sau manipulare culturi de ciuperci"
+    },
+    {
+      "code": "76",
+      "label": "Contact sau manipulare protozoare"
+    },
+    {
+      "code": "77",
+      "label": "Contact sau manipulare plante periculoase"
+    },
+    {
+      "code": "78",
+      "label": "Contact sau manipulare animale periculoase"
+    },
+    {
+      "code": "79",
+      "label": "Poziții de lucru forțate sau vicioase"
+    },
+    {
+      "code": "80",
+      "label": "Contactul prelungit cu apă (prezența în obiectul muncii sau în spațiul de lucru)"
+    },
+    {
+      "code": "81",
+      "label": "Efort static mare (prin intensitate și/sau durată)"
+    },
+    {
+      "code": "82",
+      "label": "Dificultatea efectuării mișcărilor și riscul contactelor periculoase legate de spațiul de muncă"
+    },
+    {
+      "code": "83",
+      "label": "Forță fizică excesivă"
+    },
+    {
+      "code": "84",
+      "label": "Viteză de execuție excesivă"
+    },
+    {
+      "code": "85",
+      "label": "Subsolicitare fizică (ex.: în sarcina de supraveghere)"
+    },
+    {
+      "code": "86",
+      "label": "Suprasolicitare senzorială (ex.: asamblări de piese mici)"
+    },
+    {
+      "code": "87",
+      "label": "Distribuția excesivă a atenției în condiții de ritm impus (ex.: activitate de dispecerat)"
+    },
+    {
+      "code": "88",
+      "label": "Monotonia muncii"
+    },
+    {
+      "code": "89",
+      "label": "Luarea unor decizii (dificile și de mare răspundere) în timp limitat"
+    },
+    {
+      "code": "90",
+      "label": "Precizie mare a mișcărilor în spațiu și/sau în timp"
+    },
+    {
+      "code": "91",
+      "label": "Alte cauze"
+    }
+  ],
+  "taskCauses": [
+    {
+      "code": "000",
+      "label": "CAUZE DEPENDENTE DE SARCINA DE MUNCĂ – nespecifice"
+    },
+    {
+      "code": "092",
+      "label": "Omisiuni în prestabilirea operațiilor de muncă"
+    },
+    {
+      "code": "093",
+      "label": "Erori în prestabilirea operațiilor de muncă"
+    },
+    {
+      "code": "094",
+      "label": "Repartizare executant cu pregătire profesională necorespunzătoare pe locurile de muncă"
+    },
+    {
+      "code": "095",
+      "label": "Repartizare executant cu instruire incompletă în domeniul securității și sănătății în munca"
+    },
+    {
+      "code": "096",
+      "label": "Repartizare executant cu incompatibilități psiho-fiziologice față de cerințele locului de muncă"
+    },
+    {
+      "code": "097",
+      "label": "Admiterea la lucru în condiții psiho-fiziologice necorespunzătoare"
+    },
+    {
+      "code": "098",
+      "label": "Tolerarea abaterilor de la disciplina tehnologică"
+    },
+    {
+      "code": "099",
+      "label": "Tolerarea abaterilor de la respectarea normelor de securitatea muncii"
+    },
+    {
+      "code": "100",
+      "label": "Neasigurarea corelării și/sau coordonării unor operații de muncă desfășurate în cadrul unor lucrări complexe"
+    },
+    {
+      "code": "101",
+      "label": "Admiterea desfășurării lucrului cu mijloace de producție necorespunzătoare"
+    },
+    {
+      "code": "102",
+      "label": "Amplasarea necorespunzătoare a mijlocului de producție"
+    },
+    {
+      "code": "103",
+      "label": "Neasigurarea întreținerii și exploatării corespunzătoare a mijloacelor de producție"
+    },
+    {
+      "code": "104",
+      "label": "Prevederea utilizării unor materii prime sau materiale necorespunzătoare cerințelor de securitate"
+    },
+    {
+      "code": "105",
+      "label": "Neasigurarea condițiilor normate privitoare la mediul de muncă (microclimă, iluminat, zgomot și vibrații, radiații, etc.)"
+    },
+    {
+      "code": "106",
+      "label": "Prevenirea unui ritm de muncă necorespunzător"
+    },
+    {
+      "code": "107",
+      "label": "Alte cauze"
+    }
+  ],
+  "citizenship": [
+    {
+      "code": "0",
+      "label": "Necunoscută"
+    },
+    {
+      "code": "1",
+      "label": "Română"
+    },
+    {
+      "code": "2",
+      "label": "Alte cetățenii din UE"
+    },
+    {
+      "code": "3",
+      "label": "Cetățenii din afara UE"
+    }
+  ],
+  "contact": [
+    {
+      "code": "00",
+      "label": "Nu există informații"
+    },
+    {
+      "code": "10",
+      "label": "Contactul electric, termic, sau cu substanțe nocive - nespecificat"
+    },
+    {
+      "code": "11",
+      "label": "Contact indirect cu arc electric, scânteie, fulger(pasiv)"
+    },
+    {
+      "code": "12",
+      "label": "Contact direct cu curentul electric (electrocutare)"
+    },
+    {
+      "code": "13",
+      "label": "Contact cu flacără sau cu obiecte sau medii fierbinți sau arzând"
+    },
+    {
+      "code": "14",
+      "label": "Contact cu obiecte sau medii reci sau înghețate"
+    },
+    {
+      "code": "15",
+      "label": "Contact cu substanțe nocive - pe cale nazală sau bucală, prin inhalare"
+    },
+    {
+      "code": "16",
+      "label": "Contact cu substanțe nocive - pe/prin piele sau ochi"
+    },
+    {
+      "code": "17",
+      "label": "Contact cu substanțe nocive - pe cale digestivă prin înghițire"
+    },
+    {
+      "code": "19",
+      "label": "Alte grupuri 10 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "20",
+      "label": "Inundare, acoperire, învăluire - nespecificate"
+    },
+    {
+      "code": "21",
+      "label": "Inundare cu lichid"
+    },
+    {
+      "code": "22",
+      "label": "Acoperire cu un corp solid"
+    },
+    {
+      "code": "23",
+      "label": "Învăluit în, înconjurat de particule gazoase sau arzând în aer"
+    },
+    {
+      "code": "29",
+      "label": "Alte grupuri 20 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "30",
+      "label": "Impact orizontal sau vertical cu obiecte staționare (victima fiind în mișcare) - nespecificate"
+    },
+    {
+      "code": "31",
+      "label": "Mișcare verticală, prăbușire pe/sau frontal (rezultând o căzătură)"
+    },
+    {
+      "code": "32",
+      "label": "Mișcare orizontală, prăbușire pe/sau frontal"
+    },
+    {
+      "code": "39",
+      "label": "Alte grupuri 30 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "40",
+      "label": "Coliziune cu un obiect în mișcare – nespecificat"
+    },
+    {
+      "code": "41",
+      "label": "Coliziune - cu un obiect în zbor"
+    },
+    {
+      "code": "42",
+      "label": "Coliziune - cu un obiect în cădere"
+    },
+    {
+      "code": "43",
+      "label": "Coliziune - cu un obiect în balans"
+    },
+    {
+      "code": "44",
+      "label": "Coliziune - cu un obiect în rotație, mișcare, obiecte transportate, vehicule"
+    },
+    {
+      "code": "45",
+      "label": "Coliziune – cu un obiect, inclusiv vehicule – coliziune cu o persoană (victima fiind în mișcare)"
+    },
+    {
+      "code": "49",
+      "label": "Alte grupuri 40 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "50",
+      "label": "Contact cu un Agent Material ascuțit, cu vârf, contondent-nespecificat"
+    },
+    {
+      "code": "51",
+      "label": "Contact cu un Agent Material ascuțit(cuțit, lamă, etc.)"
+    },
+    {
+      "code": "52",
+      "label": "Contact cu un Agent Material cu vârf ascuțit (cui, instrument ascuțit, etc.)"
+    },
+    {
+      "code": "53",
+      "label": "Contact cu un Agent Material greu sau contondent"
+    },
+    {
+      "code": "59",
+      "label": "Alte grupuri 50 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "60",
+      "label": "Capcane, căzături - nespecificate"
+    },
+    {
+      "code": "61",
+      "label": "Capcane, căzături - în"
+    },
+    {
+      "code": "62",
+      "label": "Capcane, căzături - sub"
+    },
+    {
+      "code": "63",
+      "label": "Capcane, căzături - între"
+    },
+    {
+      "code": "64",
+      "label": "Un membru, mână, sau deget rupt, sau tăiat(amputat)"
+    },
+    {
+      "code": "69",
+      "label": "Alte grupuri 60 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "70",
+      "label": "Leziuni fizice sau mentale - nespecificate"
+    },
+    {
+      "code": "71",
+      "label": "Leziuni fizice - ale sistemului muscular"
+    },
+    {
+      "code": "72",
+      "label": "Leziuni fizice - din cauza radiațiilor, zgomotului, luminii sau presiunii"
+    },
+    {
+      "code": "73",
+      "label": "Șocuri sau presiuni mentale"
+    },
+    {
+      "code": "79",
+      "label": "Alte grupuri 70 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "80",
+      "label": "Mușcătură, zgârietură, etc. (provocate de către un animal sau de om) nespecificate"
+    },
+    {
+      "code": "81",
+      "label": "Mușcătură"
+    },
+    {
+      "code": "82",
+      "label": "Înțepături provocate de insecte sau de pești"
+    },
+    {
+      "code": "83",
+      "label": "Lovituri, mușcături, strangulări"
+    },
+    {
+      "code": "89",
+      "label": "Alte grupuri 80 de tipul Contacte - Modalități de rănire nespecificate mai sus"
+    },
+    {
+      "code": "99",
+      "label": "Alte Contacte - Modalități de rănire neprezentate în clasificarea de mai sus"
+    }
+  ],
+  "enterpriseSize": [
+    {
+      "code": "0",
+      "label": "0 angajați"
+    },
+    {
+      "code": "1",
+      "label": "1–9 angajați"
+    },
+    {
+      "code": "2",
+      "label": "10–49 angajați"
+    },
+    {
+      "code": "3",
+      "label": "50–249 angajați"
+    },
+    {
+      "code": "4",
+      "label": "250–499 angajați"
+    },
+    {
+      "code": "5",
+      "label": "500 angajați sau mai mult"
+    },
+    {
+      "code": "9",
+      "label": "Nr. necunoscut de angajați"
+    }
+  ],
+  "accidentScope": [
+    {
+      "code": null,
+      "label": "Individual",
+      "key": "individual"
+    },
+    {
+      "code": null,
+      "label": "Colectiv",
+      "key": "colectiv"
+    }
+  ],
+  "ownership": [
+    {
+      "code": null,
+      "label": "Capital social integral de stat",
+      "key": "stat_integral"
+    },
+    {
+      "code": null,
+      "label": "Capital social de stat peste 50%",
+      "key": "stat_majoritar"
+    },
+    {
+      "code": null,
+      "label": "Capital social privat peste 50%",
+      "key": "privat_majoritar"
+    },
+    {
+      "code": null,
+      "label": "Capital social integral privat românesc sau românesc și străin",
+      "key": "privat_integral"
+    },
+    {
+      "code": null,
+      "label": "Proprietate cooperatistă",
+      "key": "cooperatista"
+    },
+    {
+      "code": null,
+      "label": "Proprietate obștească",
+      "key": "obsteasca"
+    },
+    {
+      "code": null,
+      "label": "Proprietate integral străină",
+      "key": "straina_integral"
+    },
+    {
+      "code": null,
+      "label": "Proprietate publică de interes național și local",
+      "key": "publica"
+    },
+    {
+      "code": null,
+      "label": "Alte tipuri de capital",
+      "key": "alta"
+    }
+  ],
+  "legalForm": [
+    {
+      "code": "SA",
+      "label": "Societate pe acțiuni"
+    },
+    {
+      "code": "SRL",
+      "label": "Societate cu Răspundere Limitată"
+    },
+    {
+      "code": "SCS",
+      "label": "Societate în Comandită Simplă"
+    },
+    {
+      "code": "SNC",
+      "label": "Societate în Nume Colectiv"
+    },
+    {
+      "code": "RA",
+      "label": "Regie Autonomă"
+    },
+    {
+      "code": "OC1",
+      "label": "Cooperativă meșteșugărească"
+    },
+    {
+      "code": "OC2",
+      "label": "Cooperativă de consum"
+    },
+    {
+      "code": "OC3",
+      "label": "Cooperativă de credit"
+    },
+    {
+      "code": "SAG",
+      "label": "Societate agricolă"
+    },
+    {
+      "code": "OSL",
+      "label": "Organizație cu Scop Lucrativ"
+    },
+    {
+      "code": "ALT",
+      "label": "Altă formă juridică (unitate economică, culturală, socială, obștească fără formă juridică expresă)"
+    },
+    {
+      "code": "SCA",
+      "label": "Societate în Comandită pe Acțiuni"
+    }
+  ],
+  "activityFrequency": [
+    {
+      "code": null,
+      "label": "curent",
+      "key": "curent"
+    },
+    {
+      "code": null,
+      "label": "ocazional",
+      "key": "ocazional"
+    },
+    {
+      "code": null,
+      "label": "excepțional",
+      "key": "exceptional"
+    }
+  ],
+  "invalidityGrade": [
+    {
+      "code": "I",
+      "label": "GR.I"
+    },
+    {
+      "code": "II",
+      "label": "GR.II"
+    },
+    {
+      "code": "III",
+      "label": "GR.III"
+    }
+  ],
+  "activityTraining": [
+    {
+      "code": null,
+      "label": "instruită",
+      "key": "instruita"
+    },
+    {
+      "code": null,
+      "label": "insuficient instruită",
+      "key": "insuficient_instruita"
+    },
+    {
+      "code": null,
+      "label": "neinstruită",
+      "key": "neinstruita"
+    }
+  ],
+  "county": [
+    {
+      "code": "01",
+      "label": "Alba",
+      "regionCode": "7",
+      "geographicCode": "701"
+    },
+    {
+      "code": "02",
+      "label": "Arad",
+      "regionCode": "5",
+      "geographicCode": "502"
+    },
+    {
+      "code": "03",
+      "label": "Argeș",
+      "regionCode": "3",
+      "geographicCode": "303"
+    },
+    {
+      "code": "04",
+      "label": "Bacău",
+      "regionCode": "1",
+      "geographicCode": "104"
+    },
+    {
+      "code": "05",
+      "label": "Bihor",
+      "regionCode": "6",
+      "geographicCode": "605"
+    },
+    {
+      "code": "06",
+      "label": "Bistrița-Năsăud",
+      "regionCode": "6",
+      "geographicCode": "606"
+    },
+    {
+      "code": "07",
+      "label": "Botoșani",
+      "regionCode": "1",
+      "geographicCode": "107"
+    },
+    {
+      "code": "08",
+      "label": "Brașov",
+      "regionCode": "7",
+      "geographicCode": "708"
+    },
+    {
+      "code": "09",
+      "label": "Brăila",
+      "regionCode": "2",
+      "geographicCode": "209"
+    },
+    {
+      "code": "10",
+      "label": "Buzău",
+      "regionCode": "2",
+      "geographicCode": "210"
+    },
+    {
+      "code": "11",
+      "label": "Caraș-Severin",
+      "regionCode": "5",
+      "geographicCode": "511"
+    },
+    {
+      "code": "12",
+      "label": "Călărași",
+      "regionCode": "3",
+      "geographicCode": "312"
+    },
+    {
+      "code": "13",
+      "label": "Cluj",
+      "regionCode": "6",
+      "geographicCode": "613"
+    },
+    {
+      "code": "14",
+      "label": "Constanța",
+      "regionCode": "2",
+      "geographicCode": "214"
+    },
+    {
+      "code": "15",
+      "label": "Covasna",
+      "regionCode": "7",
+      "geographicCode": "715"
+    },
+    {
+      "code": "16",
+      "label": "Dâmbovița",
+      "regionCode": "3",
+      "geographicCode": "316"
+    },
+    {
+      "code": "17",
+      "label": "Dolj",
+      "regionCode": "4",
+      "geographicCode": "417"
+    },
+    {
+      "code": "18",
+      "label": "Galați",
+      "regionCode": "2",
+      "geographicCode": "218"
+    },
+    {
+      "code": "19",
+      "label": "Giurgiu",
+      "regionCode": "3",
+      "geographicCode": "319"
+    },
+    {
+      "code": "20",
+      "label": "Gorj",
+      "regionCode": "4",
+      "geographicCode": "420"
+    },
+    {
+      "code": "21",
+      "label": "Harghita",
+      "regionCode": "7",
+      "geographicCode": "721"
+    },
+    {
+      "code": "22",
+      "label": "Hunedoara",
+      "regionCode": "5",
+      "geographicCode": "522"
+    },
+    {
+      "code": "23",
+      "label": "Ialomița",
+      "regionCode": "3",
+      "geographicCode": "323"
+    },
+    {
+      "code": "24",
+      "label": "Iași",
+      "regionCode": "1",
+      "geographicCode": "124"
+    },
+    {
+      "code": "25",
+      "label": "Ilfov",
+      "regionCode": "8",
+      "geographicCode": "825"
+    },
+    {
+      "code": "26",
+      "label": "Maramureș",
+      "regionCode": "6",
+      "geographicCode": "626"
+    },
+    {
+      "code": "27",
+      "label": "Mehedinți",
+      "regionCode": "4",
+      "geographicCode": "427"
+    },
+    {
+      "code": "28",
+      "label": "Mureș",
+      "regionCode": "7",
+      "geographicCode": "728"
+    },
+    {
+      "code": "29",
+      "label": "Neamț",
+      "regionCode": "1",
+      "geographicCode": "129"
+    },
+    {
+      "code": "30",
+      "label": "Olt",
+      "regionCode": "4",
+      "geographicCode": "430"
+    },
+    {
+      "code": "31",
+      "label": "Prahova",
+      "regionCode": "3",
+      "geographicCode": "331"
+    },
+    {
+      "code": "32",
+      "label": "Satu Mare",
+      "regionCode": "6",
+      "geographicCode": "632"
+    },
+    {
+      "code": "33",
+      "label": "Sălaj",
+      "regionCode": "6",
+      "geographicCode": "633"
+    },
+    {
+      "code": "34",
+      "label": "Sibiu",
+      "regionCode": "7",
+      "geographicCode": "734"
+    },
+    {
+      "code": "35",
+      "label": "Suceava",
+      "regionCode": "1",
+      "geographicCode": "135"
+    },
+    {
+      "code": "36",
+      "label": "Teleorman",
+      "regionCode": "3",
+      "geographicCode": "336"
+    },
+    {
+      "code": "37",
+      "label": "Timiș",
+      "regionCode": "5",
+      "geographicCode": "537"
+    },
+    {
+      "code": "38",
+      "label": "Tulcea",
+      "regionCode": "2",
+      "geographicCode": "238"
+    },
+    {
+      "code": "39",
+      "label": "Vaslui",
+      "regionCode": "1",
+      "geographicCode": "139"
+    },
+    {
+      "code": "40",
+      "label": "Vâlcea",
+      "regionCode": "4",
+      "geographicCode": "440"
+    },
+    {
+      "code": "41",
+      "label": "Vrancea",
+      "regionCode": "2",
+      "geographicCode": "241"
+    },
+    {
+      "code": "42",
+      "label": "Municip. București",
+      "regionCode": "8",
+      "geographicCode": "842"
+    }
+  ],
+  "geographicLocation": [
+    {
+      "code": "104",
+      "label": "Bacău",
+      "regionCode": "1",
+      "countyCode": "04"
+    },
+    {
+      "code": "107",
+      "label": "Botoșani",
+      "regionCode": "1",
+      "countyCode": "07"
+    },
+    {
+      "code": "124",
+      "label": "Iași",
+      "regionCode": "1",
+      "countyCode": "24"
+    },
+    {
+      "code": "129",
+      "label": "Neamț",
+      "regionCode": "1",
+      "countyCode": "29"
+    },
+    {
+      "code": "135",
+      "label": "Suceava",
+      "regionCode": "1",
+      "countyCode": "35"
+    },
+    {
+      "code": "139",
+      "label": "Vaslui",
+      "regionCode": "1",
+      "countyCode": "39"
+    },
+    {
+      "code": "209",
+      "label": "Brăila",
+      "regionCode": "2",
+      "countyCode": "09"
+    },
+    {
+      "code": "210",
+      "label": "Buzău",
+      "regionCode": "2",
+      "countyCode": "10"
+    },
+    {
+      "code": "214",
+      "label": "Constanța",
+      "regionCode": "2",
+      "countyCode": "14"
+    },
+    {
+      "code": "218",
+      "label": "Galați",
+      "regionCode": "2",
+      "countyCode": "18"
+    },
+    {
+      "code": "238",
+      "label": "Tulcea",
+      "regionCode": "2",
+      "countyCode": "38"
+    },
+    {
+      "code": "241",
+      "label": "Vrancea",
+      "regionCode": "2",
+      "countyCode": "41"
+    },
+    {
+      "code": "303",
+      "label": "Argeș",
+      "regionCode": "3",
+      "countyCode": "03"
+    },
+    {
+      "code": "312",
+      "label": "Călărași",
+      "regionCode": "3",
+      "countyCode": "12"
+    },
+    {
+      "code": "316",
+      "label": "Dâmbovița",
+      "regionCode": "3",
+      "countyCode": "16"
+    },
+    {
+      "code": "319",
+      "label": "Giurgiu",
+      "regionCode": "3",
+      "countyCode": "19"
+    },
+    {
+      "code": "323",
+      "label": "Ialomița",
+      "regionCode": "3",
+      "countyCode": "23"
+    },
+    {
+      "code": "331",
+      "label": "Prahova",
+      "regionCode": "3",
+      "countyCode": "31"
+    },
+    {
+      "code": "336",
+      "label": "Teleorman",
+      "regionCode": "3",
+      "countyCode": "36"
+    },
+    {
+      "code": "417",
+      "label": "Dolj",
+      "regionCode": "4",
+      "countyCode": "17"
+    },
+    {
+      "code": "420",
+      "label": "Gorj",
+      "regionCode": "4",
+      "countyCode": "20"
+    },
+    {
+      "code": "427",
+      "label": "Mehedinți",
+      "regionCode": "4",
+      "countyCode": "27"
+    },
+    {
+      "code": "430",
+      "label": "Olt",
+      "regionCode": "4",
+      "countyCode": "30"
+    },
+    {
+      "code": "440",
+      "label": "Vâlcea",
+      "regionCode": "4",
+      "countyCode": "40"
+    },
+    {
+      "code": "502",
+      "label": "Arad",
+      "regionCode": "5",
+      "countyCode": "02"
+    },
+    {
+      "code": "511",
+      "label": "Caraș-Severin",
+      "regionCode": "5",
+      "countyCode": "11"
+    },
+    {
+      "code": "522",
+      "label": "Hunedoara",
+      "regionCode": "5",
+      "countyCode": "22"
+    },
+    {
+      "code": "537",
+      "label": "Timiș",
+      "regionCode": "5",
+      "countyCode": "37"
+    },
+    {
+      "code": "605",
+      "label": "Bihor",
+      "regionCode": "6",
+      "countyCode": "05"
+    },
+    {
+      "code": "606",
+      "label": "Bistrița-Năsăud",
+      "regionCode": "6",
+      "countyCode": "06"
+    },
+    {
+      "code": "613",
+      "label": "Cluj",
+      "regionCode": "6",
+      "countyCode": "13"
+    },
+    {
+      "code": "626",
+      "label": "Maramureș",
+      "regionCode": "6",
+      "countyCode": "26"
+    },
+    {
+      "code": "632",
+      "label": "Satu Mare",
+      "regionCode": "6",
+      "countyCode": "32"
+    },
+    {
+      "code": "633",
+      "label": "Sălaj",
+      "regionCode": "6",
+      "countyCode": "33"
+    },
+    {
+      "code": "701",
+      "label": "Alba",
+      "regionCode": "7",
+      "countyCode": "01"
+    },
+    {
+      "code": "708",
+      "label": "Brașov",
+      "regionCode": "7",
+      "countyCode": "08"
+    },
+    {
+      "code": "715",
+      "label": "Covasna",
+      "regionCode": "7",
+      "countyCode": "15"
+    },
+    {
+      "code": "721",
+      "label": "Harghita",
+      "regionCode": "7",
+      "countyCode": "21"
+    },
+    {
+      "code": "728",
+      "label": "Mureș",
+      "regionCode": "7",
+      "countyCode": "28"
+    },
+    {
+      "code": "734",
+      "label": "Sibiu",
+      "regionCode": "7",
+      "countyCode": "34"
+    },
+    {
+      "code": "825",
+      "label": "Ilfov",
+      "regionCode": "8",
+      "countyCode": "25"
+    },
+    {
+      "code": "842",
+      "label": "Municip. București",
+      "regionCode": "8",
+      "countyCode": "42"
+    }
+  ],
+  "bodyPart": [
+    {
+      "code": "00",
+      "label": "Partea de corp rănită, nespecificată"
+    },
+    {
+      "code": "10",
+      "label": "Cap"
+    },
+    {
+      "code": "11",
+      "label": "Cap, creier, vase și nervuri craniene"
+    },
+    {
+      "code": "12",
+      "label": "Zona feței"
+    },
+    {
+      "code": "13",
+      "label": "Ochi"
+    },
+    {
+      "code": "14",
+      "label": "Urechi"
+    },
+    {
+      "code": "15",
+      "label": "Dinți"
+    },
+    {
+      "code": "18",
+      "label": "Cap, multiple părți afectate"
+    },
+    {
+      "code": "19",
+      "label": "Cap, alte părți nemenționate mai sus"
+    },
+    {
+      "code": "20",
+      "label": "Gât, inclusiv spinare și coloana vertebrală din zona superioară"
+    },
+    {
+      "code": "21",
+      "label": "Gât, inclusiv spinare și coloana vertebrală din zona superioară"
+    },
+    {
+      "code": "29",
+      "label": "Gât, alte părți nemenționate mai sus"
+    },
+    {
+      "code": "30",
+      "label": "Spate, inclusiv spinare și coloana vertebrală din zona inferioară"
+    },
+    {
+      "code": "31",
+      "label": "Spate, inclusiv spinare și coloana vertebrală din zona inferioară"
+    },
+    {
+      "code": "39",
+      "label": "Spate, alte părți nemenționate mai sus"
+    },
+    {
+      "code": "40",
+      "label": "Trunchi și organe"
+    },
+    {
+      "code": "41",
+      "label": "Cutia toracică, coaste, inclusiv legătura cu umerii"
+    },
+    {
+      "code": "42",
+      "label": "Coșul pieptului inclusiv organele din zonă"
+    },
+    {
+      "code": "43",
+      "label": "Zona pelviană și abdominală, inclusiv organele din zonă"
+    },
+    {
+      "code": "48",
+      "label": "Trunchi, multiple părți afectate"
+    },
+    {
+      "code": "49",
+      "label": "Trunchi, alte părți nemenționate mai sus"
+    },
+    {
+      "code": "50",
+      "label": "Extremități superioare"
+    },
+    {
+      "code": "51",
+      "label": "Umeri"
+    },
+    {
+      "code": "52",
+      "label": "Brațe, inclusiv coate"
+    },
+    {
+      "code": "53",
+      "label": "Mână"
+    },
+    {
+      "code": "54",
+      "label": "Degete"
+    },
+    {
+      "code": "55",
+      "label": "Încheietura mâinii"
+    },
+    {
+      "code": "58",
+      "label": "Extremități superioare, multiple părți afectate"
+    },
+    {
+      "code": "59",
+      "label": "Extremități superioare, alte părți nemenționate mai sus"
+    },
+    {
+      "code": "60",
+      "label": "Extremități inferioare"
+    },
+    {
+      "code": "61",
+      "label": "Șold și legăturile cu șoldul"
+    },
+    {
+      "code": "62",
+      "label": "Picior, inclusiv genunchi"
+    },
+    {
+      "code": "63",
+      "label": "Gleznă"
+    },
+    {
+      "code": "64",
+      "label": "Laba piciorului"
+    },
+    {
+      "code": "65",
+      "label": "Degete"
+    },
+    {
+      "code": "68",
+      "label": "Extremități inferioare, multiple părți afectate"
+    },
+    {
+      "code": "69",
+      "label": "Extremități inferioare, alte părți nemenționate mai sus"
+    },
+    {
+      "code": "70",
+      "label": "Întreg corpul și multiple părți, nespecificate"
+    },
+    {
+      "code": "71",
+      "label": "Întregul corp"
+    },
+    {
+      "code": "78",
+      "label": "Multiple părți ale corpului afectate"
+    },
+    {
+      "code": "99",
+      "label": "Alte părți rănite ale corpului, nemenționate mai sus"
+    }
+  ],
+  "workEnvironment": [
+    {
+      "code": "000",
+      "label": "Nu există informații"
+    },
+    {
+      "code": "010",
+      "label": "Zonă industrială-nespecificată"
+    },
+    {
+      "code": "011",
+      "label": "Zonă productivă, fabrică, atelier"
+    },
+    {
+      "code": "012",
+      "label": "Zona de întreținere, ateliere de reparații"
+    },
+    {
+      "code": "013",
+      "label": "Depozite, încărcare/descărcare"
+    },
+    {
+      "code": "019",
+      "label": "Alte grupuri 010 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "020",
+      "label": "Construcții, exploatări miniere nespecificate"
+    },
+    {
+      "code": "021",
+      "label": "Construcții-clădiri în construcție"
+    },
+    {
+      "code": "022",
+      "label": "Construcții-clădiri în demolare, reparații, întreținere"
+    },
+    {
+      "code": "023",
+      "label": "Exploatări miniere, excavații, șanțuri (inclusiv exploatări miniere și cariere de piatră)"
+    },
+    {
+      "code": "024",
+      "label": "Construcții - subterane"
+    },
+    {
+      "code": "025",
+      "label": "Construcții - pe / peste apă"
+    },
+    {
+      "code": "026",
+      "label": "Construcții - în medii cu presiune ridicată"
+    },
+    {
+      "code": "029",
+      "label": "Alte grupuri 020 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "030",
+      "label": "Ferme de creștere a animalelor, ferme piscicole, zone forestiere nespecificate"
+    },
+    {
+      "code": "031",
+      "label": "Ferme de creștere a animalelor"
+    },
+    {
+      "code": "032",
+      "label": "Ferme - imașuri"
+    },
+    {
+      "code": "033",
+      "label": "Ferme - livezi"
+    },
+    {
+      "code": "034",
+      "label": "Zone forestiere"
+    },
+    {
+      "code": "035",
+      "label": "Ferme piscicole, pescuit, culturi acvatice (construite artificial)"
+    },
+    {
+      "code": "036",
+      "label": "Grădini, parcuri, grădini botanice, grădini zoologice"
+    },
+    {
+      "code": "039",
+      "label": "Alte grupuri 030 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "040",
+      "label": "Arii de activitate terțiare, birouri, zone de distracție, divertisment nespecificate"
+    },
+    {
+      "code": "041",
+      "label": "Birouri, săli de ședință, biblioteci etc."
+    },
+    {
+      "code": "042",
+      "label": "Instituții de învățământ, școli, școli secundare, colegii, universități, creșe, asistența medicală"
+    },
+    {
+      "code": "043",
+      "label": "Zone diverse (inclusiv străzile cu spații comerciale)"
+    },
+    {
+      "code": "044",
+      "label": "Restaurante, zone de petrecere a timpului liber, zone de vizită temporară (inclusiv muzee, săli de audiție, stadioane, etc.)"
+    },
+    {
+      "code": "049",
+      "label": "Alte grupuri 040 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "050",
+      "label": "Instituții de sănătate - nespecificate"
+    },
+    {
+      "code": "051",
+      "label": "Instituții de sănătate, spitale, case de sănătate"
+    },
+    {
+      "code": "059",
+      "label": "Alte grupuri 050 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "060",
+      "label": "Zone publice - nespecificate"
+    },
+    {
+      "code": "061",
+      "label": "Zone publice deschise (autostrăzi, șosele, parcări, săli de așteptare ale gărilor și aeroporturilor, etc.)"
+    },
+    {
+      "code": "062",
+      "label": "Mijloace de transport – terestre sau feroviare – private sau publice (toate tipurile: tren, autobuz, mașină, etc.)"
+    },
+    {
+      "code": "063",
+      "label": "Zone asimilate locurilor publice, dar cu acces restricționat: linii de tren, piste de aterizare, piste pentru cursele de mașini"
+    },
+    {
+      "code": "069",
+      "label": "Alte grupuri 060 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "070",
+      "label": "Locuințe - nespecificate"
+    },
+    {
+      "code": "071",
+      "label": "Locuințe private"
+    },
+    {
+      "code": "072",
+      "label": "Părți cu caracter public al unor clădiri, anexe, grădini private"
+    },
+    {
+      "code": "079",
+      "label": "Alte grupuri 070 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "080",
+      "label": "Zone sportive-nespecificate"
+    },
+    {
+      "code": "081",
+      "label": "Zone acoperite - săli de sport, săli de gimnastică, piscine acoperite"
+    },
+    {
+      "code": "082",
+      "label": "Zone neacoperite(în aer liber)-stadioane, piscine neacoperite, piste de ski"
+    },
+    {
+      "code": "089",
+      "label": "Alte grupuri 080 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "090",
+      "label": "Zone aeriene, exclusiv părțile din construcții - nespecificate"
+    },
+    {
+      "code": "091",
+      "label": "Zone la înălțime - fixe (acoperișuri, terase, etc.)"
+    },
+    {
+      "code": "092",
+      "label": "Zone la înălțime - stâlpi, piloni, platforme suspendate"
+    },
+    {
+      "code": "093",
+      "label": "Zone aeriene-bordul avioanelor"
+    },
+    {
+      "code": "099",
+      "label": "Alte grupuri 090 de tipul Medii de lucru nemenționate mai sus"
+    },
+    {
+      "code": "100",
+      "label": "Zone subterane, exclusiv părțile din construcții - nespecificate"
+    },
+    {
+      "code": "101",
+      "label": "Zone subterane - tuneluri(rutiere, feroviare, metrou)"
+    },
+    {
+      "code": "102",
+      "label": "Zone subterane - mine"
+    },
+    {
+      "code": "103",
+      "label": "Zone subterane-canale/canalizare"
+    },
+    {
+      "code": "109",
+      "label": "Alte grupuri 100 de tipul Medii de lucru nemenționate mai sus, exclusiv părțile din construcții"
+    },
+    {
+      "code": "110",
+      "label": "Pe/peste apă, exclusiv părțile din construcții - nespecificate"
+    },
+    {
+      "code": "111",
+      "label": "Mări și oceane – la bordul tuturor tipurilor de nave, platforme, vapoare, bărci, barje"
+    },
+    {
+      "code": "112",
+      "label": "Lacuri, râuri, porturi - bordul tuturor tipurilor de vase, platforme, vapoare, bărci, barje"
+    },
+    {
+      "code": "119",
+      "label": "Alte tipuri 110 de tipul Medii de lucru nemenționate mai sus, exclusiv părțile din construcții"
+    },
+    {
+      "code": "120",
+      "label": "Medii cu presiune ridicată, exclusiv părțile din construcții nespecificate"
+    },
+    {
+      "code": "121",
+      "label": "Medii cu presiune ridicată – sub apă (sărituri)"
+    },
+    {
+      "code": "122",
+      "label": "Medii cu presiune ridicată-camere"
+    },
+    {
+      "code": "129",
+      "label": "Alte grupuri 120 de tipul Medii de lucru nemenționate mai sus, exclusiv părțile din construcții"
+    },
+    {
+      "code": "999",
+      "label": "Alte Medii de lucru nespecificate sau neincluse în clasificare"
+    }
+  ],
+  "incapacityEnding": [
+    {
+      "code": "R",
+      "label": "Reluare activitate"
+    },
+    {
+      "code": "D",
+      "label": "Deces"
+    },
+    {
+      "code": "I",
+      "label": "Invaliditate"
+    }
+  ],
+  "shiftLength": [
+    {
+      "code": null,
+      "label": "≤ 6 ore",
+      "key": "cel_mult_6"
+    },
+    {
+      "code": null,
+      "label": "8 ore",
+      "key": "8_ore"
+    },
+    {
+      "code": null,
+      "label": "12 ore",
+      "key": "12_ore"
+    },
+    {
+      "code": null,
+      "label": "> 12 ore",
+      "key": "peste_12"
+    }
+  ],
+  "safetyOrganization": [
+    {
+      "code": null,
+      "label": "CSSM",
+      "key": "cssm"
+    },
+    {
+      "code": null,
+      "label": "Servicii interne",
+      "key": "servicii_interne"
+    },
+    {
+      "code": null,
+      "label": "Nr. lucr. desemnați",
+      "key": "lucratori_desemnati"
+    },
+    {
+      "code": null,
+      "label": "Servicii externe",
+      "key": "servicii_externe"
+    },
+    {
+      "code": null,
+      "label": "Asumare de către angajator",
+      "key": "asumare_angajator"
+    }
+  ],
+  "activityParticipation": [
+    {
+      "code": null,
+      "label": "singură",
+      "key": "singura"
+    },
+    {
+      "code": null,
+      "label": "împreună cu alți participanți",
+      "key": "impreuna"
+    }
+  ],
+  "workstation": [
+    {
+      "code": "0",
+      "label": "Nespecificat"
+    },
+    {
+      "code": "2",
+      "label": "P-ctul de lucru ocazional sau mobil, deplasare în interes de serviciu"
+    },
+    {
+      "code": "1",
+      "label": "P-ctul de lucru obișnuit, unitatea locală obișnuită"
+    },
+    {
+      "code": "9",
+      "label": "Alt tip de punct de lucru"
+    }
+  ],
+  "region": [
+    {
+      "code": "1",
+      "label": "Nord-Est"
+    },
+    {
+      "code": "2",
+      "label": "Sud-Est"
+    },
+    {
+      "code": "3",
+      "label": "Sud"
+    },
+    {
+      "code": "4",
+      "label": "Sud-Vest"
+    },
+    {
+      "code": "5",
+      "label": "Vest"
+    },
+    {
+      "code": "6",
+      "label": "Nord-Vest"
+    },
+    {
+      "code": "7",
+      "label": "Centru"
+    },
+    {
+      "code": "8",
+      "label": "București"
+    }
+  ],
+  "rescue": [
+    {
+      "code": null,
+      "label": "de vieți",
+      "key": "vieti"
+    },
+    {
+      "code": null,
+      "label": "de bunuri",
+      "key": "bunuri"
+    }
+  ],
+  "sex": [
+    {
+      "code": "F",
+      "label": "F"
+    },
+    {
+      "code": "M",
+      "label": "M"
+    }
+  ],
+  "maritalStatus": [
+    {
+      "code": null,
+      "label": "Căsătorit(ă)",
+      "key": "casatorit"
+    },
+    {
+      "code": null,
+      "label": "Necăsătorit(ă)",
+      "key": "necasatorit"
+    },
+    {
+      "code": null,
+      "label": "Divorțat(ă)",
+      "key": "divortat"
+    },
+    {
+      "code": null,
+      "label": "Văduv(ă)",
+      "key": "vaduv"
+    }
+  ],
+  "employmentStatus": [
+    {
+      "code": "000",
+      "label": "Formă de încadrare în muncă necunoscută"
+    },
+    {
+      "code": "100",
+      "label": "Lucrător pe cont propriu"
+    },
+    {
+      "code": "300",
+      "label": "Lucrător în regim de lucru (permanent/temporar) și cu program de lucru (complet/timp parțial) – nespecificate"
+    },
+    {
+      "code": "301",
+      "label": "Lucrător în regim de lucru nespecificat, dar cu program de lucru complet"
+    },
+    {
+      "code": "302",
+      "label": "Lucrător în regim de lucru nespecificat, dar cu program de lucru parțial"
+    },
+    {
+      "code": "310",
+      "label": "Lucrător în regim de lucru permanent și cu program de lucru – nespecificat"
+    },
+    {
+      "code": "311",
+      "label": "Lucrător în regim de lucru permanent și cu program de lucru – complet"
+    },
+    {
+      "code": "312",
+      "label": "Lucrător în regim de lucru permanent și cu program de lucru – parțial"
+    },
+    {
+      "code": "320",
+      "label": "Lucrător în regim de lucru temporar, dar cu program de lucru – nespecificat"
+    },
+    {
+      "code": "321",
+      "label": "Lucrător în regim de lucru temporar și cu program de lucru – complet"
+    },
+    {
+      "code": "322",
+      "label": "Lucrător în regim de lucru temporar și cu program de lucru – parțial"
+    },
+    {
+      "code": "400",
+      "label": "Lucrător familial neremunerat"
+    },
+    {
+      "code": "500",
+      "label": "Ucenic"
+    },
+    {
+      "code": "900",
+      "label": "Alt statut profesional"
+    }
+  ],
+  "accidentType": [
+    {
+      "code": null,
+      "label": "Incapacitate temporară de muncă",
+      "key": "incapacitate_temporara"
+    },
+    {
+      "code": null,
+      "label": "Mortal",
+      "key": "mortal"
+    }
+  ],
+  "employerType": [
+    {
+      "code": null,
+      "label": "Unitate principală",
+      "key": "unitate_principala"
+    },
+    {
+      "code": null,
+      "label": "Subunitate",
+      "key": "subunitate"
+    },
+    {
+      "code": null,
+      "label": "Sucursală",
+      "key": "sucursala"
+    },
+    {
+      "code": null,
+      "label": "Agenție",
+      "key": "agentie"
+    },
+    {
+      "code": null,
+      "label": "Punct de lucru",
+      "key": "punct_de_lucru"
+    },
+    {
+      "code": null,
+      "label": "Filială",
+      "key": "filiala"
+    },
+    {
+      "code": null,
+      "label": "Reprezentanță",
+      "key": "reprezentanta"
+    },
+    {
+      "code": null,
+      "label": "Alte tipuri",
+      "key": "alte_tipuri"
+    }
+  ],
+  "injuryType": [
+    {
+      "code": "000",
+      "label": "Tip de leziune necunoscută/nespecificată"
+    },
+    {
+      "code": "010",
+      "label": "Răni și leziuni superficiale"
+    },
+    {
+      "code": "011",
+      "label": "Leziuni superficiale"
+    },
+    {
+      "code": "012",
+      "label": "Răni deschise"
+    },
+    {
+      "code": "019",
+      "label": "Alte tipuri de răni și leziuni superficiale"
+    },
+    {
+      "code": "020",
+      "label": "Fracturi de os"
+    },
+    {
+      "code": "021",
+      "label": "Fracturi închise"
+    },
+    {
+      "code": "022",
+      "label": "Fracturi deschise"
+    },
+    {
+      "code": "029",
+      "label": "Alte tipuri de fracturi"
+    },
+    {
+      "code": "030",
+      "label": "Dislocații, luxații și tensionări ale mușchilor"
+    },
+    {
+      "code": "031",
+      "label": "Dislocații și subluxații"
+    },
+    {
+      "code": "032",
+      "label": "Luxații"
+    },
+    {
+      "code": "039",
+      "label": "Alte tipuri de dislocații și luxații"
+    },
+    {
+      "code": "040",
+      "label": "Amputări (pierderea unei părți a corpului)"
+    },
+    {
+      "code": "050",
+      "label": "Contuzii și răni interne"
+    },
+    {
+      "code": "051",
+      "label": "Contuzii și răni intracraniale"
+    },
+    {
+      "code": "052",
+      "label": "Leziuni interne"
+    },
+    {
+      "code": "059",
+      "label": "Alte tipuri de contuzii și leziuni interne"
+    },
+    {
+      "code": "060",
+      "label": "Arsuri și degerături"
+    },
+    {
+      "code": "061",
+      "label": "Arsuri termice"
+    },
+    {
+      "code": "062",
+      "label": "Arsuri chimice"
+    },
+    {
+      "code": "063",
+      "label": "Degerături"
+    },
+    {
+      "code": "069",
+      "label": "Alte tipuri de arsuri și degerături"
+    },
+    {
+      "code": "070",
+      "label": "Otrăviri și infecții"
+    },
+    {
+      "code": "071",
+      "label": "Otrăviri acute"
+    },
+    {
+      "code": "072",
+      "label": "Infecții acute"
+    },
+    {
+      "code": "079",
+      "label": "Alte tipuri de otrăviri și infecții"
+    },
+    {
+      "code": "080",
+      "label": "Înec și asfixiere"
+    },
+    {
+      "code": "081",
+      "label": "Asfixiere"
+    },
+    {
+      "code": "082",
+      "label": "Leziuni provocate de înec ne-mortal prin submersie"
+    },
+    {
+      "code": "089",
+      "label": "Alte tipuri de înec și asfixiere"
+    },
+    {
+      "code": "090",
+      "label": "Efecte ale sunetului, vibrațiilor și presiunii"
+    },
+    {
+      "code": "091",
+      "label": "Pierderi acute de auz"
+    },
+    {
+      "code": "092",
+      "label": "Efecte ale presiunii (barotraume)"
+    },
+    {
+      "code": "099",
+      "label": "Alte efecte ale sunetului, vibrațiilor și presiunii"
+    },
+    {
+      "code": "100",
+      "label": "Efecte ale temperaturilor extreme, luminii și radiațiilor"
+    },
+    {
+      "code": "101",
+      "label": "Insolații"
+    },
+    {
+      "code": "102",
+      "label": "Efecte ale radiațiilor (ne-termice)"
+    },
+    {
+      "code": "103",
+      "label": "Efecte ale temperaturilor scăzute"
+    },
+    {
+      "code": "109",
+      "label": "Alte efecte ale temperaturilor extreme, luminii și radiațiilor"
+    },
+    {
+      "code": "110",
+      "label": "Șocuri"
+    },
+    {
+      "code": "111",
+      "label": "Șocuri în urma agresiunilor și amenințărilor"
+    },
+    {
+      "code": "112",
+      "label": "Șocuri traumatice"
+    },
+    {
+      "code": "119",
+      "label": "Alte tipuri de șocuri"
+    },
+    {
+      "code": "120",
+      "label": "Răni multiple"
+    },
+    {
+      "code": "999",
+      "label": "Alte leziuni specificate, neincluse între cele de mai sus"
+    }
+  ],
+  "weekday": [
+    {
+      "code": "1",
+      "label": "Luni"
+    },
+    {
+      "code": "2",
+      "label": "Marți"
+    },
+    {
+      "code": "3",
+      "label": "Miercuri"
+    },
+    {
+      "code": "4",
+      "label": "Joi"
+    },
+    {
+      "code": "5",
+      "label": "Vineri"
+    },
+    {
+      "code": "6",
+      "label": "Sâmbătă"
+    },
+    {
+      "code": "7",
+      "label": "Duminică"
+    }
+  ],
+  "eventHour": [
+    {
+      "code": "00",
+      "label": "00"
+    },
+    {
+      "code": "01",
+      "label": "01"
+    },
+    {
+      "code": "02",
+      "label": "02"
+    },
+    {
+      "code": "03",
+      "label": "03"
+    },
+    {
+      "code": "04",
+      "label": "04"
+    },
+    {
+      "code": "05",
+      "label": "05"
+    },
+    {
+      "code": "06",
+      "label": "06"
+    },
+    {
+      "code": "07",
+      "label": "07"
+    },
+    {
+      "code": "08",
+      "label": "08"
+    },
+    {
+      "code": "09",
+      "label": "09"
+    },
+    {
+      "code": "10",
+      "label": "10"
+    },
+    {
+      "code": "11",
+      "label": "11"
+    },
+    {
+      "code": "12",
+      "label": "12"
+    },
+    {
+      "code": "13",
+      "label": "13"
+    },
+    {
+      "code": "14",
+      "label": "14"
+    },
+    {
+      "code": "15",
+      "label": "15"
+    },
+    {
+      "code": "16",
+      "label": "16"
+    },
+    {
+      "code": "17",
+      "label": "17"
+    },
+    {
+      "code": "18",
+      "label": "18"
+    },
+    {
+      "code": "19",
+      "label": "19"
+    },
+    {
+      "code": "20",
+      "label": "20"
+    },
+    {
+      "code": "21",
+      "label": "21"
+    },
+    {
+      "code": "22",
+      "label": "22"
+    },
+    {
+      "code": "23",
+      "label": "23"
+    }
+  ],
+  "shiftHour": [
+    {
+      "code": "01",
+      "label": "01"
+    },
+    {
+      "code": "02",
+      "label": "02"
+    },
+    {
+      "code": "03",
+      "label": "03"
+    },
+    {
+      "code": "04",
+      "label": "04"
+    },
+    {
+      "code": "05",
+      "label": "05"
+    },
+    {
+      "code": "06",
+      "label": "06"
+    },
+    {
+      "code": "07",
+      "label": "07"
+    },
+    {
+      "code": "08",
+      "label": "08"
+    },
+    {
+      "code": "09",
+      "label": "09"
+    },
+    {
+      "code": "10",
+      "label": "10"
+    },
+    {
+      "code": "11",
+      "label": "11"
+    },
+    {
+      "code": "12",
+      "label": "12"
+    },
+    {
+      "code": "13",
+      "label": "13"
+    },
+    {
+      "code": "14",
+      "label": "14"
+    },
+    {
+      "code": "15",
+      "label": "15"
+    },
+    {
+      "code": "16",
+      "label": "16"
+    },
+    {
+      "code": "17",
+      "label": "17"
+    },
+    {
+      "code": "18",
+      "label": "18"
+    },
+    {
+      "code": "19",
+      "label": "19"
+    },
+    {
+      "code": "20",
+      "label": "20"
+    },
+    {
+      "code": "21",
+      "label": "21"
+    },
+    {
+      "code": "22",
+      "label": "22"
+    },
+    {
+      "code": "23",
+      "label": "23"
+    },
+    {
+      "code": "24",
+      "label": "24"
+    }
+  ]
+}

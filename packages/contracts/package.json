@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./fiam-codes": {
+      "types": "./dist/fiam-codes.d.ts",
+      "import": "./dist/fiam-codes.js"
+    },
     "./mail": {
       "types": "./dist/mail.d.ts",
       "import": "./dist/mail.js"
