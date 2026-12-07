@@ -1,4 +1,4 @@
-import { fiamCodeLists, fiamOptionKey } from '@ssm-usor/contracts/fiam-codes';
+import { fiamCodeLists, fiamMaterialAgents, fiamOptionKey } from '@ssm-usor/contracts/fiam-codes';
 
 export const fiamTypeKeys = {
   form: 'work_accident_fiam',
@@ -8,7 +8,6 @@ export const fiamTypeKeys = {
 type DateParts = { d: string; m: string; y: string };
 type County = { code: string; name: string };
 type Caen = { division: string; group: string; class: string };
-type MaterialAgent = { name: string; code: string };
 
 type Employer = {
   name: string;
@@ -150,9 +149,9 @@ export type FiamContext = FiamCommon & {
     commuteAccident: boolean;
     roadAccident: boolean;
     assault: boolean;
-    physicalAgent: MaterialAgent;
-    deviationAgent: MaterialAgent;
-    contactAgent: MaterialAgent;
+    physicalAgent: string;
+    deviationAgent: string;
+    contactAgent: string;
     description: string;
   };
   host: { name: string; county: string; id: string };
@@ -165,7 +164,7 @@ export type FiamContext = FiamCommon & {
 export type FiamAnnexContext = FiamCommon & {
   choices: AnnexChoices;
   dates: IncapacityDates & { event: DateParts };
-  case: Incapacity & { registeringItm: County };
+  case: Incapacity & { employerSeatItm: County; registeringItm?: County };
   victim: VictimIdentity;
   inspection: Inspection;
 };
@@ -184,6 +183,10 @@ function checkboxes(
     Object.entries(fields).map(([field, list]) => {
       const chosen = choices[field];
       const selected = typeof chosen === 'string' ? [chosen] : (chosen ?? []);
+      const keys = new Set(fiamCodeLists[list].map(fiamOptionKey));
+      const unknown = selected.filter((key) => !keys.has(key));
+      if (unknown.length > 0)
+        throw new Error(`Unknown FIAM ${field} choice: ${unknown.join(', ')}`);
       return [
         field,
         Object.fromEntries(
@@ -197,17 +200,41 @@ function checkboxes(
   );
 }
 
-export function buildFiamData({ choices, employer, ...context }: FiamContext) {
+const materialAgents = new Map(fiamMaterialAgents.map((agent) => [agent.rowId, agent]));
+
+function printableAgent(rowId: string) {
+  if (rowId === '') return { name: '', code: '' };
+  const agent = materialAgents.get(rowId);
+  if (!agent) throw new Error(`Unknown FIAM material agent: ${rowId}`);
+  return { name: agent.label, code: agent.code };
+}
+
+export function buildFiamData({ choices, employer, case: accident, ...context }: FiamContext) {
   return {
     ...context,
+    case: {
+      ...accident,
+      physicalAgent: printableAgent(accident.physicalAgent),
+      deviationAgent: printableAgent(accident.deviationAgent),
+      contactAgent: printableAgent(accident.contactAgent),
+    },
     employer: withCaenRows(employer),
     checks: checkboxes({ ...formSingleChoiceLists, ...formMultipleChoiceLists }, choices),
   };
 }
 
-export function buildFiamAnnexData({ choices, employer, ...context }: FiamAnnexContext) {
+export function buildFiamAnnexData({
+  choices,
+  employer,
+  case: accident,
+  ...context
+}: FiamAnnexContext) {
   return {
     ...context,
+    case: {
+      ...accident,
+      registeringItm: accident.registeringItm ?? accident.employerSeatItm,
+    },
     employer: withCaenRows(employer),
     checks: checkboxes(commonSingleChoiceLists, choices),
   };

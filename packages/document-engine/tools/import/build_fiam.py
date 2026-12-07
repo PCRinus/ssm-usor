@@ -657,7 +657,6 @@ def build_fiam():
 
 
 def save(doc, filename):
-    """Remove unused theme font references and normalize all language and font metadata."""
     from io import BytesIO
 
     word_ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'

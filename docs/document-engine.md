@@ -1168,14 +1168,17 @@ second block of victims, the statement's attestation and copy, and the report's 
 
 `build-fiam` uses Python with `python-docx==1.2.0` to build the two boxed forms in
 `templates/case`. Both read the checkbox labels from the contracts' FIAM classifications.
-The approved main form uses 10 pt Arial with 9 pt for the dense tables. Material agents
-print as a code and description in K18, K20 and K22.
+The approved main form uses 10 pt Arial with 9 pt for the dense tables. K18, K20 and K22
+print the code and label of the material-agent row the context names by its row id. A
+published code can carry several meanings, one printed row each, so the row id, not the
+code, is the selection. An unknown choice key or row id is an error.
 
 The engine's `FiamContext` and `FiamAnnexContext` take values formatted for the forms and
 selections keyed by rubric. Use empty strings for blank fields. The builders expand the
 selections to checkbox conditions and reserve at least five rows for additional CAEN
-activities. FIAM A2 uses the ITM of the employer's seat. Annex A1 uses the ITM where
-the accident was registered.
+activities. FIAM A2 and Annex A1 default to the ITM of the employer's seat. The annex
+context allows an explicit registering ITM. The ITM the annex is sent to (Norme art. 140
+(6)) is a recipient, not a field of the annex.
 
 ```bash
 pnpm --filter @ssm-usor/document-engine build-fiam

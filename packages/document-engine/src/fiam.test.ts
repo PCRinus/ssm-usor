@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fiamAnnexSample, fiamSample, fiamSamples } from '../tools/fiam-samples';
-import { buildFiamData, fiamTypeKeys } from './fiam';
+import { buildFiamAnnexData, buildFiamData, fiamTypeKeys } from './fiam';
 import { renderDocument, templatePlaceholders } from './render';
 import { buildCitationIndex, manifestEntries } from './template-store';
 import { read } from './templates/read';
@@ -43,7 +43,7 @@ describe('the FIAM templates', () => {
     }
   );
 
-  it('prints the employer-seat, approving and registering inspectorates from separate fields', () => {
+  it('defaults annex A1 to the same employer-seat ITM as FIAM A2', () => {
     const data = buildFiamData({
       ...fiamSample,
       inspection: { ...fiamSample.inspection, approvingItm: 'ITM CLUJ' },
@@ -57,9 +57,61 @@ describe('the FIAM templates', () => {
         fiamSamples.work_accident_fiam_annex
       )
     );
-    expect(annex).toMatch(/Cod județ.*13.*CLUJ/);
+    expect(annex).toMatch(/Cod județ.*42.*BUCUREȘTI/);
     expect(annex).toContain(fiamAnnexSample.fiam.number);
     expect(annex).not.toContain('Organizarea activit.');
+  });
+
+  it('allows the annex registering ITM to be edited', () => {
+    const data = buildFiamAnnexData({
+      ...fiamAnnexSample,
+      case: { ...fiamAnnexSample.case, registeringItm: { code: '13', name: 'CLUJ' } },
+    });
+    const annex = documentText(renderDocument(read('case/work_accident_fiam_annex.docx'), data));
+    expect(annex).toMatch(/Cod județ.*13.*CLUJ/);
+  });
+
+  it('refuses a choice or material agent that is not in its published list', () => {
+    expect(() => buildFiamData({ ...fiamSample, choices: { J1: 'unknown' } })).toThrow(
+      'Unknown FIAM J1 choice: unknown'
+    );
+    expect(() => buildFiamData({ ...fiamSample, choices: { K23a: ['08', 'unknown'] } })).toThrow(
+      'Unknown FIAM K23a choice: unknown'
+    );
+    expect(() => buildFiamAnnexData({ ...fiamAnnexSample, choices: { C1: 'unknown' } })).toThrow(
+      'Unknown FIAM C1 choice: unknown'
+    );
+    expect(() =>
+      buildFiamData({ ...fiamSample, case: { ...fiamSample.case, contactAgent: '06.14.01.00:9' } })
+    ).toThrow('Unknown FIAM material agent: 06.14.01.00:9');
+  });
+
+  it('prints the label of the selected row where the published code repeats', () => {
+    const data = buildFiamData({
+      ...fiamSample,
+      case: {
+        ...fiamSample.case,
+        physicalAgent: '06.14.01.00:2',
+        deviationAgent: '11.04.02.00:2',
+        contactAgent: '14.07.02.00:2',
+      },
+    });
+    expect(data.case.physicalAgent).toEqual({ name: 'Forcepsi', code: '06.14.01.00' });
+    const printed = documentText(renderDocument(read('case/work_accident_fiam.docx'), data));
+    expect(printed).toContain('\nForcepsi\nCod:  06.14.01.00\n');
+    expect(printed).toContain('\nAlte dispozitive mobile acționate manual\nCod:  11.04.02.00\n');
+    expect(printed).toMatch(
+      /\nProduse pentru tratamente în agricultură \(.*\)\nCod: {2}14\.07\.02\.00\n/
+    );
+    expect(printed).not.toMatch(/\n(?:Seringi, ace|Motostivuitoare|Alimente)\nCod:/);
+  });
+
+  it('leaves the material-agent fields blank when no row is chosen', () => {
+    const data = buildFiamData({
+      ...fiamSample,
+      case: { ...fiamSample.case, physicalAgent: '', deviationAgent: '', contactAgent: '' },
+    });
+    expect(data.case.deviationAgent).toEqual({ name: '', code: '' });
   });
 
   it('keeps at least five secondary CAEN rows and prints additional activities', () => {

@@ -72,18 +72,9 @@ export const fiamSample: FiamContext = {
     commuteAccident: false,
     roadAccident: false,
     assault: false,
-    physicalAgent: {
-      name: 'SUPRAFEȚE, ÎN GENERAL',
-      code: '01.02.01.00',
-    },
-    deviationAgent: {
-      name: 'FÂNTÂNI, CANALE (CAPAC DE CANAL)',
-      code: '03.01.02.00',
-    },
-    contactAgent: {
-      name: 'FÂNTÂNI, CANALE',
-      code: '03.01.02.00',
-    },
+    physicalAgent: '01.02.01.00',
+    deviationAgent: '03.01.02.00',
+    contactAgent: '03.01.02.00',
     description:
       'LA 14.11.2026, ÎN JURUL OREI 10, MIHĂILESCU ANDREI SE DEPLASA PE JOS PRIN CURTEA INTERIOARĂ A IMOBILIARA NORD S.R.L., ÎN TIMPUL OPERAȚIUNILOR DE DEPOZITARE A MĂRFII DESCĂRCATE. SUB GREUTATEA SA, CAPACUL NEFIXAT AL UNUI CANAL A ALUNECAT DIN RAMĂ. PICIORUL A INTRAT ÎN DESCHIDERE, IAR GENUNCHIUL S-A LOVIT DE MARGINEA CANALULUI. ACCIDENTUL A PRODUS INCAPACITATE TEMPORARĂ DE MUNCĂ.',
     employerSeatItm: {
@@ -211,7 +202,7 @@ export const fiamAnnexSample: FiamAnnexContext = {
     itmEnd: fiamSample.dates.itmEnd,
   },
   case: {
-    registeringItm: { code: '13', name: 'CLUJ' },
+    employerSeatItm: fiamSample.case.employerSeatItm,
     incapacityDays: fiamSample.case.incapacityDays,
     hospitalDays: fiamSample.case.hospitalDays,
     invalidityDecision: '',
