@@ -138,9 +138,11 @@ describe.skipIf(!converter)('the converted fire-safety training chart', () => {
     const { data } = setSamples.find(({ label }) => label === 'long')!;
     const docx = renderDocument(read('fire/3.2_fire_training_schedule.docx'), data);
     const { lines } = await linesOf(await convert(docx));
-    const trainer = lines.find(({ text }) => text.includes('conducătorii locurilor de muncă'));
-    expect(trainer).toMatchObject({ page: 1 });
-    expect(trainer!.left).toBeGreaterThan(650);
+    const trainerColumn = lines
+      .filter(({ page, left }) => page === 1 && left > 650)
+      .map(({ text }) => text.trim())
+      .join(' ');
+    expect(trainerColumn).toContain('conducătorii locurilor de muncă');
 
     const signatures = lines.filter(({ text }) => ['Întocmit', 'Aprobat'].includes(text.trim()));
     expect(signatures.map(({ text }) => text.trim()).sort()).toEqual(['Aprobat', 'Întocmit']);

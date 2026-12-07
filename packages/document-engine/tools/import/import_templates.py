@@ -46,6 +46,7 @@ from chapters import (articles_from_chapter_one, chapters_on_new_pages, contents
 from citation_notes import citation_notes
 from contents import column_style, column_style_id, label_columns
 from decision_pages import decision_pages
+from fire_tables import TRAINING_SHEET, fire_tables_part
 from fonts import arial_part, in_arial_alone
 from signatures import signing_space
 from landscape_binding import landscape_bound_on_top
@@ -2097,7 +2098,7 @@ PAGE_BREAK_PARAGRAPH = re.compile(
 PAGE_BREAK = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
 
 
-def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
+def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None):
     """A last pass over the saved file, for what LibreOffice's API reaches in most places and
     not in all, or not at all: a dead link that survives clearing, an empty paragraph it writes
     as justified though its own model says otherwise, a picture floating between two lines,
@@ -2107,26 +2108,30 @@ def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
     short, the branding line small and grey, and a bookmark nothing points to hidden from the
     editor's navigation pane (`bookmarks`); and in the documents with contents, a table
     of contents over real headings (`TABLES_OF_CONTENTS`). Both sets use Word 2013's layout,
-    with every table on the margins (`word_layout`) and landscape pages bound on their top
-    edge (`landscape_binding`). The occupational safety set also uses its table house style
-    (`table_style`), signing spaces (`signatures`), decisions' running headers and page
-    numbers (`decision_pages`), and "Conform …:" notes styled as quotations (`citation_notes`).
+    tables on the margins (`word_layout`), top binding for landscape pages (`landscape_binding`)
+    and the house table style (`table_style`). The occupational safety set also uses signing
+    spaces (`signatures`), decisions' running headers and page numbers (`decision_pages`),
+    and "Conform …:" notes styled as quotations (`citation_notes`).
     Both sets use Arial as the only font (`fonts`). Safe to run again."""
     if word_2013 is None:
         word_2013 = lays_out_as_word_2013(path)
+    file_name = os.path.basename(path)
+    folder = os.path.basename(os.path.dirname(path))
     if ssm_style is None:
-        ssm_style = os.path.basename(path) in INSIDE_FILES or (
-            os.path.basename(os.path.dirname(path)) not in ('fire', 'other')
-            and os.path.basename(path) not in OUTSIDE_FILES)
+        ssm_style = file_name in INSIDE_FILES or (folder not in ('fire', 'other')
+                                                  and file_name not in OUTSIDE_FILES)
+    if house_tables is None:
+        house_tables = ssm_style or (folder == 'fire' and file_name != TRAINING_SHEET)
+    tables_part = house_tables_part if ssm_style else fire_tables_part
     if arial is None:
         arial = in_arial_alone(path)
     with zipfile.ZipFile(path) as archive:
         entries = [(item, archive.read(item.filename)) for item in archive.infolist()]
         styles = archive.read('word/styles.xml').decode('utf8')
         document = archive.read('word/document.xml').decode('utf8')
-        house = ssm_style and draws_house_tables(document)
+        house = house_tables and draws_house_tables(document)
         labelled = {}
-        contents = TABLES_OF_CONTENTS.get(os.path.basename(path)[: -len('.docx')])
+        contents = TABLES_OF_CONTENTS.get(file_name[: -len('.docx')])
         if contents:
             document, styles = table_of_contents(document, styles, contents, ssm_style)
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
@@ -2139,7 +2144,7 @@ def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
         if ssm_style:
             document, styles, numbering = typography(
                 labelled.get('word/document.xml', document), styles, labelled.get('word/numbering.xml'),
-                contents is not None, os.path.basename(path))
+                contents is not None, file_name)
             document = sized_breaks(contents_on_its_own_page(chapters_on_new_pages(citation_notes(document))))
             if os.path.basename(path) == RISK_ASSESSMENT and numbering is not None:
                 document, numbering = risk_assessment(document, numbering, styles)
@@ -2184,7 +2189,7 @@ def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
                 if item.filename == 'word/document.xml':
                     xml = hidden_bookmarks(xml)
                     if ssm_style:
-                        xml = marked_for_content_widths(signing_space(xml), os.path.basename(path))
+                        xml = marked_for_content_widths(signing_space(xml), file_name)
                     xml = cap_keep_chains(keep_lead_ins(xml, styles, ssm_style), styles)
                     xml = PAGE_BREAK_PARAGRAPH.sub(PAGE_BREAK, xml)
                 elif item.filename.startswith('word/footer'):
@@ -2192,12 +2197,12 @@ def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
                 data = xml.encode('utf8')
             elif item.filename == 'word/styles.xml':
                 data = OFFICE_DEFAULT_FONTS.sub(f'"{FONT}"', data.decode('utf8')).encode('utf8')
-            if item.filename.endswith('.xml') and (word_2013 or ssm_style or arial):
+            if item.filename.endswith('.xml') and (word_2013 or ssm_style or house_tables or arial):
                 xml = data.decode('utf8')
                 if word_2013:
                     xml = word_2013_part(item.filename, xml)
-                if ssm_style:
-                    xml = house_tables_part(item.filename, xml, house, os.path.basename(path))
+                if house_tables:
+                    xml = tables_part(item.filename, xml, house, file_name)
                 if arial:
                     xml = arial_part(item.filename, xml)
                 if ssm_style and re.fullmatch(r'word/(document|styles|numbering|header\d*|footer\d*)\.xml', item.filename):

@@ -48,15 +48,22 @@ const runsOf = (xml: string) =>
   (xml.match(/<w:r\b[^>]*>[\s\S]*?<\/w:r>/g) ?? []).filter((run) => documentTextOf(run).trim());
 
 const tablesOf = (name: string) => topLevelTables(bodyOf(name));
-const houseTables = ssmFiles.flatMap((name) =>
-  tablesOf(name)
-    .filter((table) => table.includes(houseTable))
-    .map((table): [string, string, string] => [
-      name,
-      documentTextOf(rowsOf(table)[0]!).slice(0, 40),
-      table,
-    ])
+const styledFireFiles = fireFiles.filter(
+  (name) => !name.includes('_cover_') && name !== 'fire/fisa_instructaj_su.docx'
 );
+const houseTablesOf = (files: string[]) =>
+  files.flatMap((name) =>
+    tablesOf(name)
+      .filter((table) => table.includes(houseTable))
+      .map((table): [string, string, string] => [
+        name,
+        documentTextOf(rowsOf(table)[0]!).slice(0, 40),
+        table,
+      ])
+  );
+const houseTables = houseTablesOf(ssmFiles);
+const fireTables = houseTablesOf(styledFireFiles);
+const bothSets = [...houseTables, ...fireTables];
 
 describe('the table house style of the occupational safety set', () => {
   // A table of lines on every side of a cell, not drawn in the house style, is one the style
@@ -80,7 +87,7 @@ describe('the table house style of the occupational safety set', () => {
     expect(scales.length).toBe(name === '9.1_risk_assessment.docx' ? 3 : 0);
   });
 
-  it.each(houseTables)(
+  it.each(bothSets)(
     '%s, %s: black lines, 1 pt frame and header rule, 0.5 pt inside',
     (...[, , table]) => {
       expect(table).toContain(houseLines);
@@ -95,14 +102,14 @@ describe('the table house style of the occupational safety set', () => {
     }
   );
 
-  it.each(houseTables)('%s, %s: pads every cell alike', (...[, , table]) => {
+  it.each(bothSets)('%s, %s: pads every cell alike', (...[, , table]) => {
     expect(table).toContain(padding(85));
     for (const cell of cellsOf(table).filter((each) => each.includes('<w:tcMar>'))) {
       expect(cell).toContain('<w:textDirection');
     }
   });
 
-  it.each(houseTables)(
+  it.each(bothSets)(
     '%s, %s: a bold, centred, filled header repeated on every page',
     (...[, , table]) => {
       const rows = rowsOf(table);
@@ -261,10 +268,69 @@ describe('the table house style of the occupational safety set', () => {
   );
 
   it.each([
-    ...fireFiles.filter((name) => name !== 'fire/fisa_instructaj_su.docx'),
+    ...fireFiles.filter((name) => name.includes('_cover_')),
     'act_aditional_semnare_electronica.docx',
-  ])('%s keeps its tables as they were, until its set is reviewed', (name) => {
+  ])('%s leaves its handover table outside the house table style', (name) => {
     expect(bodyOf(name)).not.toContain(houseTable);
+  });
+});
+
+describe('the table house style of the fire-safety set', () => {
+  it.each(styledFireFiles)('%s draws its ruled body tables in the house style', (name) => {
+    const tables = tablesOf(name);
+    expect(tables.some((table) => table.includes(houseTable))).toBe(true);
+    expect(
+      tables.filter(
+        (table) => !table.includes(houseTable) && table.includes('<w:top w:val="single"')
+      )
+    ).toEqual([]);
+  });
+
+  it('repeats both tiers of grouped headers and keeps form cells empty', () => {
+    const grouped = [
+      tablesOf('fire/2.1_fire_own_instructions.docx').at(-1)!,
+      tablesOf('fire/5.1_fire_means_list.docx').find((table) =>
+        documentTextOf(table).includes('Denumirea accesoriului')
+      )!,
+      ...tablesOf('fire/6.1_fire_registers.docx').slice(1),
+      tablesOf('fire/6.4_fire_extinguisher_register.docx')[1]!,
+    ];
+    for (const table of grouped)
+      expect(rowsOf(table).map(isHeader).slice(0, 3)).toEqual([true, true, false]);
+    for (const table of grouped.slice(2, 4)) {
+      expect(
+        rowsOf(table)
+          .slice(2)
+          .flatMap((row) => cellsOf(row).slice(1))
+          .every((cell) => !documentTextOf(cell).trim())
+      ).toBe(true);
+    }
+  });
+
+  it('gives every row of a signed roster at least 851 twips', () => {
+    const signed = fireTables.filter(([, , table]) =>
+      /<w:tblCaption w:val="FireHouseTable[^"]* signed/.test(table)
+    );
+    expect(signed.map(([name]) => name)).toEqual(
+      expect.arrayContaining([
+        'fire/1.1_fire_decision_organization.docx',
+        'fire/6.1_fire_registers.docx',
+        'fire/6.2_fire_work_permit.docx',
+        'fire/6.3_fire_installation_register.docx',
+        'fire/6.7_fire_outside_staff_training.docx',
+      ])
+    );
+    for (const [, , table] of signed) {
+      for (const row of rowsOf(table).filter((each) => !isHeader(each))) {
+        expect(
+          Number(/<w:trHeight w:val="(\d+)" w:hRule="atLeast"\/>/.exec(row)?.[1])
+        ).toBeGreaterThanOrEqual(851);
+        expect(row).toContain('<w:cantSplit/>');
+        expect([...new Set(row.match(/<w:vAlign w:val="\w+"\/>/g))]).toEqual([
+          '<w:vAlign w:val="center"/>',
+        ]);
+      }
+    }
   });
 });
 

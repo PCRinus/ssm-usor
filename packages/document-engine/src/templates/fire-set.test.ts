@@ -1058,8 +1058,15 @@ describe('fire-safety set', () => {
     expect(register[legend - 1]).toMatchObject({ row: false, kept: true });
     expect(register[legend - 2]).toMatchObject({ row: true, kept: true });
     const firstUnit = register.findIndex((block) => block.text.includes('Magazin – Laborator'));
-    expect(register[firstUnit]).toMatchObject({ kept: false, unsplit: true });
-    expect(register[firstUnit + 1]).toMatchObject({ kept: true, unsplit: true });
+    expect(register[firstUnit]).toMatchObject({ kept: true, unsplit: true });
+    expect(register[firstUnit + 1]).toMatchObject({ kept: false, unsplit: true });
+    expect(
+      register.slice(legend - 4, legend - 1).map(({ kept, unsplit }) => [kept, unsplit])
+    ).toEqual([
+      [false, true],
+      [true, true],
+      [true, true],
+    ]);
 
     expect(
       blocksOf(renderDocument(read('fire/6.3_fire_installation_register.docx'), data)).find(
@@ -1082,15 +1089,19 @@ describe('fire-safety set', () => {
     expect(keptBefore(report, 'Măsuri propuse')).toMatchObject({ row: true, kept: true });
   });
 
-  // LibreOffice left out the rows a page break carried over from a means table whose rows could
-  // not split, and the conversion printed the report without them.
-  it('lets the rows of the means tables of 7.2 break across pages', () => {
+  it('separates the findings rubric from the preceding equipment grid in 7.2', () => {
     const blocks = blocksOf(renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData));
     const means = blocks.filter(
       (block) => block.row && /buc\.|instalație|^Calitatea/.test(block.text)
     );
     expect(means.length).toBeGreaterThan(2);
-    expect(means.filter((block) => block.unsplit)).toEqual([]);
+    expect(means.every((block) => block.unsplit)).toBe(true);
+    expect(
+      keptBefore(
+        renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData),
+        'Calitatea'
+      )
+    ).toMatchObject({ row: false, text: '' });
   });
 
   it('appoints the technician with the certificate, and the authorization only when it is set', () => {
@@ -1361,7 +1372,7 @@ describe('fire-safety set', () => {
       .match(/<w:tbl>[\s\S]*?<\/w:tbl>/g)!
       .at(-2)!;
     expect(grid.match(/<w:tr[ >]/g)).toHaveLength(2 + 2 + 7);
-    expect(grid.match(/<w:tblHeader w:val="true"\/>/g)).toHaveLength(2);
+    expect(grid.match(/<w:tblHeader\/>/g)).toHaveLength(2);
   });
 
   it('gives every installation a sheet and a table of events of its own, the note once', () => {
@@ -1680,7 +1691,7 @@ describe('fire-safety set', () => {
     expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
     const xml = new PizZip(rendered).file('word/document.xml')!.asText();
     expect(xml.match(/<w:tbl>/g)).toHaveLength(2);
-    expect(xml.match(/<w:tblHeader w:val="true"\/>/g)).toHaveLength(1);
+    expect(xml.match(/<w:tblHeader\/>/g)).toHaveLength(1);
   });
 
   it('gives every workplace a page of its own on the posted sheet', () => {
@@ -2025,7 +2036,7 @@ describe('fire-safety set', () => {
       const rows = plan.match(/<w:tr>[\s\S]*?<\/w:tr>/g)!;
       for (const row of rows.slice(-3, -1)) {
         expect(row).not.toMatch(/<w:keepNext w:val="false"\/>/);
-        expect(row).toMatch(/<w:keepNext w:val="true"\/>/);
+        expect(row).toContain('<w:keepNext/>');
       }
     }
   });

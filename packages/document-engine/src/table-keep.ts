@@ -1,4 +1,4 @@
-// How the tables of the occupational safety set stay together on a page, laid over again once
+// How the house tables stay together on a page, laid over again once
 // the loops have repeated their rows: the import sets the same rule on the template, where a
 // loop is still one row (`tools/import/table_style.py`, which holds its reasons). Only the
 // tables it drew in the house style, which name the table style `HouseTable`, are touched.
@@ -137,7 +137,13 @@ const isGroupRow = (row: string, grid: number[]) => {
   return said.length > 0 && said.every(([run]) => boldRun.test(run));
 };
 
-function keepTogether(rows: string[], header: number, grid: number[], room: number) {
+function keepTogether(
+  rows: string[],
+  header: number,
+  grid: number[],
+  room: number,
+  policy: ReadonlySet<string>
+) {
   const heights = rows.map((row) => estimatedHeight(row, grid));
   const tall = rows.map(
     (row, index) => lengthOf(textOf(row)) > tallRowText || heights[index]! > tallRowRoom
@@ -155,7 +161,7 @@ function keepTogether(rows: string[], header: number, grid: number[], room: numb
   let chain: number;
   // A list people sign by hand may start under the text that asks for the signatures, as the
   // acknowledgement after a decision does, rather than leave most of that page empty.
-  const signed = isSignedList(rows, header);
+  const signed = policy.has('signed') || isSignedList(rows, header);
   if (!signed && rows.length - header <= wholeRows && total(rows.length) <= room) {
     chain = rows.length - 1;
   } else {
@@ -163,15 +169,18 @@ function keepTogether(rows: string[], header: number, grid: number[], room: numb
     chain = Math.min(header + 1, rows.length - 1);
     while (chain > 0 && total(chain + 1) > room) chain -= 1;
   }
+  const keeps = rows.map((_, index) => index < chain || groups[index]!);
+  if (policy.has('pauses')) {
+    for (let index = header + 1; index < rows.length - 1; index += 1) {
+      if (textOf(rows[index]!).trim() === 'PAUZA') {
+        keeps[index - 1] = true;
+        keeps[index] = true;
+      }
+    }
+  }
   return {
     cantSplit: rows.map(() => true),
-    keeps: tiedTail(
-      rows.map((_, index) => index < chain || groups[index]!),
-      heights,
-      tall,
-      header,
-      room
-    ),
+    keeps: tiedTail(keeps, heights, tall, header, room),
   };
 }
 
@@ -248,12 +257,13 @@ function editProperties(xml: string, tag: string, change: (inner: string) => str
 
 const keepNextPattern = /<w:keepNext\b[^>]*\/>/g;
 
-function keptWithNext(paragraph: string, keep: boolean) {
+function keptWithNext(paragraph: string, keep: boolean, explicit = false) {
   return editProperties(paragraph, 'pPr', (inner) => {
     const without = inner.replace(keepNextPattern, '');
-    if (!keep) return without;
+    if (!keep && !explicit) return without;
     const style = /^<w:pStyle\b[^>]*\/>/.exec(without)?.[0] ?? '';
-    return `${style}<w:keepNext/>${without.slice(style.length)}`;
+    const setting = keep ? '<w:keepNext/>' : '<w:keepNext w:val="false"/>';
+    return `${style}${setting}${without.slice(style.length)}`;
   });
 }
 
@@ -341,7 +351,7 @@ const isShort = (text: string) =>
   (text.split(/\s+/).length <= shortWords && text.length <= shortText);
 
 /** Per grid column, centred for short values and left for names and text; none where unknown. */
-function columnAlignments(rows: string[], header: number) {
+function columnAlignments(rows: string[], header: number, fire: boolean) {
   const labels = new Map<number, string[]>();
   for (const row of rows.slice(0, header)) {
     for (const { column, cell } of columnsOf(row)) {
@@ -371,13 +381,27 @@ function columnAlignments(rows: string[], header: number) {
   for (const [column, said] of values) {
     const named = labels.get(column) ?? [];
     if (named.some((label) => valueColumn.test(label))) alignments.set(column, 'center');
-    else if (named.some((label) => textColumn.test(label))) alignments.set(column, 'left');
+    else if (
+      named.some(
+        (label) =>
+          textColumn.test(label) ||
+          (fire &&
+            /^(?:Funcția|Amplasament|Locul|\d+\. Loc amplasare|Categorii de construcții)/i.test(
+              label
+            ))
+      )
+    )
+      alignments.set(column, 'left');
     else if (said) {
-      const filled = said.filter((text) => text && text !== emptyMark);
+      const filled = said.filter((text) => text && (fire ? !dashes.has(text) : text !== emptyMark));
       if (filled.length)
         alignments.set(
           column,
-          filled.every((text) => !text.endsWith('\n') && isShort(text)) ? 'center' : 'left'
+          filled.every(
+            (text) => !text.endsWith('\n') && (isShort(text) || (fire && /^IPSU art\./i.test(text)))
+          )
+            ? 'center'
+            : 'left'
         );
     }
   }
@@ -402,7 +426,9 @@ function alignedRow(
   grid: number[],
   alignments: Map<number, 'center' | 'left'>,
   mergedOn: ReadonlySet<number>,
-  signed = false
+  signed = false,
+  fire = false,
+  form = false
 ) {
   const placed = columnsOf(row);
   const single =
@@ -415,9 +441,11 @@ function alignedRow(
   return row.replace(cellPattern, (cell) => {
     const { column } = placed[index]!;
     index += 1;
-    let laid = withVerticalAlignment(cell, single ? 'center' : 'top');
+    let laid = form ? cell : withVerticalAlignment(cell, single ? 'center' : 'top');
     const alignment = alignments.get(column);
-    if (alignment && spanOf(cell) === 1 && !continuesMerge(cell)) {
+    if (fire && dashes.has(textOf(cell).trim())) {
+      laid = laid.replace(paragraphPattern, centred);
+    } else if (!form && alignment && spanOf(cell) === 1 && !continuesMerge(cell)) {
       laid = laid.replace(paragraphPattern, (paragraph) =>
         aligned(paragraph, textOf(paragraph).trim() === emptyMark ? 'center' : alignment)
       );
@@ -509,7 +537,10 @@ function closesItsPage(following: string) {
 // (`build_risk_zones.py`).
 export const flowingRows = '<w:tblCaption w:val="FlowingRows"/>';
 
-function laidOut(table: string, closing: boolean, room: number) {
+const fireTableCaption = /<w:tblCaption w:val="FireHouseTable(?: ([a-z -]+))?"\/>/;
+
+function laidOut(table: string, following: string, room: number, policy: ReadonlySet<string>) {
+  const fire = policy.has('fire');
   const flowing = table.includes(flowingRows);
   const rows = [...table.matchAll(rowPattern)].map((match) => match[0]);
   let header = 0;
@@ -517,33 +548,81 @@ function laidOut(table: string, closing: boolean, room: number) {
   const grid = [...table.matchAll(/<w:gridCol\b[^>]*?\bw:w="(\d+)"/g)].map((match) =>
     Number(match[1])
   );
-  const grouped = mergedDown(rows, header);
-  const withMarks = grouped.map((row, index) =>
-    index < header ? row : row.replace(cellPattern, (cell) => withEmptyMark(cell))
-  );
-  const alignments = columnAlignments(withMarks, header);
+  const withMarks = fire
+    ? rows
+    : mergedDown(rows, header).map((row, index) =>
+        index < header ? row : row.replace(cellPattern, (cell) => withEmptyMark(cell))
+      );
+  const alignments = columnAlignments(withMarks, header, fire);
   // The rows of a signed list are as tall as a signature needs: a row read from the top beside
   // a centred one shows at once.
-  const signed = isSignedList(withMarks, header);
+  const signed = policy.has('signed') || isSignedList(withMarks, header);
   const marked = withMarks.map((row, index) =>
     index < header
       ? row
-      : alignedRow(row, grid, alignments, mergedOnto(row, withMarks[index + 1]), signed)
+      : alignedRow(
+          row,
+          grid,
+          alignments,
+          mergedOnto(row, withMarks[index + 1]),
+          signed,
+          fire,
+          policy.has('form')
+        )
   );
   const { cantSplit, keeps } = flowing
     ? {
         cantSplit: marked.map((_, index) => index < header),
         keeps: marked.map((_, index) => index < header),
       }
-    : keepTogether(marked, header, grid, room);
-  if (!flowing && closing && keeps.slice(0, -1).every(Boolean)) keeps[keeps.length - 1] = true;
+    : keepTogether(marked, header, grid, room, policy);
+  if (!flowing && closesItsPage(following) && keeps.slice(0, -1).every(Boolean))
+    keeps[keeps.length - 1] = true;
+  const next = new RegExp(`^${paragraphPattern.source}`).exec(following)?.[0] ?? '';
+  if (
+    cantSplit.at(-1) &&
+    (policy.has('tail') || (policy.has('date-tail') && textOf(next).startsWith('Data:')))
+  )
+    keeps[keeps.length - 1] = true;
   let index = 0;
-  return table.replace(rowPattern, () => {
-    const row = withCantSplit(marked[index]!, cantSplit[index]!);
-    const keep = keeps[index]!;
-    index += 1;
-    return row.replace(paragraphPattern, (paragraph) => keptWithNext(paragraph, keep));
-  });
+  return table
+    .replace(rowPattern, () => {
+      const row = withCantSplit(marked[index]!, cantSplit[index]!);
+      const keep = keeps[index]!;
+      index += 1;
+      return row.replace(paragraphPattern, (paragraph) => keptWithNext(paragraph, keep, fire));
+    })
+    .replace(fireTableCaption, '');
+}
+
+function keepEquipmentOpening(before: string, table: string, room: number) {
+  const paragraphs = [...before.matchAll(paragraphPattern)];
+  const heading = paragraphs.findIndex(([paragraph]) =>
+    textOf(paragraph).startsWith('VI. Mijloacele de apărare împotriva incendiilor')
+  );
+  if (heading < 0) return before;
+  const opening = paragraphs.slice(heading);
+  const grid = [...table.matchAll(/<w:gridCol\b[^>]*?\bw:w="(\d+)"/g)].map((match) =>
+    Number(match[1])
+  );
+  const rows = [...table.matchAll(rowPattern)].map(([row]) => row);
+  const width = grid.reduce((total, column) => total + column, 0);
+  const height = opening.reduce(
+    (total, [paragraph]) =>
+      total + paragraphLines(paragraph, width) * paragraphSize(paragraph) * 10 * lineHeight,
+    rows.reduce((total, row) => total + estimatedHeight(row, grid), 0)
+  );
+  if (rows.length <= wholeRows + 1 && height <= room) return before;
+  const firstFree = opening[3]?.index;
+  const lead = opening.at(-1)?.index;
+  if (firstFree === undefined || lead === undefined || firstFree >= lead) return before;
+  return (
+    before.slice(0, firstFree) +
+    before
+      .slice(firstFree, lead)
+      .replace(paragraphPattern, (paragraph) => keptWithNext(paragraph, false, true)) +
+    before.slice(lead)
+  );
 }
 
 export function keepTablesTogether(document: string): string {
@@ -558,10 +637,12 @@ export function keepTablesTogether(document: string): string {
     )
       continue;
     const following = document.slice(end);
-    pieces.push(
-      document.slice(at, start),
-      laidOut(table, closesItsPage(following), pageRoom(following))
-    );
+    const caption = fireTableCaption.exec(table);
+    const policy = new Set(caption ? ['fire', ...(caption[1]?.split(' ') ?? [])] : []);
+    const room = pageRoom(following);
+    const before = document.slice(at, start);
+    pieces.push(policy.has('opening') ? keepEquipmentOpening(before, table, room) : before);
+    pieces.push(laidOut(table, following, room, policy));
     at = end;
   }
   pieces.push(document.slice(at));

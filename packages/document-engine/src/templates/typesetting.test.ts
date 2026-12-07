@@ -672,6 +672,29 @@ describe('house styles of the occupational safety set', () => {
     }
   );
 
+  it.each(fireFiles.filter((name) => !name.startsWith('fire/fisa_')))(
+    '%s uses the house sizes and preserves the small form guidance',
+    (name) => {
+      for (const table of houseTablesOf(read(name))) {
+        const columns = [...table.matchAll(/<w:gridCol\b/g)].length;
+        const register = /^fire\/6\.[134]_/.test(name) && table.includes('<w:tblHeader/>');
+        for (const [row] of table.matchAll(/<w:tr\b[\s\S]*?<\/w:tr>/g)) {
+          for (const [run] of row.matchAll(/<w:r>[\s\S]*?<\/w:r>/g)) {
+            if (!documentTextOf(run).trim()) continue;
+            const hint = /^fire\/(?:5\.3|7\.[12])_/.test(name) && run.includes('w:val="595959"');
+            const size =
+              register && row.includes('<w:tblHeader/>')
+                ? 14
+                : register || columns > 6 || hint
+                  ? 16
+                  : 20;
+            expect(run).toContain(`<w:sz w:val="${size}"/>`);
+          }
+        }
+      }
+    }
+  );
+
   it.each(ssmFiles)('%s hangs a dash item of a table cell from its dash', (_, bytes) => {
     const typed = houseTablesOf(bytes).flatMap((table) =>
       (table.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? [])
@@ -1067,7 +1090,7 @@ describe('Word 2013 page layout of both safety sets', () => {
 
   it.each([
     ['fire/3.2_fire_training_schedule.docx', 2, 3],
-    ['fire/5.1_fire_means_list.docx', 5, 3],
+    ['fire/5.1_fire_means_list.docx', 6, 3],
     ['fire/6.1_fire_registers.docx', 3, 0],
     ['fire/6.4_fire_extinguisher_register.docx', 3, 0],
   ] as const)(

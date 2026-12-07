@@ -20,6 +20,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_sheets import ALL, TEMPLATES, cell, escape, row, rpr  # noqa: E402
+from fire_tables import fire_tables_part  # noqa: E402
 from table_style import HEADER_FILL, draws_house_tables, house_tables_part  # noqa: E402
 from word_layout import lays_out_as_word_2013, word_2013_part  # noqa: E402
 
@@ -197,6 +198,8 @@ def write(spec, test):
         r'<Override PartName="/word/media/[^"]*"[^>]*/>', '', parts['[Content_Types].xml'].decode('utf-8'),
     )
     house = draws_house_tables(document)
+    fire = test['file'].startswith('fire/')
+    tables_part = fire_tables_part if fire else house_tables_part
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
         for item, data in parts.items():
             if item.startswith('word/media/'):
@@ -208,7 +211,8 @@ def write(spec, test):
             elif item == '[Content_Types].xml':
                 data = types.encode('utf-8')
             if lays_out_as_word_2013(target) and item.endswith('.xml'):
-                data = house_tables_part(item, word_2013_part(item, data.decode('utf-8')), house).encode('utf-8')
+                xml = word_2013_part(item, data.decode('utf-8'))
+                data = tables_part(item, xml, house, os.path.basename(target) if fire else None).encode('utf-8')
             info = zipfile.ZipInfo(item, date_time=(2026, 10, 20, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             out.writestr(info, data)
@@ -219,4 +223,5 @@ if __name__ == '__main__':
     with open(SPEC, encoding='utf-8') as file:
         spec = json.load(file)
     for test in spec['tests']:
-        write(spec, test)
+        if not sys.argv[1:] or test['file'] in sys.argv[1:]:
+            write(spec, test)

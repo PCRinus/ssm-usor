@@ -69,6 +69,36 @@ describe('keeping the house tables together once merged', () => {
     expect(rows.every(staysWhole)).toBe(true);
   });
 
+  it('keeps a signed fire register breakable and centred with both end groups intact', () => {
+    const marked = house + '<w:tblCaption w:val="FireHouseTable signed tail"/>';
+    const rows = rowsOf(
+      renderDocument(docx(table(marked, header + loopRow)), { people: people(5, '—') })
+    );
+    expect(rows.map(keepsWithNext)).toEqual([true, true, false, false, true, true]);
+    expect(rows.every(staysWhole)).toBe(true);
+    expect(rows.slice(1).every((row) => row.includes('<w:vAlign w:val="center"/>'))).toBe(true);
+  });
+
+  it('keeps a fire training pause with the sessions on either side', () => {
+    const marked = house + '<w:tblCaption w:val="FireHouseTable pauses"/>';
+    const body = ['1.', '2.', '3.', '4.', 'PAUZA', '5.', '6.', '7.', '8.']
+      .map((text) => `<w:tr>${cell(text)}${cell('')}</w:tr>`)
+      .join('');
+    const rows = rowsOf(renderDocument(docx(table(marked, header + body)), {}));
+    expect(rows.map(keepsWithNext)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
   it('lets a table marked to flow break anywhere after its header, tied to the first row', () => {
     const marked = house + '<w:tblCaption w:val="FlowingRows"/>';
     const xml = new PizZip(

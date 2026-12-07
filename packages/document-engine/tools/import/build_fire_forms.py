@@ -14,6 +14,8 @@ import os
 import re
 import zipfile
 
+from fire_tables import SIGNING_HEIGHT, fire_tables_part
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FIRE = os.path.join(ROOT, 'templates', 'fire')
 LANDSCAPE = os.path.join(FIRE, '5.1_fire_means_list.docx')
@@ -21,7 +23,6 @@ PORTRAIT = os.path.join(FIRE, '6.2_fire_work_permit.docx')
 
 PORTRAIT_WIDTH = 11906 - 1417 - 1134
 LANDSCAPE_WIDTH = 16838 - 2 * 1134
-SIGNING_ROOM = 840
 LINE = '<w:{side} w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
 MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
@@ -150,7 +151,7 @@ def signatures(width, left, right):
         return Cell(
             [para(title, jc='center', style='TableContents', keep=False)]
             + [
-                para(line, jc='center', before=SIGNING_ROOM if index == 0 else 0, style='TableContents', keep=False)
+                para(line, jc='center', before=SIGNING_HEIGHT if index == 0 else 0, style='TableContents', keep=False)
                 for index, line in enumerate(lines)
             ]
         )
@@ -160,14 +161,6 @@ def signatures(width, left, right):
 
 def title(text, after=0):
     return para(text, size=12, bold=True, jc='center', after=after, keep=True)
-
-
-def kept_last_rows(xml, count):
-    rows = list(re.finditer(r'<w:tr>.*?</w:tr>', xml, re.S))
-    for row in reversed(rows[-count:]):
-        kept = row.group(0).replace('<w:keepNext w:val="false"/>', '<w:keepNext w:val="true"/>')
-        xml = xml[: row.start()] + kept + xml[row.end() :]
-    return xml
 
 
 def with_room(xml, text, height):
@@ -608,7 +601,7 @@ def outside_staff_training():
                 before=240,
                 after=120,
             ),
-            kept_last_rows(trainees, 2),
+            trainees,
             signatures(
                 width,
                 ('Am efectuat instructajul', ['Numele, funcția și semnătura']),
@@ -639,7 +632,10 @@ def write(source, target, body, header=None):
         for name in names:
             info = zipfile.ZipInfo(name, date_time=(2026, 12, 6, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            package.writestr(info, parts[name])
+            data = parts[name]
+            if name in ('word/document.xml', 'word/styles.xml'):
+                data = fire_tables_part(name, data.decode('utf-8'), True, os.path.basename(target)).encode('utf-8')
+            package.writestr(info, data)
 
 
 def main():
