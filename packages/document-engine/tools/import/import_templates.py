@@ -2118,6 +2118,8 @@ def hung_annex_lines(xml, contents_end, column):
 
 def bold_label(paragraph):
     tab = paragraph.find('<w:tab/>')
+    if tab < 0:
+        return paragraph
     head = paragraph[:tab]
     for run in re.findall(r'<w:r>(?:(?!</w:r>).)*?<w:t\b.*?</w:r>', head, re.S):
         head = head.replace(run, edit_properties(run, 'rPr', lambda inner: put(
