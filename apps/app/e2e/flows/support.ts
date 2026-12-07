@@ -1012,6 +1012,26 @@ export async function emailedLink(to: string, kind: string) {
   return email.url;
 }
 
+// A stopgap until delete_archived_client removes a client's accident cases: the trigger keeps a
+// communicated case, so its communication is undone first.
+export async function removeWorkAccidentCases(organizationId: string) {
+  const sendings = await admin
+    .from('work_accident_sendings')
+    .delete()
+    .eq('organization_id', organizationId);
+  if (sendings.error) throw sendings.error;
+  const reopened = await admin
+    .from('work_accident_cases')
+    .update({ communication_completed_at: null })
+    .eq('organization_id', organizationId);
+  if (reopened.error) throw reopened.error;
+  const cases = await admin
+    .from('work_accident_cases')
+    .delete()
+    .eq('organization_id', organizationId);
+  if (cases.error) throw cases.error;
+}
+
 export async function cleanUp() {
   const failures = await removeTestRun(admin, {
     organizations: created.organizations,
