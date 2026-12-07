@@ -47,7 +47,7 @@ type StepRecord = Pick<
 // Steps come from the contracts' own rules, as the API builds them, so a fixture cannot drift.
 export function workAccidentCaseRecord(
   overrides: Partial<WorkAccidentCase> = {},
-  { records = [] as StepRecord[], now = new Date() } = {}
+  { records = [] as StepRecord[], now }: { records?: StepRecord[]; now: Date }
 ): WorkAccidentCase {
   const victims = overrides.victims ?? [workAccidentVictimRecord()];
   const kind = overrides.kind ?? 'accident';

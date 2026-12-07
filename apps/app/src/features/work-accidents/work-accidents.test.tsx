@@ -22,7 +22,7 @@ installFetchMock();
 
 const casePath = `/clients/${clientId}/work-accidents/${workAccidentId}`;
 const casePage = `/clienti/${clientId}/accidente-de-munca/${workAccidentId}`;
-const now = new Date();
+const now = new Date('2026-12-08T09:00:00Z');
 
 const communicated = workAccidentCaseRecord(
   {
