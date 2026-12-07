@@ -472,14 +472,13 @@ limit being 31 characters (`in_schema_values`, both in `tools/import/table_style
 
 ## Covers
 
-The covers are not imported, they are built:
+The fire-safety covers are built:
 `pnpm --filter @ssm-usor/document-engine build-covers [number or type key …]`. The provider's
 covers are text boxes on an empty page, with the provider's name pushed into place in the
 header by nine empty lines. LibreOffice cannot read the boxes as text, and every cover is the
-same page with another title. `tools/import/build_covers.py` makes them from one definition
-per set: `tools/import/covers.ro.json`, the seven of the occupational safety set, into
-`templates/`, and `tools/import/covers.fire.ro.json` into the `folder` it names,
-`templates/fire/`. A cover has the provider's name at the head, an optional motto, the title
+same page with another title. `tools/import/build_covers.py` builds all five fire-safety covers
+by default, from `tools/import/covers.fire.ro.json` into `templates/fire/`.
+A cover has the provider's name at the head, an optional motto, the title
 at 16 pt, the client's name at 14 pt, a list of contents where there is one, its numbers and
 letters hung with a tab so a long item's lines run under its text, and the hand-over
 block as two borderless columns, the client's side and the provider's, each with a line for
@@ -504,13 +503,22 @@ how the themes are structured, as the sample's did in a box beside its title, an
 lists the drills, the own control report and the outside staff record after the extinguisher
 register.
 
-The hand-over block starts at the same height on every cover of a set, so the covers of a
-binder differ only in their title and contents. The builder lays every cover of the set out
-first and measures, in LibreOffice, where the block would start; the lowest of them, plus
-36 pt, is where it starts on all of them, and each cover gets the space above the block that
-puts it there. The sets are measured apart, so a cover of one never moves the other's. The occupational safety covers were set by hand after that (2026-11-20), since the builder no longer reproduces them: every title opens at 217.8 pt, the motto above it in its own place where there is one, the client is introduced by „pentru” alone, and the hand-over block starts at 470 pt, under the longest title block with room for a client name of 130 characters; a title breaks at a sense boundary, never before a lone word. `build-covers` refuses to build these covers again unless given `--overwrite-finished`, which starts over from `covers.ro.json` and loses the hand finishing; it builds the fire-safety covers when named. `src/templates/converted-layout.test.ts` pins the two heights through the converter. A conditional item
-is followed by an inverted section, `{{^condition}}`, holding an empty line of the item's
-height, so the block stays put without it.
+Both sets start the title at 217.8 pt and aim to start the hand-over block at 470 pt.
+The motto sits above the title where present, and „pentru” introduces the client on every cover.
+The fire-safety definition breaks titles at phrase boundaries and keeps
+„ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ” on one line. The client name wraps naturally at 14 pt,
+as on the occupational safety covers. A borderless row holds the fire-safety contents. Its
+minimum height leaves spare space after the complete list when an optional item is absent.
+When the contents need more room, the row expands and the hand-over block moves down.
+The training themes cover (3.0) fits its four-line title, lettered introduction and closing
+note above the shared landmark with the standard samples. With the 130-character test name,
+the hand-over block moves down and stays on the page.
+
+The seven occupational safety covers in `templates/` were finished by hand on 2026-11-20.
+`build-covers` protects them unless given `--overwrite-finished`, which starts over from
+`tools/import/covers.ro.json`. Use a fire-safety type key to select a cover when its number
+is shared with an occupational safety cover. `src/templates/converted-layout.test.ts` checks
+the landmarks, page count, and optional numbering in the converted PDFs.
 
 One correction to the content: the decisions' cover listed a fifth decision, naming the worker
 designated for prevention and protection, which the pack does not contain. The list now has
