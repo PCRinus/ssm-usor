@@ -10,6 +10,7 @@ import type {
   WorkAccidentCaseResponseCaseStepsItem,
 } from '@/api/generated/api';
 
+import type { CaseItm } from '../case-itm';
 import { SendingDialog } from '../sending-dialog';
 import { caseFailure, useCaseActions } from '../use-case-actions';
 import { answerLabels, channelLabels } from '../work-accident-labels';
@@ -23,7 +24,8 @@ export type StepBodyProps = {
   readOnly: boolean;
   // The step the case waits on; its action is the page's main one.
   current: boolean;
-  itm: { name: string } | null;
+  // Picked by the client's county; null while the client has no county.
+  itm: CaseItm | null;
 };
 
 export function StepText({ children }: { children: ReactNode }) {
