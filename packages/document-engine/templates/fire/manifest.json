@@ -83,7 +83,7 @@
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
         "kind": "legal",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. b) de la 10 salariați, art. 20 alin. (2) lit. a) sub 10. Cadrul tehnic e o persoană autorizată (Legea 307/2006 art. 12 alin. (2)–(3)). Fișa obiectivului, registrul și instalațiile (hidranți, centrala de alarmare, iluminat de siguranță) apar doar unde clientul le are. Instrucțiunile se afișează în întregime sau în sinteză (art. 33 alin. (4)). Fără regulile de transport rutier străine de activitatea clientului."
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 17 lit. b) de la 10 salariați, art. 20 alin. (2) lit. a) sub 10. Cadrul tehnic e o persoană autorizată (Legea 307/2006 art. 12 alin. (2)–(3)). Fișa obiectivului, registrul și instalațiile apar doar unde clientul le are. Instrucțiunile se afișează în întregime sau în sinteză (art. 33 alin. (4)). Fără regulile de transport rutier străine de activitate; un șantier nu mai primește locul pentru fumat al sediului."
       }
     },
     {
@@ -239,7 +239,7 @@
       "file": "5.2_fire_workplace_organization.docx",
       "change": {
         "kind": "correction",
-        "note": "II.2 trimite la stingătoarele repartizate prin decizia privind instrucțiunile, nu „Nu este cazul”, și nu mai trece paratrăsnetul; II.3 rămâne de completat când clientul folosește substanțe periculoase; II.5 adaugă cine acționează în afara programului (OMAI 163/2007 art. 26 alin. (2)); un șantier nu mai primește locul pentru fumat și persoana de intervenție ale sediului."
+        "note": "II.2 trimite la stingătoarele repartizate prin decizia privind instrucțiunile, nu „Nu este cazul”, și nu mai trece paratrăsnetul; II.3 rămâne de completat când clientul folosește substanțe periculoase; II.5 adaugă cine acționează în afara programului (OMAI 163/2007 art. 26 alin. (2)); un șantier nu mai primește locul pentru fumat și persoana de intervenție ale sediului; deșeurile combustibile se colectează în timpul activității și obligatoriu la terminarea fiecărui schimb."
       }
     },
     {
@@ -263,7 +263,7 @@
       "file": "5.4_fire_maintenance_schedules.docx",
       "change": {
         "kind": "correction",
-        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați; sub 10, Legea 307/2006 art. 27 alin. (1) lit. e), care cere cadrului tehnic graficele de verificare la orice client; verificarea de către firma atestată la 12 luni după expirarea garanției și la deficiențe (OMAI 135/2023 art. 9); reîncărcarea citează art. 12 lit. a)–d); scoaterea din uz la 20 de ani de la fabricare (art. 19), cu anul limită când anul fabricației e cunoscut."
+        "note": "Temeiul urmează mărimea clientului: OMAI 163/2007 art. 18 lit. q) de la 10 salariați, sub 10 Legea 307/2006 art. 27 alin. (1) lit. e); verificarea de către firma atestată la 12 luni după expirarea garanției, la deficiențe și la testarea hidraulică (OMAI 135/2023 art. 9 lit. a)–c)); reîncărcarea citează art. 12 lit. a)–d); scoaterea din uz la 20 de ani de la fabricare (art. 19), cu anul limită când anul fabricației e cunoscut; data și semnăturile rămân cu ultimul rând al graficelor."
       }
     },
     {
@@ -315,7 +315,7 @@
       "file": "6.3_fire_installation_register.docx",
       "change": {
         "kind": "correction",
-        "note": "Fișele se întocmesc numai pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere; fără ele, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală."
+        "note": "Fișele se întocmesc numai pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere; fără ele, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală; fișa încape pe o pagină, cu rubrica „Data” lângă celelalte."
       }
     },
     {
@@ -327,7 +327,7 @@
       "file": "6.4_fire_extinguisher_register.docx",
       "change": {
         "kind": "correction",
-        "note": "La litera h), masa stingătoarelor cu CO₂ sau agent curat, nu mai sunt căsuțe DA/NU, ca în anexa 2 a OMAI 135/2023, ci se înscrie masa constatată la cântărire; legenda e mai strânsă."
+        "note": "La litera h), masa stingătoarelor cu CO₂ sau agent curat, nu mai sunt căsuțe DA/NU, ca în anexa 2 a OMAI 135/2023, ci se înscrie masa constatată la cântărire; legenda e mai strânsă; rândurile sunt mai joase, un rând nu se mai rupe între pagini, iar legenda rămâne întreagă, lângă ultimele rânduri ale registrului."
       }
     },
     {
@@ -363,7 +363,7 @@
       "file": "6.7_fire_outside_staff_training.docx",
       "change": {
         "kind": "legal",
-        "note": "Document nou, cerut de art. 44 din OMAI 712/2005: procesul-verbal al instructajului persoanelor din afara clientului, cu categoriile de la art. 40, problematica de la art. 43 și tabelul cu numele și semnăturile celor instruiți."
+        "note": "Document nou, cerut de art. 44 din OMAI 712/2005: procesul-verbal al instructajului persoanelor din afara clientului, cu categoriile de la art. 40, problematica de la art. 43 și tabelul cu numele și semnăturile celor instruiți; locurile de muncă ale clientului și cei care fac instructajul (cadrul tehnic și conducătorii locurilor de muncă, art. 42) sunt trecuți, de marcat cu X, cu rânduri libere pentru altele."
       }
     },
     {
@@ -387,7 +387,7 @@
       "file": "7.2_fire_annual_report.docx",
       "change": {
         "kind": "legal",
-        "note": "Raportul se întocmește pe semestru, pentru fiecare client, cum cere Legea 307/2006 art. 27 alin. (1) lit. j): titlul și secțiunile numesc semestrul, iar măsurile se propun pentru semestrul următor. Temeiul cuprinde și OMAI 163/2007 art. 151 și 152; de la 10 salariați, raportul pe semestrul al II-lea ține loc și de raportul anual (art. 18 lit. c)) și cuprinde întregul an. Starea documentelor se scrie „neîntocmit”, „în curs de întocmire” sau „în curs de actualizare”."
+        "note": "Raportul se întocmește pe semestru, pentru fiecare client (Legea 307/2006 art. 27 alin. (1) lit. j)), cu temeiul și în OMAI 163/2007 art. 151 și 152; de la 10 salariați, raportul pe semestrul al II-lea ține loc și de raportul anual (art. 18 lit. c)). Deciziile și planurile sunt cele în vigoare în perioada analizată, cele întocmite după ea apar separat; instruirile și controalele planificate sunt doar cele din perioadă; personalul, dotarea și starea documentelor sunt la data raportului."
       }
     },
     {

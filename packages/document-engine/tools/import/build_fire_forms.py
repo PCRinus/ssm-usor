@@ -162,6 +162,22 @@ def title(text, after=0):
     return para(text, size=12, bold=True, jc='center', after=after, keep=True)
 
 
+def kept_last_rows(xml, count):
+    rows = list(re.finditer(r'<w:tr>.*?</w:tr>', xml, re.S))
+    for row in reversed(rows[-count:]):
+        kept = row.group(0).replace('<w:keepNext w:val="false"/>', '<w:keepNext w:val="true"/>')
+        xml = xml[: row.start()] + kept + xml[row.end() :]
+    return xml
+
+
+def with_room(xml, text, height):
+    row = next(match for match in re.finditer(r'<w:tr>.*?</w:tr>', xml, re.S) if text in match.group(0))
+    roomy = row.group(0).replace(
+        '<w:cantSplit/></w:trPr>', f'<w:cantSplit/><w:trHeight w:val="{height}" w:hRule="atLeast"/></w:trPr>', 1
+    )
+    return xml[: row.start()] + roomy + xml[row.end() :]
+
+
 def numbered_blank_rows(count, columns):
     return [[text_cell(f'{number}.', size=9, jc='center')] + [text_cell(size=9) for _ in range(columns - 1)] for number in range(1, count + 1)]
 
@@ -496,7 +512,12 @@ def outside_staff_training():
         return table(
             [width - mark, mark],
             [[heading_cell(heading, jc='left'), heading_cell('Se marchează cu X')]]
-            + [[text_cell(item), text_cell(jc='center')] for item in items],
+            + [
+                [text_cell(item), text_cell(jc='center')]
+                if isinstance(item, str)
+                else [text_cell(item[0]), text_cell(item[1], jc='center')]
+                for item in items
+            ],
             header_rows=1,
         )
 
@@ -514,7 +535,7 @@ def outside_staff_training():
         ]
         + numbered_blank_rows(15, 5),
         header_rows=1,
-        height=510,
+        height=454,
     )
     return ''.join(
         [
@@ -532,12 +553,40 @@ def outside_staff_training():
             fields(
                 [
                     ('Data, ora și durata instructajului', ''),
-                    ('Locul din incintă în care se desfășoară activitatea', ''),
                     ('Firma persoanelor instruite și activitatea lor', ''),
-                    ('Instructajul a fost efectuat de (numele și funcția)', ''),
                 ],
                 width,
                 3400,
+            ),
+            para('', after=0, keep=False),
+            with_room(
+                marked(
+                    'Locul din incintă în care se desfășoară activitatea',
+                    [
+                        ('{{#fireOutsideStaffTraining.places}}{{name}}', '{{/fireOutsideStaffTraining.places}}'),
+                        'Alt loc:',
+                    ],
+                ),
+                'Alt loc:',
+                454,
+            ),
+            para('', after=0, keep=False),
+            with_room(
+                marked(
+                    'Instructajul a fost efectuat de',
+                    [
+                        '{{fireSafetyTechnician.name}}, cadru tehnic cu atribuții în domeniul apărării '
+                        'împotriva incendiilor',
+                        (
+                            '{{#fireOutsideStaffTraining.managers}}{{name}}, {{jobTitle}} (conducător al '
+                            'locului de muncă)',
+                            '{{/fireOutsideStaffTraining.managers}}',
+                        ),
+                        'Altă persoană (numele și funcția):',
+                    ],
+                ),
+                'Altă persoană',
+                454,
             ),
             para(
                 'Instructajul se efectuează, după caz, de cadrul tehnic cu atribuții în domeniul prevenirii '
@@ -558,7 +607,7 @@ def outside_staff_training():
                 before=240,
                 after=120,
             ),
-            trainees,
+            kept_last_rows(trainees, 2),
             signatures(
                 width,
                 ('Am efectuat instructajul', ['Numele, funcția și semnătura']),

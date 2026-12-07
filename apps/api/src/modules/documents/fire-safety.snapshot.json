@@ -48,6 +48,7 @@
     "annualReport": {
       "allGenerated": false,
       "annual": false,
+      "controlDecisionLater": null,
       "controls": [],
       "coordinator": "Florin Cristian TALOȘ, Administrator",
       "covered": "semestrul II al anului 2026",
@@ -155,11 +156,14 @@
           "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic"
         }
       ],
-      "documentsSummary": "Documente neîntocmite încă: 20.",
+      "documentsSummary": "Din cele 23 de documente cerute operatorului, 2 sunt emise (1 în curs de actualizare), 1 este în curs de întocmire și 20 nu sunt întocmite încă.",
       "hasControls": false,
+      "hasDecisions": true,
+      "hasLaterDecisions": false,
       "hasYearDecisions": false,
       "headcount": "6 angajați",
       "interventionLeader": "Ioana PETRE, Șef de echipă",
+      "laterDecisions": [],
       "missingCount": 20,
       "next": "semestrul I al anului 2027",
       "noControls": true,
@@ -183,16 +187,18 @@
         {
           "interval": "la 6 luni",
           "label": "Personal administrativ",
-          "months": "februarie, august",
+          "months": "august",
           "posts": "Contabil"
         },
         {
           "interval": "la 3 luni",
           "label": "Personal de execuție",
-          "months": "februarie, mai, august, noiembrie",
+          "months": "august, noiembrie",
           "posts": "Sudor"
         }
       ],
+      "trainingDecisionLater": null,
+      "trainingPlanned": true,
       "trainingRecords": [],
       "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE",
       "workplaces": [
@@ -322,8 +328,8 @@
             "who": "Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz"
           },
           {
-            "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
-            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
+            "basis": "OMAI 135/2023 – art. 9 lit. a)–c); conform instrucțiunilor producătorului",
+            "interval": "la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică",
             "what": "Verificarea stingătoarelor de către o firmă atestată (SM9 – 1 buc.)",
             "who": "firmă atestată"
           },
@@ -379,20 +385,20 @@
             "who": "Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz"
           },
           {
-            "basis": "OMAI 135/2023 – art. 9; ultimul service: 15.01.2026 și 12.03.2026; următorul service: 15.01.2027 și 12.03.2027",
-            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
+            "basis": "OMAI 135/2023 – art. 9 lit. a)–c); ultimul service: 15.01.2026 și 12.03.2026; următorul service: 15.01.2027 și 12.03.2027",
+            "interval": "la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică",
             "what": "Verificarea stingătoarelor de către o firmă atestată (P6 – 2 buc.)",
             "who": "S.C. FOC STOP S.R.L."
           },
           {
-            "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
-            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
+            "basis": "OMAI 135/2023 – art. 9 lit. a)–c); conform instrucțiunilor producătorului",
+            "interval": "la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică",
             "what": "Verificarea stingătoarelor de către o firmă atestată (P50 carosabil – 1 buc.)",
             "who": "S.C. Foc Stop S.R.L."
           },
           {
-            "basis": "OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului",
-            "interval": "la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe",
+            "basis": "OMAI 135/2023 – art. 9 lit. a)–c); conform instrucțiunilor producătorului",
+            "interval": "la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică",
             "what": "Verificarea stingătoarelor de către o firmă atestată (G5 – 1 buc.)",
             "who": "firmă atestată"
           },
@@ -820,7 +826,7 @@
         {
           "hint": "dacă este organizată și pe baza căror documente",
           "title": "Organizarea alarmării",
-          "value": "da, prin Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor: Florin Cristian TALOȘ asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, Ioana PETRE, anunță 112; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă"
+          "value": "da, prin Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă"
         },
         {
           "hint": "dacă se face periodic (periodicitatea pe categorii de personal), de către cine, dacă este persoană atestată",
@@ -865,7 +871,7 @@
         {
           "hint": "potrivit reglementărilor în domeniu",
           "title": "Documente specifice de apărare împotriva incendiilor",
-          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI\n– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Test la angajare\n– Test anual\n– Lista mijloacelor de apărare împotriva incendiilor\n– Organizarea apărării împotriva incendiilor la locul de muncă\n– Lista substanțelor periculoase\n– Graficele de întreținere și verificare\n– Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc\n– Permis de lucru cu foc\n– Registru de control pentru instalațiile de apărare împotriva incendiilor\n– Registru de evidență a controlului stingătoarelor de incendiu"
+          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI\n– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență\n– Test la angajare\n– Test anual\n– Lista mijloacelor de apărare împotriva incendiilor\n– Organizarea apărării împotriva incendiilor la locul de muncă\n– Lista substanțelor periculoase\n– Graficele de întreținere și verificare\n– Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc\n– Permis de lucru cu foc\n– Registru de control pentru instalațiile de apărare împotriva incendiilor\n– Registru de evidență a controlului stingătoarelor de incendiu\n– Graficul și raportul exercițiilor de intervenție și evacuare\n– Raport de control propriu\n– Proces-verbal de instructaj pentru personalul din afara operatorului economic\n– Raportul de evaluare a capacității de apărare împotriva incendiilor"
         },
         {
           "hint": "potrivit reglementărilor în domeniu",
@@ -1238,6 +1244,26 @@
       {
         "period": "Semestrul II",
         "workplace": "Atelier Ghiroda"
+      }
+    ]
+  },
+  "fireOutsideStaffTraining": {
+    "managers": [
+      {
+        "jobTitle": "Administrator",
+        "name": "Florin Cristian TALOȘ"
+      },
+      {
+        "jobTitle": "Șef de echipă",
+        "name": "Ioana PETRE"
+      }
+    ],
+    "places": [
+      {
+        "name": "Sediul social"
+      },
+      {
+        "name": "Atelier Ghiroda"
       }
     ]
   },

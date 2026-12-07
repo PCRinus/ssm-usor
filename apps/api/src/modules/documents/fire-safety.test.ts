@@ -168,7 +168,7 @@ describe('what the fire-safety set is missing', () => {
     }
   });
 
-  it('has the drills, the control report, the extinguisher register and the schedule 3.2 wait only for a listed workplace, not for its other facts', () => {
+  it('has the drills, the control report, the extinguisher register, the schedule 3.2 and the outside staff record wait only for a listed workplace, not for its other facts', () => {
     const incomplete = {
       ...facts,
       workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
@@ -177,6 +177,7 @@ describe('what the fire-safety set is missing', () => {
     expect(missingFireSafetyData(incomplete, 'fire_control_report')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_extinguisher_register')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_training_schedule')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_outside_staff_training')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_means_list')).toEqual(['fire.workplaces']);
     expect(buildPartialFireSafetyContext(incomplete, 'fire_drills')).not.toHaveProperty('fire');
     expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
@@ -186,6 +187,7 @@ describe('what the fire-safety set is missing', () => {
     };
     expect(missingFireSafetyData(none, 'fire_drills')).toContain('fire.workplaces');
     expect(missingFireSafetyData(none, 'fire_control_report')).toContain('fire.workplaces');
+    expect(missingFireSafetyData(none, 'fire_outside_staff_training')).toContain('fire.workplaces');
   });
 
   it('asks a mobile site for neither an area nor a norm, and a fixed space for a norm that may be none', () => {
@@ -1105,24 +1107,24 @@ describe('the fire-safety context', () => {
         {
           what: 'Verificarea stingătoarelor de către o firmă atestată (P6 – 2\u00a0buc.)',
           interval:
-            'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
+            'la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică',
           who: 'S.C. FOC STOP S.R.L.',
           basis:
-            'OMAI 135/2023 – art. 9; ultimul service: 15.01.2026 și 12.03.2026; următorul service: 15.01.2027 și 12.03.2027',
+            'OMAI 135/2023 – art. 9 lit. a)–c); ultimul service: 15.01.2026 și 12.03.2026; următorul service: 15.01.2027 și 12.03.2027',
         },
         {
           what: 'Verificarea stingătoarelor de către o firmă atestată (P50 carosabil – 1\u00a0buc.)',
           interval:
-            'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
+            'la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică',
           who: 'S.C. Foc Stop S.R.L.',
-          basis: 'OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului',
+          basis: 'OMAI 135/2023 – art. 9 lit. a)–c); conform instrucțiunilor producătorului',
         },
         {
           what: 'Verificarea stingătoarelor de către o firmă atestată (G5 – 1\u00a0buc.)',
           interval:
-            'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
+            'la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică',
           who: 'firmă atestată',
-          basis: 'OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului',
+          basis: 'OMAI 135/2023 – art. 9 lit. a)–c); conform instrucțiunilor producătorului',
         },
         {
           what: 'Reîncărcarea stingătoarelor (P6 – 2\u00a0buc., P50 carosabil – 1\u00a0buc., G5 – 1\u00a0buc.)',
@@ -1601,10 +1603,35 @@ describe('the fire-safety context', () => {
     ]);
   });
 
+  it('fills the outside staff record with the places and the heads of workplaces decision 2 names, each once', () => {
+    const [administrator, leader] = facts.responsiblePersons;
+    expect(
+      buildFireSafetyContext({
+        ...facts,
+        responsiblePersons: [
+          administrator!,
+          leader!,
+          { ...administrator!, roles: ['workplace_manager'], workplaceId: workshopId },
+        ],
+      }).fireOutsideStaffTraining
+    ).toEqual({
+      places: [{ name: 'Sediul social' }, { name: 'Atelier Ghiroda' }],
+      managers: [
+        { name: 'Florin Cristian TALOȘ', jobTitle: 'Administrator' },
+        { name: 'Ioana PETRE', jobTitle: 'Șef de echipă' },
+      ],
+    });
+  });
+
   it('keeps the four forms every client keeps apart from `fire`, with the decision numbers they cite', () => {
     const context = buildFireSafetyContext(facts);
     expect(context.fireDecisionNumbers).toEqual(context.fire.decisionNumbers);
-    for (const part of ['fireTrainingSchedule', 'fireDrills', 'fireControlReport'] as const) {
+    for (const part of [
+      'fireTrainingSchedule',
+      'fireDrills',
+      'fireControlReport',
+      'fireOutsideStaffTraining',
+    ] as const) {
       expect(context.fire).not.toHaveProperty(part);
     }
   });
@@ -1747,7 +1774,8 @@ describe('a fire-safety document generated again', () => {
         'fireTrainingSchedule',
         'fireDrills',
         'fireControlReport',
-        'extinguisherRegister'
+        'extinguisherRegister',
+        'fireOutsideStaffTraining'
       )
     );
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
@@ -1867,6 +1895,10 @@ describe('a gap in the fire-safety data', () => {
     }
     expect(fireSafetyGapConcerns('fire.workplaces', ['fireDrills'])).toBe(true);
     expect(fireSafetyGapConcerns('fire.workplaces', ['fireControlReport'])).toBe(true);
+    expect(fireSafetyGapConcerns('fire.workplaces', ['fireOutsideStaffTraining'])).toBe(true);
+    expect(
+      fireSafetyGapConcerns('responsible.workplace_manager', ['fireOutsideStaffTraining'])
+    ).toBe(true);
     for (const code of [
       'fire.smokingPolicy',
       'fire.waste',
@@ -1881,6 +1913,7 @@ describe('a gap in the fire-safety data', () => {
           'fireTrainingSchedule',
           'fireDrills',
           'fireControlReport',
+          'fireOutsideStaffTraining',
         ])
       ).toBe(false);
     }

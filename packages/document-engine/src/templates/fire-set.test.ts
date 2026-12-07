@@ -195,6 +195,9 @@ describe('fire-safety set', () => {
           reference: 'nr.\u00a05\u00a0SU din 19.01.2026',
         },
       ],
+      hasDecisions: true,
+      laterDecisions: [],
+      hasLaterDecisions: false,
       coordinator: 'Ion VLAD, Șef magazin',
       interventionLeader: 'Ion VLAD, Șef magazin',
       workplaceManagers: 'Ion VLAD',
@@ -237,6 +240,8 @@ describe('fire-safety set', () => {
           months: 'februarie, august',
         },
       ],
+      trainingPlanned: true,
+      trainingDecisionLater: null,
       yearDecisions: [
         {
           text: 'Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a04\u00a0SU din 19.01.2026',
@@ -265,6 +270,7 @@ describe('fire-safety set', () => {
       ],
       hasControls: true,
       noControls: false,
+      controlDecisionLater: null,
       documents: [
         {
           title: 'Decizia privind organizarea apărării împotriva incendiilor',
@@ -274,7 +280,8 @@ describe('fire-safety set', () => {
       ],
       missingCount: 1,
       allGenerated: false,
-      documentsSummary: 'Documente neîntocmite încă: 1.',
+      documentsSummary:
+        'Din cele 2 documente cerute operatorului, 1 este emis și 1 nu este întocmit încă.',
     },
     siteSheet: {
       identity: [
@@ -490,6 +497,16 @@ describe('fire-safety set', () => {
       covered: 'semestrul I al anului 2026',
       next: 'semestrul II al anului 2026',
       decisions: [],
+      hasDecisions: false,
+      laterDecisions: [
+        {
+          title: 'Decizia privind instruirea în domeniul situațiilor de urgență',
+          reference: 'nr.\u00a05\u00a0SU din 06.07.2026',
+        },
+      ],
+      hasLaterDecisions: true,
+      trainingPlanned: false,
+      trainingDecisionLater: { reference: 'nr.\u00a05\u00a0SU din 06.07.2026' },
       yearDecisions: [],
       hasYearDecisions: false,
       noYearDecisions: true,
@@ -503,7 +520,7 @@ describe('fire-safety set', () => {
       documents: [],
       missingCount: 0,
       allGenerated: true,
-      documentsSummary: 'Toate documentele cerute operatorului sunt întocmite.',
+      documentsSummary: 'Toate documentele cerute operatorului sunt în curs de întocmire.',
     },
     siteSheet: {
       ...fire.siteSheet,
@@ -611,6 +628,10 @@ describe('fire-safety set', () => {
         { name: 'Depozit', address: '—', installations: '—' },
       ],
     },
+    fireOutsideStaffTraining: {
+      places: [{ name: 'Magazin' }, { name: 'Depozit' }],
+      managers: [{ name: 'Ion VLAD', jobTitle: 'Șef magazin' }],
+    },
   };
   const stageTwoData = {
     ...data,
@@ -647,7 +668,9 @@ describe('fire-safety set', () => {
       expect(
         templatePlaceholders(read(name)).filter(
           (placeholder) =>
-            !allowed.includes(placeholder) && !inventoryItemNames.includes(placeholder)
+            !allowed.includes(placeholder) &&
+            !inventoryItemNames.includes(placeholder) &&
+            placeholder !== '$last'
         )
       ).toEqual([]);
       expect(documentText(renderDocument(read(name), data))).not.toContain('{{');
@@ -664,6 +687,7 @@ describe('fire-safety set', () => {
     'fireTrainingSchedule.',
     'fireDrills.',
     'fireControlReport.',
+    'fireOutsideStaffTraining.',
   ];
   it.each(stageTwo)(
     '%s asks for the shared facts, the `fire` object, the themes and the parts of the forms only',
@@ -977,6 +1001,96 @@ describe('fire-safety set', () => {
     expect(documentText(renderDocument(read(sheet), { ...stageTwoData, fire: site }))).toContain(
       '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform Deciziei nr. 7 SU;'
     );
+    const instructions = 'fire/1.6_fire_decision_instructions.docx';
+    expect(documentText(renderDocument(read(instructions), stageTwoData))).toContain(
+      'Fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT” (în curtea interioară), conform'
+    );
+    const siteInstructions = documentText(
+      renderDocument(read(instructions), { ...stageTwoData, fire: site })
+    );
+    expect(siteInstructions).toContain(
+      'Fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform'
+    );
+    expect(siteInstructions).not.toContain('în curtea interioară');
+  });
+
+  it('has the waste collected at the end of every shift on the posted sheet', () => {
+    const text = documentText(
+      renderDocument(read('fire/5.2_fire_workplace_organization.docx'), stageTwoData)
+    );
+    expect(text).toContain(
+      'deșeurile combustibile se colectează ritmic în timpul activității și obligatoriu la terminarea fiecărui schimb de lucru și se depozitează în locuri sigure;'
+    );
+    expect(text).not.toContain('se colectează zilnic');
+  });
+
+  const blocksOf = (docx: Uint8Array) =>
+    [
+      ...new PizZip(docx)
+        .file('word/document.xml')!
+        .asText()
+        .matchAll(/<w:tr\b[^>]*>.*?<\/w:tr>|<w:p\b[^>]*>(?:(?!<\/w:p>).)*<\/w:p>/gs),
+    ].map(([xml]) => ({
+      row: xml.startsWith('<w:tr'),
+      text: [...xml.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map(([, text]) => text).join(''),
+      kept: /<w:keepNext(?: w:val="true")?\/>/.test(xml),
+      unsplit: xml.includes('<w:cantSplit/>'),
+    }));
+  const keptBefore = (docx: Uint8Array, text: string) => {
+    const blocks = blocksOf(docx);
+    return blocks[blocks.findIndex((block) => block.text.startsWith(text)) - 1]!;
+  };
+
+  it('keeps the date and the signatures, the legends and the last rubrics with the rows before them', () => {
+    const schedules = renderDocument(
+      read('fire/5.4_fire_maintenance_schedules.docx'),
+      stageTwoData
+    );
+    expect(keptBefore(schedules, 'Data:')).toMatchObject({ kept: true });
+    expect(blocksOf(schedules).filter((block) => block.row && !block.kept)).not.toEqual([]);
+
+    const register = blocksOf(
+      renderDocument(read('fire/6.4_fire_extinguisher_register.docx'), stageTwoData)
+    );
+    const legend = register.findIndex((block) => block.text.startsWith('a)'));
+    expect(register.slice(legend, legend + 7).every((block) => block.kept)).toBe(true);
+    expect(register[legend + 7]).toMatchObject({ kept: false });
+    expect(register[legend - 1]).toMatchObject({ row: false, kept: true });
+    expect(register[legend - 2]).toMatchObject({ row: true, kept: true });
+    const firstUnit = register.findIndex((block) => block.text.includes('Magazin – Laborator'));
+    expect(register[firstUnit]).toMatchObject({ kept: false, unsplit: true });
+    expect(register[firstUnit + 1]).toMatchObject({ kept: true, unsplit: true });
+
+    expect(
+      blocksOf(renderDocument(read('fire/6.3_fire_installation_register.docx'), data)).find(
+        (block) => block.text.startsWith('Personal responsabil')
+      )
+    ).toMatchObject({ kept: true });
+
+    const outside = blocksOf(
+      renderDocument(read('fire/6.7_fire_outside_staff_training.docx'), stageTwoData)
+    );
+    const signed = outside.findIndex((block) => block.text.startsWith('Am efectuat instructajul'));
+    expect(outside.slice(signed - 2, signed).map(({ text, kept }) => [text, kept])).toEqual([
+      ['14.', true],
+      ['15.', true],
+    ]);
+    expect(outside[signed - 3]).toMatchObject({ text: '13.', kept: false });
+
+    const report = renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData);
+    expect(keptBefore(report, 'Data:')).toMatchObject({ row: true, kept: true });
+    expect(keptBefore(report, 'Măsuri propuse')).toMatchObject({ row: true, kept: true });
+  });
+
+  // LibreOffice left out the rows a page break carried over from a means table whose rows could
+  // not split, and the conversion printed the report without them.
+  it('lets the rows of the means tables of 7.2 break across pages', () => {
+    const blocks = blocksOf(renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData));
+    const means = blocks.filter(
+      (block) => block.row && /buc\.|instalație|^Calitatea/.test(block.text)
+    );
+    expect(means.length).toBeGreaterThan(2);
+    expect(means.filter((block) => block.unsplit)).toEqual([]);
   });
 
   it('appoints the technician with the certificate, and the authorization only when it is set', () => {
@@ -1182,7 +1296,7 @@ describe('fire-safety set', () => {
     expect(text).toContain('(Preluare din Legea 307/2006 – art. 19 alin. (1))');
     expect(text).toMatch(/^r¹⁶\)/m);
     expect(text).toContain(
-      'Fumatul este permis numai în locurile amenajate în exteriorul clădirilor (în curtea interioară)'
+      'Fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT” (în curtea interioară), conform'
     );
     expect(text.match(/^Conduita salvatorului cuprinde, în această ordine:$/gm)).toHaveLength(2);
     expect(text).not.toContain('50-60');
@@ -1245,7 +1359,7 @@ describe('fire-safety set', () => {
       .file('word/document.xml')!
       .asText()
       .match(/<w:tbl>[\s\S]*?<\/w:tbl>/g)!
-      .at(-1)!;
+      .at(-2)!;
     expect(grid.match(/<w:tr[ >]/g)).toHaveLength(2 + 2 + 7);
     expect(grid.match(/<w:tblHeader w:val="true"\/>/g)).toHaveLength(2);
   });
@@ -1460,7 +1574,18 @@ describe('fire-safety set', () => {
       'Incendii și alte evenimente produse în anul 2026\nDE COMPLETAT(data, locul, cauza și urmările'
     );
     expect(text).toContain('Fișa obiectivului\nneîntocmit');
-    expect(text).toContain('Documente neîntocmite încă: 1.');
+    expect(text).toContain(
+      'Din cele 2 documente cerute operatorului, 1 este emis și 1 nu este întocmit încă.'
+    );
+    expect(text).toContain(
+      'Instruirea periodică planificată prin decizia privind instruirea, câte 2\u00a0ore pe ședință, în perioada analizată:'
+    );
+    expect(text).toContain('Persoanele cu atribuții și numărul angajaților, la data raportului:');
+    expect(text).toContain('Mijloacele tehnice din dotare, la data raportului:');
+    expect(text).toContain(
+      '6. Starea documentelor de apărare împotriva incendiilor, la data raportului'
+    );
+    expect(text).not.toContain('întocmite după perioada analizată');
     expect(text).toContain('7. Concluzii și măsuri propuse pentru anul 2027');
     expect(text).toContain('Data: 19.01.2026');
     expect(text).toContain('Aprobat\nMaria POPESCU\nAdministrator al S.C. CLIENT DEMO S.R.L.');
@@ -1488,7 +1613,19 @@ describe('fire-safety set', () => {
     expect(sparseText).toContain(
       'Documentația nu cuprinde o decizie privind controlul propriu; controlul se face de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor.'
     );
-    expect(sparseText).toContain('Toate documentele cerute operatorului sunt întocmite.');
+    expect(sparseText).toContain(
+      'Toate documentele cerute operatorului sunt în curs de întocmire.'
+    );
+    expect(sparseText).not.toContain(
+      'Deciziile conducerii privind apărarea împotriva incendiilor:'
+    );
+    expect(sparseText).toContain(
+      'Decizii întocmite după perioada analizată:\n– Decizia privind instruirea în domeniul situațiilor de urgență, nr.\u00a05\u00a0SU din 06.07.2026.'
+    );
+    expect(sparseText).not.toContain('Instruirea periodică planificată');
+    expect(sparseText).toContain(
+      'Instruirea periodică se planifică prin decizia privind instruirea, nr.\u00a05\u00a0SU din 06.07.2026, întocmită după perioada analizată.'
+    );
     expect(sparseText).toContain(
       'Modificări în organizare și implementarea noilor prevederi legale\nDE COMPLETAT(deciziile emise sau modificate în perioada analizată, noile prevederi legale aplicate și stadiul îndeplinirii măsurilor stabilite la analiza anterioară)'
     );
@@ -1498,6 +1635,27 @@ describe('fire-safety set', () => {
     expect(sparseText).not.toContain('Potrivit evidenței instruirilor');
     expect(sparseText.split('DE COMPLETAT')).toHaveLength(12);
     expect(sparseText).not.toContain('Controalele planificate');
+
+    const controlLaterText = documentText(
+      renderDocument(file, {
+        ...stageTwoData,
+        fire: {
+          ...fire,
+          annualReport: {
+            ...fire.annualReport,
+            controls: [],
+            hasControls: false,
+            noControls: false,
+            controlDecisionLater: { reference: 'nr.\u00a012\u00a0SU din 05.01.2027' },
+          },
+        },
+      })
+    );
+    expect(controlLaterText).toContain(
+      'Controalele se planifică prin decizia privind controlul propriu, nr.\u00a012\u00a0SU din 05.01.2027, întocmită după perioada analizată.'
+    );
+    expect(controlLaterText).not.toContain('Controalele planificate');
+    expect(controlLaterText).not.toContain('Documentația nu cuprinde');
   });
 
   it('schedules the checks of each workplace in one table, or says there is nothing to schedule', () => {
@@ -2007,5 +2165,11 @@ describe('fire-safety set', () => {
     expect(text).toContain('instruite sumar (în maximum 15 minute)');
     expect(text).toContain('Decizia nr. 5 SU'.replace('Decizia', 'Deciziei'));
     expect(text).toMatch(/^15\.$/m);
+    expect(text).toContain(
+      'Locul din incintă în care se desfășoară activitatea\nSe marchează cu X\nMagazin\nDepozit\n'
+    );
+    expect(text).toContain(
+      'Instructajul a fost efectuat de\nSe marchează cu X\nDan MARIN, cadru tehnic cu atribuții în domeniul apărării împotriva incendiilor\nIon VLAD, Șef magazin (conducător al locului de muncă)\nAltă persoană (numele și funcția):'
+    );
   });
 });

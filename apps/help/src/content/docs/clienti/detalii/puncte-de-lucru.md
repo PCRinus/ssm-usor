@@ -198,7 +198,7 @@ Fiecare are între 2 și 600 de caractere. Exemplele din câmpuri sunt doar suge
 
 Opționale, între 2 și 600 de caractere: ce măsuri cere doar acel loc, de exemplu „asigurarea funcționării sistemului de evacuare a gazelor”. Lăsate goale, documentul tipărește punctul lor gol, ca să fie completat de mână.
 
-Măsurile generale, aceleași la orice punct de lucru, sunt deja în document. Printre ele: focul deschis numai cu permis de lucru, fumatul după regula clientului, deșeurile combustibile strânse zilnic și căile de acces și de evacuare ținute libere.
+Măsurile generale, aceleași la orice punct de lucru, sunt deja în document. Printre ele: focul deschis numai cu permis de lucru, fumatul după regula clientului, deșeurile combustibile strânse în timpul activității și la terminarea fiecărui schimb și căile de acces și de evacuare ținute libere.
 
 ### Date SU incomplete
 
