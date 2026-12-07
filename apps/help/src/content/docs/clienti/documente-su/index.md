@@ -35,7 +35,7 @@ Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosar
 
 Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 
-În anexa deciziei privind instrucțiunile de apărare împotriva incendiilor (1.6), rubrica **Întocmit** păstrează locul pentru semnătură. Dacă la punctul de lucru nu ai desemnat un conducător, linia pentru numele lui rămâne liberă.
+În anexa deciziei privind instrucțiunile de apărare împotriva incendiilor (1.6), rubrica **Întocmit** păstrează locul pentru semnătură. Dacă locul de muncă nu are un conducător desemnat, linia pentru numele lui rămâne liberă, de completat de mână.
 
 ## Documentele cerute de la 10 lucrători
 
