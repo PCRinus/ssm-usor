@@ -1,0 +1,95 @@
+import {
+  nextWorkAccidentStep,
+  suggestWorkAccidentRoute,
+  type WorkAccidentCase,
+  type WorkAccidentStep,
+  workAccidentStepStates,
+  type WorkAccidentVictim,
+} from '@ssm-usor/contracts';
+
+import { clientId, employeeId, workplaceId } from './records';
+
+export const workAccidentId = '4f6a2c1e-8b3d-4e5f-9a7b-1c2d3e4f5a6b';
+export const victimId = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+
+const noFacts = {
+  corCode: null,
+  citizenship: null,
+  firstEmploymentOn: null,
+  occupationStartedOn: null,
+  maritalStatus: null,
+  childrenInCare: null,
+  minorChildrenInCare: null,
+  otherDependants: null,
+};
+
+export function workAccidentVictimRecord(
+  overrides: Partial<WorkAccidentVictim> = {}
+): WorkAccidentVictim {
+  return {
+    id: victimId,
+    person: { type: 'employee', employeeId },
+    displayName: 'Andrei Mihăilescu',
+    consequence: 'temporary_incapacity',
+    incapacityPeriods: [],
+    registration: { type: 'client' },
+    workerFacts: { ...noFacts, corCode: '832201', citizenship: 'română' },
+    workerFactsOverride: {},
+    ...overrides,
+  };
+}
+
+type StepRecord = Pick<
+  WorkAccidentStep,
+  'step' | 'victimId' | 'completedAt' | 'note' | 'extendedDueOn'
+>;
+
+// Steps come from the contracts' own rules, as the API builds them, so a fixture cannot drift.
+export function workAccidentCaseRecord(
+  overrides: Partial<WorkAccidentCase> = {},
+  { records = [] as StepRecord[], now = new Date() } = {}
+): WorkAccidentCase {
+  const victims = overrides.victims ?? [workAccidentVictimRecord()];
+  const kind = overrides.kind ?? 'accident';
+  const suggestedRoute = suggestWorkAccidentRoute(kind, victims);
+  const base = {
+    id: workAccidentId,
+    clientId,
+    kind,
+    start: 'event' as const,
+    occurredAt: '2026-12-07T08:40:00.000Z',
+    place: { type: 'client_workplace' as const, workplaceId },
+    exactPlace: 'Rampa de încărcare',
+    description: 'A alunecat de pe rampa de încărcare în timp ce descărca un palet.',
+    suggestedRoute,
+    route: overrides.routeOverride === 'itm' ? ('itm' as const) : suggestedRoute,
+    routeOverride: null,
+    ending: 'none' as const,
+    hoursWorked: null,
+    shiftsWorked: null,
+    unitCaen: null,
+    ownershipForm: null,
+    sceneChanged: false,
+    minorStatementsTaken: false,
+    minorDossierRequested: false,
+    missingPersonCourtRuled: false,
+    closedAt: null,
+    reopenable: false,
+    availableEndings: [],
+    triggers: {
+      investigationEndedOn: null,
+      dossierReturnedOn: null,
+      itmApprovalReceivedOn: null,
+      itmReportReceivedOn: null,
+    },
+    sendings: [],
+    files: [],
+    createdBy: null,
+    createdAt: '2026-12-07T09:00:00.000Z',
+    updatedAt: '2026-12-07T09:00:00.000Z',
+    ...overrides,
+    victims,
+  };
+  const steps = workAccidentStepStates(base, records, now);
+  return { ...base, steps, nextStep: nextWorkAccidentStep(steps) };
+}
