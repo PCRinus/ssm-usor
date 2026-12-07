@@ -7,7 +7,7 @@
   "normalization": [
     "Use Romanian comma-below characters and replace the old breve encoding ã with ă.",
     "Join wrapped descriptions and normalize spaces around parentheses and commas.",
-    "For a shared material-agent code, keep the first published label and the additional labels in order."
+    "Give each printed material-agent row its own row id, even where the published code repeats. Print a row once where the code and label are both printed twice."
   ],
   "classificationLabels": [
     {
@@ -434,7 +434,7 @@
       "list": "workingProcess",
       "code": "41",
       "before": "Servicii publice de ajutor și asistenta către publicul larg",
-      "after": "Servicii publice de ajutor și asistența către publicul larg"
+      "after": "Servicii publice de ajutor și asistență către publicul larg"
     },
     {
       "list": "workingProcess",
@@ -482,31 +482,31 @@
       "list": "workerCauses",
       "code": "08",
       "before": "Efectuare, în afară sarcinilor de munca a pornirii de mijloace de transport, instalații, mașini / utilaje",
-      "after": "Efectuare, în afară sarcinilor de muncă a pornirii de mijloace de transport, instalații, mașini / utilaje"
+      "after": "Efectuare, în afara sarcinilor de muncă a pornirii de mijloace de transport, instalații, mașini / utilaje"
     },
     {
       "list": "workerCauses",
       "code": "09",
       "before": "Efectuare, în afară sarcinilor de munca a întreruperii functionarii instalațiilor, mașinilor și utilajelor",
-      "after": "Efectuare, în afară sarcinilor de muncă a întreruperii funcționării instalațiilor, mașinilor și utilajelor"
+      "after": "Efectuare, în afara sarcinilor de muncă a întreruperii funcționării instalațiilor, mașinilor și utilajelor"
     },
     {
       "list": "workerCauses",
       "code": "10",
       "before": "Efectuare, în afară sarcinilor de munca a alimentarii cu curent electric sau fluide",
-      "after": "Efectuare, în afară sarcinilor de muncă a alimentării cu curent electric sau fluide"
+      "after": "Efectuare, în afara sarcinilor de muncă a alimentării cu curent electric sau fluide"
     },
     {
       "list": "workerCauses",
       "code": "11",
       "before": "Efectuare, în afară sarcinilor de munca a opririi alimentarii cu curent electric sau fluide",
-      "after": "Efectuare, în afară sarcinilor de muncă a opririi alimentării cu curent electric sau fluide"
+      "after": "Efectuare, în afara sarcinilor de muncă a opririi alimentării cu curent electric sau fluide"
     },
     {
       "list": "workerCauses",
       "code": "12",
       "before": "Expunere, în afară sarcinilor de munca prin deplasare/stationare în locuri/zone cu pericol permanent/temporar",
-      "after": "Expunere, în afară sarcinilor de muncă prin deplasare/staționare în locuri/zone cu pericol permanent/temporar"
+      "after": "Expunere, în afara sarcinilor de muncă prin deplasare/staționare în locuri/zone cu pericol permanent/temporar"
     },
     {
       "list": "workerCauses",
@@ -974,7 +974,7 @@
       "list": "taskCauses",
       "code": "095",
       "before": "Repartizare executant cu instruire incompleta în domeniul securității și sănătății în munca",
-      "after": "Repartizare executant cu instruire incompletă în domeniul securității și sănătății în munca"
+      "after": "Repartizare executant cu instruire incompletă în domeniul securității și sănătății în muncă"
     },
     {
       "list": "taskCauses",
@@ -1286,7 +1286,7 @@
       "list": "workEnvironment",
       "code": "042",
       "before": "Instituții de învățământ, școli, școli secundare, colegii, universități, crese, asistenta medicală",
-      "after": "Instituții de învățământ, școli, școli secundare, colegii, universități, creșe, asistența medicală"
+      "after": "Instituții de învățământ, școli, școli secundare, colegii, universități, creșe, asistență medicală"
     },
     {
       "list": "workEnvironment",
@@ -1353,18 +1353,6 @@
       "code": "121",
       "before": "Medii cu presiune ridicată-sub apa (sarituri)",
       "after": "Medii cu presiune ridicată – sub apă (sărituri)"
-    },
-    {
-      "list": "materialAgent",
-      "code": "10.16.03.00",
-      "before": null,
-      "after": "Mașini pentru umplerea sacilor"
-    },
-    {
-      "list": "materialAgent",
-      "code": "10.16.04.00",
-      "before": null,
-      "after": "Mașini de cusut, lipit ambalajele"
     }
   ],
   "materialCodeTranscription": [
@@ -1467,6 +1455,16 @@
       "before": "11.01.99.00",
       "after": "17.02.99.00",
       "label": "Alte calculatoare şi echipamente de birou automate"
+    },
+    {
+      "before": "10.16.03.0Y",
+      "after": "10.16.03.00",
+      "label": "Maşini pentru umplerea sacilor"
+    },
+    {
+      "before": "10.16.04.0Y",
+      "after": "10.16.04.00",
+      "label": "Masina de cusut, lipit ambalajele"
     }
   ],
   "materialWordSpelling": {
@@ -1477,6 +1475,7 @@
     "Aparatura": "Aparatură",
     "Aprinzatoare": "Aprinzătoare",
     "Aschii": "Așchii",
+    "Banda": "Bandă",
     "Batator": "Bătător",
     "Biciclete, scooters": "Biciclete, trotinete",
     "Brate": "Brațe",
@@ -1487,7 +1486,6 @@
     "Cizela": "Cizelă",
     "Cleste": "Clește",
     "Clesti": "Clești",
-    "Cobra": "Cobră",
     "Cutit": "Cuțit",
     "Cutite": "Cuțite",
     "Cuva": "Cuvă",
@@ -1506,6 +1504,7 @@
     "Incarcaturi": "Încărcături",
     "Intrari": "Intrări",
     "Lama": "Lamă",
+    "Lampa": "Lampă",
     "Lampi": "Lămpi",
     "Lant": "Lanț",
     "Lanturi": "Lanțuri",
@@ -1513,7 +1512,7 @@
     "Masina": "Mașină",
     "Matrite": "Matrițe",
     "Maturi": "Mături",
-    "Misina": "Mișină",
+    "Misina": "Mașină",
     "Misini": "Mașini",
     "Moara": "Moară",
     "Morisca": "Morișcă",
@@ -1554,6 +1553,7 @@
     "Uscator": "Uscător",
     "Usi": "Uși",
     "Vestimentatie": "Vestimentație",
+    "aceasta clasificare": "această clasificare",
     "acoperisuri": "acoperișuri",
     "actionata": "acționată",
     "adresa": "adresă",
@@ -1567,15 +1567,16 @@
     "ascutit": "ascuțit",
     "aspiratie": "aspirație",
     "autogena": "autogenă",
+    "banda": "bandă",
     "barbierit": "bărbierit",
     "barne": "bârne",
     "bataie": "bătaie",
+    "bete": "bețe",
     "blanuri": "blănuri",
     "bobina": "bobină",
     "brate": "brațe",
     "bucatarie": "bucătărie",
     "busteni": "bușteni",
-    "ca": "că",
     "cadere": "cădere",
     "cantarirea": "cântărirea",
     "captusit": "căptușit",
@@ -1585,41 +1586,47 @@
     "carnii": "cărnii",
     "cartus": "cartuș",
     "carucioare": "cărucioare",
-    "cauza": "cauză",
     "ciocanele": "ciocănele",
     "ciocolata": "ciocolată",
     "circulara": "circulară",
     "clesti": "clești",
+    "coada": "coadă",
     "coborator": "coborâtor",
-    "comanda": "comandă",
     "continua": "continuă",
     "coperti": "coperți",
     "crapat": "crăpat",
     "crema": "cremă",
     "crescatorie": "crescătorie",
     "croaziera": "croazieră",
+    "cu mana": "cu mâna",
     "curatare": "curățare",
     "curatat": "curățat",
     "curentilor": "curenților",
     "cutit": "cuțit",
     "cutite": "cuțite",
     "cutitelor": "cuțitelor",
+    "cutter-e": "cuttere",
     "cuva": "cuvă",
     "daltuit": "dăltuit",
     "daracit": "dărăcit",
+    "de par": "de păr",
     "descarcator": "descărcător",
     "desurubat": "deșurubat",
+    "detestat": "de testat",
     "dilutie": "diluție",
     "din lenm": "din lemn",
     "doua": "două",
     "dubla": "dublă",
     "electrica": "electrică",
     "electricc": "electrice",
+    "elstee": "eleștee",
     "eruptii": "erupții",
     "esafoduri": "eșafoduri",
+    "etansiezat": "etanșeizat",
     "exista": "există",
     "extractia": "extracția",
     "fantani": "fântâni",
+    "fete": "fețe",
     "fierastrau": "fierăstrău",
     "fixa": "fixă",
     "flacara": "flacără",
@@ -1633,7 +1640,6 @@
     "gradina": "grădină",
     "grane": "grâne",
     "grasime": "grăsime",
-    "grupa": "grupă",
     "hartei": "hârtiei",
     "hrana": "hrană",
     "impachetare": "împachetare",
@@ -1676,22 +1682,25 @@
     "mana": "mână",
     "mancarea": "mâncarea",
     "maner": "mâner",
-    "masina": "mașina",
+    "masina": "mașină",
     "masinii": "mașinii",
+    "masura": "măsură",
     "medicina": "medicină",
     "melitat": "melițat",
     "mica": "mică",
     "moara": "moară",
     "mobila": "mobilă",
     "nava": "navă",
-    "navale": "năvale",
     "neprezentati": "neprezentați",
     "neprezventate": "neprezentate",
     "nucleara": "nucleară",
+    "o sursa": "o sursă",
     "ocupational": "ocupațional",
+    "operator(driver)": "operator la volan",
+    "operator(walking)": "operator pedestru",
     "oxiacetilena": "oxiacetilenă",
     "paleti": "paleți",
-    "pana": "până",
+    "pana": "pană",
     "panglica": "panglică",
     "panificatie": "panificație",
     "parghii": "pârghii",
@@ -1705,6 +1714,7 @@
     "pieptanat": "pieptănat",
     "pisator": "pisător",
     "pivotanta": "pivotantă",
+    "plasam": "plasmă",
     "plasma": "plasmă",
     "portionat": "porționat",
     "pozitionat": "poziționat",
@@ -1714,6 +1724,7 @@
     "punti": "punți",
     "radiatii": "radiații",
     "raspa": "rașpă",
+    "raspe": "rașpe",
     "rasucirea": "răsucirea",
     "reactie": "reacție",
     "reincalzit": "reîncălzit",
@@ -1732,6 +1743,7 @@
     "scanteie": "scânteie",
     "scara": "scară",
     "schite": "schițe",
+    "scos sarma (": "scos sârma (",
     "scripeti": "scripeți",
     "serpi": "șerpi",
     "sfasiat": "sfâșiat",
@@ -1745,14 +1757,15 @@
     "spalare": "spălare",
     "sperma": "spermă",
     "spirala": "spirală",
+    "spontana": "spontană",
     "spuma": "spumă",
+    "stampilat": "ștampilat",
     "stantat": "ștanțat",
     "sticla": "sticlă",
     "sticlarie": "sticlărie",
     "strangere": "strângere",
     "sudura": "sudură",
     "suprafata": "suprafață",
-    "sursa": "sursă",
     "suruburi": "șuruburi",
     "sustinere": "susținere",
     "tabacarie": "tăbăcărie",
@@ -1766,6 +1779,7 @@
     "textila": "textilă",
     "tigla": "țiglă",
     "tigle": "țigle",
+    "tipografica": "tipografică",
     "tocator": "tocător",
     "transat": "tranșat",
     "tubulatura": "tubulatură",

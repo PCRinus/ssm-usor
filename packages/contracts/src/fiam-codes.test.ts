@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   fiamCodeLists,
   fiamMaterialAgents,
+  type FiamOption,
   fiamOptionKey,
   searchFiamCodes,
   searchFiamMaterialAgents,
 } from './fiam-codes';
+import corrections from './fiam-source-corrections.fixture.json' with { type: 'json' };
 
 const counts = {
   accidentScope: 2,
@@ -68,16 +70,14 @@ describe('FIAM classifications', () => {
     }
   });
 
-  it('preserves all material-agent rows and groups repeated codes under existing parents', () => {
-    expect(fiamMaterialAgents).toHaveLength(994);
-    expect(
-      fiamMaterialAgents.reduce((sum, item) => sum + 1 + (item.examples?.length ?? 0), 0)
-    ).toBe(1478);
+  it('keeps each printed material-agent row under an existing parent', () => {
+    expect(fiamMaterialAgents).toHaveLength(1475);
+    expect(new Set(fiamMaterialAgents.map(fiamOptionKey)).size).toBe(fiamMaterialAgents.length);
     const codes = new Set(fiamMaterialAgents.map(({ code }) => code));
-    expect(codes.size).toBe(fiamMaterialAgents.length);
 
-    for (const { code, parentCode } of fiamMaterialAgents) {
+    for (const { rowId, code, parentCode } of fiamMaterialAgents) {
       expect(code).toMatch(/^\d{2}\.\d{2}\.\d{2}\.(?:\d{2}|0[A-HXY])$/);
+      expect(rowId).toMatch(new RegExp(`^${code.replaceAll('.', '\\.')}(?::[2-9]|:[1-9]\\d+)?$`));
       const [group, classCode, detail] = code.split('.');
       const parents = [
         `${group}.${classCode}.${detail}.00`,
@@ -88,6 +88,39 @@ describe('FIAM classifications', () => {
         parents.find((parent) => parent !== code && codes.has(parent)) ?? null
       );
     }
+  });
+
+  it('offers every printed meaning of a repeated code as its own row', () => {
+    expect(searchFiamMaterialAgents('06.14.01')).toEqual([
+      expect.objectContaining({ rowId: '06.14.01.00', label: 'Seringi, ace' }),
+      expect.objectContaining({ rowId: '06.14.01.00:2', label: 'Forcepsi' }),
+    ]);
+    expect(searchFiamMaterialAgents('forcepsi')).toEqual([
+      expect.objectContaining({ code: '06.14.01.00', rowId: '06.14.01.00:2' }),
+    ]);
+    expect(searchFiamMaterialAgents('11.09.05')).toEqual([
+      expect.objectContaining({ label: 'Ustensile de depozitare (la rece)' }),
+      expect.objectContaining({ rowId: '11.09.05.00:2', label: 'Pubele, lăzi de gunoi' }),
+    ]);
+  });
+
+  it('prints the packaging headings once, under their .00 codes', () => {
+    expect(searchFiamMaterialAgents('10.16.03').map(({ code, label }) => [code, label])).toEqual([
+      ['10.16.03.00', 'Mașini pentru umplerea sacilor'],
+      ['10.16.03.0Y', 'Mașină de umplere a sacilor'],
+    ]);
+    expect(searchFiamMaterialAgents('cusut, lipit ambalajele').map(({ rowId }) => rowId)).toEqual([
+      '10.16.04.00',
+    ]);
+  });
+
+  it('ships the corrected labels and codes the source corrections record', () => {
+    for (const { list, code, after } of corrections.classificationLabels) {
+      const options: readonly FiamOption[] = fiamCodeLists[list as keyof typeof fiamCodeLists];
+      expect(options.find((option) => fiamOptionKey(option) === code)?.label).toBe(after);
+    }
+    const codes = new Set(fiamMaterialAgents.map(({ code }) => code));
+    for (const { after } of corrections.materialCodeTranscription) expect(codes).toContain(after);
   });
 
   it('keeps the form codes where the text edition and published scan differ', () => {
@@ -102,7 +135,7 @@ describe('FIAM classifications', () => {
     );
   });
 
-  it('finds code prefixes, accent-insensitive labels, and repeated-code examples', () => {
+  it('finds code prefixes and accent-insensitive labels', () => {
     expect(searchFiamCodes(fiamCodeLists.workEnvironment, '013')).toEqual([
       { code: '013', label: 'Depozite, încărcare/descărcare' },
     ]);

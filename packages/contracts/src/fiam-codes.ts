@@ -10,8 +10,8 @@ export type FiamUncodedOption = {
 };
 export type FiamOption = FiamCodedOption | FiamUncodedOption;
 export type FiamMaterialAgent = FiamCodedOption & {
+  readonly rowId: string;
   readonly parentCode: string | null;
-  readonly examples?: readonly string[];
 };
 
 export type FiamCodeLists = {
@@ -21,7 +21,8 @@ export type FiamCodeLists = {
 export const fiamCodeLists: FiamCodeLists = lists;
 export const fiamMaterialAgents: readonly FiamMaterialAgent[] = agents;
 
-export function fiamOptionKey(option: FiamOption): string {
+export function fiamOptionKey(option: FiamOption | FiamMaterialAgent): string {
+  if ('rowId' in option) return option.rowId;
   return option.code ?? option.key;
 }
 
@@ -46,13 +47,5 @@ export function searchFiamCodes<Option extends FiamOption>(
 }
 
 export function searchFiamMaterialAgents(query: string) {
-  const text = foldText(query);
-  const code = codeCharacters(query);
-  if (!text && !code) return fiamMaterialAgents;
-
-  return fiamMaterialAgents.filter(
-    (agent) =>
-      matches(agent, text, code) ||
-      (text && agent.examples?.some((example) => foldText(example).includes(text)))
-  );
+  return searchFiamCodes(fiamMaterialAgents, query);
 }
