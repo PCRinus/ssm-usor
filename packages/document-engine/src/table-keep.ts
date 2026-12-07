@@ -243,8 +243,10 @@ function keepWithTail(
 }
 
 /**
- * The last body rows keep together under the repeated header. Where two rows are left for
- * write-ins, the last named signer goes with them.
+ * The last body rows kept together, so the last never stands alone under the header repeated
+ * on the next page, and two rows left for write-ins take the last named signer with them;
+ * unless one may split, or the rows that would then move together, with that header, do not
+ * fit on a page.
  */
 function tiedTail(
   keeps: boolean[],
