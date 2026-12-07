@@ -155,6 +155,23 @@ describe('keeping the house tables together once merged', () => {
     expect(keepsWithNext(rows.at(-1)!)).toBe(kept);
   });
 
+  it.each([
+    [1300, [true, true, false, false, false, true, true]],
+    [5000, [true, true, false, false, false, false, true]],
+  ])(
+    'ties the final two maintenance rows to the date, or the last when two do not fit (%i twips above it)',
+    (spacing, kept) => {
+      const marked = house + '<w:tblCaption w:val="FireHouseTable date-tail"/>';
+      const body = loopRow.replace('<w:tr>', '<w:tr><w:trPr><w:trHeight w:val="1100"/></w:trPr>');
+      const date = `<w:p><w:pPr><w:spacing w:before="${spacing}"/></w:pPr><w:r><w:t>Data: 06.12.2026</w:t></w:r></w:p>`;
+      const rows = rowsOf(
+        renderDocument(docx(table(marked, header + body) + date), { people: people(6) })
+      );
+      expect(rows.map(keepsWithNext)).toEqual(kept);
+      expect(rows.every(staysWhole)).toBe(true);
+    }
+  );
+
   it('lets a table marked to flow break anywhere after its header, tied to the first row', () => {
     const marked = house + '<w:tblCaption w:val="FlowingRows"/>';
     const xml = new PizZip(

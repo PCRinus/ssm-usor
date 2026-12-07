@@ -680,7 +680,9 @@ export function buildSiteSheet({
       'dacă există și ce documente sunt întocmite'
     ),
     row(
-      'Obligațiile cadrului tehnic/inspectorului/personalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă',
+      // LibreOffice takes a slashed run for one word and, in the narrow label column, breaks it
+      // inside a word; a zero-width space after each slash lets it break there instead.
+      'Obligațiile cadrului tehnic/\u200binspectorului/\u200bpersonalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă',
       `da: ${decided(decisionNumbers.technician)} privind cadrul tehnic PSI, cu obligațiile din anexa ei, și ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție`,
       'dacă există și ce documente sunt întocmite pentru reglementarea lor'
     ),

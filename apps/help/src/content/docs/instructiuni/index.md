@@ -113,7 +113,7 @@ Un post fără instrucțiuni SSM oprește generarea instrucțiunilor proprii ale
 Fiecare instrucțiune aplicată la un post al clientului devine o anexă a instrucțiunilor proprii ale lui: IPSSM în Documentație SSM, IPSU în Documentație SU.
 
 - **Pagina de titlu.** Anexa începe cu o pagină de titlu: „ANEXA N”, instrucțiunile cărora le aparține, titlul și data versiunii.
-- **Textul.** Pe paginile următoare, articolele cu „Art. N.” îngroșat, titlurile de secțiune și actele normative la sfârșit.
+- **Textul.** Pe paginile următoare, articolele cu „Art. N.” îngroșat, titlurile de secțiune și actele normative la sfârșit. În anexele SU, listele scurte rămân lângă fraza care le introduce, iar ultimul punct dintr-o listă lungă și ultimul alineat de un rând al unui articol rămân lângă textul dinaintea lor, dacă încap pe aceeași pagină.
 - **Antetul.** Fiecare pagină are antetul documentului, care numește anexa și îi numără paginile separat: „Anexa 2 · Pag. 1 din 3”. O anexă nu continuă numerotarea instrucțiunilor proprii, pentru că aceeași instrucțiune apare la mai mulți clienți.
 - **Descarcă Word** dă instrucțiunile proprii împreună cu anexele, ca PDF-ul. În fișierul Word paginile poartă doar „Pag. X”, fără total; PDF-ul emis are numărul complet.
 

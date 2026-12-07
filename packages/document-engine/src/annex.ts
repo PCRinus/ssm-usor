@@ -1,7 +1,9 @@
 import PizZip from 'pizzip';
 
 import { type AnnexDomain, annexTemplate } from './annex-template';
+import { textWidth } from './arial-width';
 import { renderDocument, type TemplateData } from './render';
+import { decode } from './text';
 
 // The shape of `instructionBodySchema` in `@ssm-usor/contracts`, which this package does not
 // depend on.
@@ -193,7 +195,11 @@ export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: Template
   const part = zip.file('word/document.xml')!;
   const xml = part.asText();
   const styled = boldAlineats(xml);
-  zip.file(part.name, keptWithWhatFollows(domain === 'su' ? italicSourceNotes(styled) : styled));
+  const fireSafety = domain === 'su';
+  zip.file(
+    part.name,
+    keptWithWhatFollows(fireSafety ? italicSourceNotes(styled) : styled, fireSafety)
+  );
   return zip.generate({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
@@ -237,30 +243,114 @@ function italicSourceNotes(xml: string) {
 // What the body says is known only once merged: a line that ends with ":" keeps with the list it
 // introduces, "Art. N." on a line of its own with its text, and the last paragraph with the closing "Acte normative" line, which is otherwise
 // left alone on a page.
-function keptWithWhatFollows(xml: string) {
+function keptWithWhatFollows(xml: string, fireSafety: boolean) {
   const paragraphs = [...xml.matchAll(annexParagraph)];
   const acts = paragraphs.findIndex((match) => match[1] === 'AnnexActs');
-  let result = xml;
-  for (let index = paragraphs.length - 1; index >= 0; index -= 1) {
-    const match = paragraphs[index]!;
+  const next = paragraphs.map((match, index) => {
     const text = [...match[0].matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)]
       .map((piece) => piece[1])
       .join('')
       .trim();
     const articleTail = /^Art\. \d+\.(.*)$/su.exec(text)?.[1];
-    const keep =
+    return (
       (match[1] !== 'AnnexHeading' && match[1] !== 'AnnexActs' && text.endsWith(':')) ||
       (match[1] === 'AnnexArticle' &&
         (articleTail === '' ||
           (articleTail &&
             match[0].includes('<w:i/>') &&
             sourceNote.exec(articleTail)?.[0] === articleTail))) ||
-      index === acts - 1;
-    if (!keep || /<w:keepNext\/>/.test(match[0])) continue;
-    const kept = match[0].replace(/(<w:pStyle w:val="Annex\w+"\/>)/, '$1<w:keepNext/>');
-    result = result.slice(0, match.index) + kept + result.slice(match.index + match[0].length);
+      index === acts - 1
+    );
+  });
+  if (fireSafety) keepFireAnnexGroups(paragraphs, next);
+  let index = 0;
+  return xml.replace(annexParagraph, (paragraph) => {
+    const keep = next[index] && !/<w:keepNext\/>/.test(paragraph);
+    index += 1;
+    return keep
+      ? paragraph.replace(/(<w:pStyle w:val="Annex\w+"\/>)/, '$1<w:keepNext/>')
+      : paragraph;
+  });
+}
+
+// The page holds about 13200 twips of text; the room and the line height leave a margin for
+// LibreOffice and Word setting lines differently.
+const annexTextWidth = 9355;
+const annexKeepRoom = 11500;
+const annexLineHeight = 260;
+const listIndent = 360;
+const listLabelWidth = 454;
+
+function annexLines(paragraph: string, style: string) {
+  const tier = Number(style.at(-1)) || 0;
+  const indent = tier
+    ? tier * listIndent + (style.startsWith('AnnexItem') ? listLabelWidth : listIndent)
+    : style === 'AnnexArticle'
+      ? 1080
+      : 0;
+  const width = annexTextWidth - indent;
+  const space = textWidth(' ', 20);
+  return paragraph.split(/<w:(?:br|cr)\b[^>]*\/>/).reduce((total, line) => {
+    const text = decode(
+      [...line.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)]
+        .map((match) => match[1] ?? ' ')
+        .join('')
+    );
+    let remaining = width;
+    for (const word of text.trim().split(/\s+/u)) {
+      const length = textWidth(word, 20, style === 'AnnexHeading');
+      if (remaining < length && remaining < width) {
+        total += 1;
+        remaining = width;
+      }
+      const wrapped = Math.max(0, Math.ceil(length / width) - 1);
+      total += wrapped;
+      remaining -= length - wrapped * width + space;
+    }
+    return total + 1;
+  }, 0);
+}
+
+const spacing: Record<string, number> = { AnnexHeading: 400, AnnexActs: 240, AnnexArticle: 120 };
+
+function keepFireAnnexGroups(paragraphs: RegExpMatchArray[], next: boolean[]) {
+  const styles = paragraphs.map((match) => match[1]!);
+  const lines = paragraphs.map(([paragraph], index) => annexLines(paragraph, styles[index]!));
+  const heights = lines.map(
+    (count, index) => count * annexLineHeight + (spacing[styles[index]!] ?? 40)
+  );
+  const keeps = (index: number) => next[index] || styles[index] === 'AnnexHeading';
+  const keep = (first: number, last: number) => {
+    let start = first;
+    let end = last;
+    while (start > 0 && keeps(start - 1)) start -= 1;
+    while (keeps(end)) end += 1;
+    if (heights.slice(start, end + 1).reduce((sum, each) => sum + each, 0) > annexKeepRoom) {
+      return false;
+    }
+    next.fill(true, first, last);
+    return true;
+  };
+  for (let start = 0; start < styles.length; start += 1) {
+    const style = styles[start]!;
+    if (
+      style === 'AnnexParagraph' &&
+      lines[start] === 1 &&
+      /^Annex(?:Article|Paragraph|Item|Dash)/.test(styles[start - 1] ?? '') &&
+      /^Annex(?:Article|Heading|Acts)$/.test(styles[start + 1] ?? '')
+    ) {
+      keep(start - 1, start);
+    }
+    if (!style.startsWith('AnnexItem')) continue;
+    let end = start;
+    while (styles[end + 1] === style) end += 1;
+    if (end > start) {
+      const lead = /^Annex(?:Paragraph|Article)$/.test(styles[start - 1] ?? '');
+      const short = end - start < 4 && lines.slice(start, end + 1).every((count) => count <= 2);
+      if (!short || !keep(lead ? start - 1 : start, end)) keep(end - 1, end);
+    }
+    start = end;
   }
-  return result;
 }
 
 const relationshipTypes = {

@@ -4,7 +4,7 @@ import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
 import { ssmAnnexData, ssmAnnexSample, suAnnexData, suAnnexSample } from '../tools/annex-samples';
-import { annexParagraphs, appendAnnexes, renderAnnex } from './annex';
+import { type AnnexBody, annexParagraphs, appendAnnexes, renderAnnex } from './annex';
 import { annexTemplate } from './annex-template';
 import { TemplateError, templatePlaceholders } from './render';
 import { convert, converter } from './test/converter';
@@ -29,6 +29,95 @@ const paragraphTexts = (xml: string) =>
 const part = (file: Uint8Array, name: string) => new PizZip(file).file(name)!.asText();
 const headerParts = (file: Uint8Array) =>
   Object.keys(new PizZip(file).files).filter((name) => /^word\/[\w-]*header\d*\.xml$/.test(name));
+
+function annexKeeps(domain: 'ssm' | 'su', blocks: AnnexBody['blocks']) {
+  const xml = part(
+    renderAnnex(domain, { blocks }, domain === 'su' ? suAnnexData : ssmAnnexData),
+    'word/document.xml'
+  );
+  return [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
+    .map(([paragraph]) => paragraph)
+    .filter((paragraph) => /w:val="Annex(?:Heading|Article|Paragraph|Item\d)"/.test(paragraph))
+    .map((paragraph) => /<w:keepNext\/>|w:val="AnnexHeading"/.test(paragraph));
+}
+
+const fireAnnexKeeps = (paragraphs: string[]) =>
+  annexKeeps('su', [
+    { kind: 'article', paragraphs },
+    { kind: 'article', paragraphs: ['Urmează.'] },
+  ]);
+
+const long = 'Se iau măsuri de prevenire și protecție la locul de muncă. '.repeat(80).trim();
+
+describe('keeping the fire annex paragraphs together', () => {
+  it.each([
+    [['a) Prima obligație;', 'b) A doua obligație;', 'c) Ultima obligație.']],
+    [['1. Prima obligație;', '2. A doua obligație;', '3. Ultima obligație.']],
+    [['a) Prima;', 'b) A doua;', 'c) A treia;', 'd) Ultima.']],
+  ])('keeps a short list with its lead-in (%s)', (items) => {
+    expect(fireAnnexKeeps(['Se respectă următoarele:', ...items])).toEqual([
+      ...items.map(() => true),
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it('keeps only the opening and closing groups of a longer list', () => {
+    const items = ['a)', 'b)', 'c)', 'd)', 'e)'].map((marker) => `${marker} O obligație.`);
+    expect(fireAnnexKeeps(['Se respectă următoarele:', ...items])).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it('keeps an article’s one-line closing paragraph with its predecessor', () => {
+    expect(
+      fireAnnexKeeps(['(1) Se iau măsuri preventive.', '(2) Măsurile sunt obligatorii.'])
+    ).toEqual([true, true, false, true]);
+  });
+
+  it('leaves a break before an oversized list tail', () => {
+    expect(
+      fireAnnexKeeps(['Se respectă următoarele:', 'a) Prima obligație;', `b) ${long}`])
+    ).toEqual([true, true, false, false, true]);
+  });
+
+  it('keeps a heading and a lead-in with text longer than a page', () => {
+    expect(
+      annexKeeps('su', [
+        { kind: 'heading', text: 'Capitolul I' },
+        { kind: 'article', paragraphs: ['Se respectă următoarele:', `a) ${long}`] },
+        { kind: 'article', paragraphs: ['Urmează.'] },
+      ])
+    ).toEqual([true, true, true, false, true]);
+  });
+
+  it('leaves the occupational safety annex to its own keeps', () => {
+    const blocks: AnnexBody['blocks'] = [
+      { kind: 'heading', text: 'Capitolul I' },
+      {
+        kind: 'article',
+        paragraphs: [
+          'Se respectă următoarele:',
+          'a) Prima;',
+          'b) A doua;',
+          'Măsurile sunt obligatorii.',
+        ],
+      },
+      { kind: 'article', paragraphs: ['Urmează.'] },
+    ];
+    const xml = part(renderAnnex('ssm', { blocks }, ssmAnnexData), 'word/document.xml');
+    expect(xml).not.toMatch(/<w:keepNext w:val="(?:false|0)"/);
+    expect(annexKeeps('ssm', blocks)).toEqual([true, true, true, false, false, false, true]);
+  });
+});
 
 describe('annexParagraphs', () => {
   it('numbers the articles by their place and never the headings', () => {

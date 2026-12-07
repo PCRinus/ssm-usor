@@ -114,6 +114,14 @@ class KeepTogether(unittest.TestCase):
         _, keeps = keep_together(rows, 0, [4000], trailing_room=6000)
         self.assertEqual(keeps, [True, True, False])
 
+    def test_a_schedule_broken_before_its_date_keeps_two_rows_with_it_when_they_fit(self):
+        rows = [ROW.format(str(index)).replace('<w:tr>', '<w:tr><w:trPr><w:trHeight w:val="1800"/></w:trPr>')
+                for index in range(8)]
+        _, keeps = keep_together(rows, 1, [4000], room=PORTRAIT_KEEP_ROOM, trailing_room=2500, date_tail=True)
+        self.assertEqual(keeps, [True, True, False, False, False, False, True, True])
+        _, keeps = keep_together(rows, 1, [4000], room=PORTRAIT_KEEP_ROOM, trailing_room=7000, date_tail=True)
+        self.assertEqual(keeps, [True, True, False, False, False, False, False, True])
+
     def test_a_short_table_keeps_whole_and_a_long_one_keeps_its_head(self):
         grid = [4000]
         short = [ROW.format(text) for text in ['Nr.', '1.', '2.', '3.']]
