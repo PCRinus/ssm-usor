@@ -54,7 +54,7 @@ from table_style import (P_PR_ORDER, R_PR_ORDER, draws_house_tables, edit_proper
                          in_schema_values,
                          marked_for_content_widths, put)
 from typography import house_heading_style, paragraph_styles, typography, without_headings
-from word_layout import OUTSIDE_FILES, lays_out_as_word_2013, word_2013_part
+from word_layout import INSIDE_FILES, OUTSIDE_FILES, lays_out_as_word_2013, word_2013_part
 
 ROOT = '/work'
 PORT = 2002
@@ -2115,8 +2115,9 @@ def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
     if word_2013 is None:
         word_2013 = lays_out_as_word_2013(path)
     if ssm_style is None:
-        ssm_style = (os.path.basename(os.path.dirname(path)) not in ('fire', 'other')
-                     and os.path.basename(path) not in OUTSIDE_FILES)
+        ssm_style = os.path.basename(path) in INSIDE_FILES or (
+            os.path.basename(os.path.dirname(path)) not in ('fire', 'other')
+            and os.path.basename(path) not in OUTSIDE_FILES)
     if arial is None:
         arial = in_arial_alone(path)
     with zipfile.ZipFile(path) as archive:
