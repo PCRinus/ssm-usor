@@ -269,6 +269,9 @@ export type Database = {
           period: number | null;
           title: string;
           type_key: string;
+          work_accident_case_id: string | null;
+          work_accident_statement_id: string | null;
+          work_accident_victim_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -283,6 +286,9 @@ export type Database = {
           period?: number | null;
           title: string;
           type_key: string;
+          work_accident_case_id?: string | null;
+          work_accident_statement_id?: string | null;
+          work_accident_victim_id?: string | null;
         };
         Update: {
           client_id?: string;
@@ -296,6 +302,9 @@ export type Database = {
           period?: number | null;
           title?: string;
           type_key?: string;
+          work_accident_case_id?: string | null;
+          work_accident_statement_id?: string | null;
+          work_accident_victim_id?: string | null;
         };
         Relationships: [
           {
@@ -353,6 +362,27 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'organizations';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_documents_work_accident_case';
+            columns: ['work_accident_case_id', 'client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_cases';
+            referencedColumns: ['id', 'client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'client_documents_work_accident_statement';
+            columns: ['work_accident_statement_id', 'work_accident_case_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_statements';
+            referencedColumns: ['id', 'case_id'];
+          },
+          {
+            foreignKeyName: 'client_documents_work_accident_victim';
+            columns: ['work_accident_victim_id', 'work_accident_case_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_victims';
+            referencedColumns: ['id', 'case_id'];
           },
         ];
       };
@@ -8285,6 +8315,51 @@ export type Database = {
           },
         ];
       };
+      work_accident_commission_members: {
+        Row: {
+          case_id: string;
+          client_id: string;
+          id: string;
+          job_title: string | null;
+          name: string | null;
+          organization_id: string;
+          role: Database['public']['Enums']['work_accident_commission_role'];
+          sort_order: number;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          case_id: string;
+          client_id: string;
+          id?: string;
+          job_title?: string | null;
+          name?: string | null;
+          organization_id: string;
+          role: Database['public']['Enums']['work_accident_commission_role'];
+          sort_order: number;
+          user_id?: string | null;
+        };
+        Update: {
+          case_id?: string;
+          client_id?: string;
+          id?: string;
+          job_title?: string | null;
+          name?: string | null;
+          organization_id?: string;
+          role?: Database['public']['Enums']['work_accident_commission_role'];
+          sort_order?: number;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'work_accident_commission_case';
+            columns: ['case_id', 'client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_cases';
+            referencedColumns: ['id', 'client_id', 'organization_id'];
+          },
+        ];
+      };
       work_accident_evidence_files: {
         Row: {
           case_id: string;
@@ -8514,6 +8589,168 @@ export type Database = {
           },
           {
             foreignKeyName: 'work_accident_sendings_victim';
+            columns: ['victim_id', 'case_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_victims';
+            referencedColumns: ['id', 'case_id'];
+          },
+        ];
+      };
+      work_accident_statements: {
+        Row: {
+          case_id: string;
+          client_id: string;
+          employee_id: string | null;
+          filed_at: string | null;
+          filed_by: string | null;
+          id: string;
+          id_document_issued_on: string | null;
+          id_document_issuer: string | null;
+          id_document_number: string | null;
+          id_document_series: string | null;
+          id_document_type: Database['public']['Enums']['work_accident_id_document_type'] | null;
+          id_photo_deleted_at: string | null;
+          id_photo_path: string | null;
+          missing_worker_fields: Json | null;
+          organization_id: string;
+          outside_employer_name: string | null;
+          outside_name: string | null;
+          paper_original_path: string | null;
+          parent_one_first_name: string | null;
+          parent_two_first_name: string | null;
+          requested_at: string;
+          requested_by: string | null;
+          role: Database['public']['Enums']['work_accident_statement_role'];
+          signature_evidence_path: string | null;
+          signed_at: string | null;
+          signed_pdf_path: string | null;
+          state: Database['public']['Enums']['work_accident_statement_state'];
+          statement_text: string | null;
+          storage_prefix: string | null;
+          typed_copy_path: string | null;
+          victim_id: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          case_id: string;
+          client_id: string;
+          employee_id?: string | null;
+          filed_at?: string | null;
+          filed_by?: string | null;
+          id?: string;
+          id_document_issued_on?: string | null;
+          id_document_issuer?: string | null;
+          id_document_number?: string | null;
+          id_document_series?: string | null;
+          id_document_type?: Database['public']['Enums']['work_accident_id_document_type'] | null;
+          id_photo_deleted_at?: string | null;
+          id_photo_path?: string | null;
+          missing_worker_fields?: Json | null;
+          organization_id: string;
+          outside_employer_name?: string | null;
+          outside_name?: string | null;
+          paper_original_path?: string | null;
+          parent_one_first_name?: string | null;
+          parent_two_first_name?: string | null;
+          requested_at?: string;
+          requested_by?: string | null;
+          role: Database['public']['Enums']['work_accident_statement_role'];
+          signature_evidence_path?: string | null;
+          signed_at?: string | null;
+          signed_pdf_path?: string | null;
+          state?: Database['public']['Enums']['work_accident_statement_state'];
+          statement_text?: string | null;
+          storage_prefix?: never;
+          typed_copy_path?: string | null;
+          victim_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          case_id?: string;
+          client_id?: string;
+          employee_id?: string | null;
+          filed_at?: string | null;
+          filed_by?: string | null;
+          id?: string;
+          id_document_issued_on?: string | null;
+          id_document_issuer?: string | null;
+          id_document_number?: string | null;
+          id_document_series?: string | null;
+          id_document_type?: Database['public']['Enums']['work_accident_id_document_type'] | null;
+          id_photo_deleted_at?: string | null;
+          id_photo_path?: string | null;
+          missing_worker_fields?: Json | null;
+          organization_id?: string;
+          outside_employer_name?: string | null;
+          outside_name?: string | null;
+          paper_original_path?: string | null;
+          parent_one_first_name?: string | null;
+          parent_two_first_name?: string | null;
+          requested_at?: string;
+          requested_by?: string | null;
+          role?: Database['public']['Enums']['work_accident_statement_role'];
+          signature_evidence_path?: string | null;
+          signed_at?: string | null;
+          signed_pdf_path?: string | null;
+          state?: Database['public']['Enums']['work_accident_statement_state'];
+          statement_text?: string | null;
+          storage_prefix?: never;
+          typed_copy_path?: string | null;
+          victim_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'work_accident_statements_case';
+            columns: ['case_id', 'client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_cases';
+            referencedColumns: ['id', 'client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statements_employee';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statements_employee';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_list';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statements_employee';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_test_status';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statements_employee';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_training_status';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statements_employee';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statements_victim';
             columns: ['victim_id', 'case_id'];
             isOneToOne: false;
             referencedRelation: 'work_accident_victims';
@@ -10347,6 +10584,10 @@ export type Database = {
       is_readable_import_path: { Args: { p_path: string }; Returns: boolean };
       is_signed_copy_path: { Args: { p_path: string }; Returns: boolean };
       is_uploadable_import_path: { Args: { p_path: string }; Returns: boolean };
+      is_work_accident_commission_member: {
+        Args: { p_case_id: string; p_user_id: string };
+        Returns: boolean;
+      };
       is_writable_client_file_path: { Args: { p_path: string }; Returns: boolean };
       issue_document_revision: {
         Args: {
@@ -10869,6 +11110,10 @@ export type Database = {
         Args: { p_evaluation_id: string; p_factor_ids: string[] };
         Returns: boolean;
       };
+      replace_work_accident_commission: {
+        Args: { p_case_id: string; p_client_id: string; p_members: Json };
+        Returns: undefined;
+      };
       resend_participant_invitation: {
         Args: { p_invitation_id: string };
         Returns: {
@@ -11358,6 +11603,7 @@ export type Database = {
       training_source: 'app' | 'paper';
       training_state: 'untrained' | 'current' | 'due' | 'overdue';
       usage_extra_kind: 'sms' | 'credits';
+      work_accident_commission_role: 'chair' | 'member';
       work_accident_consequence:
         | 'unknown'
         | 'minor'
@@ -11366,12 +11612,15 @@ export type Database = {
         | 'confirmed_invalidity'
         | 'death';
       work_accident_ending: 'none' | 'registered' | 'not_work_accident' | 'declaration_archived';
+      work_accident_id_document_type: 'ci' | 'passport' | 'residence_permit';
       work_accident_incapacity_outcome: 'return_to_work' | 'invalidity' | 'death';
       work_accident_kind: 'accident' | 'dangerous_incident' | 'commute' | 'road' | 'missing_person';
       work_accident_route: 'commission' | 'itm' | 'minor';
       work_accident_sending_answer: 'approved' | 'returned' | 'other';
       work_accident_sending_channel: 'email' | 'post' | 'in_person' | 'online_form';
       work_accident_start: 'event' | 'medical_certificate';
+      work_accident_statement_role: 'victim' | 'witness' | 'other' | 'medical_declaration';
+      work_accident_statement_state: 'requested' | 'signed' | 'in_dossier' | 'on_paper' | 'voided';
       work_accident_step_key:
         | 'medical_declaration'
         | 'communication'
@@ -11620,6 +11869,7 @@ export const Constants = {
       training_source: ['app', 'paper'],
       training_state: ['untrained', 'current', 'due', 'overdue'],
       usage_extra_kind: ['sms', 'credits'],
+      work_accident_commission_role: ['chair', 'member'],
       work_accident_consequence: [
         'unknown',
         'minor',
@@ -11629,12 +11879,15 @@ export const Constants = {
         'death',
       ],
       work_accident_ending: ['none', 'registered', 'not_work_accident', 'declaration_archived'],
+      work_accident_id_document_type: ['ci', 'passport', 'residence_permit'],
       work_accident_incapacity_outcome: ['return_to_work', 'invalidity', 'death'],
       work_accident_kind: ['accident', 'dangerous_incident', 'commute', 'road', 'missing_person'],
       work_accident_route: ['commission', 'itm', 'minor'],
       work_accident_sending_answer: ['approved', 'returned', 'other'],
       work_accident_sending_channel: ['email', 'post', 'in_person', 'online_form'],
       work_accident_start: ['event', 'medical_certificate'],
+      work_accident_statement_role: ['victim', 'witness', 'other', 'medical_declaration'],
+      work_accident_statement_state: ['requested', 'signed', 'in_dossier', 'on_paper', 'voided'],
       work_accident_step_key: [
         'medical_declaration',
         'communication',
