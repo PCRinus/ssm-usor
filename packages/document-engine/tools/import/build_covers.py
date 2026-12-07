@@ -124,10 +124,9 @@ def cover_contents(text, cursor, cover, *, fire=False, placing=None):
     if intro:
         paragraph(text, cursor, intro['lead'], adjust=LEFT, above=2 if fire else 12, below=2,
                   keep=True)
-        for index, line in enumerate(intro['items'], start=1):
-            below = 2
+        for line in intro['items']:
             label = re.match(r'\S+\)', line).group(0)
-            paragraph(text, cursor, label + '\t' + line[len(label):].lstrip(), adjust=LEFT, below=below)
+            paragraph(text, cursor, label + '\t' + line[len(label):].lstrip(), adjust=LEFT, below=2)
             cursor.gotoStartOfParagraph(False)
             cursor.ParaLeftMargin = 1270
             cursor.ParaFirstLineIndent = -635
@@ -176,7 +175,7 @@ def compose(desktop, definition, cover, placing=None):
         cell.TopBorderDistance = 0
         # The cover with an introduction outgrows the row, so its hand-over block keeps a gap
         # above it and sits lower than on the other covers rather than crowding the text.
-        cell.BottomBorderDistance = round((4 if cover.get("intro") else 2) * POINT)
+        cell.BottomBorderDistance = round((4 if cover.get('intro') else 2) * POINT)
         cover_contents(cell, cell.createTextCursor(), cover, fire=True)
         cursor.gotoEnd(False)
     else:
