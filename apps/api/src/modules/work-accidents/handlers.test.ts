@@ -15,7 +15,9 @@ import {
   stubFetch,
   testEnv,
   testOrganizationId as organizationId,
+  testSecretKey,
   testUser,
+  upstreamCalls,
   type UpstreamRoutes,
 } from '../../test/upstream';
 import type { CaseDetailRow, EvidenceRow } from './cases';
@@ -26,9 +28,12 @@ const victimId = '9a400000-0000-4000-8000-000000000002';
 const fileId = '9a500000-0000-4000-8000-000000000001';
 const replacementId = '9a500000-0000-4000-8000-000000000002';
 const sendingId = '9a600000-0000-4000-8000-000000000001';
+const statementId = '9a700000-0000-4000-8000-000000000001';
+const employeeId = '9a700000-0000-4000-8000-000000000002';
+const documentId = '9a700000-0000-4000-8000-000000000003';
 const base = `/clients/${clientId}/work-accidents`;
 const path = `${base}/${caseId}`;
-const env = testEnv();
+const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
 const happened = '2026-12-03T08:00:00Z';
 const now = '2026-12-05T10:00:00.000Z';
 const client = { id: clientId, stage: 'client', archived_at: null };
@@ -79,6 +84,8 @@ const row: CaseDetailRow = {
   work_accident_steps: [],
   work_accident_sendings: [],
   work_accident_evidence_files: [],
+  work_accident_commission_members: [],
+  work_accident_statements: [],
   work_accident_victims: [
     {
       id: victimId,
@@ -119,6 +126,7 @@ const saveCase = '/rest/v1/rpc/save_work_accident';
 const saveStep = '/rest/v1/rpc/save_work_accident_step';
 const saveSending = '/rest/v1/rpc/add_work_accident_sending';
 const prepareDelete = '/rest/v1/rpc/prepare_work_accident_delete';
+const replaceCommission = '/rest/v1/rpc/replace_work_accident_commission';
 const storage = '/storage/v1/object/client-files';
 const request = (url: string, method = 'GET', body?: unknown) =>
   apiRequest(url, { method, body }, env);
@@ -362,4 +370,208 @@ it('rejects premature registration and reopens a closed case without discarding 
   const changed = callsTo(getRows).find((call) => call.method === 'PATCH');
   expect(changed?.body).toEqual({ ending: 'none', closed_at: null });
   expect(changed?.url.searchParams.get('updated_at')).toBe(`eq.${happened}`);
+});
+
+const chair = {
+  id: '9a800000-0000-4000-8000-000000000001',
+  user_id: testUser.id,
+  name: null,
+  job_title: null,
+  role: 'chair',
+  sort_order: 0,
+} as const;
+const named = {
+  id: '9a800000-0000-4000-8000-000000000002',
+  user_id: null,
+  name: 'Ioana Ilie',
+  job_title: 'Șef de echipă',
+  role: 'member',
+  sort_order: 1,
+} as const;
+
+it('returns the commission in order and warns while it has fewer than three people', async () => {
+  upstream({ [getRows]: () => [{ ...row, work_accident_commission_members: [named, chair] }] });
+  const small = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect(small.commission).toEqual([
+    {
+      id: chair.id,
+      role: 'chair',
+      sortOrder: 0,
+      person: { type: 'organization_member', userId: testUser.id },
+    },
+    {
+      id: named.id,
+      role: 'member',
+      sortOrder: 1,
+      person: { type: 'named', name: named.name, jobTitle: named.job_title },
+    },
+  ]);
+  expect(small.commissionWarnings).toEqual(['commission_too_small']);
+
+  const third = { ...named, id: '9a800000-0000-4000-8000-000000000003', sort_order: 2 };
+  upstream({
+    [getRows]: () => [{ ...row, work_accident_commission_members: [chair, named, third] }],
+  });
+  const full = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect(full.commissionWarnings).toEqual([]);
+
+  upstream({ [getRows]: () => [{ ...row, suggested_route: 'itm' }] });
+  const itm = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect(itm.commissionWarnings).toEqual([]);
+});
+
+it('replaces the commission in the given order and saves a small one with a warning', async () => {
+  upstream({ [replaceCommission]: () => null });
+  const response = await request(`${path}/commission`, 'PUT', {
+    members: [
+      { role: 'member', person: { type: 'named', name: named.name, jobTitle: named.job_title } },
+      { role: 'chair', person: { type: 'organization_member', userId: testUser.id } },
+    ],
+  });
+  expect(response.status).toBe(200);
+  expect(
+    workAccidentCaseResponseSchema.parse(await response.json()).case.commissionWarnings
+  ).toEqual(['commission_too_small']);
+  expect(callsTo(replaceCommission)[0]?.body).toEqual({
+    p_client_id: clientId,
+    p_case_id: caseId,
+    p_members: [
+      { role: 'member', name: named.name, job_title: named.job_title },
+      { role: 'chair', user_id: testUser.id },
+    ],
+  });
+});
+
+it('refuses a second chair or a repeated member before calling the database', async () => {
+  upstream();
+  const member = { type: 'organization_member', userId: testUser.id } as const;
+  const twoChairs = await request(`${path}/commission`, 'PUT', {
+    members: [
+      { role: 'chair', person: member },
+      { role: 'chair', person: { type: 'named', name: named.name, jobTitle: named.job_title } },
+    ],
+  });
+  expect(twoChairs.status).toBe(400);
+  const repeated = await request(`${path}/commission`, 'PUT', {
+    members: [
+      { role: 'chair', person: member },
+      { role: 'member', person: { ...member, userId: testUser.id.toUpperCase() } },
+    ],
+  });
+  expect(repeated.status).toBe(400);
+  expect(callsTo(replaceCommission)).toHaveLength(0);
+});
+
+it('maps commission refusals from the database', async () => {
+  const body = {
+    members: [{ role: 'member', person: { type: 'organization_member', userId: testUser.id } }],
+  };
+  upstream({ [replaceCommission]: () => dbError('22023') });
+  expect((await request(`${path}/commission`, 'PUT', body)).status).toBe(400);
+  upstream({ [replaceCommission]: () => dbError('WAC01') });
+  const closed = await request(`${path}/commission`, 'PUT', body);
+  expect(closed.status).toBe(409);
+  expect(await reasonOf(closed)).toBe('work_accident_closed');
+  upstream({ [replaceCommission]: () => dbError('P0002') });
+  expect((await request(`${path}/commission`, 'PUT', body)).status).toBe(404);
+  upstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });
+  expect(await reasonOf(await request(`${path}/commission`, 'PUT', body))).toBe('client_archived');
+});
+
+it('summarizes statements with their declarant and dates, without statement contents', async () => {
+  const statement = {
+    id: statementId,
+    employee_id: employeeId,
+    outside_name: null,
+    outside_employer_name: null,
+    victim_id: victimId,
+    role: 'victim',
+    state: 'signed',
+    requested_at: happened,
+    signed_at: now,
+    filed_at: null,
+    voided_at: null,
+    employees: { first_name: 'Andrei', last_name: 'Mihăilescu' },
+  } as const;
+  const paper = {
+    ...statement,
+    id: '9a700000-0000-4000-8000-000000000004',
+    employee_id: null,
+    outside_name: 'Ioana Ilie',
+    outside_employer_name: person.employerName,
+    victim_id: null,
+    role: 'witness',
+    state: 'on_paper',
+    requested_at: now,
+    signed_at: null,
+    employees: null,
+  } as const;
+  upstream({ [getRows]: () => [{ ...row, work_accident_statements: [paper, statement] }] });
+  const response = await request(path);
+  const raw = await response.json();
+  expect(JSON.stringify(raw)).not.toMatch(/statementText|idDocument|idPhoto/);
+  expect(workAccidentCaseResponseSchema.parse(raw).case.statements).toEqual([
+    {
+      id: statementId,
+      declarant: { type: 'employee', employeeId, displayName: 'Andrei Mihăilescu' },
+      victimId,
+      role: 'victim',
+      state: 'signed',
+      requestedAt: happened,
+      signedAt: now,
+      filedAt: null,
+      voidedAt: null,
+    },
+    {
+      id: paper.id,
+      declarant: { type: 'outside', displayName: 'Ioana Ilie', employerName: person.employerName },
+      victimId: null,
+      role: 'witness',
+      state: 'on_paper',
+      requestedAt: now,
+      signedAt: null,
+      filedAt: null,
+      voidedAt: null,
+    },
+  ]);
+  expect(callsTo(getRows)[0]!.url.searchParams.get('select')).not.toMatch(
+    /statement_text|id_document|id_photo_path/
+  );
+});
+
+it('empties the statement folder and the case documents before deleting the case', async () => {
+  const folder = `${organizationId}/${clientId}`;
+  const statements = `${folder}/work-accidents/${caseId}/statements`;
+  const statementObject = `${statements}/${statementId}/signed.pdf`;
+  const documentObject = `${folder}/${documentId}/rev-1.docx`;
+  upstream({
+    [prepareDelete]: () => [],
+    [evidenceRows]: () => [],
+    '/rest/v1/client_documents': () => [{ id: documentId }],
+    '/storage/v1/object/list/work-accident-statements': ({ body }) => {
+      const prefix = (body as { prefix: string }).prefix;
+      return prefix === statements
+        ? [{ name: statementId, id: null }]
+        : [{ name: 'signed.pdf', id: 'o1', metadata: { size: 1 } }];
+    },
+    '/storage/v1/object/list/documents': () => [
+      { name: 'rev-1.docx', id: 'o2', metadata: { size: 1 } },
+    ],
+    'DELETE /storage/v1/object/work-accident-statements': () => [],
+    'DELETE /storage/v1/object/documents': () => [],
+    'DELETE /storage/v1/object/client-files': () => [],
+    [getRows]: (call) => (call.method === 'DELETE' ? [{ id: caseId }] : [row]),
+  });
+  expect((await request(path, 'DELETE')).status).toBe(204);
+  const documents = callsTo('/rest/v1/client_documents')[0]!.url.searchParams;
+  expect(documents.get('work_accident_case_id')).toBe(`eq.${caseId}`);
+  expect(documents.get('client_id')).toBe(`eq.${clientId}`);
+  expect(callsTo('/storage/v1/object/work-accident-statements')[0]?.body).toEqual({
+    prefixes: [statementObject],
+  });
+  expect(callsTo('/storage/v1/object/documents')[0]?.body).toEqual({ prefixes: [documentObject] });
+  const order = upstreamCalls().map(({ method, url }) => `${method} ${url.pathname}`);
+  expect(order.indexOf(`DELETE ${getRows}`)).toBeGreaterThan(
+    order.indexOf('DELETE /storage/v1/object/documents')
+  );
 });

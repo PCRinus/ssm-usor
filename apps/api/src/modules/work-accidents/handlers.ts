@@ -36,6 +36,7 @@ import type {
   getWorkAccidentRoute,
   listWorkAccidentsRoute,
   reopenWorkAccidentRoute,
+  replaceWorkAccidentCommissionRoute,
   updateWorkAccidentRoute,
   updateWorkAccidentStepRoute,
   updateWorkAccidentTriggersRoute,
@@ -200,6 +201,27 @@ export const updateWorkAccident: RouteHandler<typeof updateWorkAccidentRoute, Ap
     ) ?? null
   );
   return c.json(result, 200);
+};
+
+export const replaceWorkAccidentCommission: RouteHandler<
+  typeof replaceWorkAccidentCommissionRoute,
+  ApiEnv
+> = async (c) => {
+  const { clientId, caseId } = c.req.valid('param');
+  const { members } = c.req.valid('json');
+  const db = createDataClient(c);
+  await requireWritableClient(db, clientId, { lead: 'refused' });
+  const { error } = await db.rpc('replace_work_accident_commission', {
+    p_client_id: clientId,
+    p_case_id: caseId,
+    p_members: members.map(({ person, role }) =>
+      person.type === 'organization_member'
+        ? { role, user_id: person.userId }
+        : { role, name: person.name, job_title: person.jobTitle }
+    ),
+  });
+  if (error) throw workAccidentDatabaseError(error, 'replace accident commission');
+  return c.json(await readCase(db, clientId, caseId), 200);
 };
 
 export const updateWorkAccidentTriggers: RouteHandler<

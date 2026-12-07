@@ -1,3 +1,4 @@
+import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -94,6 +95,13 @@ function fileStore(
         }
       }
       if (data.length < 1000) return objects;
+    }
+  }
+
+  async function removeObjects(bucket: string, paths: string[]) {
+    for (let start = 0; start < paths.length; start += 100) {
+      const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
+      if (error) throw fileError('remove client objects', error);
     }
   }
 
@@ -279,11 +287,18 @@ function fileStore(
       }
     },
 
-    async removeClientObjects(bucket: ClientObjectBucket, paths: string[]) {
-      for (let start = 0; start < paths.length; start += 100) {
-        const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
-        if (error) throw fileError('remove client objects', error);
-      }
+    removeClientObjects: (bucket: ClientObjectBucket, paths: string[]) =>
+      removeObjects(bucket, paths),
+
+    async removeWorkAccidentFolder(
+      bucket: typeof documentsBucket | typeof workAccidentStatementsBucket,
+      folder: string
+    ) {
+      const objects = await listAll(bucket, folder, 'list accident objects to delete');
+      await removeObjects(
+        bucket,
+        objects.map(({ path }) => path)
+      );
     },
   };
 }

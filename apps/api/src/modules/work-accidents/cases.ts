@@ -1,12 +1,15 @@
 import {
   availableWorkAccidentEndings,
+  minimumWorkAccidentCommissionSize,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
   type WorkAccidentCase,
   type WorkAccidentCaseSummary,
+  type WorkAccidentCommissionMember,
   type WorkAccidentEvidence,
   type WorkAccidentOverview,
   type WorkAccidentSending,
+  type WorkAccidentStatementSummary,
   workAccidentStepStates,
   type WorkAccidentVictim,
   workerFactsPatchSchema,
@@ -38,7 +41,10 @@ function caseListQuery(db: DataClient) {
 function caseDetailQuery(db: DataClient) {
   return db.from('work_accident_cases').select(`*, ${steps},
     work_accident_victims(${victimState}, employee_id, outside_name, outside_cnp, outside_employer_name, worker_facts_override, employees(first_name, last_name, ${workerFactColumns})),
-    work_accident_sendings(${sendingColumns}), work_accident_evidence_files(*)`);
+    work_accident_sendings(${sendingColumns}), work_accident_evidence_files(*),
+    work_accident_commission_members(id, user_id, name, job_title, role, sort_order),
+    work_accident_statements(id, employee_id, outside_name, outside_employer_name, victim_id, role, state,
+      requested_at, signed_at, filed_at, voided_at, employees(first_name, last_name))`);
 }
 
 type CaseListRow = QueryData<ReturnType<typeof caseListQuery>>[number];
@@ -216,6 +222,47 @@ export function toSending(row: SendingRow): WorkAccidentSending {
   };
 }
 
+function toCommissionMember(
+  row: CaseDetailRow['work_accident_commission_members'][number]
+): WorkAccidentCommissionMember {
+  return {
+    id: row.id,
+    role: row.role,
+    sortOrder: row.sort_order,
+    person: row.user_id
+      ? { type: 'organization_member', userId: row.user_id }
+      : { type: 'named', name: row.name!, jobTitle: row.job_title! },
+  };
+}
+
+function toStatementSummary(
+  row: CaseDetailRow['work_accident_statements'][number]
+): WorkAccidentStatementSummary {
+  return {
+    id: row.id,
+    declarant: row.employee_id
+      ? {
+          type: 'employee',
+          employeeId: row.employee_id,
+          displayName: row.employees
+            ? `${row.employees.first_name} ${row.employees.last_name}`
+            : '',
+        }
+      : {
+          type: 'outside',
+          displayName: row.outside_name!,
+          employerName: row.outside_employer_name!,
+        },
+    victimId: row.victim_id,
+    role: row.role,
+    state: row.state,
+    requestedAt: row.requested_at,
+    signedAt: row.signed_at,
+    filedAt: row.filed_at,
+    voidedAt: row.voided_at,
+  };
+}
+
 export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase {
   const { facts, steps: stepList } = caseState(row, now);
   const sendings = row.work_accident_sendings
@@ -241,6 +288,17 @@ export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase 
     availableEndings: availableWorkAccidentEndings(facts, stepList, communicationSent),
     victims: row.work_accident_victims.map(toVictim),
     steps: stepList,
+    commission: row.work_accident_commission_members
+      .map(toCommissionMember)
+      .sort((a, b) => a.sortOrder - b.sortOrder),
+    commissionWarnings:
+      facts.route === 'commission' &&
+      row.work_accident_commission_members.length < minimumWorkAccidentCommissionSize
+        ? ['commission_too_small']
+        : [],
+    statements: row.work_accident_statements
+      .map(toStatementSummary)
+      .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) || a.id.localeCompare(b.id)),
     sendings,
     files: row.work_accident_evidence_files
       .filter((file) => file.ready_at !== null && file.deleting_at === null)

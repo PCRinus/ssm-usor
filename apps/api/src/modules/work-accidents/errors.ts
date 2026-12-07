@@ -50,6 +50,7 @@ export function workAccidentDatabaseError(
       return evidenceLocked();
     case 'WAC04':
       return evidenceUnavailable();
+    case 'WAS02':
     case 'WAC05':
     case '40P01':
       return workAccidentChanged();

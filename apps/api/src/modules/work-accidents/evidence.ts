@@ -1,10 +1,11 @@
 import type { RouteHandler } from '@hono/zod-openapi';
+import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import { createDataClient, type DataClient, everyRow } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
-import { createFileStore, type FileStore } from '../../lib/files';
+import { createAdminFileStore, createFileStore, type FileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { checkedClientFileType } from '../client-files/file-type';
 import { requireWritableClient } from '../clients/lookup';
@@ -189,6 +190,26 @@ export const deleteWorkAccident: RouteHandler<typeof deleteWorkAccidentRoute, Ap
         .range(from, to),
     'list accident evidence to delete'
   );
+  const documents = await everyRow(
+    (from, to) =>
+      db
+        .from('client_documents')
+        .select('id')
+        .eq('client_id', clientId)
+        .eq('work_accident_case_id', caseId)
+        .order('id')
+        .range(from, to),
+    'list accident documents to delete'
+  );
+  const store = createAdminFileStore(c);
+  const clientFolder = `${c.get('membership').organizationId}/${clientId}`;
+  await store.removeWorkAccidentFolder(
+    workAccidentStatementsBucket,
+    `${clientFolder}/work-accidents/${caseId}/statements`
+  );
+  for (const { id } of documents) {
+    await store.removeWorkAccidentFolder('documents', `${clientFolder}/${id}`);
+  }
   await removeEvidence(db, createFileStore(c), files);
   const { data, error } = await db
     .from('work_accident_cases')

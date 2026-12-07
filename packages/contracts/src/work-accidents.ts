@@ -225,6 +225,103 @@ export const closeWorkAccidentRequestSchema = z.object({
   ending: workAccidentEndingSchema.exclude(['none']),
 });
 
+export const workAccidentCommissionRoleSchema = z.enum(['chair', 'member']);
+export const workAccidentCommissionMemberInputSchema = z.object({
+  role: workAccidentCommissionRoleSchema,
+  person: z.discriminatedUnion('type', [
+    z.object({ type: z.literal('organization_member'), userId: z.uuid() }),
+    z.object({ type: z.literal('named'), name: text(300), jobTitle: text(300) }),
+  ]),
+});
+export const workAccidentCommissionMemberSchema = workAccidentCommissionMemberInputSchema.extend({
+  id: z.uuid(),
+  sortOrder: z.int().nonnegative(),
+});
+export const minimumWorkAccidentCommissionSize = 3;
+export const replaceWorkAccidentCommissionRequestSchema = z.object({
+  members: z.array(workAccidentCommissionMemberInputSchema).superRefine((members, ctx) => {
+    if (members.filter(({ role }) => role === 'chair').length > 1) {
+      ctx.addIssue({ code: 'custom', message: 'A commission can have at most one chair.' });
+    }
+    const users = members.flatMap(({ person }) =>
+      person.type === 'organization_member' ? [person.userId.toLowerCase()] : []
+    );
+    if (new Set(users).size !== users.length) {
+      ctx.addIssue({ code: 'custom', message: 'Each organization member can appear only once.' });
+    }
+  }),
+});
+export const workAccidentCommissionWarningSchema = z.enum(['commission_too_small']);
+
+export const workAccidentStatementRoleSchema = z.enum([
+  'victim',
+  'witness',
+  'other',
+  'medical_declaration',
+]);
+export const workAccidentStatementStateSchema = z.enum([
+  'requested',
+  'signed',
+  'in_dossier',
+  'on_paper',
+  'voided',
+]);
+export const workAccidentIdDocumentTypeSchema = z.enum(['ci', 'passport', 'residence_permit']);
+export const workAccidentStatementDeclarantSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('employee'), employeeId: z.uuid(), displayName: z.string() }),
+  z.object({ type: z.literal('outside'), displayName: text(300), employerName: text(300) }),
+]);
+export const workAccidentStatementSummarySchema = z.object({
+  id: z.uuid(),
+  declarant: workAccidentStatementDeclarantSchema,
+  victimId: z.uuid().nullable(),
+  role: workAccidentStatementRoleSchema,
+  state: workAccidentStatementStateSchema,
+  requestedAt: timestamp,
+  signedAt: timestamp.nullable(),
+  filedAt: timestamp.nullable(),
+  voidedAt: timestamp.nullable(),
+});
+export const workAccidentStatementSchema = workAccidentStatementSummarySchema.extend({
+  caseId: z.uuid(),
+  requestedBy: z.uuid().nullable(),
+  filedBy: z.uuid().nullable(),
+  voidedBy: z.uuid().nullable(),
+  voidReason: text(4000).nullable(),
+  parentOneFirstName: z.string().nullable(),
+  parentTwoFirstName: z.string().nullable(),
+  idDocumentType: workAccidentIdDocumentTypeSchema.nullable(),
+  idDocumentSeries: z.string().nullable(),
+  idDocumentNumber: z.string().nullable(),
+  idDocumentIssuer: z.string().nullable(),
+  idDocumentIssuedOn: day.nullable(),
+  missingWorkerFields: z.record(z.string(), z.json()).nullable(),
+  statementText: z.string().nullable(),
+  idPhotoPath: z.string().nullable(),
+  signedPdfPath: z.string().nullable(),
+  signatureEvidencePath: z.string().nullable(),
+  typedCopyPath: z.string().nullable(),
+  paperOriginalPath: z.string().nullable(),
+  idPhotoDeletedAt: timestamp.nullable(),
+});
+export const workAccidentStatementsBucket = 'work-accident-statements';
+
+export const workAccidentDocumentTypeKeys = [
+  'accident_communication',
+  'accident_commission_appointment',
+  'accident_scene_note',
+  'accident_scene_changes',
+  'accident_statement',
+  'accident_statement_copy',
+  'accident_investigation_report',
+  'accident_dossier_index',
+  'accident_cover_letter',
+  'accident_dossier',
+  'work_accident_fiam',
+  'work_accident_fiam_annex',
+] as const;
+export const workAccidentDocumentTypeKeySchema = z.enum(workAccidentDocumentTypeKeys);
+
 const caseSummary = caseFacts.pick({ kind: true, occurredAt: true, description: true }).extend({
   id: z.uuid(),
   suggestedRoute: workAccidentRouteSchema,
@@ -247,6 +344,9 @@ export const workAccidentCaseSchema = caseSummary.extend(caseFacts.shape).extend
   steps: z.array(workAccidentStepSchema),
   sendings: z.array(workAccidentSendingSchema),
   files: z.array(workAccidentEvidenceSchema),
+  commission: z.array(workAccidentCommissionMemberSchema),
+  commissionWarnings: z.array(workAccidentCommissionWarningSchema),
+  statements: z.array(workAccidentStatementSummarySchema),
   createdBy: z.uuid().nullable(),
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -282,6 +382,13 @@ export type WorkAccidentVictim = z.infer<typeof workAccidentVictimSchema>;
 export type WorkAccidentStep = z.infer<typeof workAccidentStepSchema>;
 export type WorkAccidentSending = z.infer<typeof workAccidentSendingSchema>;
 export type WorkAccidentEvidence = z.infer<typeof workAccidentEvidenceSchema>;
+export type WorkAccidentCommissionMember = z.infer<typeof workAccidentCommissionMemberSchema>;
+export type ReplaceWorkAccidentCommissionRequest = z.infer<
+  typeof replaceWorkAccidentCommissionRequestSchema
+>;
+export type WorkAccidentStatement = z.infer<typeof workAccidentStatementSchema>;
+export type WorkAccidentStatementSummary = z.infer<typeof workAccidentStatementSummarySchema>;
+export type WorkAccidentDocumentTypeKey = z.infer<typeof workAccidentDocumentTypeKeySchema>;
 export type WorkAccidentCase = z.infer<typeof workAccidentCaseSchema>;
 export type WorkAccidentCaseSummary = z.infer<typeof caseSummary>;
 export type WorkAccidentOverview = z.infer<typeof workAccidentOverviewSchema>;

@@ -5,6 +5,7 @@ import {
   createWorkAccidentRequestSchema,
   createWorkAccidentSendingRequestSchema,
   maxWorkAccidentEvidenceBytes,
+  replaceWorkAccidentCommissionRequestSchema,
   updateWorkAccidentRequestSchema,
   updateWorkAccidentStepRequestSchema,
   updateWorkAccidentTriggersRequestSchema,
@@ -131,6 +132,22 @@ export const updateWorkAccidentRoute = createRoute({
   request: {
     params: caseParams,
     body: body(updateWorkAccidentRequestSchema.meta({ id: 'UpdateWorkAccidentRequest' })),
+  },
+  responses: { ...errors, 200: caseResponse },
+});
+export const replaceWorkAccidentCommissionRoute = createRoute({
+  ...standard,
+  method: 'put',
+  path: `${one}/commission`,
+  operationId: 'replaceWorkAccidentCommission',
+  summary: 'Replace the case commission in the supplied order',
+  request: {
+    params: caseParams,
+    body: body(
+      replaceWorkAccidentCommissionRequestSchema.meta({
+        id: 'ReplaceWorkAccidentCommissionRequest',
+      })
+    ),
   },
   responses: { ...errors, 200: caseResponse },
 });

@@ -18967,6 +18967,105 @@ export type WorkAccidentCaseResponseCaseFilesItem = {
   createdAt: string;
 };
 
+export type WorkAccidentCaseResponseCaseCommissionItemRole =
+  (typeof WorkAccidentCaseResponseCaseCommissionItemRole)[keyof typeof WorkAccidentCaseResponseCaseCommissionItemRole];
+
+export const WorkAccidentCaseResponseCaseCommissionItemRole = {
+  chair: 'chair',
+  member: 'member',
+} as const;
+
+export type WorkAccidentCaseResponseCaseCommissionItemPerson =
+  | {
+      type: 'organization_member';
+      userId: string;
+    }
+  | {
+      type: 'named';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      name: string;
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      jobTitle: string;
+    };
+
+export type WorkAccidentCaseResponseCaseCommissionItem = {
+  role: WorkAccidentCaseResponseCaseCommissionItemRole;
+  person: WorkAccidentCaseResponseCaseCommissionItemPerson;
+  id: string;
+  /** @minimum 0 */
+  sortOrder: number;
+};
+
+export type WorkAccidentCaseResponseCaseCommissionWarningsItem =
+  (typeof WorkAccidentCaseResponseCaseCommissionWarningsItem)[keyof typeof WorkAccidentCaseResponseCaseCommissionWarningsItem];
+
+export const WorkAccidentCaseResponseCaseCommissionWarningsItem = {
+  commission_too_small: 'commission_too_small',
+} as const;
+
+export type WorkAccidentCaseResponseCaseStatementsItemDeclarant =
+  | {
+      type: 'employee';
+      employeeId: string;
+      displayName: string;
+    }
+  | {
+      type: 'outside';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      displayName: string;
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+export type WorkAccidentCaseResponseCaseStatementsItemRole =
+  (typeof WorkAccidentCaseResponseCaseStatementsItemRole)[keyof typeof WorkAccidentCaseResponseCaseStatementsItemRole];
+
+export const WorkAccidentCaseResponseCaseStatementsItemRole = {
+  victim: 'victim',
+  witness: 'witness',
+  other: 'other',
+  medical_declaration: 'medical_declaration',
+} as const;
+
+export type WorkAccidentCaseResponseCaseStatementsItemState =
+  (typeof WorkAccidentCaseResponseCaseStatementsItemState)[keyof typeof WorkAccidentCaseResponseCaseStatementsItemState];
+
+export const WorkAccidentCaseResponseCaseStatementsItemState = {
+  requested: 'requested',
+  signed: 'signed',
+  in_dossier: 'in_dossier',
+  on_paper: 'on_paper',
+  voided: 'voided',
+} as const;
+
+export type WorkAccidentCaseResponseCaseStatementsItem = {
+  id: string;
+  declarant: WorkAccidentCaseResponseCaseStatementsItemDeclarant;
+  /** @nullable */
+  victimId: string | null;
+  role: WorkAccidentCaseResponseCaseStatementsItemRole;
+  state: WorkAccidentCaseResponseCaseStatementsItemState;
+  requestedAt: string;
+  /** @nullable */
+  signedAt: string | null;
+  /** @nullable */
+  filedAt: string | null;
+  /** @nullable */
+  voidedAt: string | null;
+};
+
 export type WorkAccidentCaseResponseCase = {
   kind: WorkAccidentCaseResponseCaseKind;
   occurredAt: string;
@@ -19028,6 +19127,9 @@ export type WorkAccidentCaseResponseCase = {
   steps: WorkAccidentCaseResponseCaseStepsItem[];
   sendings: WorkAccidentCaseResponseCaseSendingsItem[];
   files: WorkAccidentCaseResponseCaseFilesItem[];
+  commission: WorkAccidentCaseResponseCaseCommissionItem[];
+  commissionWarnings: WorkAccidentCaseResponseCaseCommissionWarningsItem[];
+  statements: WorkAccidentCaseResponseCaseStatementsItem[];
   /** @nullable */
   createdBy: string | null;
   createdAt: string;
@@ -19486,6 +19588,42 @@ export interface UpdateWorkAccidentRequest {
   missingPersonCourtRuled?: boolean;
   /** @maxItems 250 */
   victims?: UpdateWorkAccidentRequestVictimsItem[];
+}
+
+export type ReplaceWorkAccidentCommissionRequestMembersItemRole =
+  (typeof ReplaceWorkAccidentCommissionRequestMembersItemRole)[keyof typeof ReplaceWorkAccidentCommissionRequestMembersItemRole];
+
+export const ReplaceWorkAccidentCommissionRequestMembersItemRole = {
+  chair: 'chair',
+  member: 'member',
+} as const;
+
+export type ReplaceWorkAccidentCommissionRequestMembersItemPerson =
+  | {
+      type: 'organization_member';
+      userId: string;
+    }
+  | {
+      type: 'named';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      name: string;
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      jobTitle: string;
+    };
+
+export type ReplaceWorkAccidentCommissionRequestMembersItem = {
+  role: ReplaceWorkAccidentCommissionRequestMembersItemRole;
+  person: ReplaceWorkAccidentCommissionRequestMembersItemPerson;
+};
+
+export interface ReplaceWorkAccidentCommissionRequest {
+  members: ReplaceWorkAccidentCommissionRequestMembersItem[];
 }
 
 export interface UpdateWorkAccidentStepRequest {
@@ -52220,6 +52358,101 @@ export const useDeleteWorkAccident = <TError = ErrorType<ApiErrorResponse>, TCon
   TContext
 > => {
   return useMutation(getDeleteWorkAccidentMutationOptions(options), queryClient);
+};
+
+export const getReplaceWorkAccidentCommissionUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/commission`;
+};
+
+/**
+ * @summary Replace the case commission in the supplied order
+ */
+export const replaceWorkAccidentCommission = async (
+  clientId: string,
+  caseId: string,
+  replaceWorkAccidentCommissionRequest: ReplaceWorkAccidentCommissionRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getReplaceWorkAccidentCommissionUrl(clientId, caseId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(replaceWorkAccidentCommissionRequest),
+  });
+};
+
+export const getReplaceWorkAccidentCommissionMutationKey = () =>
+  ['replaceWorkAccidentCommission'] as const;
+
+export const getReplaceWorkAccidentCommissionMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof replaceWorkAccidentCommission>>,
+    TError,
+    ReplaceWorkAccidentCommissionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof replaceWorkAccidentCommission>>,
+  TError,
+  ReplaceWorkAccidentCommissionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReplaceWorkAccidentCommissionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof replaceWorkAccidentCommission>>,
+    ReplaceWorkAccidentCommissionMutationVariables
+  > = (props) => {
+    const { clientId, caseId, data } = props ?? {};
+
+    return replaceWorkAccidentCommission(clientId, caseId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReplaceWorkAccidentCommissionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof replaceWorkAccidentCommission>>
+>;
+export type ReplaceWorkAccidentCommissionMutationBody = ReplaceWorkAccidentCommissionRequest;
+export type ReplaceWorkAccidentCommissionMutationError = ErrorType<ApiErrorResponse>;
+export type ReplaceWorkAccidentCommissionMutationVariables = {
+  clientId: string;
+  caseId: string;
+  data: ReplaceWorkAccidentCommissionRequest;
+};
+
+/** @summary Replace the case commission in the supplied order */
+export const useReplaceWorkAccidentCommission = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof replaceWorkAccidentCommission>>,
+      TError,
+      ReplaceWorkAccidentCommissionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof replaceWorkAccidentCommission>>,
+  TError,
+  ReplaceWorkAccidentCommissionMutationVariables,
+  TContext
+> => {
+  return useMutation(getReplaceWorkAccidentCommissionMutationOptions(options), queryClient);
 };
 
 export const getUpdateWorkAccidentStepUrl = (
