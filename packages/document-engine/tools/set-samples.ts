@@ -1079,7 +1079,7 @@ function siteSheetSample({
         'dacă există și ce documente sunt întocmite'
       ),
       row(
-        'Obligațiile cadrului tehnic/inspectorului/personalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă',
+        'Obligațiile cadrului tehnic/\u200binspectorului/\u200bpersonalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă',
         `da: ${decision(5)} privind cadrul tehnic PSI, cu obligațiile din anexa ei, și ${decision(1)} privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție`,
         'dacă există și ce documente sunt întocmite pentru reglementarea lor'
       ),

@@ -1635,6 +1635,9 @@ was made the same way from 5.4's package, with its own
 code `FOB`: its tables of two columns each loop one row on a list of `fire.siteSheet`, the value
 cell printing `{{#value}}{{value}}{{/value}}{{^value}}` the mark in bold, a line break and the
 hint small and grey `{{/value}}`, so the row titles live in the merge data, not in the template.
+LibreOffice takes a slashed run ("tehnic/inspectorului/personalului") for one word, so a label
+too long for the organization table's narrow label column carries a zero-width space after each
+slash in the merge data.
 It cites OMAI 163/2007 art. 18 lit. b) and art. 19 and names the model only as the one in force:
 OMAI 89/2013 is not in `legal-acts.json`, which would need its page on the Portal Legislativ.
 The evaluation report (7.2, ADR 020) was made the same way from 7.1's package, with its own

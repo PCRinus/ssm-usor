@@ -466,6 +466,15 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
     expect(lastPage.some(({ text }) => text.includes('Evidența incendiilor'))).toBe(true);
     expect(lastPage.filter(({ text }) => text === 'semnătura și ștampila')).toHaveLength(2);
   }, 60_000);
+
+  it('breaks the site sheet’s slashed rubric after a slash, never inside personalului', async () => {
+    const { data } = setSamples.find(({ label }) => label === 'long')!;
+    const docx = renderDocument(read('fire/7.1_fire_site_sheet.docx'), data);
+    const { lines } = await linesOf(await convert(docx));
+    const texts = lines.map(({ text }) => text.replaceAll('\u200b', ''));
+    expect(texts.some((text) => /(?:^|\/)personalului din/u.test(text))).toBe(true);
+    expect(texts.filter((text) => text.startsWith('ului'))).toEqual([]);
+  }, 60_000);
 });
 
 describe.skipIf(!converter)('the converted fire-safety training plans and tests', () => {
