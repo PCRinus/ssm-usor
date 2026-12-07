@@ -146,15 +146,12 @@ export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: Template
   });
   const document = renderDocument(annexTemplate(domain), {
     ...data,
-    paragraphs: domain === 'ssm' ? withDashes(paragraphs) : paragraphs,
+    paragraphs: withDashes(paragraphs),
   });
   const zip = new PizZip(document);
   const part = zip.file('word/document.xml')!;
   const xml = part.asText();
-  zip.file(
-    part.name,
-    keptWithWhatFollows(boldAlineats(domain === 'su' ? styleBulletItems(xml) : xml))
-  );
+  zip.file(part.name, keptWithWhatFollows(boldAlineats(xml)));
   return zip.generate({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
@@ -175,15 +172,6 @@ function boldAlineats(xml: string) {
 
 const annexParagraph =
   /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<w:pStyle w:val="(Annex\w+)"\/>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
-
-function styleBulletItems(xml: string) {
-  return xml.replace(annexParagraph, (paragraph: string, style: string) => {
-    if (!style.startsWith('AnnexItem')) return paragraph;
-    const label = /<w:t\b[^>]*>([^<]+)<\/w:t>/.exec(paragraph)?.[1];
-    if (!label || markerKind(label) !== 'bullet') return paragraph;
-    return paragraph.replace('w:val="AnnexItem', 'w:val="AnnexDash').replace('<w:b/>', '');
-  });
-}
 
 // What the body says is known only once merged: a line that ends with ":" keeps with the list it
 // introduces, "Art. N." on a line of its own with its text, and the last paragraph with the closing "Acte normative" line, which is otherwise

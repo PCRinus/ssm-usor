@@ -592,8 +592,8 @@ from the version's body):
   of marker its article met before ("a)" under "1."). Both sets use left-aligned Arial 10 and
   3.1's article stop. An article runs on after a tab or starts on its own line above its
   paragraphs. Each list tier indents its labels by 6.35 mm, with 8 mm to the text for bold numbers
-  and letters and 6.35 mm to the text for bullets. The fire-safety annexes print the bullet marks
-  as typed. Once merged, a line ending in ":" keeps with its list and the last article keeps with
+  and letters and 6.35 mm to the text for bullets. A bullet of any glyph prints as the en dash,
+  in the fire-safety annex too. Once merged, a line ending in ":" keeps with its list and the last article keeps with
   the closing line. The annex brings its paragraph styles along when appended. After the last
   article, "Acte normative avute în vedere: …": Legea nr.
   319/2006 and H.G. nr. 1425/2006, or for `su` Legea nr. 307/2006 and the general norms of

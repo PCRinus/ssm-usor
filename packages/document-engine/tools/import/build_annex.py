@@ -162,8 +162,7 @@ def build(desktop, definition, target, ssm_style):
         ('item2', 'AnnexItem2', item, label),
         ('item3', 'AnnexItem3', item, label),
     )
-    if ssm_style:
-        paragraphs += tuple((f'dash{tier}', f'AnnexDash{tier}', '–\t{{text}}', '') for tier in (1, 2, 3))
+    paragraphs += tuple((f'dash{tier}', f'AnnexDash{tier}', '–\t{{text}}', '') for tier in (1, 2, 3))
     for key, style, content, bold in paragraphs:
         styled(text, cursor, f'{{{{#{key}}}}}', tags)
         styled(text, cursor, content, style, bold)

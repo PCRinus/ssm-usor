@@ -148,7 +148,9 @@ describe.each([
         'paragraphs',
         'provider.legalName',
         ...(domain === 'ssm' ? ['provider.representativeName', 'provider.representativeRole'] : []),
-        ...(domain === 'ssm' ? ['dash1', 'dash2', 'dash3'] : []),
+        'dash1',
+        'dash2',
+        'dash3',
         'text',
         'title',
         'versionDate',
@@ -210,7 +212,7 @@ describe.each([
     expect(xml).toMatch(/<w:b\/>(?:(?!<\/w:r>)[\s\S])*<w:t[^>]*>a\)<\/w:t>/);
   });
 
-  it('hangs each bullet at its dash tier, keeping the typed marks in fire annexes', () => {
+  it('prints every bullet as the en dash of the common part, whatever glyph was typed', () => {
     const typed = {
       blocks: [
         {
@@ -233,7 +235,7 @@ describe.each([
     );
     const labels = items.map((paragraph) => paragraphTexts(paragraph)[0]!.split('\t')[0]);
     expect(labels).toEqual(
-      domain === 'su' ? ['•', '–', 'a)', '▪', '-'] : ['–', '–', 'a)', '–', '–', '–']
+      domain === 'su' ? ['–', '–', 'a)', '–', '–'] : ['–', '–', 'a)', '–', '–', '–']
     );
     expect(items.map((paragraph) => /w:val="(Annex\w+)"/.exec(paragraph)![1])).toEqual([
       'AnnexDash1',
