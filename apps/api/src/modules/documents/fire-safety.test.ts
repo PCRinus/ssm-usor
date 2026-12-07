@@ -1779,10 +1779,7 @@ describe('legal forms in printed fire-safety documents', () => {
     [
       '1.6',
       'fire_decision_instructions',
-      [
-        `Verificat\nAprobat\nFlorin Cristian TALOȘ (${clientName})`,
-        `Cadru tehnic PSI al ${providerName}`,
-      ],
+      [`Florin Cristian TALOȘ (${clientName})`, `Cadru tehnic PSI al ${providerName}`],
     ],
     [
       '7.1',
