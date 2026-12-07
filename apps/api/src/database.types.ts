@@ -6411,6 +6411,9 @@ export type Database = {
           position: number;
           request_id: string | null;
           session_id: string;
+          statement_digest: string | null;
+          statement_id: string | null;
+          statement_party: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -6422,6 +6425,9 @@ export type Database = {
           position: number;
           request_id?: string | null;
           session_id: string;
+          statement_digest?: string | null;
+          statement_id?: string | null;
+          statement_party?: string | null;
         };
         Update: {
           agreement_digest?: string | null;
@@ -6432,6 +6438,9 @@ export type Database = {
           position?: number;
           request_id?: string | null;
           session_id?: string;
+          statement_digest?: string | null;
+          statement_id?: string | null;
+          statement_party?: string | null;
         };
         Relationships: [
           {
@@ -6481,6 +6490,13 @@ export type Database = {
             columns: ['session_id'];
             isOneToOne: false;
             referencedRelation: 'signing_sessions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'signing_session_items_statement_id_fkey';
+            columns: ['statement_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_statements';
             referencedColumns: ['id'];
           },
         ];
@@ -8656,10 +8672,113 @@ export type Database = {
           },
         ];
       };
+      work_accident_statement_signatures: {
+        Row: {
+          address: string;
+          case_id: string;
+          certificate_serial: string;
+          channel: string;
+          client_id: string;
+          client_ip: unknown;
+          code_sent_at: string;
+          code_verified_at: string;
+          created_at: string;
+          digest_after: string;
+          digest_before: string;
+          document: string;
+          id: string;
+          organization_id: string;
+          party: string;
+          printed_data: NonNullable<Json>;
+          signed_at: string;
+          signer_account_id: string;
+          signer_name: string;
+          signing_session_id: string;
+          statement_id: string;
+          storage_path: string;
+          user_agent: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address: string;
+          case_id: string;
+          certificate_serial: string;
+          channel: string;
+          client_id: string;
+          client_ip?: unknown;
+          code_sent_at: string;
+          code_verified_at: string;
+          created_at?: string;
+          digest_after: string;
+          digest_before: string;
+          document: string;
+          id?: string;
+          organization_id: string;
+          party: string;
+          printed_data: NonNullable<Json>;
+          signed_at?: string;
+          signer_account_id: string;
+          signer_name: string;
+          signing_session_id: string;
+          statement_id: string;
+          storage_path: string;
+          user_agent?: string | null;
+        };
+        Update: {
+          address?: string;
+          case_id?: string;
+          certificate_serial?: string;
+          channel?: string;
+          client_id?: string;
+          client_ip?: unknown;
+          code_sent_at?: string;
+          code_verified_at?: string;
+          created_at?: string;
+          digest_after?: string;
+          digest_before?: string;
+          document?: string;
+          id?: string;
+          organization_id?: string;
+          party?: string;
+          printed_data?: NonNullable<Json>;
+          signed_at?: string;
+          signer_account_id?: string;
+          signer_name?: string;
+          signing_session_id?: string;
+          statement_id?: string;
+          storage_path?: string;
+          user_agent?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'work_accident_statement_signatures_case';
+            columns: ['case_id', 'client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_cases';
+            referencedColumns: ['id', 'client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statement_signatures_signing_session_id_fkey';
+            columns: ['signing_session_id'];
+            isOneToOne: false;
+            referencedRelation: 'signing_sessions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'work_accident_statement_signatures_statement';
+            columns: ['statement_id', 'case_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_statements';
+            referencedColumns: ['id', 'case_id'];
+          },
+        ];
+      };
       work_accident_statements: {
         Row: {
           case_id: string;
           client_id: string;
+          correction_note: string | null;
+          correction_reported_at: string | null;
           employee_id: string | null;
           filed_at: string | null;
           filed_by: string | null;
@@ -8672,10 +8791,14 @@ export type Database = {
           id_photo_deleted_at: string | null;
           id_photo_path: string | null;
           missing_worker_fields: Json | null;
+          notified_at: string | null;
+          notified_channel: string | null;
           organization_id: string;
           outside_employer_name: string | null;
           outside_name: string | null;
+          page_count: number | null;
           paper_original_path: string | null;
+          paper_received_at: string | null;
           parent_one_first_name: string | null;
           parent_two_first_name: string | null;
           requested_at: string;
@@ -8697,6 +8820,8 @@ export type Database = {
         Insert: {
           case_id: string;
           client_id: string;
+          correction_note?: string | null;
+          correction_reported_at?: string | null;
           employee_id?: string | null;
           filed_at?: string | null;
           filed_by?: string | null;
@@ -8709,10 +8834,14 @@ export type Database = {
           id_photo_deleted_at?: string | null;
           id_photo_path?: string | null;
           missing_worker_fields?: Json | null;
+          notified_at?: string | null;
+          notified_channel?: string | null;
           organization_id: string;
           outside_employer_name?: string | null;
           outside_name?: string | null;
+          page_count?: number | null;
           paper_original_path?: string | null;
+          paper_received_at?: string | null;
           parent_one_first_name?: string | null;
           parent_two_first_name?: string | null;
           requested_at?: string;
@@ -8733,6 +8862,8 @@ export type Database = {
         Update: {
           case_id?: string;
           client_id?: string;
+          correction_note?: string | null;
+          correction_reported_at?: string | null;
           employee_id?: string | null;
           filed_at?: string | null;
           filed_by?: string | null;
@@ -8745,10 +8876,14 @@ export type Database = {
           id_photo_deleted_at?: string | null;
           id_photo_path?: string | null;
           missing_worker_fields?: Json | null;
+          notified_at?: string | null;
+          notified_channel?: string | null;
           organization_id?: string;
           outside_employer_name?: string | null;
           outside_name?: string | null;
+          page_count?: number | null;
           paper_original_path?: string | null;
+          paper_received_at?: string | null;
           parent_one_first_name?: string | null;
           parent_two_first_name?: string | null;
           requested_at?: string;
@@ -11580,6 +11715,13 @@ export type Database = {
         Returns: number;
       };
       work_accident_dossier_source_state: { Args: { p_case_id: string }; Returns: string };
+      work_accident_id_photos_due: {
+        Args: { p_now?: string };
+        Returns: {
+          id_photo_path: string;
+          statement_id: string;
+        }[];
+      };
       work_accident_training_sheet_copies: {
         Args: { p_case_id: string };
         Returns: {
