@@ -1148,7 +1148,11 @@ signs in the house signing space, captioned „semnătura și ștampila”; neit
 Iași models print „L.S.”. Signing spaces side by side keep their captions on one line. The
 scene note ends with a table where the witnesses sign, as the Iași model has them sign, and a
 statement without its text, a paper one, ends with a continuation page the declarant signs, as
-annex 14's note asks. The forms keep their double forms ("a fost accidentat/au fost accidentați"), and the
+annex 14's note asks. A statement given in the portal is drawn with `form.on`: the declarant's
+signing space on the statement, and the member's „Conform cu originalul” on its typed copy,
+become content controls, `statement_sig_declarant` and `copy_sig_member`, which the signer turns
+into signature fields as on the test sheet; drawn without it, both keep the grey caption to sign
+by hand. The forms keep their double forms ("a fost accidentat/au fost accidentați"), and the
 last field before a signature is kept on its page.
 
 `buildWorkAccidentDocumentData(context)` in `src/work-accidents.ts` builds the merge data from a

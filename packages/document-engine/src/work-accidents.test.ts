@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+
+import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
 import { fullContext, sparseContext, workAccidentSamples } from '../tools/work-accident-samples';
@@ -335,6 +338,19 @@ describe('the documents of an accident case', () => {
         text: expect.stringContaining(quote),
       })
     );
+  });
+
+  it('turn the statement’s and the copy’s signing spaces into fields when drawn as a form', () => {
+    const controls = (typeKey: string, on: boolean) => {
+      const xml = new PizZip(renderDocument(read(typeKey), { ...full, form: { on } }))
+        .file('word/document.xml')!
+        .asText();
+      return [...xml.matchAll(/<w:alias w:val="([^"]+)"\/>/g)].map((match) => match[1]);
+    };
+    expect(controls(workAccidentTypeKeys.statement, true)).toEqual(['statement_sig_declarant']);
+    expect(controls(workAccidentTypeKeys.statementCopy, true)).toEqual(['copy_sig_member']);
+    expect(controls(workAccidentTypeKeys.statement, false)).toEqual([]);
+    expect(printed(workAccidentTypeKeys.statement, full)).toContain('semnătura');
   });
 
   it('give the report every chapter of art. 128, in its order', () => {

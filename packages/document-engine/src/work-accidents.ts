@@ -119,6 +119,8 @@ export interface DeclarantFacts {
  */
 export interface WorkAccidentDocumentContext {
   branding: boolean;
+  /** Drawn as a PDF form to be signed in the app: the signing spaces become signature fields. */
+  form?: boolean;
   /** The external service that drafts the documents. */
   organization: { legalName: string };
   /** The employer whose case it is. */
@@ -401,6 +403,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
 
   return {
     branding: context.branding,
+    form: { on: context.form ?? false },
     organization: { legalName: text(context.organization.legalName) },
     client: letterheadData(client),
     appointingEmployer: letterheadData(appointingEmployer),

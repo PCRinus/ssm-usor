@@ -17,8 +17,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_sheets import (  # noqa: E402
-    ALL, FORM_GRID, SIGNING_ROOM, TEXT_WIDTH, THIN, cell, cell_paragraph, escape,
-    form_grid, paragraph, rpr, row, rubric, section, table, text_value, write)
+    ALL, FORM_GRID, SIGNING_ROOM, TEXT_WIDTH, THIN, cell, cell_paragraph, control, escape, form,
+    form_grid, inline_paragraph, paper, paragraph, rpr, row, rubric, section, table, text_value, write)
 
 CAPTION_GREY = '8A8A8A'
 # The caption's 8 pt line: the room above it and the line make the house's 25 mm signing space.
@@ -27,6 +27,7 @@ WRITING_ROW = 400
 SIGNED_ROW = 851
 LETTER_RIGHT = 'semnătura și ștampila'
 SIGNATURE = 'semnătura'
+SIGNATURE_FIELD_ROOM = TEXT_WIDTH // 2
 FILLED = {
     'client.representativeName': 16, 'client.representativeRole': 12,
     'appointingEmployer.representativeName': 16, 'appointingEmployer.representativeRole': 12,
@@ -139,13 +140,18 @@ def grey_caption(caption):
     )
 
 
-def signer(lines, name, caption=SIGNATURE):
+def signer(lines, name, caption=SIGNATURE, field=None):
     """One signing space: who signs, 25 mm for the signature (and the stamp) with its grey
-    caption at the foot, then the name in bold."""
+    caption at the foot, then the name in bold. A `field` is the content control the signer
+    turns into a signature field when the document is drawn as a form to sign in the app."""
+    space = grey_caption(caption)
+    if field:
+        space = paper(space) + form(inline_paragraph(control(field, SIGNATURE_FIELD_ROOM, 4, 10), size=10,
+                                                     align='center'))
     return (
         [cell_paragraph(line, align='center').replace('<w:keepNext w:val="false"/>', '<w:keepNext w:val="true"/>')
          for line in lines]
-        + [grey_caption(caption), cell_paragraph(name, bold=True, align='center')]
+        + [space, cell_paragraph(name, bold=True, align='center')]
     )
 
 
@@ -475,7 +481,7 @@ def statement():
         statement_identity(),
         paragraph('declar următoarele:', before=160, after=80, keep=True),
         free_text('statement.text', 18, keep=True),
-        signatures(signer(['Semnătura,'], '{{statement.declarant.name}}')),
+        signatures(signer(['Semnătura,'], '{{statement.declarant.name}}', field='statement_sig_declarant')),
         paragraph('(Preluare din H.G. 1425/2006 – Anexa 14) NOTĂ: Când rândurile pentru declarație nu sunt '
                   'suficiente, aceasta se va continua pe pagini '
                   'separate, care vor fi numerotate și semnate de declarant.', italic=True, before=240,
@@ -509,7 +515,7 @@ def statement_copy():
         text('Declarant: {{statement.declarant.name}}. Originalul declarației poartă semnătura declarantului.',
              before=120, keep=True),
         signatures(signer(['Conform cu originalul,', 'membru al comisiei de cercetare'],
-                          '{{statement.certifiedBy}}')),
+                          '{{statement.certifiedBy}}', field='copy_sig_member')),
     ])
 
 
