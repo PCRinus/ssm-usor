@@ -133,13 +133,15 @@ describe.skipIf(!converter)('the converted pages of the occupational safety set'
   }, 60_000);
 });
 
-describe.skipIf(!converter)('the converted fire-safety training chart', () => {
+describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
   it('prints the long trainer column and keeps both signing spaces together', async () => {
     const { data } = setSamples.find(({ label }) => label === 'long')!;
     const docx = renderDocument(read('fire/3.2_fire_training_schedule.docx'), data);
-    const { lines } = await linesOf(await convert(docx));
+    const { lines, pages } = await linesOf(await convert(docx));
+    expect(pages).toBe(1);
+    const lastMonth = lines.find(({ text }) => text === 'XII')!;
     const trainerColumn = lines
-      .filter(({ page, left }) => page === 1 && left > 650)
+      .filter(({ page, left, top }) => page === 1 && left > lastMonth.left && top > lastMonth.top)
       .map(({ text }) => text.trim())
       .join(' ');
     expect(trainerColumn).toContain('conducătorii locurilor de muncă');
@@ -158,6 +160,15 @@ describe.skipIf(!converter)('the converted fire-safety training chart', () => {
         )
       ).toBe(true);
     }
+  }, 60_000);
+
+  it('keeps the site sheet signatures on the page with the end of the organization table', async () => {
+    const { data } = setSamples.find(({ label }) => label === 'long')!;
+    const docx = renderDocument(read('fire/7.1_fire_site_sheet.docx'), data);
+    const { lines, pages } = await linesOf(await convert(docx));
+    const lastPage = lines.filter(({ page }) => page === pages);
+    expect(lastPage.some(({ text }) => text.includes('Evidența incendiilor'))).toBe(true);
+    expect(lastPage.filter(({ text }) => text === 'semnătura și ștampila')).toHaveLength(2);
   }, 60_000);
 });
 

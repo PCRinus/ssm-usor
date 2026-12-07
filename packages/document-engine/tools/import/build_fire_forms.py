@@ -15,6 +15,7 @@ import re
 import zipfile
 
 from fire_tables import SIGNING_HEIGHT, fire_tables_part
+from signatures import fire_signing_space
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FIRE = os.path.join(ROOT, 'templates', 'fire')
@@ -177,7 +178,7 @@ def numbered_blank_rows(count, columns):
 
 def training_schedule():
     width = LANDSCAPE_WIDTH
-    month = 620
+    month = 500
     widths = [600, 2583, 1300] + [month] * 12
     widths.append(width - sum(widths))
     # One heading row: a heading merged over two rows prints its second line beside the months,
@@ -213,9 +214,9 @@ def training_schedule():
     ]
     return ''.join(
         [
-            para('Anexă la Decizia nr. {{fireDecisionNumbers.training}} privind instruirea salariaților', jc='right', after=240),
+            para('Anexă la Decizia nr. {{fireDecisionNumbers.training}} privind instruirea salariaților', jc='right', after=80),
             title('GRAFICUL ANUAL DE INSTRUIRE ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ'),
-            para('pentru anul ____________', jc='center', after=240, keep=True),
+            para('pentru anul ____________', jc='center', after=120, keep=True),
             para(
                 'Graficul anual de instruire al {{client.legalName}}, întocmit în baza prevederilor OMAI '
                 '712/2005 – art. 22, art. 25 și art. 26, stabilește periodicitatea instructajului periodic '
@@ -223,16 +224,16 @@ def training_schedule():
                 'categorii de salariați, la locurile de muncă: {{fireTrainingSchedule.workplaceNames}}. '
                 'Fiecare ședință durează {{fireTrainingSchedule.periodicLabel}} și urmează tematica anuală '
                 'de instruire.',
-                after=240,
+                after=120,
             ),
             table(widths, head + body, header_rows=1),
             para(
                 'Instructajul se consemnează în fișa individuală de instructaj a fiecărui salariat. '
                 'Zilele care nu se pot respecta se reprogramează în aceeași lună, iar modificarea se '
                 'trece în grafic.',
-                before=240,
+                before=120,
             ),
-            para('Data: {{issueDate}}', before=360, after=240, keep=True),
+            para('Data: {{issueDate}}', before=120, after=80, keep=True),
             signatures(
                 width,
                 ('Întocmit', ['{{fireSafetyTechnician.name}}', 'Cadru tehnic PSI al {{provider.legalName}}']),
@@ -462,12 +463,12 @@ def control_report():
             para(
                 'Constatările, măsurile și deciziile adoptate în urma controlului se aduc la cunoștință, '
                 'prin documente scrise, tuturor persoanelor implicate. Am luat cunoștință:',
-                before=240,
+                before=120,
                 after=120,
                 keep=True,
             ),
             informed,
-            para('Data: ____________', before=360, after=240, keep=True),
+            para('Data: ____________', before=120, after=80, keep=True),
             signatures(
                 width,
                 ('Am efectuat controlul', ['Numele, funcția și semnătura']),
@@ -634,7 +635,10 @@ def write(source, target, body, header=None):
             info.compress_type = zipfile.ZIP_DEFLATED
             data = parts[name]
             if name in ('word/document.xml', 'word/styles.xml'):
-                data = fire_tables_part(name, data.decode('utf-8'), True, os.path.basename(target)).encode('utf-8')
+                xml = fire_tables_part(name, data.decode('utf-8'), True, os.path.basename(target))
+                if name == 'word/document.xml':
+                    xml = fire_signing_space(xml)
+                data = xml.encode('utf-8')
             package.writestr(info, data)
 
 

@@ -48,14 +48,14 @@ from contents import column_style, column_style_id, label_columns
 from decision_pages import decision_pages
 from fire_tables import TRAINING_SHEET, fire_tables_part
 from fonts import arial_part, in_arial_alone
-from signatures import signing_space
+from signatures import fire_signing_space, signing_space
 from landscape_binding import landscape_bound_on_top
 from risk_assessment import NAME as RISK_ASSESSMENT, risk_assessment, sized_breaks
 from table_style import (P_PR_ORDER, R_PR_ORDER, draws_house_tables, edit_properties, house_tables_part, in_schema_order,
                          in_schema_values,
                          marked_for_content_widths, put)
 from typography import house_heading_style, paragraph_styles, typography, without_headings
-from word_layout import INSIDE_FILES, OUTSIDE_FILES, lays_out_as_word_2013, word_2013_part
+from word_layout import OUTSIDE_FILES, lays_out_as_word_2013, word_2013_part
 
 ROOT = '/work'
 PORT = 2002
@@ -2109,19 +2109,20 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
     editor's navigation pane (`bookmarks`); and in the documents with contents, a table
     of contents over real headings (`TABLES_OF_CONTENTS`). Both sets use Word 2013's layout,
     tables on the margins (`word_layout`), top binding for landscape pages (`landscape_binding`)
-    and the house table style (`table_style`). The occupational safety set also uses signing
-    spaces (`signatures`), decisions' running headers and page numbers (`decision_pages`),
-    and "Conform …:" notes styled as quotations (`citation_notes`).
+    and the house table style (`table_style`), signing spaces (`signatures`), and decisions'
+    running headers and page numbers (`decision_pages`). The occupational safety set also uses
+    "Conform …:" notes styled as quotations (`citation_notes`).
     Both sets use Arial as the only font (`fonts`). Safe to run again."""
     if word_2013 is None:
         word_2013 = lays_out_as_word_2013(path)
     file_name = os.path.basename(path)
     folder = os.path.basename(os.path.dirname(path))
     if ssm_style is None:
-        ssm_style = file_name in INSIDE_FILES or (folder not in ('fire', 'other')
+        ssm_style = file_name == TRAINING_SHEET or (folder not in ('fire', 'other')
                                                   and file_name not in OUTSIDE_FILES)
     if house_tables is None:
         house_tables = ssm_style or (folder == 'fire' and file_name != TRAINING_SHEET)
+    fire_signing = folder == 'fire' and file_name != TRAINING_SHEET
     tables_part = house_tables_part if ssm_style else fire_tables_part
     if arial is None:
         arial = in_arial_alone(path)
@@ -2151,11 +2152,11 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
             if numbering is not None:
                 labelled['word/numbering.xml'] = numbering
-        if word_2013 or ssm_style:
+        if word_2013 or ssm_style or fire_signing:
             texts = {item.filename: labelled.get(item.filename, data.decode('utf8')) for item, data in entries
                      if re.search(r'\.(xml|rels)$', item.filename)}
-        if ssm_style:
-            paged = decision_pages(texts)
+        if ssm_style or fire_signing:
+            paged = decision_pages(texts, fire=fire_signing)
             labelled.update({name: text for name, text in paged.items() if text != texts.get(name)})
             texts.update(paged)
             known = {item.filename for item, _ in entries}
@@ -2197,12 +2198,14 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
                 data = xml.encode('utf8')
             elif item.filename == 'word/styles.xml':
                 data = OFFICE_DEFAULT_FONTS.sub(f'"{FONT}"', data.decode('utf8')).encode('utf8')
-            if item.filename.endswith('.xml') and (word_2013 or ssm_style or house_tables or arial):
+            if item.filename.endswith('.xml') and (word_2013 or ssm_style or house_tables or fire_signing or arial):
                 xml = data.decode('utf8')
                 if word_2013:
                     xml = word_2013_part(item.filename, xml)
                 if house_tables:
                     xml = tables_part(item.filename, xml, house, file_name)
+                if fire_signing and item.filename == 'word/document.xml':
+                    xml = fire_signing_space(xml)
                 if arial:
                     xml = arial_part(item.filename, xml)
                 if ssm_style and re.fullmatch(r'word/(document|styles|numbering|header\d*|footer\d*)\.xml', item.filename):

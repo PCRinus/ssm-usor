@@ -645,6 +645,44 @@ describe('fire-safety set', () => {
     officeWithoutActivity: null,
   };
 
+  it.each(fireFiles.filter((name) => name.includes('_decision_')))(
+    '%s uses the title’s SU number in the running header and only a page count on page one',
+    (name) => {
+      const legalName = 'S.C. INSTALAȚII TERMICE ȘI SANITARE BANAT CONSTRUCT S.R.L.';
+      const merged = renderDocument(read(name), {
+        ...stageTwoData,
+        client: { ...stageTwoData.client, legalName },
+      });
+      const titleNumber = /^Nr\. (\d+ SU) din 19\.01\.2026$/m.exec(documentText(merged))?.[1];
+      expect(titleNumber).toBeDefined();
+      const zip = new PizZip(merged);
+      expect(documentTextOf(zip.file('word/header1.xml')!.asText())).toBe(
+        `Decizia nr. ${titleNumber} din 19.01.2026 · ${legalName}Pag. 1 din 1`
+      );
+      expect(documentTextOf(zip.file('word/header2.xml')!.asText())).toBe('Pag. 1 din 1');
+    }
+  );
+
+  it('keeps the dates and a write-in name for an annex without a workplace manager', () => {
+    const template = read('fire/1.6_fire_decision_instructions.docx');
+    const xml = new PizZip(
+      renderDocument(template, {
+        ...stageTwoData,
+        fire: { ...fire, workplaces: [{ ...workplace, manager: null }] },
+      })
+    )
+      .file('word/document.xml')!
+      .asText();
+    const matrix = (xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? []).find((table) =>
+      documentTextOf(table).startsWith('ÎntocmitVerificatAprobat')
+    );
+    expect(matrix).toContain('<w:tblBorders>');
+    expect(matrix).toContain('<w:trHeight w:val="1417" w:hRule="atLeast"/>');
+    expect(documentTextOf(matrix!)).toMatch(
+      /Conducătorul locului de muncă.*semnăturasemnăturasemnătura—.*Data întocmirii: 19\.01\.2026Data verificării: 19\.01\.2026Data aprobării: 19\.01\.2026/
+    );
+  });
+
   it('are the files of their manifest, named after their numbers and their types', () => {
     expect(manifest.templates.map((entry) => entry.path).sort()).toEqual(
       fireFiles.filter((name) => !perEmployeeFiles.includes(name)).sort()
@@ -1534,9 +1572,9 @@ describe('fire-safety set', () => {
     expect(text).not.toContain('Operatorul nu are clădiri proprii');
     expect(text).toContain('Data: 19.01.2026');
     expect(text).toContain('Cadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
-    expect(text).toContain(
-      'Administrator/Conducător\nMaria POPESCU\nAdministrator al S.C. CLIENT DEMO S.R.L.'
-    );
+    expect(text).toContain('Administrator/Conducător');
+    expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
+    expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
     const xml = new PizZip(renderDocument(file, stageTwoData)).file('word/document.xml')!.asText();
     expect(xml.match(/<w:tbl>/g)).toHaveLength(7);
 
@@ -1599,7 +1637,9 @@ describe('fire-safety set', () => {
     expect(text).not.toContain('întocmite după perioada analizată');
     expect(text).toContain('7. Concluzii și măsuri propuse pentru anul 2027');
     expect(text).toContain('Data: 19.01.2026');
-    expect(text).toContain('Aprobat\nMaria POPESCU\nAdministrator al S.C. CLIENT DEMO S.R.L.');
+    expect(text).toContain('Aprobat');
+    expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
+    expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
     expect(text).not.toContain('Documentația nu cuprinde o decizie privind controlul propriu');
     expect(text).toContain(
       'Modificări în organizare și implementarea noilor prevederi legale\nDeciziile emise în anul 2026:\n– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a04\u00a0SU din 19.01.2026;\n– Decizia privind instruirea în domeniul situațiilor de urgență, nr.\u00a05\u00a0SU din 02.06.2026, revizia 2.\nDE COMPLETAT(noile prevederi legale aplicate și stadiul îndeplinirii măsurilor stabilite la analiza anterioară)'
@@ -1764,8 +1804,10 @@ describe('fire-safety set', () => {
     'fire/4.0_fire_cover_tests.docx',
   ])('%s has the technician sign for the provider', (name) => {
     const text = documentText(renderDocument(read(name), data));
-    expect(text).toContain('Dan MARIN\nCadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
-    expect(text).toContain('Maria POPESCU\nAdministrator al S.C. CLIENT DEMO S.R.L.');
+    expect(text).toContain('Cadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
+    expect(text).toContain('semnătura și ștampila\nDan MARIN');
+    expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
+    expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
   });
 
   it('names the own instructions themselves in the line above their cover title', () => {

@@ -21,6 +21,7 @@ import zipfile
 sys.path.insert(0, os.path.dirname(__file__))
 from build_sheets import ALL, TEMPLATES, cell, escape, row, rpr  # noqa: E402
 from fire_tables import fire_tables_part  # noqa: E402
+from signatures import fire_signing_space  # noqa: E402
 from table_style import HEADER_FILL, draws_house_tables, house_tables_part  # noqa: E402
 from word_layout import lays_out_as_word_2013, word_2013_part  # noqa: E402
 
@@ -213,6 +214,8 @@ def write(spec, test):
             if lays_out_as_word_2013(target) and item.endswith('.xml'):
                 xml = word_2013_part(item, data.decode('utf-8'))
                 data = tables_part(item, xml, house, os.path.basename(target) if fire else None).encode('utf-8')
+            if fire and item == 'word/document.xml':
+                data = fire_signing_space(data.decode('utf-8')).encode('utf-8')
             info = zipfile.ZipInfo(item, date_time=(2026, 10, 20, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             out.writestr(info, data)

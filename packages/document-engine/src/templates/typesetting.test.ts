@@ -15,24 +15,28 @@ import {
 } from './read';
 
 const suSheet = 'fire/fisa_instructaj_su.docx';
+const fireDecisions = fireFiles.filter((name) => name.includes('_decision_'));
 
 // The house style the import script typesets every template to.
 describe('typesetting', () => {
   const paragraphsOf = (xml: string) => xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? [];
 
-  it.each(decisionFiles)('%s centres the signature block instead of spacing it out', (name) => {
-    for (const placeholder of [
-      '{{client.legalName}}',
-      '{{client.representativeRole}}',
-      '{{client.representativeName}}',
-    ]) {
-      const block = paragraphsOf(bodyOf(name)).filter(
-        (paragraph) => documentTextOf(paragraph) === placeholder
-      );
-      expect(block.length, placeholder).toBeGreaterThan(0);
-      for (const paragraph of block) expect(paragraph).toContain('<w:jc w:val="center"/>');
+  it.each([...decisionFiles, ...fireDecisions])(
+    '%s centres the signature block instead of spacing it out',
+    (name) => {
+      for (const placeholder of [
+        '{{client.legalName}}',
+        '{{client.representativeRole}}',
+        '{{client.representativeName}}',
+      ]) {
+        const block = paragraphsOf(bodyOf(name)).filter(
+          (paragraph) => documentTextOf(paragraph) === placeholder
+        );
+        expect(block.length, placeholder).toBeGreaterThan(0);
+        for (const paragraph of block) expect(paragraph).toContain('<w:jc w:val="center"/>');
+      }
     }
-  });
+  );
 
   // The in-app editor evaluates a page field only when its code is the bare keyword; the
   // "\\* ARABIC" LibreOffice spells out makes it paint the cached result on every page.
@@ -295,13 +299,16 @@ describe('typesetting', () => {
       const headers = parts
         .filter((file) => /word\/header\d*\.xml/.test(file))
         .map((part) => documentTextOf(zip.file(part)!.asText()).trim());
-      if (decisionFiles.includes(name)) {
+      if (decisionFiles.includes(name) || fireDecisions.includes(name)) {
         for (const section of sections) {
           expect(section).toMatch(/<w:pgMar [^>]*w:top="1134"/);
           expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
         }
+        const titleNumber = fireDecisions.includes(name)
+          ? /Nr\. (\{\{fire\.decisionNumbers\.\w+\}\}) din/.exec(documentTextOf(xml))![1]
+          : '{{decisionNumber}} SSM';
         expect([...headers].sort()).toEqual([
-          'Decizia nr. {{decisionNumber}} SSM din {{issueDate}} · {{client.legalName}}Pag. 1 din 1',
+          `Decizia nr. ${titleNumber} din {{issueDate}} · {{client.legalName}}Pag. 1 din 1`,
           'Pag. 1 din 1',
         ]);
       } else if (sheetHeaders[name]) {
@@ -380,6 +387,56 @@ describe('typesetting', () => {
     bodyOf(name).match(
       /<w:sdt>[\s\S]*?<\/w:sdt>|<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>/g
     ) ?? [];
+
+  it.each(fireDecisions)(
+    '%s keeps the closing article and every representative signature together',
+    (name) => {
+      const blocks = blocksOf(name);
+      const paragraphKeeps = keepingOf(name);
+      const captions = blocks
+        .map((block, index) => (documentTextOf(block) === 'semnătura și ștampila' ? index : -1))
+        .filter((index) => index >= 0);
+      expect(captions).toHaveLength(name.includes('1.5_') ? 2 : 1);
+      for (const index of captions) {
+        expect(documentTextOf(blocks[index - 2]!)).toBe('{{client.legalName}}');
+        expect(documentTextOf(blocks[index - 1]!)).toBe('{{client.representativeRole}}');
+        expect(documentTextOf(blocks[index + 1]!)).toBe('{{client.representativeName}}');
+        expect(blocks[index]).toContain('w:before="1233"');
+        expect(blocks[index]).toContain('<w:color w:val="8A8A8A"/>');
+        expect(blocks[index + 1]).toContain('<w:b/>');
+        const preceding = blocks[index - 3]!;
+        if (preceding.startsWith('<w:tbl>')) {
+          const lastRow = preceding.match(/<w:tr>[\s\S]*?<\/w:tr>/g)!.at(-1)!;
+          for (const paragraph of paragraphsOf(lastRow))
+            expect(paragraphKeeps(paragraph)).toBe(true);
+        } else {
+          expect(paragraphKeeps(preceding)).toBe(true);
+        }
+        for (const paragraph of blocks.slice(index - 2, index + 1))
+          expect(paragraphKeeps(paragraph)).toBe(true);
+        expect(paragraphKeeps(blocks[index + 1]!)).toBe(false);
+      }
+    }
+  );
+
+  it.each(fireFiles.filter((name) => name.includes('_fire_test_')))(
+    '%s leaves the two signatures for handwriting in a top-aligned row at least 15 mm high',
+    (name) => {
+      const signature = (bodyOf(name).match(/<w:tr>[\s\S]*?<\/w:tr>/g) ?? []).find((row) =>
+        documentTextOf(row).includes('Semnătura persoanei testate:')
+      );
+      expect(signature).toBeDefined();
+      expect(signature).toContain('<w:trHeight w:val="851" w:hRule="atLeast"/>');
+      const cells = signature!.match(/<w:tc>[\s\S]*?<\/w:tc>/g)!;
+      expect(cells.map(documentTextOf)).toEqual([
+        'Semnătura persoanei testate:',
+        '',
+        'Semnătura examinatorului:',
+        '',
+      ]);
+      for (const cell of cells) expect(cell).toContain('<w:vAlign w:val="top"/>');
+    }
+  );
 
   // A heading, the paragraph that introduces a table, and a loop tag between them, or more lines
   // as short as a staff category's heading and the lines naming its place, posts and trainer. A
@@ -682,10 +739,13 @@ describe('house styles of the occupational safety set', () => {
           for (const [run] of row.matchAll(/<w:r>[\s\S]*?<\/w:r>/g)) {
             if (!documentTextOf(run).trim()) continue;
             const hint = /^fire\/(?:5\.3|7\.[12])_/.test(name) && run.includes('w:val="595959"');
+            const signingCaption =
+              name.startsWith('fire/1.6_') && documentTextOf(run) === 'semnătura';
+            if (signingCaption) expect(run).toContain('<w:color w:val="8A8A8A"/>');
             const size =
               register && row.includes('<w:tblHeader/>')
                 ? 14
-                : register || columns > 6 || hint
+                : register || columns > 6 || hint || signingCaption
                   ? 16
                   : 20;
             expect(run).toContain(`<w:sz w:val="${size}"/>`);
