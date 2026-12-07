@@ -16,6 +16,7 @@ import { setSamples } from './set-samples';
 import { signingAgreementSamples } from './signing-samples';
 import { testSheetSamples } from './test-sheet-samples';
 import { trainingSheetSamples } from './training-sheet-samples';
+import { workAccidentSamples } from './work-accident-samples';
 
 export interface PreviewDocument {
   /** The template's file name, without its folder. */
@@ -41,19 +42,22 @@ export function previewDocuments(templates: URL): PreviewDocuments {
         .map((name) => ({ folder, name }))
     );
   const templatesPath = fileURLToPath(templates);
-  // The per-employee templates are merged with an employee's data, not a client's.
-  const employeeSamples = new Map<string, { label: string; data: Record<string, unknown> }[]>(
+  // The per-employee templates are merged with an employee's data, and an accident case's with
+  // the case's, not a client's.
+  const ownSamples = new Map<string, { label: string; data: Record<string, unknown> }[]>(
     manifestEntries(templates)
-      .filter((entry) => entry.perEmployee)
+      .filter((entry) => entry.perEmployee || entry.perCase)
       .map((entry) => [
         `${templatesPath}${entry.path}`,
-        entry.typeKey === signingTypeKeys.agreement
-          ? signingAgreementSamples()
-          : entry.typeKey === dutiesAcknowledgementTypeKey
-            ? dutiesAcknowledgementSamples()
-            : entry.typeKey === testSheetTypeKey
-              ? testSheetSamples()
-              : trainingSheetSamples(entry.typeKey.endsWith('_su') ? 'su' : 'ssm'),
+        entry.perCase
+          ? workAccidentSamples()
+          : entry.typeKey === signingTypeKeys.agreement
+            ? signingAgreementSamples()
+            : entry.typeKey === dutiesAcknowledgementTypeKey
+              ? dutiesAcknowledgementSamples()
+              : entry.typeKey === testSheetTypeKey
+                ? testSheetSamples()
+                : trainingSheetSamples(entry.typeKey.endsWith('_su') ? 'su' : 'ssm'),
       ])
   );
   const knowledgeTestCodes = new Map(
@@ -66,7 +70,7 @@ export function previewDocuments(templates: URL): PreviewDocuments {
   for (const { folder, name } of files) {
     const template = new Uint8Array(readFileSync(`${folder}${name}`));
     const testCode = knowledgeTestCodes.get(`${folder}${name}`);
-    for (const { label, data } of employeeSamples.get(`${folder}${name}`) ?? setSamples) {
+    for (const { label, data } of ownSamples.get(`${folder}${name}`) ?? setSamples) {
       const merged = testCode
         ? { ...data, ...knowledgeTestData(testCode, label === 'long' ? 12 : 10) }
         : data;

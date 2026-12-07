@@ -348,6 +348,96 @@
         "kind": "legal",
         "note": "Fișă nouă: fiecare lucrător semnează atribuțiile SSM ale postului său, din anexa documentului 13, și pe cele ale rolurilor pe care le deține (art. 13 lit. d) din Legea 319/2006, art. 15 alin. (1) pct. 4 și 5 din H.G. 1425/2006)."
       }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_communication",
+      "title": "Comunicarea evenimentului",
+      "file": "accident_communication.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Formular nou: comunicarea evenimentului după modelul din anexa 13 la H.G. 1425/2006, cu datele victimelor câte trei pe pagină; ce nu se cunoaște încă rămâne necompletat, de scris de mână."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_commission_appointment",
+      "title": "Decizia de numire a comisiei de cercetare",
+      "file": "accident_commission_appointment.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: decizia angajatorului de numire a comisiei de cercetare a evenimentului (art. 29 alin. (1) lit. a) din Legea 319/2006, art. 116 din H.G. 1425/2006), cu membrii comisiei și loc de semnătură pentru luare la cunoștință."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_scene_note",
+      "title": "Nota de constatare la fața locului",
+      "file": "accident_scene_note.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: nota de constatare la fața locului din dosarul de cercetare (art. 122 alin. (1) lit. c) din H.G. 1425/2006), cu rânduri de completat de mână pentru ce nu s-a consemnat încă."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_scene_changes",
+      "title": "Procesul-verbal privind modificarea stării de fapt",
+      "file": "accident_scene_changes.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: modificările aduse locului evenimentului înainte de cercetare, consemnate pe propria răspundere de angajator (art. 111 alin. (3) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_statement",
+      "title": "Declarația",
+      "file": "accident_statement.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Formular nou: declarația după modelul din anexa 14 la H.G. 1425/2006, cu datele declarantului completate unde se cunosc și cu rânduri pentru textul scris de mână."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_statement_copy",
+      "title": "Declarația, forma tehnoredactată",
+      "file": "accident_statement_copy.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: forma tehnoredactată a declarației, certificată „Conform cu originalul” de un membru al comisiei (art. 123 lit. h) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_investigation_report",
+      "title": "Procesul-verbal de cercetare",
+      "file": "accident_investigation_report.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: procesul-verbal de cercetare a evenimentului, pe capitolele art. 128, așa cum le prevede art. 129 din H.G. 1425/2006 pentru comisia numită de angajator."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_dossier_index",
+      "title": "Opisul dosarului de cercetare",
+      "file": "accident_dossier_index.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: opisul actelor din dosarul de cercetare, cu numărul de file al fiecărui act și numărul total de file (art. 123 lit. b) și c) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_cover_letter",
+      "title": "Adresa de înaintare",
+      "file": "accident_cover_letter.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: adresa cu care angajatorul înaintează actele cazului, cu destinatarul și lista actelor trimise."
+      }
     }
   ]
 }

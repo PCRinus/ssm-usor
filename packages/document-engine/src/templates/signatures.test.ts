@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { previewDocuments } from '../../tools/preview-samples';
 import { signingTypeKeys } from '../signing';
-import { templatesUrl } from '../template-store';
+import { belongsToSet, templatesUrl } from '../template-store';
 import { convert, converter } from '../test/converter';
 import { bodyOf, decisionFiles, documentTextOf, entries, read } from './read';
 
@@ -17,7 +17,9 @@ const ssmFiles = entries
 const setFiles = entries
   .filter(
     (entry) =>
-      entry.set === 'ssm' && !entry.perEmployee && entry.typeKey !== signingTypeKeys.regulationAnnex
+      entry.set === 'ssm' &&
+      belongsToSet(entry) &&
+      entry.typeKey !== signingTypeKeys.regulationAnnex
   )
   .map((entry) => entry.path);
 const label = 'semnătura și ștampila';

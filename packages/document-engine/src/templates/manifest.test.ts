@@ -12,7 +12,7 @@ import {
   documentTextOf,
   entries,
   originals,
-  perEmployeeFiles,
+  outsideSetFiles,
   read,
   setEntries,
   templateFiles,
@@ -99,7 +99,7 @@ describe('manifest', () => {
 
   it('matches the files in the folder exactly', () => {
     expect(ported.map((entry) => entry.file).sort()).toEqual(
-      templateFiles.filter((name) => !perEmployeeFiles.includes(name)).sort()
+      templateFiles.filter((name) => !outsideSetFiles.includes(name)).sort()
     );
   });
 });

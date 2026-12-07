@@ -50,7 +50,7 @@ describe('document sections', () => {
     expect(notGeneratedTitles).toEqual(
       Object.fromEntries(
         [...manifest.templates, ...fireManifest.templates]
-          .filter((template) => !('perEmployee' in template))
+          .filter((template) => !('perEmployee' in template) && !('perCase' in template))
           .map((template) => [template.typeKey, template.title])
       )
     );

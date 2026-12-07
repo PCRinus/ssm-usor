@@ -18,9 +18,14 @@ import {
   signingTypeKeys,
   type TemplateSet,
   testSheetTypeKey,
+  workAccidentTypeKeys,
 } from '@ssm-usor/document-engine';
 import { dutiesAcknowledgementTypeKey } from '@ssm-usor/document-engine/ssm-duties';
-import { manifestEntries, templatesUrl } from '@ssm-usor/document-engine/template-store';
+import {
+  belongsToSet,
+  manifestEntries,
+  templatesUrl,
+} from '@ssm-usor/document-engine/template-store';
 import { describe, expect, it } from 'vitest';
 
 import type { Json } from '../../src/database.types';
@@ -48,10 +53,10 @@ import { annexesData } from '../../src/modules/documents/snapshot';
 // code cannot: the templates, merged with the context the API builds.
 
 const entries = manifestEntries();
-// The individual training sheets are registered with the set's templates and never merged with
-// a client's context (ADR 021).
+// The individual training sheets (ADR 021) and the documents of an accident case (ADR 050) are
+// registered with the set's templates and never merged with a client's context.
 const setTemplates = (set: TemplateSet) => ({
-  templates: entries.filter((entry) => entry.set === set && !entry.perEmployee),
+  templates: entries.filter((entry) => entry.set === set && belongsToSet(entry)),
 });
 const manifest = setTemplates('ssm');
 
@@ -83,6 +88,16 @@ describe('the per-employee templates', () => {
   it('are never part of a set', () => {
     const inSets = new Set<string>(Object.values(documentSetTypeKeys).flat());
     expect(perEmployee.filter((typeKey) => inSets.has(typeKey))).toEqual([]);
+  });
+});
+
+describe('the documents of an accident case', () => {
+  const perCase = entries.filter((entry) => entry.perCase).map((entry) => entry.typeKey);
+
+  it("are the engine's case templates, never part of a set", () => {
+    expect(perCase).toEqual(Object.values(workAccidentTypeKeys));
+    const inSets = new Set<string>(Object.values(documentSetTypeKeys).flat());
+    expect(perCase.filter((typeKey) => inSets.has(typeKey))).toEqual([]);
   });
 });
 

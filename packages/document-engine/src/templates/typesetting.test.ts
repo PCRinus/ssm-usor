@@ -10,6 +10,7 @@ import {
   documentTextOf,
   entries,
   fireFiles,
+  perCaseFiles,
   read,
   typesetFiles,
 } from './read';
@@ -317,6 +318,14 @@ describe('typesetting', () => {
           expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
         }
         expect([...headers].sort()).toEqual(sheetHeaders[name]);
+      } else if (perCaseFiles.includes(name)) {
+        for (const section of sections) {
+          expect(section).toMatch(/<w:pgMar [^>]*w:top="1134"/);
+          expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
+        }
+        expect(headers).toHaveLength(2);
+        expect(headers).toContain('Pag. 1 din 1');
+        for (const text of headers) expect(text).toMatch(/Pag\. 1 din 1$/);
       } else if (headers.every((text) => text === '')) {
         for (const section of sections)
           expect(section).toMatch(new RegExp(`<w:pgMar [^>]*w:top="${1134 + lower(section)}"`));
@@ -520,7 +529,7 @@ describe('wording', () => {
 
   it.each(texts)("%s has none of the originals' typos or missing diacritics", (_, text) => {
     expect(text).not.toMatch(
-      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|Subsemnat|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
+      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|(?<!Subsemnatul\/)Subsemnat(?!ul\/Subsemnata)|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
     );
   });
 
