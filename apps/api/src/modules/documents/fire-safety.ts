@@ -489,7 +489,8 @@ export type FireSafetyContext = {
   installationRegister: boolean;
   /**
    * The registers 6.4 and 6.3 print the inventory. Top level, not in `fire`, so that their drafts
-   * change with the units alone and generate without the facts `fire` waits for.
+   * change with the units alone and generate without the facts `fire` waits for, but for an
+   * extinguisher at each listed workplace, which 6.4 waits for as the set does.
    */
   extinguisherRegister: ExtinguisherRegisterContext;
   installationSheets: InstallationSheetContext[];
@@ -612,6 +613,13 @@ function listedFacts(facts: FireSafetySetFacts): FireSafetySetFacts {
   return { ...facts, workplaces, responsiblePersons };
 }
 
+const namesWorkplacesOnly = new Set<string>([
+  'fire_drills',
+  'fire_control_report',
+  'fire_extinguisher_register',
+  'fire_training_schedule',
+]);
+
 /** With a type, what generating that one document again also needs. */
 export function missingFireSafetyData(
   facts: Omit<FireSafetySetFacts, 'issueDate' | 'period' | 'firstDecisionNumber' | 'branding'>,
@@ -652,11 +660,11 @@ export function missingFireSafetyData(
       (position) => position.needsFireInstructions !== null
     ),
     // The means list and the posted sheet print one block per workplace: none prints nothing.
-    // The drills and the control report print only names, addresses and installations.
+    // The drills, the control report, the extinguisher register and the schedule 3.2 print only
+    // names, addresses, installations and units.
     'fire.workplaces':
       workplaces.length > 0 &&
-      (typeKey === 'fire_drills' ||
-        typeKey === 'fire_control_report' ||
+      ((typeKey !== undefined && namesWorkplacesOnly.has(typeKey)) ||
         workplaces.every(workplaceComplete)),
     'fire.equipment': workplacesWithoutExtinguisher(facts).length === 0,
     'fire.substances':
@@ -709,8 +717,14 @@ const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext
   'responsible.fire_intervention_leader': ['fire'],
   'positions.any': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'fire.instructions': ['annexes', 'noAnnexes', 'fireThemes'],
-  'fire.workplaces': ['fire', 'fireDrills', 'fireControlReport'],
-  'fire.equipment': ['fire'],
+  'fire.workplaces': [
+    'fire',
+    'fireDrills',
+    'fireControlReport',
+    'extinguisherRegister',
+    'fireTrainingSchedule',
+  ],
+  'fire.equipment': ['fire', 'extinguisherRegister'],
   'fire.substances': ['fire'],
   'documents.fire_own_instructions': ['fireThemes'],
 };
@@ -775,7 +789,11 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
       certificate: organization.fireSafetyTechnicianCertificate!.trim(),
       authorization: organization.fireSafetyAuthorization?.trim() || null,
     }),
-    fire: () => fireContext(listed, firePeople(listed), inSet, registeredOffice),
+    // Reached with an incomplete workplace by the documents that need only a listed one.
+    fire: () =>
+      listed.workplaces.every(workplaceComplete)
+        ? fireContext(listed, firePeople(listed), inSet, registeredOffice)
+        : undefined,
     seasonsDecision: () => inSet('fire_decision_seasons'),
     controlDecision: () => inSet('fire_decision_control'),
     installationRegister: () => inSet('fire_installation_register'),

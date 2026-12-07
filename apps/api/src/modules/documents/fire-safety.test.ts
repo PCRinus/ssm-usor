@@ -168,14 +168,17 @@ describe('what the fire-safety set is missing', () => {
     }
   });
 
-  it('has the drills and the control report wait only for a listed workplace, not for its other facts', () => {
+  it('has the drills, the control report, the extinguisher register and the schedule 3.2 wait only for a listed workplace, not for its other facts', () => {
     const incomplete = {
       ...facts,
       workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
     };
     expect(missingFireSafetyData(incomplete, 'fire_drills')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_control_report')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_extinguisher_register')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_training_schedule')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_means_list')).toEqual(['fire.workplaces']);
+    expect(buildPartialFireSafetyContext(incomplete, 'fire_drills')).not.toHaveProperty('fire');
     expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
     const none = {
       ...facts,
@@ -1701,11 +1704,11 @@ describe('a fire-safety document generated again', () => {
         'representativeIsCoordinator',
         'fireTrainingSchedule',
         'fireDrills',
-        'fireControlReport'
+        'fireControlReport',
+        'extinguisherRegister'
       )
     );
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
-    expect(context.extinguisherRegister).toEqual({ rows: [], blankRows: Array(9).fill({}) });
     expect(context.installationSheets).toEqual([
       { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
     ]);

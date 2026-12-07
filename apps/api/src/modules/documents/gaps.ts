@@ -1,4 +1,7 @@
-export type ContextParts<Context> = { [Name in keyof Context]-?: () => Context[Name] };
+// A part that gives undefined is left out, as a gap leaves it out.
+export type ContextParts<Context> = {
+  [Name in keyof Context]-?: () => Context[Name] | undefined;
+};
 
 export function gapRules<Facts, Code extends string, Context extends object>({
   missing,
