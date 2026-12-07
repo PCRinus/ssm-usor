@@ -122,6 +122,24 @@ describe('the data of an accident case', () => {
     expect(dossier.totalPages).toBe('');
   });
 
+  it('prints each employer of the report once, the owner of the place too when it employs a victim', () => {
+    const employers = buildWorkAccidentDocumentData({
+      ...fullContext,
+      victims: [
+        ...fullContext.victims,
+        {
+          ...fullContext.victims[0]!,
+          employerName: 'Imobiliara Nord S.R.L.',
+          registeredBy: 'Imobiliara Nord S.R.L.',
+        },
+      ],
+    }).report.employers;
+    expect(employers.map((employer) => employer.legalName)).toEqual([
+      'Imobiliara Nord S.R.L.',
+      'Rapid Livrări S.R.L.',
+    ]);
+  });
+
   it('leaves rows to fill in by hand where a list is still empty', () => {
     expect(sparse.commission.blankRows).toHaveLength(3);
     expect(sparse.sceneChanges.blankRows).toHaveLength(3);
@@ -158,6 +176,10 @@ describe('the documents of an accident case', () => {
     );
   });
 
+  it('have the witnesses sign the scene note, as the model of the ITM Iași does', () => {
+    expect(printed(workAccidentTypeKeys.sceneNote, full)).toContain('Semnăturile martorilor');
+  });
+
   it('give annex 13 a block for every three victims', () => {
     const one = printed(workAccidentTypeKeys.communication, full);
     const four = printed(workAccidentTypeKeys.communication, sparse);
@@ -181,6 +203,10 @@ describe('the documents of an accident case', () => {
     ]) {
       expect(statement).toContain(line);
     }
+    expect(statement).not.toContain('DECLARAȚIE – continuare');
+    const paper = printed(workAccidentTypeKeys.statement, sparse);
+    expect(paper).toContain('DECLARAȚIE – continuare');
+    expect(paper.match(/Semnătura,/g)).toHaveLength(2);
     const copy = printed(workAccidentTypeKeys.statementCopy, full);
     expect(copy).toContain('Conform cu originalul,');
     expect(copy).toContain('Cristina Dobre');

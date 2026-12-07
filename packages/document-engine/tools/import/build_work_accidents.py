@@ -147,12 +147,15 @@ def signer(lines, name, caption=SIGNATURE):
 
 
 def signatures(*signers):
-    """Signing spaces side by side, in a table without lines that never splits."""
+    """Signing spaces side by side, in a table without lines that never splits, their captions on
+    one line."""
     width = TEXT_WIDTH // len(signers)
     widths = [width] * (len(signers) - 1) + [TEXT_WIDTH - width * (len(signers) - 1)]
-    cells = [cell(each, content) for each, content in zip(widths, signers)]
+    lines = max(len(content) for content in signers)
+    aligned = [content[:-2] + [cell_paragraph()] * (lines - len(content)) + content[-2:] for content in signers]
+    cells = [cell(each, content) for each, content in zip(widths, aligned)]
     return (
-        paragraph(after=0, size=1, keep=True)
+        paragraph(after=200, size=1, keep=True)
         + table(widths, [row(cells)])
         + paragraph(after=0, size=1)
     )
@@ -359,7 +362,11 @@ def scene_note():
               'sceneNote.documentsAndSamples', 4),
         field('Alte indicii care pot clarifica cauzele și împrejurările producerii evenimentului',
               'sceneNote.otherClues', 4),
-        field('Martori: numele și prenumele, funcția, locul de muncă', 'sceneNote.witnesses', 4, keep=True),
+        field('Martori: numele și prenumele, funcția, locul de muncă', 'sceneNote.witnesses', 4),
+        heading('Semnăturile martorilor', before=160),
+        data_table([(8, 'Nr. crt.'), (37, 'Numele și prenumele'), (30, 'Martor asistent sau implicat în eveniment'),
+                    (25, 'Semnătura')],
+                   rows=[([f'{number}.', '', '', ''], False) for number in (1, 2, 3)], height=SIGNED_ROW),
         signatures(
             signer(['Întocmit,', '{{sceneNote.authorRole}}'], '{{sceneNote.authorName}}'),
             employer_signs(),
@@ -442,6 +449,19 @@ def statement():
                   'separate, care vor fi numerotate și semnate de declarant.', italic=True, before=240,
                   after=0),
         paragraph('Formular conform art. 123 lit. g) din H.G. 1425/2006.', after=0),
+        section('statement.text', continuation(), inverted=True),
+    ])
+
+
+def continuation():
+    """A page to go on writing by hand, signed by the declarant as the model's note asks; the
+    running header numbers it."""
+    return ''.join([
+        paragraph('DECLARAȚIE – continuare', size=12, bold=True, align='center', after=240, keep=True,
+                  page=True),
+        paragraph(blanks('Declarant: {{statement.declarant.name}}'), after=120, keep=True),
+        ruled(22),
+        signatures(signer(['Semnătura,'], '{{statement.declarant.name}}')),
     ])
 
 

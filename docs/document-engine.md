@@ -1144,8 +1144,11 @@ cd packages/document-engine && docker run --rm --entrypoint python3 -v "$PWD:/wo
 A fact the case lacks never stops a document: a form's rubric stays an empty box, a section
 without its text prints ruled rows, an empty list a few blank rows, and a fact named in a
 sentence a line of underscores (`FILLED` in the script), all to fill in by hand. The employer
-signs in the house signing space, captioned „semnătura și ștampila”; neither annex prints
-„L.S.”. The forms keep their double forms ("a fost accidentat/au fost accidentați"), and the
+signs in the house signing space, captioned „semnătura și ștampila”; neither annex nor the ITM
+Iași models print „L.S.”. Signing spaces side by side keep their captions on one line. The
+scene note ends with a table where the witnesses sign, as the Iași model has them sign, and a
+statement without its text, a paper one, ends with a continuation page the declarant signs, as
+annex 14's note asks. The forms keep their double forms ("a fost accidentat/au fost accidentați"), and the
 last field before a signature is kept on its page.
 
 `buildWorkAccidentDocumentData(context)` in `src/work-accidents.ts` builds the merge data from a
