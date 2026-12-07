@@ -46,10 +46,13 @@ class BoundOnTop(unittest.TestCase):
         self.assertIn('w:header="963"', margins)
 
     def test_leaves_the_header_distance_of_a_page_without_one(self):
-        changed = landscape_bound_on_top(parts(f'<w:p/>{section(True, top=1134, header_distance=0)}'))
+        register = section(True, top=1134, header_distance=0).replace(
+            '<w:headerReference w:type="default" r:id="rId1"/>', '')
+        changed = landscape_bound_on_top(parts(f'{table([7143, 7144])}<w:p/>{register}'))
         margins = re.search(r'<w:pgMar\b[^>]*/>', changed['word/document.xml']).group(0)
         self.assertIn('w:top="1417"', margins)
         self.assertIn('w:header="0"', margins)
+        self.assertEqual(grids(changed['word/document.xml']), [[7284, 7286]])
 
     def test_widens_the_tables_across_the_text_column_and_the_page_header(self):
         body = f'{table([7143, 7144])}{table([3000, 3000])}<w:p/>{section(True)}'

@@ -54,7 +54,7 @@ from table_style import (P_PR_ORDER, R_PR_ORDER, draws_house_tables, edit_proper
                          in_schema_values,
                          marked_for_content_widths, put)
 from typography import house_heading_style, paragraph_styles, typography, without_headings
-from word_layout import lays_out_as_word_2013, word_2013_part
+from word_layout import INSIDE_FILES, OUTSIDE_FILES, lays_out_as_word_2013, word_2013_part
 
 ROOT = '/work'
 PORT = 2002
@@ -1589,7 +1589,7 @@ def is_list_item(paragraph):
     return '<w:numPr>' in own_properties(paragraph) or TYPED_LIST_ITEM.match(paragraph_text(paragraph)) is not None
 
 
-def keep_lead_ins(xml, styles, word_2013=False):
+def keep_lead_ins(xml, styles, ssm_style=False):
     """A line that introduces a list ("Tipuri de pansamente:") keeps with the list's first item.
     In the occupational safety set it looks through the loop tags that stand between them, which
     the merge removes, and reads a dash typed with a tab ("–⇥") or an alineat ("(1) …") as an item."""
@@ -1601,13 +1601,13 @@ def keep_lead_ins(xml, styles, word_2013=False):
                 or paragraph_keeps_next(xml[start:end], keeping, default):
             continue
         following = blocks[index + 1:]
-        if word_2013:
+        if ssm_style:
             following = [block for block in following
                          if not (block[0] == 'p' and LOOP_TAGS_ONLY.fullmatch(paragraph_text(xml[block[1]:block[2]])))]
         if not following or following[0][0] != 'p':
             continue
         item = xml[following[0][1]:following[0][2]]
-        if is_list_item(item) or word_2013 and (TYPED_DASH.match(spoken_text(item).lstrip())
+        if is_list_item(item) or ssm_style and (TYPED_DASH.match(spoken_text(item).lstrip())
                                                 or re.match(r'\(\d{1,3}\)\s', paragraph_text(item))):
             lead_ins.append((start, end))
     for start, end in reversed(lead_ins):
@@ -1967,10 +1967,10 @@ def heading_style(level):
             f'<w:pPr><w:keepNext/><w:outlineLvl w:val="{level - 1}"/></w:pPr><w:rPr><w:b/><w:bCs/></w:rPr></w:style>')
 
 
-def contents_entry_style(level, word_2013=False):
+def contents_entry_style(level, ssm_style=False):
     left = (level - 1) * 567 + TOC_HANG
     # An entry's words stop short of the page numbers, or a long one runs into its number.
-    right = f' w:right="{TOC_NUMBER_ROOM}"' if word_2013 else ''
+    right = f' w:right="{TOC_NUMBER_ROOM}"' if ssm_style else ''
     return (f'<w:style w:type="paragraph" w:styleId="TOC{level}"><w:name w:val="toc {level}"/>'
             '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr>'
             f'<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="{TEXT_WIDTH}"/></w:tabs>'
@@ -1986,7 +1986,7 @@ def spoken_text(paragraph):
     return re.sub(r'\s+', ' ', ''.join(part or ' ' for part in parts)).strip()
 
 
-def table_of_contents(xml, styles, spec, word_2013=False):
+def table_of_contents(xml, styles, spec, ssm_style=False):
     """The typed contents become a table of contents field, which the engine fills from the
     headings of the merged document. Chapter titles take the "heading N" styles; the body text
     the originals set in them ("Art. 1.", "(Preluare din …)") moves to a copy of the style under
@@ -2013,21 +2013,21 @@ def table_of_contents(xml, styles, spec, word_2013=False):
             level = next((level for level, pattern in spec['headings'] if re.search(pattern, text)), None)
             if level:
                 heading = with_style(xml[start:end], f'Heading{level}')
-                xml = xml[:start] + (in_sentence_case(heading) if word_2013 else heading) + xml[end:]
-    if word_2013:
+                xml = xml[:start] + (in_sentence_case(heading) if ssm_style else heading) + xml[end:]
+    if ssm_style:
         control = xml.rindex('<w:sdt>', 0, xml.index('docPartGallery w:val="Table of Contents"'))
         title_start, title_end = [(start, end) for kind, start, end in body_blocks(xml)
                                   if kind == 'p' and end <= control][-1]
         xml = xml[:title_start] + titled_contents(xml[title_start:title_end]) + xml[title_end:]
         contents_end = xml.index('</w:sdt>', xml.index('docPartGallery w:val="Table of Contents"'))
     xml, styles = paragraph_styles(xml, styles)
-    columns = label_columns(contents_labels(xml, contents_end)) if word_2013 else {}
+    columns = label_columns(contents_labels(xml, contents_end)) if ssm_style else {}
     if spec.get('pageAfter'):
         xml = contents_page(xml, contents_end, columns.get(1))
 
-    heading = house_heading_style if word_2013 else heading_style
+    heading = house_heading_style if ssm_style else heading_style
     definitions = [('Heading1', heading(1)), ('Heading2', heading(2)),
-                   ('TOC1', contents_entry_style(1, word_2013)), ('TOC2', contents_entry_style(2, word_2013))]
+                   ('TOC1', contents_entry_style(1, ssm_style)), ('TOC2', contents_entry_style(2, ssm_style))]
     definitions += [(column_style_id(level), column_style(level, column, TOC_NUMBER_ROOM)) for level, column in columns.items()]
     for style_id, definition in definitions:
         existing = style_definition(styles, style_id)
@@ -2097,7 +2097,7 @@ PAGE_BREAK_PARAGRAPH = re.compile(
 PAGE_BREAK = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
 
 
-def sweep(path, word_2013=None, arial=None):
+def sweep(path, *, word_2013=None, ssm_style=None, arial=None):
     """A last pass over the saved file, for what LibreOffice's API reaches in most places and
     not in all, or not at all: a dead link that survives clearing, an empty paragraph it writes
     as justified though its own model says otherwise, a picture floating between two lines,
@@ -2106,35 +2106,37 @@ def sweep(path, word_2013=None, arial=None):
     no run of paragraphs kept with the next longer than `KEEP_CHAIN` unless its lines are
     short, the branding line small and grey, and a bookmark nothing points to hidden from the
     editor's navigation pane (`bookmarks`); and in the documents with contents, a table
-    of contents over real headings (`TABLES_OF_CONTENTS`). In the occupational safety set,
-    Word 2013's layout with every table on the margins (`word_layout`), the table house
-    style (`table_style`), one signing space for every signature (`signatures`), the
-    decisions' page numbers and running header (`decision_pages`), landscape pages bound on
-    their top edge (`landscape_binding`), 2.1's "Conform …:" notes set like its other
-    quotations (`citation_notes`), which `word_2013` asks for
-    or leaves to the file's place. In both sets, Arial as the only font (`fonts`), which `arial`
-    asks for or leaves to the file's place. Safe to run again."""
+    of contents over real headings (`TABLES_OF_CONTENTS`). Both sets use Word 2013's layout,
+    with every table on the margins (`word_layout`) and landscape pages bound on their top
+    edge (`landscape_binding`). The occupational safety set also uses its table house style
+    (`table_style`), signing spaces (`signatures`), decisions' running headers and page
+    numbers (`decision_pages`), and "Conform …:" notes styled as quotations (`citation_notes`).
+    Both sets use Arial as the only font (`fonts`). Safe to run again."""
     if word_2013 is None:
         word_2013 = lays_out_as_word_2013(path)
+    if ssm_style is None:
+        ssm_style = os.path.basename(path) in INSIDE_FILES or (
+            os.path.basename(os.path.dirname(path)) not in ('fire', 'other')
+            and os.path.basename(path) not in OUTSIDE_FILES)
     if arial is None:
         arial = in_arial_alone(path)
     with zipfile.ZipFile(path) as archive:
         entries = [(item, archive.read(item.filename)) for item in archive.infolist()]
         styles = archive.read('word/styles.xml').decode('utf8')
         document = archive.read('word/document.xml').decode('utf8')
-        house = draws_house_tables(document)
+        house = ssm_style and draws_house_tables(document)
         labelled = {}
         contents = TABLES_OF_CONTENTS.get(os.path.basename(path)[: -len('.docx')])
         if contents:
-            document, styles = table_of_contents(document, styles, contents, word_2013)
+            document, styles = table_of_contents(document, styles, contents, ssm_style)
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
         if 'word/numbering.xml' in archive.namelist():
             labelled['word/document.xml'], labelled['word/numbering.xml'] = size_list_labels(
                 document, archive.read('word/numbering.xml').decode('utf8'), styles)
-        if word_2013 and contents and 'word/numbering.xml' in labelled:
+        if ssm_style and contents and 'word/numbering.xml' in labelled:
             labelled['word/document.xml'] = articles_from_chapter_one(labelled['word/document.xml'],
                                                                       labelled['word/numbering.xml'])
-        if word_2013:
+        if ssm_style:
             document, styles, numbering = typography(
                 labelled.get('word/document.xml', document), styles, labelled.get('word/numbering.xml'),
                 contents is not None, os.path.basename(path))
@@ -2144,13 +2146,13 @@ def sweep(path, word_2013=None, arial=None):
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
             if numbering is not None:
                 labelled['word/numbering.xml'] = numbering
+        if word_2013 or ssm_style:
             texts = {item.filename: labelled.get(item.filename, data.decode('utf8')) for item, data in entries
                      if re.search(r'\.(xml|rels)$', item.filename)}
+        if ssm_style:
             paged = decision_pages(texts)
             labelled.update({name: text for name, text in paged.items() if text != texts.get(name)})
             texts.update(paged)
-            bound = landscape_bound_on_top(texts)
-            labelled.update({name: text for name, text in bound.items() if text != texts.get(name)})
             known = {item.filename for item, _ in entries}
             stamp = next(item for item, _ in entries if item.filename == 'word/document.xml').date_time
             for name in paged:
@@ -2158,6 +2160,9 @@ def sweep(path, word_2013=None, arial=None):
                     entry = zipfile.ZipInfo(name, stamp)
                     entry.compress_type = zipfile.ZIP_DEFLATED
                     entries.append((entry, b''))
+        if word_2013:
+            bound = landscape_bound_on_top(texts)
+            labelled.update({name: text for name, text in bound.items() if text != texts.get(name)})
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
         for item, data in entries:
             if item.filename in labelled:
@@ -2178,25 +2183,26 @@ def sweep(path, word_2013=None, arial=None):
                 xml = re.sub(r'(<w:pgNumType\b[^>]*?) w:start="\d+"', r'\1', xml)
                 if item.filename == 'word/document.xml':
                     xml = hidden_bookmarks(xml)
-                    if word_2013:
+                    if ssm_style:
                         xml = marked_for_content_widths(signing_space(xml), os.path.basename(path))
-                    xml = cap_keep_chains(keep_lead_ins(xml, styles, word_2013), styles)
+                    xml = cap_keep_chains(keep_lead_ins(xml, styles, ssm_style), styles)
                     xml = PAGE_BREAK_PARAGRAPH.sub(PAGE_BREAK, xml)
                 elif item.filename.startswith('word/footer'):
                     xml = style_branding(xml)
                 data = xml.encode('utf8')
             elif item.filename == 'word/styles.xml':
                 data = OFFICE_DEFAULT_FONTS.sub(f'"{FONT}"', data.decode('utf8')).encode('utf8')
-            if word_2013 and item.filename.endswith('.xml'):
-                data = house_tables_part(item.filename, word_2013_part(item.filename, data.decode('utf8')), house,
-                                         os.path.basename(path))
+            if item.filename.endswith('.xml') and (word_2013 or ssm_style or arial):
+                xml = data.decode('utf8')
+                if word_2013:
+                    xml = word_2013_part(item.filename, xml)
+                if ssm_style:
+                    xml = house_tables_part(item.filename, xml, house, os.path.basename(path))
                 if arial:
-                    data = arial_part(item.filename, data)
-                if re.fullmatch(r'word/(document|styles|numbering|header\d*|footer\d*)\.xml', item.filename):
-                    data = in_schema_order(in_schema_values(data))
-                data = data.encode('utf8')
-            elif arial and item.filename.endswith('.xml'):
-                data = arial_part(item.filename, data.decode('utf8')).encode('utf8')
+                    xml = arial_part(item.filename, xml)
+                if ssm_style and re.fullmatch(r'word/(document|styles|numbering|header\d*|footer\d*)\.xml', item.filename):
+                    xml = in_schema_order(in_schema_values(xml))
+                data = xml.encode('utf8')
             archive.writestr(item, data)
 
 

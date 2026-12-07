@@ -2,7 +2,7 @@
 
 import unittest
 
-from word_layout import WORD_2013, lays_out_as_word_2013, tables_on_the_margin, word_2013_settings
+from word_layout import WORD_2013, lays_out_as_word_2013, word_2013_part, word_2013_settings
 
 OPEN = '<w:settings xmlns:w="w" xmlns:w14="w14">'
 
@@ -47,18 +47,23 @@ class Word2013Settings(unittest.TestCase):
 
 
 class LaidOutAsWord2013(unittest.TestCase):
-    def test_takes_the_occupational_safety_set_and_the_fire_safety_sheet_alone_of_its_set(self):
-        self.assertTrue(lays_out_as_word_2013('templates/fisa_instruire_ssm.docx'))
-        self.assertTrue(lays_out_as_word_2013('templates/fire/fisa_instructaj_su.docx'))
-        self.assertFalse(lays_out_as_word_2013('templates/fire/7.2_fire_annual_report.docx'))
+    def test_takes_both_safety_sets(self):
+        for path in ('templates/fisa_instruire_ssm.docx', 'templates/fire/fisa_instructaj_su.docx',
+                     'templates/fire/7.2_fire_annual_report.docx'):
+            with self.subTest(path=path):
+                self.assertTrue(lays_out_as_word_2013(path))
+
+    def test_keeps_the_contracts_in_their_mode(self):
         self.assertFalse(lays_out_as_word_2013('templates/other/act_aditional_semnare_electronica.docx'))
 
 
 class TablesOnTheMargin(unittest.TestCase):
-    def test_sets_every_indent_to_zero(self):
+    def test_sets_every_indent_to_zero_in_the_body_and_running_parts(self):
         xml = '<w:tblPr><w:tblInd w:w="55" w:type="dxa"/></w:tblPr><w:tblInd w:type="dxa" w:w="221"/>'
-        self.assertEqual(tables_on_the_margin(xml),
-                         '<w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr><w:tblInd w:w="0" w:type="dxa"/>')
+        expected = '<w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr><w:tblInd w:w="0" w:type="dxa"/>'
+        for name in ('document', 'header1', 'footer1'):
+            with self.subTest(name=name):
+                self.assertEqual(word_2013_part(f'word/{name}.xml', xml), expected)
 
 
 if __name__ == '__main__':

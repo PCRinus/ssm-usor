@@ -133,6 +133,32 @@ describe.skipIf(!converter)('the converted pages of the occupational safety set'
   }, 60_000);
 });
 
+describe.skipIf(!converter)('the converted fire-safety training chart', () => {
+  it('prints the long trainer column and keeps both signing spaces together', async () => {
+    const { data } = setSamples.find(({ label }) => label === 'long')!;
+    const docx = renderDocument(read('fire/3.2_fire_training_schedule.docx'), data);
+    const { lines } = await linesOf(await convert(docx));
+    const trainer = lines.find(({ text }) => text.includes('conducătorii locurilor de muncă'));
+    expect(trainer).toMatchObject({ page: 1 });
+    expect(trainer!.left).toBeGreaterThan(650);
+
+    const signatures = lines.filter(({ text }) => ['Întocmit', 'Aprobat'].includes(text.trim()));
+    expect(signatures.map(({ text }) => text.trim()).sort()).toEqual(['Aprobat', 'Întocmit']);
+    expect(signatures[0]!.page).toBe(signatures[1]!.page);
+    expect(signatures[0]!.top).toBeCloseTo(signatures[1]!.top);
+    for (const name of [data.fireSafetyTechnician.name, data.client.representativeName]) {
+      expect(
+        lines.some(
+          (line) =>
+            line.text.includes(name) &&
+            line.page === signatures[0]!.page &&
+            line.top > signatures[0]!.top
+        )
+      ).toBe(true);
+    }
+  }, 60_000);
+});
+
 describe.skipIf(!converter)('the lists the occupational safety set has signed by hand', () => {
   const listOf: Record<string, string> = {
     '1.1_decision_training.docx': 'workplaceManagers',
