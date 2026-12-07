@@ -7,16 +7,11 @@ import {
 
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 
-// `keyLabels`: the template prints the key as the options are labelled. The fire-safety tests
-// still print `key`; the field in their data would mark every one of their drafts as changed.
 export const knowledgeTestDocuments = {
-  test_hiring: { domain: 'ssm', test: 'hiring', keyLabels: true },
-  fire_test_hiring: { domain: 'su', test: 'hiring', keyLabels: false },
-  fire_test_annual: { domain: 'su', test: 'annual', keyLabels: false },
-} as const satisfies Record<
-  string,
-  { domain: TrainingDomain; test: KnowledgeTest; keyLabels: boolean }
->;
+  test_hiring: { domain: 'ssm', test: 'hiring' },
+  fire_test_hiring: { domain: 'su', test: 'hiring' },
+  fire_test_annual: { domain: 'su', test: 'annual' },
+} as const satisfies Record<string, { domain: TrainingDomain; test: KnowledgeTest }>;
 
 export type KnowledgeTestTypeKey = keyof typeof knowledgeTestDocuments;
 
@@ -36,14 +31,14 @@ export type PrintedTest = {
     text: string;
     options: { letter: string; text: string }[];
     key: string;
-    keyLabels?: string;
+    keyLabels: string;
   }[];
 };
 
 const letters = 'abcd';
 
 export function printedTest(typeKey: KnowledgeTestTypeKey, questions: BankQuestion[]): PrintedTest {
-  const { domain, test, keyLabels } = knowledgeTestDocuments[typeKey];
+  const { domain, test } = knowledgeTestDocuments[typeKey];
   return {
     test: { code: knowledgeTestCodeOf(domain, test), title: knowledgeTestTitleOf(domain, test) },
     questions: questions.map((question, index) => {
@@ -57,8 +52,9 @@ export function printedTest(typeKey: KnowledgeTestTypeKey, questions: BankQuesti
           letter: letters[at]!,
           text: option.text.trim(),
         })),
+        // Earlier versions of the fire-safety test templates still read `key`.
         key: correct.map((letter) => letter.toUpperCase()).join(', '),
-        ...(keyLabels && { keyLabels: correct.map((letter) => `${letter})`).join(', ') }),
+        keyLabels: correct.map((letter) => `${letter})`).join(', '),
       };
     }),
   };

@@ -1275,7 +1275,7 @@
   "fireThemes": {
     "categories": [
       {
-        "intervalLabel": "6 LUNI",
+        "intervalLabel": "6 luni",
         "label": "Personal administrativ",
         "modules": [],
         "periodicTrainers": {
@@ -1305,7 +1305,7 @@
         }
       },
       {
-        "intervalLabel": "3 LUNI",
+        "intervalLabel": "3 luni",
         "label": "Personal de execuție",
         "modules": [
           {
@@ -1436,6 +1436,7 @@
       "questions": [
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 1,
           "options": [
             {
@@ -1455,6 +1456,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 2,
           "options": [
             {
@@ -1474,6 +1476,7 @@
         },
         {
           "key": "A, B",
+          "keyLabels": "a), b)",
           "number": 3,
           "options": [
             {
@@ -1493,6 +1496,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 4,
           "options": [
             {
@@ -1512,6 +1516,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 5,
           "options": [
             {
@@ -1531,6 +1536,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 6,
           "options": [
             {
@@ -1550,6 +1556,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 7,
           "options": [
             {
@@ -1569,6 +1576,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 8,
           "options": [
             {
@@ -1588,6 +1596,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 9,
           "options": [
             {
@@ -1607,6 +1616,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 10,
           "options": [
             {
@@ -1634,6 +1644,7 @@
       "questions": [
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 1,
           "options": [
             {
@@ -1653,6 +1664,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 2,
           "options": [
             {
@@ -1672,6 +1684,7 @@
         },
         {
           "key": "A, B",
+          "keyLabels": "a), b)",
           "number": 3,
           "options": [
             {
@@ -1691,6 +1704,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 4,
           "options": [
             {
@@ -1710,6 +1724,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 5,
           "options": [
             {
@@ -1729,6 +1744,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 6,
           "options": [
             {
@@ -1748,6 +1764,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 7,
           "options": [
             {
@@ -1767,6 +1784,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 8,
           "options": [
             {
@@ -1786,6 +1804,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 9,
           "options": [
             {
@@ -1805,6 +1824,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 10,
           "options": [
             {
@@ -1824,6 +1844,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 11,
           "options": [
             {
@@ -1843,6 +1864,7 @@
         },
         {
           "key": "A",
+          "keyLabels": "a)",
           "number": 12,
           "options": [
             {

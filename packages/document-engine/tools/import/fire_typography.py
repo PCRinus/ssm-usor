@@ -36,6 +36,14 @@ TOPIC_LEAD_INS = {'1.2_fire_decision_training.docx'}
 NUMBERED_CELLS = {'5.2_fire_workplace_organization.docx'}
 NUMBER_HANG = 227  # 4 mm, a bold "5." and the room after it
 MERGED_LINES = {'7.1_fire_site_sheet.docx'}
+TRAINING_THEMES = '3.1_fire_training_themes.docx'
+THEME_RUBRICS = (
+    ('LOCUL DE MUNCĂ:', 'Locul de muncă:'),
+    ('FUNCȚIA:', 'Funcția:'),
+    ('CINE EFECTUEAZĂ INSTRUIREA:', 'Cine efectuează instruirea:'),
+    ('CONȚINUTUL MATERIALULUI DE INSTRUIRE:', 'Conținutul materialului de instruire:'),
+    ('PERIODICITATE: LA ', 'Periodicitate: la '),
+)
 DASH_LINES = 'DashLines'
 TYPED_LABEL = re.compile(r'^([a-z]\)|\d{1,2}\.)(?= \S)')
 TYPED_DASH = re.compile(r'^[–-] (?=\S)')
@@ -54,7 +62,43 @@ def fire_typography(document, styles, name):
         document = numbers_in_cells(document)
     if name in MERGED_LINES:
         document, styles = dash_lines_marked(document, styles)
+    if name == TRAINING_THEMES:
+        document = training_theme_rubrics(document)
     return closed(tagged_dashes_in_cells(document)), styles
+
+
+def training_theme_rubrics(document):
+    technician = '{{provider.legalName}} – {{fireSafetyTechnician.name}} (cadru tehnic PSI)'
+    edits = []
+    for kind, start, end in body_blocks(document):
+        if kind != 'p':
+            continue
+        paragraph = document[start:end]
+        said = unescaped(text_of(paragraph))
+        value = said
+        for original, styled in THEME_RUBRICS:
+            if said.startswith(original):
+                value = styled + said[len(original):]
+                break
+        for trainers, connector in (
+            ('workplaceTrainers', '; pentru conducătorii locurilor de muncă și reprezentantul legal, '),
+            ('periodicTrainers', ' sau, după caz, '),
+        ):
+            if f'{{{{#{trainers}}}}}' not in said:
+                continue
+            managers = f'{trainers}.workplaceManagers'
+            has_technician = f'{trainers}.technician'
+            value = (
+                'Cine efectuează instruirea: '
+                f'{{{{#{managers}}}}}{{{{{managers}}}}}{{{{/{managers}}}}}'
+                f'{{{{#{has_technician}}}}}{{{{#{managers}}}}}{connector}{{{{/{managers}}}}}'
+                f'{technician}{{{{/{has_technician}}}}}'
+            )
+        if value != said:
+            edits.append((start, end, replace_text_range(paragraph, 0, len(said), value)))
+    for start, end, paragraph in reversed(edits):
+        document = document[:start] + paragraph + document[end:]
+    return document
 
 
 def numbers_in_cells(document):

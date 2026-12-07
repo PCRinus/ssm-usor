@@ -506,7 +506,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
               modules: [],
               workplaceTrainers: { workplaceManagers: null, technician: true },
               periodicTrainers: { workplaceManagers: null, technician: true },
-              intervalLabel: '3 LUNI',
+              intervalLabel: '3 luni',
               sessions: ['FEBRUARIE', 'MAI', 'AUGUST', 'NOIEMBRIE'].map((month, index) => ({
                 month,
                 content: `IPSU art.\u00a0${index * 64 + 1}–${index * 64 + 64}; instrucțiunile afișate la locul de muncă (Decizia nr.\u00a06 SU)${index === 3 ? '; testare.' : ''}`,
@@ -528,7 +528,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
           workplaceManagers: `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`,
           technician: true,
         },
-        intervalLabel: long ? '1 LUNĂ' : '3 LUNI',
+        intervalLabel: long ? '1 lună' : '3 luni',
         sessions: (long
           ? [
               'IANUARIE',

@@ -447,20 +447,12 @@ describe('knowledge tests', () => {
     fireSafetyTechnician: { name: 'Radu STAN' },
   };
 
-  it.each(knowledgeTests)('%s asks for the questions besides its header', (code, name) => {
+  it.each(knowledgeTests)('%s asks for the questions besides its header', (_code, name) => {
     expect(
       templatePlaceholders(read(name)).filter(
         (each) => !each.includes('.') && !['branding', 'issueDate'].includes(each)
       )
-    ).toEqual([
-      '$last',
-      code === 'TASSM' ? 'keyLabels' : 'key',
-      'letter',
-      'number',
-      'options',
-      'questions',
-      'text',
-    ]);
+    ).toEqual(['$last', 'keyLabels', 'letter', 'number', 'options', 'questions', 'text']);
   });
 
   it.each(
@@ -494,38 +486,25 @@ describe('knowledge tests', () => {
       const keyStart = text.indexOf('\nRĂSPUNSURILE CORECTE\nNr. întrebării\nRăspunsul corect\n');
       expect(keyStart).toBeGreaterThan(sheetStart);
       const key = text.slice(keyStart);
-      // 5.1's key names the options as they are labelled; the fire-safety tests' are not reviewed yet.
-      const printed = (question: (typeof data.questions)[number]) =>
-        code === 'TASSM' ? question.keyLabels : question.key;
-      expect(
-        key.match(
-          code === 'TASSM' ? /^\d+\n[a-d]\)(?:, [a-d]\))*$/gm : /^\d+\n[A-D](?:, [A-D])*$/gm
-        )
-      ).toHaveLength(count);
+      expect(key.match(/^\d+\n[a-d]\)(?:, [a-d]\))*$/gm)).toHaveLength(count);
       for (const question of data.questions) {
-        expect(key).toContain(`\n${question.number}\n${printed(question)}\n`);
+        expect(key).toContain(`\n${question.number}\n${question.keyLabels}\n`);
       }
-      if (code === 'TASSM') {
-        expect(
-          text.indexOf('\nSPECIMEN CU RĂSPUNSURILE CORECTE\nTEST DE VERIFICARE')
-        ).toBeGreaterThan(sheetStart);
-      }
+      expect(text.indexOf('\nSPECIMEN CU RĂSPUNSURILE CORECTE\nTEST')).toBeGreaterThan(sheetStart);
     }
   );
 
-  it.each(knowledgeTests)('%s opens the specimen on a page of its own', (code, name) => {
+  it.each(knowledgeTests)('%s opens the specimen on a page of its own', (_code, name) => {
     const paragraphs: string[] = bodyOf(name).match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? [];
     const titles = paragraphs.filter((paragraph) =>
       /^TEST( ANUAL)? DE VERIFICARE /.test(documentTextOf(paragraph))
     );
     expect(titles).toHaveLength(2);
     expect(titles[0]).toContain('<w:pageBreakBefore w:val="false"/>');
-    const opening =
-      code === 'TASSM' ? paragraphs[paragraphs.lastIndexOf(titles[1]!) - 1]! : titles[1]!;
-    expect(documentTextOf(opening)).toBe(
-      code === 'TASSM' ? 'SPECIMEN CU RĂSPUNSURILE CORECTE' : documentTextOf(titles[1]!)
-    );
+    const opening = paragraphs[paragraphs.lastIndexOf(titles[1]!) - 1]!;
+    expect(documentTextOf(opening)).toBe('SPECIMEN CU RĂSPUNSURILE CORECTE');
     expect(opening).toContain('<w:pageBreakBefore w:val="true"/>');
+    expect(opening).toContain('<w:pBdr>');
   });
 
   it('names the hiring test one way on its title and in its header box', () => {
