@@ -71,7 +71,7 @@ describe('FIAM classifications', () => {
   });
 
   it('keeps each printed material-agent row under an existing parent', () => {
-    expect(fiamMaterialAgents).toHaveLength(1475);
+    expect(fiamMaterialAgents).toHaveLength(1476);
     expect(new Set(fiamMaterialAgents.map(fiamOptionKey)).size).toBe(fiamMaterialAgents.length);
     const codes = new Set(fiamMaterialAgents.map(({ code }) => code));
 
@@ -98,9 +98,10 @@ describe('FIAM classifications', () => {
     expect(searchFiamMaterialAgents('forcepsi')).toEqual([
       expect.objectContaining({ code: '06.14.01.00', rowId: '06.14.01.00:2' }),
     ]);
-    expect(searchFiamMaterialAgents('11.09.05')).toEqual([
-      expect.objectContaining({ label: 'Ustensile de depozitare (la rece)' }),
-      expect.objectContaining({ rowId: '11.09.05.00:2', label: 'Pubele, lăzi de gunoi' }),
+    expect(searchFiamMaterialAgents('11.09.05').map(({ rowId, label }) => [rowId, label])).toEqual([
+      ['11.09.05.00', 'Ustensile de depozitare (la rece)'],
+      ['11.09.05.00:2', 'Ustensile de depozitare (la rece)'],
+      ['11.09.05.00:3', 'Pubele, lăzi de gunoi'],
     ]);
   });
 

@@ -7,7 +7,7 @@
   "normalization": [
     "Use Romanian comma-below characters and replace the old breve encoding ã with ă.",
     "Join wrapped descriptions and normalize spaces around parentheses and commas.",
-    "Give each printed material-agent row its own row id, even where the published code repeats. Print a row once where the code and label are both printed twice."
+    "Give each printed material-agent row its own row id, even where the published code repeats."
   ],
   "classificationLabels": [
     {
@@ -1470,6 +1470,7 @@
   "materialWordSpelling": {
     "(cu excepția": " (cu excepția",
     "(ski, role)": "(schiuri, role)",
+    "-partii ale": "-părți ale",
     "..": ".",
     "Acoperisuri": "Acoperișuri",
     "Aparatura": "Aparatură",
@@ -1571,7 +1572,6 @@
     "barbierit": "bărbierit",
     "barne": "bârne",
     "bataie": "bătaie",
-    "bete": "bețe",
     "blanuri": "blănuri",
     "bobina": "bobină",
     "brate": "brațe",
@@ -1705,7 +1705,6 @@
     "panificatie": "panificație",
     "parghii": "pârghii",
     "parlit": "pârlit",
-    "partii": "părții",
     "partitii": "partiții",
     "parul": "părul",
     "pedala": "pedală",
@@ -1721,6 +1720,7 @@
     "prajituri": "prăjituri",
     "presa": "presă",
     "proba": "probă",
+    "pt.scos sarma de": "pt.scos sârma de",
     "punti": "punți",
     "radiatii": "radiații",
     "raspa": "rașpă",

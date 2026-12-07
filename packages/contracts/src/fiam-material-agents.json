@@ -6524,7 +6524,7 @@
   {
     "rowId": "10.16.02.0Y:56",
     "code": "10.16.02.0Y",
-    "label": "Mașini pentru scos bețe",
+    "label": "Mașini pentru scos bete",
     "parentCode": "10.16.02.00"
   },
   {
@@ -6632,7 +6632,7 @@
   {
     "rowId": "10.16.02.0Y:74",
     "code": "10.16.02.0Y",
-    "label": "Mașină pt.scos sârmă de prindere a dopurilor (la sticle)",
+    "label": "Mașină pt.scos sârma de prindere a dopurilor (la sticle)",
     "parentCode": "10.16.02.00"
   },
   {
@@ -7442,6 +7442,12 @@
   {
     "rowId": "11.09.05.00:2",
     "code": "11.09.05.00",
+    "label": "Ustensile de depozitare (la rece)",
+    "parentCode": "11.09.00.00"
+  },
+  {
+    "rowId": "11.09.05.00:3",
+    "code": "11.09.05.00",
     "label": "Pubele, lăzi de gunoi",
     "parentCode": "11.09.00.00"
   },
@@ -7880,7 +7886,7 @@
   {
     "rowId": "14.03.00.00",
     "code": "14.03.00.00",
-    "label": "Părți/componente de mașini, unelte -părții ale mașinilor (inclusiv fragmente și așchii provenite din agentul material)",
+    "label": "Părți/componente de mașini, unelte -părți ale mașinilor (inclusiv fragmente și așchii provenite din agentul material)",
     "parentCode": "14.00.00.00"
   },
   {
