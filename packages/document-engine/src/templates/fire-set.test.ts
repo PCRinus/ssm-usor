@@ -1079,10 +1079,10 @@ describe('fire-safety set', () => {
     );
     const signed = outside.findIndex((block) => block.text.startsWith('Am efectuat instructajul'));
     expect(outside.slice(signed - 2, signed).map(({ text, kept }) => [text, kept])).toEqual([
-      ['14.', true],
-      ['15.', true],
+      ['9.', true],
+      ['10.', true],
     ]);
-    expect(outside[signed - 3]).toMatchObject({ text: '13.', kept: false });
+    expect(outside[signed - 3]).toMatchObject({ text: '8.', kept: false });
 
     const report = renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData);
     expect(keptBefore(report, 'Data:')).toMatchObject({ row: true, kept: true });
@@ -2175,7 +2175,7 @@ describe('fire-safety set', () => {
     expect(text).toContain('e) vizitatori în grup de minimum 5 persoane');
     expect(text).toContain('instruite sumar (în maximum 15 minute)');
     expect(text).toContain('Decizia nr. 5 SU'.replace('Decizia', 'Deciziei'));
-    expect(text).toMatch(/^15\.$/m);
+    expect(text).toMatch(/^10\.$/m);
     expect(text).toContain(
       'Locul din incintă în care se desfășoară activitatea\nSe marchează cu X\nMagazin\nDepozit\n'
     );

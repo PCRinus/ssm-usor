@@ -527,7 +527,7 @@ def outside_staff_training():
                 heading_cell('Semnătura'),
             ]
         ]
-        + numbered_blank_rows(15, 5),
+        + numbered_blank_rows(10, 5),
         header_rows=1,
         height=454,
     )
