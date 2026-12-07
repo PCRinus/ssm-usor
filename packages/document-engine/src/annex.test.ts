@@ -148,7 +148,9 @@ describe.each([
         'paragraphs',
         'provider.legalName',
         ...(domain === 'ssm' ? ['provider.representativeName', 'provider.representativeRole'] : []),
-        ...(domain === 'ssm' ? ['dash1', 'dash2', 'dash3'] : []),
+        'dash1',
+        'dash2',
+        'dash3',
         'text',
         'title',
         'versionDate',
@@ -200,15 +202,10 @@ describe.each([
     const styles = part(rendered, 'word/styles.xml');
     const style = (id: string) =>
       new RegExp(`w:styleId="${id}">[\\s\\S]*?</w:style>`).exec(styles)![0];
-    if (domain === 'su') {
-      expect(style('AnnexItem1')).toMatch(
-        /<w:ind w:hanging="360" w:left="360"\/><w:jc w:val="both"\/>/
-      );
-      expect(style('AnnexArticle')).toContain('<w:jc w:val="both"/>');
-      return;
-    }
     for (const id of ['AnnexArticle', 'AnnexParagraph', 'AnnexItem1', 'AnnexItem2', 'AnnexItem3'])
       expect(style(id)).toContain('<w:jc w:val="left"/>');
+    expect(style('AnnexHeading')).toMatch(/<w:spacing w:before="240" w:after="160"/);
+    expect(style('AnnexHeading')).toMatch(/<w:keepNext(?: w:val="true")?\/>/);
     expect(style('AnnexItem1')).toContain('<w:ind w:hanging="454" w:left="814"/>');
     expect(style('AnnexItem2')).toContain('<w:ind w:hanging="454" w:left="1174"/>');
     expect(style('AnnexArticle')).toMatch(/<w:tab w:val="left" w:pos="1080"[^>]*\/>/);
@@ -237,19 +234,20 @@ describe.each([
       (paragraph) => /AnnexItem|AnnexDash/.test(paragraph)
     );
     const labels = items.map((paragraph) => paragraphTexts(paragraph)[0]!.split('\t')[0]);
-    if (domain === 'su') {
-      expect(labels).toEqual(['•', '–', 'a)', '▪', '-']);
-      return;
-    }
-    expect(labels).toEqual(['–', '–', 'a)', '–', '–', '–']);
+    expect(labels).toEqual(
+      domain === 'su' ? ['–', '–', 'a)', '–', '–'] : ['–', '–', 'a)', '–', '–', '–']
+    );
     expect(items.map((paragraph) => /w:val="(Annex\w+)"/.exec(paragraph)![1])).toEqual([
       'AnnexDash1',
       'AnnexDash1',
       'AnnexItem2',
       'AnnexDash1',
-      'AnnexDash1',
+      ...(domain === 'ssm' ? ['AnnexDash1'] : []),
       'AnnexDash1',
     ]);
+    for (const item of items.filter((paragraph) => /AnnexDash/.test(paragraph)))
+      expect(item).not.toContain('<w:b/>');
+    if (domain === 'su') expect(paragraphTexts(xml)).toContain('» buteliile;');
     // The common part's tiers: the dash at 6.35 mm, 12.7 mm, 19.05 mm, its text 6.35 mm further.
     const styles = part(renderAnnex(domain, typed, data), 'word/styles.xml');
     const indent = (id: string) =>
@@ -265,7 +263,7 @@ describe.each([
     ).toEqual([360, 720, 1080]);
   });
 
-  it('sets "Art. N." on a line of its own over an article\'s alineats or its list, in the occupational safety annex', () => {
+  it('sets "Art. N." on a line of its own over an article\'s alineats or its list', () => {
     const body = {
       blocks: [
         { kind: 'article' as const, paragraphs: ['Riscuri potențiale:', '– cădere;', '– lovire.'] },
@@ -290,26 +288,6 @@ describe.each([
         (paragraph) =>
           `${/w:val="Annex(\w+)"/.exec(paragraph)![1]}: ${paragraphTexts(paragraph).join('').trim()}`
       );
-    if (domain === 'su') {
-      expect(lines).toEqual([
-        'Article: Art. 1. Riscuri potențiale:',
-        'Item1: –\tcădere;',
-        'Item1: –\tlovire.',
-        'Article: Art. 2. (1) Lucrătorii poartă casca.',
-        'Item1: (2)\tCasca se verifică:',
-        'Item2: a)\tzilnic.',
-        'Article: Art. 3. Se interzice fumatul.',
-        'Article: Art. 4. Acțiuni: (1) Se anunță.',
-        'Item1: (2)\tSe stinge.',
-        'Article: Art. 5. Echipamentul de protecție',
-        'Item1: (1)\tCasca.',
-        'Article: Art. 6. Instruirea are trei faze.',
-        'Paragraph: Fișa se semnează.',
-        'Article: Art. 7. Se interzice accesul.',
-        'Item1: –\tîn birouri.',
-      ]);
-      return;
-    }
     expect(lines).toEqual([
       'Article: Art. 1.',
       'Paragraph: Riscuri potențiale:',
@@ -338,7 +316,6 @@ describe.each([
   });
 
   it('keeps a line that ends with ":" and the last article with what follows them', () => {
-    if (domain === 'su') return;
     const xml = part(rendered, 'word/document.xml');
     const paragraphs = xml.match(/<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g)!;
     const leadIns = paragraphs.filter(
@@ -386,7 +363,7 @@ describe.each([
       data
     );
     expect(paragraphTexts(part(typed, 'word/document.xml'))).toContain(
-      `Art. 1.${domain === 'ssm' ? '\t' : ' '}Tensiune < 50 V & curent {{mic}}.`
+      'Art. 1.\tTensiune < 50 V & curent {{mic}}.'
     );
   });
 

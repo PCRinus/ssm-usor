@@ -24,8 +24,6 @@ export interface AnnexParagraph {
   item1: AnnexItem | false;
   item2: AnnexItem | false;
   item3: AnnexItem | false;
-  // The occupational safety annex prints every bullet, whatever glyph the member typed, as the
-  // en dash of the common part's lists, hung as its dashes are.
   dash1?: { text: string } | false;
   dash2?: { text: string } | false;
   dash3?: { text: string } | false;
@@ -56,8 +54,8 @@ const empty: AnnexParagraph = {
 // A paragraph that opens with a marker hangs from it, one tier deeper for each kind of marker
 // its article met before ("a)" under "1."). An alineat ("(2)") divides the article itself, as
 // in the orders the fire-safety annexes copy, so it never hangs under the letters before it. With
-// `articles`, the occupational safety annex lays its articles out as the common part does: an
-// alineat starts at the margin, and `headingLineOfItsOwn` sets "Art. N." on a line of its own.
+// `articles`, an alineat starts at the margin and `headingLineOfItsOwn` can set "Art. N."
+// on a line of its own.
 export function annexParagraphs(body: AnnexBody, { articles = false } = {}): AnnexParagraph[] {
   const paragraphs: AnnexParagraph[] = [];
   let number = 0;
@@ -143,17 +141,17 @@ function withDashes(paragraphs: AnnexParagraph[]): AnnexParagraph[] {
 // `branding`, and for `su` `fireSafetyTechnician`) with the annex's `number`, `title` and
 // `versionDate`.
 export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: TemplateData): Uint8Array {
+  const paragraphs = annexParagraphs(domain === 'ssm' ? withTypedDashes(body) : body, {
+    articles: true,
+  });
   const document = renderDocument(annexTemplate(domain), {
     ...data,
-    paragraphs:
-      domain === 'ssm'
-        ? withDashes(annexParagraphs(withTypedDashes(body), { articles: true }))
-        : annexParagraphs(body),
+    paragraphs: withDashes(paragraphs),
   });
-  if (domain !== 'ssm') return document;
   const zip = new PizZip(document);
   const part = zip.file('word/document.xml')!;
-  zip.file(part.name, keptWithWhatFollows(boldAlineats(part.asText())));
+  const xml = part.asText();
+  zip.file(part.name, keptWithWhatFollows(boldAlineats(xml)));
   return zip.generate({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
