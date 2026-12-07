@@ -6,9 +6,8 @@ instructions, from its body of headings and articles (ADR 034).
 An annex is a title page, then its text, under a box of document details that names the annex
 and counts its pages within it. The box is built by the import's own code, so it cannot drift
 from the common part's. The text is a loop the engine fills from the body: a paragraph style
-per kind of paragraph, so an annex appended to the common part brings its look along. The
-occupational safety annex is set as the common part of 3.1; the fire-safety one keeps its
-justified text until its set is reviewed. The templates land in
+per kind of paragraph, so an annex appended to the common part brings its look along. Both
+annexes use the article and list layout of 3.1. The templates land in
 `src/annex-template.ts`, base64, so the API needs no file and no registry entry for them.
 """
 
@@ -17,7 +16,7 @@ import json
 import sys
 
 import uno
-from com.sun.star.style.ParagraphAdjust import BLOCK, CENTER, LEFT
+from com.sun.star.style.ParagraphAdjust import CENTER, LEFT
 from com.sun.star.style import TabStop
 from com.sun.star.style.TabAlign import LEFT as TAB_LEFT
 from com.sun.star.text.ControlCharacter import PARAGRAPH_BREAK
@@ -28,19 +27,6 @@ from import_templates import (  # noqa: E402
     add_branding, build_header, prop, start_office, sweep, write_paragraph)
 
 HANG = 635
-STYLES = {
-    'AnnexHeading': {'bold': True, 'above': 9, 'below': 3, 'adjust': LEFT, 'keep': True},
-    'AnnexArticle': {'above': 6},
-    'AnnexParagraph': {'above': 2},
-    'AnnexItem1': {'above': 2, 'left': HANG},
-    'AnnexItem2': {'above': 2, 'left': 2 * HANG},
-    'AnnexItem3': {'above': 2, 'left': 3 * HANG},
-    'AnnexActs': {'above': 12, 'adjust': LEFT},
-}
-# The occupational safety annexes are set as the common part of 3.1: left-aligned, the text after
-# "Art. N." at the common part's article tab, a list label 6.35 mm further in per level, with 8 mm
-# to its text, so "(24)" or "xvi." still leaves a gap; a bullet of any glyph prints as the common
-# part's en dash, at the same tiers and hanging 6.35 mm, as the common part's dashes do.
 LABEL_TEXT = 800
 ARTICLE_TAB = 1905
 HOUSE_STYLES = {
@@ -57,9 +43,9 @@ HOUSE_STYLES = {
 }
 
 
-def add_styles(document, house):
+def add_styles(document):
     family = document.StyleFamilies.getByName('ParagraphStyles')
-    for name, spec in (HOUSE_STYLES if house else STYLES).items():
+    for name, spec in HOUSE_STYLES.items():
         style = document.createInstance('com.sun.star.style.ParagraphStyle')
         family.insertByName(name, style)
         style.CharFontName = FONT
@@ -68,7 +54,7 @@ def add_styles(document, house):
         style.CharHeight = BODY_SIZE
         style.CharWeight = 150 if spec.get('bold') else 100
         style.CharLocale = ROMANIAN
-        style.ParaAdjust = LEFT if house else spec.get('adjust', BLOCK)
+        style.ParaAdjust = LEFT
         style.ParaLastLineAdjust = LEFT
         style.ParaTopMargin = round(spec['above'] * POINT)
         style.ParaBottomMargin = round(spec.get('below', 0) * POINT)
@@ -154,7 +140,7 @@ def build(desktop, definition, target, ssm_style):
         closing.CharHeight = SMALL_PRINT
         add_branding(style)
 
-    add_styles(document, ssm_style)
+    add_styles(document)
     text = document.Text
     cursor = text.createTextCursor()
     for index, line in enumerate(definition['lines']):
@@ -165,19 +151,20 @@ def build(desktop, definition, target, ssm_style):
 
     tags = 'AnnexParagraph'
     styled(text, cursor, '{{#paragraphs}}', tags)
-    article = 'Art. {{number}}.\t{{text}}' if ssm_style else 'Art. {{number}}. {{text}}'
-    label = '{{marker}}' if ssm_style else ''
-    item = '{{marker}}\t{{text}}'
-    dashes = [(f'dash{tier}', f'AnnexDash{tier}', '–\t{{text}}', '') for tier in (1, 2, 3)] if ssm_style else []
-    for key, style, content, bold in (
+    article = 'Art. {{number}}.\t{{text}}'
+    label = '{{marker}}'
+    item = label + '\t{{text}}'
+    paragraphs = (
         ('heading', 'AnnexHeading', '{{heading}}', ''),
         ('article', 'AnnexArticle', article, 'Art. {{number}}.'),
         ('paragraph', 'AnnexParagraph', '{{paragraph}}', ''),
         ('item1', 'AnnexItem1', item, label),
         ('item2', 'AnnexItem2', item, label),
         ('item3', 'AnnexItem3', item, label),
-        *dashes,
-    ):
+    )
+    if ssm_style:
+        paragraphs += tuple((f'dash{tier}', f'AnnexDash{tier}', '–\t{{text}}', '') for tier in (1, 2, 3))
+    for key, style, content, bold in paragraphs:
         styled(text, cursor, f'{{{{#{key}}}}}', tags)
         styled(text, cursor, content, style, bold)
         styled(text, cursor, f'{{{{/{key}}}}}', tags)
