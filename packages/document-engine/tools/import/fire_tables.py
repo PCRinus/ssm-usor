@@ -1,7 +1,7 @@
 import re
 
 from table_style import (HOUSE_TABLE, P_PR_ORDER, ROW, RUN, TBL_PR_ORDER, around_tables,
-                         at_least, body_blocks, edit_properties, edit_row_properties, grid_of,
+                         at_least, body_blocks, edit_properties, edit_row_properties, following_keep_height, grid_of,
                          header_count, house_table, in_schema_order, is_signed_list, keep_next, kind_of,
                          page_room, put, rebuilt, set_paragraph, set_paragraphs_marks, size_of, sized,
                          text_of, with_house_style)
@@ -108,12 +108,16 @@ def fire_table(table, number, following):
     pauses = number == '3.1'
     opening = number == '1.6' and first.startswith('Nr. crt.TipAgent de stingere')
     date_tail = number == '5.4'
+    free_tail = signed and number in ('6.1', '6.3')
+    trailing_room = following_keep_height(following, sum(grid_of(table)), date_only=date_tail) \
+        if trailing or date_tail else 0
     table = house_table(table, 'house', 14 if register else size, snap=False, keep_room=page_room(following),
                         header=header, fire=True, form=form, signed=signed, pauses=pauses,
-                        trailing=trailing or date_tail)
+                        free_tail=free_tail, trailing_room=trailing_room)
     flags = ['FireHouseTable']
     flags += [name for name, enabled in (('form', form), ('signed', signed), ('tail', trailing),
-                                        ('pauses', pauses), ('opening', opening), ('date-tail', date_tail))
+                                        ('pauses', pauses), ('opening', opening), ('date-tail', date_tail),
+                                        ('free-tail', free_tail))
               if enabled]
     return edit_properties(table, 'tblPr', lambda inner: put(
         inner, 'tblCaption', f'<w:tblCaption w:val="{" ".join(flags)}"/>', TBL_PR_ORDER))

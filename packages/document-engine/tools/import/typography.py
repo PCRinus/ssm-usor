@@ -15,7 +15,7 @@ paragraphs that hang from the dash. Safe to run again.
 
 import re
 
-from table_style import (P_PR_ORDER, R_PR_ORDER, RUN, TEXT, edit_properties, element, put,
+from table_style import (P_PR_ORDER, R_PR_ORDER, RUN, TEXT, all_bold, edit_properties, element, put,
                          without)
 
 LOOP_TAGS_ONLY = re.compile(r'(\{\{[#/^][^}]*\}\})+')
@@ -918,7 +918,7 @@ def is_loop_tags(paragraph):
     return LOOP_TAGS_ONLY.fullmatch(text_of(paragraph).strip() or '-') is not None
 
 
-def lists(document, styles_xml, numbering_xml):
+def lists(document, styles_xml, numbering_xml, *, fire=False):
     styles, numbering = Styles(styles_xml), Numbering(numbering_xml)
     blocks = [(kind, start, end) for kind, start, end in body_blocks(document)]
     paragraphs = [(start, end) for kind, start, end in blocks if kind == 'p']
@@ -943,7 +943,10 @@ def lists(document, styles_xml, numbering_xml):
         if not text_of(xml).strip() and not re.search(r'<w:(drawing|object|pict)\b|<m:oMath', xml):
             order.append(None)
             continue
-        order.append((start, end, xml, list_item(xml, styles, numbering)))
+        item = list_item(xml, styles, numbering)
+        if fire and item and item.typed and item.text == item.label and all_bold(xml):
+            item = None
+        order.append((start, end, xml, item))
 
     stack, previous = [], None
     for entry in order:
@@ -1054,11 +1057,16 @@ def dash_lines_in_cells(document):
     return re.sub(r'<w:tc\b[^>]*>.*?</w:tc>', cell, document, flags=re.S)
 
 
-def hung_dash(paragraph):
+def hung_dash(paragraph, *, list_context=False):
     said = unescaped(text_of(paragraph))
-    dash = re.match(r'\s*[–-][ \t]+(?=[^\W\d_])', said)
-    # A dash on both sides frames a caption ("– Semnătura –"), not an item.
-    if not dash or re.search(r'[ \t][–-]$', said.rstrip()):
+    dash = re.match(r'\s*([–-])[ \t]+(?=[^\W\d_])', said)
+    if not dash:
+        return paragraph
+    closing = re.search(r'[ \t]([–-])$', said.rstrip())
+    properties = own_properties(paragraph)
+    list_context = list_context or '<w:numPr>' in properties or (indent_of(properties)[1] or 0) > 0
+    if closing and ('<w:jc w:val="center"/>' in properties
+                    or (not list_context and dash[1] == closing[1])):
         return paragraph
     paragraph = set_indent(paragraph, CELL_HANG, CELL_HANG, tab=False)
     return replace_text_range(paragraph, 0, dash.end(), f'{DASH}\t')
@@ -1090,7 +1098,7 @@ def split_at_breaks(paragraph):
     for piece in pieces:
         if not TEXT.search(piece):
             continue
-        out.append(hung_dash(f'{opening}{hung_properties}{piece}</w:p>'))
+        out.append(hung_dash(f'{opening}{hung_properties}{piece}</w:p>', list_context=True))
     return ''.join(out)
 
 
@@ -1130,7 +1138,7 @@ def typography(document, styles, numbering, contents, name=None, fire=False):
         if not fire:
             document, numbering = house_order(document, styles, numbering, name)
         numbering = article_levels(dash_bullets(numbering), wide=articles(document, styles, numbering) > 99)
-        document, numbering = lists(document, styles, numbering)
+        document, numbering = lists(document, styles, numbering, fire=fire)
     elif fire:
-        document, _ = lists(document, styles, '')
+        document, _ = lists(document, styles, '', fire=True)
     return dash_lines_in_cells(document), styles, numbering

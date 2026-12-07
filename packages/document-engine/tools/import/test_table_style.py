@@ -3,6 +3,7 @@ import unittest
 
 import decision_pages
 import landscape_binding
+from fire_tables import fire_tables
 from table_style import (PORTRAIT_KEEP_ROOM, body_floors, closes_its_page, element, house_table, in_schema_order,
                          in_schema_values, is_signed_list, keep_together, kind_of, on_the_scale, page_room,
                          safety_colour, safety_colours, without)
@@ -87,6 +88,32 @@ class Kinds(unittest.TestCase):
 
 
 class KeepTogether(unittest.TestCase):
+    def test_a_table_marked_to_flow_keeps_its_header_and_allows_body_rows_to_split(self):
+        marked = ('<w:tbl><w:tblPr><w:tblCaption w:val="FlowingRows"/></w:tblPr>'
+                  '<w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid>'
+                  + ROW.format('Zona').replace('<w:tr>', '<w:tr><w:trPr><w:tblHeader/></w:trPr>')
+                  + ROW.format('Atelier') + '</w:tbl>')
+        header, body = re.findall(r'<w:tr>.*?</w:tr>', house_table(marked, 'house'))
+        self.assertIn('<w:cantSplit/>', header)
+        self.assertIn('<w:keepNext/>', header)
+        self.assertNotIn('<w:cantSplit/>', body)
+        self.assertNotIn('<w:keepNext/>', body)
+
+    def test_adjacent_pauses_cannot_tie_more_rows_than_fit_with_the_header(self):
+        labels = ['Nr.', '1.', 'PAUZA', '2.', 'PAUZA', '3.', 'PAUZA', '4.', 'PAUZA', '5.']
+        rows = [ROW.format(label).replace('<w:tr>', '<w:tr><w:trPr><w:trHeight w:val="1500"/></w:trPr>')
+                for label in labels]
+        _, keeps = keep_together(rows, 1, [4000], pauses=True)
+        self.assertEqual(keeps, [True, True, True, False, True, True, False, True, True, False])
+
+    def test_fire_tail_releases_an_earlier_row_to_leave_room_for_the_following_text(self):
+        rows = [ROW.format(str(index)).replace('<w:tr>', '<w:tr><w:trPr><w:trHeight w:val="1800"/></w:trPr>')
+                for index in range(3)]
+        _, keeps = keep_together(rows, 0, [4000], trailing_room=2500)
+        self.assertEqual(keeps, [False, True, True])
+        _, keeps = keep_together(rows, 0, [4000], trailing_room=6000)
+        self.assertEqual(keeps, [True, True, False])
+
     def test_a_short_table_keeps_whole_and_a_long_one_keeps_its_head(self):
         grid = [4000]
         short = [ROW.format(text) for text in ['Nr.', '1.', '2.', '3.']]
@@ -140,6 +167,17 @@ class KeepTogether(unittest.TestCase):
 
 
 class Room(unittest.TestCase):
+    def test_only_the_fire_schedule_before_the_date_keeps_its_last_row_with_it(self):
+        schedule = ('<w:tbl><w:tblPr><w:tblStyle w:val="HouseTable"/></w:tblPr>'
+                    '<w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid>'
+                    + ROW.format('Verificare') + '</w:tbl>')
+        loop_end = '<w:p><w:r><w:t>{{/fire.schedules}}</w:t></w:r></w:p>'
+        for line, kept in ((' Data : {{issueDate}}', True), ('Dată de verificare: ______', False)):
+            with self.subTest(line=line):
+                result = fire_tables(schedule + loop_end + f'<w:p><w:r><w:t>{line}</w:t></w:r></w:p>',
+                                     '5.4_fire_maintenance_schedules.docx')
+                self.assertEqual('<w:keepNext/>' in result.split('</w:tbl>')[0], kept)
+
     def test_a_short_table_on_a_portrait_page_keeps_whole_where_a_landscape_one_could_not(self):
         rows = [ROW.format('Nr.')] + [ROW.format('cuvânt ' * 60) for _ in range(3)]
         _, landscape = keep_together(rows, 1, [4000])

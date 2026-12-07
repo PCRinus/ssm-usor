@@ -678,8 +678,12 @@ describe('fire-safety set', () => {
     );
     expect(matrix).toContain('<w:tblBorders>');
     expect(matrix).toContain('<w:trHeight w:val="1417" w:hRule="atLeast"/>');
+    const nameRow = matrix!.match(/<w:tr\b[^>]*>.*?<\/w:tr>/gs)![3]!;
+    const nameCells = nameRow.match(/<w:tc\b[^>]*>.*?<\/w:tc>/gs)!;
+    expect(documentTextOf(nameCells[0]!)).toBe('');
+    expect(nameCells.slice(1).map(documentTextOf).every(Boolean)).toBe(true);
     expect(documentTextOf(matrix!)).toMatch(
-      /Conducătorul locului de muncă.*semnăturasemnăturasemnătura—.*Data întocmirii: 19\.01\.2026Data verificării: 19\.01\.2026Data aprobării: 19\.01\.2026/
+      /Conducătorul locului de muncă.*semnăturasemnăturasemnătura.*Data întocmirii: 19\.01\.2026Data verificării: 19\.01\.2026Data aprobării: 19\.01\.2026/
     );
   });
 
@@ -2313,6 +2317,18 @@ describe('fire-safety set', () => {
       );
       expect(marked.length).toBeGreaterThan(0);
       for (const paragraph of marked) expect(spoken(paragraph)).toContain('{{value}}');
+
+      const merged = new PizZip(renderDocument(read(name), stageTwoData))
+        .file('word/document.xml')!
+        .asText();
+      const value = [...merged.matchAll(/<w:tc\b[^>]*>.*?<\/w:tc>/gs)]
+        .map(([cell]) => cell)
+        .find((cell) => documentTextOf(cell).startsWith('–Magazin: Timișoara, Str. Lungă 5'));
+      const lines = [...value!.matchAll(/<w:p\b[^>]*>.*?<\/w:p>/gs)].map(([line]) => spoken(line));
+      expect(lines).toEqual([
+        '–⇥Magazin: Timișoara, Str. Lungă 5',
+        '–⇥Depozit: Timișoara, Str. Scurtă 2',
+      ]);
     });
   });
 });
