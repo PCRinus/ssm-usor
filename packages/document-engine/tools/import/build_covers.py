@@ -19,7 +19,7 @@ from com.sun.star.style import LineSpacing
 from com.sun.star.style.LineSpacingMode import FIX, PROP as PROPORTIONAL
 from com.sun.star.style.ParagraphAdjust import CENTER, LEFT
 from com.sun.star.table import BorderLine2
-from com.sun.star.text.ControlCharacter import PARAGRAPH_BREAK
+from com.sun.star.text.ControlCharacter import LINE_BREAK, PARAGRAPH_BREAK
 
 sys.path.insert(0, '/work/tools/import')
 from import_templates import (  # noqa: E402
@@ -124,9 +124,10 @@ def cover_contents(text, cursor, cover, *, fire=False, placing=None):
     if intro:
         paragraph(text, cursor, intro['lead'], adjust=LEFT, above=2 if fire else 12, below=2,
                   keep=True)
-        for line in intro['items']:
+        for index, line in enumerate(intro['items'], start=1):
             label = re.match(r'\S+\)', line).group(0)
-            paragraph(text, cursor, label + '\t' + line[len(label):].lstrip(), adjust=LEFT, below=2)
+            below = 0 if fire and intro.get('closing') and index == len(intro['items']) else 2
+            paragraph(text, cursor, label + '\t' + line[len(label):].lstrip(), adjust=LEFT, below=below)
             cursor.gotoStartOfParagraph(False)
             cursor.ParaLeftMargin = 1270
             cursor.ParaFirstLineIndent = -635
@@ -158,7 +159,11 @@ def compose(desktop, definition, cover, placing=None):
 
     paragraph(text, cursor, '{{provider.legalName}}', bold=True, below=0, first=True)
     if cover.get('motto'):
-        paragraph(text, cursor, definition['motto'], italic=True, above=90, below=0)
+        first, *continued = definition['motto'].split('\n')
+        paragraph(text, cursor, first, italic=True, above=90, below=0)
+        for line in continued:
+            text.insertControlCharacter(cursor, LINE_BREAK, False)
+            text.insertString(cursor, line, False)
     title_above = 36 if cover.get('motto') else FIRE_TITLE_ABOVE if fire else 120
     title_gap = 4 if fire else 12
     paragraph(text, cursor, cover['title'], size=TITLE, bold=True,
@@ -175,7 +180,7 @@ def compose(desktop, definition, cover, placing=None):
         cell.TopBorderDistance = 0
         # The cover with an introduction outgrows the row, so its hand-over block keeps a gap
         # above it and sits lower than on the other covers rather than crowding the text.
-        cell.BottomBorderDistance = round((4 if cover.get('intro') else 2) * POINT)
+        cell.BottomBorderDistance = round((6 if cover.get('intro') else 2) * POINT)
         cover_contents(cell, cell.createTextCursor(), cover, fire=True)
         cursor.gotoEnd(False)
     else:

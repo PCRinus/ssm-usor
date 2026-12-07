@@ -191,6 +191,9 @@ describe('a reference', () => {
     expect(found('Unitatea are sub 10 lucrători (H.G. 1425/2006 – art. 53 alin. (2)).')).toEqual([
       ['hg-1425-2006', '53'],
     ]);
+    expect(
+      found('(Legea 307/2006 – art. 19 alin. (1) lit. r¹⁶))'.replaceAll(' ', '\u00a0'))
+    ).toEqual([['lege-307-2006', '19']]);
   });
 
   it('keeps each article of a list to its own act', () => {

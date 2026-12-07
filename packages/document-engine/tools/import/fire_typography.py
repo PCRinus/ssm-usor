@@ -6,8 +6,9 @@ Its labels stay as the originals print them, since the text cites them. Safe to 
 
 import math
 import re
+from itertools import takewhile
 
-from table_style import P_PR_ORDER, RUN, bold_width, edit_properties, element, put
+from table_style import P_PR_ORDER, RUN, bold_width, edit_properties, element, keep_next, put
 from typography import (BOLD_ON, CELL_HANG, CHAPTER, HANG, ITEM_GAP, ROOM, STEP, SUBCHAPTER, body_blocks, bold, edit_run, is_loop_tags,
                         Styles, own_properties, replace_text_range, scaled_heading, set_indent, set_spacing, sized, spacing_of, text_of,
                         unescaped)
@@ -33,6 +34,12 @@ BALANCED_TITLES = {
 # 1.2's seven kinds of training, lettered A. to G., were underlined like links; they are the
 # headings of the outline.
 TOPIC_LEAD_INS = {'1.2_fire_decision_training.docx'}
+CONFIRMATION_LISTS = (
+    'Fișa individuală de instructaj în domeniul situațiilor de urgență va fi utilizată pentru:',
+    'Registrul de predare-primire a schimbului va fi utilizat pentru:',
+    'Procesele-verbale de instruire vor fi utilizate pentru:',
+)
+OPEN_FIRE_CITATION = 'securitate la incendiu (Legea 307/2006 – art. 19 alin. (1) lit. r16)).'
 NUMBERED_CELLS = {'5.2_fire_workplace_organization.docx'}
 NUMBER_HANG = 227  # 4 mm, a bold "5." and the room after it
 MERGED_LINES = {'7.1_fire_site_sheet.docx'}
@@ -57,7 +64,9 @@ def fire_typography(document, styles, name):
     if name in BALANCED_TITLES:
         document = balanced_title(document, *BALANCED_TITLES[name])
     if name in TOPIC_LEAD_INS:
-        document = topic_lead_ins(document)
+        document = keep_confirmation_list_tails(topic_lead_ins(document))
+    if name == '1.3_fire_decision_open_fire.docx':
+        document = keep_open_fire_citation(document)
     if name in NUMBERED_CELLS:
         document = numbers_in_cells(document)
     if name in MERGED_LINES:
@@ -213,6 +222,47 @@ def topic_lead_ins(document):
         xml = set_spacing(xml, before=ROOM)
         return edit_properties(xml, 'pPr', lambda inner: put(inner, 'keepNext', '<w:keepNext/>', P_PR_ORDER))
     return re.sub(r'<w:p\b[^>]*>(?:(?!</w:p>).)*</w:p>', paragraph, document, flags=re.S)
+
+
+def keep_confirmation_list_tails(document):
+    edits = []
+    paragraphs = [(start, end, document[start:end]) for kind, start, end in body_blocks(document) if kind == 'p']
+
+    def numbering(block):
+        return element(own_properties(block[2]), 'numPr')
+
+    for index, (_, _, paragraph) in enumerate(paragraphs[:-1]):
+        if unescaped(text_of(paragraph)).strip() not in CONFIRMATION_LISTS:
+            continue
+        following = paragraphs[index + 1:]
+        number = numbering(following[0])
+        if not number:
+            continue
+        items = list(takewhile(lambda block: numbering(block) == number, following))
+        if len(items) < 2:
+            continue
+        for index, (start, end, item) in enumerate(items[-2:]):
+            item = edit_properties(item, 'pPr', lambda inner: put(inner, 'keepLines', '<w:keepLines/>', P_PR_ORDER))
+            edits.append((start, end, keep_next(item, True) if index == 0 else item))
+    for start, end, item in reversed(edits):
+        document = document[:start] + item + document[end:]
+    return document
+
+
+def keep_open_fire_citation(document):
+    for kind, start, end in body_blocks(document):
+        if kind != 'p':
+            continue
+        paragraph = document[start:end]
+        text = unescaped(text_of(paragraph))
+        if not text.replace('\u00a0', ' ').endswith(OPEN_FIRE_CITATION):
+            continue
+        citation = len(text) - len(OPEN_FIRE_CITATION)
+        for at in reversed(range(citation, len(text))):
+            if text[at] == ' ':
+                paragraph = replace_text_range(paragraph, at, at + 1, '\u00a0')
+        return document[:start] + paragraph + document[end:]
+    return document
 
 
 def typed_lists(document):

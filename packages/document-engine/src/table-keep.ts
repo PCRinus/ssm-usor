@@ -156,9 +156,12 @@ function keepTogether(
   const groups = rows.map(
     (row, index) => index >= header && index < rows.length - 1 && isGroupRow(row, grid)
   );
+  const spareTail = policy.has('spare-tail');
   const finish = (keeps: boolean[]) => {
     const internal =
-      policy.has('free-tail') || dateBreak ? keeps : tiedTail(keeps, heights, tall, header, room);
+      policy.has('free-tail') || dateBreak
+        ? keeps
+        : tiedTail(keeps, heights, tall, header, room, spareTail ? 3 : 2);
     keepWithTail(internal, heights, tall, header, room, trailingRoom);
     return internal;
   };
@@ -173,7 +176,12 @@ function keepTogether(
   // A list people sign by hand may start under the text that asks for the signatures, as the
   // acknowledgement after a decision does, rather than leave most of that page empty.
   const signed = policy.has('signed') || isSignedList(rows, header);
-  if (!signed && !dateBreak && rows.length - header <= wholeRows && total(rows.length) <= room) {
+  if (
+    (!signed || spareTail) &&
+    !dateBreak &&
+    rows.length - header <= wholeRows &&
+    total(rows.length) <= room
+  ) {
     chain = rows.length - 1;
   } else {
     // A row keeps with the next one: the header and the first body row tie the second to them.
@@ -235,24 +243,25 @@ function keepWithTail(
 }
 
 /**
- * The last body row kept with the one before it, so it never stands alone under the header
- * repeated on the next page; unless either may split, or the rows that would then move
- * together, with that header, do not fit on a page.
+ * The last body rows keep together under the repeated header. Where two rows are left for
+ * write-ins, the last named signer goes with them.
  */
 function tiedTail(
   keeps: boolean[],
   heights: number[],
   tall: boolean[],
   header: number,
-  room: number
+  room: number,
+  tailRows: number
 ) {
   const last = keeps.length - 1;
-  if (last - header < 1 || tall[last - 1] || tall[last]) return keeps;
-  let start = last - 1;
+  const tailStart = Math.max(header, keeps.length - tailRows);
+  if (tailStart >= last || tall.slice(tailStart).some(Boolean)) return keeps;
+  let start = tailStart;
   while (start > 0 && keeps[start - 1]) start -= 1;
   const moving = sum(heights, start) + (start >= header ? sum(heights, 0, header) : 0);
   if (moving > room) return keeps;
-  return keeps.map((keep, index) => keep || index === last - 1);
+  return keeps.map((keep, index) => keep || (index >= tailStart && index < last));
 }
 
 // The properties that open `rest`, to their own closing tag: a paragraph's `w:pPrChange` holds

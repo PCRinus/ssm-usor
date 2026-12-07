@@ -38,7 +38,7 @@ Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosar
 
 Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 
-În anexa deciziei privind instrucțiunile de apărare împotriva incendiilor (1.6), rubrica **Întocmit** păstrează locul pentru semnătură. Dacă locul de muncă nu are un conducător desemnat, linia pentru numele lui rămâne liberă, de completat de mână.
+În deciziile 1.5 și 1.6, cele două rânduri de completat din procesul-verbal de luare la cunoștință rămân lângă ultimul nume din listă, dacă există unul. La fiecare loc de muncă, semnăturile și datele din anexa deciziei 1.6 rămân pe aceeași pagină cu finalul instrucțiunilor. Rubrica **Întocmit** păstrează locul pentru semnătură. Dacă locul de muncă nu are un conducător desemnat, linia pentru numele lui rămâne liberă, de completat de mână.
 
 Lista mijloacelor de apărare (5.1) și graficele de întreținere și verificare (5.4) repetă denumirea locului de muncă atunci când un tabel continuă pe altă pagină. Lista accesoriilor pentru hidranții exteriori privește întreaga unitate. Lista substanțelor periculoase (5.3) repetă denumirea substanței când rubricile ei continuă pe altă pagină.
 

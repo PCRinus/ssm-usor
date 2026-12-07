@@ -38,6 +38,31 @@ async function linesOf(pdf: Uint8Array) {
   return { lines, pages: document.numPages };
 }
 
+/** Per page a signed list stands on, the numbers of its body rows there. */
+function signedRows(lines: Line[]) {
+  const headers = lines.filter((line) => /^Semnătura\b/.test(line.text.trim()));
+  return headers.map((header) => {
+    const number = lines
+      .filter((line) => line.page === header.page && line.text.trim() === 'Nr.')
+      .sort((a, b) => Math.abs(a.top - header.top) - Math.abs(b.top - header.top))[0]!;
+    const next = headers.find((each) => each.page === header.page && each.top > header.top);
+    return {
+      page: header.page,
+      rows: lines
+        .filter(
+          (line) =>
+            line.page === header.page &&
+            /^\d+\.$/.test(line.text.trim()) &&
+            Math.abs(line.left - number.left) < 12 &&
+            line.top > header.top + 15 &&
+            line.top < (next?.top ?? Infinity)
+        )
+        .sort((a, b) => a.top - b.top)
+        .map((line) => Number.parseInt(line.text)),
+    };
+  });
+}
+
 const covers = [
   '1.0_cover_decisions.docx',
   '2.0_cover_general_training_material.docx',
@@ -179,6 +204,25 @@ describe.skipIf(!converter)('the converted fire-safety covers', () => {
           const title = lines.filter((line) => Math.round(line.size) === 16);
           expect(title.map(({ text }) => text)).toEqual(titleLines);
           expect(title[0]!.top).toBeCloseTo(coverTitleTop, 0);
+          if (name === '2.0_fire_cover_own_instructions.docx') {
+            expect(
+              lines
+                .filter(({ top }) => top < title[0]!.top)
+                .slice(-2)
+                .map(({ text }) => text)
+            ).toEqual([
+              'Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii',
+              'și se aplică la toate locurile de muncă.',
+            ]);
+          }
+          if (name === '3.0_fire_cover_training_themes.docx') {
+            const closing = lines.findIndex(({ text }) =>
+              text.startsWith('Tematica este însoțită')
+            );
+            const previousLine = lines[closing - 1]!;
+            const lineHeight = 11.5;
+            expect(lines[closing]!.top - previousLine.top - lineHeight).toBeCloseTo(6, 0);
+          }
           expect(lines.find(({ text }) => text === 'pentru')?.top).toBeGreaterThan(
             title.at(-1)!.top
           );
@@ -221,6 +265,87 @@ describe.skipIf(!converter)('the converted fire-safety covers', () => {
     },
     120_000
   );
+});
+
+describe.skipIf(!converter)('the converted fire-safety decisions', () => {
+  it('keeps the open-fire citation with its preceding words and Art. 17 with its signature', async () => {
+    const { data } = setSamples[1]!;
+    const docx = renderDocument(
+      read('fire/1.3_fire_decision_open_fire.docx'),
+      withClient(data, 'Test SU – Logistic Depo Nord SRL')
+    );
+    const { lines } = await linesOf(await convert(docx));
+    const article = lines.find(({ text }) => text === 'Art. 17.')!;
+    const superscript = lines.find(({ text, size }) => text === '16' && size < article.size)!;
+    const citation = lines
+      .filter(({ page, top }) => page === superscript.page && Math.abs(top - superscript.top) < 0.5)
+      .map(({ text }) => text)
+      .join(' ');
+    expect(citation).toContain('securitate la incendiu (Legea 307/2006');
+    expect(lines.find(({ text }) => text === 'semnătura și ștampila')?.page).toBe(article.page);
+  }, 60_000);
+
+  it.each(['1.5_fire_decision_technician.docx', '1.6_fire_decision_instructions.docx'])(
+    '%s keeps short acknowledgements whole and the last signer with both write-in rows',
+    async (name) => {
+      for (const count of [0, 1, 3, 9, 26, 60]) {
+        const { data } = setSamples[count > 1 ? 1 : 0]!;
+        const designated = Array.from({ length: count }, (_, index) =>
+          person(`Vasile POPESCU ${index + 1}`, 'Conducător antrepriză construcții-montaj')
+        );
+        const docx = renderDocument(read(`fire/${name}`), {
+          ...data,
+          fire: { ...data.fire, designated },
+        });
+        const pdf = await convert(docx);
+        const { lines } = await linesOf(pdf);
+        const parts = signedRows(lines);
+        expect(parts.flatMap(({ rows }) => rows)).toEqual(
+          Array.from({ length: count + 2 }, (_, index) => index + 1)
+        );
+        const first = parts[0]!;
+        for (const lead of ['PROCES-VERBAL DE LUARE DE CUNOȘTINȚĂ', 'Prin semnătura din tabelul']) {
+          expect(lines.find(({ text }) => text.startsWith(lead))?.page).toBe(first.page);
+        }
+        expect(first.rows.length).toBeGreaterThanOrEqual(2);
+        expect(parts.at(-1)!.rows.length).toBeGreaterThanOrEqual(count === 0 ? 2 : 3);
+        if (count < 4) expect(parts).toHaveLength(1);
+        expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
+      }
+    },
+    120_000
+  );
+
+  it('keeps the end of each workplace annex together through all three signing dates', async () => {
+    const { data } = setSamples[1]!;
+    const docx = renderDocument(read('fire/1.6_fire_decision_instructions.docx'), data);
+    const pdf = await convert(docx);
+    const { lines } = await linesOf(pdf);
+    const closingPages = lines
+      .filter(({ text }) => text === 'XVI. Cadrul tehnic')
+      .map(({ page }) => page);
+    expect(closingPages).toHaveLength(data.fire.workplaces.length);
+    for (const closingPage of closingPages) {
+      const closing = lines.filter(({ page }) => page === closingPage);
+      for (const start of [
+        'Orice persoană electrocutată',
+        'XV. Locul de adunare',
+        'Locul de adunare a personalului evacuat',
+        'Întocmit',
+        'Verificat',
+        'Aprobat',
+        'Data întocmirii',
+        'Data verificării',
+        'Data aprobării',
+      ]) {
+        expect(
+          closing.some(({ text }) => text.startsWith(start)),
+          start
+        ).toBe(true);
+      }
+    }
+    expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
+  }, 60_000);
 });
 
 describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
@@ -359,34 +484,8 @@ describe.skipIf(!converter)('the lists the occupational safety set has signed by
     };
   };
 
-  /** Per page a signed list stands on, the numbers of its body rows there. */
-  async function signedRows(docx: Uint8Array) {
-    const { lines } = await linesOf(await convert(docx));
-    const headers = lines.filter((line) => /^Semnătura\b/.test(line.text.trim()));
-    return headers.map((header) => {
-      const number = lines
-        .filter((line) => line.page === header.page && line.text.trim() === 'Nr.')
-        .sort((a, b) => Math.abs(a.top - header.top) - Math.abs(b.top - header.top))[0]!;
-      const next = headers.find((each) => each.page === header.page && each.top > header.top);
-      return {
-        page: header.page,
-        rows: lines
-          .filter(
-            (line) =>
-              line.page === header.page &&
-              /^\d+\.$/.test(line.text.trim()) &&
-              Math.abs(line.left - number.left) < 12 &&
-              line.top > header.top + 15 &&
-              line.top < (next?.top ?? Infinity)
-          )
-          .sort((a, b) => a.top - b.top)
-          .map((line) => Number.parseInt(line.text)),
-      };
-    });
-  }
-
   async function expectNoRowAlone(docx: Uint8Array, rowCount: number) {
-    const parts = await signedRows(docx);
+    const parts = signedRows((await linesOf(await convert(docx))).lines);
     expect(parts.length).toBeGreaterThan(0);
     for (const [index, { page, rows }] of parts.entries()) {
       expect(rows.length).toBeGreaterThan(0);

@@ -500,7 +500,8 @@ appointment of the technician (decision 5). Decisions 8 and 9, required only fro
 so is the installation register on the registers cover (6.0, `installationRegister`); an item
 after one with a `when` takes its number from that condition, so the list has no gap. The items
 of cover 1.0 end with a full stop, since its last item may be missing. The set has a motto of its own, which the own
-instructions cover (2.0) prints above its title, as the sample's did. A cover may carry an `intro`, a
+instructions cover (2.0) prints above its title on two lines, breaking before „și se aplică”.
+A cover may carry an `intro`, a
 `lead` and its lettered `items` under the client's name: the training themes cover (3.0) says so
 how the themes are structured, as the sample's did in a box beside its title, and in its
 `closing` line that the annual training chart (3.2) comes with them. The registers cover (6.0)
@@ -514,10 +515,9 @@ The fire-safety definition breaks titles at phrase boundaries and keeps
 as on the occupational safety covers. A borderless row holds the fire-safety contents. Its
 minimum height leaves spare space after the complete list when an optional item is absent.
 When the contents need more room, the row expands and the hand-over block moves down.
-The training themes cover (3.0) keeps the usual gaps around its four-line title, lettered
-introduction and closing note, so its hand-over block starts at 494 pt, lower than on the other
-covers; closing those gaps to reach 470 pt crowded the text. With the 130-character test name
-the block moves down to 526 pt and stays on the page.
+The training themes cover (3.0) leaves 2 pt between the lettered items and 6 pt before the
+closing note. Its hand-over block starts at 494 pt and moves down to 526 pt with the
+130-character test name, staying on the same page.
 
 The seven occupational safety covers in `templates/` were finished by hand on 2026-11-20.
 `build-covers` protects them unless given `--overwrite-finished`, which starts over from
@@ -1562,6 +1562,13 @@ decision 4 since stage 3. Decision 6 is rewritten the same way, its posted instr
 `fire.workplaces` that opens a page per workplace and labels its own items by hand, with
 letters and dashes, and copies four passages of the occupational safety 3.1's chapter VII with their lists made dashes:
 the rescuer's conduct to the defibrillator, burns, gases and smoke, and electrocution.
+Decision 1.2 keeps the final two entries of each Art. 3 list on the same page. In 1.3, the
+Art. 16 citation stays with the preceding words „securitate la incendiu”. The acknowledgement
+tables in 1.5 and 1.6 keep up to six body rows together when they fit on a page. For longer
+lists, the last named signer stays with both write-in rows. The title, lead-in, header and
+first two rows stay together, the header repeats, and each body row stays whole at 15 mm or
+more. Every workplace annex in 1.6 keeps the closing paragraphs of the electrocution section,
+sections XV and XVI and the complete signing grid on the same page.
 The own instructions (2.1) are a drawn document, `"source": null`, whose spec writes the sample's kept chapters with each quoted
 article taken again from the act in force, the left-out chapters and sentences gone, and a
 chapter on extinguishers quoting OMAI 135/2023 art. 6 to 9, 12 and 19 and annex 1 in place of
