@@ -32,11 +32,15 @@ import { caseFailure, useCaseActions } from './use-case-actions';
 import { kindLabels } from './work-accident-labels';
 
 const required = (message: string) => z.string().trim().min(1, message);
-const workTime = z
-  .string()
-  .refine(
-    (value) => value.trim() === '' || (Number(value) >= 0 && Number(value) <= 24),
-    'Scrie un număr între 0 și 24.'
+const decimal = (value: string) => Number(value.trim().replace(',', '.'));
+const workTime = (whole: boolean) =>
+  z.string().refine(
+    (value) => {
+      if (value.trim() === '') return true;
+      const number = decimal(value);
+      return number >= 0 && number <= 24 && (!whole || Number.isInteger(number));
+    },
+    whole ? 'Scrie un număr întreg între 0 și 24.' : 'Scrie un număr între 0 și 24.'
   );
 
 const factsFormSchema = z
@@ -53,8 +57,8 @@ const factsFormSchema = z
     sceneChanged: z.boolean(),
     minorStatementsTaken: z.boolean(),
     minorDossierRequested: z.boolean(),
-    hoursWorked: workTime,
-    shiftsWorked: workTime,
+    hoursWorked: workTime(false),
+    shiftsWorked: workTime(true),
     unitCaen: z.string().regex(/^(\d{4})?$/, 'Codul CAEN are 4 cifre.'),
     ownershipForm: z.string().max(150),
   })
@@ -84,7 +88,7 @@ const factsFormSchema = z
 type FactsFormValues = z.infer<typeof factsFormSchema>;
 
 const numberText = (value: number | null) => (value === null ? '' : String(value));
-const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(value));
+const numberOrNull = (value: string) => (value.trim() === '' ? null : decimal(value));
 const textOrNull = (value: string) => value.trim() || null;
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
@@ -345,7 +349,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
             <Input
               id="facts-shifts"
               data-testid="facts-shifts"
-              inputMode="decimal"
+              inputMode="numeric"
               disabled={busy}
               aria-invalid={Boolean(errors.shiftsWorked)}
               aria-describedby={describe('shiftsWorked', 'facts-shifts')}
