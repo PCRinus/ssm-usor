@@ -1,0 +1,86 @@
+import {
+  clientConflictReasons,
+  type WorkAccidentCase,
+  workAccidentErrorReasons,
+  type WorkAccidentStepKey,
+} from '@ssm-usor/contracts';
+
+import {
+  createWorkAccidentSending,
+  type CreateWorkAccidentSendingRequest,
+  getGetWorkAccidentQueryKey,
+  updateWorkAccident,
+  type UpdateWorkAccidentRequest,
+  updateWorkAccidentStep,
+  type UpdateWorkAccidentStepRequest,
+  updateWorkAccidentTriggers,
+  type UpdateWorkAccidentTriggersRequest,
+  type WorkAccidentCaseResponse,
+} from '@/api/generated/api';
+import { apiErrorReason } from '@/api/http';
+import { useApi } from '@/api/use-api';
+import { commonFailure } from '@/lib/api-errors';
+
+import { refreshWorkAccidents } from './work-accident-queries';
+
+export function caseFailure(cause: unknown, fallback: string) {
+  const common = commonFailure(cause);
+  if (common) return common;
+  switch (apiErrorReason(cause)) {
+    case workAccidentErrorReasons.changed:
+      return 'Dosarul s-a schimbat între timp. Am adus varianta nouă; încearcă din nou.';
+    case workAccidentErrorReasons.closed:
+      return 'Dosarul este încheiat și nu se mai modifică.';
+    case workAccidentErrorReasons.communicated:
+      return 'Comunicarea a fost deja făcută; dosarul nu se mai poate șterge.';
+    case workAccidentErrorReasons.evidenceLocked:
+      return 'Fișierul a fost deja trimis și nu se mai poate șterge. Poți încărca o versiune nouă.';
+    case workAccidentErrorReasons.evidenceUnavailable:
+      return 'Unul dintre fișierele alese nu mai este disponibil.';
+    case workAccidentErrorReasons.invalidStep:
+      return 'Pasul nu se mai aplică acestui dosar.';
+    case clientConflictReasons.clientArchived:
+      return 'Clientul este arhivat; dosarele lui nu se mai modifică.';
+    default:
+      return fallback;
+  }
+}
+
+// The API refuses a change made against an older version of the case, so callers await each
+// change before starting the next.
+export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id'>) {
+  const { request, queryClient, key } = useApi();
+  const { clientId, id: caseId } = accident;
+  const caseKey = key(getGetWorkAccidentQueryKey(clientId, caseId));
+
+  async function settle(response: WorkAccidentCaseResponse | null) {
+    if (response) queryClient.setQueryData(caseKey, response);
+    await refreshWorkAccidents(queryClient, clientId, response ? undefined : caseId);
+  }
+
+  async function run<T>(action: () => Promise<T>, onDone: (result: T) => Promise<void>) {
+    try {
+      await onDone(await action());
+    } catch (cause) {
+      if (apiErrorReason(cause) === workAccidentErrorReasons.changed) {
+        await refreshWorkAccidents(queryClient, clientId, caseId);
+      }
+      throw cause;
+    }
+  }
+
+  return {
+    update: (data: UpdateWorkAccidentRequest) =>
+      run(() => updateWorkAccident(clientId, caseId, data, request), settle),
+    triggers: (data: UpdateWorkAccidentTriggersRequest) =>
+      run(() => updateWorkAccidentTriggers(clientId, caseId, data, request), settle),
+    step: (step: WorkAccidentStepKey, data: UpdateWorkAccidentStepRequest) =>
+      run(() => updateWorkAccidentStep(clientId, caseId, step, data, request), settle),
+    send: (data: CreateWorkAccidentSendingRequest) =>
+      run(
+        () => createWorkAccidentSending(clientId, caseId, data, request),
+        () => settle(null)
+      ),
+    refresh: () => refreshWorkAccidents(queryClient, clientId, caseId),
+  };
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ClientOverviewResponseOverview as ClientOverview } from '@/api/generated/api';
 import { clientOverviewRecord } from '@/test/records';
 
 import { isNewClient, newClientRowStates, rowStates, todoRows } from './client-home-model';
@@ -174,6 +175,34 @@ describe('the counts on a client home', () => {
       ['2 lucrători', '2 fișiere', '2 date de completat'],
       ['20 de lucrători', '20 de fișiere', '20 de date de completat'],
     ]);
+  });
+});
+
+describe('the work accidents row on a client home', () => {
+  it('is quiet with nothing open, amber with a deadline ahead and red past it', () => {
+    const state = (workAccidents: ClientOverview['workAccidents']) =>
+      rowStates(clientOverviewRecord({ workAccidents })).workAccidents;
+    expect(state(null)).toEqual({ tone: 'fact', text: 'niciun termen deschis' });
+    expect(state({ dueOn: '2026-12-10', dueAt: null, overdue: false })).toEqual({
+      tone: 'todo',
+      text: 'termen până pe 10.12.2026',
+    });
+    expect(state({ dueOn: '2026-12-01', dueAt: null, overdue: true })).toEqual({
+      tone: 'late',
+      text: 'termen depășit: 01.12.2026',
+    });
+  });
+
+  it('keeps a client with an open case from reading as new', () => {
+    expect(
+      isNewClient(
+        clientOverviewRecord({
+          currentEmployeeCount: 0,
+          lastTrainingHeldOn: null,
+          workAccidents: { dueOn: '2026-12-10', dueAt: null, overdue: false },
+        })
+      )
+    ).toBe(false);
   });
 });
 

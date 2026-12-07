@@ -71,6 +71,7 @@ import { Route as AuthenticatedOrganizatieEchipaRouteImport } from './routes/_au
 import { Route as AuthenticatedTesteIndexRouteImport } from './routes/_authenticated/teste/index';
 import { Route as AuthenticatedTesteBankRouteImport } from './routes/_authenticated/teste/_bank';
 import { Route as AuthenticatedClientiClientIdIndexRouteImport } from './routes/_authenticated/clienti/$clientId/index';
+import { Route as AuthenticatedClientiClientIdAccidenteDeMuncaRouteImport } from './routes/_authenticated/clienti/$clientId/accidente-de-munca';
 import { Route as AuthenticatedClientiClientIdAlteDocumenteRouteImport } from './routes/_authenticated/clienti/$clientId/alte-documente';
 import { Route as AuthenticatedClientiClientIdAngajatiRouteImport } from './routes/_authenticated/clienti/$clientId/angajati';
 import { Route as AuthenticatedClientiClientIdContractRouteImport } from './routes/_authenticated/clienti/$clientId/contract';
@@ -94,6 +95,8 @@ import { Route as AuthenticatedOrganizatieAbonamentAlegeRouteImport } from './ro
 import { Route as AuthenticatedTesteBankSsmRouteImport } from './routes/_authenticated/teste/_bank/ssm';
 import { Route as AuthenticatedTesteBankSuAnualRouteImport } from './routes/_authenticated/teste/_bank/su-anual';
 import { Route as AuthenticatedTesteBankSuLaAngajareRouteImport } from './routes/_authenticated/teste/_bank/su-la-angajare';
+import { Route as AuthenticatedClientiClientIdAccidenteDeMuncaIndexRouteImport } from './routes/_authenticated/clienti/$clientId/accidente-de-munca/index';
+import { Route as AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteImport } from './routes/_authenticated/clienti/$clientId/accidente-de-munca/$caseId';
 import { Route as AuthenticatedClientiClientIdAlteDocumenteIndexRouteImport } from './routes/_authenticated/clienti/$clientId/alte-documente/index';
 import { Route as AuthenticatedClientiClientIdAngajatiIndexRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/index';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId';
@@ -464,6 +467,12 @@ const AuthenticatedClientiClientIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedClientiClientIdRoute,
   } as any);
+const AuthenticatedClientiClientIdAccidenteDeMuncaRoute =
+  AuthenticatedClientiClientIdAccidenteDeMuncaRouteImport.update({
+    id: '/accidente-de-munca',
+    path: '/accidente-de-munca',
+    getParentRoute: () => AuthenticatedClientiClientIdRoute,
+  } as any);
 const AuthenticatedClientiClientIdAlteDocumenteRoute =
   AuthenticatedClientiClientIdAlteDocumenteRouteImport.update({
     id: '/alte-documente',
@@ -601,6 +610,18 @@ const AuthenticatedTesteBankSuLaAngajareRoute =
     id: '/su-la-angajare',
     path: '/su-la-angajare',
     getParentRoute: () => AuthenticatedTesteBankRoute,
+  } as any);
+const AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute =
+  AuthenticatedClientiClientIdAccidenteDeMuncaIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedClientiClientIdAccidenteDeMuncaRoute,
+  } as any);
+const AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute =
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteImport.update({
+    id: '/$caseId',
+    path: '/$caseId',
+    getParentRoute: () => AuthenticatedClientiClientIdAccidenteDeMuncaRoute,
   } as any);
 const AuthenticatedClientiClientIdAlteDocumenteIndexRoute =
   AuthenticatedClientiClientIdAlteDocumenteIndexRouteImport.update({
@@ -851,6 +872,7 @@ export interface FileRoutesByFullPath {
   '/oferte/': typeof AuthenticatedOferteIndexRoute;
   '/organizatie/': typeof AuthenticatedOrganizatieIndexRoute;
   '/teste/': typeof AuthenticatedTesteIndexRoute;
+  '/clienti/$clientId/accidente-de-munca': typeof AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren;
   '/clienti/$clientId/alte-documente': typeof AuthenticatedClientiClientIdAlteDocumenteRouteWithChildren;
   '/clienti/$clientId/angajati': typeof AuthenticatedClientiClientIdAngajatiRouteWithChildren;
   '/clienti/$clientId/contract': typeof AuthenticatedClientiClientIdContractRouteWithChildren;
@@ -875,6 +897,7 @@ export interface FileRoutesByFullPath {
   '/clienti/$clientId/': typeof AuthenticatedClientiClientIdIndexRoute;
   '/oferte/$leadId/': typeof AuthenticatedOferteLeadIdIndexRoute;
   '/organizatie/abonament/': typeof AuthenticatedOrganizatieAbonamentIndexRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
   '/clienti/$clientId/angajati/$employeeId': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdRouteWithChildren;
   '/clienti/$clientId/angajati/nou': typeof AuthenticatedClientiClientIdAngajatiNouRoute;
   '/clienti/$clientId/contract/editare': typeof AuthenticatedClientiClientIdContractEditareRoute;
@@ -884,6 +907,7 @@ export interface FileRoutesByFullPath {
   '/clienti/import/$importId/$section': typeof AuthenticatedClientiImportImportIdSectionRoute;
   '/clienti/import/$importId/evaluari-de-risc': typeof AuthenticatedClientiImportImportIdEvaluariDeRiscRoute;
   '/clienti/import/$importId/fisiere': typeof AuthenticatedClientiImportImportIdFisiereRoute;
+  '/clienti/$clientId/accidente-de-munca/': typeof AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute;
   '/clienti/$clientId/alte-documente/': typeof AuthenticatedClientiClientIdAlteDocumenteIndexRoute;
   '/clienti/$clientId/angajati/': typeof AuthenticatedClientiClientIdAngajatiIndexRoute;
   '/clienti/$clientId/contract/': typeof AuthenticatedClientiClientIdContractIndexRoute;
@@ -969,6 +993,7 @@ export interface FileRoutesByTo {
   '/clienti/$clientId': typeof AuthenticatedClientiClientIdIndexRoute;
   '/oferte/$leadId': typeof AuthenticatedOferteLeadIdIndexRoute;
   '/organizatie/abonament': typeof AuthenticatedOrganizatieAbonamentIndexRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
   '/clienti/$clientId/angajati/nou': typeof AuthenticatedClientiClientIdAngajatiNouRoute;
   '/clienti/$clientId/contract/editare': typeof AuthenticatedClientiClientIdContractEditareRoute;
   '/clienti/$clientId/documente-ssm/$documentId': typeof AuthenticatedClientiClientIdDocumenteSsmDocumentIdRoute;
@@ -976,6 +1001,7 @@ export interface FileRoutesByTo {
   '/clienti/import/$importId/$section': typeof AuthenticatedClientiImportImportIdSectionRoute;
   '/clienti/import/$importId/evaluari-de-risc': typeof AuthenticatedClientiImportImportIdEvaluariDeRiscRoute;
   '/clienti/import/$importId/fisiere': typeof AuthenticatedClientiImportImportIdFisiereRoute;
+  '/clienti/$clientId/accidente-de-munca': typeof AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute;
   '/clienti/$clientId/alte-documente': typeof AuthenticatedClientiClientIdAlteDocumenteIndexRoute;
   '/clienti/$clientId/angajati': typeof AuthenticatedClientiClientIdAngajatiIndexRoute;
   '/clienti/$clientId/contract': typeof AuthenticatedClientiClientIdContractIndexRoute;
@@ -1060,6 +1086,7 @@ export interface FileRoutesById {
   '/_authenticated/oferte/': typeof AuthenticatedOferteIndexRoute;
   '/_authenticated/organizatie/': typeof AuthenticatedOrganizatieIndexRoute;
   '/_authenticated/teste/': typeof AuthenticatedTesteIndexRoute;
+  '/_authenticated/clienti/$clientId/accidente-de-munca': typeof AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren;
   '/_authenticated/clienti/$clientId/alte-documente': typeof AuthenticatedClientiClientIdAlteDocumenteRouteWithChildren;
   '/_authenticated/clienti/$clientId/angajati': typeof AuthenticatedClientiClientIdAngajatiRouteWithChildren;
   '/_authenticated/clienti/$clientId/contract': typeof AuthenticatedClientiClientIdContractRouteWithChildren;
@@ -1084,6 +1111,7 @@ export interface FileRoutesById {
   '/_authenticated/clienti/$clientId/': typeof AuthenticatedClientiClientIdIndexRoute;
   '/_authenticated/oferte/$leadId/': typeof AuthenticatedOferteLeadIdIndexRoute;
   '/_authenticated/organizatie/abonament/': typeof AuthenticatedOrganizatieAbonamentIndexRoute;
+  '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
   '/_authenticated/clienti/$clientId/angajati/$employeeId': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdRouteWithChildren;
   '/_authenticated/clienti/$clientId/angajati/nou': typeof AuthenticatedClientiClientIdAngajatiNouRoute;
   '/_authenticated/clienti/$clientId/contract/editare': typeof AuthenticatedClientiClientIdContractEditareRoute;
@@ -1093,6 +1121,7 @@ export interface FileRoutesById {
   '/_authenticated/clienti/import/$importId/$section': typeof AuthenticatedClientiImportImportIdSectionRoute;
   '/_authenticated/clienti/import/$importId/evaluari-de-risc': typeof AuthenticatedClientiImportImportIdEvaluariDeRiscRoute;
   '/_authenticated/clienti/import/$importId/fisiere': typeof AuthenticatedClientiImportImportIdFisiereRoute;
+  '/_authenticated/clienti/$clientId/accidente-de-munca/': typeof AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute;
   '/_authenticated/clienti/$clientId/alte-documente/': typeof AuthenticatedClientiClientIdAlteDocumenteIndexRoute;
   '/_authenticated/clienti/$clientId/angajati/': typeof AuthenticatedClientiClientIdAngajatiIndexRoute;
   '/_authenticated/clienti/$clientId/contract/': typeof AuthenticatedClientiClientIdContractIndexRoute;
@@ -1176,6 +1205,7 @@ export interface FileRouteTypes {
     | '/oferte/'
     | '/organizatie/'
     | '/teste/'
+    | '/clienti/$clientId/accidente-de-munca'
     | '/clienti/$clientId/alte-documente'
     | '/clienti/$clientId/angajati'
     | '/clienti/$clientId/contract'
@@ -1200,6 +1230,7 @@ export interface FileRouteTypes {
     | '/clienti/$clientId/'
     | '/oferte/$leadId/'
     | '/organizatie/abonament/'
+    | '/clienti/$clientId/accidente-de-munca/$caseId'
     | '/clienti/$clientId/angajati/$employeeId'
     | '/clienti/$clientId/angajati/nou'
     | '/clienti/$clientId/contract/editare'
@@ -1209,6 +1240,7 @@ export interface FileRouteTypes {
     | '/clienti/import/$importId/$section'
     | '/clienti/import/$importId/evaluari-de-risc'
     | '/clienti/import/$importId/fisiere'
+    | '/clienti/$clientId/accidente-de-munca/'
     | '/clienti/$clientId/alte-documente/'
     | '/clienti/$clientId/angajati/'
     | '/clienti/$clientId/contract/'
@@ -1294,6 +1326,7 @@ export interface FileRouteTypes {
     | '/clienti/$clientId'
     | '/oferte/$leadId'
     | '/organizatie/abonament'
+    | '/clienti/$clientId/accidente-de-munca/$caseId'
     | '/clienti/$clientId/angajati/nou'
     | '/clienti/$clientId/contract/editare'
     | '/clienti/$clientId/documente-ssm/$documentId'
@@ -1301,6 +1334,7 @@ export interface FileRouteTypes {
     | '/clienti/import/$importId/$section'
     | '/clienti/import/$importId/evaluari-de-risc'
     | '/clienti/import/$importId/fisiere'
+    | '/clienti/$clientId/accidente-de-munca'
     | '/clienti/$clientId/alte-documente'
     | '/clienti/$clientId/angajati'
     | '/clienti/$clientId/contract'
@@ -1384,6 +1418,7 @@ export interface FileRouteTypes {
     | '/_authenticated/oferte/'
     | '/_authenticated/organizatie/'
     | '/_authenticated/teste/'
+    | '/_authenticated/clienti/$clientId/accidente-de-munca'
     | '/_authenticated/clienti/$clientId/alte-documente'
     | '/_authenticated/clienti/$clientId/angajati'
     | '/_authenticated/clienti/$clientId/contract'
@@ -1408,6 +1443,7 @@ export interface FileRouteTypes {
     | '/_authenticated/clienti/$clientId/'
     | '/_authenticated/oferte/$leadId/'
     | '/_authenticated/organizatie/abonament/'
+    | '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId'
     | '/_authenticated/clienti/$clientId/angajati/$employeeId'
     | '/_authenticated/clienti/$clientId/angajati/nou'
     | '/_authenticated/clienti/$clientId/contract/editare'
@@ -1417,6 +1453,7 @@ export interface FileRouteTypes {
     | '/_authenticated/clienti/import/$importId/$section'
     | '/_authenticated/clienti/import/$importId/evaluari-de-risc'
     | '/_authenticated/clienti/import/$importId/fisiere'
+    | '/_authenticated/clienti/$clientId/accidente-de-munca/'
     | '/_authenticated/clienti/$clientId/alte-documente/'
     | '/_authenticated/clienti/$clientId/angajati/'
     | '/_authenticated/clienti/$clientId/contract/'
@@ -1891,6 +1928,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientiClientIdIndexRouteImport;
       parentRoute: typeof AuthenticatedClientiClientIdRoute;
     };
+    '/_authenticated/clienti/$clientId/accidente-de-munca': {
+      id: '/_authenticated/clienti/$clientId/accidente-de-munca';
+      path: '/accidente-de-munca';
+      fullPath: '/clienti/$clientId/accidente-de-munca';
+      preLoaderRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaRouteImport;
+      parentRoute: typeof AuthenticatedClientiClientIdRoute;
+    };
     '/_authenticated/clienti/$clientId/alte-documente': {
       id: '/_authenticated/clienti/$clientId/alte-documente';
       path: '/alte-documente';
@@ -2051,6 +2095,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/teste/su-la-angajare';
       preLoaderRoute: typeof AuthenticatedTesteBankSuLaAngajareRouteImport;
       parentRoute: typeof AuthenticatedTesteBankRoute;
+    };
+    '/_authenticated/clienti/$clientId/accidente-de-munca/': {
+      id: '/_authenticated/clienti/$clientId/accidente-de-munca/';
+      path: '/';
+      fullPath: '/clienti/$clientId/accidente-de-munca/';
+      preLoaderRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaIndexRouteImport;
+      parentRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaRoute;
+    };
+    '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId': {
+      id: '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId';
+      path: '/$caseId';
+      fullPath: '/clienti/$clientId/accidente-de-munca/$caseId';
+      preLoaderRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteImport;
+      parentRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaRoute;
     };
     '/_authenticated/clienti/$clientId/alte-documente/': {
       id: '/_authenticated/clienti/$clientId/alte-documente/';
@@ -2281,6 +2339,24 @@ const AuthenticatedActualizariRouteWithChildren =
     AuthenticatedActualizariRouteChildren,
   );
 
+interface AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren {
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
+  AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute;
+}
+
+const AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren: AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren =
+  {
+    AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute:
+      AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute,
+    AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute:
+      AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute,
+  };
+
+const AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren =
+  AuthenticatedClientiClientIdAccidenteDeMuncaRoute._addFileChildren(
+    AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren,
+  );
+
 interface AuthenticatedClientiClientIdAlteDocumenteRouteChildren {
   AuthenticatedClientiClientIdAlteDocumenteIndexRoute: typeof AuthenticatedClientiClientIdAlteDocumenteIndexRoute;
 }
@@ -2465,6 +2541,7 @@ const AuthenticatedClientiClientIdPosturiRouteWithChildren =
   );
 
 interface AuthenticatedClientiClientIdRouteChildren {
+  AuthenticatedClientiClientIdAccidenteDeMuncaRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren;
   AuthenticatedClientiClientIdAlteDocumenteRoute: typeof AuthenticatedClientiClientIdAlteDocumenteRouteWithChildren;
   AuthenticatedClientiClientIdAngajatiRoute: typeof AuthenticatedClientiClientIdAngajatiRouteWithChildren;
   AuthenticatedClientiClientIdContractRoute: typeof AuthenticatedClientiClientIdContractRouteWithChildren;
@@ -2481,6 +2558,8 @@ interface AuthenticatedClientiClientIdRouteChildren {
 
 const AuthenticatedClientiClientIdRouteChildren: AuthenticatedClientiClientIdRouteChildren =
   {
+    AuthenticatedClientiClientIdAccidenteDeMuncaRoute:
+      AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren,
     AuthenticatedClientiClientIdAlteDocumenteRoute:
       AuthenticatedClientiClientIdAlteDocumenteRouteWithChildren,
     AuthenticatedClientiClientIdAngajatiRoute:
