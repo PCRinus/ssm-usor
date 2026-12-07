@@ -1,7 +1,7 @@
 import unittest
 
-from chapters import (articles_from_chapter_one, chapters_on_new_pages, contents_on_its_own_page, in_sentence_case,
-                      sentence_case, titled_contents)
+from chapters import (articles_from_chapter_one, cased_contents_title, chapters_on_new_pages, contents_on_its_own_page,
+                      in_sentence_case, sentence_case, titled_contents)
 
 
 class SentenceCase(unittest.TestCase):
@@ -42,6 +42,13 @@ class Paragraphs(unittest.TestCase):
                      '<w:r><w:rPr><w:rStyle w:val="tpt1"/><w:b/></w:rPr><w:t xml:space="preserve"> – {{client.legalName}}</w:t></w:r></w:p>')
         self.assertEqual(titled_contents(paragraph),
                          '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Cuprins</w:t></w:r></w:p>')
+
+    def test_the_fire_safety_contents_keeps_its_line_and_the_clients_name(self):
+        paragraph = ('<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>CUPRINS IPSU</w:t></w:r>'
+                     '<w:r><w:t xml:space="preserve"> – {{client.legalName}}</w:t></w:r></w:p>')
+        cased = cased_contents_title(paragraph)
+        self.assertEqual(cased, paragraph.replace('CUPRINS IPSU', 'Cuprins IPSU'))
+        self.assertEqual(cased_contents_title(cased), cased)
 
 
 def paragraph(text, style=None):

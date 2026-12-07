@@ -1548,7 +1548,9 @@ describe('fire-safety set', () => {
     expect(text).toContain(
       'Administrator/Conducător – telefon domiciliu\nDE COMPLETAT(telefonul de domiciliu)'
     );
-    expect(text).toContain('– Magazin: Timișoara, Str. Lungă 5– Depozit: Timișoara, Str. Scurtă 2');
+    expect(text).toContain(
+      '– Magazin: Timișoara, Str. Lungă 5\n– Depozit: Timișoara, Str. Scurtă 2'
+    );
     expect(text).toContain(
       '1. Date generale privind apărarea împotriva incendiilor și protecția civilă\n1.1. Aspecte generale'
     );
@@ -1878,7 +1880,7 @@ describe('fire-safety set', () => {
     const text = documentText(renderDocument(own, stageTwoData));
     const chapter = text.slice(
       text.lastIndexOf('Capitolul XXIV.'),
-      text.lastIndexOf('BIBLIOGRAFIE')
+      text.lastIndexOf('Bibliografie')
     );
     expect(chapter.split('\n').filter(Boolean)).toEqual([
       'Capitolul XXIV. Instrucțiuni proprii în domeniul situațiilor de urgență specifice activităților și echipamentelor de muncă din cadrul S.C. CLIENT DEMO S.R.L.',
@@ -1887,7 +1889,7 @@ describe('fire-safety set', () => {
       'Anexa 2. I.P.S.U. Depozitarea buteliilor (versiunea din 02.10.2026)',
     ]);
     expect(text).toMatch(
-      /^Capitolul XXIII\. Dispoziții finale\nCapitolul XXIV\. Instrucțiuni proprii .*S\.C\. CLIENT DEMO S\.R\.L\.\nBIBLIOGRAFIE\nAnexa 1\. I\.P\.S\.U\. Lucrul cu foc deschis\nAnexa 2\. I\.P\.S\.U\. Depozitarea buteliilor$/m
+      /^Capitolul XXIII\. Dispoziții finale\nCapitolul XXIV\. Instrucțiuni proprii .*S\.C\. CLIENT DEMO S\.R\.L\.\nBibliografie\nAnexa 1\. I\.P\.S\.U\. Lucrul cu foc deschis\nAnexa 2\. I\.P\.S\.U\. Depozitarea buteliilor$/m
     );
 
     const none = documentText(
@@ -1895,7 +1897,7 @@ describe('fire-safety set', () => {
     );
     expect(
       none
-        .slice(none.lastIndexOf('Capitolul XXIV.'), none.lastIndexOf('BIBLIOGRAFIE'))
+        .slice(none.lastIndexOf('Capitolul XXIV.'), none.lastIndexOf('Bibliografie'))
         .split('\n')
         .filter(Boolean)
         .slice(1)
@@ -2007,7 +2009,7 @@ describe('fire-safety set', () => {
         })
       );
     const [large, small] = [textAt(true), textAt(false)];
-    const fromTen = '(Preluare din OMAI 163/2007 – art. 17) Actele de autoritate';
+    const fromTen = '(Preluare din OMAI 163/2007 – art. 17)\nActele de autoritate';
     const underTen = '(Preluare din OMAI 163/2007 – art. 20 alin. (2) și (3))';
     expect(large).toContain(fromTen);
     expect(large).toContain(
@@ -2224,5 +2226,77 @@ describe('fire-safety set', () => {
     expect(text).toContain(
       'Instructajul a fost efectuat de\nSe marchează cu X\nDan MARIN, cadru tehnic cu atribuții în domeniul apărării împotriva incendiilor\nIon VLAD, Șef magazin (conducător al locului de muncă)\nAltă persoană (numele și funcția):'
     );
+  });
+
+  describe('in the house layout', () => {
+    const paragraphsOf = (name: string) =>
+      bodyOf(name).match(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g) ?? [];
+    const spoken = (paragraph: string) =>
+      [...paragraph.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)]
+        .map((match) => match[1] ?? '⇥')
+        .join('');
+
+    it("bolds the letters of the training themes cover's list, a tab after each", () => {
+      const items = paragraphsOf('fire/3.0_fire_cover_training_themes.docx').filter((paragraph) =>
+        /^[a-z]\)⇥/.test(spoken(paragraph))
+      );
+      expect(items.length).toBeGreaterThan(3);
+      for (const item of items) {
+        expect(item).toMatch(/<w:ind w:hanging="360" w:left="720"\/>/);
+        expect(item.match(/<w:r>[\s\S]*?<\/w:r>/)![0]).toContain('<w:b/>');
+      }
+    });
+
+    it("sets decision 2's kinds of training as bold lead-ins, no longer underlined", () => {
+      const kinds = [
+        'Instructajul introductiv general:',
+        'Instructajul specific locului de muncă:',
+        'Instructajul periodic:',
+        'Instructajul pe schimb:',
+        'Instructajul special pentru lucrări periculoase:',
+      ];
+      const leadIns = paragraphsOf('fire/1.2_fire_decision_training.docx').filter((paragraph) =>
+        kinds.includes(spoken(paragraph).trim())
+      );
+      expect(leadIns).toHaveLength(kinds.length);
+      for (const leadIn of leadIns) {
+        expect(leadIn).not.toMatch(/<w:u w:val="(?!none)/);
+        expect(leadIn).toContain('<w:keepNext/>');
+        for (const run of leadIn.match(/<w:r>[\s\S]*?<\/w:r>/g)!) expect(run).toContain('<w:b/>');
+      }
+    });
+
+    it("hangs the installation register's numbered notes from their numbers", () => {
+      const notes = paragraphsOf('fire/6.3_fire_installation_register.docx').filter((paragraph) =>
+        /^\d\.⇥/.test(spoken(paragraph))
+      );
+      expect(notes.length).toBeGreaterThan(0);
+      for (const note of notes) expect(note).toContain('<w:ind w:left="360" w:hanging="360"/>');
+      const caption = paragraphsOf('fire/6.3_fire_installation_register.docx').find((paragraph) =>
+        spoken(paragraph).includes('Semnătura –')
+      )!;
+      expect(spoken(caption)).toBe('– Semnătura –');
+    });
+
+    it("hangs the workplace organization's rubric from its numbers in their cells", () => {
+      const rubric = paragraphsOf('fire/5.2_fire_workplace_organization.docx').filter((paragraph) =>
+        /^\d+\.⇥/.test(spoken(paragraph))
+      );
+      expect(rubric.length).toBeGreaterThan(2);
+      for (const item of rubric) expect(item).toContain('<w:ind w:left="227" w:hanging="227"/>');
+    });
+
+    it("marks the site sheet's merged values for the merge to hang their dash lines", () => {
+      const name = 'fire/7.1_fire_site_sheet.docx';
+      const styles = new PizZip(read(name)).file('word/styles.xml')!.asText();
+      expect(styles).toMatch(
+        /w:styleId="DashLines"[^>]*>[\s\S]*?<w:basedOn w:val="TableContents"\/>/
+      );
+      const marked = paragraphsOf(name).filter((paragraph) =>
+        paragraph.includes('<w:pStyle w:val="DashLines"/>')
+      );
+      expect(marked.length).toBeGreaterThan(0);
+      for (const paragraph of marked) expect(spoken(paragraph)).toContain('{{value}}');
+    });
   });
 });

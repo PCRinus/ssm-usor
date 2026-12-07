@@ -84,12 +84,13 @@ function withHeadingInTextBox(docx: Uint8Array) {
   return zip.generate({ type: 'uint8array' });
 }
 
-describe.skipIf(!converter)('the contents of the occupational safety set, in the PDF', () => {
+describe.skipIf(!converter)('the contents of both safety sets, in the PDF', () => {
   const files = [
     '2.1_general_training_material.docx',
     '3.1_own_instructions.docx',
     '9.1_risk_assessment.docx',
     '11.1_employer_briefing.docx',
+    'fire/2.1_fire_own_instructions.docx',
   ];
   const cases = files.flatMap((name) =>
     setSamples.flatMap(({ label, data }) => [

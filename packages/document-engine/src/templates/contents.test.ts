@@ -151,15 +151,53 @@ describe('the annex lines under the contents of 3.1', () => {
 });
 
 describe('the contents of the fire-safety own instructions', () => {
-  it('keeps one run per entry, the hang of its own style', () => {
-    const bytes = read('fire/2.1_fire_own_instructions.docx');
-    const styles = partOf(bytes, 'word/styles.xml');
-    expect(styles).not.toContain('ContentsLabels');
-    const entries = entriesOf(fillTableOfContents(partOf(bytes, 'word/document.xml'), styles));
-    expect(entries.length).toBeGreaterThan(5);
+  const bytes = read('fire/2.1_fire_own_instructions.docx');
+  const body = partOf(bytes, 'word/document.xml');
+  const styles = partOf(bytes, 'word/styles.xml');
+  const column = /<w:tab w:val="left" w:pos="(\d+)"\/>/.exec(
+    styleOf(styles, 'ContentsLabels1')
+  )![1];
+
+  it('keeps its line and the client, only its first word in sentence case', () => {
+    const control = body.lastIndexOf('<w:sdt>', body.indexOf('Table of Contents'));
+    const title = body
+      .slice(0, control)
+      .match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)!
+      .at(-1)!;
+    expect(documentTextOf(title)).toBe('Cuprins IPSU – {{client.legalName}}');
+  });
+
+  it('prints every label in bold on its column, a tab, then the title in regular', () => {
+    const entries = entriesOf(fillTableOfContents(body, styles));
+    expect(entries).toHaveLength(25);
     for (const entry of entries) {
-      expect(entry).not.toContain('<w:tab/>');
-      expect(entry).not.toContain('<w:b/>');
+      const text = documentTextOf(entry);
+      if (text === 'Bibliografie') continue;
+      const runs = runsOf(
+        entry.replace(/<w:r><w:fldChar[^>]*\/><\/w:r>|<w:r><w:instrText[\s\S]*?<\/w:r>/g, '')
+      );
+      expect(runs, text).toHaveLength(3);
+      const [bold, tab, title] = runs as [string, string, string];
+      expect(documentTextOf(bold), text).toMatch(label);
+      expect(bold).toContain('<w:b/>');
+      expect(tab).toBe('<w:r><w:tab/></w:r>');
+      expect(title).not.toContain('<w:b/>');
+      expect(entry).toContain(`<w:ind w:left="${column}"`);
+    }
+  });
+
+  it('hangs its annex lines and those of chapter XXIV like the entries, the label bold', () => {
+    const lines = body.match(
+      /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?Anexa \{\{number\}\}\.(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g
+    )!;
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      expect(line).toContain(`<w:ind w:left="${column}" w:hanging="${column}"/>`);
+      expect(line).toContain(`<w:tab w:val="left" w:pos="${column}"/>`);
+      const runs = runsOf(line);
+      expect(runs[0]).toContain('<w:b/>');
+      expect(documentTextOf(runs[0]!)).toBe('Anexa {{number}}.');
+      expect(runs.at(-1)).not.toContain('<w:b/>');
     }
   });
 });

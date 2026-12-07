@@ -56,7 +56,7 @@ function withHangingDash(paragraph: string) {
   );
 }
 
-function hangMeasures(paragraph: string) {
+function linesOf(paragraph: string) {
   const opening = /^<w:p\b[^>]*>/.exec(paragraph)![0];
   const own =
     /^<w:pPr\/>|^<w:pPr>[\s\S]*?<\/w:pPr>/.exec(paragraph.slice(opening.length))?.[0] ?? '';
@@ -76,6 +76,11 @@ function hangMeasures(paragraph: string) {
     });
   }
   lines[lines.length - 1] += body.slice(at);
+  return { opening, properties, lines };
+}
+
+function hangMeasures(paragraph: string) {
+  const { opening, properties, lines } = linesOf(paragraph);
   const measures: string[] = [];
   for (const line of lines) {
     if (textOf(line).trim() === '') continue;
@@ -88,6 +93,23 @@ function hangMeasures(paragraph: string) {
     .join('');
 }
 
+// A paragraph the template marks with this style (the fire-safety site sheet's values) holds
+// lines of any kind: each becomes a paragraph, and only a dash's hangs from it.
+const dashLinesStyle = '<w:pStyle w:val="DashLines"/>';
+
+function hangMarkedLines(paragraph: string) {
+  const { opening, properties, lines } = linesOf(paragraph);
+  const said = lines.filter((line) => textOf(line).trim() !== '');
+  if (!said.some((line) => dashLine.test(textOf(line)))) return paragraph;
+  return said
+    .map((line) =>
+      dashLine.test(textOf(line))
+        ? withHangingDash(`${opening}${hung(properties)}${line}</w:p>`)
+        : `${opening}${properties}${line}</w:p>`
+    )
+    .join('');
+}
+
 function measuresCell(cell: string) {
   return cell.replace(paragraphPattern, (paragraph) =>
     dashLine.test(textOf(paragraph)) ? hangMeasures(paragraph) : paragraph
@@ -95,8 +117,12 @@ function measuresCell(cell: string) {
 }
 
 export function hangDashLines(xml: string): string {
-  let result = xml;
-  for (const [start, end] of topLevelTables(xml).reverse()) {
+  let result = xml.includes(dashLinesStyle)
+    ? xml.replace(paragraphPattern, (paragraph) =>
+        paragraph.includes(dashLinesStyle) ? hangMarkedLines(paragraph) : paragraph
+      )
+    : xml;
+  for (const [start, end] of topLevelTables(result).reverse()) {
     const table = result.slice(start, end);
     if (!table.includes(`<w:tblStyle w:val="${houseTable}"/>`)) continue;
     const rows = table.match(rowPattern) ?? [];

@@ -6,6 +6,7 @@ import unittest
 from typography import (article_labels, article_levels, article_paragraphs, dash_bullets, dash_lines_in_cells,
                         heading_line_of_its_own, heading_scale, house_order, lists, plain_articles, typed_hyphens,
                         typography)
+from fire_typography import CLOSING, closed, fire_typography, topic_lead_ins, typed_lists
 
 STYLES = ('<w:styles><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>'
           '<w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style>'
@@ -247,6 +248,10 @@ class Cells(unittest.TestCase):
             self.assertIn('<w:t xml:space="preserve">–</w:t><w:tab/>', item)
         self.assertNotIn('<w:br/>', split)
 
+    def test_leaves_a_caption_framed_by_dashes_as_it_is(self):
+        framed = body('<w:tbl><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">– Semnătura –</w:t></w:r></w:p></w:tc></w:tr></w:tbl>')
+        self.assertEqual(dash_lines_in_cells(framed), framed)
+
 
 class Again(unittest.TestCase):
     def test_changes_nothing_the_second_time(self):
@@ -291,6 +296,69 @@ class Headings(unittest.TestCase):
         xml = heading_scale(body(paragraph('text'), section, paragraph('Anexa Nr. 3.', style='Heading1')))
         self.assertEqual(self.spacing(xml, 'Anexa Nr. 3.'), ('0', '280'))
         self.assertIn('<w:sectPr>', xml)
+
+
+SECTION = '<w:sectPr><w:pgSz w:w="11906"/></w:sectPr>'
+
+
+class FireSafety(unittest.TestCase):
+    def test_hangs_a_typed_dash_one_tier_in_and_a_typed_letter_on_the_margin(self):
+        document = body(paragraph('Se verifică:'), paragraph('– stingătoarele;', after=120), paragraph('a) hidranții;'),
+                        paragraph('– centrat').replace('<w:pPr>', '<w:pPr><w:jc w:val="center"/>'),
+                        paragraph('1. Titlu', bold=True), paragraph('– listă', num=3))
+        laid = typed_lists(document)
+        items = re.findall(r'<w:p>.*?</w:p>', laid)
+        self.assertIn('<w:ind w:left="720" w:hanging="360"/>', items[1])
+        self.assertIn('–</w:t><w:tab/><w:t xml:space="preserve">stingătoarele;', re.sub(r'</?w:r>', '', items[1]))
+        self.assertIn('w:after="40"', items[1])
+        self.assertIn('<w:ind w:left="360" w:hanging="360"/>', items[2])
+        for untouched in items[3:]:
+            self.assertNotIn('<w:tab/>', untouched)
+        self.assertEqual(typed_lists(laid), laid)
+
+    def test_keeps_a_lettered_outline_as_printed(self):
+        numbering = NUMBERING.replace('</w:numbering>', f'<w:abstractNum w:abstractNumId="4">{level(0, "decimal", "%1.", 1080)}'
+                                      '</w:abstractNum><w:num w:numId="4"><w:abstractNumId w:val="4"/></w:num></w:numbering>')
+        document = body(paragraph('Reguli:'), paragraph('Evacuarea:', num=2), paragraph('Menținerea:', num=4))
+        _, _, laid = typography(document, STYLES, numbering, False, '1.2_fire_decision_training.docx', fire=True)
+        labels = lambda xml: [label for label in re.findall(r'<w:lvlText w:val="([^"]*)"/>', xml) if label not in '•–']  # noqa: E731
+        self.assertEqual(labels(laid), labels(numbering))
+
+    def test_gives_a_heading_its_look_without_an_outline_and_caps_the_room_above_it(self):
+        document = body(paragraph('Lista substanțelor.', after=240), paragraph('Substanța {{$index}}: {{name}}', bold=True),
+                        paragraph('text'), SECTION)
+        laid, _ = fire_typography(document, STYLES, '5.3_fire_substances_list.docx')
+        items = re.findall(r'<w:p>.*?</w:p>', laid)
+        self.assertIn('w:after="120"', items[0])
+        self.assertIn('<w:keepNext/>', items[1])
+        self.assertIn('<w:sz w:val="22"/>', items[1])
+        self.assertNotIn('Heading', laid)
+        self.assertEqual(fire_typography(laid, STYLES, '5.3_fire_substances_list.docx')[0], laid)
+
+    def test_a_subchapter_right_under_its_chapter_has_no_room_above_it(self):
+        document = body(paragraph('1. Date generale', bold=True), paragraph('1.1. Clădirea', bold=True), paragraph('text'),
+                        SECTION)
+        laid, _ = fire_typography(document, STYLES, '7.1_fire_site_sheet.docx')
+        chapter, subchapter = re.findall(r'<w:p>.*?</w:p>', laid)[:2]
+        self.assertRegex(chapter, r'<w:spacing w:after="280" w:before="120"/>')
+        self.assertRegex(subchapter, r'<w:spacing w:after="160" w:before="0"/>')
+
+    def test_makes_an_underlined_topic_a_bold_lead_in(self):
+        topic = paragraph('Instruirea introductiv-generală:', num=2).replace('<w:r>', '<w:r><w:rPr><w:u w:val="single"/></w:rPr>')
+        laid = topic_lead_ins(body(topic, paragraph('text')))
+        lead_in = re.findall(r'<w:p>.*?</w:p>', laid)[0]
+        self.assertNotIn('<w:u ', lead_in)
+        self.assertIn('<w:b/>', lead_in)
+        self.assertIn('<w:keepNext/>', lead_in)
+        self.assertEqual(topic_lead_ins(laid), laid)
+
+    def test_closes_a_document_that_ends_with_a_table(self):
+        table = '<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>'
+        once = closed(body(table, SECTION))
+        self.assertIn(f'</w:tbl>{CLOSING}<w:sectPr', once)
+        self.assertEqual(closed(once), once)
+        ended = body(table, paragraph('Semnătura'), SECTION)
+        self.assertEqual(closed(ended), ended)
 
 
 if __name__ == '__main__':

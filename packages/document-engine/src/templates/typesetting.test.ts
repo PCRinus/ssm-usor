@@ -114,7 +114,7 @@ describe('typesetting', () => {
     for (const heading of headings) {
       expect(heading).toMatch(
         name.startsWith('fire/')
-          ? /^Capitolul [IVXLC]+\.|^BIBLIOGRAFIE$/
+          ? /^Capitolul [IVXLC]+\.|^Bibliografie$/
           : /^(Subc|C)apitolul [IVXLC]+\.[IVXLC.{}a-z]* \p{Lu}|^Anexa Nr\. \d\.|^Bibliografie$/u
       );
     }
@@ -1114,6 +1114,83 @@ describe('house styles of the occupational safety set', () => {
     );
     if (evacuation >= 0)
       expect(paragraphs[evacuation + 1]).toMatch(/<w:ind w:left="1440" w:hanging="360"\/>/);
+  });
+});
+
+describe('house styles of the fire-safety set', () => {
+  const paragraphsOf = (xml: string) => xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? [];
+  const ownInstructions = 'fire/2.1_fire_own_instructions.docx';
+
+  it.each(fireFiles.filter((name) => name !== ownInstructions))(
+    '%s gives none of its paragraphs an outline level, its headings their look alone',
+    (name) => {
+      expect(bodyOf(name)).not.toMatch(/<w:pStyle w:val="Heading\d"\/>|<w:outlineLvl/);
+    }
+  );
+
+  it.each([
+    ['fire/5.3_fire_substances_list.docx', /^Substanța \{\{\$index\}\}: /, 22],
+    ['fire/7.2_fire_annual_report.docx', /^\d\. /, 24],
+    ['fire/7.2_fire_annual_report.docx', /^\d\.\{\{\$index\}\}\. /, 22],
+    ['fire/1.6_fire_decision_instructions.docx', /^[IVX]+\. \S/, 24],
+  ] as const)(
+    '%s sets its headings %s centred at the size of their level, with what follows',
+    (name, pattern, size) => {
+      const headings = paragraphsOf(bodyOf(name)).filter(
+        (paragraph) => pattern.test(documentTextOf(paragraph)) && /<w:b\/>/.test(paragraph)
+      );
+      expect(headings.length).toBeGreaterThan(0);
+      for (const heading of headings) {
+        expect(heading).toContain('<w:jc w:val="center"/>');
+        expect(heading).toContain('<w:keepNext/>');
+        expect(heading).toContain(`<w:sz w:val="${size}"/>`);
+      }
+    }
+  );
+
+  it('starts every chapter of the own instructions and its bibliography on a page', () => {
+    const headings = paragraphsOf(bodyOf(ownInstructions)).filter((paragraph) =>
+      /<w:pStyle w:val="Heading1"\/>/.test(paragraph)
+    );
+    expect(headings).toHaveLength(25);
+    for (const heading of headings)
+      expect(heading, documentTextOf(heading)).toContain('<w:pageBreakBefore/>');
+  });
+
+  it("starts the training themes' chapters II and III on a page, chapter I under the title", () => {
+    const chapters = paragraphsOf(bodyOf('fire/3.1_fire_training_themes.docx')).filter(
+      (paragraph) => /^Capitolul [IVX]+\. /.test(documentTextOf(paragraph))
+    );
+    expect(chapters.map((chapter) => chapter.includes('<w:pageBreakBefore/>'))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("keeps 1.2's kinds of training lettered A. to G., as its text cites them", () => {
+    const numbering = new PizZip(read('fire/1.2_fire_decision_training.docx'))
+      .file('word/numbering.xml')!
+      .asText();
+    expect(numbering).toMatch(/<w:numFmt w:val="upperLetter"\/><w:lvlText w:val="%1\."\/>/);
+  });
+
+  it.each(['fire/5.1_fire_means_list.docx', 'fire/7.2_fire_annual_report.docx'])(
+    '%s hangs a typed dash one tier in, a tab after it',
+    (name) => {
+      const dashes = paragraphsOf(bodyOf(name).replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, '')).filter(
+        (paragraph) => /^–\t?\S/.test(documentTextOf(paragraph).replace(/^– /, '–'))
+      );
+      const hung = dashes.filter((paragraph) => paragraph.includes('<w:tab/>'));
+      expect(hung.length).toBeGreaterThan(0);
+      for (const dash of hung) expect(dash).toContain('<w:ind w:left="720" w:hanging="360"/>');
+    }
+  );
+
+  it.each(fireFiles)('%s keeps the paragraph Word needs after a closing table', (name) => {
+    const body = bodyOf(name);
+    const section = body.lastIndexOf('<w:sectPr');
+    expect(body.slice(0, section).trimEnd().endsWith('</w:tbl>')).toBe(false);
   });
 });
 

@@ -439,6 +439,7 @@ def plain_articles(document, styles_xml):
 # at the head of a paragraph is bold, as the articles' are, and an article's body regular even
 # where a run of the original says bold.
 ARTICLE_DOCUMENTS = ('2.1_general_training_material.docx', '3.1_own_instructions.docx', '11.1_employer_briefing.docx')
+FIRE_ARTICLE_DOCUMENT = '2.1_fire_own_instructions.docx'
 LEADING_LABEL = re.compile(r'\s*(\(\d+\)|[a-z]\))(?=\s)')
 
 
@@ -1056,7 +1057,8 @@ def dash_lines_in_cells(document):
 def hung_dash(paragraph):
     said = unescaped(text_of(paragraph))
     dash = re.match(r'\s*[–-][ \t]+(?=[^\W\d_])', said)
-    if not dash:
+    # A dash on both sides frames a caption ("– Semnătura –"), not an item.
+    if not dash or re.search(r'[ \t][–-]$', said.rstrip()):
         return paragraph
     paragraph = set_indent(paragraph, CELL_HANG, CELL_HANG, tab=False)
     return replace_text_range(paragraph, 0, dash.end(), f'{DASH}\t')
@@ -1113,7 +1115,7 @@ def replace_text_range(paragraph, start, end, replacement):
     return paragraph
 
 
-def typography(document, styles, numbering, contents, name=None):
+def typography(document, styles, numbering, contents, name=None, fire=False):
     if contents:
         document = heading_scale(document)
     else:
@@ -1121,11 +1123,14 @@ def typography(document, styles, numbering, contents, name=None):
     if numbering is not None:
         document = article_paragraphs(document, styles, numbering, contents)
     document, styles = plain_articles(document, styles)
-    if name in ARTICLE_DOCUMENTS:
+    if name in ARTICLE_DOCUMENTS or name == FIRE_ARTICLE_DOCUMENT:
         document = article_labels(document, styles)
     document = typed_hyphens(document)
     if numbering is not None:
-        document, numbering = house_order(document, styles, numbering, name)
+        if not fire:
+            document, numbering = house_order(document, styles, numbering, name)
         numbering = article_levels(dash_bullets(numbering), wide=articles(document, styles, numbering) > 99)
         document, numbering = lists(document, styles, numbering)
+    elif fire:
+        document, _ = lists(document, styles, '')
     return dash_lines_in_cells(document), styles, numbering

@@ -346,7 +346,11 @@ def annex_matrix(table):
     if len(rows) != 5 or text_of(rows[0]) != 'ÎntocmitVerificatAprobat':
         return None
     if text_of(rows[2]) == ANNEX_CAPTION * 3:
-        return table
+        # The house table sizes every cell again on each sweep, the caption with them.
+        captions = PARAGRAPH.sub(lambda match: with_properties(
+            with_text(match.group(), ANNEX_CAPTION, label_run_properties),
+            lambda inner: put(inner, 'rPr', label_run_properties(element(inner, 'rPr')), P_PR_ORDER)), rows[2])
+        return rebuilt(table, rows, rows[:2] + [captions] + rows[3:])
     if text_of(rows[-1]) != 'Semnătura:' * 3:
         return None
     headings, names, roles, dates, signing = rows

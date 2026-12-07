@@ -15,6 +15,7 @@ import re
 import zipfile
 
 from fire_tables import SIGNING_HEIGHT, fire_tables_part
+from fire_typography import closed
 from signatures import fire_signing_space
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -637,7 +638,7 @@ def write(source, target, body, header=None):
             if name in ('word/document.xml', 'word/styles.xml'):
                 xml = fire_tables_part(name, data.decode('utf-8'), True, os.path.basename(target))
                 if name == 'word/document.xml':
-                    xml = fire_signing_space(xml)
+                    xml = closed(fire_signing_space(xml))
                 data = xml.encode('utf-8')
             package.writestr(info, data)
 

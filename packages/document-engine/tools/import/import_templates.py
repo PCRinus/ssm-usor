@@ -41,12 +41,13 @@ from com.sun.star.text.ControlCharacter import PARAGRAPH_BREAK
 from com.sun.star.text.HoriOrientation import FULL as FULL_WIDTH
 
 from bookmarks import hidden_bookmarks
-from chapters import (articles_from_chapter_one, chapters_on_new_pages, contents_on_its_own_page, in_sentence_case,
-                      titled_contents)
+from chapters import (articles_from_chapter_one, cased_contents_title, chapters_on_new_pages, contents_on_its_own_page,
+                      in_sentence_case, titled_contents)
 from citation_notes import citation_notes
 from contents import column_style, column_style_id, label_columns
 from decision_pages import decision_pages
 from fire_tables import TRAINING_SHEET, fire_tables_part
+from fire_typography import fire_typography, typed_lists
 from fonts import arial_part, in_arial_alone
 from signatures import fire_signing_space, signing_space
 from landscape_binding import landscape_bound_on_top
@@ -54,7 +55,7 @@ from risk_assessment import NAME as RISK_ASSESSMENT, risk_assessment, sized_brea
 from table_style import (P_PR_ORDER, R_PR_ORDER, draws_house_tables, edit_properties, house_tables_part, in_schema_order,
                          in_schema_values,
                          marked_for_content_widths, put)
-from typography import house_heading_style, paragraph_styles, typography, without_headings
+from typography import house_heading_style, paragraph_styles, replace_text_range, typography, without_headings
 from word_layout import OUTSIDE_FILES, lays_out_as_word_2013, word_2013_part
 
 ROOT = '/work'
@@ -1931,9 +1932,10 @@ TABLES_OF_CONTENTS = {
         'joined': r'^Anexa Nr\. \d\.$',
     },
     '2.1_fire_own_instructions': {
-        'title': r'^CUPRINS IPSU',
+        'title': r'^(?i:cuprins) IPSU',
         'end': r'^\{\{#annexes\}\}$',
-        'headings': [(1, r'^Capitolul [IVXLC]+\. '), (1, r'^BIBLIOGRAFIE$')],
+        'keepsTitle': True,
+        'headings': [(1, r'^Capitolul [IVXLC]+\. '), (1, r'^(?i:bibliografie)$')],
     },
 }
 PARAGRAPH_STYLE = re.compile(r'<w:pStyle w:val="([^"]+)"/>')
@@ -2019,12 +2021,15 @@ def table_of_contents(xml, styles, spec, ssm_style=False):
         control = xml.rindex('<w:sdt>', 0, xml.index('docPartGallery w:val="Table of Contents"'))
         title_start, title_end = [(start, end) for kind, start, end in body_blocks(xml)
                                   if kind == 'p' and end <= control][-1]
-        xml = xml[:title_start] + titled_contents(xml[title_start:title_end]) + xml[title_end:]
+        titled = cased_contents_title if spec.get('keepsTitle') else titled_contents
+        xml = xml[:title_start] + titled(xml[title_start:title_end]) + xml[title_end:]
         contents_end = xml.index('</w:sdt>', xml.index('docPartGallery w:val="Table of Contents"'))
     xml, styles = paragraph_styles(xml, styles)
     columns = label_columns(contents_labels(xml, contents_end)) if ssm_style else {}
     if spec.get('pageAfter'):
         xml = contents_page(xml, contents_end, columns.get(1))
+    if spec.get('keepsTitle'):
+        xml = hung_annex_lines(xml, contents_end, columns.get(1))
 
     heading = house_heading_style if ssm_style else heading_style
     definitions = [('Heading1', heading(1)), ('Heading2', heading(2)),
@@ -2080,6 +2085,37 @@ def contents_page(xml, contents_end, column=None):
     return xml
 
 
+def tabbed_annex_label(paragraph):
+    said = spoken_label_text(paragraph)
+    label = TYPED_ANNEX_LABEL.match(said)
+    return replace_text_range(paragraph, label.end(), label.end() + 1, '\t') if label else paragraph
+
+
+def spoken_label_text(paragraph):
+    return ''.join(re.findall(r'<w:t\b[^>]*>([^<]*)</w:t>', paragraph)).replace('&amp;', '&')
+
+
+TYPED_ANNEX_LABEL = re.compile(r'^Anexa \{\{number\}\}\.(?= )')
+
+
+def hung_annex_lines(xml, contents_end, column):
+    """The SU 2.1's annex lines, under its contents and in its last chapter, hung like the
+    entries: the label bold, a tab and the title, its wrapped lines under the title's first word."""
+    hang = column or TOC_HANG
+    edits = []
+    for kind, start, end in body_blocks(xml):
+        if kind != 'p' or start < contents_end or not TYPED_ANNEX_LABEL.match(spoken_label_text(xml[start:end])):
+            continue
+        paragraph = tabbed_annex_label(xml[start:end])
+        paragraph = edit_properties(paragraph, 'pPr', lambda inner: put(put(
+            inner, 'tabs', f'<w:tabs><w:tab w:val="left" w:pos="{hang}"/></w:tabs>', P_PR_ORDER),
+            'ind', f'<w:ind w:left="{hang}" w:hanging="{hang}"/>', P_PR_ORDER))
+        edits.append((start, end, bold_label(paragraph)))
+    for start, end, paragraph in reversed(edits):
+        xml = xml[:start] + paragraph + xml[end:]
+    return xml
+
+
 def bold_label(paragraph):
     tab = paragraph.find('<w:tab/>')
     head = paragraph[:tab]
@@ -2123,6 +2159,9 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
     if house_tables is None:
         house_tables = ssm_style or (folder == 'fire' and file_name != TRAINING_SHEET)
     fire_signing = folder == 'fire' and file_name != TRAINING_SHEET
+    # The covers are laid out by their builder, which measures where the hand-over block sits.
+    fire_style = fire_signing and '_cover_' not in file_name
+    typeset = ssm_style or fire_style
     tables_part = house_tables_part if ssm_style else fire_tables_part
     if arial is None:
         arial = in_arial_alone(path)
@@ -2134,19 +2173,23 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
         labelled = {}
         contents = TABLES_OF_CONTENTS.get(file_name[: -len('.docx')])
         if contents:
-            document, styles = table_of_contents(document, styles, contents, ssm_style)
+            document, styles = table_of_contents(document, styles, contents, typeset)
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
         if 'word/numbering.xml' in archive.namelist():
             labelled['word/document.xml'], labelled['word/numbering.xml'] = size_list_labels(
                 document, archive.read('word/numbering.xml').decode('utf8'), styles)
-        if ssm_style and contents and 'word/numbering.xml' in labelled:
+        if typeset and contents and 'word/numbering.xml' in labelled:
             labelled['word/document.xml'] = articles_from_chapter_one(labelled['word/document.xml'],
                                                                       labelled['word/numbering.xml'])
-        if ssm_style:
+        if typeset:
+            document = labelled.get('word/document.xml', document)
             document, styles, numbering = typography(
-                labelled.get('word/document.xml', document), styles, labelled.get('word/numbering.xml'),
-                contents is not None, file_name)
-            document = sized_breaks(contents_on_its_own_page(chapters_on_new_pages(citation_notes(document))))
+                typed_lists(document) if fire_style else document, styles, labelled.get('word/numbering.xml'),
+                contents is not None, file_name, fire_style)
+            if fire_style:
+                document, styles = fire_typography(document, styles, file_name)
+            document = sized_breaks(contents_on_its_own_page(chapters_on_new_pages(
+                citation_notes(document) if ssm_style else document)))
             if os.path.basename(path) == RISK_ASSESSMENT and numbering is not None:
                 document, numbering = risk_assessment(document, numbering, styles)
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
@@ -2191,7 +2234,7 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
                     xml = hidden_bookmarks(xml)
                     if ssm_style:
                         xml = marked_for_content_widths(signing_space(xml), file_name)
-                    xml = cap_keep_chains(keep_lead_ins(xml, styles, ssm_style), styles)
+                    xml = cap_keep_chains(keep_lead_ins(xml, styles, typeset), styles)
                     xml = PAGE_BREAK_PARAGRAPH.sub(PAGE_BREAK, xml)
                 elif item.filename.startswith('word/footer'):
                     xml = style_branding(xml)
