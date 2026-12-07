@@ -1412,6 +1412,81 @@ describe('the fire-safety templates', () => {
     30_000
   );
 
+  const refusedTypes = (variant: DocumentFacts) =>
+    Object.fromEntries(
+      fireManifest.templates.flatMap((entry) => {
+        const missing = missingFireSafetyData(variant, entry.typeKey);
+        const refused = refusedFor(() =>
+          merge(
+            readFileSync(new URL(entry.file, fireUrl)),
+            fireSafetyDocumentData(
+              buildPartialFireSafetyContext(datedFor(entry.typeKey, variant), entry.typeKey),
+              entry.typeKey
+            ),
+            entry.typeKey,
+            {
+              printedGaps: (absentNames) =>
+                missing.filter((code) => fireSafetyGapConcerns(code, absentNames)),
+            }
+          )
+        );
+        return refused?.length ? [[entry.typeKey, refused]] : [];
+      })
+    );
+  const printingFire = () =>
+    fireManifest.templates
+      .filter((entry) =>
+        printedBy(entry.typeKey, readFileSync(new URL(entry.file, fireUrl))).includes('fire')
+      )
+      .map((entry) => entry.typeKey);
+  const refusing = (typeKeys: readonly string[], code: string) =>
+    Object.fromEntries(typeKeys.map((typeKey) => [typeKey, [code]]));
+
+  it('refuse the extinguisher register, as every document printing the fire object, while a workplace has no extinguisher', () => {
+    const withoutExtinguisher = {
+      ...facts,
+      fireSafety: {
+        ...facts.fireSafety,
+        equipment: facts.fireSafety.equipment.filter(
+          (unit) => unit.workplaceId !== workshopId || unit.kind !== 'extinguisher'
+        ),
+      },
+    };
+    expect(missingFireSafetyData(withoutExtinguisher)).toEqual(['fire.equipment']);
+    expect(refusedTypes(withoutExtinguisher)).toEqual(
+      refusing([...printingFire(), 'fire_extinguisher_register'], 'fire.equipment')
+    );
+  }, 60_000);
+
+  it('refuse the drills, the control report, the extinguisher register and the schedule 3.2 without a listed workplace', () => {
+    const noneListed = {
+      ...facts,
+      workplaces: facts.workplaces.map((workplace) => ({ ...workplace, officeHasActivity: false })),
+    };
+    expect(missingFireSafetyData(noneListed)).toEqual(['fire.workplaces']);
+    expect(refusedTypes(noneListed)).toEqual(
+      refusing(
+        [
+          ...printingFire(),
+          'fire_training_schedule',
+          'fire_extinguisher_register',
+          'fire_drills',
+          'fire_control_report',
+        ],
+        'fire.workplaces'
+      )
+    );
+  }, 60_000);
+
+  it('generate the documents that name the workplaces again while one lacks its other facts', () => {
+    const incomplete = {
+      ...facts,
+      workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
+    };
+    expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
+    expect(refusedTypes(incomplete)).toEqual(refusing(printingFire(), 'fire.workplaces'));
+  }, 60_000);
+
   it('report on the half-year asked from the set and the inventory, the rest left to fill in', () => {
     const report = fireManifest.templates.find((entry) => entry.typeKey === 'fire_annual_report')!;
     const text = documentText(

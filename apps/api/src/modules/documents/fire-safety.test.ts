@@ -168,14 +168,17 @@ describe('what the fire-safety set is missing', () => {
     }
   });
 
-  it('has the drills and the control report wait only for a listed workplace, not for its other facts', () => {
+  it('has the drills, the control report, the extinguisher register and the schedule 3.2 wait only for a listed workplace, not for its other facts', () => {
     const incomplete = {
       ...facts,
       workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
     };
     expect(missingFireSafetyData(incomplete, 'fire_drills')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_control_report')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_extinguisher_register')).toEqual([]);
+    expect(missingFireSafetyData(incomplete, 'fire_training_schedule')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_means_list')).toEqual(['fire.workplaces']);
+    expect(buildPartialFireSafetyContext(incomplete, 'fire_drills')).not.toHaveProperty('fire');
     expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
     const none = {
       ...facts,
@@ -534,6 +537,48 @@ describe('the fire-safety context', () => {
     ]);
     expect(workshop!.hasPlaces).toBe(true);
     expect(office).toMatchObject({ meansByPlace: [], hasPlaces: false });
+  });
+
+  it('orders the locations and the workplaces by the numbers in their names', () => {
+    const [workshop] = facts.workplaces;
+    const extinguisher = facts.fireSafety.equipment.find(
+      (unit) => unit.workplaceId === workshop!.id && unit.kind === 'extinguisher'
+    )!;
+    const context = buildFireSafetyContext({
+      ...facts,
+      workplaces: [
+        ...facts.workplaces,
+        { ...workshop!, id: 'f1f1f1f1-0000-4000-8000-000000000010', name: 'Atelier 10' },
+        { ...workshop!, id: 'f1f1f1f1-0000-4000-8000-000000000011', name: 'Atelier 2' },
+      ].filter((workplace) => workplace.id !== workshop!.id),
+      fireSafety: {
+        ...facts.fireSafety,
+        equipment: [
+          ...['Culoarul 10', 'Culoarul 2', 'Culoarul 1'].map((location) => ({
+            ...extinguisher,
+            workplaceId: 'f1f1f1f1-0000-4000-8000-000000000010',
+            location,
+          })),
+          { ...extinguisher, workplaceId: 'f1f1f1f1-0000-4000-8000-000000000011' },
+          ...facts.fireSafety.equipment.filter((unit) => unit.workplaceId !== workshop!.id),
+        ],
+      },
+    });
+    expect(context.fire.workplaces.map((workplace) => workplace.name)).toEqual([
+      'Sediul social',
+      'Atelier 2',
+      'Atelier 10',
+    ]);
+    expect(context.fire.workplaces[2]!.meansByPlace.map((row) => row.place)).toEqual([
+      'Culoarul 1',
+      'Culoarul 2',
+      'Culoarul 10',
+    ]);
+    expect(
+      context.extinguisherRegister.rows
+        .map((row) => row.place)
+        .filter((place) => place.startsWith('Atelier 10'))
+    ).toEqual(['Atelier 10 – Culoarul 1', 'Atelier 10 – Culoarul 2', 'Atelier 10 – Culoarul 10']);
   });
 
   it('lists every extinguisher in the register by workplace and location, with blank rows after them', () => {
@@ -1701,11 +1746,11 @@ describe('a fire-safety document generated again', () => {
         'representativeIsCoordinator',
         'fireTrainingSchedule',
         'fireDrills',
-        'fireControlReport'
+        'fireControlReport',
+        'extinguisherRegister'
       )
     );
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
-    expect(context.extinguisherRegister).toEqual({ rows: [], blankRows: Array(9).fill({}) });
     expect(context.installationSheets).toEqual([
       { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
     ]);

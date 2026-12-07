@@ -52,6 +52,7 @@ vi.mock('@ssm-usor/document-engine', () => {
     risk_zones_record: ['riskZones'],
     ssm_duties: ['dutyAnnexes'],
     fire_cover_registers: ['provider', 'fireSafetyTechnician', 'branding', 'installationRegister'],
+    fire_extinguisher_register: ['extinguisherRegister'],
     fire_registers: ['branding'],
     fire_decision_waste: ['fire'],
     fire_annual_report: ['fire'],
@@ -2025,6 +2026,31 @@ describe('POST /documents/{documentId}/regenerate', () => {
     const body = apiErrorResponseSchema.parse(await response.json());
     expect(body.reason).toBe('missing_document_data');
     expect(body.missing).toEqual(['responsible.workers_representative']);
+  });
+
+  it('refuses the extinguisher register while a workplace has no extinguisher, as the set is refused', async () => {
+    const register = {
+      ...ofType('fire_extinguisher_register'),
+      documents: () =>
+        Response.json({
+          ...documentRow,
+          type_key: 'fire_extinguisher_register',
+          document_group: 'fire_safety_set',
+          decision_number: null,
+        }),
+    };
+    mockUpstream({ ...register, fireEquipment: () => Response.json([]) });
+    const readiness = documentReadinessResponseSchema.parse(
+      await (await request(`/clients/${clientId}/documents/readiness?set=fire_safety`)).json()
+    );
+    expect(readiness.missing).toContain('fire.equipment');
+    const refused = await regenerate();
+    expect(refused.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await refused.json()).missing).toEqual(['fire.equipment']);
+    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+
+    mockUpstream(register);
+    expect((await regenerate()).status).toBe(200);
   });
 
   it('leaves a document that is not of the documentation set to its own page', async () => {
