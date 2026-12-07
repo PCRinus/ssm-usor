@@ -125,7 +125,7 @@ def add_page_fields(document, cell):
         cell.insertString(cursor, after, False)
 
 
-def build(desktop, definition, target, word_2013):
+def build(desktop, definition, target, ssm_style):
     document = desktop.loadComponentFromURL('private:factory/swriter', '_blank', 0, (prop('Hidden', True),))
     header = definition['header']
     build_header(document, header)
@@ -154,7 +154,7 @@ def build(desktop, definition, target, word_2013):
         closing.CharHeight = SMALL_PRINT
         add_branding(style)
 
-    add_styles(document, word_2013)
+    add_styles(document, ssm_style)
     text = document.Text
     cursor = text.createTextCursor()
     for index, line in enumerate(definition['lines']):
@@ -165,10 +165,10 @@ def build(desktop, definition, target, word_2013):
 
     tags = 'AnnexParagraph'
     styled(text, cursor, '{{#paragraphs}}', tags)
-    article = 'Art. {{number}}.\t{{text}}' if word_2013 else 'Art. {{number}}. {{text}}'
-    label = '{{marker}}' if word_2013 else ''
+    article = 'Art. {{number}}.\t{{text}}' if ssm_style else 'Art. {{number}}. {{text}}'
+    label = '{{marker}}' if ssm_style else ''
     item = '{{marker}}\t{{text}}'
-    dashes = [(f'dash{tier}', f'AnnexDash{tier}', '–\t{{text}}', '') for tier in (1, 2, 3)] if word_2013 else []
+    dashes = [(f'dash{tier}', f'AnnexDash{tier}', '–\t{{text}}', '') for tier in (1, 2, 3)] if ssm_style else []
     for key, style, content, bold in (
         ('heading', 'AnnexHeading', '{{heading}}', ''),
         ('article', 'AnnexArticle', article, 'Art. {{number}}.'),
@@ -186,7 +186,7 @@ def build(desktop, definition, target, word_2013):
 
     document.storeToURL(uno.systemPathToFileUrl(target), (prop('FilterName', 'MS Word 2007 XML'),))
     document.close(True)
-    sweep(target, word_2013, arial=True)
+    sweep(target, word_2013=True, ssm_style=ssm_style, arial=True)
 
 
 def main():
@@ -196,7 +196,7 @@ def main():
     process, desktop = start_office()
     try:
         for domain, definition in definitions.items():
-            build(desktop, definition, targets[domain], word_2013=domain == 'ssm')
+            build(desktop, definition, targets[domain], ssm_style=domain == 'ssm')
     finally:
         try:
             desktop.terminate()

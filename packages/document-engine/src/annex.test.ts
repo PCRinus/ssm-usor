@@ -483,26 +483,37 @@ describe('appendAnnexes', () => {
   });
 
   // A revision generated before its set moved to Word 2013 layout keeps the mode it was saved in.
-  it('indents the annex boxes by their padding in a common part saved in an older mode', () => {
-    const zip = new PizZip(common);
-    zip.file(
-      'word/settings.xml',
-      part(common, 'word/settings.xml').replace(
-        /(w:name="compatibilityMode"[^>]*w:val=")15"/,
-        '$112"'
-      )
-    );
-    for (const name of headerParts(common)) {
-      zip.file(name, part(common, name).replace(/<w:tblInd w:w="0"/g, '<w:tblInd w:w="55"'));
+  it.each([
+    ['SSM', common, annexes],
+    [
+      'SU',
+      read('fire/2.1_fire_own_instructions.docx'),
+      [renderAnnex('su', suAnnexSample, suAnnexData)],
+    ],
+  ] as const)(
+    'indents %s annex boxes in a common part saved in an older mode',
+    (_, original, additions) => {
+      const zip = new PizZip(original);
+      zip.file(
+        'word/settings.xml',
+        part(original, 'word/settings.xml').replace(
+          /(w:name="compatibilityMode"[^>]*w:val=")15"/,
+          '$112"'
+        )
+      );
+      for (const name of headerParts(original)) {
+        zip.file(name, part(original, name).replace(/<w:tblInd w:w="0"/g, '<w:tblInd w:w="55"'));
+      }
+      const older = zip.generate({ type: 'uint8array' });
+      const appended = appendAnnexes(older, additions);
+      expect(part(older, 'word/settings.xml')).toMatch(/w:name="compatibilityMode"[^>]*w:val="12"/);
+      expect(part(appended, 'word/settings.xml')).toBe(part(older, 'word/settings.xml'));
+      expect(indents(appended, 'header')).toEqual(indents(older, 'header'));
+      expect(new Set(indents(appended, 'annex'))).toEqual(
+        new Set(['<w:tblInd w:w="55" w:type="dxa"/>'])
+      );
     }
-    const older = zip.generate({ type: 'uint8array' });
-    const appended = appendAnnexes(older, annexes);
-    expect(part(appended, 'word/settings.xml')).toBe(part(older, 'word/settings.xml'));
-    expect(indents(appended, 'header')).toEqual(indents(older, 'header'));
-    expect(new Set(indents(appended, 'annex'))).toEqual(
-      new Set(['<w:tblInd w:w="55" w:type="dxa"/>'])
-    );
-  });
+  );
 
   it('leaves the annex boxes as they are when both parts share a mode', () => {
     const fire = read('fire/2.1_fire_own_instructions.docx');

@@ -1,4 +1,4 @@
-"""The occupational safety set is filed in a portrait binder, so a landscape page goes in turned,
+"""Both safety sets are filed in a portrait binder, so a landscape page goes in turned,
 its top edge on the holes: its 25 mm binding margin belongs at the top, not on the left. Only a
 section still bound on the left changes, so a second sweep changes nothing."""
 
@@ -117,7 +117,7 @@ def landscape_bound_on_top(texts):
         at = begin = match.end()
         for part in parts:
             moved_parts[part] = (old, new)
-    if not moved_parts:
+    if not pieces:
         return {}
     shared = kept_parts & set(moved_parts)
     if shared:

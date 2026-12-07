@@ -20,7 +20,7 @@ LANDSCAPE = os.path.join(FIRE, '5.1_fire_means_list.docx')
 PORTRAIT = os.path.join(FIRE, '6.2_fire_work_permit.docx')
 
 PORTRAIT_WIDTH = 11906 - 1417 - 1134
-LANDSCAPE_WIDTH = 16838 - 1417 - 1134
+LANDSCAPE_WIDTH = 16838 - 2 * 1134
 SIGNING_ROOM = 840
 LINE = '<w:{side} w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
 MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -103,7 +103,7 @@ def table(widths, rows, header_rows=0, height=None, borders=True, margin=55):
     grid = ''.join(f'<w:gridCol w:w="{width}"/>' for width in widths)
     out = [
         '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:jc w:val="left"/>'
-        '<w:tblInd w:w="55" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
+        '<w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
         f'<w:tblCellMar><w:top w:w="{margin}" w:type="dxa"/><w:left w:w="55" w:type="dxa"/>'
         f'<w:bottom w:w="{margin}" w:type="dxa"/><w:right w:w="55" w:type="dxa"/></w:tblCellMar>'
         f'</w:tblPr><w:tblGrid>{grid}</w:tblGrid>'
@@ -185,7 +185,8 @@ def numbered_blank_rows(count, columns):
 def training_schedule():
     width = LANDSCAPE_WIDTH
     month = 620
-    widths = [600, 2500, 1300] + [month] * 12 + [width - 600 - 2500 - 1300 - 12 * month]
+    widths = [600, 2583, 1300] + [month] * 12
+    widths.append(width - sum(widths))
     # One heading row: a heading merged over two rows prints its second line beside the months,
     # where a PDF reader runs the two into one word.
     head = [

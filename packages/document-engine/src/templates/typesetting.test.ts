@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { annexTemplate } from '../annex-template';
 import { signingTypeKeys } from '../signing';
 import { documentText } from '../text';
-import { bodyOf, decisionFiles, documentTextOf, entries, read, typesetFiles } from './read';
+import {
+  bodyOf,
+  decisionFiles,
+  documentTextOf,
+  entries,
+  fireFiles,
+  read,
+  typesetFiles,
+} from './read';
 
 const suSheet = 'fire/fisa_instructaj_su.docx';
 
@@ -265,11 +273,7 @@ describe('typesetting', () => {
     '%s has the house margins, no header but the document details, and a footer that ends with the branding line',
     (name) => {
       const xml = bodyOf(name);
-      // 25 mm for binding and 20 mm elsewhere, in twentieths of a point. The occupational
-      // safety set files a landscape page turned in its portrait binder, bound on its top edge:
-      // its left margin is 20 mm and its top margin and header 5 mm lower.
-      const boundOnTop = (section: string) =>
-        !name.startsWith('fire/') && section.includes('w:orient="landscape"');
+      const boundOnTop = (section: string) => section.includes('w:orient="landscape"');
       const sections = xml.match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/g)!;
       for (const section of sections)
         expect(section).toMatch(
@@ -500,23 +504,13 @@ describe('fonts of both documentation sets', () => {
   });
 });
 
-// tools/import/word_layout.py says why. The fire-safety set and the contracts keep their layout
-// until they are reviewed too, but for the fire-safety training sheet, a form drawn like the
-// occupational safety one.
-describe('Word 2013 layout of the occupational safety set', () => {
-  const files: [string, Uint8Array][] = [
-    ...entries
-      .filter(
-        (entry) =>
-          (entry.set === 'ssm' && entry.typeKey !== signingTypeKeys.agreement) ||
-          entry.path === 'fire/fisa_instructaj_su.docx'
-      )
-      .map((entry): [string, Uint8Array] => [entry.path, read(entry.path)]),
-    ['the annex template', annexTemplate('ssm')],
-  ];
+const ssmLayoutFiles = entries
+  .filter((entry) => entry.set === 'ssm' && entry.typeKey !== signingTypeKeys.agreement)
+  .map(({ path }): [string, Uint8Array] => [path, read(path)]);
 
+describe('house styles of the occupational safety set', () => {
   const paragraphsOf = (xml: string) => xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? [];
-  const ssmFiles = files.filter(([name]) => name.endsWith('.docx'));
+  const ssmFiles: [string, Uint8Array][] = [...ssmLayoutFiles, [suSheet, read(suSheet)]];
 
   const contents = [
     '2.1_general_training_material.docx',
@@ -1038,6 +1032,15 @@ describe('Word 2013 layout of the occupational safety set', () => {
     if (evacuation >= 0)
       expect(paragraphs[evacuation + 1]).toMatch(/<w:ind w:left="1440" w:hanging="360"\/>/);
   });
+});
+
+describe('Word 2013 page layout of both safety sets', () => {
+  const files: [string, Uint8Array][] = [
+    ...ssmLayoutFiles,
+    ...fireFiles.map((name): [string, Uint8Array] => [name, read(name)]),
+    ['the occupational safety annex template', annexTemplate('ssm')],
+    ['the fire-safety annex template', annexTemplate('su')],
+  ];
 
   it.each(files)('%s is laid out in compatibility mode 15', (_, bytes) => {
     const settings = new PizZip(bytes).file('word/settings.xml')!.asText();
@@ -1061,6 +1064,32 @@ describe('Word 2013 layout of the occupational safety set', () => {
       []
     );
   });
+
+  it.each([
+    ['fire/3.2_fire_training_schedule.docx', 2, 3],
+    ['fire/5.1_fire_means_list.docx', 5, 3],
+    ['fire/6.1_fire_registers.docx', 3, 0],
+    ['fire/6.4_fire_extinguisher_register.docx', 3, 0],
+  ] as const)(
+    '%s uses the landscape text width in all body tables and header boxes',
+    (name, tables, headers) => {
+      const zip = new PizZip(read(name));
+      const document = zip.file('word/document.xml')!.asText();
+      expect(document).toContain('w:orient="landscape"');
+      expect(document).toContain(`w:top="${headers ? 2728 : 1417}"`);
+      const headerParts = zip.file(/^word\/header\d*\.xml$/);
+      expect(headerParts).toHaveLength(headers);
+      const widths = (xml: string) =>
+        [...xml.matchAll(/<w:tblGrid>(.*?)<\/w:tblGrid>/gs)].map(([, grid]) =>
+          [...grid!.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].reduce(
+            (width, [, column]) => width + Number(column),
+            0
+          )
+        );
+      expect(widths(document)).toEqual(Array<number>(tables).fill(14570));
+      for (const header of headerParts) expect(widths(header.asText())).toEqual([14570]);
+    }
+  );
 });
 
 describe('the "Conform …:" notes of 2.1', () => {
