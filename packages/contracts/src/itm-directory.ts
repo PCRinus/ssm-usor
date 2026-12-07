@@ -46,7 +46,7 @@ function inspectorate(name: string, website: string, contacts: ItmContacts): Itm
 
 export const itmDirectory: Readonly<Record<CountyCode, ItmDirectoryEntry>> = {
   AB: inspectorate('Inspectoratul Teritorial de Muncă Alba', 'https://www.itmalba.ro/ro/', {
-    // The county SIAMC URL redirects the public to sign-in.
+    eventFormUrl: siamc('alba'),
     registryAddress: sourced(
       'Str. Frederik Mistral nr. 7, Alba Iulia, 510110',
       'https://www.itmalba.ro/ro/contact/22coordonate-de-contact/'
@@ -444,7 +444,7 @@ export const itmDirectory: Readonly<Record<CountyCode, ItmDirectoryEntry>> = {
     }
   ),
   TM: inspectorate('Inspectoratul Teritorial de Muncă Timiș', 'https://www.itmtimis.ro/ro/', {
-    // The county SIAMC URL redirects the public to sign-in.
+    eventFormUrl: siamc('timis'),
     registryAddress: sourced(
       'Calea Timișoarei nr. 72, Giroc, 307221',
       'https://www.itmtimis.ro/ro/contact/22coordonate-de-contact/'
