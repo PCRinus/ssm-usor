@@ -1,4 +1,4 @@
-"""The occupational safety set's tables in one house style, without an office.
+"""The safety sets' tables in one house style, without an office.
 
 Black lines, the frame and the rule under the header 1 pt and every inside line 0.5 pt; a
 header that is bold, centred, filled with the app's table-header grey-green and repeated on
@@ -463,7 +463,7 @@ def closes_its_page(following):
     return 0 < length <= CLOSING_LENGTH
 
 
-def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM):
+def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=False, pauses=False):
     """For each row, whether it may not split and whether it keeps with the next row (rule A).
     A list people sign by hand may start under the text that asks for the signatures rather
     than move whole to the next page; a table kept whole keeps its last row with a `closing`
@@ -476,7 +476,7 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM):
         # LibreOffice keeps a row with a next one that may split, so a group's name never ends a page.
         return [not each for each in tall], tied_tail(groups, heights, tall, header, room)
     keeps = [False] * len(rows)
-    signed = is_signed_list(rows, header)
+    signed = signed or is_signed_list(rows, header)
     if not signed and len(rows) - header <= WHOLE_ROWS and sum(heights) <= room:
         chain = len(rows) - 1
     else:
@@ -486,6 +486,10 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM):
             chain -= 1
     for index in range(chain):
         keeps[index] = True
+    if pauses:
+        for index in range(header + 1, len(rows) - 1):
+            if text_of(rows[index]).strip() == 'PAUZA':
+                keeps[index - 1:index + 1] = [True, True]
     keeps = tied_tail([keep or group for keep, group in zip(keeps, groups)], heights, tall, header, room)
     if closing and all(keeps[:-1]):
         keeps[-1] = True
@@ -745,20 +749,21 @@ def set_paragraphs_marks(row, change):
     return edit_paragraphs(row, lambda paragraph: set_paragraph(paragraph, mark_properties(change)))
 
 
-def house_table(table, kind, header_size=None, snap=True, closing=False, keep_room=KEEP_ROOM):
+def house_table(table, kind, header_size=None, snap=True, closing=False, keep_room=KEEP_ROOM, *,
+                header=None, fire=False, form=False, signed=False, pauses=False, trailing=False):
     rows = ROW.findall(table)
+    wide = len(grid_of(table)) > WIDE_COLUMNS
     if snap:
-        wide = len(grid_of(table)) > WIDE_COLUMNS
         rows = [snapped(row, wide) for row in rows]
         table = rebuilt(table, ROW.findall(table), rows)
-    header = header_count(rows)
+    header = header_count(rows) if header is None else header
     size = body_size(rows, header)
     grid = grid_of(table)
     if kind == 'consequences':
         grid = even_locations(grid)
     side_padding = dict(PADDING)['left']
-    floors = header_floors(rows, header, size, side_padding)
-    if snap and not wide:
+    floors = header_floors(rows, header, header_size if fire and header_size else size, side_padding)
+    if (fire or snap and not wide) and not form:
         body = body_floors(rows, header, side_padding)
         floors = {column: max(floors.get(column, 0), body.get(column, 0)) for column in floors.keys() | body.keys()}
     grid = fitted(grid, floors)
@@ -777,20 +782,26 @@ def house_table(table, kind, header_size=None, snap=True, closing=False, keep_ro
             row = with_cells(row, header_cell(header_size or size, index == header - 1))
         else:
             row = edit_row_properties(row, lambda inner: without(inner, 'tblHeader'))
-            row = with_cells(row, body_cell(row_numbers, kind != 'consequences'))
+            row = with_cells(row, body_cell(row_numbers, not fire and kind != 'consequences'))
             if kind == 'consequences':
                 row = with_cells(row, consequence_cell)
         if room[index]:
             row = edit_row_properties(row, at_least(room[index]))
+        if signed and index >= header:
+            row = edit_row_properties(row, at_least(851))
         if regridded:
             row = with_cells(row, lambda column, cell: with_widths(cell, column, grid))
         styled.append(row)
     alignments = column_alignments(styled, header)
-    signed = is_signed_list(styled, header)
-    styled = styled[:header] + [aligned_row(row, grid, alignments, merged_onto(row, styled[index + 1] if index + 1 < len(styled) else ''),
-                                            signed)
-                                for index, row in enumerate(styled) if index >= header]
-    cant_split, keeps = keep_together(styled, header, grid, closing, keep_room)
+    signed = signed or is_signed_list(styled, header)
+    if not form:
+        styled = styled[:header] + [
+            aligned_row(row, grid, alignments, merged_onto(row, styled[index + 1] if index + 1 < len(styled) else ''),
+                        signed, fire)
+            for index, row in enumerate(styled) if index >= header]
+    cant_split, keeps = keep_together(styled, header, grid, closing, keep_room, signed=signed, pauses=pauses)
+    if trailing and cant_split[-1]:
+        keeps[-1] = True
     styled = [apply_keep(row, cant, keep) for row, cant, keep in zip(styled, cant_split, keeps)]
     table = edit_properties(table, 'tblPr', house_table_properties(side_padding))
     return rebuilt(table, rows, styled)
@@ -849,7 +860,7 @@ def merged_onto(row, following):
     return {column for column, cell in columns_of(row) if column in continued and not continues_merge(cell)}
 
 
-def aligned_row(row, grid, alignments, merged_on=frozenset(), signed=False):
+def aligned_row(row, grid, alignments, merged_on=frozenset(), signed=False, preserve_dashes=False):
     """A row of single lines reads centred; a row with more lines anywhere, or with a cell merged
     down over the next row, reads from the top, so a group's name stands beside its first row. The
     rows of a list signed by hand are as tall as a signature needs, and a row read from the top
@@ -861,9 +872,13 @@ def aligned_row(row, grid, alignments, merged_on=frozenset(), signed=False):
         cell = edit_cell(cell, lambda inner: put(
             inner, 'vAlign', f'<w:vAlign w:val="{"center" if single else "top"}"/>', TC_PR_ORDER))
         alignment = alignments.get(column)
-        if alignment and span(cell) == 1 and not continues_merge(cell):
-            cell = edit_paragraphs(cell, lambda paragraph: aligned(
-                'center' if text_of(paragraph).strip() == EMPTY_MARK else alignment)(paragraph))
+        if not continues_merge(cell):
+            marks = DASHES if preserve_dashes else (EMPTY_MARK,)
+            if preserve_dashes and text_of(cell).strip() in marks:
+                cell = edit_paragraphs(cell, aligned('center'))
+            elif alignment and span(cell) == 1:
+                cell = edit_paragraphs(cell, lambda paragraph: aligned(
+                    'center' if text_of(paragraph).strip() in marks else alignment)(paragraph))
         return cell
     return with_cells(row, change)
 
