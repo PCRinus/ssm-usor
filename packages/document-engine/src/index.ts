@@ -38,3 +38,18 @@ export {
   testSheetTypeKey,
 } from './test-sheet';
 export { documentText, paragraphsOf } from './text';
+export {
+  buildWorkAccidentDocumentData,
+  type CommissionMember,
+  type DeclarantFacts,
+  type IdentityDocumentType,
+  type MaritalStatus,
+  type VictimConsequence,
+  type WorkAccidentDocumentContext,
+  type WorkAccidentDocumentData,
+  type WorkAccidentEmployer,
+  type WorkAccidentKind,
+  type WorkAccidentTypeKey,
+  workAccidentTypeKeys,
+  type WorkAccidentVictim,
+} from './work-accidents';
