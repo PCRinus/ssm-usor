@@ -1,5 +1,7 @@
 {
   "several": "La fiecare întrebare pot fi corecte unul sau mai multe răspunsuri.",
+  "fireSeveral": "La fiecare întrebare există una sau mai multe variante corecte.",
+  "fireExaminerHeader": "Specimen cu răspunsurile corecte",
   "identity": [
     ["Nume și prenume:", "Data testării:"],
     ["Semnătura persoanei testate:", "Semnătura examinatorului:"]

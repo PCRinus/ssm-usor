@@ -7,9 +7,9 @@ is the same for every test but its title and the heading of its key: the title a
 saying that a question may have several correct answers, the questions, the table for the name,
 the date, the two signatures and the result, the empty answer sheet, then on a new page, under a
 framed heading (`specimen`), the same questions again and the key in the options' own labels
-(`keyLabels`). Only `word/document.xml` is
-written, as plain OOXML: each file keeps its own package, the box of document details in its
-header and the branding footer included, and loses the pictures its original body held.
+(`keyLabels`). Each file keeps its own package, the box of document details in its header and
+the branding footer included, and loses the pictures its original body held. In the fire tests
+the specimen is a separate section with its own running header.
 """
 
 import json
@@ -20,6 +20,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_sheets import ALL, TEMPLATES, cell, escape, row, rpr  # noqa: E402
+from decision_pages import HEADER_RELATIONSHIP, HEADER_TYPE, SECTION  # noqa: E402
 from fire_tables import fire_tables_part  # noqa: E402
 from signatures import fire_signing_space  # noqa: E402
 from table_style import HEADER_FILL, draws_house_tables, house_tables_part  # noqa: E402
@@ -147,17 +148,18 @@ def numbered(heading, value):
     return table(widths, [head, body], margin=80)
 
 
-def specimen(label):
-    heading = text(label, page=True, size=12, bold=True, align='center', after=240, keep=True)
+def specimen(label, *, page):
+    heading = text(label, page=page, size=12, bold=True, align='center', after=240, keep=True)
     side = '<w:{0} w:val="single" w:sz="8" w:space="4" w:color="000000"/>'
     framed = ('<w:widowControl/><w:pBdr>' + ''.join(side.format(edge) for edge in ('top', 'left', 'bottom', 'right'))
               + f'</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="{HEADER_FILL}"/>')
     return heading.replace('<w:widowControl/>', framed, 1)
 
 
-def body(spec, test):
+def body(spec, test, examinee_section=''):
     title = dict(size=12, bold=True, align='center', keep=True)
     several = dict(italic=True, align='center', keep=True)
+    directions = spec['fireSeveral'] if examinee_section else spec['several']
     closing = (
         '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:spacing w:before="0" w:after="0" w:line="20" '
         'w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/><w:lang w:val="ro-RO"/>'
@@ -165,20 +167,43 @@ def body(spec, test):
     )
     return ''.join([
         text(test['title'], **title),
-        text(spec['several'], **several),
+        text(directions, **several),
         questions(),
         spacer(240),
         identity(spec),
         text('', after=120, keep=True),
         numbered(spec['answers'], ''),
-        specimen(spec['specimen']),
+        closing.replace('</w:pPr>', examinee_section + '</w:pPr>') if examinee_section else '',
+        specimen(spec['specimen'], page=not examinee_section),
         text(test['title'], **title),
-        text(spec['several'], **several),
+        text(directions, **several),
         questions(),
         text(test['keyTitle'], bold=True, align='center', before=240, after=120, keep=True),
         numbered(spec['key'], '{{keyLabels}}'),
         closing,
     ])
+
+
+def examiner_section(section, parts, label):
+    part = 'header4.xml'
+    identifier = 'rIdExaminerHeader'
+    references = r'(<w:headerReference w:type="\w+" r:id=")([^"]+)(" */>)'
+    original_id = re.search(r'w:type="default" r:id="([^"]+)"', section)[1]
+    rels_name = 'word/_rels/document.xml.rels'
+    rels = parts[rels_name].decode('utf-8')
+    original_part = re.search(rf'Id="{original_id}" [^>]*Target="([^"]+)"', rels)[1]
+    header = parts[f'word/{original_part}'].decode('utf-8')
+    parts[f'word/{part}'] = header.replace('>Denumire document:<', f'>{escape(label)}<', 1).encode('utf-8')
+    if f'Id="{identifier}"' not in rels:
+        parts[rels_name] = rels.replace(
+            '</Relationships>',
+            f'<Relationship Id="{identifier}" Type="{HEADER_RELATIONSHIP}" Target="{part}"/></Relationships>',
+        ).encode('utf-8')
+        types = parts['[Content_Types].xml'].decode('utf-8')
+        parts['[Content_Types].xml'] = types.replace(
+            '</Types>', f'<Override PartName="/word/{part}" ContentType="{HEADER_TYPE}"/></Types>',
+        ).encode('utf-8')
+    return re.sub(references, rf'\g<1>{identifier}\g<3>', section)
 
 
 def write(spec, test):
@@ -187,8 +212,12 @@ def write(spec, test):
         parts = {item: source.read(item) for item in source.namelist()}
     original = parts['word/document.xml'].decode('utf-8')
     opening = original[:original.index('<w:body>')]
-    section = re.search(r'<w:sectPr>.*?</w:sectPr>', original, re.S).group(0)
-    document = f'{opening}<w:body>{body(spec, test)}{section}</w:body></w:document>'
+    section = SECTION.search(original).group(0)
+    fire = test['file'].startswith('fire/')
+    examinee_section = section if fire else ''
+    if fire:
+        section = examiner_section(section, parts, spec['fireExaminerHeader'])
+    document = f'{opening}<w:body>{body(spec, test, examinee_section)}{section}</w:body></w:document>'
     rels = re.sub(
         r'<Relationship [^>]*relationships/image"[^>]*/>', '',
         parts['word/_rels/document.xml.rels'].decode('utf-8'),
@@ -197,7 +226,6 @@ def write(spec, test):
         r'<Override PartName="/word/media/[^"]*"[^>]*/>', '', parts['[Content_Types].xml'].decode('utf-8'),
     )
     house = draws_house_tables(document)
-    fire = test['file'].startswith('fire/')
     tables_part = fire_tables_part if fire else house_tables_part
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
         for item, data in parts.items():

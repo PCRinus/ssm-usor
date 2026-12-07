@@ -12,6 +12,7 @@ the other registers and forms of the section.
 
 import os
 import re
+import sys
 import zipfile
 
 from fire_tables import SIGNING_HEIGHT, fire_tables_part
@@ -179,8 +180,9 @@ def numbered_blank_rows(count, columns):
 
 def training_schedule():
     width = LANDSCAPE_WIDTH
-    month = 500
-    widths = [600, 2583, 1300] + [month] * 12
+    # Four Arial digits and a nonbreaking hyphen at 8 pt need just over 20 pt before side padding.
+    month = 605
+    widths = [600, 2450, 1300] + [month] * 12
     widths.append(width - sum(widths))
     # One heading row: a heading merged over two rows prints its second line beside the months,
     # where a PDF reader runs the two into one word.
@@ -215,9 +217,9 @@ def training_schedule():
     ]
     return ''.join(
         [
-            para('Anexă la Decizia nr. {{fireDecisionNumbers.training}} privind instruirea salariaților', jc='right', after=80),
+            para('Anexă la Decizia nr. {{fireDecisionNumbers.training}} privind instruirea salariaților', jc='right'),
             title('GRAFICUL ANUAL DE INSTRUIRE ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ'),
-            para('pentru anul ____________', jc='center', after=120, keep=True),
+            para('pentru anul ____________', jc='center', after=80, keep=True),
             para(
                 'Graficul anual de instruire al {{client.legalName}}, întocmit în baza prevederilor OMAI '
                 '712/2005 – art. 22, art. 25 și art. 26, stabilește periodicitatea instructajului periodic '
@@ -225,16 +227,16 @@ def training_schedule():
                 'categorii de salariați, la locurile de muncă: {{fireTrainingSchedule.workplaceNames}}. '
                 'Fiecare ședință durează {{fireTrainingSchedule.periodicLabel}} și urmează tematica anuală '
                 'de instruire.',
-                after=120,
+                after=80,
             ),
             table(widths, head + body, header_rows=1),
             para(
                 'Instructajul se consemnează în fișa individuală de instructaj a fiecărui salariat. '
                 'Zilele care nu se pot respecta se reprogramează în aceeași lună, iar modificarea se '
                 'trece în grafic.',
-                before=120,
+                before=80,
             ),
-            para('Data: {{issueDate}}', before=120, after=80, keep=True),
+            para('Data: {{issueDate}}', before=80, after=80, keep=True),
             signatures(
                 width,
                 ('Întocmit', ['{{fireSafetyTechnician.name}}', 'Cadru tehnic PSI al {{provider.legalName}}']),
@@ -644,18 +646,18 @@ def write(source, target, body, header=None):
 
 
 def main():
-    write(
-        LANDSCAPE,
-        os.path.join(FIRE, '3.2_fire_training_schedule.docx'),
-        training_schedule(),
-        header={
+    forms = {
+        '3.2': (LANDSCAPE, '3.2_fire_training_schedule.docx', training_schedule, {
             '>LSM<': '>GAI<',
             '>Lista cu situația mijloacelor de apărare împotriva incendiilor<': '>Graficul anual de instruire<',
-        },
-    )
-    write(PORTRAIT, os.path.join(FIRE, '6.5_fire_drills.docx'), drills())
-    write(PORTRAIT, os.path.join(FIRE, '6.6_fire_control_report.docx'), control_report())
-    write(PORTRAIT, os.path.join(FIRE, '6.7_fire_outside_staff_training.docx'), outside_staff_training())
+        }),
+        '6.5': (PORTRAIT, '6.5_fire_drills.docx', drills, None),
+        '6.6': (PORTRAIT, '6.6_fire_control_report.docx', control_report, None),
+        '6.7': (PORTRAIT, '6.7_fire_outside_staff_training.docx', outside_staff_training, None),
+    }
+    for number in sys.argv[1:] or forms:
+        source, name, body, header = forms[number]
+        write(source, os.path.join(FIRE, name), body(), header)
 
 
 if __name__ == '__main__':
