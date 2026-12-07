@@ -1806,8 +1806,13 @@ describe('fire-safety set', () => {
     'fire/2.0_fire_cover_own_instructions.docx',
     'fire/3.0_fire_cover_training_themes.docx',
     'fire/4.0_fire_cover_tests.docx',
-  ])('%s has the technician sign for the provider', (name) => {
-    const text = documentText(renderDocument(read(name), data));
+  ])('%s uses full-width text and has the technician sign for the provider', (name) => {
+    const template = read(name);
+    const zip = new PizZip(template);
+    for (const part of ['document', 'styles']) {
+      expect(zip.file(`word/${part}.xml`)!.asText()).not.toMatch(/<w:w[\s/>]/);
+    }
+    const text = documentText(renderDocument(template, data));
     expect(text).toContain('Cadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
     expect(text).toContain('semnătura și ștampila\nDan MARIN');
     expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
@@ -1819,7 +1824,7 @@ describe('fire-safety set', () => {
       renderDocument(read('fire/2.0_fire_cover_own_instructions.docx'), data)
     );
     expect(text).toContain(
-      'Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii și se aplică la toate locurile de muncă.\nINSTRUCȚIUNI PROPRII ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ'
+      'Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii și se aplică la toate locurile de muncă.\nINSTRUCȚIUNI PROPRII'
     );
   });
 
@@ -1850,6 +1855,7 @@ describe('fire-safety set', () => {
     expect(nine.every((item) => item.endsWith('.'))).toBe(true);
     expect(cover(false, false)).toEqual(nine.slice(0, 7));
     expect(cover(false, true)).toEqual([...nine.slice(0, 7), nine[8]!.replace(/^9\./, '8.')]);
+    expect(cover(true, false)).toEqual(nine.slice(0, 8));
   });
 
   it('lists the installation register on the cover of the registers only while the set holds it', () => {

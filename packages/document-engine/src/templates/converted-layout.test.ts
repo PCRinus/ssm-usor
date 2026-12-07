@@ -6,6 +6,7 @@ import { person, setSamples } from '../../tools/set-samples';
 import { renderAnnex } from '../annex';
 import { renderDocument } from '../render';
 import { convert, converter } from '../test/converter';
+import { wordsMissingFromPdf } from '../test/pdf-words';
 import { read } from './read';
 
 type Line = { page: number; top: number; left: number; size: number; text: string };
@@ -46,6 +47,34 @@ const covers = [
   '7.0_cover_event_registers.docx',
   '11.0_cover_employer_briefing.docx',
 ];
+const coverTitleTop = 217.8;
+const coverHandoverTop = 470;
+const fireDomain = 'ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ';
+const sharedHandoverTops = [coverHandoverTop, coverHandoverTop] as const;
+const fireCovers = [
+  ['1.0_fire_cover_decisions.docx', ['DECIZIILE INTERNE', fireDomain], [coverHandoverTop, 473.8]],
+  [
+    '2.0_fire_cover_own_instructions.docx',
+    ['INSTRUCȚIUNI PROPRII', fireDomain],
+    sharedHandoverTops,
+  ],
+  [
+    '3.0_fire_cover_training_themes.docx',
+    [
+      'TEMATICA DE INSTRUIRE PENTRU TOATE FAZELE',
+      'DE INSTRUIRE ȘI PROGRAMUL DE INSTRUIRE-TESTARE',
+      'LA NIVELUL UNITĂȚII',
+      fireDomain,
+    ],
+    [493.95, 526.15],
+  ],
+  [
+    '4.0_fire_cover_tests.docx',
+    ['TESTE DE VERIFICARE A CUNOȘTINȚELOR', fireDomain],
+    sharedHandoverTops,
+  ],
+  ['6.0_fire_cover_registers.docx', ['REGISTRELE DE EVIDENȚĂ', fireDomain], sharedHandoverTops],
+] as const;
 const longName =
   'S.C. ÎNTREPRINDEREA DE CONSTRUCȚII, INSTALAȚII TERMICE, SANITARE ȘI ELECTRICE PENTRU INDUSTRIE ȘI AGRICULTURĂ BANAT-CRIȘANA S.R.L.';
 const withClient = (data: Record<string, unknown>, legalName: string) => ({
@@ -64,8 +93,8 @@ describe.skipIf(!converter)('the converted pages of the occupational safety set'
           expect(pages).toBe(1);
           const title = lines.find((line) => Math.round(line.size) === 16)!;
           const handover = lines.find((line) => line.text.startsWith('PERSOANE IMPLICATE'))!;
-          expect(title.top).toBeCloseTo(217.8, 0);
-          if (!legalName) expect(handover.top).toBeCloseTo(470, 0);
+          expect(title.top).toBeCloseTo(coverTitleTop, 0);
+          if (!legalName) expect(handover.top).toBeCloseTo(coverHandoverTop, 0);
         }
       }
     },
@@ -131,6 +160,67 @@ describe.skipIf(!converter)('the converted pages of the occupational safety set'
     const docx = renderDocument(read('7.1_event_registers.docx'), withClient(data, longName));
     expect((await linesOf(await convert(docx))).pages).toBe(4);
   }, 60_000);
+});
+
+describe.skipIf(!converter)('the converted fire-safety covers', () => {
+  it.each(fireCovers)(
+    '%s prints its title lines and hand-over block on one page, even for a long name',
+    async (name, titleLines, [sampleTop, stressTop]) => {
+      for (const { data } of setSamples) {
+        const cases = [
+          { merged: data, handoverTop: sampleTop },
+          { merged: withClient(data, longName), handoverTop: stressTop },
+        ];
+        for (const { merged, handoverTop } of cases) {
+          const docx = renderDocument(read(`fire/${name}`), merged);
+          const pdf = await convert(docx);
+          const { lines, pages } = await linesOf(pdf);
+          expect(pages).toBe(1);
+          const title = lines.filter((line) => Math.round(line.size) === 16);
+          expect(title.map(({ text }) => text)).toEqual(titleLines);
+          expect(title[0]!.top).toBeCloseTo(coverTitleTop, 0);
+          expect(lines.find(({ text }) => text === 'pentru')?.top).toBeGreaterThan(
+            title.at(-1)!.top
+          );
+          expect(lines.find(({ text }) => text.startsWith('PERSOANE IMPLICATE'))!.top).toBeCloseTo(
+            handoverTop,
+            0
+          );
+          expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
+        }
+      }
+    },
+    120_000
+  );
+
+  it.each([
+    ['1.0_fire_cover_decisions.docx', 'seasonsDecision', 7, 25],
+    ['6.0_fire_cover_registers.docx', 'installationRegister', 4, 13.5],
+  ] as const)(
+    '%s closes up numbering and spacing when %s is off',
+    async (name, flag, preceding, rowStep) => {
+      for (const { data } of setSamples) {
+        for (const enabled of [true, false]) {
+          const docx = renderDocument(read(`fire/${name}`), { ...data, [flag]: enabled });
+          const { lines, pages } = await linesOf(await convert(docx));
+          expect(pages).toBe(1);
+          expect(lines.find(({ text }) => text.startsWith('PERSOANE IMPLICATE'))!.top).toBeCloseTo(
+            coverHandoverTop,
+            0
+          );
+          const numbered = lines.flatMap(({ text, top }) => {
+            const number = /^(\d)\.(?: |$)/.exec(text)?.[1];
+            return number ? [{ number: Number(number), top }] : [];
+          });
+          expect(numbered.map(({ number }) => number)).toEqual(
+            Array.from({ length: enabled ? 9 : 8 }, (_, index) => index + 1)
+          );
+          expect(numbered[preceding]!.top - numbered[preceding - 1]!.top).toBeCloseTo(rowStep, 0);
+        }
+      }
+    },
+    120_000
+  );
 });
 
 describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {

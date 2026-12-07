@@ -5,8 +5,8 @@
     {
       "number": "1.0",
       "typeKey": "fire_cover_decisions",
-      "title": "DECIZIILE INTERNE",
-      "subtitle": "la nivelul unității, în domeniul situațiilor de urgență, pentru",
+      "title": "DECIZIILE INTERNE\nÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
+      "subtitle": "pentru",
       "items": [
         "Modul de organizare și responsabilitățile privind apărarea împotriva incendiilor.",
         "Măsurile obligatorii privind instruirea salariaților în domeniul situațiilor de urgență.",
@@ -29,13 +29,13 @@
       "number": "2.0",
       "typeKey": "fire_cover_own_instructions",
       "motto": true,
-      "title": "INSTRUCȚIUNI PROPRII ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
+      "title": "INSTRUCȚIUNI PROPRII\nÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
       "subtitle": "pentru"
     },
     {
       "number": "3.0",
       "typeKey": "fire_cover_training_themes",
-      "title": "TEMATICA DE INSTRUIRE PENTRU TOATE FAZELE DE INSTRUIRE ȘI PROGRAMUL DE INSTRUIRE-TESTARE LA NIVELUL UNITĂȚII ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
+      "title": "TEMATICA DE INSTRUIRE PENTRU TOATE FAZELE\nDE INSTRUIRE ȘI PROGRAMUL DE INSTRUIRE-TESTARE\nLA NIVELUL UNITĂȚII\nÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
       "subtitle": "pentru",
       "intro": {
         "lead": "Tematica de instruire este adaptată fiecărei categorii de salariați și se structurează de regulă astfel:",
@@ -52,8 +52,8 @@
     {
       "number": "4.0",
       "typeKey": "fire_cover_tests",
-      "title": "TESTE DE VERIFICARE A CUNOȘTINȚELOR ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
-      "subtitle": "la nivelul unității, pentru",
+      "title": "TESTE DE VERIFICARE A CUNOȘTINȚELOR\nÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
+      "subtitle": "pentru",
       "itemsAfterClient": true,
       "items": [
         "Test de verificare a cunoștințelor la angajare, după instructajul introductiv general și instructajul specific locului de muncă;",
@@ -63,7 +63,7 @@
     {
       "number": "6.0",
       "typeKey": "fire_cover_registers",
-      "title": "REGISTRELE DE EVIDENȚĂ ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
+      "title": "REGISTRELE DE EVIDENȚĂ\nÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
       "subtitle": "pentru",
       "itemsAfterClient": true,
       "items": [

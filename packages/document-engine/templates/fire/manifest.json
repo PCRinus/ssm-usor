@@ -9,7 +9,7 @@
       "file": "1.0_fire_cover_decisions.docx",
       "change": {
         "kind": "layout",
-        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate; Titlul include domeniul situațiilor de urgență, iar lista rămâne compactă când deciziile opționale lipsesc."
       }
     },
     {
@@ -131,7 +131,7 @@
       "file": "2.0_fire_cover_own_instructions.docx",
       "change": {
         "kind": "layout",
-        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate; Titlul începe la aceeași înălțime ca pe copertele SSM și păstrează domeniul pe un singur rând."
       }
     },
     {
@@ -155,7 +155,7 @@
       "file": "3.0_fire_cover_training_themes.docx",
       "change": {
         "kind": "correction",
-        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii. Coperta spune că tematica este însoțită de graficul anual de instruire, document nou al secțiunii; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate; Lista din introducere are literele îngroșate și rândurile aerisite."
+        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii. Coperta spune că tematica este însoțită de graficul anual de instruire, document nou al secțiunii; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate; Lista din introducere are literele îngroșate și rândurile aerisite; Titlul se împarte pe rânduri după sens, iar denumirile lungi ale firmelor se așază pe mai multe rânduri."
       }
     },
     {
@@ -191,7 +191,7 @@
       "file": "4.0_fire_cover_tests.docx",
       "change": {
         "kind": "layout",
-        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate."
+        "note": "Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate; Titlul păstrează domeniul pe un singur rând, iar denumirea firmei este introdusă prin „pentru”."
       }
     },
     {
@@ -275,7 +275,7 @@
       "file": "6.0_fire_cover_registers.docx",
       "change": {
         "kind": "correction",
-        "note": "Coperta listează și documentele noi ale secțiunii: graficul și raportul exercițiilor de intervenție și evacuare, raportul de control propriu și procesul-verbal de instructaj pentru personalul din afara operatorului economic. Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate."
+        "note": "Coperta listează și documentele noi ale secțiunii: graficul și raportul exercițiilor de intervenție și evacuare, raportul de control propriu și procesul-verbal de instructaj pentru personalul din afara operatorului economic. Blocul de predare-primire coboară puțin, la aceeași înălțime ca pe celelalte coperte ale setului; Tabelele stau pe marginea textului; Spațiile de semnare sunt aliniate; Lista se renumerotează fără spații goale când registrul opțional lipsește."
       }
     },
     {
