@@ -132,10 +132,13 @@ def compose(desktop, definition, cover, placing=None):
     if intro:
         paragraph(text, cursor, intro['lead'], adjust=LEFT, above=12, below=2, keep=True)
         for line in intro['items']:
-            paragraph(text, cursor, re.sub(r'^(\S+\)) ', '\\1\t', line), adjust=LEFT, below=0)
+            label = re.match(r'\S+\)', line).group(0)
+            paragraph(text, cursor, label + '\t' + line[len(label):].lstrip(), adjust=LEFT, below=2)
             cursor.gotoStartOfParagraph(False)
             cursor.ParaLeftMargin = 1270
             cursor.ParaFirstLineIndent = -635
+            cursor.goRight(len(label), True)
+            cursor.CharWeight = 150
             cursor.gotoEndOfParagraph(False)
         if intro.get('closing'):
             paragraph(text, cursor, intro['closing'], adjust=LEFT, above=6, below=0)

@@ -22,9 +22,12 @@ describe('the file a contents is printed from', () => {
     for (const name of references) expect(printed).toContain(`w:name="${name}"`);
   });
 
-  it('leaves a file without a label column, as the fire-safety set has, as it is', () => {
-    const fire = read('fire/2.1_fire_own_instructions.docx');
-    expect(printableDocx(fire)).toBe(fire);
+  it('writes the contents of the fire-safety own instructions the same way', () => {
+    const printed = documentOf(printableDocx(read('fire/2.1_fire_own_instructions.docx')));
+    expect(printed).not.toMatch(/<w:instrText[^>]*> TOC /);
+    const references = [...printed.matchAll(/PAGEREF (_Toc\d+) \\h/g)].map((match) => match[1]);
+    expect(references).toHaveLength(25);
+    for (const name of references) expect(printed).toContain(`w:name="${name}"`);
   });
 
   it('leaves a file without contents, or that is no Word file, as it is', () => {

@@ -1,0 +1,220 @@
+"""The fire-safety set's own part of the house typography, over a template's saved XML, after
+the passes it shares with the occupational safety set (`typography`). Its headings take the
+chapter and subchapter look without reaching an outline, its typed lists hang from their
+labels, and a document that closes with a table keeps the 1 pt paragraph Word needs after it.
+Its labels stay as the originals print them, since the text cites them. Safe to run again."""
+
+import math
+import re
+
+from table_style import P_PR_ORDER, RUN, bold_width, edit_properties, element, put
+from typography import (BOLD_ON, CELL_HANG, CHAPTER, HANG, ITEM_GAP, ROOM, STEP, SUBCHAPTER, body_blocks, bold, edit_run, is_loop_tags,
+                        Styles, own_properties, replace_text_range, scaled_heading, set_indent, set_spacing, sized, spacing_of, text_of,
+                        unescaped)
+
+TITLE = 24  # half-points
+WORKPLACE = r'^\{\{name\}\} \(\{\{activityRunOn\}\}\)$'
+SUBSTANCE = r'^Substanța \{\{\$index\}\}: '
+# None reaches the outline: of the fire-safety set, only 2.1 has contents.
+HEADINGS = {
+    '1.5_fire_decision_technician.docx': [(r'^OBLIGAȚIILE PRINCIPALE ALE CADRULUI TEHNIC ', 'title')],
+    '1.6_fire_decision_instructions.docx': [(r'^[IVX]+\. \S', 'chapter')],
+    '5.1_fire_means_list.docx': [(WORKPLACE, 'subchapter')],
+    '5.3_fire_substances_list.docx': [(SUBSTANCE, 'subchapter')],
+    '5.4_fire_maintenance_schedules.docx': [(WORKPLACE, 'subchapter')],
+    '7.1_fire_site_sheet.docx': [(r'^\d\. ', 'chapter'), (r'^\d\.\d\. ', 'subchapter'), (SUBSTANCE, 'subchapter')],
+    '7.2_fire_annual_report.docx': [(r'^\d\. ', 'chapter'), (r'^\d\.\{\{\$index\}\}\. ', 'subchapter')],
+}
+SCALES = {'chapter': CHAPTER, 'subchapter': SUBCHAPTER}
+# A title the page would break before its last word: the break goes where the sense does.
+BALANCED_TITLES = {
+    '7.2_fire_annual_report.docx': ('RAPORTUL DE EVALUARE A CAPACITĂȚII DE APĂRARE', ' ÎMPOTRIVA'),
+}
+# 1.2's seven kinds of training, lettered A. to G., were underlined like links; they are the
+# headings of the outline.
+TOPIC_LEAD_INS = {'1.2_fire_decision_training.docx'}
+NUMBERED_CELLS = {'5.2_fire_workplace_organization.docx'}
+NUMBER_HANG = 227  # 4 mm, a bold "5." and the room after it
+MERGED_LINES = {'7.1_fire_site_sheet.docx'}
+DASH_LINES = 'DashLines'
+TYPED_LABEL = re.compile(r'^([a-z]\)|\d{1,2}\.)(?= \S)')
+TYPED_DASH = re.compile(r'^[–-] (?=\S)')
+CLOSING = ('<w:p><w:pPr><w:pStyle w:val="Normal"/><w:spacing w:before="0" w:after="0" w:line="20" '
+           'w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/><w:lang w:val="ro-RO"/>'
+           '</w:rPr></w:pPr></w:p>')
+
+
+def fire_typography(document, styles, name):
+    document = headings(document, HEADINGS.get(name, []))
+    if name in BALANCED_TITLES:
+        document = balanced_title(document, *BALANCED_TITLES[name])
+    if name in TOPIC_LEAD_INS:
+        document = topic_lead_ins(document)
+    if name in NUMBERED_CELLS:
+        document = numbers_in_cells(document)
+    if name in MERGED_LINES:
+        document, styles = dash_lines_marked(document, styles)
+    return closed(tagged_dashes_in_cells(document)), styles
+
+
+def numbers_in_cells(document):
+    """A number typed at the head of a table cell's line hangs from it, a tab after it."""
+    def paragraph(match):
+        xml = match.group(0)
+        said = unescaped(text_of(xml))
+        number = re.match(r'\d{1,2}\.(?= \S)', said)
+        if not number:
+            return xml
+        return replace_text_range(set_indent(xml, NUMBER_HANG, NUMBER_HANG, tab=False), number.end(), number.end() + 1, '\t')
+
+    def cell(match):
+        return re.sub(r'<w:p\b[^>]*>(?:(?!</w:p>).)*</w:p>', paragraph, match.group(0), flags=re.S)
+    return re.sub(r'<w:tc\b[^>]*>.*?</w:tc>', cell, document, flags=re.S)
+
+
+def dash_lines_marked(document, styles):
+    """The values the merge joins with line breaks, in a style the merge hangs their dash lines
+    by (`src/dash-lines.ts`)."""
+    document = re.sub(r'<w:p\b[^>]*>(?:(?!</w:p>).)*\{\{value\}\}(?:(?!</w:p>).)*</w:p>', lambda match: match.group(0).replace(
+        '<w:pStyle w:val="TableContents"/>', f'<w:pStyle w:val="{DASH_LINES}"/>', 1), document, flags=re.S)
+    if f'w:styleId="{DASH_LINES}"' not in styles:
+        styles = styles.replace('</w:styles>', f'<w:style w:type="paragraph" w:customStyle="1" w:styleId="{DASH_LINES}">'
+                                '<w:name w:val="Dash lines"/><w:basedOn w:val="TableContents"/></w:style></w:styles>')
+    return document, styles
+
+
+def is_centred(paragraph):
+    return '<w:jc w:val="center"/>' in own_properties(paragraph)
+
+
+def all_bold(paragraph):
+    runs = [run.group(0) for run in RUN.finditer(paragraph) if text_of(run.group(0)).strip()]
+    return bool(runs) and all(BOLD_ON.search(element(run, 'rPr') or '') for run in runs)
+
+
+def headings(document, patterns):
+    """Each heading of `patterns` at its scale, a subchapter right under its chapter only the
+    chapter's room below it. The paragraph before a heading keeps no more than a paragraph's
+    room under it: LibreOffice adds it to the heading's own."""
+    if not patterns:
+        return document
+    edits, previous, last = {}, None, None
+    for kind, start, end in body_blocks(document):
+        xml = document[start:end]
+        if kind == 'p' and is_loop_tags(xml):
+            continue
+        said = unescaped(text_of(xml)).strip() if kind == 'p' else ''
+        level = next((level for pattern, level in patterns if re.search(pattern, said)), None) \
+            if kind == 'p' and all_bold(xml) else None
+        if level == 'title':
+            edits[(start, end)] = title_sized(xml)
+        elif level:
+            scale = SCALES[level]
+            before = 0 if level == 'subchapter' and previous == 'chapter' else scale['before']
+            heading = scaled_heading(xml, scale, before)
+            edits[(start, end)] = edit_properties(heading, 'pPr', lambda inner: put(
+                inner, 'keepNext', '<w:keepNext/>', P_PR_ORDER))
+            if last and last not in edits and previous is None and spacing_of(document[slice(*last)], Styles(''))[1] > ROOM:
+                edits[last] = set_spacing(document[slice(*last)], after=ROOM)
+        previous = level
+        last = (start, end) if kind == 'p' else None
+    for (start, end), changed in sorted(edits.items(), reverse=True):
+        document = document[:start] + changed + document[end:]
+    return document
+
+
+def title_sized(paragraph):
+    paragraph = edit_properties(paragraph, 'pPr', lambda inner: put(
+        inner, 'rPr', f'<w:rPr>{sized(TITLE)(rpr_of(inner))}</w:rPr>', P_PR_ORDER))
+    return RUN.sub(lambda run: edit_run(run.group(0), sized(TITLE)), paragraph)
+
+
+def rpr_of(inner):
+    mark = element(inner, 'rPr')
+    return mark[len('<w:rPr>'):-len('</w:rPr>')] if mark and mark != '<w:rPr/>' else ''
+
+
+def text_width(document):
+    size = re.search(r'<w:pgSz\b[^>]*w:w="(\d+)"', document)
+    margins = re.search(r'<w:pgMar\b[^>]*/>', document)
+    left = re.search(r'w:left="(\d+)"', margins.group(0))
+    right = re.search(r'w:right="(\d+)"', margins.group(0))
+    return int(size.group(1)) - int(left.group(1)) - int(right.group(1))
+
+
+def balanced_title(document, first_line, next_word):
+    """The title indented on both sides as far as its first line holds `first_line` and not
+    `next_word` too."""
+    width = text_width(document)
+    short, long = bold_width(first_line, TITLE), bold_width(first_line + next_word, TITLE)
+    indent = math.ceil((width - (short + long) / 2) / 2)
+    for kind, start, end in body_blocks(document):
+        xml = document[start:end]
+        if kind == 'p' and unescaped(text_of(xml)).startswith(first_line):
+            changed = edit_properties(xml, 'pPr', lambda inner: put(
+                inner, 'ind', f'<w:ind w:left="{indent}" w:right="{indent}" w:hanging="0"/>', P_PR_ORDER))
+            return document[:start] + changed + document[end:]
+    raise RuntimeError(f'balanced title: {first_line!r} not found')
+
+
+def topic_lead_ins(document):
+    def paragraph(match):
+        xml = match.group(0)
+        underlined = re.search(r'<w:u w:val="(?!none)', xml)
+        if '<w:numPr>' not in own_properties(xml) or not unescaped(text_of(xml)).strip().endswith(':') \
+                or not (underlined or all_bold(xml)):
+            return xml
+        xml = re.sub(r'<w:u w:val="\w+"/>', '', xml)
+        xml = RUN.sub(lambda run: edit_run(run.group(0), bold(True)), xml)
+        xml = set_spacing(xml, before=ROOM)
+        return edit_properties(xml, 'pPr', lambda inner: put(inner, 'keepNext', '<w:keepNext/>', P_PR_ORDER))
+    return re.sub(r'<w:p\b[^>]*>(?:(?!</w:p>).)*</w:p>', paragraph, document, flags=re.S)
+
+
+def typed_lists(document):
+    """A dash, a number or a letter typed with a space at the head of a body paragraph that is
+    not a heading hangs from it like a list's label, a tab after it: a dash one tier in, a
+    number or a letter on the margin. Its room is under it, so a loop that repeats it sets its
+    copies 2 pt apart."""
+    edits = []
+    for kind, start, end in body_blocks(document):
+        xml = document[start:end]
+        if kind != 'p' or is_centred(xml) or '<w:numPr>' in own_properties(xml) or all_bold(xml):
+            continue
+        said = unescaped(text_of(xml))
+        lead = len(said) - len(said.lstrip())
+        dash = TYPED_DASH.match(said[lead:])
+        label = TYPED_LABEL.match(said[lead:])
+        if not dash and not label:
+            continue
+        mark = len((dash or label).group(0).rstrip())
+        changed = replace_text_range(xml, lead + mark, lead + mark + 1, '\t')
+        changed = set_indent(changed, STEP + HANG if dash else HANG, HANG)
+        edits.append((start, end, set_spacing(changed, before=0, after=ITEM_GAP)))
+    for start, end, changed in reversed(edits):
+        document = document[:start] + changed + document[end:]
+    return document
+
+
+def tagged_dashes_in_cells(document):
+    """A dash typed before a merge tag in a table cell ("– {{text}}") hangs from it, as a dash
+    before a word does (`dash_lines_in_cells`)."""
+    def paragraph(match):
+        xml = match.group(0)
+        said = unescaped(text_of(xml))
+        dash = re.match(r'\s*– (?=\{\{[^#/^])', said)
+        if not dash:
+            return xml
+        return replace_text_range(set_indent(xml, CELL_HANG, CELL_HANG, tab=False), 0, dash.end(), '–\t')
+
+    def cell(match):
+        return re.sub(r'<w:p\b[^>]*>(?:(?!</w:p>).)*</w:p>', paragraph, match.group(0), flags=re.S)
+    return re.sub(r'<w:tc\b[^>]*>.*?</w:tc>', cell, document, flags=re.S)
+
+
+def closed(document):
+    """The 1 pt paragraph Word needs after a closing table, so it cannot add an empty page."""
+    section = document.rindex('<w:sectPr')
+    if not document[:section].rstrip().endswith('</w:tbl>'):
+        return document
+    return document[:section] + CLOSING + document[section:]

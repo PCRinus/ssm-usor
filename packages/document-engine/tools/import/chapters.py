@@ -99,6 +99,12 @@ def titled_contents(paragraph):
     return paragraph[:runs[0].start()] + first + paragraph[runs[0].end():]
 
 
+def cased_contents_title(paragraph):
+    """The line over a contents with its first word in sentence case ("Cuprins IPSU – client"),
+    the rest as written."""
+    return re.sub(r'(<w:t\b[^>]*>)CUPRINS\b', r'\1Cuprins', paragraph, count=1)
+
+
 TYPED_CHAPTER = re.compile(r'^(?i:capitolul) [IVXLC]+\.\s')
 TYPED_HEADING = re.compile(r'^(?i:(?:sub)?capitolul) [IVXLC]+\.')
 UNDOTTED_SUBCHAPTER = re.compile(r'(>(?i:subcapitolul) [IVXLC]+\.[IVXLC]+)(?= )')

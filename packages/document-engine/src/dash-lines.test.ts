@@ -18,6 +18,29 @@ const textOf = (xml: string) =>
     .join('');
 
 describe('hangDashLines', () => {
+  it('splits a marked paragraph into its lines, hanging only the dash lines, before the tables after it', () => {
+    const marked = (runs: string) =>
+      `<w:p><w:pPr><w:pStyle w:val="DashLines"/></w:pPr>${runs}</w:p>`;
+    const site = marked(
+      '<w:r><w:t xml:space="preserve">– Magazin: Timișoara</w:t><w:br/><w:t xml:space="preserve">– Depozit: Arad</w:t></w:r>'
+    );
+    const plain = marked(
+      '<w:r><w:t xml:space="preserve">Clădirea 1: 1987</w:t><w:br/><w:t>Clădirea 2: 1990</w:t></w:r>'
+    );
+    const measures = paragraph(
+      '<w:r><w:t xml:space="preserve">– Verificarea.</w:t><w:br/><w:t xml:space="preserve">– Instruirea.</w:t></w:r>'
+    );
+    const merged = hangDashLines(`<w:body>${site}${plain}${table(measures)}</w:body>`);
+    const before = merged.slice(0, merged.indexOf('<w:tbl>')).match(/<w:p>[\s\S]*?<\/w:p>/g)!;
+    expect(before.map(textOf)).toEqual([
+      '–⇥Magazin: Timișoara',
+      '–⇥Depozit: Arad',
+      'Clădirea 1: 1987↵Clădirea 2: 1990',
+    ]);
+    expect(before[0]).toContain('<w:ind w:left="170" w:hanging="170"/>');
+    expect(paragraphsOf(merged).map(textOf)).toEqual(['–⇥Verificarea.', '–⇥Instruirea.']);
+  });
+
   it('makes each merged measure a paragraph that hangs from its dash', () => {
     const merged = paragraph(
       '<w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">– Verificarea periodică.</w:t><w:br/>' +
