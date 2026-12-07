@@ -13,11 +13,7 @@ export function renderInstructionAnnex(
   data: Record<string, unknown>
 ) {
   try {
-    return renderAnnex(
-      domain,
-      body,
-      domain === 'ssm' ? printedNames('occupational_safety')(data) : data
-    );
+    return renderAnnex(domain, body, printedNames(data));
   } catch (error) {
     if (error instanceof TemplateError) {
       console.error(`The ${domain} annex could not be merged: ${error.message}`);

@@ -256,7 +256,7 @@ async function createDocument(
     await files.readTemplate(template.storagePath),
     data,
     template.typeKey,
-    { printing: printedNames(options.set) }
+    { printing: printedNames }
   );
 
   let documentId = options.existingId;
@@ -473,7 +473,7 @@ export async function regenerateDraft(
     document.type_key,
     {
       printedGaps: (absentNames) => missing.filter((code) => rules.concerns(code, absentNames)),
-      printing: printedNames(set),
+      printing: printedNames,
     }
   );
 

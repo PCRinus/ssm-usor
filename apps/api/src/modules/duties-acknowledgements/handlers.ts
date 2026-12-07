@@ -338,7 +338,7 @@ async function sheetDocx(c: Context<ApiEnv>, ids: Ids) {
     dutiesAcknowledgementTypeKey,
     data,
     'duties acknowledgement',
-    printedNames('occupational_safety')
+    printedNames
   );
   return {
     docx: bytes,
