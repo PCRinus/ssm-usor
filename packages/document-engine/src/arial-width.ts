@@ -3,6 +3,7 @@
 const advances = (groups: [number, string][]) =>
   new Map(groups.flatMap(([width, characters]) => [...characters].map((each) => [each, width])));
 const regular = advances([
+  [0, '\u200b'],
   [191, "'"],
   [223, 'ijl‘’‚'],
   [260, '|¦'],
@@ -35,6 +36,7 @@ const regular = advances([
   [1016, '@'],
 ]);
 const bold = advances([
+  [0, '\u200b'],
   [238, "'"],
   [278, ' ,./I\\ijl\u00a0ÌÍÎÏìíîï‘’‚'],
   [280, '|¦'],
