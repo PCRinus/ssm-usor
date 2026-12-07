@@ -191,6 +191,11 @@ describe('GET /clients/{clientId}/overview', () => {
     const response = await request(`/clients/${clientId}/overview`);
 
     expect(response.status).toBe(200);
+    expect(
+      callsTo('/rest/v1/document_revisions')[0]!.url.searchParams.get(
+        'client_documents.work_accident_case_id'
+      )
+    ).toBe('is.null');
     expect(clientOverviewResponseSchema.parse(await response.json())).toEqual({
       overview: {
         currentEmployeeCount: 12,

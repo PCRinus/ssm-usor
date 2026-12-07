@@ -47,6 +47,7 @@ export async function readDocuments(db: DataClient, clientId: string, set: Docum
     .from('client_documents')
     .select(documentColumns)
     .eq('client_id', clientId)
+    .is('work_accident_case_id', null)
     .eq('document_group', documentSetGroups[set])
     .returns<DocumentRow[]>();
   if (error) throw fromDatabaseError(error, 'list client documents');
@@ -58,6 +59,7 @@ export async function readServiceContractRow(db: DataClient, clientId: string) {
     .from('client_documents')
     .select(documentColumns)
     .eq('client_id', clientId)
+    .is('work_accident_case_id', null)
     .eq('type_key', serviceContractTypeKey)
     .returns<DocumentRow[]>()
     .maybeSingle();

@@ -162,6 +162,7 @@ async function serviceContractState(
       'status, issued_at, service_contract_sends(sent_at), document_signed_copies(uploaded_at, confirmed_at), client_documents!inner(client_id, type_key)'
     )
     .eq('client_documents.client_id', clientId)
+    .is('client_documents.work_accident_case_id', null)
     .eq('client_documents.type_key', 'service_contract')
     .in('status', ['draft', 'issued']);
   if (error) throw fromDatabaseError(error, 'service contract state');

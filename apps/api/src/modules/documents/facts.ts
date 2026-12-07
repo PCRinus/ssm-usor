@@ -91,6 +91,7 @@ function sharedReads(db: DataClient, clientId: string, preparer: Preparer) {
         'type_key, title, decision_number, period, document_revisions!inner(revision, status, issued_at, document_generations(issue_date))'
       )
       .eq('client_id', clientId)
+      .is('work_accident_case_id', null)
       .in('type_key', [...citedDecisionTypes, ...fireSafetyDocumentTypeKeys]),
     db
       .from('job_positions')
@@ -657,6 +658,7 @@ export async function loadOwnInstructions(
     .from('document_revisions')
     .select('id, revision, data_snapshot, client_documents!inner(client_id, type_key)')
     .eq('client_documents.client_id', clientId)
+    .is('client_documents.work_accident_case_id', null)
     .eq('client_documents.type_key', typeKey)
     .order('revision', { ascending: false })
     .limit(1)

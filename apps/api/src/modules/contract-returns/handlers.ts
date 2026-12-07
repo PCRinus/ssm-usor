@@ -48,6 +48,7 @@ async function findSend(c: Context<ApiEnv>, token: string) {
       .from('client_documents')
       .select('id, client_id, title')
       .eq('id', send.data.document_id)
+      .is('work_accident_case_id', null)
       .single(),
     admin
       .from('organizations')

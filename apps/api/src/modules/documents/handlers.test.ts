@@ -894,6 +894,18 @@ describe('GET /clients/{clientId}/documents', () => {
     expect(calls('/rest/v1/client_documents')[0]!.url.searchParams.get('document_group')).toBe(
       'eq.documentation_set'
     );
+    const documentReads = upstreamCalls().filter(
+      ({ method, url }) => method === 'GET' && url.pathname === '/rest/v1/client_documents'
+    );
+    expect(documentReads.some(({ url }) => isConditionalDocumentsRead(url))).toBe(true);
+    for (const { url } of documentReads) {
+      expect(url.searchParams.get('work_accident_case_id')).toBe('is.null');
+    }
+    const ownInstructions = calls('/rest/v1/document_revisions');
+    expect(ownInstructions.length).toBeGreaterThan(0);
+    for (const { url } of ownInstructions) {
+      expect(url.searchParams.get('client_documents.work_accident_case_id')).toBe('is.null');
+    }
     expect(body.items[0]).toMatchObject({
       typeKey: 'decision_first_aid',
       decisionNumber: 3,
