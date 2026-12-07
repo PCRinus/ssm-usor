@@ -1164,11 +1164,30 @@ template to that data with a full and a sparse case (`tools/work-accident-sample
 `preview` renders too): every placeholder known, every sample printed whole, the blanks, the
 second block of victims, the statement's attestation and copy, and the report's chapters in order.
 
+## FIAM and its annex
+
+`build-fiam` uses Python with `python-docx==1.2.0` to build the two boxed forms in
+`templates/case`. Both read the checkbox labels from the contracts' FIAM classifications.
+The approved main form uses 10 pt Arial with 9 pt for the dense tables. Material agents
+print as a code and description in K18, K20 and K22.
+
+The engine's `FiamContext` and `FiamAnnexContext` take values formatted for the forms and
+selections keyed by rubric. Use empty strings for blank fields. The builders expand the
+selections to checkbox conditions and reserve at least five rows for additional CAEN
+activities. FIAM A2 uses the ITM of the employer's seat. Annex A1 uses the ITM where
+the accident was registered.
+
+```bash
+pnpm --filter @ssm-usor/document-engine build-fiam
+pnpm --filter @ssm-usor/document-engine citations
+GOTENBERG_URL=http://localhost:3000 pnpm --filter @ssm-usor/document-engine exec tsx tools/render-fiam-samples.ts /tmp/fiam-samples
+```
+
 ## Registering the templates
 
 Three manifests are registered: the pack's, `templates/other/manifest.json`, and the
-fire-safety set's, `templates/fire/manifest.json`. A per-employee entry is registered like
-any other.
+fire-safety set's, `templates/fire/manifest.json`. Per-employee and per-case entries in the
+pack's manifest are registered alongside the numbered entries.
 
 The API does not read the repository: it takes a template from Storage, by the version the
 registry gives it. One script brings the two in line with `templates/`:
@@ -1220,7 +1239,8 @@ the `art. N … din` just before it. A range names each of its articles, since t
 articles one by one, but not those the portal lists as repealed (`repealedInRanges`: H.G.
 1425/2006 art. 155 and 156), which the monitor would hold for review on every check; `17¹` stays one article, and a number without `art.` counts only inside a
 list. Each citation records its template, paragraph and the innermost `{{#…}}` or `{{^…}}` section
-it sits in: for a reference after the act, the section its article stands in.
+it sits in: for a reference after the act, the section its article stands in. A reference
+written `Ordinul 3/2007 – anexa 1` names the annex for monitoring.
 
 ```bash
 pnpm --filter @ssm-usor/document-engine citations   # rewrites templates/citations.json

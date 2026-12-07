@@ -20,6 +20,13 @@ export {
   type TemplateSource,
 } from './citations';
 export { textWidth } from './content-widths';
+export {
+  buildFiamAnnexData,
+  buildFiamData,
+  type FiamAnnexContext,
+  type FiamContext,
+  fiamTypeKeys,
+} from './fiam';
 export { printableDocx } from './printable';
 export * from './render';
 export {

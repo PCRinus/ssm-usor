@@ -12,6 +12,7 @@ import {
 } from '@ssm-usor/contracts';
 import {
   documentText,
+  fiamTypeKeys,
   renderAnnex,
   renderDocument,
   renderTemplate,
@@ -95,7 +96,10 @@ describe('the documents of an accident case', () => {
   const perCase = entries.filter((entry) => entry.perCase).map((entry) => entry.typeKey);
 
   it("are the engine's case templates, never part of a set", () => {
-    expect(perCase).toEqual(Object.values(workAccidentTypeKeys));
+    expect(perCase).toEqual([
+      ...Object.values(workAccidentTypeKeys),
+      ...Object.values(fiamTypeKeys),
+    ]);
     const inSets = new Set<string>(Object.values(documentSetTypeKeys).flat());
     expect(perCase.filter((typeKey) => inSets.has(typeKey))).toEqual([]);
   });

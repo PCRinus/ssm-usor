@@ -438,6 +438,26 @@
         "kind": "legal",
         "note": "Document nou: adresa cu care angajatorul înaintează actele cazului, cu destinatarul și lista actelor trimise."
       }
+    },
+    {
+      "perCase": true,
+      "typeKey": "work_accident_fiam",
+      "title": "Formular pentru înregistrarea accidentului de muncă",
+      "file": "case/work_accident_fiam.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Formular pentru înregistrarea accidentului de muncă, cu toate opțiunile de bifat din model și codurile selectate pentru fiecare persoană accidentată."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "work_accident_fiam_annex",
+      "title": "Anexa la FIAM",
+      "file": "case/work_accident_fiam_annex.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Anexa la FIAM pentru înregistrarea finalizării incapacității temporare de muncă, cu datele și modalitatea de terminare."
+      }
     }
   ]
 }

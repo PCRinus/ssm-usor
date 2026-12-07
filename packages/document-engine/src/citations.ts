@@ -27,7 +27,7 @@ export interface Citation {
   form: CitationForm;
   act: string;
   article: string | null;
-  /** "Art. 7 alin. (1)" or "Anexa 2" for a quoted article; null for a reference. */
+  /** "Art. 7 alin. (1)" for a quotation or "Anexa 2" for an annex. */
   locator: string | null;
   /** The quoted words, one line per paragraph; null for a reference. */
   text: string | null;
@@ -326,11 +326,14 @@ export function templateCitations(template: TemplateSource): Citation[] {
       previousEnd = end;
       if (quoted && start === markerPrefix.length + 1) continue;
       const act = parseAct(mention[0])!;
-      const articles = articlesAround(act.id, referenceText, start, end, from);
+      const annex =
+        start === 0 ? /^ – anexa (\d+)$/u.exec(referenceText.slice(end))?.[1] : undefined;
+      const articles = annex ? [] : articlesAround(act.id, referenceText, start, end, from);
+      const locator = annex ? `Anexa ${annex}` : null;
       const named = articles.length > 0 ? articles : [{ article: null, offset: start }];
       for (const { article, offset } of named) {
         const block = sections.at(text, offset);
-        const key = `${act.id} ${article} ${block}`;
+        const key = `${act.id} ${article} ${locator} ${block}`;
         if (seen.has(key)) continue;
         seen.add(key);
         citations.push({
@@ -341,7 +344,7 @@ export function templateCitations(template: TemplateSource): Citation[] {
           form: 'reference',
           act: act.id,
           article,
-          locator: null,
+          locator,
           text: null,
         });
       }
