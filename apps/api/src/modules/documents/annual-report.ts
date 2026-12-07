@@ -307,14 +307,18 @@ function plannedIn(interval: string, months: readonly number[], covered: readonl
 
 /**
  * A decision as it stood on the last day covered: its newest revision issued by then, else the
- * date it bears now, which is `later` when it falls after that day.
+ * date it bears now, which is `later` when it falls after that day. An uploaded revision bears no
+ * date, so the day it was issued tells whether it came later.
  */
 function datedBy(document: StoredDocument, lastDay: string, currentDate: string | null) {
   const inForce = document.issuedRevisions
     .filter((revision) => (revision.issueDate ?? revision.issuedOn) <= lastDay)
     .sort((a, b) => b.revision - a.revision)[0];
   if (inForce) return { date: inForce.issueDate, later: false };
-  return { date: currentDate, later: currentDate !== null && currentDate > lastDay };
+  const dated =
+    currentDate ??
+    document.issuedRevisions.map((revision) => revision.issueDate ?? revision.issuedOn).sort()[0];
+  return { date: currentDate, later: dated !== undefined && dated > lastDay };
 }
 
 const counted = (count: number, one: string, many: string) =>

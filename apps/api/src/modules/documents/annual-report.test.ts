@@ -325,6 +325,25 @@ describe('the evaluation report', () => {
       expect(report).toMatchObject({ hasDecisions: true, laterDecisions: [] });
     });
 
+    it('names apart a decision uploaded after it, which bears no date, by the day it was issued', () => {
+      const report = reportOf({
+        fireSafety: {
+          ...facts.fireSafety,
+          documents: [
+            {
+              ...organization!,
+              issued: { revision: 1, issueDate: null },
+              issuedRevisions: [{ revision: 1, issueDate: null, issuedOn: '2026-09-01' }],
+            },
+          ],
+        },
+      });
+      expect(report).toMatchObject({
+        decisions: [],
+        laterDecisions: [{ reference: 'nr.\u00a05\u00a0SU' }],
+      });
+    });
+
     it('and names apart, with their dates, those first drawn up after it, whose plans it then leaves out', () => {
       const drawnUpLater = (document: (typeof facts.fireSafety.documents)[number]) => ({
         ...document,
