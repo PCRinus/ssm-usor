@@ -515,7 +515,7 @@ export function buildAnnualReport({
 
   return {
     year,
-    periodTitle: `semestrul ${half} ${year}${annual ? ' (raport anual)' : ''}`,
+    periodTitle: `semestrul ${half} ${year}${annual ? ' (raport\u00a0anual)' : ''}`,
     annual,
     covered,
     next,

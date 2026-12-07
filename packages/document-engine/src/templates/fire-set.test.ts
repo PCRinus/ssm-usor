@@ -181,7 +181,7 @@ describe('fire-safety set', () => {
     },
     annualReport: {
       year: 2026,
-      periodTitle: 'semestrul II 2026 (raport anual)',
+      periodTitle: 'semestrul II 2026 (raport\u00a0anual)',
       annual: true,
       covered: 'anul 2026',
       next: 'anul 2027',
@@ -1115,9 +1115,11 @@ describe('fire-safety set', () => {
     expect(register[firstUnit]).toMatchObject({ kept: true, unsplit: true });
     expect(register[firstUnit + 1]).toMatchObject({ kept: false, unsplit: true });
     expect(
-      register.slice(legend - 4, legend - 1).map(({ kept, unsplit }) => [kept, unsplit])
+      register.slice(legend - 6, legend - 1).map(({ kept, unsplit }) => [kept, unsplit])
     ).toEqual([
       [false, true],
+      [true, true],
+      [true, true],
       [true, true],
       [true, true],
     ]);
@@ -1132,15 +1134,21 @@ describe('fire-safety set', () => {
       renderDocument(read('fire/6.7_fire_outside_staff_training.docx'), stageTwoData)
     );
     const signed = outside.findIndex((block) => block.text.startsWith('Am efectuat instructajul'));
-    expect(outside.slice(signed - 2, signed).map(({ text, kept }) => [text, kept])).toEqual([
+    expect(outside.slice(signed - 4, signed).map(({ text, kept }) => [text, kept])).toEqual([
+      ['7.', true],
+      ['8.', true],
       ['9.', true],
       ['10.', true],
     ]);
-    expect(outside[signed - 3]).toMatchObject({ text: '8.', kept: false });
+    expect(outside[signed - 5]).toMatchObject({ text: '6.', kept: false });
 
     const report = renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData);
     expect(keptBefore(report, 'Data:')).toMatchObject({ row: true, kept: true });
     expect(keptBefore(report, 'Măsuri propuse')).toMatchObject({ row: true, kept: true });
+    expect(keptBefore(report, fire.annualReport.documentsSummary)).toMatchObject({
+      row: true,
+      kept: true,
+    });
   });
 
   it('separates the findings rubric from the preceding equipment grid in 7.2', () => {
@@ -1150,12 +1158,9 @@ describe('fire-safety set', () => {
     );
     expect(means.length).toBeGreaterThan(2);
     expect(means.every((block) => block.unsplit)).toBe(true);
-    expect(
-      keptBefore(
-        renderDocument(read('fire/7.2_fire_annual_report.docx'), stageTwoData),
-        'Calitatea'
-      )
-    ).toMatchObject({ row: false, text: '' });
+    const quality = blocks.findIndex((block) => block.text.startsWith('Calitatea'));
+    expect(blocks[quality - 1]).toMatchObject({ row: false, text: '', kept: true });
+    expect(blocks[quality - 2]).toMatchObject({ row: true, kept: true });
   });
 
   it('appoints the technician with the certificate, and the authorization only when it is set', () => {
@@ -1436,6 +1441,9 @@ describe('fire-safety set', () => {
     const text = documentText(register);
     expect(text.match(/^REGISTRU DE CONTROL$/gm)).toHaveLength(2);
     expect(text.match(/^Date evenimente$/gm)).toHaveLength(2);
+    expect(text).toContain(
+      'Date evenimente\nFișa nr. 1 – Hidranți interiori – Unul pe nivel – Magazin'
+    );
     expect(text.match(/^Notă$/gm)).toHaveLength(1);
     expect(text).toMatch(/^Nr\. crt\. \(fișă\)\n2$/m);
     expect(text).toMatch(/^Denumirea instalației\nHidranți interiori – Unul pe nivel$/m);
@@ -1616,13 +1624,13 @@ describe('fire-safety set', () => {
     const rendered = renderDocument(file, stageTwoData);
     const text = documentText(rendered);
     expect(text).toContain(
-      'RAPORTUL DE EVALUARE A CAPACITĂȚII DE APĂRARE ÎMPOTRIVA INCENDIILOR\npe semestrul II 2026 (raport anual)'
+      'RAPORTUL DE EVALUARE A CAPACITĂȚII DE APĂRARE ÎMPOTRIVA INCENDIILOR\npe semestrul II 2026 (raport\u00a0anual)'
     );
     expect(text).toContain(
       'Raport întocmit pentru S.C. CLIENT DEMO S.R.L. în baza prevederilor Legii 307/2006 – art. 27 alin. (1) lit. j) și ale OMAI 163/2007 – art. 18 lit. c), art. 151 și art. 152, pentru analiza de către conducere a activității de apărare împotriva incendiilor din anul 2026. Raportul pe semestrul al II-lea ține loc și de raportul anual de evaluare a nivelului de apărare împotriva incendiilor, de aceea cuprinde întregul an.'
     );
     expect(new PizZip(rendered).file('word/header1.xml')!.asText()).toContain(
-      'Raportul de evaluare a capacității de apărare împotriva incendiilor – semestrul II 2026 (raport anual)'
+      'Raportul de evaluare a capacității de apărare împotriva incendiilor – semestrul II 2026 (raport\u00a0anual)'
     );
     expect(text).not.toMatch(/ciornă|negenerat/);
     expect(text).toContain(

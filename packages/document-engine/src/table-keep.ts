@@ -3,6 +3,9 @@
 // loop is still one row (`tools/import/table_style.py`, which holds its reasons). Only the
 // tables it drew in the house style, which name the table style `HouseTable`, are touched.
 
+import { textWidth } from './arial-width';
+import { decode } from './text';
+
 const houseTable = 'HouseTable';
 const wholeRows = 6;
 const tallRowText = 700;
@@ -158,10 +161,11 @@ function keepTogether(
   );
   const spareTail = policy.has('spare-tail');
   const finish = (keeps: boolean[]) => {
+    const tailRows = policy.has('closing-four') ? 4 : spareTail ? 3 : 2;
     const internal =
       policy.has('free-tail') || dateBreak
         ? keeps
-        : tiedTail(keeps, heights, tall, header, room, spareTail ? 3 : 2);
+        : tiedTail(keeps, heights, tall, header, room, tailRows);
     keepWithTail(internal, heights, tall, header, room, trailingRoom);
     return internal;
   };
@@ -179,6 +183,7 @@ function keepTogether(
   if (
     (!signed || spareTail) &&
     !dateBreak &&
+    !policy.has('breakable') &&
     rows.length - header <= wholeRows &&
     total(rows.length) <= room
   ) {
@@ -251,8 +256,8 @@ function keepWithTail(
 /**
  * The last body rows kept together, so the last never stands alone under the header repeated
  * on the next page, and two rows left for write-ins take the last named signer with them;
- * unless one may split, or the rows that would then move together, with that header, do not
- * fit on a page.
+ * a longer closing group falls back to two rows, and none move where one may split or the
+ * rows that would then move together, with that header, do not fit on a page.
  */
 function tiedTail(
   keeps: boolean[],
@@ -260,16 +265,18 @@ function tiedTail(
   tall: boolean[],
   header: number,
   room: number,
-  tailRows: number
-) {
+  count: number
+): boolean[] {
   const last = keeps.length - 1;
-  const tailStart = Math.max(header, keeps.length - tailRows);
-  if (tailStart >= last || tall.slice(tailStart).some(Boolean)) return keeps;
-  let start = tailStart;
+  const first = Math.max(last - count + 1, header);
+  if (first >= last || tall.slice(first).some(Boolean)) {
+    return count > 2 ? tiedTail(keeps, heights, tall, header, room, 2) : keeps;
+  }
+  let start = first;
   while (start > 0 && keeps[start - 1]) start -= 1;
   const moving = sum(heights, start) + (start >= header ? sum(heights, 0, header) : 0);
-  if (moving > room) return keeps;
-  return keeps.map((keep, index) => keep || (index >= tailStart && index < last));
+  if (moving > room) return count > 2 ? tiedTail(keeps, heights, tall, header, room, 2) : keeps;
+  return keeps.map((keep, index) => keep || (index >= first && index < last));
 }
 
 // The properties that open `rest`, to their own closing tag: a paragraph's `w:pPrChange` holds
@@ -378,12 +385,20 @@ function paragraphLines(paragraph: string, width: number) {
 }
 
 /** The lines of text a cell holds, an empty paragraph none. */
-function cellLines(cell: string, column: number, grid: number[]) {
+function cellLines(cell: string, column: number, grid: number[], fire: boolean) {
   if (cellProperties(cell).includes('<w:textDirection')) return 1;
   const width = cellWidth(cell, column, grid);
   return [...cell.matchAll(paragraphPattern)]
     .filter(([paragraph]) => textOf(paragraph).trim())
-    .reduce((sum, [paragraph]) => sum + paragraphLines(paragraph, width), 0);
+    .reduce((sum, [paragraph]) => {
+      if (!fire) return sum + paragraphLines(paragraph, width);
+      const size = paragraphSize(paragraph);
+      const pieces = paragraph.split(/<w:(?:br|cr)\b[^>]*\/>/);
+      return pieces.reduce((lines, piece) => {
+        const text = decode(textOf(piece)).trim().replaceAll('\u00ad', '');
+        return lines + Math.max(1, Math.ceil(textWidth(text, size, boldRun.test(piece)) / width));
+      }, sum);
+    }, 0);
 }
 
 export function isSignedList(rows: string[], header: number) {
@@ -502,7 +517,7 @@ function alignedRow(
     signed ||
     (mergedOn.size === 0 &&
       placed.every(
-        ({ column, cell }) => continuesMerge(cell) || cellLines(cell, column, grid) <= 1
+        ({ column, cell }) => continuesMerge(cell) || cellLines(cell, column, grid, fire) <= 1
       ));
   let index = 0;
   return row.replace(cellPattern, (cell) => {
@@ -642,6 +657,13 @@ function keepTrainingDaysTogether(row: string) {
   });
 }
 
+function followsWithEquipmentQuality(following: string) {
+  const divider = followingBlock.exec(following)?.[0];
+  if (!divider?.startsWith('<w:p') || textOf(divider).trim()) return false;
+  const fields = followingBlock.exec(following.slice(divider.length))?.[0];
+  return fields?.startsWith('<w:tbl>') && textOf(fields).startsWith('Calitatea și funcționarea');
+}
+
 function laidOut(table: string, following: string, room: number, policy: ReadonlySet<string>) {
   const fire = policy.has('fire');
   const flowing = table.includes(flowingRows);
@@ -655,7 +677,9 @@ function laidOut(table: string, following: string, room: number, policy: Readonl
   }
   const grid = gridOf(table);
   const trailingRoom =
-    policy.has('tail') || policy.has('date-tail')
+    policy.has('tail') ||
+    policy.has('date-tail') ||
+    (policy.has('equipment-tail') && followsWithEquipmentQuality(following))
       ? followingKeepHeight(following, Math.max(sum(grid, 0), 200), policy.has('date-tail'))
       : 0;
   const withMarks = fire

@@ -303,7 +303,7 @@
       "file": "6.2_fire_work_permit.docx",
       "change": {
         "kind": "layout",
-        "note": "Rubricile și lista semnăturilor folosesc tabelele în stilul comun, cu cel puțin 15 mm pentru semnătura fiecărei persoane."
+        "note": "Rubricile și lista semnăturilor folosesc tabelele în stilul comun, cu cel puțin 15 mm pentru semnătura fiecărei persoane. Fiecare măsură rămâne cu rândurile ei de completat. A doua pagină arată unitatea emitentă și are loc pentru numărul permisului."
       }
     },
     {
@@ -315,7 +315,7 @@
       "file": "6.3_fire_installation_register.docx",
       "change": {
         "kind": "correction",
-        "note": "Fișele se fac doar pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere. În lipsa lor, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală. Fișa încape pe o pagină, cu rubrica „Data” lângă celelalte, iar tabelele și notele numerotate au stilul comun, cu antet repetat la evenimente și cel puțin 15 mm pentru fiecare semnătură."
+        "note": "Fișele se fac doar pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere. În lipsa lor, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală. Fișa încape pe o pagină, cu rubrica „Data” lângă celelalte, iar tabelele și notele numerotate au stilul comun, cu antet repetat la evenimente și cel puțin 15 mm pentru fiecare semnătură. Antetul de evenimente identifică fișa, instalația și locul ei."
       }
     },
     {
@@ -327,7 +327,7 @@
       "file": "6.4_fire_extinguisher_register.docx",
       "change": {
         "kind": "correction",
-        "note": "La litera h) se înscrie masa cântărită a stingătoarelor cu CO₂ sau agent curat, în loc de DA/NU (OMAI 135/2023, anexa 2). Registrul are tabel în stilul comun, cu rânduri întregi mai joase și legenda compactă lângă ele, pe pagini pe orizontală, de îndosariat sus."
+        "note": "La litera h) se înscrie masa cântărită a stingătoarelor cu CO₂ sau agent curat, în loc de DA/NU (OMAI 135/2023, anexa 2). Registrul are tabel în stilul comun, cu rânduri întregi mai joase și legenda compactă lângă ele, pe pagini pe orizontală, de îndosariat sus. Coloanele pentru model și loc sunt mai largi."
       }
     },
     {
@@ -339,7 +339,7 @@
       "file": "6.5_fire_drills.docx",
       "change": {
         "kind": "legal",
-        "note": "OMAI 163/2007 art. 145 lit. a) și art. 147 cer noul grafic, cu un exercițiu pe semestru la fiecare loc de muncă, și raportul fiecărui exercițiu, cu rubricile din art. 147. Graficul și raportul au tabele în stilul comun, cu loc pentru completare și semnături aliniate."
+        "note": "OMAI 163/2007 art. 145 lit. a) și art. 147 cer noul grafic, cu un exercițiu pe semestru la fiecare loc de muncă, și raportul fiecărui exercițiu, cu rubricile din art. 147. Graficul și raportul au tabele în stilul comun, cu loc pentru completare și semnături aliniate. Textul pe un singur rând e centrat pe înălțimea celulei în grafic."
       }
     },
     {
@@ -351,7 +351,7 @@
       "file": "6.6_fire_control_report.docx",
       "change": {
         "kind": "legal",
-        "note": "Noul formular cerut de OMAI 163/2007 art. 149 alin. (2) consemnează construcțiile și instalațiile cuprinse în control, constatările și propunerile de măsuri, cu locurile de muncă ale clientului deja trecute. Titlurile și tabelele au stilul comun, cu tabelele mici ținute întregi când încap și cel puțin 15 mm pe rând în lista de semnături."
+        "note": "Noul formular cerut de OMAI 163/2007 art. 149 alin. (2) consemnează construcțiile și instalațiile cuprinse în control, constatările și propunerile de măsuri, cu locurile de muncă ale clientului deja trecute. Titlurile și tabelele au stilul comun, cu tabelele mici ținute întregi când încap și cel puțin 15 mm pe rând în lista de semnături. Constatările pot continua pe pagina următoare, iar lista de semnături are antet propriu."
       }
     },
     {
@@ -363,7 +363,7 @@
       "file": "6.7_fire_outside_staff_training.docx",
       "change": {
         "kind": "legal",
-        "note": "Noul proces-verbal cerut de OMAI 712/2005 art. 44 arată categoriile de persoane din afara clientului (art. 40), problematica (art. 43) și lista cu numele și semnăturile celor instruiți. Locurile de muncă, cadrul tehnic și conducătorii care instruiesc (art. 42) sunt trecuți pentru a fi marcați cu X, cu rânduri libere pentru alte locuri și alți instructori. Rubricile, tabelele și spațiile de semnare au stilul comun."
+        "note": "Noul proces-verbal cerut de OMAI 712/2005 art. 44 arată categoriile de persoane din afara clientului (art. 40), problematica (art. 43) și lista cu numele și semnăturile celor instruiți. Locurile de muncă, cadrul tehnic și conducătorii care instruiesc (art. 42) sunt trecuți pentru a fi marcați cu X, cu rânduri libere pentru alte locuri și alți instructori. Rubricile, tabelele și spațiile de semnare au stilul comun. Lista repetă unitatea și denumirea pe paginile următoare."
       }
     },
     {
@@ -375,7 +375,7 @@
       "file": "7.1_fire_site_sheet.docx",
       "change": {
         "kind": "correction",
-        "note": "Rubrica registrului comerțului nu mai arată CUI-ul. Instalațiile neintroduse rămân de completat. Coordonatorul care conduce și echipa de primă intervenție apare o dată. Un exemplar se trimite inspectoratului pentru situații de urgență (OMAI 163/2007 art. 18 lit. b)). Titlurile, tabelele, listele și semnăturile au stilul comun, cu titlul clădirii repetat dacă tabelul continuă pe altă pagină."
+        "note": "Rubrica registrului comerțului nu mai arată CUI-ul. Instalațiile neintroduse rămân de completat. Coordonatorul care conduce și echipa de primă intervenție apare o dată. Un exemplar se trimite inspectoratului pentru situații de urgență (OMAI 163/2007 art. 18 lit. b)). Titlurile, tabelele, listele și semnăturile au stilul comun, cu titlul clădirii repetat dacă tabelul continuă pe altă pagină. Inventarul documentelor continuă în rânduri cu denumirea rubricii."
       }
     },
     {
@@ -387,7 +387,7 @@
       "file": "7.2_fire_annual_report.docx",
       "change": {
         "kind": "legal",
-        "note": "Raportul e semestrial la fiecare client (Legea 307/2006 art. 27 alin. (1) lit. j) și OMAI 163/2007 art. 151 și 152). De la 10 salariați, raportul pe semestrul II ține loc și de cel anual (art. 18 lit. c)). Deciziile și planurile sunt cele în vigoare în perioada analizată, cu cele ulterioare separat. Planificarea instruirilor și a controalelor privește doar acea perioadă. Personalul, dotarea și starea documentelor sunt la data raportului. Tabelele, titlurile și semnăturile au stil comun."
+        "note": "Raportul e semestrial la fiecare client (Legea 307/2006 art. 27 alin. (1) lit. j) și OMAI 163/2007 art. 151 și 152). De la 10 salariați, cel pe semestrul II ține loc și de cel anual (art. 18 lit. c)). Deciziile și planurile sunt cele în vigoare în perioada analizată, cu cele ulterioare separat. Instruirile și controalele se planifică doar pentru acea perioadă. Personalul, dotarea și starea documentelor sunt la data raportului. Titlurile, tabelele și semnăturile au stil comun, cu rubrici legate."
       }
     },
     {
