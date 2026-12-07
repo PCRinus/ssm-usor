@@ -871,7 +871,27 @@
         {
           "hint": "potrivit reglementărilor în domeniu",
           "title": "Documente specifice de apărare împotriva incendiilor",
-          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI\n– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență\n– Test la angajare\n– Test anual\n– Lista mijloacelor de apărare împotriva incendiilor\n– Organizarea apărării împotriva incendiilor la locul de muncă\n– Lista substanțelor periculoase\n– Graficele de întreținere și verificare\n– Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc\n– Permis de lucru cu foc\n– Registru de control pentru instalațiile de apărare împotriva incendiilor\n– Registru de evidență a controlului stingătoarelor de incendiu\n– Graficul și raportul exercițiilor de intervenție și evacuare\n– Raport de control propriu\n– Proces-verbal de instructaj pentru personalul din afara operatorului economic\n– Raportul de evaluare a capacității de apărare împotriva incendiilor"
+          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI"
+        },
+        {
+          "hint": "potrivit reglementărilor în domeniu",
+          "title": "Documente specifice de apărare împotriva incendiilor (continuare)",
+          "value": "– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență"
+        },
+        {
+          "hint": "potrivit reglementărilor în domeniu",
+          "title": "Documente specifice de apărare împotriva incendiilor (continuare)",
+          "value": "– Test la angajare\n– Test anual\n– Lista mijloacelor de apărare împotriva incendiilor\n– Organizarea apărării împotriva incendiilor la locul de muncă\n– Lista substanțelor periculoase"
+        },
+        {
+          "hint": "potrivit reglementărilor în domeniu",
+          "title": "Documente specifice de apărare împotriva incendiilor (continuare)",
+          "value": "– Graficele de întreținere și verificare\n– Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc\n– Permis de lucru cu foc\n– Registru de control pentru instalațiile de apărare împotriva incendiilor\n– Registru de evidență a controlului stingătoarelor de incendiu"
+        },
+        {
+          "hint": "potrivit reglementărilor în domeniu",
+          "title": "Documente specifice de apărare împotriva incendiilor (continuare)",
+          "value": "– Graficul și raportul exercițiilor de intervenție și evacuare\n– Raport de control propriu\n– Proces-verbal de instructaj pentru personalul din afara operatorului economic\n– Raportul de evaluare a capacității de apărare împotriva incendiilor"
         },
         {
           "hint": "potrivit reglementărilor în domeniu",

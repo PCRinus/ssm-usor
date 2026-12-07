@@ -1646,6 +1646,24 @@ columns fit two-digit day ranges at 8 pt with house padding. The merge joins the
 in the month cells with an en dash and a word joiner after it, so a range never breaks, and the chart, note, date and signature
 block share the landscape page.
 
+The fire-work permit (6.2) breaks before measure 7. The continuation prints the issuing unit
+and a field for the permit number. The event grid in 6.3 repeats the sheet number, installation
+and its workplace in a band above the columns. The extinguisher register (6.4) gives the model
+and location more width, repeats both header tiers and keeps four closing rows with the legend
+when the group fits a page.
+The control report (6.6) lets the findings use the space beneath the workplaces, keeping at
+least two rows at either end of a continuation. The acknowledgement grid repeats its title.
+The outside-staff roster (6.7) repeats its form and unit in a band and keeps its last four
+rows with the signing block. Signature heights remain 15 mm in grids and 25 mm in signing spaces.
+
+After merging fire-safety grids, the engine uses Arial character widths to distinguish
+single-line rows, centred vertically, from wrapped rows, aligned at the top. Form cells with
+dedicated writing room keep their own alignment. The site sheet (7.1) groups the inventory of
+specific fire-safety documents into labelled rows of up to five entries. The evaluation report
+(7.2) keeps the quality field with the last equipment grid and the document summary with the
+last two status rows. With no planned controls table, section 4's title and lead-in keep with
+its three fields. Each grid keeps its own header. The annual qualifier uses a no-break space.
+
 For `decision_training`, `training` has `periodicDuration`, `intervalPhrase`, `dayFrom`, and
 `dayTo`. The booleans `administrative` and `worker` say which interval paragraphs print.
 Their matching frequency and months values exist only for applicable categories; the months

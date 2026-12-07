@@ -1088,10 +1088,19 @@ function siteSheetSample({
         `reglementată prin ${decision(3)} privind lucrul cu foc deschis, ${decision(4)} privind fumatul${long ? `, ${decision(7)} privind colectarea deșeurilor și ${decision(8)} privind perioadele caniculare și sezonul rece` : ` și ${decision(7)} privind colectarea deșeurilor`}; asigurarea căilor de acces, de evacuare și de intervenție: ${gap}`,
         'reglementările pentru lucrul cu foc deschis, fumat, deșeuri, sezonul rece și perioadele caniculare; căile de acces, de evacuare și de intervenție'
       ),
-      row(
-        'Documente specifice de apărare împotriva incendiilor',
-        documents.map((document) => `– ${document}`).join('\n'),
-        'potrivit reglementărilor în domeniu'
+      ...documents.flatMap((_, index) =>
+        index % 5
+          ? []
+          : [
+              row(
+                `Documente specifice de apărare împotriva incendiilor${index ? ' (continuare)' : ''}`,
+                documents
+                  .slice(index, index + 5)
+                  .map((document) => `– ${document}`)
+                  .join('\n'),
+                'potrivit reglementărilor în domeniu'
+              ),
+            ]
       ),
       row('Documente specifice de protecție civilă', null, 'potrivit reglementărilor în domeniu'),
       row(
@@ -1306,7 +1315,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
   ];
   return {
     year: 2026,
-    periodTitle: long ? 'semestrul II 2026 (raport anual)' : 'semestrul II 2026',
+    periodTitle: long ? 'semestrul II 2026 (raport\u00a0anual)' : 'semestrul II 2026',
     annual: long,
     covered: long ? 'anul 2026' : 'semestrul II al anului 2026',
     next: long ? 'anul 2027' : 'semestrul I al anului 2027',

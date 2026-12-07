@@ -261,7 +261,7 @@ DRILL_REPORT_HEADINGS = [
 
 def drills():
     width = PORTRAIT_WIDTH
-    widths = [600, 2500, 1300, 1400, 2155, width - 600 - 2500 - 1300 - 1400 - 2155]
+    widths = [600, 2500, 1450, 1400, 2005, width - 600 - 2500 - 1450 - 1400 - 2005]
     schedule = table(
         widths,
         [
@@ -383,7 +383,7 @@ def control_report():
         header_rows=1,
         height=454,
     )
-    findings_widths = [600, 5800, width - 600 - 5800]
+    findings_widths = [850, 5550, width - 850 - 5550]
     findings = table(
         findings_widths,
         [[heading_cell('Nr. crt.'), heading_cell('Constatarea'), heading_cell('Locul de muncă')]]
@@ -391,7 +391,7 @@ def control_report():
         header_rows=1,
         height=567,
     )
-    measures_widths = [600, 4900, 1500, width - 600 - 4900 - 1500]
+    measures_widths = [850, 4650, 1500, width - 850 - 4650 - 1500]
     measures = table(
         measures_widths,
         [[heading_cell('Nr. crt.'), heading_cell('Măsura propusă'), heading_cell('Termen'), heading_cell('Responsabil')]]
@@ -403,6 +403,7 @@ def control_report():
     informed = table(
         informed_widths,
         [
+            [heading_cell('Am luat cunoștință – Raport de control propriu', span=5)],
             [
                 heading_cell('Nr. crt.'),
                 heading_cell('Numele și prenumele'),
@@ -412,7 +413,7 @@ def control_report():
             ]
         ]
         + numbered_blank_rows(5, 5),
-        header_rows=1,
+        header_rows=2,
         height=510,
     )
     return ''.join(
@@ -424,7 +425,7 @@ def control_report():
                 jc='center',
                 keep=True,
             ),
-            para('Nr. __________ din ____________', jc='center', after=240, keep=True),
+            para('Nr. __________ din ____________', jc='center', after=120, keep=True),
             para(
                 'Raport întocmit în baza prevederilor OMAI 163/2007 – art. 149 alin. (2) și alin. (4)'
                 '{{#fromTenEmployees}} și art. 18 lit. r){{/fromTenEmployees}}'
@@ -433,7 +434,7 @@ def control_report():
                 'apărare împotriva incendiilor se finalizează prin documente scrise, în care se consemnează '
                 'construcțiile și instalațiile cuprinse în control, constatările rezultate din teren și '
                 'propunerile de măsuri.',
-                after=240,
+                after=120,
             ),
             fields(
                 [
@@ -442,17 +443,17 @@ def control_report():
                     ('Controlul a fost efectuat de (numele și funcția)', ''),
                 ],
                 width,
-                3400,
+                4300,
             ),
             para(
                 'a) construcțiile și instalațiile care au fost cuprinse în control',
                 bold=True,
-                before=240,
+                before=120,
                 after=120,
                 keep=True,
             ),
             covered,
-            para('b) constatările rezultate din teren', bold=True, before=240, after=120, keep=True),
+            para('b) constatările rezultate din teren', bold=True, before=120, after=120, keep=True),
             findings,
             para(
                 'c) propuneri de măsuri și acțiuni de înlăturare a deficiențelor și de îmbunătățire a '
@@ -523,6 +524,8 @@ def outside_staff_training():
     trainees = table(
         trainees_widths,
         [
+            [heading_cell('Lista persoanelor instruite – Proces-verbal de instructaj\n'
+                          'Unitatea: {{client.legalName}}', span=5)],
             [
                 heading_cell('Nr. crt.'),
                 heading_cell('Numele și prenumele'),
@@ -532,7 +535,7 @@ def outside_staff_training():
             ]
         ]
         + numbered_blank_rows(10, 5),
-        header_rows=1,
+        header_rows=2,
         height=454,
     )
     return ''.join(

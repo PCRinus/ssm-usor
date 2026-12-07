@@ -34,7 +34,7 @@ describe('the evaluation report', () => {
 
   it('covers the whole year in the second half from ten employees, as the annual report too', () => {
     expect(reportOf({ period: 20262 })).toMatchObject({
-      periodTitle: 'semestrul II 2026 (raport anual)',
+      periodTitle: 'semestrul II 2026 (raport\u00a0anual)',
       annual: true,
       covered: 'anul 2026',
       next: 'anul 2027',

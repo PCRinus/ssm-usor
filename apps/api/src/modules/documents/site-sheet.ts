@@ -613,6 +613,19 @@ export function buildSiteSheet({
     ),
     ...listedDocuments.filter(holds).map((typeKey) => fireSafetyDocumentTitles[typeKey]),
   ];
+  const documentRows = [];
+  for (let first = 0; first < documents.length; first += 5) {
+    documentRows.push(
+      row(
+        `Documente specifice de apărare împotriva incendiilor${first ? ' (continuare)' : ''}`,
+        documents
+          .slice(first, first + 5)
+          .map((document) => `– ${document}`)
+          .join('\n'),
+        'potrivit reglementărilor în domeniu'
+      )
+    );
+  }
 
   const extinguisherFirms = firmsOf(
     equipment.filter((unit) => unit.kind === 'extinguisher').map((unit) => unit.maintainer)
@@ -676,11 +689,7 @@ export function buildSiteSheet({
       `reglementată prin ${listed(rules)}; asigurarea căilor de acces, de evacuare și de intervenție: ${unfilledMark}`,
       'reglementările pentru lucrul cu foc deschis, fumat, deșeuri, sezonul rece și perioadele caniculare; căile de acces, de evacuare și de intervenție'
     ),
-    row(
-      'Documente specifice de apărare împotriva incendiilor',
-      documents.map((document) => `– ${document}`).join('\n'),
-      'potrivit reglementărilor în domeniu'
-    ),
+    ...documentRows,
     row('Documente specifice de protecție civilă', null, 'potrivit reglementărilor în domeniu'),
     row(
       'Reglementarea modului de întreținere, verificare, reparare a mijloacelor tehnice de apărare împotriva incendiilor',

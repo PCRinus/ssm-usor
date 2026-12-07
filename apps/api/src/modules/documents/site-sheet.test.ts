@@ -13,6 +13,10 @@ const valueOf = (rows: SiteSheetRow[], title: string) => {
   if (!found) throw new Error(`No row ${title}`);
   return found.value;
 };
+const documentRowsOf = (organization: SiteSheetRow[]) =>
+  organization.filter(({ title }) =>
+    title.startsWith('Documente specifice de apărare împotriva incendiilor')
+  );
 
 const withFire = (fireSafety: Partial<DocumentFacts['fireSafety']>): Partial<DocumentFacts> => ({
   fireSafety: { ...facts.fireSafety, ...fireSafety },
@@ -306,8 +310,12 @@ describe('the site sheet', () => {
     expect(valueOf(organization, 'Ordinea interioară')).toBe(
       'reglementată prin Decizia nr.\u00a07 SU privind lucrul cu foc deschis, Decizia nr.\u00a08 SU privind fumatul, Decizia nr.\u00a011 SU privind colectarea deșeurilor și Decizia nr.\u00a012 SU privind perioadele caniculare și sezonul rece; asigurarea căilor de acces, de evacuare și de intervenție: DE COMPLETAT'
     );
-    const documents = valueOf(organization, 'Documente specifice de apărare împotriva incendiilor');
-    expect(documents!.split('\n')).toHaveLength(26);
+    const documentRows = documentRowsOf(organization);
+    expect(documentRows[0]!.title).toBe('Documente specifice de apărare împotriva incendiilor');
+    expect(documentRows.slice(1).every(({ title }) => title.endsWith('(continuare)'))).toBe(true);
+    expect(documentRows.every(({ value }) => value!.split('\n').length <= 5)).toBe(true);
+    const documents = documentRows.map(({ value }) => value).join('\n');
+    expect(documents.split('\n')).toHaveLength(26);
     expect(documents).toContain('– Decizia nr.\u00a013 SU privind controlul propriu');
     expect(documents).toContain(
       '– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență\n'
@@ -399,8 +407,10 @@ describe('the site sheet', () => {
       'da, de persoanele desemnate prin Decizia nr.\u00a05 SU: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu'
     );
     expect(valueOf(organization, 'Ordinea interioară')).not.toContain('sezonul rece');
-    const documents = valueOf(organization, 'Documente specifice de apărare împotriva incendiilor');
-    expect(documents!.split('\n')).toHaveLength(24);
+    const documents = documentRowsOf(organization)
+      .map(({ value }) => value)
+      .join('\n');
+    expect(documents.split('\n')).toHaveLength(24);
     expect(documents).not.toContain('controlul propriu');
     expect(documents).toContain('Graficele de întreținere și verificare');
     expect(documents).toContain('Registru de control pentru instalațiile');
@@ -416,7 +426,9 @@ describe('the site sheet', () => {
       fireSafety: { ...facts.fireSafety, installations: [] },
     }).organization;
     expect(
-      valueOf(withoutInstallations, 'Documente specifice de apărare împotriva incendiilor')
+      documentRowsOf(withoutInstallations)
+        .map(({ value }) => value)
+        .join('\n')
     ).not.toContain('Registru de control pentru instalațiile');
   });
 

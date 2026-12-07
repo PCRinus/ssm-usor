@@ -517,6 +517,43 @@ describe.skipIf(!converter)('the converted fire-safety training plans and tests'
   );
 });
 
+describe.skipIf(!converter)('the converted fire-safety forms', () => {
+  it('starts the second permit page at measure 7 and keeps the signatures on it', async () => {
+    const { data } = setSamples.find(({ label }) => label === 'long')!;
+    const docx = renderDocument(read('fire/6.2_fire_work_permit.docx'), data);
+    const { lines, pages } = await linesOf(await convert(docx));
+    expect(pages).toBe(2);
+    expect(lines.find(({ text }) => text.startsWith('6. Respectarea'))?.page).toBe(1);
+    const continuation = lines.filter(({ page }) => page === 2).sort((a, b) => a.top - b.top);
+    expect(continuation[0]!.text).toMatch(/^Permis de lucru cu foc nr\./);
+    expect(continuation.some(({ text }) => text.startsWith('7. În zona de lucru'))).toBe(true);
+    expect(continuation.some(({ text }) => text.startsWith('Responsabili'))).toBe(true);
+  }, 60_000);
+
+  it('centres one-line drill rows vertically and aligns wrapped rows at the top', async () => {
+    const { data } = setSamples.find(({ label }) => label === 'short')!;
+    const docx = renderDocument(read('fire/6.5_fire_drills.docx'), {
+      ...data,
+      fireDrills: {
+        rows: [
+          { workplace: 'Magazin Casa Bună', period: 'Semestrul I' },
+          {
+            workplace: 'Depozit cu zonă de încărcare și descărcare a mărfii',
+            period: 'Semestrul II',
+          },
+        ],
+      },
+    });
+    const { lines } = await linesOf(await convert(docx));
+    const header = lines.find(({ text }) => text === 'Perioada')!;
+    const short = lines.find(({ text }) => text === 'Semestrul I')!;
+    const wrapped = lines.find(({ text }) => text === 'Semestrul II')!;
+    const workplace = lines.find(({ text }) => text.startsWith('Depozit cu zonă'))!;
+    expect(short.top - header.top).toBeGreaterThan(25);
+    expect(wrapped.top).toBeCloseTo(workplace.top, 0);
+  }, 60_000);
+});
+
 describe.skipIf(!converter)('the lists the occupational safety set has signed by hand', () => {
   const listOf: Record<string, string> = {
     '1.1_decision_training.docx': 'workplaceManagers',
