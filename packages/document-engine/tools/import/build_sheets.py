@@ -805,13 +805,13 @@ RELS = (
 )
 
 
-def write(name, domain, body):
+def write(name, domain, body, *, header_line=None):
     """`domain` names the running header; None leaves the sheet without one."""
     with zipfile.ZipFile(PACKAGE) as source:
         parts = {item: source.read(item) for item in source.namelist() if not item.startswith('word/header')}
     original = parts['word/document.xml'].decode('utf-8')
     namespaces = original[original.index('<w:document ') + len('<w:document '):original.index('>', original.index('<w:document '))]
-    headers = {'header1.xml': (HEADER_ID, header(HEADER_LINES[domain]))} if domain else {}
+    headers = {'header1.xml': (HEADER_ID, header(header_line or HEADER_LINES[domain]))} if domain else {}
     if domain and not has_covers(body):
         headers['header2.xml'] = (FIRST_HEADER_ID, header())
     types = parts['[Content_Types].xml'].decode('utf-8')
