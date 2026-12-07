@@ -2,7 +2,7 @@ import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
 import { renderTemplate } from './render';
-import { fillTableOfContents } from './toc';
+import { fillTableOfContents, printedContents } from './toc';
 
 const styles =
   '<w:styles>' +
@@ -75,6 +75,38 @@ describe('fillTableOfContents', () => {
       );
     }
     expect(filled.match(/<w:bookmarkStart /g)).toHaveLength(4);
+  });
+
+  it('keeps nonbreaking spaces when writing cached and printable entries', () => {
+    const company = 'Casa Bună\u00a0SRL';
+    const heading = styled(
+      'Heading1',
+      text('Capitolul XXIV.  Instrucțiuni'),
+      '<w:r><w:tab/><w:br/></w:r>',
+      text(`pentru ${company} și 100&#x202f;% din personal`)
+    );
+    const xml = document(placeholder + heading);
+    const labelled = styles.replace(
+      '</w:styles>',
+      '<w:style w:type="paragraph" w:styleId="ContentsLabels1"><w:pPr>' +
+        '<w:tabs><w:tab w:val="left" w:pos="1500"/></w:tabs>' +
+        '<w:ind w:left="1500" w:right="567" w:hanging="1500"/></w:pPr></w:style></w:styles>'
+    );
+    const title = `Instrucțiuni pentru ${company} și 100\u202f% din personal`;
+    const cached = contents(fillTableOfContents(xml, labelled))[0]!;
+    const printable = printedContents(xml, labelled).split('PAGEREF')[0]!;
+    expect(cached).toContain(`>${title}</w:t>`);
+    expect(printable).toContain(`>${title}</w:t>`);
+  });
+
+  it('carries a discretionary hyphen as a break opportunity in a contents entry', () => {
+    const heading = styled(
+      'Heading1',
+      '<w:r><w:t>Capitolul XXIV. Reguli privind folosirea echipa</w:t><w:softHyphen/><w:t>mentelor</w:t></w:r>'
+    );
+    const cached = contents(fillTableOfContents(document(placeholder + heading), styles))[0]!;
+    expect(entryText(cached)).toBe('Capitolul XXIV. Reguli privind folosirea echipamentelor');
+    expect(cached).toContain('echipa</w:t><w:softHyphen/><w:t xml:space="preserve">mentelor');
   });
 
   it('keeps the field around the entries, without page numbers', () => {

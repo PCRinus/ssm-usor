@@ -301,7 +301,11 @@ A heading in a text box is not listed: Word saves a text box twice, as a shape a
 for older readers, and LibreOffice lays out only the first. A draft saved by the in-app editor,
 which writes the tab stop's attributes in another order and the field code's quotes escaped,
 prints the same.
-The SU 2.1 has the style too, and prints the same way.
+The SU 2.1 uses the same "Cuprins" title as the occupational safety own instructions. Its
+label column leaves 1 mm after the widest chapter label and the 1 cm clearance to the
+page-number stop remains. Chapter XXIV has a discretionary hyphen in a long word. The
+cached and printable entries carry it and preserve the heading's nonbreaking spaces,
+including the one before a legal form.
 `src/templates/converted-contents.test.ts` checks every printed number against the PDF's
 outline and every label's font, on both samples and on a draft the editor saved. Writing the copy takes 15–50 ms; there is no second conversion.
 
@@ -605,8 +609,11 @@ from the version's body):
   that opens with a marker ("a)", "1.", "–", "•") hangs from it, one tier deeper for each kind
   of marker its article met before ("a)" under "1."). Both sets use left-aligned Arial 10 and
   3.1's article stop. An article runs on after a tab or starts on its own line above its
-  paragraphs. Each list tier indents its labels by 6.35 mm, with 8 mm to the text for bold numbers
-  and letters and 6.35 mm to the text for bullets. A bullet of any glyph prints as the en dash,
+  paragraphs. In the fire-safety annex a leading "(Preluare din …)" note prints in italics, after
+  the article tab if it opens the article. Its following alineat starts at the text margin with a
+  bold label. An inline marker in the body starts a new alineat only after a sentence end and
+  in sequence with the preceding alineat. Each list tier indents its labels by 6.35 mm, with
+  8 mm to the text for bold numbers and letters and 6.35 mm to the text for bullets. A bullet of any glyph prints as the en dash,
   in the fire-safety annex too. Once merged, a line ending in ":" keeps with its list and the last article keeps with
   the closing line. The annex brings its paragraph styles along when appended. After the last
   article, "Acte normative avute în vedere: …": Legea nr.
@@ -1573,8 +1580,12 @@ The own instructions (2.1) are a drawn document, `"source": null`, whose spec wr
 article taken again from the act in force, the left-out chapters and sentences gone, and a
 chapter on extinguishers quoting OMAI 135/2023 art. 6 to 9, 12 and 19 and annex 1 in place of
 the sample's two tables; it copies the occupational safety 3.1's lay first aid whole, from "Primul ajutor este ajutorul
-imediat" to the last thing a rescuer does not do, whose articles join the IPSU's own list. Its
-cover (2.0) prints the set's motto, as the occupational safety covers of the instructions do.
+imediat" to the last thing a rescuer does not do, whose articles join the IPSU's own list.
+The preface refers readers to the complete list of legal acts in the bibliography. The end
+of chapter XIV keeps the equipment checks together with the following article, and the
+report lead-in of chapter XIX keeps with its first list item. In chapter XX, an unillustrated
+sign's text spans its half of the catalogue row. Its cover (2.0) prints the set's motto, as
+the occupational safety covers of the instructions do.
 The training themes (3.1) and the two tests (4.1, 4.2) are drawn the same way. The themes cite
 the IPSU by article ranges written into the template, each chapter once across the two
 eight-hour plans, which `apps/api/scripts/lib/theme-chapters.test.ts` holds to the IPSU's

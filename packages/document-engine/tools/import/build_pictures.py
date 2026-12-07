@@ -187,7 +187,7 @@ NO_BORDERS = ('<w:tblBorders>' + ''.join(f'<w:{side} w:val="nil"/>' for side in
 ROW_GAP = 170
 
 
-def catalogue(package, signs, indent=0):
+def catalogue(package, signs, indent=0, *, span_text_only=False):
     """Two signs to a row, read across: a group runs over pages, so a row is read whole before
     the next, which an order down the columns would not survive. Under a list item the signs
     start at the item's text, after an empty column `indent` wide: a table stays on the margins."""
@@ -218,9 +218,11 @@ def catalogue(package, signs, indent=0):
                     text += paragraph(run(meaning, size=18), after=ROW_GAP, keep=keep, size=18)
             else:
                 pictures = text = paragraph('', keep=keep, size=2)
-            for width, content in ((widths[2 * column], pictures), (widths[2 * column + 1], text)):
-                cells += (f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>'
-                          f'{content}</w:tc>')
+            picture_width, text_width = widths[2 * column:2 * column + 2]
+            if span_text_only and sign and not sign['pictures']:
+                cells += catalogue_cell(picture_width + text_width, text, span=2)
+            else:
+                cells += catalogue_cell(picture_width, pictures) + catalogue_cell(text_width, text)
         rows += f'<w:tr><w:trPr><w:cantSplit/></w:trPr>{cells}</w:tr>'
     properties = (f'<w:tblW w:w="{TEXT_WIDTH}" w:type="dxa"/><w:jc w:val="left"/><w:tblInd w:w="0" w:type="dxa"/>'
                   f'{NO_BORDERS}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/>'
@@ -228,6 +230,12 @@ def catalogue(package, signs, indent=0):
                   '</w:tblCellMar><w:tblLook w:val="0000"/>')
     grid = ''.join(f'<w:gridCol w:w="{width}"/>' for width in ([indent] if indent else []) + widths)
     return f'<w:tbl><w:tblPr>{properties}</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{rows}</w:tbl>'
+
+
+def catalogue_cell(width, content, span=1):
+    grid_span = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ''
+    return (f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{grid_span}'
+            f'<w:vAlign w:val="top"/></w:tcPr>{content}</w:tc>')
 
 
 def replace_between(package, after, before, content):
@@ -293,7 +301,7 @@ def fire_own_instructions(package, groups):
     start, end = elements[lead][2], elements[following][1]
     content = ''.join(
         paragraph(run(group['heading'], bold=True), before=240, after=120, keep=True)
-        + catalogue(package, group['signs'])
+        + catalogue(package, group['signs'], span_text_only=True)
         for group in groups
     )
     existing = ''.join(run_text for run_text in TEXT.findall(xml[start:end]) if run_text.strip() != '–')

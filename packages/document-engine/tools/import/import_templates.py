@@ -41,13 +41,13 @@ from com.sun.star.text.ControlCharacter import PARAGRAPH_BREAK
 from com.sun.star.text.HoriOrientation import FULL as FULL_WIDTH
 
 from bookmarks import hidden_bookmarks
-from chapters import (articles_from_chapter_one, cased_contents_title, chapters_on_new_pages, contents_on_its_own_page,
+from chapters import (articles_from_chapter_one, chapters_on_new_pages, contents_on_its_own_page,
                       in_sentence_case, titled_contents)
 from citation_notes import citation_notes
 from contents import column_style, column_style_id, label_columns
 from decision_pages import decision_pages
 from fire_tables import TRAINING_SHEET, fire_tables_part
-from fire_typography import fire_typography, typed_lists
+from fire_typography import fire_instructions_preface, fire_typography, typed_lists
 from fonts import arial_part, in_arial_alone
 from signatures import fire_signing_space, signing_space
 from landscape_binding import landscape_bound_on_top
@@ -1932,9 +1932,9 @@ TABLES_OF_CONTENTS = {
         'joined': r'^Anexa Nr\. \d\.$',
     },
     '2.1_fire_own_instructions': {
-        'title': r'^(?i:cuprins) IPSU',
+        'title': r'^(?i:cuprins)(?: IPSU|$)',
         'end': r'^\{\{#annexes\}\}$',
-        'keepsTitle': True,
+        'fireInstructions': True,
         'headings': [(1, r'^Capitolul [IVXLC]+\. '), (1, r'^(?i:bibliografie)$')],
     },
 }
@@ -1986,7 +1986,7 @@ def spoken_text(paragraph):
     """A paragraph's text with its line breaks and tabs as spaces, as a table of contents
     prints a heading."""
     parts = re.findall(r'<w:t\b[^>]*>([^<]*)</w:t>|<w:(?:br|tab)/>', paragraph)
-    return re.sub(r'\s+', ' ', ''.join(part or ' ' for part in parts)).strip()
+    return re.sub(r'[^\S\u00a0\u202f]+', ' ', ''.join(part or ' ' for part in parts)).strip(' ')
 
 
 def table_of_contents(xml, styles, spec, ssm_style=False):
@@ -2021,14 +2021,14 @@ def table_of_contents(xml, styles, spec, ssm_style=False):
         control = xml.rindex('<w:sdt>', 0, xml.index('docPartGallery w:val="Table of Contents"'))
         title_start, title_end = [(start, end) for kind, start, end in body_blocks(xml)
                                   if kind == 'p' and end <= control][-1]
-        titled = cased_contents_title if spec.get('keepsTitle') else titled_contents
-        xml = xml[:title_start] + titled(xml[title_start:title_end]) + xml[title_end:]
+        xml = xml[:title_start] + titled_contents(xml[title_start:title_end]) + xml[title_end:]
         contents_end = xml.index('</w:sdt>', xml.index('docPartGallery w:val="Table of Contents"'))
     xml, styles = paragraph_styles(xml, styles)
-    columns = label_columns(contents_labels(xml, contents_end)) if ssm_style else {}
+    fire_instructions = spec.get('fireInstructions', False)
+    columns = label_columns(contents_labels(xml, contents_end), compact=fire_instructions) if ssm_style else {}
     if spec.get('pageAfter'):
         xml = contents_page(xml, contents_end, columns.get(1))
-    if spec.get('keepsTitle'):
+    if fire_instructions:
         xml = hung_annex_lines(xml, contents_end, columns.get(1))
 
     heading = house_heading_style if ssm_style else heading_style
@@ -2104,7 +2104,7 @@ def hung_annex_lines(xml, contents_end, column):
     hang = column or TOC_HANG
     edits = []
     for kind, start, end in body_blocks(xml):
-        if kind != 'p' or start < contents_end or not TYPED_ANNEX_LABEL.match(spoken_label_text(xml[start:end])):
+        if kind != 'p' or start < contents_end or not ANNEX_LINE.match(spoken_label_text(xml[start:end])):
             continue
         paragraph = tabbed_annex_label(xml[start:end])
         paragraph = edit_properties(paragraph, 'pPr', lambda inner: put(put(
@@ -2118,6 +2118,8 @@ def hung_annex_lines(xml, contents_end, column):
 
 def bold_label(paragraph):
     tab = paragraph.find('<w:tab/>')
+    if tab < 0:
+        return paragraph
     head = paragraph[:tab]
     for run in re.findall(r'<w:r>(?:(?!</w:r>).)*?<w:t\b.*?</w:r>', head, re.S):
         head = head.replace(run, edit_properties(run, 'rPr', lambda inner: put(
@@ -2173,6 +2175,8 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
         labelled = {}
         contents = TABLES_OF_CONTENTS.get(file_name[: -len('.docx')])
         if contents:
+            if contents.get('fireInstructions'):
+                document = fire_instructions_preface(document)
             document, styles = table_of_contents(document, styles, contents, typeset)
             labelled['word/document.xml'], labelled['word/styles.xml'] = document, styles
         if 'word/numbering.xml' in archive.namelist():

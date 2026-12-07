@@ -158,13 +158,13 @@ describe('the contents of the fire-safety own instructions', () => {
     styleOf(styles, 'ContentsLabels1')
   )![1];
 
-  it('keeps its line and the client, only its first word in sentence case', () => {
+  it('uses the same contents title as the occupational safety own instructions', () => {
     const control = body.lastIndexOf('<w:sdt>', body.indexOf('Table of Contents'));
     const title = body
       .slice(0, control)
       .match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)!
       .at(-1)!;
-    expect(documentTextOf(title)).toBe('Cuprins IPSU – {{client.legalName}}');
+    expect(documentTextOf(title)).toBe('Cuprins');
   });
 
   it('prints every label in bold on its column, a tab, then the title in regular', () => {

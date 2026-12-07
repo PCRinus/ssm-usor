@@ -25,6 +25,8 @@ const decode = (text: string) =>
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
+    .replace(/&#(?:0*160|x0*a0);/gi, '\u00a0')
+    .replace(/&#(?:0*8239|x0*202f);/gi, '\u202f')
     .replace(/&amp;/g, '&');
 
 const encode = (text: string) =>
@@ -80,8 +82,13 @@ function labelColumns(styles: string) {
   return columns;
 }
 
-const run = (text: string, bold = false) =>
-  `<w:r>${bold ? '<w:rPr><w:b/><w:bCs/></w:rPr>' : ''}<w:t xml:space="preserve">${encode(text)}</w:t></w:r>`;
+function run(text: string, bold = false) {
+  const contents = encode(text).replaceAll(
+    '\u00ad',
+    '</w:t><w:softHyphen/><w:t xml:space="preserve">'
+  );
+  return `<w:r>${bold ? '<w:rPr><w:b/><w:bCs/></w:rPr>' : ''}<w:t xml:space="preserve">${contents}</w:t></w:r>`;
+}
 
 function entry(level: number, text: string, column: LabelColumn | undefined) {
   const style = `<w:pStyle w:val="TOC${level}"/>`;
@@ -108,12 +115,14 @@ function outlineRange(instruction: string) {
 }
 
 function headingText(paragraph: string) {
-  const parts = paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:(?:tab|br|cr)\/>/g);
+  const parts = paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr|softHyphen)\/>/g);
   return [...parts]
-    .map((part) => (part[1] === undefined ? ' ' : decode(part[1])))
+    .map(([, value, element]) =>
+      value !== undefined ? decode(value) : element === 'softHyphen' ? '\u00ad' : ' '
+    )
     .join('')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/[^\S\u00a0\u202f]+/g, ' ')
+    .replace(/^ | $/g, '');
 }
 
 function withBookmark(paragraph: string, name: string, id: number) {

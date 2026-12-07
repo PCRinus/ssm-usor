@@ -21,6 +21,7 @@ LABEL = re.compile(r'^((?:sub)?capitolul [IVXLC]+\.(?:(?:[IVXLC]+|\{\{roman\}\})
 # A loop's number measured as one of the widest it can print.
 PLACEHOLDERS = {'{{roman}}': 'XVIII', '{{number}}': '99'}
 LABEL_ROOM = 142  # twips: 2.5 mm between the widest label and its title
+COMPACT_LABEL_ROOM = 57  # twips: 1 mm
 TIER = 567  # twips
 BODY_SIZE = 20  # half-points
 
@@ -36,15 +37,20 @@ def label_width(label):
     return bold_width(label, BODY_SIZE)
 
 
-def label_columns(labelled):
+def label_columns(labelled, *, compact=False):
     """Each level's title column, in twips from where its labels start: `labelled` gives
     (level, text) for every heading and typed entry."""
     widest = {}
     for level, text in labelled:
         label = label_of(text)
         if label:
-            widest[level] = max(widest.get(level, 0), label_width(label))
-    return {level: math.ceil((width + LABEL_ROOM) / 57) * 57 for level, width in widest.items()}
+            width = label_width(label)
+            if compact:
+                # The table-header estimator counts spaces at its fallback width.
+                width -= label.count(' ') * (611 - 278) * BODY_SIZE / 100
+            widest[level] = max(widest.get(level, 0), width)
+    room = COMPACT_LABEL_ROOM if compact else LABEL_ROOM
+    return {level: math.ceil((width + room) / 57) * 57 for level, width in widest.items()}
 
 
 def entry_geometry(level, column):

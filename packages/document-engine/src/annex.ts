@@ -32,6 +32,40 @@ export interface AnnexParagraph {
 const marker = /^(\(?\p{Ll}{1,4}\)|\(?\d{1,3}(?:\.\d{1,3})*[.)]|[–—\-•·▪◦●○■►➢✓*])\s+/u;
 
 const alineat = /^\(\d{1,3}\)$/u;
+const leadingAlineat = /^\((\d{1,3})\)\s+(?=\S)/u;
+const sourceNote = /^\(Preluare din (?:[^()]|\([^()]*\))+\)/iu;
+
+function splitFireAlineats(paragraphs: readonly string[]) {
+  const result: string[] = [];
+  let number = 0;
+  for (const paragraph of paragraphs) {
+    let text = paragraph;
+    const note = sourceNote.exec(text)?.[0];
+    if (note && leadingAlineat.test(text.slice(note.length).trimStart())) {
+      result.push(note);
+      text = text.slice(note.length).trimStart();
+    }
+
+    const leading = leadingAlineat.exec(text) ?? /:\s+\((1)\)\s+(?=\S)/u.exec(text);
+    if (leading) number = Number(leading[1]);
+    let start = 0;
+    for (const boundary of text.matchAll(/[.!?]\s+(?=\((\d{1,3})\)\s+\p{Lu})/gu)) {
+      if (!number || Number(boundary[1]) !== number + 1) continue;
+      const before = text.slice(start, boundary.index + 1);
+      if (
+        boundary[0].startsWith('.') &&
+        /(?:^|[^\p{L}])(?:alin|art|pct|lit|nr|par|cap|secț|etc|\p{L})\.$/iu.test(before)
+      ) {
+        continue;
+      }
+      result.push(before);
+      start = boundary.index + boundary[0].length;
+      number += 1;
+    }
+    result.push(text.slice(start));
+  }
+  return result;
+}
 
 const markerKind = (label: string) =>
   alineat.test(label)
@@ -56,7 +90,10 @@ const empty: AnnexParagraph = {
 // in the orders the fire-safety annexes copy, so it never hangs under the letters before it. With
 // `articles`, an alineat starts at the margin and `headingLineOfItsOwn` can set "Art. N."
 // on a line of its own.
-export function annexParagraphs(body: AnnexBody, { articles = false } = {}): AnnexParagraph[] {
+export function annexParagraphs(
+  body: AnnexBody,
+  { articles = false, fireSafety = false } = {}
+): AnnexParagraph[] {
   const paragraphs: AnnexParagraph[] = [];
   let number = 0;
   for (const block of body.blocks) {
@@ -65,11 +102,14 @@ export function annexParagraphs(body: AnnexBody, { articles = false } = {}): Ann
       continue;
     }
     number += 1;
-    const [first = '', ...rest] = block.paragraphs;
-    const alone = articles && headingLineOfItsOwn(block.paragraphs);
-    const titled = alone ? /^(.*?:)\s+(\(1\)\s.*)$/su.exec(first) : null;
-    const leading = !alone ? [] : titled ? [titled[1]!, titled[2]!] : first ? [first] : [];
-    paragraphs.push({ ...empty, article: { number, text: alone ? '' : first } });
+    const lines = fireSafety ? splitFireAlineats(block.paragraphs) : block.paragraphs;
+    const [first = '', ...rest] = lines;
+    const alone = articles && headingLineOfItsOwn(lines);
+    const note = fireSafety ? sourceNote.exec(first)?.[0] : undefined;
+    const firstBody = note ? first.slice(note.length).trimStart() : first;
+    const titled = alone ? /^(.*?:)\s+(\(1\)\s.*)$/su.exec(firstBody) : null;
+    const leading = !alone ? [] : titled ? [titled[1]!, titled[2]!] : firstBody ? [firstBody] : [];
+    paragraphs.push({ ...empty, article: { number, text: alone ? (note ?? '') : first } });
     let tiers: string[] = !articles && /^\(1\)\s/u.test(first) ? ['alineat'] : [];
     for (const text of [...leading, ...rest]) {
       const match = marker.exec(text);
@@ -143,6 +183,7 @@ function withDashes(paragraphs: AnnexParagraph[]): AnnexParagraph[] {
 export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: TemplateData): Uint8Array {
   const paragraphs = annexParagraphs(domain === 'ssm' ? withTypedDashes(body) : body, {
     articles: true,
+    fireSafety: domain === 'su',
   });
   const document = renderDocument(annexTemplate(domain), {
     ...data,
@@ -151,7 +192,8 @@ export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: Template
   const zip = new PizZip(document);
   const part = zip.file('word/document.xml')!;
   const xml = part.asText();
-  zip.file(part.name, keptWithWhatFollows(boldAlineats(xml)));
+  const styled = boldAlineats(xml);
+  zip.file(part.name, keptWithWhatFollows(domain === 'su' ? italicSourceNotes(styled) : styled));
   return zip.generate({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
@@ -173,6 +215,25 @@ function boldAlineats(xml: string) {
 const annexParagraph =
   /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<w:pStyle w:val="(Annex\w+)"\/>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
 
+function italicSourceNotes(xml: string) {
+  return xml.replace(annexParagraph, (paragraph, style: string) => {
+    if (style !== 'AnnexArticle' && style !== 'AnnexParagraph') return paragraph;
+    return paragraph.replace(
+      /<w:r>(<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)(<w:tab\/>)?<w:t(?: [^>]*)?>(\(Preluare din [^<]*)<\/w:t><\/w:r>/i,
+      (run, plain: string, tab: string | undefined, text: string) => {
+        const note = sourceNote.exec(text)?.[0];
+        if (!note) return run;
+        const rest = text.slice(note.length);
+        const italic = plain.replace('</w:rPr>', '<w:i/><w:iCs/></w:rPr>');
+        return (
+          `<w:r>${italic}${tab ?? ''}<w:t xml:space="preserve">${note}</w:t></w:r>` +
+          (rest ? `<w:r>${plain}<w:t xml:space="preserve">${rest}</w:t></w:r>` : '')
+        );
+      }
+    );
+  });
+}
+
 // What the body says is known only once merged: a line that ends with ":" keeps with the list it
 // introduces, "Art. N." on a line of its own with its text, and the last paragraph with the closing "Acte normative" line, which is otherwise
 // left alone on a page.
@@ -186,9 +247,14 @@ function keptWithWhatFollows(xml: string) {
       .map((piece) => piece[1])
       .join('')
       .trim();
+    const articleTail = /^Art\. \d+\.(.*)$/su.exec(text)?.[1];
     const keep =
       (match[1] !== 'AnnexHeading' && match[1] !== 'AnnexActs' && text.endsWith(':')) ||
-      (match[1] === 'AnnexArticle' && /^Art\. \d+\.$/u.test(text)) ||
+      (match[1] === 'AnnexArticle' &&
+        (articleTail === '' ||
+          (articleTail &&
+            match[0].includes('<w:i/>') &&
+            sourceNote.exec(articleTail)?.[0] === articleTail))) ||
       index === acts - 1;
     if (!keep || /<w:keepNext\/>/.test(match[0])) continue;
     const kept = match[0].replace(/(<w:pStyle w:val="Annex\w+"\/>)/, '$1<w:keepNext/>');
