@@ -166,7 +166,15 @@ function keepTogether(
       policy.has('free-tail') || dateBreak
         ? keeps
         : tiedTail(keeps, heights, tall, header, room, tailRows);
-    keepWithTail(internal, heights, tall, header, room, trailingRoom);
+    keepWithTail(
+      internal,
+      heights,
+      tall,
+      header,
+      room,
+      trailingRoom,
+      dateBreak && !policy.has('free-tail') ? 2 : 1
+    );
     return internal;
   };
   if (tall.some(Boolean)) {
@@ -236,20 +244,25 @@ function keepWithTail(
   tall: boolean[],
   header: number,
   room: number,
-  trailingRoom: number
+  trailingRoom: number,
+  minimumRows: number
 ) {
   const last = keeps.length - 1;
   if (last < 0 || !trailingRoom || tall[last]) return;
-  let start = last;
+  const first = Math.min(last, Math.max(header, last - minimumRows + 1));
+  const latest = tall.slice(first).some(Boolean) ? last : first;
+  let start = latest;
   while (start > 0 && keeps[start - 1]) start -= 1;
   let moving = sum(heights, start) + sum(heights, 0, Math.min(start, header)) + trailingRoom;
-  while (start < last && moving > room) {
+  while (start < latest && moving > room) {
     if (start >= header) moving -= heights[start]!;
     start += 1;
   }
   if (moving <= room) {
     if (start > 0) keeps[start - 1] = false;
-    keeps[last] = true;
+    keeps.fill(true, start);
+  } else if (latest < last) {
+    keepWithTail(keeps, heights, tall, header, room, trailingRoom, 1);
   }
 }
 

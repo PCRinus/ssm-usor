@@ -43,7 +43,7 @@ Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
 
 În deciziile 1.5 și 1.6, cele două rânduri de completat din procesul-verbal de luare la cunoștință rămân lângă ultimul nume din listă, dacă există unul. La fiecare loc de muncă, semnăturile și datele din anexa deciziei 1.6 rămân pe aceeași pagină cu finalul instrucțiunilor. Rubrica **Întocmit** păstrează locul pentru semnătură. Dacă locul de muncă nu are un conducător desemnat, linia pentru numele lui rămâne liberă, de completat de mână.
 
-Lista mijloacelor de apărare (5.1) și graficele de întreținere și verificare (5.4) repetă denumirea locului de muncă atunci când un tabel continuă pe altă pagină. Lista accesoriilor pentru hidranții exteriori privește întreaga unitate. Lista substanțelor periculoase (5.3) repetă denumirea substanței când rubricile ei continuă pe altă pagină.
+Lista mijloacelor de apărare (5.1) și graficele de întreținere și verificare (5.4) repetă denumirea locului de muncă atunci când un tabel continuă pe altă pagină. Ultimele două rânduri din grafic rămân cu data și semnăturile când încap împreună. Lista accesoriilor pentru hidranții exteriori privește întreaga unitate. Lista substanțelor periculoase (5.3) repetă denumirea substanței când rubricile ei continuă pe altă pagină.
 
 La testele SU (4.1 și 4.2), exemplarul examinatorului are mențiunea **Specimen cu răspunsurile corecte** în antetul fiecărei pagini.
 

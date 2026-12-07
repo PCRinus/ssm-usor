@@ -614,8 +614,12 @@ from the version's body):
   bold label. An inline marker in the body starts a new alineat only after a sentence end and
   in sequence with the preceding alineat. Each list tier indents its labels by 6.35 mm, with
   8 mm to the text for bold numbers and letters and 6.35 mm to the text for bullets. A bullet of any glyph prints as the en dash,
-  in the fire-safety annex too. Once merged, a line ending in ":" keeps with its list and the last article keeps with
-  the closing line. The annex brings its paragraph styles along when appended. After the last
+  in the fire-safety annex too. Once merged, a line ending in ":" keeps with the first item
+  and the last article keeps with the closing line. Fire-safety annexes keep up to four consecutive
+  lettered or numbered items of about two lines each together with their lead-in. Longer lists
+  keep their last two items together, and a one-line paragraph at the end of an article stays
+  with the paragraph before it. The merged text and list indents are used to estimate whether
+  each group fits on a page. The annex brings its paragraph styles along when appended. After the last
   article, "Acte normative avute în vedere: …": Legea nr.
   319/2006 and H.G. nr. 1425/2006, or for `su` Legea nr. 307/2006 and the general norms of
   O.M.A.I. nr. 163/2007.
@@ -1613,7 +1617,10 @@ holds a workplace heading and sentence under `empty`, or a table with the workpl
 in its repeated header under `hasRows`. The table gives more room to periodicity. The
 heading and first two rows stay together when they fit, and a compact schedule stays
 whole when it fits with what follows. Where the signature block would make that group
-too tall, the final row stays with the date and signatures. The date keep applies
+too tall, the final two rows stay with the date and signatures when they fit with the
+repeated header, and the final row alone otherwise. LibreOffice was seen to ignore that tie
+when the table continues from an earlier page and its rows fill the last one: the date and
+signatures then open the next page alone. The date keep applies
 when the next visible paragraph begins with `Data:`, allowing spaces before the word
 and colon. The sweep looks through standalone loop tags the merge removes.
 

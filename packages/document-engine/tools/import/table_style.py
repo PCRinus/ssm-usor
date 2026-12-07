@@ -487,11 +487,12 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=F
         tall = [unescaped_length(text_of(row)) > TALL_ROW_TEXT or height > TALL_ROW_ROOM
                 for row, height in zip(rows, heights)]
     date_break = date_tail and trailing_room > 0 and sum(heights) + trailing_room > room
+    minimum_tail = 2 if date_break and not free_tail else 1
     groups = [header <= index < len(rows) - 1 and is_group_row(row, grid) for index, row in enumerate(rows)]
     if any(tall):
         # LibreOffice keeps a row with a next one that may split, so a group's name never ends a page.
         keeps = groups if free_tail or date_break else tied_tail(groups, heights, tall, header, room, tail_rows)
-        return [not each for each in tall], keep_with_tail(keeps, heights, tall, header, room, trailing_room)
+        return [not each for each in tall], keep_with_tail(keeps, heights, tall, header, room, trailing_room, minimum_tail)
     keeps = [False] * len(rows)
     signed = signed or is_signed_list(rows, header)
     if (not signed and not date_break and not breakable and len(rows) - header <= WHOLE_ROWS
@@ -515,7 +516,7 @@ def keep_together(rows, header, grid, closing=False, room=KEEP_ROOM, *, signed=F
         keeps = tied_tail(keeps, heights, tall, header, room, tail_rows)
     if closing and all(keeps[:-1]):
         keeps[-1] = True
-    return [True] * len(rows), keep_with_tail(keeps, heights, tall, header, room, trailing_room)
+    return [True] * len(rows), keep_with_tail(keeps, heights, tall, header, room, trailing_room, minimum_tail)
 
 
 def cap_row_keeps(keeps, heights, header, room):
@@ -527,22 +528,26 @@ def cap_row_keeps(keeps, heights, header, room):
             start = index + 1
 
 
-def keep_with_tail(keeps, heights, tall, header, room, trailing_room):
+def keep_with_tail(keeps, heights, tall, header, room, trailing_room, minimum_rows):
     if not trailing_room or not keeps or tall[-1]:
         return keeps
     last = len(keeps) - 1
-    start = last
+    first = min(last, max(header, last - minimum_rows + 1))
+    latest = last if any(tall[first:]) else first
+    start = latest
     while start > 0 and keeps[start - 1]:
         start -= 1
     moving = sum(heights[start:]) + sum(heights[:min(start, header)]) + trailing_room
-    while start < last and moving > room:
+    while start < latest and moving > room:
         if start >= header:
             moving -= heights[start]
         start += 1
     if moving <= room:
         if start > 0:
             keeps[start - 1] = False
-        keeps[last] = True
+        keeps[start:] = [True] * (len(keeps) - start)
+    elif latest < last:
+        return keep_with_tail(keeps, heights, tall, header, room, trailing_room, 1)
     return keeps
 
 
