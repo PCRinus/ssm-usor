@@ -351,6 +351,15 @@ type FireControlReportContext = {
   workplaces: { name: string; address: string; installations: string }[];
 };
 
+/**
+ * The record 6.7: the workplaces where decision 2 has outside staff trained and the heads of
+ * workplaces it names as their trainers beside the technician, each once.
+ */
+type FireOutsideStaffTrainingContext = {
+  places: { name: string }[];
+  managers: { name: string; jobTitle: string }[];
+};
+
 type FireScheduleRow = { what: string; interval: string; who: string; basis: string };
 
 type FireScheduleContext = {
@@ -550,6 +559,7 @@ export type FireSafetyContext = {
   fireTrainingSchedule: FireTrainingScheduleContext;
   fireDrills: FireDrillsContext;
   fireControlReport: FireControlReportContext;
+  fireOutsideStaffTraining: FireOutsideStaffTrainingContext;
   /** Never merged as a name of its own: `fireSafetyDocumentData` gives each test its questions. */
   knowledgeTests: Record<'fire_test_hiring' | 'fire_test_annual', PrintedTest>;
 };
@@ -601,6 +611,14 @@ const registeredOfficeFirst = <
 // A person tied to an office with no activity heads no listed workplace, so the set names them
 // for every workplace rather than for an address it leaves out (ADR 041). Every document lists
 // the workplaces in one order, the registered office first, as the site sheet numbers them.
+const coordinatorIsRepresentative = (
+  facts: Pick<FireSafetySetFacts, 'client' | 'responsiblePersons'>
+) =>
+  isLegalRepresentative(
+    withRole(facts.responsiblePersons, 'fire_safety_coordinator')[0]!,
+    legalRepresentativeOf(facts)
+  );
+
 function listedFacts(facts: FireSafetySetFacts): FireSafetySetFacts {
   const workplaces = registeredOfficeFirst(withActivity(facts.workplaces));
   const listedIds = new Set(workplaces.map((workplace) => workplace.id));
@@ -619,6 +637,7 @@ const namesWorkplacesOnly = new Set<string>([
   'fire_control_report',
   'fire_extinguisher_register',
   'fire_training_schedule',
+  'fire_outside_staff_training',
 ]);
 
 /** With a type, what generating that one document again also needs. */
@@ -661,8 +680,8 @@ export function missingFireSafetyData(
       (position) => position.needsFireInstructions !== null
     ),
     // The means list and the posted sheet print one block per workplace: none prints nothing.
-    // The drills, the control report, the extinguisher register and the schedule 3.2 print only
-    // names, addresses, installations and units.
+    // The drills, the control report, the extinguisher register, the schedule 3.2 and the outside
+    // staff's record print only names, addresses, installations and units.
     'fire.workplaces':
       workplaces.length > 0 &&
       ((typeKey !== undefined && namesWorkplacesOnly.has(typeKey)) ||
@@ -713,7 +732,12 @@ const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext
   'fire.trainingSchedule': ['fire', 'fireThemes', 'fireTrainingSchedule'],
   'fire.smokingPolicy': ['fire'],
   'fire.waste': ['fire'],
-  'responsible.workplace_manager': ['fire', 'fireThemes', 'fireTrainingSchedule'],
+  'responsible.workplace_manager': [
+    'fire',
+    'fireThemes',
+    'fireTrainingSchedule',
+    'fireOutsideStaffTraining',
+  ],
   'responsible.fire_safety_coordinator': ['fire', 'representativeIsCoordinator'],
   'responsible.fire_intervention_leader': ['fire'],
   'positions.any': ['fire', 'fireThemes', 'fireTrainingSchedule'],
@@ -724,6 +748,7 @@ const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext
     'fireControlReport',
     'extinguisherRegister',
     'fireTrainingSchedule',
+    'fireOutsideStaffTraining',
   ],
   'fire.equipment': ['fire', 'extinguisherRegister'],
   'fire.substances': ['fire'],
@@ -820,11 +845,7 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
         (building) => listedIds.has(building.workplaceId) && (building.waterReserveM3 ?? 0) > 0
       );
     },
-    representativeIsCoordinator: () =>
-      isLegalRepresentative(
-        withRole(listed.responsiblePersons, 'fire_safety_coordinator')[0]!,
-        legalRepresentativeOf(facts)
-      ),
+    representativeIsCoordinator: () => coordinatorIsRepresentative(listed),
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
     fireThemes: () => fireThemes(listed),
@@ -832,6 +853,7 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
     fireTrainingSchedule: () => fireTrainingSchedule(listed),
     fireDrills: () => fireDrills(listed),
     fireControlReport: () => fireControlReport(listed),
+    fireOutsideStaffTraining: () => fireOutsideStaffTraining(listed),
     knowledgeTests: () =>
       printedTests(facts.testQuestions, ['fire_test_hiring', 'fire_test_annual']),
   };
@@ -1143,6 +1165,7 @@ function fireContext(
             period: facts.period,
             people: namedPeople,
             representativeRole,
+            representativeIsCoordinator: coordinatorIsRepresentative(facts),
             staffCategories,
             periodicLabel,
             hasGasExtinguishers,
@@ -1155,6 +1178,7 @@ function fireContext(
       registeredOffice,
       decisionNumbers,
       people: namedPeople,
+      representativeIsCoordinator: coordinatorIsRepresentative(facts),
       inSet,
     }),
     schedules: facts.workplaces.map((workplace) =>
@@ -1344,10 +1368,10 @@ function fireSchedule({
             return {
               what: `Verificarea stingătoarelor de către o firmă atestată (${counted([group])})`,
               interval:
-                'la 12 luni, după expirarea termenului de garanție, și ori de câte ori controlul lunar constată deficiențe',
+                'la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică',
               who: maintainedBy(group.units.map((unit) => unit.maintainer)),
               basis: [
-                'OMAI 135/2023 – art. 9',
+                'OMAI 135/2023 – art. 9 lit. a)–c)',
                 ...(last.length > 0 ? [`ultimul service: ${listed(last)}`] : []),
                 next.length > 0 ? `următorul service: ${listed(next)}` : producerTerms,
               ].join('; '),
@@ -1512,6 +1536,16 @@ function fireControlReport(facts: FireSafetySetFacts): FireControlReportContext 
         installations: installations.length > 0 ? installations.join('; ') : '—',
       };
     }),
+  };
+}
+
+function fireOutsideStaffTraining(facts: FireSafetySetFacts): FireOutsideStaffTrainingContext {
+  return {
+    places: facts.workplaces.map((workplace) => ({ name: workplace.name.trim() })),
+    managers: distinctPeople(
+      withRole(facts.responsiblePersons, 'workplace_manager'),
+      legalRepresentativeOf(facts)
+    ).map(asPerson),
   };
 }
 

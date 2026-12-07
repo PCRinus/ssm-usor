@@ -1495,9 +1495,14 @@ describe('the fire-safety templates', () => {
       })
     );
     expect(text).toContain('pe semestrul II 2025');
+    expect(text).not.toContain('Deciziile conducerii privind apărarea împotriva incendiilor:');
     expect(text).toContain(
-      '– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a05\u00a0SU din 19.01.2026;'
+      'Decizii întocmite după perioada analizată:\n– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a05\u00a0SU din 19.01.2026;'
     );
+    expect(text).toMatch(
+      /Instruirea periodică se planifică prin decizia privind instruirea, nr\.\u00a06\u00a0SU din [\d.]+, întocmită după perioada analizată\./
+    );
+    expect(text).not.toContain('Instruirea periodică planificată');
     expect(text).toContain('2.1. Sediul social, București, Sector 1, Calea Victoriei 122A');
     expect(text).toContain('2.2. Atelier Ghiroda, Ghiroda, județul Timiș, Str. Industriilor 4');
     expect(text).toContain(

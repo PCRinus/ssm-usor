@@ -373,15 +373,17 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
           },
           {
             what: 'Verificarea stingătoarelor de către o firmă atestată (P6 – 2\u00a0buc.)',
-            interval: 'anual',
+            interval:
+              'la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică',
             who: 'S.C. FOC STOP S.R.L.',
-            basis: 'OMAI 135/2023 – art. 9; următorul service: 15.01.2027 și 12.03.2027',
+            basis: 'OMAI 135/2023 – art. 9 lit. a)–c); următorul service: 15.01.2027 și 12.03.2027',
           },
           {
             what: 'Verificarea stingătoarelor de către o firmă atestată (G5 – 1\u00a0buc.)',
-            interval: 'anual',
+            interval:
+              'la 12 luni, după expirarea termenului de garanție, ori de câte ori controlul lunar constată deficiențe și la testarea hidraulică',
             who: 'firmă atestată',
-            basis: 'OMAI 135/2023 – art. 9; conform instrucțiunilor producătorului',
+            basis: 'OMAI 135/2023 – art. 9 lit. a)–c); conform instrucțiunilor producătorului',
           },
           {
             what: 'Reîncărcarea stingătoarelor (P6 – 2\u00a0buc., G5 – 1\u00a0buc.)',
@@ -639,6 +641,10 @@ function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
       ),
     },
     fireControlReport: { workplaces },
+    fireOutsideStaffTraining: {
+      places: workplaces.map(({ name }) => ({ name })),
+      managers: people.map(({ name, jobTitle }) => ({ name, jobTitle })),
+    },
   };
 }
 
@@ -833,6 +839,7 @@ function siteSheetSample({
       : []),
     'Instrucțiunile proprii de apărare împotriva incendiilor',
     'Tematica de instruire în domeniul situațiilor de urgență',
+    'Graficul anual de instruire în domeniul situațiilor de urgență',
     'Testele de verificare a cunoștințelor',
     'Lista mijloacelor de apărare împotriva incendiilor',
     'Organizarea apărării împotriva incendiilor la fiecare loc de muncă',
@@ -842,6 +849,10 @@ function siteSheetSample({
     'Permisul de lucru cu foc',
     ...(long ? ['Registrul de control pentru instalațiile de apărare împotriva incendiilor'] : []),
     'Registrul de evidență a controlului stingătoarelor de incendiu',
+    'Graficul și raportul exercițiilor de intervenție și evacuare',
+    ...(long ? ['Raport de control propriu'] : []),
+    'Proces-verbal de instructaj pentru personalul din afara operatorului economic',
+    'Raportul de evaluare a capacității de apărare împotriva incendiilor',
   ];
   const buildings = [
     building(
@@ -1032,7 +1043,7 @@ function siteSheetSample({
     organization: [
       row(
         'Organizarea alarmării',
-        `da, prin ${decision(1)} privind organizarea apărării împotriva incendiilor: ${people[0]!.name} asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, ${people.at(-1)!.name}, anunță 112; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+        `da, prin ${decision(1)} privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${people[0]!.name}, coordonatorul privind apărarea împotriva incendiilor${long ? '' : ' și șeful echipei de primă intervenție'}, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
         'dacă este organizată și pe baza căror documente'
       ),
       row(
@@ -1300,6 +1311,9 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
     covered: long ? 'anul 2026' : 'semestrul II al anului 2026',
     next: long ? 'anul 2027' : 'semestrul I al anului 2027',
     decisions: subjects.map((subject, index) => decision(index + 1, subject)),
+    hasDecisions: true,
+    laterDecisions: [],
+    hasLaterDecisions: false,
     coordinator,
     interventionLeader: `${first!.name}, ${first!.jobTitle}`,
     workplaceManagers: listed(people.map(({ name }) => name)),
@@ -1337,15 +1351,17 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
             label: 'Personal administrativ',
             posts: 'Manager magazin',
             interval: 'la 3 luni',
-            months: 'februarie, mai, august, noiembrie',
+            months: 'august, noiembrie',
           },
           {
             label: 'Personal de execuție',
             posts: 'Barman preparator, Lucrător comercial',
             interval: 'la 3 luni',
-            months: 'februarie, mai, august, noiembrie',
+            months: 'august, noiembrie',
           },
         ],
+    trainingPlanned: true,
+    trainingDecisionLater: null,
     yearDecisions: long
       ? [
           {
@@ -1375,12 +1391,13 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
     controls: long ? controls : [],
     hasControls: long,
     noControls: !long,
+    controlDecisionLater: null,
     documents,
     missingCount: long ? 1 : 0,
     allGenerated: !long,
     documentsSummary: long
-      ? 'Documente neîntocmite încă: 1.'
-      : 'Documentele cerute operatorului sunt întocmite; starea fiecăruia este cea din tabel.',
+      ? 'Din cele 22 de documente cerute operatorului, 2 sunt emise, 19 sunt în curs de întocmire și 1 nu este întocmit încă.'
+      : 'Din cele 17 documente cerute operatorului, 2 sunt emise și 15 sunt în curs de întocmire.',
   };
 }
 
@@ -1765,6 +1782,7 @@ function setSample(
       fireTrainingSchedule: fireForms.fireTrainingSchedule,
       fireDrills: fireForms.fireDrills,
       fireControlReport: fireForms.fireControlReport,
+      fireOutsideStaffTraining: fireForms.fireOutsideStaffTraining,
       seasonsDecision: true,
       controlDecision: true,
       installationRegister: true,

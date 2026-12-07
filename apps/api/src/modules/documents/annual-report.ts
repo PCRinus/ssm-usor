@@ -55,8 +55,15 @@ export type AnnualReportContext = {
   covered: string;
   /** "semestrul II al anului 2026", "anul 2027": what its measures are proposed for. */
   next: string;
-  /** The decisions of the set, in the binder's order: "nr. 4 SU din 19.01.2026". */
+  /**
+   * The decisions of the set dated by the end of the time covered, in the binder's order, each by
+   * its newest revision issued by then: "nr. 4 SU din 19.01.2026".
+   */
   decisions: { title: string; reference: string }[];
+  hasDecisions: boolean;
+  /** The decisions first dated after the time covered, which the report names apart. */
+  laterDecisions: { title: string; reference: string }[];
+  hasLaterDecisions: boolean;
   /** Each revision of a decision issued in the time covered, in the binder's order. */
   yearDecisions: { text: string }[];
   hasYearDecisions: boolean;
@@ -68,20 +75,30 @@ export type AnnualReportContext = {
   workplaceManagers: string;
   /** One per staff category with current posts. */
   staff: { label: string; posts: string; headcount: string }[];
-  /** "12 angajați", the client's current count. */
+  /** "12 angajați", the client's count on the day the report is drawn up. */
   headcount: string;
   /** One per active workplace, in the order of the workplaces. */
   workplaces: { name: string; place: string; rows: MeansRow[] }[];
   /** "2 ore". */
   periodicLabel: string;
+  /** Only the months inside the time covered; "—" for a category with none. */
   training: { label: string; posts: string; interval: string; months: string }[];
+  /** Decision 2 is not dated after the time covered, so its plan applied then. */
+  trainingPlanned: boolean;
+  /** "nr. 2 SU din 06.12.2026": decision 2, first dated after the time covered. */
+  trainingDecisionLater: { reference: string } | null;
   /** Empty without a training held in the time covered. */
   trainingRecords: { text: string }[];
   noTrainingRecords: boolean;
-  /** Decision 9's plan; empty while the set does not hold it. */
+  /**
+   * Decision 9's plan for the months inside the time covered; empty while the set does not hold
+   * it or it is first dated after the time covered.
+   */
   controls: { who: string; interval: string; scope: string }[];
   hasControls: boolean;
   noControls: boolean;
+  /** "nr. 9 SU din 06.12.2026": decision 9, first dated after the time covered. */
+  controlDecisionLater: { reference: string } | null;
   /** Every document of the set but the covers and the dated ones, in the binder's order. */
   documents: { title: string; state: string }[];
   missingCount: number;
@@ -95,6 +112,7 @@ export type AnnualReportInput = {
   period: number;
   people: FireNamedPeople;
   representativeRole: string;
+  representativeIsCoordinator: boolean;
   staffCategories: readonly FireStaffCategory[];
   periodicLabel: string;
   hasGasExtinguishers: boolean;
@@ -273,11 +291,66 @@ function trainingRecords(
 
 const halfNumerals = { 1: 'I', 2: 'II' } as const;
 
+const monthsOf = ([first, last]: Days) => {
+  const from = Number(first.slice(5, 7));
+  const to = Number(last.slice(5, 7));
+  return Array.from({ length: to - from + 1 }, (_, index) => from + index);
+};
+
+/** "trimestrial: martie, iunie", the months of a plan inside the time covered; null for none. */
+function plannedIn(interval: string, months: readonly number[], covered: readonly number[]) {
+  const inside = months.filter((month) => covered.includes(month));
+  return inside.length > 0
+    ? `${interval}: ${inside.map((month) => monthNames[month - 1]!).join(', ')}`
+    : null;
+}
+
+/**
+ * A decision as it stood on the last day covered: its newest revision issued by then, else the
+ * date it bears now, which is `later` when it falls after that day.
+ */
+function datedBy(document: StoredDocument, lastDay: string, currentDate: string | null) {
+  const inForce = document.issuedRevisions
+    .filter((revision) => (revision.issueDate ?? revision.issuedOn) <= lastDay)
+    .sort((a, b) => b.revision - a.revision)[0];
+  if (inForce) return { date: inForce.issueDate, later: false };
+  return { date: currentDate, later: currentDate !== null && currentDate > lastDay };
+}
+
+const counted = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+function summaryOf(documents: readonly (StoredDocument | undefined)[]) {
+  const issued = documents.filter((document) => document?.issued).length;
+  const updating = documents.filter((document) => document?.issued && document.draft).length;
+  const drafting = documents.filter((document) => document && !document.issued).length;
+  const missing = documents.filter((document) => !document).length;
+  if (issued === documents.length) {
+    return updating === 0
+      ? 'Toate documentele cerute operatorului sunt emise.'
+      : `Toate documentele cerute operatorului sunt emise, iar ${counted(updating, 'este', 'sunt')} în curs de actualizare.`;
+  }
+  if (drafting === documents.length) {
+    return 'Toate documentele cerute operatorului sunt în curs de întocmire.';
+  }
+  if (missing === documents.length) {
+    return 'Niciunul dintre documentele cerute operatorului nu este întocmit încă.';
+  }
+  const parts = [
+    issued > 0 &&
+      `${counted(issued, 'este emis', 'sunt emise')}${updating > 0 ? ` (${updating} în curs de actualizare)` : ''}`,
+    drafting > 0 && `${counted(drafting, 'este', 'sunt')} în curs de întocmire`,
+    missing > 0 && counted(missing, 'nu este întocmit încă', 'nu sunt întocmite încă'),
+  ].filter((part): part is string => Boolean(part));
+  return `Din cele ${countOf(documents.length, 'document', 'documente')} cerute operatorului, ${listed(parts)}.`;
+}
+
 export function buildAnnualReport({
   facts,
   period,
   people,
   representativeRole,
+  representativeIsCoordinator,
   staffCategories,
   periodicLabel,
   hasGasExtinguishers,
@@ -292,12 +365,20 @@ export function buildAnnualReport({
   const issueDateOf = (document: StoredDocument) =>
     (document.issued ?? document.draft)?.issueDate ?? null;
 
-  const decisions = decisionOrder.flatMap(([, typeKey]) => {
+  const year = periodYear(period);
+  const half = halfNumerals[periodHalf(period)];
+  const annual = facts.currentEmployeeCount >= 10 && periodHalf(period) === 2;
+  const days: Days = annual ? [`${year}-01-01`, `${year}-12-31`] : periodDays(period);
+  const coveredMonths = monthsOf(days);
+
+  const datedDecisions = decisionOrder.flatMap(([decision, typeKey]) => {
     const document = stored.get(typeKey);
     if (!document) return [];
-    const date = issueDateOf(document);
+    const { date, later } = datedBy(document, days[1], issueDateOf(document));
     return [
       {
+        decision,
+        later,
         title: document.title,
         reference: [
           document.decisionNumber !== null && `nr.\u00a0${document.decisionNumber}\u00a0SU`,
@@ -308,11 +389,18 @@ export function buildAnnualReport({
       },
     ];
   });
-
-  const year = periodYear(period);
-  const half = halfNumerals[periodHalf(period)];
-  const annual = facts.currentEmployeeCount >= 10 && periodHalf(period) === 2;
-  const days: Days = annual ? [`${year}-01-01`, `${year}-12-31`] : periodDays(period);
+  const decisions = datedDecisions
+    .filter((decision) => !decision.later)
+    .map(({ title, reference }) => ({ title, reference }));
+  const laterDecisions = datedDecisions
+    .filter((decision) => decision.later)
+    .map(({ title, reference }) => ({ title, reference }));
+  const decidedLater = (decision: FireDecision) => {
+    const found = datedDecisions.find((each) => each.decision === decision && each.later);
+    return found ? { reference: found.reference } : null;
+  };
+  const trainingDecisionLater = decidedLater('training');
+  const controlDecisionLater = decidedLater('control');
   const covered = annual ? `anul ${year}` : `semestrul ${half} al anului ${year}`;
   const following = nextPeriod(period);
   const next = annual
@@ -341,53 +429,69 @@ export function buildAnnualReport({
     };
   });
 
-  const controls = inSet('fire_decision_control')
-    ? [
-        {
-          who: 'Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic',
-          interval: 'trimestrial: martie, iunie, septembrie, decembrie',
-          scope: 'pe tot perimetrul',
-        },
-        ...(card.hasThirdParties
-          ? [
-              {
-                who: 'Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic',
-                interval: 'trimestrial: martie, iunie, septembrie, decembrie',
-                scope: 'la persoanele juridice care desfășoară activități în spațiile operatorului',
-              },
-            ]
-          : []),
-        {
-          who: 'Coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz',
-          interval: 'lunar',
-          scope: 'fiecare stingător de incendiu',
-        },
-        ...(hasGasExtinguishers
-          ? [
-              {
-                who: 'Coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz',
-                interval: 'la cel mult 6 luni: iunie, decembrie',
-                scope: 'stingătoarele cu CO₂ sau agent curat, prin cântărire',
-              },
-            ]
-          : []),
-        {
-          who: 'Șefii locurilor de muncă',
-          interval: 'zilnic sau pe schimb',
-          scope: 'locul de muncă condus',
-        },
-        {
-          who: 'Personalul de execuție',
-          interval: 'zilnic',
-          scope: 'zona de lucru, la terminarea programului',
-        },
-        {
-          who: `${definiteRole(representativeRole) ?? 'Conducerea'}, cu coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic`,
-          interval: 'anual: ianuarie',
-          scope: 'pe tot perimetrul',
-        },
-      ]
-    : [];
+  const quarterly = plannedIn('trimestrial', [3, 6, 9, 12], coveredMonths);
+  const weighed = plannedIn('la cel mult 6 luni', [6, 12], coveredMonths);
+  const yearly = plannedIn('anual', [1], coveredMonths);
+  const management = definiteRole(representativeRole) ?? 'Conducerea';
+  const controls =
+    inSet('fire_decision_control') && controlDecisionLater === null
+      ? [
+          ...(quarterly
+            ? [
+                {
+                  who: 'Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic',
+                  interval: quarterly,
+                  scope: 'pe tot perimetrul',
+                },
+                ...(card.hasThirdParties
+                  ? [
+                      {
+                        who: 'Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic',
+                        interval: quarterly,
+                        scope:
+                          'la persoanele juridice care desfășoară activități în spațiile operatorului',
+                      },
+                    ]
+                  : []),
+              ]
+            : []),
+          {
+            who: 'Coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz',
+            interval: 'lunar',
+            scope: 'fiecare stingător de incendiu',
+          },
+          ...(hasGasExtinguishers && weighed
+            ? [
+                {
+                  who: 'Coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz',
+                  interval: weighed,
+                  scope: 'stingătoarele cu CO₂ sau agent curat, prin cântărire',
+                },
+              ]
+            : []),
+          {
+            who: 'Șefii locurilor de muncă',
+            interval: 'zilnic sau pe schimb',
+            scope: 'locul de muncă condus',
+          },
+          {
+            who: 'Personalul de execuție',
+            interval: 'zilnic',
+            scope: 'zona de lucru, la terminarea programului',
+          },
+          ...(yearly
+            ? [
+                {
+                  who: representativeIsCoordinator
+                    ? `${management} (coordonator privind apărarea împotriva incendiilor), cu cadrul tehnic`
+                    : `${management}, cu coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic`,
+                  interval: yearly,
+                  scope: 'pe tot perimetrul',
+                },
+              ]
+            : []),
+        ]
+      : [];
 
   const listedTypes = fireSafetyDocumentTypeKeys.filter(
     (typeKey) =>
@@ -403,18 +507,7 @@ export function buildAnnualReport({
     };
   });
   const missingCount = listedTypes.filter((typeKey) => !stored.has(typeKey)).length;
-  const allIssued =
-    missingCount === 0 &&
-    listedTypes.every((typeKey) => {
-      const document = stored.get(typeKey)!;
-      return document.issued !== null && document.draft === null;
-    });
-  const documentsSummary =
-    missingCount > 0
-      ? `Documente neîntocmite încă: ${missingCount}.`
-      : allIssued
-        ? 'Toate documentele cerute operatorului sunt emise.'
-        : 'Documentele cerute operatorului sunt întocmite; starea fiecăruia este cea din tabel.';
+  const documentsSummary = summaryOf(listedTypes.map((typeKey) => stored.get(typeKey)));
 
   return {
     year,
@@ -423,6 +516,9 @@ export function buildAnnualReport({
     covered,
     next,
     decisions,
+    hasDecisions: decisions.length > 0,
+    laterDecisions,
+    hasLaterDecisions: laterDecisions.length > 0,
     yearDecisions: issuedInYear,
     hasYearDecisions: issuedInYear.length > 0,
     noYearDecisions: issuedInYear.length === 0,
@@ -445,15 +541,20 @@ export function buildAnnualReport({
       label,
       posts: posts.join(', '),
       interval: `la ${countOf(intervalMonths, 'lună', 'luni')}`,
-      months: trainingMonths(card.trainingFirstMonth!, intervalMonths)
-        .map((month) => monthNames[month - 1]!)
-        .join(', '),
+      months:
+        trainingMonths(card.trainingFirstMonth!, intervalMonths)
+          .filter((month) => coveredMonths.includes(month))
+          .map((month) => monthNames[month - 1]!)
+          .join(', ') || '—',
     })),
+    trainingPlanned: trainingDecisionLater === null,
+    trainingDecisionLater,
     trainingRecords: records,
     noTrainingRecords: records.length === 0,
     controls,
     hasControls: controls.length > 0,
-    noControls: controls.length === 0,
+    noControls: !inSet('fire_decision_control'),
+    controlDecisionLater,
     documents,
     missingCount,
     allGenerated: missingCount === 0,

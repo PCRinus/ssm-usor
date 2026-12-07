@@ -53,6 +53,7 @@ export type SiteSheetInput = {
   registeredOffice: FireSafetySetFacts['workplaces'][number] | undefined;
   decisionNumbers: Record<FireDecision, string>;
   people: FireNamedPeople;
+  representativeIsCoordinator: boolean;
   inSet: (typeKey: FireSafetyTypeKeyFromTenEmployees) => boolean;
 };
 
@@ -78,6 +79,7 @@ const notApplicable = 'nu este cazul';
 const listedDocuments = [
   'fire_own_instructions',
   'fire_training_themes',
+  'fire_training_schedule',
   'fire_test_hiring',
   'fire_test_annual',
   'fire_means_list',
@@ -88,6 +90,10 @@ const listedDocuments = [
   'fire_work_permit',
   'fire_installation_register',
   'fire_extinguisher_register',
+  'fire_drills',
+  'fire_control_report',
+  'fire_outside_staff_training',
+  'fire_annual_report',
 ] as const satisfies readonly FireSafetyDocumentTypeKey[];
 
 const isFromTenEmployees = (
@@ -142,6 +148,7 @@ export function buildSiteSheet({
   registeredOffice,
   decisionNumbers,
   people,
+  representativeIsCoordinator,
   inSet,
 }: SiteSheetInput): SiteSheetContext {
   const { client, organization, fireSafety } = facts;
@@ -572,8 +579,12 @@ export function buildSiteSheet({
         .join('; ')}`
     : null;
 
+  const coordinatorAsRepresentative = `${coordinatorName}, în calitate de ${representativeRole ? runOn(representativeRole) : 'administrator'} și de coordonator privind apărarea împotriva incendiilor`;
+  const yearlyControl = representativeIsCoordinator
+    ? `${coordinatorAsRepresentative}, cu cadrul tehnic`
+    : 'conducerea, cu coordonatorul și cadrul tehnic';
   const control = inSet('fire_decision_control')
-    ? `da, ${following(decisionNumbers.control)}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; conducerea, cu coordonatorul și cadrul tehnic – anual, în ianuarie`
+    ? `da, ${following(decisionNumbers.control)}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ianuarie`
     : `da, de persoanele desemnate prin ${decided(decisionNumbers.organization)}: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName} – lunar, controlul fiecărui stingător de incendiu`;
 
   const rules = [
@@ -619,14 +630,14 @@ export function buildSiteSheet({
     'Verificările se fac după graficele de întreținere și verificare.',
   ];
 
+  const leadsIntervention = samePerson(coordinatorName, people.interventionLeader.name);
+  const alarmOrganizer = representativeIsCoordinator
+    ? `${coordinatorAsRepresentative}${leadsIntervention ? ' și de șef al echipei de primă intervenție' : ''},`
+    : `${coordinatorName}, coordonatorul privind apărarea împotriva incendiilor${leadsIntervention ? ' și șeful echipei de primă intervenție' : ''},`;
   const organizationRows = [
     row(
       'Organizarea alarmării',
-      `da, prin ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor: ${
-        samePerson(coordinatorName, people.interventionLeader.name)
-          ? `${coordinatorName}, coordonatorul privind apărarea împotriva incendiilor și șeful echipei de primă intervenție, asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112`
-          : `${coordinatorName} asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, ${people.interventionLeader.name}, anunță 112`
-      }; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+      `da, prin ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${alarmOrganizer} asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
       'dacă este organizată și pe baza căror documente'
     ),
     row(

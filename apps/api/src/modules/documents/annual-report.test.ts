@@ -92,23 +92,53 @@ describe('the evaluation report', () => {
     });
   });
 
-  it('plans the training of each staff category as decision 2 does', () => {
-    expect(reportOf()).toMatchObject({
-      periodicLabel: '2 ore',
-      training: [
-        {
-          label: 'Personal administrativ',
-          posts: 'Contabil',
-          interval: 'la 6 luni',
-          months: 'februarie, august',
+  describe('plans the training of each staff category as decision 2 does', () => {
+    const monthsOf = (report: ReturnType<typeof reportOf>) =>
+      report.training.map((category) => category.months);
+
+    it('in the months of its half-year only', () => {
+      expect(reportOf()).toMatchObject({
+        periodicLabel: '2 ore',
+        training: [
+          {
+            label: 'Personal administrativ',
+            posts: 'Contabil',
+            interval: 'la 6 luni',
+            months: 'februarie',
+          },
+          {
+            label: 'Personal de execuție',
+            posts: 'Sudor',
+            interval: 'la 3 luni',
+            months: 'februarie, mai',
+          },
+        ],
+        trainingPlanned: true,
+        trainingDecisionLater: null,
+      });
+      expect(monthsOf(reportOf({ currentEmployeeCount: 4, period: 20262 }))).toEqual([
+        'august',
+        'august, noiembrie',
+      ]);
+    });
+
+    it('in every month of the year in the annual report', () => {
+      expect(monthsOf(reportOf({ period: 20262 }))).toEqual([
+        'februarie, august',
+        'februarie, mai, august, noiembrie',
+      ]);
+    });
+
+    it('with a dash for a category that trains in no month of the half-year', () => {
+      const yearly = reportOf({
+        currentEmployeeCount: 4,
+        period: 20262,
+        fireSafety: {
+          ...facts.fireSafety,
+          card: { ...facts.fireSafety.card!, administrativeTrainingIntervalMonths: 12 },
         },
-        {
-          label: 'Personal de execuție',
-          posts: 'Sudor',
-          interval: 'la 3 luni',
-          months: 'februarie, mai, august, noiembrie',
-        },
-      ],
+      });
+      expect(monthsOf(yearly)[0]).toBe('—');
     });
   });
 
@@ -132,12 +162,51 @@ describe('the evaluation report', () => {
       },
     });
     expect(scopes(plain)).toHaveLength(5);
-    expect(plain.controls.at(-1)!.who).toBe(
+    const designated = { ...facts.client, representativeName: 'Ana VOINEA' };
+    expect(reportOf({ client: designated }).controls.at(-1)!.who).toBe(
       'Administratorul, cu coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic'
     );
-    const chaired = reportOf({ client: { ...facts.client, representativeRole: 'Președinte' } });
+    const chaired = reportOf({ client: { ...designated, representativeRole: 'Președinte' } });
     expect(chaired.controls.at(-1)!.who).toBe(
       'Conducerea, cu coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic'
+    );
+  });
+
+  it('has the representative who is also the coordinator control yearly in one role, as decision 9 does', () => {
+    expect(reportOf().controls.at(-1)).toEqual({
+      who: 'Administratorul (coordonator privind apărarea împotriva incendiilor), cu cadrul tehnic',
+      interval: 'anual: ianuarie',
+      scope: 'pe tot perimetrul',
+    });
+  });
+
+  it("gives the controls' months inside the half-year only, and the yearly control only in its own", () => {
+    const intervals = (report: ReturnType<typeof reportOf>) =>
+      report.controls.map((control) => control.interval);
+    expect(intervals(reportOf())).toEqual([
+      'trimestrial: martie, iunie',
+      'trimestrial: martie, iunie',
+      'lunar',
+      'la cel mult 6 luni: iunie',
+      'zilnic sau pe schimb',
+      'zilnic',
+      'anual: ianuarie',
+    ]);
+    const secondHalf = reportOf({
+      currentEmployeeCount: 4,
+      period: 20262,
+      fireSafety: { ...facts.fireSafety, generatedFromTenEmployees: ['fire_decision_control'] },
+    });
+    expect(intervals(secondHalf)).toEqual([
+      'trimestrial: septembrie, decembrie',
+      'trimestrial: septembrie, decembrie',
+      'lunar',
+      'la cel mult 6 luni: decembrie',
+      'zilnic sau pe schimb',
+      'zilnic',
+    ]);
+    expect(intervals(reportOf({ period: 20262 }))).toContain(
+      'trimestrial: martie, iunie, septembrie, decembrie'
     );
   });
 
@@ -174,7 +243,8 @@ describe('the evaluation report', () => {
     expect(report).toMatchObject({
       missingCount: 23,
       allGenerated: false,
-      documentsSummary: 'Documente neîntocmite încă: 23.',
+      documentsSummary:
+        'Din cele 26 de documente cerute operatorului, 2 sunt emise (1 în curs de actualizare), 1 este în curs de întocmire și 23 nu sunt întocmite încă.',
     });
     expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(23);
     expect(
@@ -185,10 +255,13 @@ describe('the evaluation report', () => {
     ).toHaveLength(22);
   });
 
-  it('says the documents are issued only when every one is, and drawn up otherwise', () => {
-    const issued = { revision: 1, issueDate: '2026-01-19' };
+  it('says the documents are issued only when every one is, and what the table says otherwise', () => {
+    const issuedRevision = { revision: 1, issueDate: '2026-01-19' };
     const listedTitles = reportOf().documents.map((document) => document.title);
-    const everyDocument = (draft: { revision: number; issueDate: string } | null) =>
+    const everyDocument = (
+      draft: { revision: number; issueDate: string } | null,
+      issued: { revision: number; issueDate: string } | null = issuedRevision
+    ) =>
       reportOf({
         fireSafety: {
           ...facts.fireSafety,
@@ -213,7 +286,112 @@ describe('the evaluation report', () => {
     expect(everyDocument({ revision: 2, issueDate: '2026-06-02' })).toMatchObject({
       allGenerated: true,
       documentsSummary:
-        'Documentele cerute operatorului sunt întocmite; starea fiecăruia este cea din tabel.',
+        'Toate documentele cerute operatorului sunt emise, iar 26 sunt în curs de actualizare.',
+    });
+    expect(everyDocument({ revision: 1, issueDate: '2026-12-06' }, null)).toMatchObject({
+      allGenerated: true,
+      documentsSummary: 'Toate documentele cerute operatorului sunt în curs de întocmire.',
+    });
+    expect(reportOf({ fireSafety: { ...facts.fireSafety, documents: [] } }).documentsSummary).toBe(
+      'Niciunul dintre documentele cerute operatorului nu este întocmit încă.'
+    );
+  });
+
+  describe('presents the decisions as they stood at the end of the time covered', () => {
+    const [organization, training] = facts.fireSafety.documents;
+
+    it('each by its newest revision issued by then', () => {
+      const report = reportOf({
+        fireSafety: {
+          ...facts.fireSafety,
+          documents: [
+            organization!,
+            {
+              ...training!,
+              draft: null,
+              issued: { revision: 2, issueDate: '2026-09-01' },
+              issuedRevisions: [
+                { revision: 1, issueDate: '2026-01-19', issuedOn: '2026-01-20' },
+                { revision: 2, issueDate: '2026-09-01', issuedOn: '2026-09-01' },
+              ],
+            },
+          ],
+        },
+      });
+      expect(report.decisions.map((decision) => decision.reference)).toEqual([
+        'nr.\u00a05\u00a0SU din 19.01.2026',
+        'nr.\u00a06\u00a0SU din 19.01.2026',
+      ]);
+      expect(report).toMatchObject({ hasDecisions: true, laterDecisions: [] });
+    });
+
+    it('and names apart, with their dates, those first drawn up after it, whose plans it then leaves out', () => {
+      const drawnUpLater = (document: (typeof facts.fireSafety.documents)[number]) => ({
+        ...document,
+        draft: { revision: 1, issueDate: '2026-12-06' },
+        issued: null,
+        issuedRevisions: [],
+      });
+      const report = reportOf({
+        fireSafety: {
+          ...facts.fireSafety,
+          documents: [
+            organization!,
+            drawnUpLater(training!),
+            drawnUpLater({
+              ...organization!,
+              typeKey: 'fire_decision_control',
+              title: 'Decizia privind controlul propriu',
+              decisionNumber: 13,
+            }),
+          ],
+        },
+      });
+      expect(report).toMatchObject({
+        decisions: [
+          {
+            title: 'Decizia privind organizarea apărării împotriva incendiilor',
+            reference: 'nr.\u00a05\u00a0SU din 19.01.2026',
+          },
+        ],
+        hasDecisions: true,
+        laterDecisions: [
+          {
+            title: 'Decizia privind instruirea în domeniul situațiilor de urgență',
+            reference: 'nr.\u00a06\u00a0SU din 06.12.2026',
+          },
+          {
+            title: 'Decizia privind controlul propriu',
+            reference: 'nr.\u00a013\u00a0SU din 06.12.2026',
+          },
+        ],
+        hasLaterDecisions: true,
+        trainingPlanned: false,
+        trainingDecisionLater: { reference: 'nr.\u00a06\u00a0SU din 06.12.2026' },
+        controls: [],
+        hasControls: false,
+        noControls: false,
+        controlDecisionLater: { reference: 'nr.\u00a013\u00a0SU din 06.12.2026' },
+      });
+    });
+
+    it('lists none as in force for a client taken on after the half-year', () => {
+      const report = reportOf({
+        period: 20252,
+        fireSafety: {
+          ...facts.fireSafety,
+          documents: facts.fireSafety.documents.filter(
+            (document) => document.typeKey !== 'fire_annual_report'
+          ),
+        },
+      });
+      expect(report).toMatchObject({
+        decisions: [],
+        hasDecisions: false,
+        hasLaterDecisions: true,
+        trainingPlanned: false,
+      });
+      expect(report.laterDecisions).toHaveLength(2);
     });
   });
 

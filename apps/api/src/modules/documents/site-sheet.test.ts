@@ -279,6 +279,7 @@ describe('the site sheet', () => {
         interventionLeader: fire.interventionLeader,
         managerNames: [],
       },
+      representativeIsCoordinator: false,
       inSet: () => true,
     });
     expect(substances.entries[0]!.rows.slice(0, 2)).toEqual([
@@ -306,11 +307,15 @@ describe('the site sheet', () => {
       'reglementată prin Decizia nr.\u00a07 SU privind lucrul cu foc deschis, Decizia nr.\u00a08 SU privind fumatul, Decizia nr.\u00a011 SU privind colectarea deșeurilor și Decizia nr.\u00a012 SU privind perioadele caniculare și sezonul rece; asigurarea căilor de acces, de evacuare și de intervenție: DE COMPLETAT'
     );
     const documents = valueOf(organization, 'Documente specifice de apărare împotriva incendiilor');
-    expect(documents!.split('\n')).toHaveLength(21);
+    expect(documents!.split('\n')).toHaveLength(26);
     expect(documents).toContain('– Decizia nr.\u00a013 SU privind controlul propriu');
-    expect(documents).toContain('– Instrucțiuni proprii în domeniul situațiilor de urgență\n');
+    expect(documents).toContain(
+      '– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență\n'
+    );
     expect(documents).toContain('– Test la angajare\n– Test anual\n');
-    expect(documents).toContain('– Registru de evidență a controlului stingătoarelor de incendiu');
+    expect(documents).toContain(
+      '– Registru de evidență a controlului stingătoarelor de incendiu\n– Graficul și raportul exercițiilor de intervenție și evacuare\n– Raport de control propriu\n– Proces-verbal de instructaj pentru personalul din afara operatorului economic\n– Raportul de evaluare a capacității de apărare împotriva incendiilor'
+    );
     expect(
       valueOf(
         organization,
@@ -321,25 +326,57 @@ describe('the site sheet', () => {
     );
   });
 
-  it('names the coordinator once when he also leads the intervention team', () => {
+  describe('has whoever sees a fire call 112, as the own instructions do, and names the coordinator once', () => {
     const alarm = (variant: Partial<DocumentFacts> = {}) =>
       valueOf(sheetOf(variant).organization, 'Organizarea alarmării');
-    expect(alarm()).toContain(
-      'Florin Cristian TALOȘ asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112, iar șeful echipei de primă intervenție, Ioana PETRE, anunță 112'
-    );
     const [coordinator, leader] = facts.responsiblePersons;
-    expect(
-      alarm({
-        responsiblePersons: [
-          { ...coordinator!, roles: [...coordinator!.roles, 'fire_intervention_leader'] },
-          {
-            ...leader!,
-            roles: leader!.roles.filter((role) => role !== 'fire_intervention_leader'),
-          },
-        ],
-      })
-    ).toContain(
-      'Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor și șeful echipei de primă intervenție, asigură observarea și anunțarea incendiului pe plan intern și prin apel la 112;'
+    const leading = {
+      responsiblePersons: [
+        { ...coordinator!, roles: [...coordinator!.roles, 'fire_intervention_leader' as const] },
+        {
+          ...leader!,
+          roles: leader!.roles.filter((role) => role !== 'fire_intervention_leader'),
+        },
+      ],
+    };
+    const notRepresenting = {
+      client: { ...facts.client, representativeName: 'Ana VOINEA' },
+    };
+
+    it('as the legal representative', () => {
+      expect(alarm()).toBe(
+        'da, prin Decizia nr.\u00a05 SU privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă'
+      );
+      expect(alarm(leading)).toContain(
+        'Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor și de șef al echipei de primă intervenție, asigură'
+      );
+    });
+
+    it('as an employee the representative designated', () => {
+      expect(alarm(notRepresenting)).toContain(
+        '; Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor, asigură sistemul'
+      );
+      expect(alarm({ ...notRepresenting, ...leading })).toContain(
+        '; Florin Cristian TALOȘ, coordonatorul privind apărarea împotriva incendiilor și șeful echipei de primă intervenție, asigură sistemul'
+      );
+    });
+
+    it('and gives the call to 112 to nobody by name', () => {
+      for (const text of [alarm(), alarm(leading), alarm(notRepresenting)]) {
+        expect(text!.match(/112/g)).toHaveLength(1);
+        expect(text).not.toContain('PETRE');
+      }
+    });
+  });
+
+  it('has the representative who is also the coordinator control yearly in one role, not beside himself', () => {
+    const control = (variant: Partial<DocumentFacts> = {}) =>
+      valueOf(sheetOf(variant).organization, 'Control intern de prevenire');
+    expect(control()).toMatch(
+      /; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, cu cadrul tehnic – anual, în ianuarie$/
+    );
+    expect(control({ client: { ...facts.client, representativeName: 'Ana VOINEA' } })).toMatch(
+      /; conducerea, cu coordonatorul și cadrul tehnic – anual, în ianuarie$/
     );
   });
 
@@ -363,7 +400,7 @@ describe('the site sheet', () => {
     );
     expect(valueOf(organization, 'Ordinea interioară')).not.toContain('sezonul rece');
     const documents = valueOf(organization, 'Documente specifice de apărare împotriva incendiilor');
-    expect(documents!.split('\n')).toHaveLength(19);
+    expect(documents!.split('\n')).toHaveLength(24);
     expect(documents).not.toContain('controlul propriu');
     expect(documents).toContain('Graficele de întreținere și verificare');
     expect(documents).toContain('Registru de control pentru instalațiile');
