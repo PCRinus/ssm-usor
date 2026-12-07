@@ -1111,6 +1111,56 @@ the four fields by name, the examiner left to the fields, and an error without `
 typesetting checks of every template apply to it. `preview` renders a hiring pass of seven of ten
 with an examiner and an annual pass without one.
 
+## The documents of an accident case
+
+The documents a commission drafts for an accident or a dangerous incident
+([ADR 050](architecture/adr-050-work-accidents.md)) belong to the case, not to a client's set:
+their manifest entries are marked `perCase`, have no number, and `belongsToSet` in
+`src/template-store.ts` keeps them, with the per-employee sheets, out of every set and its
+checks. They are ours, after the models and chapters of H.G. 1425/2006, drawn as plain OOXML on
+the sheets' package (`build_sheets.write`, its running header naming the document on every page
+with "Pag. X din Y") by `tools/import/build_work_accidents.py`, and then swept:
+
+```bash
+pnpm --filter @ssm-usor/document-engine build-work-accidents
+cd packages/document-engine && docker run --rm --entrypoint python3 -v "$PWD:/work" \
+  gotenberg/gotenberg:8 /work/tools/import/import_templates.py --sweep accident_communication \
+  accident_commission_appointment accident_scene_note accident_scene_changes accident_statement \
+  accident_statement_copy accident_investigation_report accident_dossier_index accident_cover_letter
+```
+
+| Type key                          | Document                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| `accident_communication`          | Annex 13, the communication (art. 108–109): three victims a block, a fourth opens another  |
+| `accident_commission_appointment` | The employer's decision naming the commission (art. 29 (1) a) of Legea 319/2006, art. 116) |
+| `accident_scene_note`             | The note made on the scene (art. 122 (1) c)), signed by its author and the employer        |
+| `accident_scene_changes`          | The employer's record of the scene's changes before the investigation (art. 111 (3))       |
+| `accident_statement`              | Annex 14, the statement, with its attestation block (art. 123 g))                          |
+| `accident_statement_copy`         | Its typed copy, „Conform cu originalul” signed by a commission member (art. 123 h))        |
+| `accident_investigation_report`   | The investigation report, chapters a) to w) of art. 128 as art. 129 sets them              |
+| `accident_dossier_index`          | The opis: each document, its annex number, its pages and their range, the total (art. 123) |
+| `accident_cover_letter`           | The letter that sends the case's documents: to whom, what, from the client                 |
+
+A fact the case lacks never stops a document: a form's rubric stays an empty box, a section
+without its text prints ruled rows, an empty list a few blank rows, and a fact named in a
+sentence a line of underscores (`FILLED` in the script), all to fill in by hand. The employer
+signs in the house signing space, captioned „semnătura și ștampila”; neither annex prints
+„L.S.”. The forms keep their double forms ("a fost accidentat/au fost accidentați"), and the
+last field before a signature is kept on its page.
+
+`buildWorkAccidentDocumentData(context)` in `src/work-accidents.ts` builds the merge data from a
+`WorkAccidentDocumentContext`, which knows nothing of the database: the client, the event, the
+victims, the commission, and each document's own part, every one optional. It prints a victim
+"MIHĂILESCU Andrei", counts age and seniorities on the day of the event, ticks an individual or
+collective accident from the number of victims, says who registers each accident (chapter r))
+and, for a temporary incapacity of one or two victims, the only accident an employer's commission
+investigates, lists the copies of art. 132 (1) a) and b) (chapter u)) unless the case says otherwise;
+it numbers the dossier's pages on from one document to the next, the range and total left blank
+from the first document whose pages are not counted. `src/work-accidents.test.ts` holds every
+template to that data with a full and a sparse case (`tools/work-accident-samples.ts`, which
+`preview` renders too): every placeholder known, every sample printed whole, the blanks, the
+second block of victims, the statement's attestation and copy, and the report's chapters in order.
+
 ## Registering the templates
 
 Three manifests are registered: the pack's, `templates/other/manifest.json`, and the
