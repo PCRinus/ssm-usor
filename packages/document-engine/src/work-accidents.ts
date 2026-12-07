@@ -633,7 +633,10 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
               },
             ]),
         ...employers
-          .filter((name) => name && name !== text(client.legalName))
+          .filter(
+            (name) =>
+              name && name !== text(client.legalName) && name !== text(event.placeOwner?.legalName)
+          )
           .map((name) => ({
             role: 'Angajatorul la care este/a fost angajat accidentatul',
             workplaceAddress: '',
