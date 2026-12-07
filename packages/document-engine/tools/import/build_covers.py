@@ -91,10 +91,10 @@ def borderless_table(document, text, cursor, rows, columns):
 def cover_contents(text, cursor, cover, *, fire=False, placing=None):
     items = cover.get('items', [])
     intro = cover.get('intro')
-    subtitle_gap = 0 if fire and intro else 3 if fire else 6
+    subtitle_gap = 3 if fire else 6
     paragraph(text, cursor, cover['subtitle'], below=subtitle_gap, keep=True, first=fire)
     paragraph(text, cursor, '{{client.legalName}}', size=CLIENT, bold=True,
-              below=(6 if fire else 18) if items else 0)
+              below=(6 if fire else 18) if items or (fire and intro) else 0)
     conditions_before = []
     for index, item in enumerate(items, start=1):
         # An item for a document only some clients have sits inside a condition of the merge
@@ -125,7 +125,7 @@ def cover_contents(text, cursor, cover, *, fire=False, placing=None):
         paragraph(text, cursor, intro['lead'], adjust=LEFT, above=2 if fire else 12, below=2,
                   keep=True)
         for index, line in enumerate(intro['items'], start=1):
-            below = 0 if fire and index == len(intro['items']) else 2
+            below = 2
             label = re.match(r'\S+\)', line).group(0)
             paragraph(text, cursor, label + '\t' + line[len(label):].lstrip(), adjust=LEFT, below=below)
             cursor.gotoStartOfParagraph(False)
@@ -135,7 +135,7 @@ def cover_contents(text, cursor, cover, *, fire=False, placing=None):
             cursor.CharWeight = 150
             cursor.gotoEndOfParagraph(False)
         if intro.get('closing'):
-            paragraph(text, cursor, intro['closing'], adjust=LEFT, above=1 if fire else 6, below=0)
+            paragraph(text, cursor, intro['closing'], adjust=LEFT, above=6, below=0)
 
     if placing:
         for index, height in placing['items'].items():
@@ -161,7 +161,7 @@ def compose(desktop, definition, cover, placing=None):
     if cover.get('motto'):
         paragraph(text, cursor, definition['motto'], italic=True, above=90, below=0)
     title_above = 36 if cover.get('motto') else FIRE_TITLE_ABOVE if fire else 120
-    title_gap = 0 if fire and cover.get('intro') else 4 if fire else 12
+    title_gap = 4 if fire else 12
     paragraph(text, cursor, cover['title'], size=TITLE, bold=True,
               above=title_above, below=title_gap, keep=True)
     if fire:
@@ -174,7 +174,9 @@ def compose(desktop, definition, cover, placing=None):
         cell = contents.getCellByName('A1')
         cell.LeftBorderDistance = cell.RightBorderDistance = 0
         cell.TopBorderDistance = 0
-        cell.BottomBorderDistance = 0 if cover.get('intro') else round(2 * POINT)
+        # The cover with an introduction outgrows the row, so its hand-over block keeps a gap
+        # above it and sits lower than on the other covers rather than crowding the text.
+        cell.BottomBorderDistance = round((4 if cover.get("intro") else 2) * POINT)
         cover_contents(cell, cell.createTextCursor(), cover, fire=True)
         cursor.gotoEnd(False)
     else:

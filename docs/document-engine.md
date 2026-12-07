@@ -510,9 +510,10 @@ The fire-safety definition breaks titles at phrase boundaries and keeps
 as on the occupational safety covers. A borderless row holds the fire-safety contents. Its
 minimum height leaves spare space after the complete list when an optional item is absent.
 When the contents need more room, the row expands and the hand-over block moves down.
-The training themes cover (3.0) fits its four-line title, lettered introduction and closing
-note above the shared landmark with the standard samples. With the 130-character test name,
-the hand-over block moves down and stays on the page.
+The training themes cover (3.0) keeps the usual gaps around its four-line title, lettered
+introduction and closing note, so its hand-over block starts at 494 pt, lower than on the other
+covers; closing those gaps to reach 470 pt crowded the text. With the 130-character test name
+the block moves down to 526 pt and stays on the page.
 
 The seven occupational safety covers in `templates/` were finished by hand on 2026-11-20.
 `build-covers` protects them unless given `--overwrite-finished`, which starts over from

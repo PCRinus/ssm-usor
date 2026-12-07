@@ -66,7 +66,7 @@ const fireCovers = [
       'LA NIVELUL UNITĂȚII',
       fireDomain,
     ],
-    [coverHandoverTop, 502.2],
+    [493.95, 526.15],
   ],
   [
     '4.0_fire_cover_tests.docx',
