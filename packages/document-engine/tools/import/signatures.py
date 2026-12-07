@@ -1,4 +1,4 @@
-"""One signing space for every signature of the occupational safety set, without an office.
+"""One signing space for every signature in the two sets, without an office.
 
 Each signer gets the line saying who signs, then 25 mm of free space for a signature and a
 stamp, labelled small and grey at its foot, then the name in bold. The decisions' block is a
@@ -10,7 +10,9 @@ the two spaces line up when one side's role wraps. Safe to run again.
 
 import re
 
-from table_style import LOOP_TAGS_ONLY, P_PR_ORDER, PARAGRAPH, R_PR_ORDER, RUN, TC_PR_ORDER, element, put, text_of
+from table_style import (LOOP_TAGS_ONLY, P_PR_ORDER, PARAGRAPH, R_PR_ORDER, RUN, TC_PR_ORDER,
+                         at_least, body_blocks, bold, edit_cell, edit_row_properties, edit_runs,
+                         element, keep_next, put, rebuilt, text_of, with_cells)
 
 SIGNING_ROOM = 1417  # twips, 25 mm
 LABEL = 'semnătura și ștampila'
@@ -29,6 +31,10 @@ DECISION_BLOCK = ('{{client.legalName}}', '{{client.representativeRole}}', '{{cl
 TABLE = re.compile(r'<w:tbl>.*?</w:tbl>', re.S)
 ROW = re.compile(r'<w:tr\b[^>]*>.*?</w:tr>', re.S)
 CELL = re.compile(r'<w:tc\b[^>]*>.*?</w:tc>', re.S)
+ANNEX_CAPTION = 'semnătura'
+WRITE_IN = 'Numele, funcția și semnătura'
+TEST_SIGNATURE_ROW = 'Semnătura persoanei testate:Semnătura examinatorului:'
+TEST_SIGNING_ROOM = 851
 
 
 def paragraph_properties(paragraph):
@@ -78,10 +84,10 @@ def with_text(paragraph, text, run_properties=None):
     return f'{head}<w:r>{properties}<w:t xml:space="preserve">{escaped}</w:t></w:r></w:p>'
 
 
-def label(like, padding=0):
+def label(like, padding=0, caption=LABEL):
     """The label at the foot of the signing space, in the place and alignment of `like`;
     `padding` is the cells' own room above and below, which counts towards the space."""
-    paragraph = with_text(like, LABEL, label_run_properties)
+    paragraph = with_text(like, caption, label_run_properties)
     paragraph = with_properties(paragraph, lambda inner: put(
         inner, 'rPr', label_run_properties(element(inner, 'rPr')), P_PR_ORDER))
     return spaced(paragraph, SIGNING_ROOM - LABEL_LINE - padding, 0)
@@ -96,8 +102,8 @@ def paragraphs_with_positions(xml):
     return [(match.start(), match.end(), match.group(0)) for match in PARAGRAPH.finditer(xml)]
 
 
-def decision_blocks(xml):
-    found = paragraphs_with_positions(xml)
+def decision_blocks(xml, *, fire=False):
+    found = [(start, end, xml[start:end]) for _, start, end in body_blocks(xml)] if fire else paragraphs_with_positions(xml)
     texts = [text_of(paragraph).strip() for _, _, paragraph in found]
     edits = []
     for index, text in enumerate(texts):
@@ -110,16 +116,19 @@ def decision_blocks(xml):
             continue
         start, _, role = found[index]
         _, end, name = found[following]
+        if fire:
+            name = edit_runs(name, bold(True))
         client = found[index - 1]
         block = spaced(role, after=0) + label(role) + spaced(name, NAME_ABOVE, keep=False)
         # The last article goes with the signature: a decision is not signed on a page of its own.
         # A loop's tags leave nothing behind once merged, so the line they repeat is the one kept.
         before = index - 2
-        while before >= 0 and LOOP_TAGS_ONLY.fullmatch(texts[before]):
+        while before >= 0 and (LOOP_TAGS_ONLY.fullmatch(texts[before]) or (fire and not texts[before])):
             before -= 1
         if before >= 0:
             article = found[before]
-            edits.append((article[0], article[1], spaced(article[2])))
+            kept = keep_with_signers(article[2]) if fire else spaced(article[2])
+            edits.append((article[0], article[1], kept))
         edits.append((client[0], client[1], spaced(client[2])))
         edits.append((start, end, block))
     for start, end, replacement in reversed(edits):
@@ -276,3 +285,131 @@ def handover_tables(xml):
 
 def signing_space(xml):
     return handover_tables(decision_blocks(xml))
+
+
+def signing_padding(table):
+    margins = element(table, 'tblCellMar') or ''
+    return sum(int(width) for width in re.findall(r'<w:(?:top|bottom) w:w="(\d+)"', margins))
+
+
+def fire_side(table, column):
+    paragraphs = [(text_of(p).strip(), p) for p in column_paragraphs(table, column)]
+    paragraphs = [(text, p) for text, p in paragraphs if text and text != LABEL]
+    if len(paragraphs) == 2 and paragraphs[1][0] == WRITE_IN:
+        return [paragraphs[0][1]], None, None, None, paragraphs[1][1]
+
+    date = paragraphs.pop()[1] if paragraphs and paragraphs[-1][0].startswith('Data:') else None
+    names = [index for index, (text, _) in enumerate(paragraphs) if NAME.fullmatch(text)]
+    if len(names) != 1 or len(paragraphs) < 3 or '{{' in paragraphs[0][0]:
+        return None
+    name = paragraphs.pop(names[0])[1]
+    role_text, role = paragraphs.pop()
+    if not role_text.startswith(('Cadru tehnic PSI al {{provider.legalName}}', '{{client.representativeRole}}')):
+        return None
+    return [p for _, p in paragraphs], role, name, date, None
+
+
+def fire_signer_table(table):
+    if has_lines(table) or 'HouseTable' in table or len(re.findall(r'<w:gridCol\b', table)) != 2:
+        return None
+    sides = [fire_side(table, column) for column in range(2)]
+    if any(side is None for side in sides):
+        return None
+    columns = [cell_properties(table, column) for column in range(2)]
+    padding = signing_padding(table)
+    has_roles = any(role for _, role, _, _, _ in sides)
+    has_dates = any(date for _, _, _, date, _ in sides)
+    lines, roles, signing, dates = [], [], [], []
+    for headings, role, name, date, write_in in sides:
+        lines.append(''.join(spaced(line, 0, 0) for line in headings))
+        if has_roles:
+            roles.append(spaced(role, ROLE_ABOVE if has_dates else 0, 0) if role else
+                         '<w:p><w:pPr><w:keepNext/></w:pPr></w:p>')
+        caption = label(role, padding) if role else label(write_in, padding, WRITE_IN)
+        name_line = spaced(edit_runs(name, bold(True)), NAME_ABOVE, 0, keep=has_dates) if name else ''
+        signing.append(spaced(caption, keep=bool(name)) + name_line)
+        if has_dates:
+            dates.append(spaced(date, DATE_ABOVE, BLOCK_BELOW, keep=False) if date else '<w:p/>')
+
+    def row(contents, align='top'):
+        cells = ''.join(f'<w:tc>{aligned_cell(properties, align)}{content}</w:tc>'
+                        for properties, content in zip(columns, contents))
+        return f'<w:tr><w:trPr><w:cantSplit/></w:trPr>{cells}</w:tr>'
+
+    head = table[:table.index('</w:tblGrid>') + len('</w:tblGrid>')]
+    return (head + row(lines) + (row(roles, 'bottom') if has_roles else '') + row(signing)
+            + (row(dates) if has_dates else '') + '</w:tbl>')
+
+
+def annex_matrix(table):
+    rows = ROW.findall(table)
+    if len(rows) != 5 or text_of(rows[0]) != 'ÎntocmitVerificatAprobat':
+        return None
+    if text_of(rows[2]) == ANNEX_CAPTION * 3:
+        return table
+    if text_of(rows[-1]) != 'Semnătura:' * 3:
+        return None
+    headings, names, roles, dates, signing = rows
+    padding = signing_padding(table)
+    roles = with_cells(roles, lambda _, cell: edit_cell(cell, lambda inner: put(
+        inner, 'vAlign', '<w:vAlign w:val="bottom"/>', TC_PR_ORDER)))
+    signing = PARAGRAPH.sub(lambda match: label(match.group(), padding, ANNEX_CAPTION), signing)
+    signing = edit_row_properties(signing, at_least(SIGNING_ROOM))
+    names = PARAGRAPH.sub(lambda match: edit_runs(match.group(), bold(True)), names)
+    kept = [PARAGRAPH.sub(lambda match: spaced(match.group()), row)
+            for row in (headings, roles, signing, names)]
+    return rebuilt(table, rows, kept + [dates])
+
+
+def fire_test_signing(table):
+    def signing_row(match):
+        row = match.group()
+        if text_of(row) != TEST_SIGNATURE_ROW:
+            return row
+        top = lambda inner: put(inner, 'vAlign', '<w:vAlign w:val="top"/>', TC_PR_ORDER)
+        return with_cells(edit_row_properties(row, at_least(TEST_SIGNING_ROOM)),
+                          lambda _, cell: edit_cell(cell, top))
+
+    return ROW.sub(signing_row, table)
+
+
+def keep_with_signers(block):
+    if block.startswith('<w:tbl'):
+        rows = list(ROW.finditer(block))
+        if rows:
+            last = rows[-1]
+            row = PARAGRAPH.sub(lambda match: keep_next(match.group(), True), last.group())
+            return block[:last.start()] + row + block[last.end():]
+        return block
+    return spaced(block)
+
+
+def fire_signing_space(xml):
+    xml = decision_blocks(xml, fire=True)
+    blocks = list(body_blocks(xml))
+    edits = {}
+    for index, (kind, start, end) in enumerate(blocks):
+        if kind != 'tbl':
+            continue
+        table = xml[start:end]
+        signed = annex_matrix(table) or fire_signer_table(table)
+        if signed:
+            before = index - 1
+            while before >= 0:
+                prev_kind, prev_start, prev_end = blocks[before]
+                previous = xml[prev_start:prev_end]
+                said = text_of(previous).strip()
+                before -= 1
+                if prev_kind == 'p' and (not said or LOOP_TAGS_ONLY.fullmatch(said)):
+                    continue
+                if prev_kind == 'p' and said.startswith('Data:'):
+                    edits[prev_start] = (prev_end, spaced(previous, 120, 80))
+                else:
+                    edits[prev_start] = (prev_end, keep_with_signers(previous))
+                    break
+        signed = signed or fire_test_signing(table)
+        if signed != table:
+            edits[start] = (end, signed)
+    for start, (end, replacement) in sorted(edits.items(), reverse=True):
+        xml = xml[:start] + replacement + xml[end:]
+    return xml

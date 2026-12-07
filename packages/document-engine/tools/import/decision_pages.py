@@ -1,4 +1,4 @@
-"""Page numbers and a running header for the occupational safety set's decisions, without an office.
+"""Page numbers and a running header for the decisions, without an office.
 
 "Pag. X din Y" stands in the top right corner of every page. The first page shows nothing else
 there: its title block names the decision. From the second page a slim header names the decision
@@ -10,6 +10,7 @@ time.
 import re
 
 DECISION_TITLE = re.compile(r'Nr\. \{\{decisionNumber\}\} SSM din \{\{issueDate\}\}')
+FIRE_DECISION_TITLE = re.compile(r'Nr\. (\{\{fire\.decisionNumbers\.\w+\}\} din \{\{issueDate\}\})')
 HEADER = 'word/header1.xml'
 FIRST_HEADER = 'word/header2.xml'
 HEADER_ID = 'rIdDecisionHeader'
@@ -110,14 +111,29 @@ def content_types(xml):
 SECTION_OPENING = r'<w:sectPr(?:\s[^>]*[^/])?>'
 SECTION = re.compile(SECTION_OPENING + r'.*?</w:sectPr>', re.S)
 
-def section(xml):
+def section(xml, *, fire=False, even=False):
+    first_section = True
+
     def change(match):
+        nonlocal first_section
+        different_first = first_section or not fire
+        first_section = False
         properties = re.sub(r'<w:headerReference\b[^>]*/>|<w:titlePg(?: w:val="[^"]*")?/>', '', match.group(0))
         opening = re.match(SECTION_OPENING, properties).end()
-        references = (f'<w:headerReference w:type="default" r:id="{HEADER_ID}"/>'
-                      f'<w:headerReference w:type="first" r:id="{FIRST_HEADER_ID}"/>')
+        references = f'<w:headerReference w:type="default" r:id="{HEADER_ID}"/>'
+        if even:
+            references += f'<w:headerReference w:type="even" r:id="{HEADER_ID}"/>'
+        if different_first:
+            references += f'<w:headerReference w:type="first" r:id="{FIRST_HEADER_ID}"/>'
         properties = properties[:opening] + references + properties[opening:]
+        if fire and different_first and not re.search(r'<w:footerReference\b[^>]*w:type="first"', properties):
+            default_footer = re.search(r'<w:footerReference\b[^>]*w:type="default"[^>]*/>', properties)
+            if default_footer:
+                first_footer = default_footer.group().replace('w:type="default"', 'w:type="first"')
+                properties = properties[:default_footer.end()] + first_footer + properties[default_footer.end():]
         properties = re.sub(r'(<w:pgMar\b[^>]*?) w:header="\d+"', r'\1 w:header="680"', properties)
+        if not different_first:
+            return properties
         # titlePg comes after formProt and vAlign and before textDirection (CT_SectPr).
         later = re.search(r'<w:(?:textDirection|bidi|rtlGutter|docGrid|printerSettings|sectPrChange)\b', properties)
         at = later.start() if later else properties.rindex('</w:sectPr>')
@@ -125,22 +141,31 @@ def section(xml):
     return re.sub(SECTION, change, xml)
 
 
-def is_decision(document):
-    return any(DECISION_TITLE.fullmatch(''.join(re.findall(r'<w:t\b[^>]*>([^<]*)</w:t>', paragraph)).strip())
-               for paragraph in re.findall(r'<w:p\b[^>]*>.*?</w:p>', document, re.S))
+def decision_line(document, fire):
+    for paragraph in re.findall(r'<w:p\b[^>]*>.*?</w:p>', document, re.S):
+        text = ''.join(re.findall(r'<w:t\b[^>]*>([^<]*)</w:t>', paragraph)).strip()
+        if fire:
+            title = FIRE_DECISION_TITLE.fullmatch(text)
+            if title:
+                return f'Decizia nr. {title[1]} · {{{{client.legalName}}}}'
+        elif DECISION_TITLE.fullmatch(text):
+            return LINE
 
 
-def decision_pages(parts):
+def decision_pages(parts, *, fire=False):
     """`parts`, name to text, with the decision's header and page numbers; `parts` unchanged for
     any other document."""
-    if not is_decision(parts['word/document.xml']):
+    line = decision_line(parts['word/document.xml'], fire)
+    if not line:
         return parts
     parts = dict(parts)
-    parts[HEADER] = header(LINE)
+    parts[HEADER] = header(line)
     parts[FIRST_HEADER] = header()
     parts['word/_rels/document.xml.rels'] = relationships(parts['word/_rels/document.xml.rels'])
     parts['[Content_Types].xml'] = content_types(parts['[Content_Types].xml'])
-    parts['word/document.xml'] = section(parts['word/document.xml'])
+    even = fire and re.search(r'<w:evenAndOddHeaders(?: w:val="(?:true|1|on)")?\s*/>',
+                              parts.get('word/settings.xml', '')) is not None
+    parts['word/document.xml'] = section(parts['word/document.xml'], fire=fire, even=even)
     for name in parts:
         if re.fullmatch(r'word/footer\d*\.xml', name):
             parts[name] = footer(parts[name])

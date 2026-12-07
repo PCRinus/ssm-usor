@@ -2,7 +2,7 @@ import re
 import unittest
 
 from decision_pages import decision_pages
-from signatures import LABEL, SIGNING_ROOM, LABEL_LINE, signing_space
+from signatures import LABEL, SIGNING_ROOM, LABEL_LINE, fire_signing_space, signing_space
 
 
 def paragraph(text, bold=False, before=0):
@@ -129,6 +129,64 @@ class DecisionPages(unittest.TestCase):
     def test_any_other_document_is_left_alone(self):
         other = dict(self.PARTS, **{'word/document.xml': self.PARTS['word/document.xml'].replace('SSM', 'SU')})
         self.assertEqual(decision_pages(other), other)
+
+    def test_a_fire_title_across_runs_keeps_its_own_number_and_the_running_header_on_later_sections(self):
+        section = self.PARTS['word/document.xml'].split('<w:sectPr>')[1].split('</w:sectPr>')[0]
+        document = (
+            '<w:document><w:body>'
+            + paragraph('Nr. {{fire.decisionNumbers.openFire}} din {{issueDate}}').replace(
+                'Numbers.openFire', 'Numbers.</w:t></w:r><w:r><w:t>openFire')
+            + f'<w:p><w:pPr><w:sectPr>{section}</w:sectPr></w:pPr></w:p>'
+            + f'<w:sectPr>{section}</w:sectPr></w:body></w:document>'
+        )
+        parts = dict(self.PARTS, **{'word/document.xml': document,
+                                   'word/settings.xml': '<w:settings><w:evenAndOddHeaders/></w:settings>'})
+        once = decision_pages(parts, fire=True)
+        self.assertEqual(texts(once['word/header1.xml']),
+                         ['Decizia nr. {{fire.decisionNumbers.openFire}} din {{issueDate}} · {{client.legalName}}',
+                          'Pag. 1 din 1', ''])
+        self.assertEqual(texts(once['word/header2.xml']), ['', 'Pag. 1 din 1', ''])
+        self.assertEqual(once['word/document.xml'].count('w:type="even" r:id="rIdDecisionHeader"'), 2)
+        self.assertEqual(once['word/document.xml'].count('<w:titlePg/>'), 1)
+        self.assertEqual(once['word/document.xml'].count('<w:footerReference w:type="first" r:id="rId2"/>'), 1)
+        self.assertEqual(decision_pages(once, fire=True), once)
+
+
+class FireSigningSpace(unittest.TestCase):
+    def test_the_form_keeps_its_write_in_and_the_named_signer_uses_the_same_signing_row(self):
+        table = (
+            HANDOVER.split('<w:tr>')[0] + '<w:tr>'
+            + cell(paragraph('Am efectuat controlul'), paragraph('Numele, funcția și semnătura'))
+            + cell(paragraph('Luat la cunoștință'), paragraph('{{client.representativeName}}', before=840),
+                   paragraph('{{client.representativeRole}} al {{client.legalName}}'))
+            + '</w:tr></w:tbl>'
+        )
+        once = fire_signing_space(paragraph('Data: ______') + table)
+        rows = re.findall(r'<w:tr>.*?</w:tr>', once)
+        self.assertEqual(texts(rows[1]), ['', '{{client.representativeRole}} al {{client.legalName}}'])
+        self.assertEqual(texts(rows[2]), ['Numele, funcția și semnătura', LABEL, '{{client.representativeName}}'])
+        self.assertEqual(rows[2].count(f'w:before="{SIGNING_ROOM - LABEL_LINE}"'), 2)
+        self.assertIn('<w:b/>', rows[2])
+        self.assertIn('<w:keepNext w:val="true"/>', once.split('<w:tbl>')[0])
+        self.assertEqual(fire_signing_space(once), once)
+
+    def test_the_annex_keeps_its_grid_date_and_manager_fallback(self):
+        rows = [
+            ['Întocmit', 'Verificat', 'Aprobat'],
+            ['{{#manager}}{{name}}{{/manager}}{{^manager}}—{{/manager}}',
+             '{{fireSafetyTechnician.name}}', '{{client.representativeName}}'],
+            ['Conducătorul locului de muncă', 'Cadru tehnic PSI', '{{client.representativeRole}}'],
+            ['Data întocmirii: {{issueDate}}', 'Data verificării: {{issueDate}}', 'Data aprobării: {{issueDate}}'],
+            ['Semnătura:'] * 3,
+        ]
+        table = '<w:tbl><w:tblPr><w:tblBorders><w:insideH w:val="single"/></w:tblBorders></w:tblPr>'
+        table += ''.join('<w:tr>' + ''.join(cell(paragraph(text)) for text in row) + '</w:tr>' for row in rows)
+        once = fire_signing_space(table + '</w:tbl>')
+        self.assertIn('<w:insideH w:val="single"/>', once)
+        self.assertEqual(texts(once), rows[0] + rows[2] + ['semnătura'] * 3 + rows[1] + rows[3])
+        self.assertIn('<w:trHeight w:val="1417" w:hRule="atLeast"/>', once)
+        self.assertEqual(once.count('<w:b/>'), 6)
+        self.assertEqual(fire_signing_space(once), once)
 
 
 if __name__ == '__main__':
