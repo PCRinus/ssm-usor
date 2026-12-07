@@ -1195,6 +1195,38 @@ describe('PUT /clients/{clientId}/employees/{employeeId}', () => {
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('client_archived');
   });
 
+  it('updates submitted worker facts and reads the stored facts back', async () => {
+    mockUpstream({
+      employees: () =>
+        Response.json({
+          ...employeeRow,
+          cor_code: '721201',
+          citizenship: 'română',
+          children_in_care: 2,
+          minor_children_in_care: 1,
+          marital_status: 'married',
+        }),
+    });
+    const response = await put({
+      ...body,
+      workerFacts: { corCode: '721201', childrenInCare: 2, minorChildrenInCare: 1 },
+    });
+    expect(response.status).toBe(200);
+    expect(patched()).toMatchObject({
+      cor_code: '721201',
+      children_in_care: 2,
+      minor_children_in_care: 1,
+    });
+    expect(patched()).not.toHaveProperty('citizenship');
+    expect(employeeResponseSchema.parse(await response.json()).employee.workerFacts).toMatchObject({
+      corCode: '721201',
+      citizenship: 'română',
+      maritalStatus: 'married',
+      childrenInCare: 2,
+      minorChildrenInCare: 1,
+    });
+  });
+
   it('replaces the fields with the same rules as adding, and leaves the position alone', async () => {
     mockUpstream({ employees: () => Response.json(employeeRow) });
     const response = await put(body);

@@ -137,6 +137,14 @@ function fileStore(
       if (error) throw fileError('remove client file', error);
     },
 
+    async clientFileDownloadLink(path: string, fileName: string, expiresInSeconds: number) {
+      const { data, error } = await storage
+        .from(clientFilesBucket)
+        .createSignedUrl(path, expiresInSeconds, { download: fileName });
+      if (error || !data) throw fileError('sign client file download', error);
+      return data.signedUrl;
+    },
+
     async clientFileLinks(paths: string[], expiresInSeconds: number) {
       if (paths.length === 0) return new Map<string, string>();
       const { data, error } = await storage

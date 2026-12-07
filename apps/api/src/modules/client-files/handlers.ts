@@ -1,11 +1,9 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
-  type ApiErrorReason,
   type ClientFile,
   clientFileErrorReasons,
   type ClientFileType,
   type ImportKind,
-  maxClientFileBytes,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
@@ -18,7 +16,7 @@ import { sha256 } from '../../lib/hash';
 import { requireOffersFor } from '../../lib/offers';
 import { sentColumns } from '../../lib/partial-update';
 import { requireClient, requireWritableClient } from '../clients/lookup';
-import { contentMatches, splitFileName, typeOfExtension } from './file-type';
+import { checkedClientFileType, splitFileName } from './file-type';
 import type {
   deleteClientFileRoute,
   listClientFilesRoute,
@@ -149,30 +147,6 @@ const leadOwnersOnly = () =>
     'The files of a lead are for owners only until it is promoted.'
   );
 
-const refused = (reason: ApiErrorReason, message: string) =>
-  new ApiError('validation_error', message, undefined, reason);
-
-function checkedType(fileName: string, bytes: Uint8Array) {
-  if (bytes.length === 0) throw refused(clientFileErrorReasons.empty, 'The file is empty.');
-  if (bytes.length > maxClientFileBytes) {
-    throw refused(clientFileErrorReasons.tooLarge, 'The file is larger than 25 MiB.');
-  }
-  const type = typeOfExtension(splitFileName(fileName).extension);
-  if (!type) {
-    throw refused(
-      clientFileErrorReasons.typeNotAllowed,
-      'Only PDF, JPEG, PNG, Word and Excel files are kept.'
-    );
-  }
-  if (!contentMatches(type, bytes)) {
-    throw refused(
-      clientFileErrorReasons.contentMismatch,
-      'The content of the file is not what its extension says.'
-    );
-  }
-  return type;
-}
-
 export const listClientFiles: RouteHandler<typeof listClientFilesRoute, ApiEnv> = async (c) => {
   const { clientId } = c.req.valid('param');
   const { employeeId } = c.req.valid('query');
@@ -218,7 +192,7 @@ export const uploadClientFile: RouteHandler<typeof uploadClientFileRoute, ApiEnv
   const query = c.req.valid('query');
   // The body is the file itself, not JSON, so it is read here rather than validated above.
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  const type = checkedType(query.fileName, bytes);
+  const type = checkedClientFileType(query.fileName, bytes);
   const db = createDataClient(c);
   const client = await requireWritableClient(db, clientId);
   await requireOffersFor(db, client);

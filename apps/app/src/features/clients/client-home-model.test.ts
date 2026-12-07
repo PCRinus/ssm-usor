@@ -181,6 +181,7 @@ describe('a new client', () => {
   const fresh = clientOverviewRecord({
     currentEmployeeCount: 0,
     lastTrainingHeldOn: null,
+    workAccidents: null,
     documentation: {
       occupationalSafety: {
         state: 'none',

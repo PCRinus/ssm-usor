@@ -1105,6 +1105,7 @@ describe('client home', () => {
             currentEmployeeCount: 0,
             training: { ...training({ employeeCount: 0 }).training },
             lastTrainingHeldOn: null,
+            workAccidents: null,
             documentation: {
               occupationalSafety: {
                 state: 'none',

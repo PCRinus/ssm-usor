@@ -1,0 +1,264 @@
+import {
+  availableWorkAccidentEndings,
+  nearestWorkAccidentDeadline,
+  nextWorkAccidentStep,
+  type WorkAccidentCase,
+  type WorkAccidentCaseSummary,
+  type WorkAccidentEvidence,
+  type WorkAccidentOverview,
+  type WorkAccidentSending,
+  workAccidentStepStates,
+  type WorkAccidentVictim,
+  workerFactsPatchSchema,
+} from '@ssm-usor/contracts';
+import type { QueryData } from '@supabase/supabase-js';
+
+import type { Database } from '../../database.types';
+import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
+import { ApiError } from '../../lib/errors';
+import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
+
+const steps = 'work_accident_steps(step, victim_id, completed_at, note, extended_due_on)';
+const victimState =
+  'id, consequence, registering_employer_name, work_accident_incapacity_periods(started_on, ended_on, outcome)';
+const sendingColumns =
+  'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id)';
+const caseStateColumns = `id, kind, occurred_at, description, suggested_route, route_override,
+  start, ending, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
+  investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, ${steps}` as const;
+
+function caseListQuery(db: DataClient) {
+  return db
+    .from('work_accident_cases')
+    .select(
+      `${caseStateColumns}, work_accident_victims(${victimState}, outside_name, employees(first_name, last_name))`
+    );
+}
+
+function caseDetailQuery(db: DataClient) {
+  return db.from('work_accident_cases').select(`*, ${steps},
+    work_accident_victims(${victimState}, employee_id, outside_name, outside_cnp, outside_employer_name, worker_facts_override, employees(first_name, last_name, ${workerFactColumns})),
+    work_accident_sendings(${sendingColumns}), work_accident_evidence_files(*)`);
+}
+
+type CaseListRow = QueryData<ReturnType<typeof caseListQuery>>[number];
+export type CaseDetailRow = QueryData<ReturnType<typeof caseDetailQuery>>[number];
+type VictimNameRow = CaseListRow['work_accident_victims'][number];
+type VictimRow = CaseDetailRow['work_accident_victims'][number];
+type SendingRow = CaseDetailRow['work_accident_sendings'][number];
+export type EvidenceRow = Database['public']['Tables']['work_accident_evidence_files']['Row'];
+
+export const workAccidentNotFound = () =>
+  new ApiError('not_found', 'This accident case does not exist under this client.');
+
+export async function findWorkAccident(db: DataClient, clientId: string, caseId: string) {
+  const { data, error } = await caseDetailQuery(db)
+    .eq('id', caseId)
+    .eq('client_id', clientId)
+    .is('deleting_at', null)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'read accident case');
+  if (!data) throw workAccidentNotFound();
+  return data;
+}
+
+export async function listWorkAccidentRows(db: DataClient, clientId: string, openOnly = false) {
+  return everyRow((from, to) => {
+    const query = caseListQuery(db).eq('client_id', clientId).is('deleting_at', null);
+    if (openOnly) query.eq('ending', 'none');
+    return query.order('occurred_at', { ascending: false }).order('id').range(from, to);
+  }, 'list accident cases');
+}
+
+function victimRegistration(
+  row: Pick<VictimNameRow, 'registering_employer_name'>
+): WorkAccidentVictim['registration'] {
+  return row.registering_employer_name
+    ? { type: 'other_employer', employerName: row.registering_employer_name }
+    : { type: 'client' };
+}
+
+function victimDisplayName(row: VictimNameRow) {
+  return (
+    row.outside_name ??
+    (row.employees ? `${row.employees.first_name} ${row.employees.last_name}` : '')
+  );
+}
+
+function victimPeriods(row: Pick<VictimNameRow, 'work_accident_incapacity_periods'>) {
+  return row.work_accident_incapacity_periods
+    .map((period) => ({
+      startedOn: period.started_on,
+      endedOn: period.ended_on,
+      outcome: period.outcome,
+    }))
+    .sort((a, b) => a.startedOn.localeCompare(b.startedOn));
+}
+
+function toVictim(row: VictimRow): WorkAccidentVictim {
+  return {
+    id: row.id,
+    displayName: victimDisplayName(row),
+    person: row.employee_id
+      ? { type: 'employee', employeeId: row.employee_id }
+      : {
+          type: 'outside',
+          name: row.outside_name!,
+          cnp: row.outside_cnp,
+          employerName: row.outside_employer_name!,
+        },
+    consequence: row.consequence,
+    registration: victimRegistration(row),
+    workerFacts: toWorkerFacts(row.employees),
+    workerFactsOverride: workerFactsPatchSchema.safeParse(row.worker_facts_override).data ?? {},
+    incapacityPeriods: victimPeriods(row),
+  };
+}
+
+function caseState(row: CaseListRow, now: Date) {
+  const facts = {
+    kind: row.kind,
+    start: row.start,
+    occurredAt: row.occurred_at,
+    route: row.route_override ?? row.suggested_route,
+    ending: row.ending,
+    triggers: {
+      investigationEndedOn: row.investigation_ended_on,
+      dossierReturnedOn: row.dossier_returned_on,
+      itmApprovalReceivedOn: row.itm_approval_received_on,
+      itmReportReceivedOn: row.itm_report_received_on,
+    },
+    sceneChanged: row.scene_changed,
+    minorStatementsTaken: row.minor_statements_taken,
+    minorDossierRequested: row.minor_dossier_requested,
+    missingPersonCourtRuled: row.missing_person_court_ruled,
+    victims: row.work_accident_victims.map((victim) => ({
+      id: victim.id,
+      consequence: victim.consequence,
+      registration: victimRegistration(victim),
+      incapacityPeriods: victimPeriods(victim),
+    })),
+  };
+  const records = row.work_accident_steps.map((record) => ({
+    step: record.step,
+    victimId: record.victim_id,
+    completedAt: record.completed_at,
+    note: record.note,
+    extendedDueOn: record.extended_due_on,
+  }));
+  return { facts, steps: workAccidentStepStates(facts, records, now) };
+}
+
+function caseSummary(
+  row: CaseListRow,
+  stepList: WorkAccidentCase['steps']
+): WorkAccidentCaseSummary {
+  return {
+    id: row.id,
+    kind: row.kind,
+    occurredAt: row.occurred_at,
+    description: row.description,
+    suggestedRoute: row.suggested_route,
+    route: row.route_override ?? row.suggested_route,
+    routeOverride: row.route_override === 'itm' ? row.route_override : null,
+    ending: row.ending,
+    nextStep: row.ending === 'none' ? nextWorkAccidentStep(stepList) : null,
+    victims: row.work_accident_victims.map((victim) => ({
+      id: victim.id,
+      displayName: victimDisplayName(victim),
+      consequence: victim.consequence,
+    })),
+  };
+}
+
+export function toWorkAccidentSummary(row: CaseListRow, now: Date) {
+  return caseSummary(row, caseState(row, now).steps);
+}
+
+export async function loadWorkAccidentOverview(
+  db: DataClient,
+  clientId: string,
+  now: Date
+): Promise<WorkAccidentOverview> {
+  const rows = await listWorkAccidentRows(db, clientId, true);
+  const nearest = nearestWorkAccidentDeadline(rows.flatMap((row) => caseState(row, now).steps));
+  if (!nearest?.dueOn) return null;
+  return { dueOn: nearest.dueOn, dueAt: nearest.dueAt, overdue: nearest.state === 'overdue' };
+}
+
+export function toEvidence(row: EvidenceRow): WorkAccidentEvidence {
+  return {
+    id: row.id,
+    replacesId: row.replaces_id,
+    fileName: row.original_file_name,
+    explanation: row.explanation,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes,
+    uploadedBy: row.uploaded_by,
+    lockedAt: row.locked_at,
+    createdAt: row.created_at,
+  };
+}
+
+export function toSending(row: SendingRow): WorkAccidentSending {
+  return {
+    id: row.id,
+    step: row.step,
+    victimId: row.victim_id,
+    sentOn: row.sent_on,
+    recipient: row.recipient,
+    channel: row.channel,
+    registrationNumber: row.registration_number,
+    answer: row.answer,
+    answerNote: row.answer_note,
+    evidenceFileIds: row.work_accident_sending_files.map((link) => link.evidence_file_id),
+    createdAt: row.created_at,
+  };
+}
+
+export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase {
+  const { facts, steps: stepList } = caseState(row, now);
+  const sendings = row.work_accident_sendings
+    .map(toSending)
+    .sort((a, b) => b.sentOn.localeCompare(a.sentOn) || b.createdAt.localeCompare(a.createdAt));
+  const communicationSent =
+    row.communication_completed_at !== null ||
+    sendings.some((sending) => sending.step === 'communication');
+  return {
+    ...caseSummary(row, stepList),
+    ...facts,
+    clientId: row.client_id,
+    place: row.workplace_id
+      ? { type: 'client_workplace', workplaceId: row.workplace_id }
+      : { type: 'other', companyName: row.outside_company_name!, address: row.outside_address! },
+    exactPlace: row.exact_place,
+    hoursWorked: row.hours_worked,
+    shiftsWorked: row.shifts_worked,
+    unitCaen: row.unit_caen,
+    ownershipForm: row.ownership_form,
+    closedAt: row.closed_at,
+    reopenable: row.reopenable,
+    availableEndings: availableWorkAccidentEndings(facts, stepList, communicationSent),
+    victims: row.work_accident_victims.map(toVictim),
+    steps: stepList,
+    sendings,
+    files: row.work_accident_evidence_files
+      .filter((file) => file.ready_at !== null && file.deleting_at === null)
+      .map(toEvidence)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function findSending(db: DataClient, caseId: string, sendingId: string) {
+  const { data, error } = await db
+    .from('work_accident_sendings')
+    .select(sendingColumns)
+    .eq('case_id', caseId)
+    .eq('id', sendingId)
+    .single();
+  if (error) throw fromDatabaseError(error, 'read accident sending');
+  return toSending(data);
+}

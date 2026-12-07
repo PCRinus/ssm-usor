@@ -1139,6 +1139,16 @@ export type ClientOverviewResponseOverviewTraining = {
   nextDueOn: string | null;
 };
 
+/**
+ * @nullable
+ */
+export type ClientOverviewResponseOverviewWorkAccidents = {
+  dueOn: string;
+  /** @nullable */
+  dueAt: string | null;
+  overdue: boolean;
+} | null;
+
 export type ClientOverviewResponseOverviewDocumentationOccupationalSafetyState =
   (typeof ClientOverviewResponseOverviewDocumentationOccupationalSafetyState)[keyof typeof ClientOverviewResponseOverviewDocumentationOccupationalSafetyState];
 
@@ -1273,6 +1283,8 @@ export type ClientOverviewResponseOverview = {
   training: ClientOverviewResponseOverviewTraining;
   /** @nullable */
   lastTrainingHeldOn: string | null;
+  /** @nullable */
+  workAccidents: ClientOverviewResponseOverviewWorkAccidents;
   /** @minimum 0 */
   pendingSignatureCount: number;
   documentation: ClientOverviewResponseOverviewDocumentation;
@@ -1901,6 +1913,58 @@ export const EmployeeResponseEmployeeCommuteMeansItem = {
 /**
  * @nullable
  */
+export type EmployeeResponseEmployeeWorkerFactsMaritalStatus =
+  | (typeof EmployeeResponseEmployeeWorkerFactsMaritalStatus)[keyof typeof EmployeeResponseEmployeeWorkerFactsMaritalStatus]
+  | null;
+
+export const EmployeeResponseEmployeeWorkerFactsMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type EmployeeResponseEmployeeWorkerFacts = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship: string | null;
+  /** @nullable */
+  firstEmploymentOn: string | null;
+  /** @nullable */
+  occupationStartedOn: string | null;
+  /** @nullable */
+  maritalStatus: EmployeeResponseEmployeeWorkerFactsMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants: number | null;
+};
+
+/**
+ * @nullable
+ */
 export type EmployeeResponseEmployeeTrainingSsmState =
   | (typeof EmployeeResponseEmployeeTrainingSsmState)[keyof typeof EmployeeResponseEmployeeTrainingSsmState]
   | null;
@@ -2118,6 +2182,7 @@ export type EmployeeResponseEmployee = {
   commuteMeansOther: string | null;
   /** @nullable */
   commuteMinutes: number | null;
+  workerFacts: EmployeeResponseEmployeeWorkerFacts;
   createdAt: string;
   updatedAt: string;
   /** @nullable */
@@ -2164,6 +2229,58 @@ export const CreateEmployeeRequestCommuteMeansItem = {
   employer_transport: 'employer_transport',
   public_transport: 'public_transport',
 } as const;
+
+/**
+ * @nullable
+ */
+export type CreateEmployeeRequestWorkerFactsMaritalStatus =
+  | (typeof CreateEmployeeRequestWorkerFactsMaritalStatus)[keyof typeof CreateEmployeeRequestWorkerFactsMaritalStatus]
+  | null;
+
+export const CreateEmployeeRequestWorkerFactsMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type CreateEmployeeRequestWorkerFacts = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship?: string | null;
+  /** @nullable */
+  firstEmploymentOn?: string | null;
+  /** @nullable */
+  occupationStartedOn?: string | null;
+  /** @nullable */
+  maritalStatus?: CreateEmployeeRequestWorkerFactsMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants?: number | null;
+};
 
 export interface CreateEmployeeRequest {
   /**
@@ -2282,6 +2399,7 @@ export interface CreateEmployeeRequest {
    * @nullable
    */
   commuteMinutes?: number | null;
+  workerFacts?: CreateEmployeeRequestWorkerFacts;
 }
 
 /**
@@ -2318,6 +2436,58 @@ export const UpdateEmployeeRequestCommuteMeansItem = {
   employer_transport: 'employer_transport',
   public_transport: 'public_transport',
 } as const;
+
+/**
+ * @nullable
+ */
+export type UpdateEmployeeRequestWorkerFactsMaritalStatus =
+  | (typeof UpdateEmployeeRequestWorkerFactsMaritalStatus)[keyof typeof UpdateEmployeeRequestWorkerFactsMaritalStatus]
+  | null;
+
+export const UpdateEmployeeRequestWorkerFactsMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type UpdateEmployeeRequestWorkerFacts = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship?: string | null;
+  /** @nullable */
+  firstEmploymentOn?: string | null;
+  /** @nullable */
+  occupationStartedOn?: string | null;
+  /** @nullable */
+  maritalStatus?: UpdateEmployeeRequestWorkerFactsMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants?: number | null;
+};
 
 export interface UpdateEmployeeRequest {
   /**
@@ -2436,6 +2606,7 @@ export interface UpdateEmployeeRequest {
    * @nullable
    */
   commuteMinutes?: number | null;
+  workerFacts?: UpdateEmployeeRequestWorkerFacts;
 }
 
 export type UpdateEmployeeStatusRequest =
@@ -18176,6 +18347,1363 @@ export interface WaitlistSubscribeRequest {
   turnstileToken: string;
 }
 
+export type WorkAccidentListResponseItemsItemKind =
+  (typeof WorkAccidentListResponseItemsItemKind)[keyof typeof WorkAccidentListResponseItemsItemKind];
+
+export const WorkAccidentListResponseItemsItemKind = {
+  accident: 'accident',
+  dangerous_incident: 'dangerous_incident',
+  commute: 'commute',
+  road: 'road',
+  missing_person: 'missing_person',
+} as const;
+
+export type WorkAccidentListResponseItemsItemSuggestedRoute =
+  (typeof WorkAccidentListResponseItemsItemSuggestedRoute)[keyof typeof WorkAccidentListResponseItemsItemSuggestedRoute];
+
+export const WorkAccidentListResponseItemsItemSuggestedRoute = {
+  commission: 'commission',
+  itm: 'itm',
+  minor: 'minor',
+} as const;
+
+export type WorkAccidentListResponseItemsItemRoute =
+  (typeof WorkAccidentListResponseItemsItemRoute)[keyof typeof WorkAccidentListResponseItemsItemRoute];
+
+export const WorkAccidentListResponseItemsItemRoute = {
+  commission: 'commission',
+  itm: 'itm',
+  minor: 'minor',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentListResponseItemsItemRouteOverride =
+  | (typeof WorkAccidentListResponseItemsItemRouteOverride)[keyof typeof WorkAccidentListResponseItemsItemRouteOverride]
+  | null;
+
+export const WorkAccidentListResponseItemsItemRouteOverride = {
+  itm: 'itm',
+} as const;
+
+export type WorkAccidentListResponseItemsItemEnding =
+  (typeof WorkAccidentListResponseItemsItemEnding)[keyof typeof WorkAccidentListResponseItemsItemEnding];
+
+export const WorkAccidentListResponseItemsItemEnding = {
+  none: 'none',
+  registered: 'registered',
+  not_work_accident: 'not_work_accident',
+  declaration_archived: 'declaration_archived',
+} as const;
+
+export type WorkAccidentListResponseItemsItemNextStepStep =
+  (typeof WorkAccidentListResponseItemsItemNextStepStep)[keyof typeof WorkAccidentListResponseItemsItemNextStepStep];
+
+export const WorkAccidentListResponseItemsItemNextStepStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type WorkAccidentListResponseItemsItemNextStepState =
+  (typeof WorkAccidentListResponseItemsItemNextStepState)[keyof typeof WorkAccidentListResponseItemsItemNextStepState];
+
+export const WorkAccidentListResponseItemsItemNextStepState = {
+  done: 'done',
+  due: 'due',
+  overdue: 'overdue',
+  waiting_for_trigger: 'waiting_for_trigger',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentListResponseItemsItemNextStep = {
+  step: WorkAccidentListResponseItemsItemNextStepStep;
+  /** @nullable */
+  victimId: string | null;
+  state: WorkAccidentListResponseItemsItemNextStepState;
+  /** @nullable */
+  dueOn: string | null;
+  /** @nullable */
+  dueAt: string | null;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  note: string | null;
+  /** @nullable */
+  extendedDueOn: string | null;
+} | null;
+
+export type WorkAccidentListResponseItemsItemVictimsItemConsequence =
+  (typeof WorkAccidentListResponseItemsItemVictimsItemConsequence)[keyof typeof WorkAccidentListResponseItemsItemVictimsItemConsequence];
+
+export const WorkAccidentListResponseItemsItemVictimsItemConsequence = {
+  unknown: 'unknown',
+  minor: 'minor',
+  temporary_incapacity: 'temporary_incapacity',
+  obvious_invalidity: 'obvious_invalidity',
+  confirmed_invalidity: 'confirmed_invalidity',
+  death: 'death',
+} as const;
+
+export type WorkAccidentListResponseItemsItemVictimsItem = {
+  id: string;
+  displayName: string;
+  consequence: WorkAccidentListResponseItemsItemVictimsItemConsequence;
+};
+
+export type WorkAccidentListResponseItemsItem = {
+  kind: WorkAccidentListResponseItemsItemKind;
+  occurredAt: string;
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  description: string;
+  id: string;
+  suggestedRoute: WorkAccidentListResponseItemsItemSuggestedRoute;
+  route: WorkAccidentListResponseItemsItemRoute;
+  /** @nullable */
+  routeOverride: WorkAccidentListResponseItemsItemRouteOverride;
+  ending: WorkAccidentListResponseItemsItemEnding;
+  /** @nullable */
+  nextStep: WorkAccidentListResponseItemsItemNextStep;
+  victims: WorkAccidentListResponseItemsItemVictimsItem[];
+};
+
+export interface WorkAccidentListResponse {
+  items: WorkAccidentListResponseItemsItem[];
+}
+
+export type WorkAccidentCaseResponseCaseKind =
+  (typeof WorkAccidentCaseResponseCaseKind)[keyof typeof WorkAccidentCaseResponseCaseKind];
+
+export const WorkAccidentCaseResponseCaseKind = {
+  accident: 'accident',
+  dangerous_incident: 'dangerous_incident',
+  commute: 'commute',
+  road: 'road',
+  missing_person: 'missing_person',
+} as const;
+
+export type WorkAccidentCaseResponseCaseSuggestedRoute =
+  (typeof WorkAccidentCaseResponseCaseSuggestedRoute)[keyof typeof WorkAccidentCaseResponseCaseSuggestedRoute];
+
+export const WorkAccidentCaseResponseCaseSuggestedRoute = {
+  commission: 'commission',
+  itm: 'itm',
+  minor: 'minor',
+} as const;
+
+export type WorkAccidentCaseResponseCaseRoute =
+  (typeof WorkAccidentCaseResponseCaseRoute)[keyof typeof WorkAccidentCaseResponseCaseRoute];
+
+export const WorkAccidentCaseResponseCaseRoute = {
+  commission: 'commission',
+  itm: 'itm',
+  minor: 'minor',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseResponseCaseRouteOverride =
+  | (typeof WorkAccidentCaseResponseCaseRouteOverride)[keyof typeof WorkAccidentCaseResponseCaseRouteOverride]
+  | null;
+
+export const WorkAccidentCaseResponseCaseRouteOverride = {
+  itm: 'itm',
+} as const;
+
+export type WorkAccidentCaseResponseCaseEnding =
+  (typeof WorkAccidentCaseResponseCaseEnding)[keyof typeof WorkAccidentCaseResponseCaseEnding];
+
+export const WorkAccidentCaseResponseCaseEnding = {
+  none: 'none',
+  registered: 'registered',
+  not_work_accident: 'not_work_accident',
+  declaration_archived: 'declaration_archived',
+} as const;
+
+export type WorkAccidentCaseResponseCaseNextStepStep =
+  (typeof WorkAccidentCaseResponseCaseNextStepStep)[keyof typeof WorkAccidentCaseResponseCaseNextStepStep];
+
+export const WorkAccidentCaseResponseCaseNextStepStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type WorkAccidentCaseResponseCaseNextStepState =
+  (typeof WorkAccidentCaseResponseCaseNextStepState)[keyof typeof WorkAccidentCaseResponseCaseNextStepState];
+
+export const WorkAccidentCaseResponseCaseNextStepState = {
+  done: 'done',
+  due: 'due',
+  overdue: 'overdue',
+  waiting_for_trigger: 'waiting_for_trigger',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseResponseCaseNextStep = {
+  step: WorkAccidentCaseResponseCaseNextStepStep;
+  /** @nullable */
+  victimId: string | null;
+  state: WorkAccidentCaseResponseCaseNextStepState;
+  /** @nullable */
+  dueOn: string | null;
+  /** @nullable */
+  dueAt: string | null;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  note: string | null;
+  /** @nullable */
+  extendedDueOn: string | null;
+} | null;
+
+export type WorkAccidentCaseResponseCaseVictimsItemConsequence =
+  (typeof WorkAccidentCaseResponseCaseVictimsItemConsequence)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemConsequence];
+
+export const WorkAccidentCaseResponseCaseVictimsItemConsequence = {
+  unknown: 'unknown',
+  minor: 'minor',
+  temporary_incapacity: 'temporary_incapacity',
+  obvious_invalidity: 'obvious_invalidity',
+  confirmed_invalidity: 'confirmed_invalidity',
+  death: 'death',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome =
+  | (typeof WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome]
+  | null;
+
+export const WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome = {
+  return_to_work: 'return_to_work',
+  invalidity: 'invalidity',
+  death: 'death',
+} as const;
+
+export type WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItem = {
+  startedOn: string;
+  /** @nullable */
+  endedOn: string | null;
+  /** @nullable */
+  outcome: WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome;
+};
+
+export type WorkAccidentCaseResponseCaseVictimsItemPerson =
+  | {
+      type: 'employee';
+      employeeId: string;
+    }
+  | {
+      type: 'outside';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      name: string;
+      /**
+       * @nullable
+       * @pattern ^\d{13}$
+       */
+      cnp?: string | null;
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+export type WorkAccidentCaseResponseCaseVictimsItemRegistration =
+  | {
+      type: 'client';
+    }
+  | {
+      type: 'other_employer';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus =
+  | (typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus]
+  | null;
+
+export const WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type WorkAccidentCaseResponseCaseVictimsItemWorkerFacts = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship: string | null;
+  /** @nullable */
+  firstEmploymentOn: string | null;
+  /** @nullable */
+  occupationStartedOn: string | null;
+  /** @nullable */
+  maritalStatus: WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants: number | null;
+};
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus =
+  | (typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus]
+  | null;
+
+export const WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverride = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship?: string | null;
+  /** @nullable */
+  firstEmploymentOn?: string | null;
+  /** @nullable */
+  occupationStartedOn?: string | null;
+  /** @nullable */
+  maritalStatus?: WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants?: number | null;
+};
+
+export type WorkAccidentCaseResponseCaseVictimsItem = {
+  consequence: WorkAccidentCaseResponseCaseVictimsItemConsequence;
+  incapacityPeriods: WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItem[];
+  id: string;
+  person: WorkAccidentCaseResponseCaseVictimsItemPerson;
+  displayName: string;
+  registration: WorkAccidentCaseResponseCaseVictimsItemRegistration;
+  workerFacts: WorkAccidentCaseResponseCaseVictimsItemWorkerFacts;
+  workerFactsOverride: WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverride;
+};
+
+export type WorkAccidentCaseResponseCasePlace =
+  | {
+      type: 'client_workplace';
+      workplaceId: string;
+    }
+  | {
+      type: 'other';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      companyName: string;
+      /**
+       * @minLength 1
+       * @maxLength 500
+       */
+      address: string;
+    };
+
+export type WorkAccidentCaseResponseCaseStart =
+  (typeof WorkAccidentCaseResponseCaseStart)[keyof typeof WorkAccidentCaseResponseCaseStart];
+
+export const WorkAccidentCaseResponseCaseStart = {
+  event: 'event',
+  medical_certificate: 'medical_certificate',
+} as const;
+
+export type WorkAccidentCaseResponseCaseAvailableEndingsItem =
+  (typeof WorkAccidentCaseResponseCaseAvailableEndingsItem)[keyof typeof WorkAccidentCaseResponseCaseAvailableEndingsItem];
+
+export const WorkAccidentCaseResponseCaseAvailableEndingsItem = {
+  registered: 'registered',
+  not_work_accident: 'not_work_accident',
+  declaration_archived: 'declaration_archived',
+} as const;
+
+export type WorkAccidentCaseResponseCaseTriggers = {
+  /** @nullable */
+  investigationEndedOn: string | null;
+  /** @nullable */
+  dossierReturnedOn: string | null;
+  /** @nullable */
+  itmApprovalReceivedOn: string | null;
+  /** @nullable */
+  itmReportReceivedOn: string | null;
+};
+
+export type WorkAccidentCaseResponseCaseStepsItemStep =
+  (typeof WorkAccidentCaseResponseCaseStepsItemStep)[keyof typeof WorkAccidentCaseResponseCaseStepsItemStep];
+
+export const WorkAccidentCaseResponseCaseStepsItemStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type WorkAccidentCaseResponseCaseStepsItemState =
+  (typeof WorkAccidentCaseResponseCaseStepsItemState)[keyof typeof WorkAccidentCaseResponseCaseStepsItemState];
+
+export const WorkAccidentCaseResponseCaseStepsItemState = {
+  done: 'done',
+  due: 'due',
+  overdue: 'overdue',
+  waiting_for_trigger: 'waiting_for_trigger',
+} as const;
+
+export type WorkAccidentCaseResponseCaseStepsItem = {
+  step: WorkAccidentCaseResponseCaseStepsItemStep;
+  /** @nullable */
+  victimId: string | null;
+  state: WorkAccidentCaseResponseCaseStepsItemState;
+  /** @nullable */
+  dueOn: string | null;
+  /** @nullable */
+  dueAt: string | null;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  note: string | null;
+  /** @nullable */
+  extendedDueOn: string | null;
+};
+
+export type WorkAccidentCaseResponseCaseSendingsItemStep =
+  (typeof WorkAccidentCaseResponseCaseSendingsItemStep)[keyof typeof WorkAccidentCaseResponseCaseSendingsItemStep];
+
+export const WorkAccidentCaseResponseCaseSendingsItemStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type WorkAccidentCaseResponseCaseSendingsItemChannel =
+  (typeof WorkAccidentCaseResponseCaseSendingsItemChannel)[keyof typeof WorkAccidentCaseResponseCaseSendingsItemChannel];
+
+export const WorkAccidentCaseResponseCaseSendingsItemChannel = {
+  email: 'email',
+  post: 'post',
+  in_person: 'in_person',
+  online_form: 'online_form',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseResponseCaseSendingsItemAnswer =
+  | (typeof WorkAccidentCaseResponseCaseSendingsItemAnswer)[keyof typeof WorkAccidentCaseResponseCaseSendingsItemAnswer]
+  | null;
+
+export const WorkAccidentCaseResponseCaseSendingsItemAnswer = {
+  approved: 'approved',
+  returned: 'returned',
+  other: 'other',
+} as const;
+
+export type WorkAccidentCaseResponseCaseSendingsItem = {
+  step: WorkAccidentCaseResponseCaseSendingsItemStep;
+  /** @nullable */
+  victimId: string | null;
+  sentOn: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  recipient: string;
+  channel: WorkAccidentCaseResponseCaseSendingsItemChannel;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  registrationNumber: string | null;
+  /** @nullable */
+  answer: WorkAccidentCaseResponseCaseSendingsItemAnswer;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   * @nullable
+   */
+  answerNote: string | null;
+  evidenceFileIds: string[];
+  id: string;
+  createdAt: string;
+};
+
+export type WorkAccidentCaseResponseCaseFilesItem = {
+  id: string;
+  /** @nullable */
+  replacesId: string | null;
+  fileName: string;
+  explanation: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** @nullable */
+  uploadedBy: string | null;
+  /** @nullable */
+  lockedAt: string | null;
+  createdAt: string;
+};
+
+export type WorkAccidentCaseResponseCase = {
+  kind: WorkAccidentCaseResponseCaseKind;
+  occurredAt: string;
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  description: string;
+  id: string;
+  suggestedRoute: WorkAccidentCaseResponseCaseSuggestedRoute;
+  route: WorkAccidentCaseResponseCaseRoute;
+  /** @nullable */
+  routeOverride: WorkAccidentCaseResponseCaseRouteOverride;
+  ending: WorkAccidentCaseResponseCaseEnding;
+  /** @nullable */
+  nextStep: WorkAccidentCaseResponseCaseNextStep;
+  victims: WorkAccidentCaseResponseCaseVictimsItem[];
+  place: WorkAccidentCaseResponseCasePlace;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   * @nullable
+   */
+  exactPlace: string | null;
+  /**
+   * @minimum 0
+   * @maximum 24
+   * @nullable
+   */
+  hoursWorked: number | null;
+  /**
+   * @minimum 0
+   * @maximum 24
+   * @nullable
+   */
+  shiftsWorked: number | null;
+  /**
+   * @nullable
+   * @pattern ^\d{4}$
+   */
+  unitCaen: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  ownershipForm: string | null;
+  sceneChanged: boolean;
+  minorStatementsTaken: boolean;
+  minorDossierRequested: boolean;
+  missingPersonCourtRuled: boolean;
+  clientId: string;
+  start: WorkAccidentCaseResponseCaseStart;
+  /** @nullable */
+  closedAt: string | null;
+  reopenable: boolean;
+  availableEndings: WorkAccidentCaseResponseCaseAvailableEndingsItem[];
+  triggers: WorkAccidentCaseResponseCaseTriggers;
+  steps: WorkAccidentCaseResponseCaseStepsItem[];
+  sendings: WorkAccidentCaseResponseCaseSendingsItem[];
+  files: WorkAccidentCaseResponseCaseFilesItem[];
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export interface WorkAccidentCaseResponse {
+  case: WorkAccidentCaseResponseCase;
+}
+
+export type CreateWorkAccidentRequestKind =
+  (typeof CreateWorkAccidentRequestKind)[keyof typeof CreateWorkAccidentRequestKind];
+
+export const CreateWorkAccidentRequestKind = {
+  accident: 'accident',
+  dangerous_incident: 'dangerous_incident',
+  commute: 'commute',
+  road: 'road',
+  missing_person: 'missing_person',
+} as const;
+
+export type CreateWorkAccidentRequestPlace =
+  | {
+      type: 'client_workplace';
+      workplaceId: string;
+    }
+  | {
+      type: 'other';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      companyName: string;
+      /**
+       * @minLength 1
+       * @maxLength 500
+       */
+      address: string;
+    };
+
+/**
+ * @nullable
+ */
+export type CreateWorkAccidentRequestRouteOverride =
+  | (typeof CreateWorkAccidentRequestRouteOverride)[keyof typeof CreateWorkAccidentRequestRouteOverride]
+  | null;
+
+export const CreateWorkAccidentRequestRouteOverride = {
+  itm: 'itm',
+} as const;
+
+export type CreateWorkAccidentRequestStart =
+  (typeof CreateWorkAccidentRequestStart)[keyof typeof CreateWorkAccidentRequestStart];
+
+export const CreateWorkAccidentRequestStart = {
+  event: 'event',
+  medical_certificate: 'medical_certificate',
+} as const;
+
+export type CreateWorkAccidentRequestVictimsItemConsequence =
+  (typeof CreateWorkAccidentRequestVictimsItemConsequence)[keyof typeof CreateWorkAccidentRequestVictimsItemConsequence];
+
+export const CreateWorkAccidentRequestVictimsItemConsequence = {
+  unknown: 'unknown',
+  minor: 'minor',
+  temporary_incapacity: 'temporary_incapacity',
+  obvious_invalidity: 'obvious_invalidity',
+  confirmed_invalidity: 'confirmed_invalidity',
+  death: 'death',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome =
+  | (typeof CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome)[keyof typeof CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome]
+  | null;
+
+export const CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome = {
+  return_to_work: 'return_to_work',
+  invalidity: 'invalidity',
+  death: 'death',
+} as const;
+
+export type CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItem = {
+  startedOn: string;
+  /** @nullable */
+  endedOn: string | null;
+  /** @nullable */
+  outcome: CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome;
+};
+
+export type CreateWorkAccidentRequestVictimsItemPerson =
+  | {
+      type: 'employee';
+      employeeId: string;
+    }
+  | {
+      type: 'outside';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      name: string;
+      /**
+       * @nullable
+       * @pattern ^\d{13}$
+       */
+      cnp?: string | null;
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+export type CreateWorkAccidentRequestVictimsItemRegistration =
+  | {
+      type: 'client';
+    }
+  | {
+      type: 'other_employer';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+/**
+ * @nullable
+ */
+export type CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus =
+  | (typeof CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus)[keyof typeof CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus]
+  | null;
+
+export const CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type CreateWorkAccidentRequestVictimsItemWorkerFactsOverride = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship?: string | null;
+  /** @nullable */
+  firstEmploymentOn?: string | null;
+  /** @nullable */
+  occupationStartedOn?: string | null;
+  /** @nullable */
+  maritalStatus?: CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants?: number | null;
+};
+
+export type CreateWorkAccidentRequestVictimsItem = {
+  consequence: CreateWorkAccidentRequestVictimsItemConsequence;
+  /** @maxItems 100 */
+  incapacityPeriods?: CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItem[];
+  person: CreateWorkAccidentRequestVictimsItemPerson;
+  registration?: CreateWorkAccidentRequestVictimsItemRegistration;
+  workerFactsOverride?: CreateWorkAccidentRequestVictimsItemWorkerFactsOverride;
+};
+
+export interface CreateWorkAccidentRequest {
+  kind: CreateWorkAccidentRequestKind;
+  occurredAt: string;
+  place: CreateWorkAccidentRequestPlace;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   * @nullable
+   */
+  exactPlace?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  description: string;
+  /** @nullable */
+  routeOverride?: CreateWorkAccidentRequestRouteOverride;
+  /**
+   * @minimum 0
+   * @maximum 24
+   * @nullable
+   */
+  hoursWorked?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 24
+   * @nullable
+   */
+  shiftsWorked?: number | null;
+  /**
+   * @nullable
+   * @pattern ^\d{4}$
+   */
+  unitCaen?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  ownershipForm?: string | null;
+  sceneChanged?: boolean;
+  minorStatementsTaken?: boolean;
+  minorDossierRequested?: boolean;
+  missingPersonCourtRuled?: boolean;
+  start: CreateWorkAccidentRequestStart;
+  /** @maxItems 250 */
+  victims: CreateWorkAccidentRequestVictimsItem[];
+}
+
+export type UpdateWorkAccidentRequestKind =
+  (typeof UpdateWorkAccidentRequestKind)[keyof typeof UpdateWorkAccidentRequestKind];
+
+export const UpdateWorkAccidentRequestKind = {
+  accident: 'accident',
+  dangerous_incident: 'dangerous_incident',
+  commute: 'commute',
+  road: 'road',
+  missing_person: 'missing_person',
+} as const;
+
+export type UpdateWorkAccidentRequestPlace =
+  | {
+      type: 'client_workplace';
+      workplaceId: string;
+    }
+  | {
+      type: 'other';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      companyName: string;
+      /**
+       * @minLength 1
+       * @maxLength 500
+       */
+      address: string;
+    };
+
+/**
+ * @nullable
+ */
+export type UpdateWorkAccidentRequestRouteOverride =
+  | (typeof UpdateWorkAccidentRequestRouteOverride)[keyof typeof UpdateWorkAccidentRequestRouteOverride]
+  | null;
+
+export const UpdateWorkAccidentRequestRouteOverride = {
+  itm: 'itm',
+} as const;
+
+export type UpdateWorkAccidentRequestVictimsItemConsequence =
+  (typeof UpdateWorkAccidentRequestVictimsItemConsequence)[keyof typeof UpdateWorkAccidentRequestVictimsItemConsequence];
+
+export const UpdateWorkAccidentRequestVictimsItemConsequence = {
+  unknown: 'unknown',
+  minor: 'minor',
+  temporary_incapacity: 'temporary_incapacity',
+  obvious_invalidity: 'obvious_invalidity',
+  confirmed_invalidity: 'confirmed_invalidity',
+  death: 'death',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome =
+  | (typeof UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome)[keyof typeof UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome]
+  | null;
+
+export const UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome = {
+  return_to_work: 'return_to_work',
+  invalidity: 'invalidity',
+  death: 'death',
+} as const;
+
+export type UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItem = {
+  startedOn: string;
+  /** @nullable */
+  endedOn: string | null;
+  /** @nullable */
+  outcome: UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome;
+};
+
+export type UpdateWorkAccidentRequestVictimsItemPerson =
+  | {
+      type: 'employee';
+      employeeId: string;
+    }
+  | {
+      type: 'outside';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      name: string;
+      /**
+       * @nullable
+       * @pattern ^\d{13}$
+       */
+      cnp?: string | null;
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+export type UpdateWorkAccidentRequestVictimsItemRegistration =
+  | {
+      type: 'client';
+    }
+  | {
+      type: 'other_employer';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      employerName: string;
+    };
+
+/**
+ * @nullable
+ */
+export type UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus =
+  | (typeof UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus)[keyof typeof UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus]
+  | null;
+
+export const UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export type UpdateWorkAccidentRequestVictimsItemWorkerFactsOverride = {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship?: string | null;
+  /** @nullable */
+  firstEmploymentOn?: string | null;
+  /** @nullable */
+  occupationStartedOn?: string | null;
+  /** @nullable */
+  maritalStatus?: UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants?: number | null;
+};
+
+export type UpdateWorkAccidentRequestVictimsItem = {
+  consequence: UpdateWorkAccidentRequestVictimsItemConsequence;
+  /** @maxItems 100 */
+  incapacityPeriods?: UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItem[];
+  id?: string;
+  person: UpdateWorkAccidentRequestVictimsItemPerson;
+  registration?: UpdateWorkAccidentRequestVictimsItemRegistration;
+  workerFactsOverride?: UpdateWorkAccidentRequestVictimsItemWorkerFactsOverride;
+};
+
+export interface UpdateWorkAccidentRequest {
+  kind?: UpdateWorkAccidentRequestKind;
+  occurredAt?: string;
+  place?: UpdateWorkAccidentRequestPlace;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   * @nullable
+   */
+  exactPlace?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  description?: string;
+  /** @nullable */
+  routeOverride?: UpdateWorkAccidentRequestRouteOverride;
+  /**
+   * @minimum 0
+   * @maximum 24
+   * @nullable
+   */
+  hoursWorked?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 24
+   * @nullable
+   */
+  shiftsWorked?: number | null;
+  /**
+   * @nullable
+   * @pattern ^\d{4}$
+   */
+  unitCaen?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  ownershipForm?: string | null;
+  sceneChanged?: boolean;
+  minorStatementsTaken?: boolean;
+  minorDossierRequested?: boolean;
+  missingPersonCourtRuled?: boolean;
+  /** @maxItems 250 */
+  victims?: UpdateWorkAccidentRequestVictimsItem[];
+}
+
+export interface UpdateWorkAccidentStepRequest {
+  victimId?: string;
+  completed?: boolean;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   * @nullable
+   */
+  note?: string | null;
+  /** @nullable */
+  extendedDueOn?: string | null;
+}
+
+export interface UpdateWorkAccidentTriggersRequest {
+  /** @nullable */
+  investigationEndedOn?: string | null;
+  /** @nullable */
+  dossierReturnedOn?: string | null;
+  /** @nullable */
+  itmApprovalReceivedOn?: string | null;
+  /** @nullable */
+  itmReportReceivedOn?: string | null;
+}
+
+export type WorkAccidentSendingResponseSendingStep =
+  (typeof WorkAccidentSendingResponseSendingStep)[keyof typeof WorkAccidentSendingResponseSendingStep];
+
+export const WorkAccidentSendingResponseSendingStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type WorkAccidentSendingResponseSendingChannel =
+  (typeof WorkAccidentSendingResponseSendingChannel)[keyof typeof WorkAccidentSendingResponseSendingChannel];
+
+export const WorkAccidentSendingResponseSendingChannel = {
+  email: 'email',
+  post: 'post',
+  in_person: 'in_person',
+  online_form: 'online_form',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentSendingResponseSendingAnswer =
+  | (typeof WorkAccidentSendingResponseSendingAnswer)[keyof typeof WorkAccidentSendingResponseSendingAnswer]
+  | null;
+
+export const WorkAccidentSendingResponseSendingAnswer = {
+  approved: 'approved',
+  returned: 'returned',
+  other: 'other',
+} as const;
+
+export type WorkAccidentSendingResponseSending = {
+  step: WorkAccidentSendingResponseSendingStep;
+  /** @nullable */
+  victimId: string | null;
+  sentOn: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  recipient: string;
+  channel: WorkAccidentSendingResponseSendingChannel;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  registrationNumber: string | null;
+  /** @nullable */
+  answer: WorkAccidentSendingResponseSendingAnswer;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   * @nullable
+   */
+  answerNote: string | null;
+  evidenceFileIds: string[];
+  id: string;
+  createdAt: string;
+};
+
+export interface WorkAccidentSendingResponse {
+  sending: WorkAccidentSendingResponseSending;
+}
+
+export type CreateWorkAccidentSendingRequestStep =
+  (typeof CreateWorkAccidentSendingRequestStep)[keyof typeof CreateWorkAccidentSendingRequestStep];
+
+export const CreateWorkAccidentSendingRequestStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type CreateWorkAccidentSendingRequestChannel =
+  (typeof CreateWorkAccidentSendingRequestChannel)[keyof typeof CreateWorkAccidentSendingRequestChannel];
+
+export const CreateWorkAccidentSendingRequestChannel = {
+  email: 'email',
+  post: 'post',
+  in_person: 'in_person',
+  online_form: 'online_form',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateWorkAccidentSendingRequestAnswer =
+  | (typeof CreateWorkAccidentSendingRequestAnswer)[keyof typeof CreateWorkAccidentSendingRequestAnswer]
+  | null;
+
+export const CreateWorkAccidentSendingRequestAnswer = {
+  approved: 'approved',
+  returned: 'returned',
+  other: 'other',
+} as const;
+
+export interface CreateWorkAccidentSendingRequest {
+  step: CreateWorkAccidentSendingRequestStep;
+  /** @nullable */
+  victimId?: string | null;
+  sentOn: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  recipient: string;
+  channel: CreateWorkAccidentSendingRequestChannel;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   * @nullable
+   */
+  registrationNumber?: string | null;
+  /** @nullable */
+  answer?: CreateWorkAccidentSendingRequestAnswer;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   * @nullable
+   */
+  answerNote?: string | null;
+  /** @maxItems 250 */
+  evidenceFileIds?: string[];
+}
+
+export type WorkAccidentEvidenceResponseFile = {
+  id: string;
+  /** @nullable */
+  replacesId: string | null;
+  fileName: string;
+  explanation: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** @nullable */
+  uploadedBy: string | null;
+  /** @nullable */
+  lockedAt: string | null;
+  createdAt: string;
+};
+
+export interface WorkAccidentEvidenceResponse {
+  file: WorkAccidentEvidenceResponseFile;
+}
+
+export interface WorkAccidentEvidenceLinkResponse {
+  url: string;
+  expiresInSeconds: number;
+}
+
+export type CloseWorkAccidentRequestEnding =
+  (typeof CloseWorkAccidentRequestEnding)[keyof typeof CloseWorkAccidentRequestEnding];
+
+export const CloseWorkAccidentRequestEnding = {
+  registered: 'registered',
+  not_work_accident: 'not_work_accident',
+  declaration_archived: 'declaration_archived',
+} as const;
+
+export interface CloseWorkAccidentRequest {
+  ending: CloseWorkAccidentRequestEnding;
+}
+
 export type ListClientsParams = {
   /** @minimum 1 */
   page?: number;
@@ -19376,6 +20904,32 @@ export const ListClientSignatureRequestsState = {
 export type ConfirmWaitlistSubscriptionParams = {
   /** @maxLength 200 */
   token?: string;
+};
+
+export type UploadWorkAccidentEvidenceParams = {
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
+  fileName: string;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   */
+  explanation: string;
+};
+
+export type ReplaceWorkAccidentEvidenceParams = {
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
+  fileName: string;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   */
+  explanation: string;
 };
 
 type AwaitedInput<T> = PromiseLike<T> | T;
@@ -50143,3 +51697,1543 @@ export function useConfirmWaitlistSubscription<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListWorkAccidentsUrl = (clientId: string) => {
+  return `/clients/${clientId}/work-accidents`;
+};
+
+/**
+ * @summary List accident cases at a client
+ */
+export const listWorkAccidents = async (
+  clientId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentListResponse> => {
+  return apiFetch<WorkAccidentListResponse>(getListWorkAccidentsUrl(clientId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListWorkAccidentsQueryKey = (clientId: string) => {
+  return [`/clients/${clientId}/work-accidents`] as const;
+};
+
+export const getListWorkAccidentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWorkAccidents>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidents>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListWorkAccidentsQueryKey(clientId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listWorkAccidents>>> = ({ signal }) =>
+    listWorkAccidents(clientId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidents>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListWorkAccidentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWorkAccidents>>
+>;
+export type ListWorkAccidentsQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary List accident cases at a client */
+export function useListWorkAccidents<
+  TData = Awaited<ReturnType<typeof listWorkAccidents>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidents>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkAccidents>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkAccidents>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List accident cases at a client */
+export function useListWorkAccidents<
+  TData = Awaited<ReturnType<typeof listWorkAccidents>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidents>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkAccidents>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkAccidents>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List accident cases at a client */
+export function useListWorkAccidents<
+  TData = Awaited<ReturnType<typeof listWorkAccidents>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidents>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List accident cases at a client */
+export function useListWorkAccidents<
+  TData = Awaited<ReturnType<typeof listWorkAccidents>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidents>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListWorkAccidentsQueryOptions(clientId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateWorkAccidentUrl = (clientId: string) => {
+  return `/clients/${clientId}/work-accidents`;
+};
+
+/**
+ * @summary Record an event or medical certificate
+ */
+export const createWorkAccident = async (
+  clientId: string,
+  createWorkAccidentRequest: CreateWorkAccidentRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getCreateWorkAccidentUrl(clientId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createWorkAccidentRequest),
+  });
+};
+
+export const getCreateWorkAccidentMutationKey = () => ['createWorkAccident'] as const;
+
+export const getCreateWorkAccidentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWorkAccident>>,
+    TError,
+    CreateWorkAccidentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createWorkAccident>>,
+  TError,
+  CreateWorkAccidentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateWorkAccidentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createWorkAccident>>,
+    CreateWorkAccidentMutationVariables
+  > = (props) => {
+    const { clientId, data } = props ?? {};
+
+    return createWorkAccident(clientId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateWorkAccidentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createWorkAccident>>
+>;
+export type CreateWorkAccidentMutationBody = CreateWorkAccidentRequest;
+export type CreateWorkAccidentMutationError = ErrorType<ApiErrorResponse>;
+export type CreateWorkAccidentMutationVariables = {
+  clientId: string;
+  data: CreateWorkAccidentRequest;
+};
+
+/** @summary Record an event or medical certificate */
+export const useCreateWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createWorkAccident>>,
+      TError,
+      CreateWorkAccidentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof createWorkAccident>>,
+  TError,
+  CreateWorkAccidentMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateWorkAccidentMutationOptions(options), queryClient);
+};
+
+export const getGetWorkAccidentUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}`;
+};
+
+/**
+ * @summary Read an accident case
+ */
+export const getWorkAccident = async (
+  clientId: string,
+  caseId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getGetWorkAccidentUrl(clientId, caseId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetWorkAccidentQueryKey = (clientId: string, caseId: string) => {
+  return [`/clients/${clientId}/work-accidents/${caseId}`] as const;
+};
+
+export const getGetWorkAccidentQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkAccident>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkAccident>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWorkAccidentQueryKey(clientId, caseId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkAccident>>> = ({ signal }) =>
+    getWorkAccident(clientId, caseId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined && caseId !== null && caseId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getWorkAccident>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetWorkAccidentQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkAccident>>>;
+export type GetWorkAccidentQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Read an accident case */
+export function useGetWorkAccident<
+  TData = Awaited<ReturnType<typeof getWorkAccident>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkAccident>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkAccident>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkAccident>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read an accident case */
+export function useGetWorkAccident<
+  TData = Awaited<ReturnType<typeof getWorkAccident>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkAccident>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkAccident>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkAccident>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read an accident case */
+export function useGetWorkAccident<
+  TData = Awaited<ReturnType<typeof getWorkAccident>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkAccident>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read an accident case */
+export function useGetWorkAccident<
+  TData = Awaited<ReturnType<typeof getWorkAccident>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkAccident>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetWorkAccidentQueryOptions(clientId, caseId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateWorkAccidentUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}`;
+};
+
+/**
+ * When supplied, victims is the whole list. Keep the existing victim IDs to update those victims and preserve their related records.
+ * @summary Update the case facts, route override, or victims
+ */
+export const updateWorkAccident = async (
+  clientId: string,
+  caseId: string,
+  updateWorkAccidentRequest: UpdateWorkAccidentRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getUpdateWorkAccidentUrl(clientId, caseId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateWorkAccidentRequest),
+  });
+};
+
+export const getUpdateWorkAccidentMutationKey = () => ['updateWorkAccident'] as const;
+
+export const getUpdateWorkAccidentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorkAccident>>,
+    TError,
+    UpdateWorkAccidentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorkAccident>>,
+  TError,
+  UpdateWorkAccidentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateWorkAccidentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorkAccident>>,
+    UpdateWorkAccidentMutationVariables
+  > = (props) => {
+    const { clientId, caseId, data } = props ?? {};
+
+    return updateWorkAccident(clientId, caseId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWorkAccidentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorkAccident>>
+>;
+export type UpdateWorkAccidentMutationBody = UpdateWorkAccidentRequest;
+export type UpdateWorkAccidentMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateWorkAccidentMutationVariables = {
+  clientId: string;
+  caseId: string;
+  data: UpdateWorkAccidentRequest;
+};
+
+/**
+ * When supplied, victims is the whole list. Keep the existing victim IDs to update those victims and preserve their related records.
+ * @summary Update the case facts, route override, or victims
+ */
+export const useUpdateWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateWorkAccident>>,
+      TError,
+      UpdateWorkAccidentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorkAccident>>,
+  TError,
+  UpdateWorkAccidentMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateWorkAccidentMutationOptions(options), queryClient);
+};
+
+export const getDeleteWorkAccidentUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}`;
+};
+
+/**
+ * @summary Delete a case before its communication
+ */
+export const deleteWorkAccident = async (
+  clientId: string,
+  caseId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getDeleteWorkAccidentUrl(clientId, caseId), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getDeleteWorkAccidentMutationKey = () => ['deleteWorkAccident'] as const;
+
+export const getDeleteWorkAccidentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteWorkAccident>>,
+    TError,
+    DeleteWorkAccidentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteWorkAccident>>,
+  TError,
+  DeleteWorkAccidentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteWorkAccidentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteWorkAccident>>,
+    DeleteWorkAccidentMutationVariables
+  > = (props) => {
+    const { clientId, caseId } = props ?? {};
+
+    return deleteWorkAccident(clientId, caseId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteWorkAccidentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteWorkAccident>>
+>;
+
+export type DeleteWorkAccidentMutationError = ErrorType<ApiErrorResponse>;
+export type DeleteWorkAccidentMutationVariables = { clientId: string; caseId: string };
+
+/** @summary Delete a case before its communication */
+export const useDeleteWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteWorkAccident>>,
+      TError,
+      DeleteWorkAccidentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteWorkAccident>>,
+  TError,
+  DeleteWorkAccidentMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteWorkAccidentMutationOptions(options), queryClient);
+};
+
+export const getUpdateWorkAccidentStepUrl = (
+  clientId: string,
+  caseId: string,
+  step:
+    | 'medical_declaration'
+    | 'communication'
+    | 'commission_decision'
+    | 'scene_note'
+    | 'scene_changes'
+    | 'statements'
+    | 'evidence'
+    | 'investigation'
+    | 'dossier_to_itm'
+    | 'dossier_rework'
+    | 'itm_approval'
+    | 'inspector_documents'
+    | 'itm_report'
+    | 'minor_report'
+    | 'fiam'
+    | 'fiam_annex'
+    | 'registers'
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/steps/${step}`;
+};
+
+/**
+ * @summary Complete or reopen a step, add a note, or record the investigation extension
+ */
+export const updateWorkAccidentStep = async (
+  clientId: string,
+  caseId: string,
+  step:
+    | 'medical_declaration'
+    | 'communication'
+    | 'commission_decision'
+    | 'scene_note'
+    | 'scene_changes'
+    | 'statements'
+    | 'evidence'
+    | 'investigation'
+    | 'dossier_to_itm'
+    | 'dossier_rework'
+    | 'itm_approval'
+    | 'inspector_documents'
+    | 'itm_report'
+    | 'minor_report'
+    | 'fiam'
+    | 'fiam_annex'
+    | 'registers',
+  updateWorkAccidentStepRequest: UpdateWorkAccidentStepRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getUpdateWorkAccidentStepUrl(clientId, caseId, step), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateWorkAccidentStepRequest),
+  });
+};
+
+export const getUpdateWorkAccidentStepMutationKey = () => ['updateWorkAccidentStep'] as const;
+
+export const getUpdateWorkAccidentStepMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorkAccidentStep>>,
+    TError,
+    UpdateWorkAccidentStepMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorkAccidentStep>>,
+  TError,
+  UpdateWorkAccidentStepMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateWorkAccidentStepMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorkAccidentStep>>,
+    UpdateWorkAccidentStepMutationVariables
+  > = (props) => {
+    const { clientId, caseId, step, data } = props ?? {};
+
+    return updateWorkAccidentStep(clientId, caseId, step, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWorkAccidentStepMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorkAccidentStep>>
+>;
+export type UpdateWorkAccidentStepMutationBody = UpdateWorkAccidentStepRequest;
+export type UpdateWorkAccidentStepMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateWorkAccidentStepMutationVariables = {
+  clientId: string;
+  caseId: string;
+  step:
+    | 'medical_declaration'
+    | 'communication'
+    | 'commission_decision'
+    | 'scene_note'
+    | 'scene_changes'
+    | 'statements'
+    | 'evidence'
+    | 'investigation'
+    | 'dossier_to_itm'
+    | 'dossier_rework'
+    | 'itm_approval'
+    | 'inspector_documents'
+    | 'itm_report'
+    | 'minor_report'
+    | 'fiam'
+    | 'fiam_annex'
+    | 'registers';
+  data: UpdateWorkAccidentStepRequest;
+};
+
+/** @summary Complete or reopen a step, add a note, or record the investigation extension */
+export const useUpdateWorkAccidentStep = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateWorkAccidentStep>>,
+      TError,
+      UpdateWorkAccidentStepMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorkAccidentStep>>,
+  TError,
+  UpdateWorkAccidentStepMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateWorkAccidentStepMutationOptions(options), queryClient);
+};
+
+export const getUpdateWorkAccidentTriggersUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/triggers`;
+};
+
+/**
+ * @summary Record dates that start employer deadlines
+ */
+export const updateWorkAccidentTriggers = async (
+  clientId: string,
+  caseId: string,
+  updateWorkAccidentTriggersRequest: UpdateWorkAccidentTriggersRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getUpdateWorkAccidentTriggersUrl(clientId, caseId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateWorkAccidentTriggersRequest),
+  });
+};
+
+export const getUpdateWorkAccidentTriggersMutationKey = () =>
+  ['updateWorkAccidentTriggers'] as const;
+
+export const getUpdateWorkAccidentTriggersMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
+    TError,
+    UpdateWorkAccidentTriggersMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
+  TError,
+  UpdateWorkAccidentTriggersMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateWorkAccidentTriggersMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
+    UpdateWorkAccidentTriggersMutationVariables
+  > = (props) => {
+    const { clientId, caseId, data } = props ?? {};
+
+    return updateWorkAccidentTriggers(clientId, caseId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWorkAccidentTriggersMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorkAccidentTriggers>>
+>;
+export type UpdateWorkAccidentTriggersMutationBody = UpdateWorkAccidentTriggersRequest;
+export type UpdateWorkAccidentTriggersMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateWorkAccidentTriggersMutationVariables = {
+  clientId: string;
+  caseId: string;
+  data: UpdateWorkAccidentTriggersRequest;
+};
+
+/** @summary Record dates that start employer deadlines */
+export const useUpdateWorkAccidentTriggers = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
+      TError,
+      UpdateWorkAccidentTriggersMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
+  TError,
+  UpdateWorkAccidentTriggersMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateWorkAccidentTriggersMutationOptions(options), queryClient);
+};
+
+export const getCreateWorkAccidentSendingUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/sendings`;
+};
+
+/**
+ * @summary Record a sending and lock the evidence it includes
+ */
+export const createWorkAccidentSending = async (
+  clientId: string,
+  caseId: string,
+  createWorkAccidentSendingRequest: CreateWorkAccidentSendingRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentSendingResponse> => {
+  return apiFetch<WorkAccidentSendingResponse>(getCreateWorkAccidentSendingUrl(clientId, caseId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createWorkAccidentSendingRequest),
+  });
+};
+
+export const getCreateWorkAccidentSendingMutationKey = () => ['createWorkAccidentSending'] as const;
+
+export const getCreateWorkAccidentSendingMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWorkAccidentSending>>,
+    TError,
+    CreateWorkAccidentSendingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createWorkAccidentSending>>,
+  TError,
+  CreateWorkAccidentSendingMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateWorkAccidentSendingMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createWorkAccidentSending>>,
+    CreateWorkAccidentSendingMutationVariables
+  > = (props) => {
+    const { clientId, caseId, data } = props ?? {};
+
+    return createWorkAccidentSending(clientId, caseId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateWorkAccidentSendingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createWorkAccidentSending>>
+>;
+export type CreateWorkAccidentSendingMutationBody = CreateWorkAccidentSendingRequest;
+export type CreateWorkAccidentSendingMutationError = ErrorType<ApiErrorResponse>;
+export type CreateWorkAccidentSendingMutationVariables = {
+  clientId: string;
+  caseId: string;
+  data: CreateWorkAccidentSendingRequest;
+};
+
+/** @summary Record a sending and lock the evidence it includes */
+export const useCreateWorkAccidentSending = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createWorkAccidentSending>>,
+      TError,
+      CreateWorkAccidentSendingMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof createWorkAccidentSending>>,
+  TError,
+  CreateWorkAccidentSendingMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateWorkAccidentSendingMutationOptions(options), queryClient);
+};
+
+export const getUploadWorkAccidentEvidenceUrl = (
+  clientId: string,
+  caseId: string,
+  params: UploadWorkAccidentEvidenceParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/work-accidents/${caseId}/evidence?${stringifiedParams}`
+    : `/clients/${clientId}/work-accidents/${caseId}/evidence`;
+};
+
+/**
+ * @summary Upload evidence to an accident case
+ */
+export const uploadWorkAccidentEvidence = async (
+  clientId: string,
+  caseId: string,
+  uploadWorkAccidentEvidenceBody: Blob,
+  params: UploadWorkAccidentEvidenceParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentEvidenceResponse> => {
+  return apiFetch<WorkAccidentEvidenceResponse>(
+    getUploadWorkAccidentEvidenceUrl(clientId, caseId, params),
+    {
+      ...options,
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+      body: uploadWorkAccidentEvidenceBody,
+    }
+  );
+};
+
+export const getUploadWorkAccidentEvidenceMutationKey = () =>
+  ['uploadWorkAccidentEvidence'] as const;
+
+export const getUploadWorkAccidentEvidenceMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadWorkAccidentEvidence>>,
+    TError,
+    UploadWorkAccidentEvidenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadWorkAccidentEvidence>>,
+  TError,
+  UploadWorkAccidentEvidenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadWorkAccidentEvidenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadWorkAccidentEvidence>>,
+    UploadWorkAccidentEvidenceMutationVariables
+  > = (props) => {
+    const { clientId, caseId, data, params } = props ?? {};
+
+    return uploadWorkAccidentEvidence(clientId, caseId, data, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadWorkAccidentEvidenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadWorkAccidentEvidence>>
+>;
+export type UploadWorkAccidentEvidenceMutationBody = Blob;
+export type UploadWorkAccidentEvidenceMutationError = ErrorType<ApiErrorResponse>;
+export type UploadWorkAccidentEvidenceMutationVariables = {
+  clientId: string;
+  caseId: string;
+  data: Blob;
+  params: UploadWorkAccidentEvidenceParams;
+};
+
+/** @summary Upload evidence to an accident case */
+export const useUploadWorkAccidentEvidence = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadWorkAccidentEvidence>>,
+      TError,
+      UploadWorkAccidentEvidenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadWorkAccidentEvidence>>,
+  TError,
+  UploadWorkAccidentEvidenceMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadWorkAccidentEvidenceMutationOptions(options), queryClient);
+};
+
+export const getReplaceWorkAccidentEvidenceUrl = (
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  params: ReplaceWorkAccidentEvidenceParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/work-accidents/${caseId}/evidence/${fileId}/replacement?${stringifiedParams}`
+    : `/clients/${clientId}/work-accidents/${caseId}/evidence/${fileId}/replacement`;
+};
+
+/**
+ * @summary Upload a replacement and keep the previous version
+ */
+export const replaceWorkAccidentEvidence = async (
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  replaceWorkAccidentEvidenceBody: Blob,
+  params: ReplaceWorkAccidentEvidenceParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentEvidenceResponse> => {
+  return apiFetch<WorkAccidentEvidenceResponse>(
+    getReplaceWorkAccidentEvidenceUrl(clientId, caseId, fileId, params),
+    {
+      ...options,
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+      body: replaceWorkAccidentEvidenceBody,
+    }
+  );
+};
+
+export const getReplaceWorkAccidentEvidenceMutationKey = () =>
+  ['replaceWorkAccidentEvidence'] as const;
+
+export const getReplaceWorkAccidentEvidenceMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof replaceWorkAccidentEvidence>>,
+    TError,
+    ReplaceWorkAccidentEvidenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof replaceWorkAccidentEvidence>>,
+  TError,
+  ReplaceWorkAccidentEvidenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReplaceWorkAccidentEvidenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof replaceWorkAccidentEvidence>>,
+    ReplaceWorkAccidentEvidenceMutationVariables
+  > = (props) => {
+    const { clientId, caseId, fileId, data, params } = props ?? {};
+
+    return replaceWorkAccidentEvidence(clientId, caseId, fileId, data, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReplaceWorkAccidentEvidenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof replaceWorkAccidentEvidence>>
+>;
+export type ReplaceWorkAccidentEvidenceMutationBody = Blob;
+export type ReplaceWorkAccidentEvidenceMutationError = ErrorType<ApiErrorResponse>;
+export type ReplaceWorkAccidentEvidenceMutationVariables = {
+  clientId: string;
+  caseId: string;
+  fileId: string;
+  data: Blob;
+  params: ReplaceWorkAccidentEvidenceParams;
+};
+
+/** @summary Upload a replacement and keep the previous version */
+export const useReplaceWorkAccidentEvidence = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof replaceWorkAccidentEvidence>>,
+      TError,
+      ReplaceWorkAccidentEvidenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof replaceWorkAccidentEvidence>>,
+  TError,
+  ReplaceWorkAccidentEvidenceMutationVariables,
+  TContext
+> => {
+  return useMutation(getReplaceWorkAccidentEvidenceMutationOptions(options), queryClient);
+};
+
+export const getDownloadWorkAccidentEvidenceUrl = (
+  clientId: string,
+  caseId: string,
+  fileId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/evidence/${fileId}/download`;
+};
+
+/**
+ * @summary Get a short-lived evidence download URL
+ */
+export const downloadWorkAccidentEvidence = async (
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentEvidenceLinkResponse> => {
+  return apiFetch<WorkAccidentEvidenceLinkResponse>(
+    getDownloadWorkAccidentEvidenceUrl(clientId, caseId, fileId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getDownloadWorkAccidentEvidenceQueryKey = (
+  clientId: string,
+  caseId: string,
+  fileId: string
+) => {
+  return [`/clients/${clientId}/work-accidents/${caseId}/evidence/${fileId}/download`] as const;
+};
+
+export const getDownloadWorkAccidentEvidenceQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getDownloadWorkAccidentEvidenceQueryKey(clientId, caseId, fileId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>> = ({
+    signal,
+  }) => downloadWorkAccidentEvidence(clientId, caseId, fileId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      caseId !== null &&
+      caseId !== undefined &&
+      fileId !== null &&
+      fileId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type DownloadWorkAccidentEvidenceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>
+>;
+export type DownloadWorkAccidentEvidenceQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Get a short-lived evidence download URL */
+export function useDownloadWorkAccidentEvidence<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a short-lived evidence download URL */
+export function useDownloadWorkAccidentEvidence<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a short-lived evidence download URL */
+export function useDownloadWorkAccidentEvidence<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a short-lived evidence download URL */
+export function useDownloadWorkAccidentEvidence<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentEvidence>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getDownloadWorkAccidentEvidenceQueryOptions(
+    clientId,
+    caseId,
+    fileId,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getDeleteWorkAccidentEvidenceUrl = (
+  clientId: string,
+  caseId: string,
+  fileId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/evidence/${fileId}`;
+};
+
+/**
+ * @summary Delete evidence before it has been sent
+ */
+export const deleteWorkAccidentEvidence = async (
+  clientId: string,
+  caseId: string,
+  fileId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getDeleteWorkAccidentEvidenceUrl(clientId, caseId, fileId), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getDeleteWorkAccidentEvidenceMutationKey = () =>
+  ['deleteWorkAccidentEvidence'] as const;
+
+export const getDeleteWorkAccidentEvidenceMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteWorkAccidentEvidence>>,
+    TError,
+    DeleteWorkAccidentEvidenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteWorkAccidentEvidence>>,
+  TError,
+  DeleteWorkAccidentEvidenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteWorkAccidentEvidenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteWorkAccidentEvidence>>,
+    DeleteWorkAccidentEvidenceMutationVariables
+  > = (props) => {
+    const { clientId, caseId, fileId } = props ?? {};
+
+    return deleteWorkAccidentEvidence(clientId, caseId, fileId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteWorkAccidentEvidenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteWorkAccidentEvidence>>
+>;
+
+export type DeleteWorkAccidentEvidenceMutationError = ErrorType<ApiErrorResponse>;
+export type DeleteWorkAccidentEvidenceMutationVariables = {
+  clientId: string;
+  caseId: string;
+  fileId: string;
+};
+
+/** @summary Delete evidence before it has been sent */
+export const useDeleteWorkAccidentEvidence = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteWorkAccidentEvidence>>,
+      TError,
+      DeleteWorkAccidentEvidenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteWorkAccidentEvidence>>,
+  TError,
+  DeleteWorkAccidentEvidenceMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteWorkAccidentEvidenceMutationOptions(options), queryClient);
+};
+
+export const getCloseWorkAccidentUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/ending`;
+};
+
+/**
+ * @summary Record the ending of an accident case
+ */
+export const closeWorkAccident = async (
+  clientId: string,
+  caseId: string,
+  closeWorkAccidentRequest: CloseWorkAccidentRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getCloseWorkAccidentUrl(clientId, caseId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(closeWorkAccidentRequest),
+  });
+};
+
+export const getCloseWorkAccidentMutationKey = () => ['closeWorkAccident'] as const;
+
+export const getCloseWorkAccidentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof closeWorkAccident>>,
+    TError,
+    CloseWorkAccidentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof closeWorkAccident>>,
+  TError,
+  CloseWorkAccidentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCloseWorkAccidentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof closeWorkAccident>>,
+    CloseWorkAccidentMutationVariables
+  > = (props) => {
+    const { clientId, caseId, data } = props ?? {};
+
+    return closeWorkAccident(clientId, caseId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CloseWorkAccidentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof closeWorkAccident>>
+>;
+export type CloseWorkAccidentMutationBody = CloseWorkAccidentRequest;
+export type CloseWorkAccidentMutationError = ErrorType<ApiErrorResponse>;
+export type CloseWorkAccidentMutationVariables = {
+  clientId: string;
+  caseId: string;
+  data: CloseWorkAccidentRequest;
+};
+
+/** @summary Record the ending of an accident case */
+export const useCloseWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof closeWorkAccident>>,
+      TError,
+      CloseWorkAccidentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof closeWorkAccident>>,
+  TError,
+  CloseWorkAccidentMutationVariables,
+  TContext
+> => {
+  return useMutation(getCloseWorkAccidentMutationOptions(options), queryClient);
+};
+
+export const getReopenWorkAccidentUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/ending`;
+};
+
+/**
+ * @summary Reopen a closed accident case
+ */
+export const reopenWorkAccident = async (
+  clientId: string,
+  caseId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseResponse> => {
+  return apiFetch<WorkAccidentCaseResponse>(getReopenWorkAccidentUrl(clientId, caseId), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getReopenWorkAccidentMutationKey = () => ['reopenWorkAccident'] as const;
+
+export const getReopenWorkAccidentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reopenWorkAccident>>,
+    TError,
+    ReopenWorkAccidentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reopenWorkAccident>>,
+  TError,
+  ReopenWorkAccidentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReopenWorkAccidentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reopenWorkAccident>>,
+    ReopenWorkAccidentMutationVariables
+  > = (props) => {
+    const { clientId, caseId } = props ?? {};
+
+    return reopenWorkAccident(clientId, caseId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReopenWorkAccidentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reopenWorkAccident>>
+>;
+
+export type ReopenWorkAccidentMutationError = ErrorType<ApiErrorResponse>;
+export type ReopenWorkAccidentMutationVariables = { clientId: string; caseId: string };
+
+/** @summary Reopen a closed accident case */
+export const useReopenWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reopenWorkAccident>>,
+      TError,
+      ReopenWorkAccidentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof reopenWorkAccident>>,
+  TError,
+  ReopenWorkAccidentMutationVariables,
+  TContext
+> => {
+  return useMutation(getReopenWorkAccidentMutationOptions(options), queryClient);
+};

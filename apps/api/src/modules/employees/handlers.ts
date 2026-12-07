@@ -61,6 +61,7 @@ import type {
   updateEmployeeStatusRoute,
 } from './routes';
 import { toTrainMatch } from './training-match';
+import { toWorkerFacts, workerFactColumns, workerFactsChanges } from './worker-facts';
 
 type EmployeeRow = Database['public']['Tables']['employees']['Row'];
 
@@ -73,7 +74,7 @@ export const employeeListColumns =
 
 // The CNP and the training-sheet details are read only for one employee at a time.
 export const employeeColumns =
-  `${employeeListColumns}, cnp, residence_address, notes, archived_at, contract_number, ${particularsColumns}` as const;
+  `${employeeListColumns}, cnp, residence_address, notes, archived_at, contract_number, ${particularsColumns}, ${workerFactColumns}` as const;
 
 type EmployeeListRow = Pick<
   EmployeeRow,
@@ -148,6 +149,7 @@ export function toEmployee(
     archivedAt: row.archived_at,
     contractNumber: row.contract_number,
     ...toParticulars(row),
+    workerFacts: toWorkerFacts(row),
   };
 }
 
@@ -206,6 +208,7 @@ function employeeFields(body: CreateEmployeeRequest) {
     commute_means: orderedCommuteMeans(body.commuteMeans ?? []),
     commute_means_other: body.commuteMeansOther ?? null,
     commute_minutes: body.commuteMinutes ?? null,
+    ...workerFactsChanges(body.workerFacts),
   };
 }
 

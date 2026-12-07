@@ -1,0 +1,51 @@
+import { createRouter } from '../../router';
+import {
+  deleteWorkAccident,
+  deleteWorkAccidentEvidence,
+  downloadWorkAccidentEvidence,
+  replaceWorkAccidentEvidence,
+  uploadWorkAccidentEvidence,
+} from './evidence';
+import {
+  closeWorkAccident,
+  createWorkAccident,
+  createWorkAccidentSending,
+  getWorkAccident,
+  listWorkAccidents,
+  reopenWorkAccident,
+  updateWorkAccident,
+  updateWorkAccidentStep,
+  updateWorkAccidentTriggers,
+} from './handlers';
+import {
+  closeWorkAccidentRoute,
+  createWorkAccidentRoute,
+  createWorkAccidentSendingRoute,
+  deleteWorkAccidentEvidenceRoute,
+  deleteWorkAccidentRoute,
+  downloadWorkAccidentEvidenceRoute,
+  getWorkAccidentRoute,
+  listWorkAccidentsRoute,
+  reopenWorkAccidentRoute,
+  replaceWorkAccidentEvidenceRoute,
+  updateWorkAccidentRoute,
+  updateWorkAccidentStepRoute,
+  updateWorkAccidentTriggersRoute,
+  uploadWorkAccidentEvidenceRoute,
+} from './routes';
+
+export const workAccidentsRouter = createRouter()
+  .openapi(listWorkAccidentsRoute, listWorkAccidents)
+  .openapi(createWorkAccidentRoute, createWorkAccident)
+  .openapi(getWorkAccidentRoute, getWorkAccident)
+  .openapi(updateWorkAccidentRoute, updateWorkAccident)
+  .openapi(updateWorkAccidentStepRoute, updateWorkAccidentStep)
+  .openapi(updateWorkAccidentTriggersRoute, updateWorkAccidentTriggers)
+  .openapi(createWorkAccidentSendingRoute, createWorkAccidentSending)
+  .openapi(uploadWorkAccidentEvidenceRoute, uploadWorkAccidentEvidence)
+  .openapi(replaceWorkAccidentEvidenceRoute, replaceWorkAccidentEvidence)
+  .openapi(downloadWorkAccidentEvidenceRoute, downloadWorkAccidentEvidence)
+  .openapi(deleteWorkAccidentEvidenceRoute, deleteWorkAccidentEvidence)
+  .openapi(closeWorkAccidentRoute, closeWorkAccident)
+  .openapi(reopenWorkAccidentRoute, reopenWorkAccident)
+  .openapi(deleteWorkAccidentRoute, deleteWorkAccident);
