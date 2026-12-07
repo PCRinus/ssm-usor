@@ -7,7 +7,6 @@ import {
   fireExtinguishingAgents,
 } from '@ssm-usor/contracts';
 
-import { collator } from '../../lib/romanian';
 import type { FireSafetyClientFacts } from './fire-safety';
 
 type Unit = FireSafetyClientFacts['equipment'][number];
@@ -38,14 +37,14 @@ export function extinguisherText(unit: Pick<Extinguisher, 'agent' | 'capacity' |
   return `${extinguisherCode(unit.agent, unit.capacity)} – ${fireExtinguishingAgentLabels[unit.agent]}, ${unit.capacity}\u00a0${capacityUnits[unit.agent]}${unit.wheeled ? ', carosabil' : ''}`;
 }
 
-const inventoryOrder = new Intl.Collator('ro', { numeric: true });
+const byValue = new Intl.Collator('ro', { numeric: true });
 
 const placeOf = (unit: Unit) => unit.location?.trim() || null;
 
 const placeKey = (place: string | null) => place?.toLocaleLowerCase('ro') ?? '';
 
 const byPlace = (a: string | null, b: string | null) =>
-  Number(a === null) - Number(b === null) || collator.compare(placeKey(a), placeKey(b));
+  Number(a === null) - Number(b === null) || byValue.compare(placeKey(a), placeKey(b));
 
 /** A workplace's extinguishers in the order a control walks them: by location, then by type. */
 export function extinguishersByPlace(units: readonly Unit[]) {
@@ -55,7 +54,7 @@ export function extinguishersByPlace(units: readonly Unit[]) {
       (a, b) =>
         byPlace(placeOf(a), placeOf(b)) ||
         byType(a, b) ||
-        inventoryOrder.compare(a.label?.trim() ?? '', b.label?.trim() ?? '')
+        byValue.compare(a.label?.trim() ?? '', b.label?.trim() ?? '')
     );
 }
 

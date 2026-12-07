@@ -31,7 +31,7 @@ import {
 } from '@ssm-usor/contracts';
 
 import { printedAddress } from '../../lib/address';
-import { collator, listed, runOn, withoutFinalStop } from '../../lib/romanian';
+import { byRomanianName, collator, listed, runOn, withoutFinalStop } from '../../lib/romanian';
 import { filled } from '../../lib/text';
 import { type AnnualReportContext, buildAnnualReport } from './annual-report';
 import {
@@ -589,12 +589,13 @@ const withActivity = <Workplace extends { officeHasActivity: boolean }>(
   workplaces: readonly Workplace[]
 ) => workplaces.filter((workplace) => workplace.officeHasActivity);
 
-const registeredOfficeFirst = <Workplace extends { registeredOffice: boolean; name: string }>(
+const registeredOfficeFirst = <
+  Workplace extends { registeredOffice: boolean; name: string; id: string },
+>(
   workplaces: readonly Workplace[]
 ) =>
   [...workplaces].sort(
-    (a, b) =>
-      Number(b.registeredOffice) - Number(a.registeredOffice) || collator.compare(a.name, b.name)
+    (a, b) => Number(b.registeredOffice) - Number(a.registeredOffice) || byRomanianName(a, b)
   );
 
 // A person tied to an office with no activity heads no listed workplace, so the set names them

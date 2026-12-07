@@ -539,6 +539,48 @@ describe('the fire-safety context', () => {
     expect(office).toMatchObject({ meansByPlace: [], hasPlaces: false });
   });
 
+  it('orders the locations and the workplaces by the numbers in their names', () => {
+    const [workshop] = facts.workplaces;
+    const extinguisher = facts.fireSafety.equipment.find(
+      (unit) => unit.workplaceId === workshop!.id && unit.kind === 'extinguisher'
+    )!;
+    const context = buildFireSafetyContext({
+      ...facts,
+      workplaces: [
+        ...facts.workplaces,
+        { ...workshop!, id: 'f1f1f1f1-0000-4000-8000-000000000010', name: 'Atelier 10' },
+        { ...workshop!, id: 'f1f1f1f1-0000-4000-8000-000000000011', name: 'Atelier 2' },
+      ].filter((workplace) => workplace.id !== workshop!.id),
+      fireSafety: {
+        ...facts.fireSafety,
+        equipment: [
+          ...['Culoarul 10', 'Culoarul 2', 'Culoarul 1'].map((location) => ({
+            ...extinguisher,
+            workplaceId: 'f1f1f1f1-0000-4000-8000-000000000010',
+            location,
+          })),
+          { ...extinguisher, workplaceId: 'f1f1f1f1-0000-4000-8000-000000000011' },
+          ...facts.fireSafety.equipment.filter((unit) => unit.workplaceId !== workshop!.id),
+        ],
+      },
+    });
+    expect(context.fire.workplaces.map((workplace) => workplace.name)).toEqual([
+      'Sediul social',
+      'Atelier 2',
+      'Atelier 10',
+    ]);
+    expect(context.fire.workplaces[2]!.meansByPlace.map((row) => row.place)).toEqual([
+      'Culoarul 1',
+      'Culoarul 2',
+      'Culoarul 10',
+    ]);
+    expect(
+      context.extinguisherRegister.rows
+        .map((row) => row.place)
+        .filter((place) => place.startsWith('Atelier 10'))
+    ).toEqual(['Atelier 10 – Culoarul 1', 'Atelier 10 – Culoarul 2', 'Atelier 10 – Culoarul 10']);
+  });
+
   it('lists every extinguisher in the register by workplace and location, with blank rows after them', () => {
     const { extinguisherRegister } = buildFireSafetyContext(facts);
     expect(extinguisherRegister.rows).toEqual([
