@@ -227,7 +227,7 @@
       "file": "5.1_fire_means_list.docx",
       "change": {
         "kind": "correction",
-        "note": "Lista include instalațiile de apărare împotriva incendiilor pe locuri de muncă. Rubrica ariei utile precizează că minimul orientativ din anexa 6 se raportează la suprafața desfășurată. Tabelul anexei 6 și nota lui trec la sfârșit. Numărul hidranților rămâne de completat în lista accesoriilor pentru trecerea apei. Titlurile, listele, tabelele și semnăturile au stilul comun, iar paginile pe orizontală se îndosariază sus."
+        "note": "Lista include instalațiile de apărare împotriva incendiilor pe locuri de muncă și repetă denumirea locului pe paginile de continuare. Rubrica ariei utile precizează că minimul orientativ din anexa 6 se raportează la suprafața desfășurată. Tabelul anexei 6 rămâne întreg, cu nota lui, la sfârșit. Tabelul accesoriilor este pentru întreaga unitate, cu numărul hidranților de completat. Se folosește stilul comun. Valorile rămân lângă unități. Paginile pe orizontală se îndosariază sus."
       }
     },
     {
@@ -251,7 +251,7 @@
       "file": "5.3_fire_substances_list.docx",
       "change": {
         "kind": "correction",
-        "note": "Se citează OMAI 163/2007 art. 18 lit. p) de la 10 salariați și art. 20 alin. (3) lit. g) sub 10. Lista se actualizează permanent și se transmite inspectoratului pentru situații de urgență (Legea 307/2006 art. 19 alin. (1) lit. f)). Titlurile, tabelele și semnăturile au stilul comun, cu rubricile substanței întregi și indicațiile de completare scrise mărunt."
+        "note": "Se citează OMAI 163/2007 art. 18 lit. p) de la 10 salariați și art. 20 alin. (3) lit. g) sub 10. Lista se actualizează permanent și se transmite inspectoratului pentru situații de urgență (Legea 307/2006 art. 19 alin. (1) lit. f)). Titlurile, tabelele și semnăturile au stilul comun. Rubricile rămân întregi, cu indicațiile de completare scrise mărunt. Denumirea substanței se repetă pe paginile de continuare, iar data și semnăturile rămân lângă ultima rubrică."
       }
     },
     {
@@ -263,7 +263,7 @@
       "file": "5.4_fire_maintenance_schedules.docx",
       "change": {
         "kind": "correction",
-        "note": "Temeiul este OMAI 163/2007 art. 18 lit. q) de la 10 salariați și Legea 307/2006 art. 27 alin. (1) lit. e) sub 10. Firma atestată verifică la 12 luni după expirarea garanției, la deficiențe și la testarea hidraulică (OMAI 135/2023 art. 9 lit. a)–c)). Reîncărcarea citează art. 12 lit. a)–d), iar scoaterea din uz se face la 20 de ani de la fabricare (art. 19), cu anul limită unde se știe anul fabricației. Titlurile și tabelele au stilul comun, cu data și semnăturile lângă ultimul rând când încap."
+        "note": "Temeiul este OMAI 163/2007 art. 18 lit. q) de la 10 salariați și Legea 307/2006 art. 27 alin. (1) lit. e) sub 10. Firma atestată verifică la 12 luni după expirarea garanției, la deficiențe și la testarea hidraulică (OMAI 135/2023 art. 9 lit. a)–c)). Reîncărcarea citează art. 12 lit. a)–d), iar scoaterea din uz se face la 20 de ani de la fabricare (art. 19), cu anul limită unde se știe anul fabricației. Graficele au stilul comun, repetă locul de muncă și țin ultimul rând cu data și semnăturile."
       }
     },
     {

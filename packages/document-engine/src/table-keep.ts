@@ -10,6 +10,7 @@ const tallRowText = 700;
 const tallRowRoom = 280 * 20;
 const keepRoom = 340 * 20;
 const portraitKeepRoom = 580 * 20;
+const referenceRoom = 400 * 20;
 const padding = { vertical: 80, horizontal: 170 };
 const characterWidth = 0.55;
 const lineHeight = 1.15;
@@ -144,14 +145,20 @@ function keepTogether(
   trailingRoom: number
 ) {
   const heights = rows.map((row) => estimatedHeight(row, grid));
-  const tall = rows.map(
-    (row, index) => lengthOf(textOf(row)) > tallRowText || heights[index]! > tallRowRoom
+  const headerHeight = sum(heights, 0, header);
+  const tall = rows.map((row, index) =>
+    policy.has('rubrics')
+      ? heights[index]! + headerHeight > room
+      : lengthOf(textOf(row)) > tallRowText || heights[index]! > tallRowRoom
   );
+  const dateBreak =
+    policy.has('date-tail') && trailingRoom > 0 && sum(heights, 0) + trailingRoom > room;
   const groups = rows.map(
     (row, index) => index >= header && index < rows.length - 1 && isGroupRow(row, grid)
   );
   const finish = (keeps: boolean[]) => {
-    const internal = policy.has('free-tail') ? keeps : tiedTail(keeps, heights, tall, header, room);
+    const internal =
+      policy.has('free-tail') || dateBreak ? keeps : tiedTail(keeps, heights, tall, header, room);
     keepWithTail(internal, heights, tall, header, room, trailingRoom);
     return internal;
   };
@@ -166,7 +173,7 @@ function keepTogether(
   // A list people sign by hand may start under the text that asks for the signatures, as the
   // acknowledgement after a decision does, rather than leave most of that page empty.
   const signed = policy.has('signed') || isSignedList(rows, header);
-  if (!signed && rows.length - header <= wholeRows && total(rows.length) <= room) {
+  if (!signed && !dateBreak && rows.length - header <= wholeRows && total(rows.length) <= room) {
     chain = rows.length - 1;
   } else {
     // A row keeps with the next one: the header and the first body row tie the second to them.
@@ -699,7 +706,7 @@ export function keepTablesTogether(document: string): string {
     const following = document.slice(end);
     const caption = fireTableCaption.exec(table);
     const policy = new Set(caption ? ['fire', ...(caption[1]?.split(' ') ?? [])] : []);
-    const room = pageRoom(following);
+    const room = policy.has('reference') ? referenceRoom : pageRoom(following);
     const before = document.slice(at, start);
     pieces.push(policy.has('opening') ? keepEquipmentOpening(before, table, room) : before);
     pieces.push(laidOut(table, following, room, policy));

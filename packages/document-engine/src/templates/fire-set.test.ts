@@ -975,7 +975,9 @@ describe('fire-safety set', () => {
   it('prints the exterior-hydrant accessories only for a client with exterior hydrants', () => {
     const list = 'fire/5.1_fire_means_list.docx';
     const accessories = 'Lista dotării cu accesorii pentru trecerea apei';
-    expect(documentText(renderDocument(read(list), stageTwoData))).toContain(accessories);
+    const text = documentText(renderDocument(read(list), stageTwoData));
+    expect(text).toContain(`${accessories} a hidranților exteriori la nivelul unității`);
+    expect(text).toContain('în role de 20\u00a0m');
     expect(
       documentText(renderDocument(read(list), { ...stageTwoData, fire: sparse }))
     ).not.toContain(accessories);
@@ -1092,6 +1094,14 @@ describe('fire-safety set', () => {
     );
     expect(keptBefore(schedules, 'Data:')).toMatchObject({ kept: true });
     expect(blocksOf(schedules).filter((block) => block.row && !block.kept)).not.toEqual([]);
+
+    const substances = renderDocument(read('fire/5.3_fire_substances_list.docx'), stageTwoData);
+    expect(keptBefore(substances, 'Data:')).toMatchObject({
+      row: true,
+      kept: true,
+      unsplit: true,
+      text: expect.stringMatching(/^Modul de manipulare/),
+    });
 
     const register = blocksOf(
       renderDocument(read('fire/6.4_fire_extinguisher_register.docx'), stageTwoData)
@@ -1739,7 +1749,7 @@ describe('fire-safety set', () => {
     expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
     const xml = new PizZip(rendered).file('word/document.xml')!.asText();
     expect(xml.match(/<w:tbl>/g)).toHaveLength(2);
-    expect(xml.match(/<w:tblHeader\/>/g)).toHaveLength(1);
+    expect(xml.match(/<w:tblHeader\/>/g)).toHaveLength(2);
   });
 
   it('gives every workplace a page of its own on the posted sheet', () => {
