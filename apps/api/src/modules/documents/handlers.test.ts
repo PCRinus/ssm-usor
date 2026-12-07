@@ -1791,17 +1791,19 @@ describe('GET /clients/{clientId}/documents/archive', () => {
 });
 
 describe('the Word files of a revision with its annexes', () => {
-  const ownRevision = (snapshot: unknown) => () =>
-    Response.json({
-      docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
-      data_snapshot: snapshot,
-      revision: 1,
-      client_documents: {
-        title: 'Instrucțiuni proprii SSM',
-        period: null,
-        type_key: 'own_instructions',
-      },
-    });
+  const ownRevision =
+    (snapshot: unknown, typeKey = 'own_instructions', title = 'Instrucțiuni proprii SSM') =>
+    () =>
+      Response.json({
+        docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
+        data_snapshot: snapshot,
+        revision: 1,
+        client_documents: {
+          title,
+          period: null,
+          type_key: typeKey,
+        },
+      });
   const mockOwn = (snapshot: unknown = ownInstructionsSnapshot) =>
     mockUpstream({
       revisions: ownRevision(snapshot),
@@ -1819,6 +1821,25 @@ describe('the Word files of a revision with its annexes', () => {
     expect(JSON.parse(await response.text())).toEqual({
       common: 'common part',
       annexes: [annexData(0), annexData(1)],
+    });
+  });
+
+  it('keeps legal forms together in the annexes appended to the fire-safety instructions', async () => {
+    const fireSafetyTechnician = { name: 'Radu STAN', certificate: 'CT 1234/2024' };
+    mockUpstream({
+      revisions: ownRevision(
+        { ...ownInstructionsSnapshot, fireSafetyTechnician },
+        'fire_own_instructions',
+        'Instrucțiuni proprii SU'
+      ),
+      moduleVersions: annexedModuleVersions,
+      file: () => new Response(new TextEncoder().encode('common part')),
+    });
+    const response = await request(`/documents/${documentId}/revisions/${revisionId}/word`);
+    expect(response.status).toBe(200);
+    expect(JSON.parse(await response.text())).toEqual({
+      common: 'common part',
+      annexes: [0, 1].map((index) => ({ ...annexData(index), page: 'su', fireSafetyTechnician })),
     });
   });
 
@@ -2692,8 +2713,6 @@ describe('POST /documents/{documentId}/issue', () => {
       {
         ...annexData(0),
         page: 'su',
-        provider: printedProvider,
-        client: printedClient,
         fireSafetyTechnician: technician,
       },
     ]);
@@ -3694,7 +3713,12 @@ describe('the fire-safety set', () => {
     );
     expect(Object.keys(merged[0]!).sort()).toEqual(ownKeys.sort());
     expect(merged[0]).toMatchObject({ annexes: [], noAnnexes: true });
-    expect(merged[0]).toMatchObject({ issueDate: '01.10.2026', ...printedFireSafety });
+    expect(merged[0]).toMatchObject({
+      issueDate: '01.10.2026',
+      ...printedFireSafety,
+      client: { legalName: 'S.C.\u00a0PIPETECH\u00a0S.R.L.' },
+      provider: { legalName: 'S.C.\u00a0SAFETY\u00a0S.R.L.' },
+    });
   });
 
   it('does not touch the other set when one is generated', async () => {
@@ -3987,19 +4011,18 @@ describe('the fire-safety set', () => {
       period: null,
       document_revisions: [{ ...fireDocumentRow.document_revisions[0]! }],
     };
-    let fire: unknown;
     mockUpstream({
       templates: () => Response.json(fireTemplateRows),
       documents: (init) =>
         init?.method === 'POST' ? Response.json({ id: fireDocumentId }) : Response.json([]),
     });
     const engine = await import('@ssm-usor/document-engine');
-    vi.spyOn(engine, 'renderTemplate').mockImplementation((_template, data) => {
-      fire = data.fire;
-      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: ['fire'] };
+    vi.spyOn(engine, 'renderTemplate').mockReturnValue({
+      document: new Uint8Array([80, 75, 3, 4]),
+      usedNames: ['fire'],
     });
     expect((await generate('fire_safety')).status).toBe(201);
-    vi.restoreAllMocks();
+    const snapshot = sentBody('/rest/v1/document_revisions').data_snapshot;
 
     const changed = async (changes: Partial<Record<Upstream, Handler>>) => {
       mockUpstream({
@@ -4010,7 +4033,7 @@ describe('the fire-safety set', () => {
               document_revisions: [
                 {
                   ...decision.document_revisions[0]!,
-                  data_snapshot: { fire },
+                  data_snapshot: snapshot,
                   // Regenerated since, under a generation that carried another first number.
                   document_generations: { issue_date: '2026-10-01', first_decision_number: 1 },
                 },
@@ -4143,8 +4166,14 @@ describe('the fire-safety set', () => {
           ? Response.json({ id: generationId })
           : Response.json({ issue_date: '2026-10-01', first_decision_number: null }),
     });
+    const engine = await import('@ssm-usor/document-engine');
+    const render = vi.spyOn(engine, 'renderTemplate');
     const response = await request(`/documents/${fireDocumentId}/regenerate`, 'POST', {});
     expect(response.status).toBe(200);
+    expect(render.mock.calls[0]?.[1]).toMatchObject({
+      client: { legalName: 'S.C.\u00a0PIPETECH\u00a0S.R.L.' },
+      provider: { legalName: 'S.C.\u00a0SAFETY\u00a0S.R.L.' },
+    });
     expect(searchParam('/rest/v1/document_generations', 'document_group')).toBe(
       'eq.fire_safety_set'
     );

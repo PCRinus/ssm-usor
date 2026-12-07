@@ -84,7 +84,7 @@ export function signedSheetContext(c: Context<ApiEnv>): SignedSheetContext {
     sheetFacts: (clientId, employeeId) => loadSheetFacts(db, clientId, employeeId),
     async drawForm(domain, data) {
       const typeKey = trainingSheetTypeKeys[domain];
-      const printing = printedNames(domain === 'ssm' ? 'occupational_safety' : 'fire_safety');
+      const printing = domain === 'ssm' ? printedNames : undefined;
       return (await mergeBuiltIn(db, files.readTemplate, typeKey, data, 'training sheet', printing))
         .bytes;
     },

@@ -182,7 +182,7 @@ export async function drawTrainingSheet(
     typeKey,
     buildTrainingSheetData(facts),
     'training sheet',
-    printedNames(domain === 'ssm' ? 'occupational_safety' : 'fire_safety')
+    domain === 'ssm' ? printedNames : undefined
   );
   return {
     pdf: await pdf.convertDocx(bytes),

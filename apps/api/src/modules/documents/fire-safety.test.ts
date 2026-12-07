@@ -1,11 +1,18 @@
+import { readFileSync } from 'node:fs';
+
 import type { FireInstallationKind } from '@ssm-usor/contracts';
+import { paragraphsOf } from '@ssm-usor/document-engine';
+import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
+import { printedNames } from '../../lib/printed-names';
+import { merge } from '../../lib/templates';
 import { buildDocumentContext, type DocumentFacts, missingDocumentData } from './context';
 import { facts, officeId, workshopId } from './context.fixture';
 import {
   buildFireSafetyContext,
   buildPartialFireSafetyContext,
+  fireSafetyDocumentData,
   fireSafetyGapConcerns,
   fireSubstances,
   incompleteFireSubstances,
@@ -1725,6 +1732,81 @@ describe('the fire-safety context', () => {
     expect(setRules.fire_safety.data(facts, 'fire_registers', null)).not.toHaveProperty(
       'questions'
     );
+  });
+});
+
+describe('legal forms in printed fire-safety documents', () => {
+  const clientName = 'S.C.\u00a0PIPETECH\u00a0S.R.L.';
+  const providerName = 'S.C.\u00a0SERVICIU EXTERN DEMO\u00a0S.R.L.';
+  const context = buildFireSafetyContext({
+    ...facts,
+    currentEmployeeCount: 12,
+    period: 20261,
+    responsiblePersons: facts.responsiblePersons.map((person) =>
+      person.fullName === 'Florin Cristian TALOȘ'
+        ? { ...person, fullName: `${person.fullName} (${facts.client.legalName.trim()})` }
+        : person
+    ),
+  });
+  const mergeFire = (number: string, typeKey: string) => {
+    const url = new URL(
+      `../../../../../packages/document-engine/templates/fire/${number}_${typeKey}.docx`,
+      import.meta.url
+    );
+    return merge(readFileSync(url), fireSafetyDocumentData(context, typeKey), typeKey, {
+      printing: printedNames,
+    });
+  };
+
+  it('keeps both names together in the header of 2.1 and keeps the snapshot as stored', () => {
+    const { bytes, snapshot } = mergeFire('2.1', 'fire_own_instructions');
+    const header = new PizZip(bytes).file(/^word\/header\d+\.xml$/)[0]!;
+    const text = paragraphsOf(header.asText()).map((paragraph) => paragraph.text);
+    expect(text).toContain(clientName);
+    expect(text).toContain(providerName);
+    expect(snapshot.client).toEqual(context.client);
+    expect(snapshot.provider).toEqual(context.provider);
+    expect(context.client.legalName).toBe(facts.client.legalName.trim());
+    expect(context.provider.legalName).toBe(facts.organization.legalName);
+  });
+
+  it.each([
+    [
+      '1.1',
+      'fire_decision_organization',
+      [`în cadrul ${clientName}`, `reprezentant al ${providerName}`],
+    ],
+    [
+      '1.6',
+      'fire_decision_instructions',
+      [
+        `Verificat\nAprobat\nFlorin Cristian TALOȘ (${clientName})`,
+        `Cadru tehnic PSI al ${providerName}`,
+      ],
+    ],
+    [
+      '7.1',
+      'fire_site_sheet',
+      [
+        `Denumirea operatorului economic/instituției\n${clientName}`,
+        `Radu STAN, reprezentant al ${providerName}`,
+      ],
+    ],
+    [
+      '7.2',
+      'fire_annual_report',
+      [
+        `Raport întocmit pentru ${clientName}`,
+        `certificat CT 1234/2024, reprezentant al ${providerName}`,
+      ],
+    ],
+  ] as const)('keeps the legal forms together in the body of %s', (number, typeKey, names) => {
+    const { bytes } = mergeFire(number, typeKey);
+    const body = new PizZip(bytes).file('word/document.xml')!.asText();
+    const text = paragraphsOf(body)
+      .map((paragraph) => paragraph.text)
+      .join('\n');
+    for (const name of names) expect(text).toContain(name);
   });
 });
 
