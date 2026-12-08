@@ -12,6 +12,10 @@
       "types": "./dist/fiam-codes.d.ts",
       "import": "./dist/fiam-codes.js"
     },
+    "./work-accident-fiam": {
+      "types": "./dist/work-accident-fiam.d.ts",
+      "import": "./dist/work-accident-fiam.js"
+    },
     "./mail": {
       "types": "./dist/mail.d.ts",
       "import": "./dist/mail.js"

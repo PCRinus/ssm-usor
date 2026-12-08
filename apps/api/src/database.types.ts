@@ -9318,6 +9318,7 @@ export type Database = {
           consequence: Database['public']['Enums']['work_accident_consequence'];
           created_at: string;
           employee_id: string | null;
+          fiam_answers: NonNullable<Json>;
           id: string;
           organization_id: string;
           outside_cnp: string | null;
@@ -9333,6 +9334,7 @@ export type Database = {
           consequence: Database['public']['Enums']['work_accident_consequence'];
           created_at?: string;
           employee_id?: string | null;
+          fiam_answers?: NonNullable<Json>;
           id?: string;
           organization_id: string;
           outside_cnp?: string | null;
@@ -9347,6 +9349,7 @@ export type Database = {
           consequence?: Database['public']['Enums']['work_accident_consequence'];
           created_at?: string;
           employee_id?: string | null;
+          fiam_answers?: NonNullable<Json>;
           id?: string;
           organization_id?: string;
           outside_cnp?: string | null;
