@@ -1,5 +1,9 @@
 import { useFileLink } from '@ssm-usor/api-http/file-link';
-import { maxWorkAccidentEvidenceBytes } from '@ssm-usor/contracts';
+import {
+  maxWorkAccidentEvidenceBytes,
+  printedDate,
+  type WorkAccidentEvidencePurpose,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -42,16 +46,18 @@ import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CellNote } from '@/components/data-table/cell-note';
+import { DatePicker } from '@/components/date-picker';
 import { FileLinkButton } from '@/components/file-link-button';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { SectionCard } from '@/components/section-card';
 import { clientFileAccept } from '@/features/client-files/client-file-format';
-import { formatRoDateOf } from '@/lib/dates';
+import { formatRoDateOf, todayIso } from '@/lib/dates';
 
-import { replacedEvidenceIds } from './evidence-files';
+import { currentEvidence, replacedEvidenceIds } from './evidence-files';
 import type { AccidentCase } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
+import { eventDay } from './work-accident-format';
 
 type Evidence = AccidentCase['files'][number];
 
@@ -102,6 +108,86 @@ export function EvidenceDownload({ accident, file }: { accident: AccidentCase; f
       <Download aria-hidden="true" />
       Descarcă
     </FileLinkButton>
+  );
+}
+
+const purposeLabels: Record<WorkAccidentEvidencePurpose, string> = {
+  inspector_document: 'Act cerut de inspector',
+  itm_report: 'Procesul-verbal de la ITM',
+  minor_report: 'Procesul-verbal al accidentului ușor',
+  medical_certificate: 'Certificatul medical',
+};
+
+const uploadLabels: Record<WorkAccidentEvidencePurpose, string> = {
+  inspector_document: 'Încarcă un act',
+  itm_report: 'Încarcă procesul-verbal ITM',
+  minor_report: 'Încarcă procesul-verbal',
+  medical_certificate: 'Încarcă certificatul medical',
+};
+
+export function StepEvidence({
+  accident,
+  purpose,
+  readOnly,
+  current,
+}: {
+  accident: AccidentCase;
+  purpose: WorkAccidentEvidencePurpose;
+  readOnly: boolean;
+  current: boolean;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const files = currentEvidence(accident.files).filter((file) => file.purpose === purpose);
+  return (
+    <>
+      {files.length > 0 && (
+        <ul className="divide-y divide-row-rule text-sm" data-testid="work-accident-step-files">
+          {files.map((file) => (
+            <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0 wrap-anywhere" {...replayMask}>
+                {file.fileName}
+                {file.reportReceivedOn ? (
+                  <CellNote>
+                    Nr. {file.reportNumber} · primit pe {printedDate(file.reportReceivedOn)}
+                  </CellNote>
+                ) : purpose === 'inspector_document' ? (
+                  <CellNote>{file.explanation}</CellNote>
+                ) : null}
+              </span>
+              <EvidenceDownload accident={accident} file={file} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && (
+        <div>
+          <Button
+            variant={
+              current && files.length === 0 && purpose !== 'inspector_document'
+                ? 'default'
+                : 'secondary'
+            }
+            size="sm"
+            className="max-sm:w-full"
+            data-testid="work-accident-step-upload"
+            onClick={() => setUploading(true)}
+          >
+            <Upload aria-hidden="true" />
+            {uploadLabels[purpose]}
+          </Button>
+          <FormDialog open={uploading} onClose={() => setUploading(false)}>
+            {uploading && (
+              <UploadForm
+                accident={accident}
+                purpose={purpose}
+                replaces={null}
+                onClose={() => setUploading(false)}
+              />
+            )}
+          </FormDialog>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -271,7 +357,13 @@ export function EvidenceSection({
   );
 }
 
-type UploadErrors = { file?: string; explanation?: string; server?: string };
+type UploadErrors = {
+  file?: string;
+  explanation?: string;
+  reportNumber?: string;
+  reportReceivedOn?: string;
+  server?: string;
+};
 
 const fieldError = (message: string | undefined) =>
   message ? { type: 'manual' as const, message } : undefined;
@@ -279,19 +371,28 @@ const fieldError = (message: string | undefined) =>
 function UploadForm({
   accident,
   replaces,
+  purpose = replaces?.purpose ?? undefined,
   onClose,
 }: {
   accident: AccidentCase;
   replaces: Evidence | null;
+  purpose?: WorkAccidentEvidencePurpose;
   onClose: () => void;
 }) {
   const { request } = useApi();
   const actions = useCaseActions(accident);
   const [file, setFile] = useState<File | null>(null);
-  const [explanation, setExplanation] = useState(replaces?.explanation ?? '');
+  const [explanation, setExplanation] = useState(
+    replaces?.explanation ??
+      (purpose && purpose !== 'inspector_document' ? purposeLabels[purpose] : '')
+  );
+  const [reportNumber, setReportNumber] = useState(replaces?.reportNumber ?? '');
+  const [reportReceivedOn, setReportReceivedOn] = useState(replaces?.reportReceivedOn ?? '');
   const [errors, setErrors] = useState<UploadErrors>({});
   const [busy, setBusy] = useState(false);
   useHoldOpen(busy);
+  const itmReport = purpose === 'itm_report';
+  const firstDay = eventDay(accident);
 
   async function submit() {
     const found: UploadErrors = {
@@ -301,15 +402,34 @@ function UploadForm({
           ? 'Fișierul are peste 25 MB.'
           : undefined,
       explanation: explanation.trim() ? undefined : 'Scrie ce arată fișierul.',
+      reportNumber:
+        itmReport && !reportNumber.trim() ? 'Scrie numărul procesului-verbal.' : undefined,
+      reportReceivedOn:
+        itmReport &&
+        (!reportReceivedOn || reportReceivedOn < firstDay || reportReceivedOn > todayIso())
+          ? 'Alege data primirii, între data evenimentului și azi.'
+          : undefined,
     };
-    if (!file || found.file || found.explanation) {
+    if (!file || found.file || found.explanation || found.reportNumber || found.reportReceivedOn) {
       setErrors(found);
-      document.getElementById(found.file ? 'evidence-file' : 'evidence-explanation')?.focus();
+      const field = found.file
+        ? 'file'
+        : found.reportNumber
+          ? 'number'
+          : found.reportReceivedOn
+            ? 'date'
+            : 'explanation';
+      document.getElementById(`evidence-${field}`)?.focus();
       return;
     }
     setBusy(true);
     setErrors({});
-    const params = { fileName: file.name, explanation: explanation.trim() };
+    const params = {
+      fileName: file.name,
+      explanation: explanation.trim(),
+      purpose,
+      ...(itmReport && { reportNumber: reportNumber.trim(), reportReceivedOn }),
+    };
     try {
       if (replaces) {
         await replaceWorkAccidentEvidence(
@@ -348,7 +468,13 @@ function UploadForm({
         noValidate
       >
         <DialogHeader>
-          <DialogTitle>{replaces ? 'Încarcă o versiune nouă' : 'Încarcă un fișier'}</DialogTitle>
+          <DialogTitle>
+            {replaces
+              ? 'Încarcă o versiune nouă'
+              : purpose
+                ? uploadLabels[purpose]
+                : 'Încarcă un fișier'}
+          </DialogTitle>
           {replaces && <DialogDescription {...replayMask}>{replaces.fileName}</DialogDescription>}
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5">
@@ -367,8 +493,50 @@ function UploadForm({
               aria-invalid={Boolean(errors.file)}
               aria-describedby={errors.file ? 'evidence-file-error' : undefined}
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              {...replayMask}
             />
           </Field>
+          {itmReport && (
+            <>
+              <Field
+                id="evidence-number"
+                label="Numărul procesului-verbal"
+                mark="required"
+                error={fieldError(errors.reportNumber)}
+              >
+                <Input
+                  id="evidence-number"
+                  data-testid="work-accident-report-number"
+                  value={reportNumber}
+                  maxLength={150}
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.reportNumber)}
+                  aria-describedby={errors.reportNumber ? 'evidence-number-error' : undefined}
+                  onChange={(event) => setReportNumber(event.target.value)}
+                  {...replayMask}
+                />
+              </Field>
+              <Field
+                id="evidence-date"
+                label="Data primirii"
+                mark="required"
+                error={fieldError(errors.reportReceivedOn)}
+              >
+                <DatePicker
+                  id="evidence-date"
+                  testId="work-accident-report-date"
+                  value={reportReceivedOn}
+                  min={firstDay}
+                  max={todayIso()}
+                  disabled={busy}
+                  invalid={Boolean(errors.reportReceivedOn)}
+                  describedBy={errors.reportReceivedOn ? 'evidence-date-error' : undefined}
+                  onChange={setReportReceivedOn}
+                  required
+                />
+              </Field>
+            </>
+          )}
           <Field
             id="evidence-explanation"
             label="Ce arată"
@@ -384,6 +552,7 @@ function UploadForm({
               aria-describedby={errors.explanation ? 'evidence-explanation-error' : undefined}
               value={explanation}
               onChange={(event) => setExplanation(event.target.value)}
+              {...replayMask}
             />
           </Field>
         </DialogBody>

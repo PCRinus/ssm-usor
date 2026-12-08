@@ -291,3 +291,25 @@ describe('the dashboard', () => {
     expect(screen.queryByTestId('dashboard-error')).toBeNull();
   });
 });
+
+it('includes an overdue accident step in the to-do count and opens its case', async () => {
+  const item: DashboardSummary['todo']['workAccidents'][number] = {
+    caseId: '91300000-0000-4000-8000-000000000001',
+    clientId: '91400000-0000-4000-8000-000000000001',
+    clientName: 'Rapid Livrări S.R.L.',
+    step: 'communication',
+    victimId: null,
+    dueOn: '2026-10-23',
+    dueAt: '2026-10-23T09:00:00Z',
+    overdue: true,
+  };
+  mockDashboardApi({ ...quietSummary, todo: { ...quietSummary.todo, workAccidents: [item] } });
+  mount();
+  const tile = await screen.findByTestId('dashboard-todo-work-accident');
+  expect(tile.textContent).toContain('Comunicarea evenimentului');
+  expect(tile.textContent).toContain('Rapid Livrări S.R.L. · termen depășit');
+  expect(tile.getAttribute('href')).toBe(
+    `/clienti/${item.clientId}/accidente-de-munca/${item.caseId}`
+  );
+  expect(screen.getByTestId('dashboard-todo-total').textContent).toBe('1 în total');
+});

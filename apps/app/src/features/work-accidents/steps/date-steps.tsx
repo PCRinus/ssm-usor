@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { replayMask } from '@/app/observability/replay-masking';
 
 import { DateDialog, type DateDialogRequest } from '../date-dialog';
+import { StepEvidence } from '../evidence-section';
 import { FiamDocument } from '../fiam/fiam-document';
 import { caseFailure, useCaseActions } from '../use-case-actions';
 import { VictimDialog } from '../victim-dialog';
@@ -279,46 +280,14 @@ export function ItmApprovalStep(props: StepBodyProps) {
   );
 }
 
-const reportReceived: DateTexts = {
-  title: 'Procesul-verbal ITM a venit',
-  label: 'Data primirii',
-  testId: 'work-accident-report-dialog',
-  saved: 'Data procesului-verbal a fost salvată.',
-};
-
 export function ItmReportStep(props: StepBodyProps) {
-  const { step, readOnly, current } = props;
-  const dates = useTriggerDialog(props);
+  const { accident } = props;
+  const receipt = accident.triggers.itmReportReceivedOn;
+  const legacyReceipt = receipt && !accident.files.some(({ purpose }) => purpose === 'itm_report');
   return (
     <>
-      <StepText>Încarcă copia procesului-verbal la Probe, mai jos.</StepText>
-      <RecordedDate
-        props={props}
-        trigger="itmReportReceivedOn"
-        label="Procesul-verbal a fost primit pe"
-        texts={reportReceived}
-        dialog={dates}
-      />
-      <DateError error={dates.error} />
-      <StepActions
-        {...props}
-        completes={false}
-        reopenDate={{ trigger: 'itmReportReceivedOn', label: 'data primirii procesului-verbal' }}
-      >
-        {!readOnly && step.state !== 'done' && (
-          <Button
-            size="sm"
-            variant={current ? 'default' : 'secondary'}
-            data-testid="work-accident-report-received"
-            className="max-sm:w-full"
-            onClick={() => dates.record('itmReportReceivedOn', reportReceived, true)}
-          >
-            <CalendarCheck aria-hidden="true" />
-            Procesul-verbal a venit
-          </Button>
-        )}
-      </StepActions>
-      {dates.dialog}
+      {legacyReceipt && <StepText>Primit pe {printedDate(receipt)}</StepText>}
+      <StepEvidence {...props} purpose="itm_report" />
     </>
   );
 }

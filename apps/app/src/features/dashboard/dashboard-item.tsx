@@ -1,6 +1,7 @@
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import type { DashboardTarget } from './dashboard-links';
 
@@ -34,7 +35,7 @@ export type DashboardItemProps = {
   surface: keyof typeof surfaces;
   count?: number;
   label: string;
-  detail?: string;
+  detail?: ReactNode;
   alert?: boolean;
   target?: DashboardTarget;
   chevron?: boolean;

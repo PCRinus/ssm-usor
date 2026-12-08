@@ -216,6 +216,12 @@ export const updateWorkAccident: RouteHandler<typeof updateWorkAccidentRoute, Ap
   const body = c.req.valid('json');
   const db = createDataClient(c);
   const current = await requireOpenCase(db, clientId, caseId);
+  if (
+    body.itmReportReceivedOn !== undefined &&
+    (current.itm_followup_at ||
+      current.work_accident_evidence_files.some(({ purpose }) => purpose === 'itm_report'))
+  )
+    throw invalidStep();
   const victimsById = new Map(current.work_accident_victims.map((victim) => [victim.id, victim]));
   const result = await saveCase(
     c,
@@ -269,6 +275,11 @@ export const updateWorkAccidentStep: RouteHandler<
   const now = new Date();
   const current = await requireOpenCase(db, clientId, caseId);
   const currentStep = requireStep(toWorkAccident(current, now), step, body.victimId);
+  if (
+    body.completed !== undefined &&
+    (step === 'itm_report' || step === 'minor_report' || step === 'medical_declaration')
+  )
+    throw invalidStep();
   const note = body.note === undefined ? currentStep.note : body.note;
   const extendedDueOn =
     body.extendedDueOn === undefined ? currentStep.extendedDueOn : body.extendedDueOn;

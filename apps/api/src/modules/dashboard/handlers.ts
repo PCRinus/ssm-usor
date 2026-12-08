@@ -3,6 +3,7 @@ import { type DashboardSummary, signatureListSlots } from '@ssm-usor/contracts';
 
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
+import { loadWorkAccidentTodos } from '../work-accidents/cases';
 import type { getDashboardSummaryRoute } from './routes';
 
 const summaryColumns =
@@ -14,7 +15,7 @@ export const getDashboardSummary: RouteHandler<typeof getDashboardSummaryRoute, 
   const { organizationId, role } = c.get('membership');
   const db = createDataClient(c);
 
-  const [summary, months, mySignatures] = await Promise.all([
+  const [summary, months, mySignatures, workAccidents] = await Promise.all([
     db
       .from('dashboard_summary')
       .select(summaryColumns)
@@ -34,6 +35,7 @@ export const getDashboardSummary: RouteHandler<typeof getDashboardSummaryRoute, 
       .eq('organization_id', organizationId)
       .in('slot', [...signatureListSlots])
       .eq('state', 'pending'),
+    loadWorkAccidentTodos(db, organizationId, new Date()),
   ]);
   if (summary.error) throw fromDatabaseError(summary.error, 'dashboard summary');
   if (months.error) throw fromDatabaseError(months.error, 'dashboard month ends');
@@ -57,6 +59,7 @@ export const getDashboardSummary: RouteHandler<typeof getDashboardSummaryRoute, 
           oldestIssuedAt: oldestIssuedAt ? new Date(oldestIssuedAt).toISOString() : null,
         },
         testsPending: count(row?.tests_pending),
+        workAccidents,
       },
       trainings: {
         ssm: {

@@ -229,6 +229,7 @@ describe('apiRequest', () => {
       '/rest/v1/dashboard_summary': () => [],
       '/rest/v1/rpc/dashboard_employees_at_month_ends': () => [],
       '/rest/v1/signature_requests': () => [],
+      '/rest/v1/work_accident_cases': () => [],
     });
 
     const response = await apiRequest('/dashboard/summary');

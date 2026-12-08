@@ -14,7 +14,7 @@ import {
   pageOf,
   workplaceListItem,
 } from '@/test/records';
-import { workAccidentCaseRecord } from '@/test/work-accident-fixture';
+import { workAccidentCaseRecord, workAccidentVictimRecord } from '@/test/work-accident-fixture';
 import {
   mockWorkAccidentCase,
   openWorkAccidentPage,
@@ -64,11 +64,23 @@ const communicated = workAccidentCaseRecord(
 
 function mockCase(
   accident = workAccidentCaseRecord({}, { now }),
-  role: 'owner' | 'specialist' = 'owner'
+  role: 'owner' | 'specialist' = 'owner',
+  reopened = workAccidentCaseRecord({}, { now })
 ) {
   let current = accident;
   mockWorkAccidentCase(() => current, {
     answers: {
+      [`DELETE ${casePath}/ending`]: () => {
+        current = reopened;
+        return Response.json({ case: current });
+      },
+      [`PUT ${casePath}/ending`]: () => {
+        current = workAccidentCaseRecord(
+          { ...current, ending: 'declaration_archived', availableEndings: [], reopenable: true },
+          { now }
+        );
+        return Response.json({ case: current });
+      },
       [`POST ${casePath}/sendings`]: () =>
         Response.json({ sending: current.sendings[0] ?? null }, { status: 201 }),
       [`PATCH ${casePath}/steps/communication`]: () => {
@@ -177,5 +189,103 @@ describe('announcing an event', () => {
     await user.selectOptions(within(dialog).getByTestId('intake-kind'), 'dangerous_incident');
     expect(within(dialog).getByTestId('intake-route').textContent).toContain(routeLabels.itm);
     expect(within(dialog).queryByTestId('intake-itm')).toBeNull();
+
+    await user.selectOptions(within(dialog).getByTestId('intake-start'), 'medical_certificate');
+    expect(within(dialog).getByTestId('intake-certificate')).toBeTruthy();
+    expect(within(dialog).getByTestId('intake-save').textContent).toBe('Deschide dosarul');
   });
+});
+
+it('shows ITM evidence, receipt details, and FIAM with no commission report', async () => {
+  const itm = workAccidentCaseRecord(
+    {
+      victims: [workAccidentVictimRecord({ consequence: 'death' })],
+      sceneChanged: true,
+    },
+    { now }
+  );
+  mockCase(itm);
+  const user = await openWorkAccidentPage();
+  const getSteps = () =>
+    screen.getAllByTestId('work-accident-step').map(({ dataset }) => dataset.step);
+  expect(getSteps()).toEqual([
+    'communication',
+    'scene_changes',
+    'inspector_documents',
+    'itm_report',
+    'fiam',
+    'registers',
+  ]);
+
+  await user.click(within(workAccidentStep('inspector_documents')).getByTestId('work-accident-step-toggle'));
+  expect(
+    within(workAccidentStep('inspector_documents')).getByText(/fișele de instruire se predau în original/i)
+  ).toBeTruthy();
+
+  await user.click(within(workAccidentStep('itm_report')).getByTestId('work-accident-step-toggle'));
+  await user.click(within(workAccidentStep('itm_report')).getByTestId('work-accident-step-upload'));
+  const dialog = await screen.findByTestId('work-accident-evidence-dialog');
+  expect(within(dialog).getByTestId('work-accident-report-number')).toBeTruthy();
+  expect(within(dialog).getByTestId('work-accident-report-date')).toBeTruthy();
+});
+
+it('shows the conditional minor-accident steps and its register', async () => {
+  mockCase(
+    workAccidentCaseRecord(
+      {
+        victims: [workAccidentVictimRecord({ consequence: 'minor' })],
+        minorStatementsTaken: true,
+        minorDossierRequested: true,
+      },
+      { now }
+    )
+  );
+  const user = await openWorkAccidentPage();
+  expect(screen.getAllByTestId('work-accident-step').map(({ dataset }) => dataset.step)).toEqual([
+    'communication',
+    'statements',
+    'minor_report',
+    'dossier_to_itm',
+    'registers',
+  ]);
+  expect(within(workAccidentStep('registers')).getByRole('button').textContent).toContain('anexa 17');
+  await user.click(within(workAccidentStep('minor_report')).getByTestId('work-accident-step-toggle'));
+  expect(
+    within(workAccidentStep('minor_report')).getByTestId('work-accident-step-upload').textContent
+  ).toContain('Încarcă procesul-verbal');
+  await user.click(within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-toggle'));
+  expect(within(workAccidentStep('dossier_to_itm')).queryByTestId('work-accident-dossier')).toBeNull();
+  expect(within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-send')).toBeTruthy();
+});
+
+it('archives a medical declaration, then reopens the case after confirmation', async () => {
+  const start = 'medical_certificate' as const;
+  mockCase(
+    workAccidentCaseRecord(
+      {
+        start,
+        availableEndings: ['declaration_archived'],
+      },
+      { now }
+    ),
+    'owner',
+    workAccidentCaseRecord({ start }, { now })
+  );
+  const user = await openWorkAccidentPage();
+  expect(within(workAccidentStep('medical_declaration')).getByText('În curând')).toBeTruthy();
+  await user.click(screen.getByTestId('work-accident-case-close'));
+  await user.click(await screen.findByTestId('work-accident-ending-confirm'));
+  expect((await screen.findByTestId('work-accident-header-ending')).textContent).toBe(
+    'Declarație arhivată'
+  );
+  expect(screen.queryByTestId('work-accident-facts-edit')).toBeNull();
+  expect(screen.queryByTestId('work-accident-delete')).toBeNull();
+  expect(screen.getAllByTestId('work-accident-step').map(({ dataset }) => dataset.step)).toEqual([
+    'medical_declaration',
+  ]);
+
+  await user.click(screen.getByTestId('work-accident-case-reopen'));
+  await user.click(await screen.findByTestId('work-accident-ending-confirm'));
+  expect(await screen.findByTestId('work-accident-facts-edit')).toBeTruthy();
+  expect(workAccidentStep('communication')).toBeTruthy();
 });

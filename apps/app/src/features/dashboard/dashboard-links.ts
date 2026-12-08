@@ -9,6 +9,11 @@ export const dashboardLinks = {
       search: { sort: 'documentation' as const, order: 'asc' as const },
     }),
   clients: () => linkOptions({ to: '/clienti' }),
+  workAccident: (clientId: string, caseId: string) =>
+    linkOptions({
+      to: '/clienti/$clientId/accidente-de-munca/$caseId',
+      params: { clientId, caseId },
+    }),
   employees: () => linkOptions({ to: '/angajati' }),
   testsPending: () => linkOptions({ to: '/angajati', search: { test: ['pending' as const] } }),
   trainingState: (trainingState: TrainingStateFilter, domain: TrainingDomain) =>

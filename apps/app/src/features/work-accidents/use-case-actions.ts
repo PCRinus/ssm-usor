@@ -7,10 +7,13 @@ import {
 } from '@ssm-usor/contracts';
 
 import {
+  closeWorkAccident,
+  type CloseWorkAccidentRequest,
   createWorkAccidentSending,
   type CreateWorkAccidentSendingRequest,
   getGetWorkAccidentQueryKey,
   getListWorkAccidentDocumentsQueryKey,
+  reopenWorkAccident,
   replaceWorkAccidentCommission,
   type ReplaceWorkAccidentCommissionRequest,
   updateWorkAccident,
@@ -46,6 +49,8 @@ export function caseFailure(cause: unknown, fallback: string) {
       return 'Pasul nu se mai aplică acestui dosar.';
     case workAccidentStatementErrorReasons.caseHasSigned:
       return 'Dosarul are declarații semnate și nu se poate șterge. Se șterge doar odată cu clientul arhivat.';
+    case workAccidentErrorReasons.endingUnavailable:
+      return 'Încheierea aleasă nu se mai aplică acestui dosar.';
     case workAccidentErrorReasons.victimInUse:
       return 'Persoana are deja trimiteri, declarații sau acte în dosar și nu se mai poate scoate.';
     case clientConflictReasons.clientArchived:
@@ -87,6 +92,9 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
   }
 
   return {
+    close: (data: CloseWorkAccidentRequest) =>
+      run(() => closeWorkAccident(clientId, caseId, data, request), settle),
+    reopen: () => run(() => reopenWorkAccident(clientId, caseId, request), settle),
     update: (data: UpdateWorkAccidentRequest) =>
       run(() => updateWorkAccident(clientId, caseId, data, request), settle),
     triggers: (data: Partial<WorkAccidentTriggers>) =>

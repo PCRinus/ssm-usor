@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import {
   getGetClientOverviewQueryKey,
+  getGetDashboardSummaryQueryKey,
   getGetWorkAccidentQueryKey,
   getListWorkAccidentDocumentsQueryKey,
   getListWorkAccidentsQueryKey,
@@ -9,6 +10,7 @@ import {
 
 export function refreshWorkAccidents(queryClient: QueryClient, clientId: string, caseId?: string) {
   return Promise.all([
+    queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() }),
     queryClient.invalidateQueries({ queryKey: getListWorkAccidentsQueryKey(clientId) }),
     queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
     ...(caseId

@@ -10,6 +10,7 @@ import {
   FileExclamationPoint,
   PenLine,
   RefreshCw,
+  TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -19,6 +20,8 @@ import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
 import { useMe } from '@/features/account/use-me';
 import { useBehindSummary } from '@/features/legislation/use-behind-summary';
+import { dueText } from '@/features/work-accidents/work-accident-format';
+import { stepTitles } from '@/features/work-accidents/work-accident-labels';
 
 import {
   firstNameOf,
@@ -103,7 +106,8 @@ const todoTotal = (data: DashboardSummary) =>
   data.todo.mySignatures +
   data.todo.draftsToIssue +
   data.todo.clientsMissingData +
-  data.todo.documentsBehind;
+  data.todo.documentsBehind +
+  data.todo.workAccidents.length;
 
 function DashboardSections({ data, now }: { data: DashboardSummary; now: Date }) {
   const { todo, trainings, nextDue, portfolio, contracts } = data;
@@ -211,8 +215,26 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
             </span>
           )}
         </div>
-        {tiles.length > 0 ? (
+        {total > 0 ? (
           <div className={cn(autoFitGrid, 'gap-2.5 sm:gap-3')}>
+            {todo.workAccidents.map((accident) => (
+              <DashboardItem
+                key={`${accident.caseId}:${accident.step}:${accident.victimId ?? ''}`}
+                icon={TriangleAlert}
+                tone={accident.overdue ? 'red' : 'lime'}
+                surface="tile"
+                label={stepTitles[accident.step]}
+                detail={
+                  <>
+                    <Masked>{accident.clientName}</Masked>
+                    {' · '}
+                    {accident.overdue ? 'termen depășit' : 'azi'}, {dueText(accident)}
+                  </>
+                }
+                target={dashboardLinks.workAccident(accident.clientId, accident.caseId)}
+                testId="dashboard-todo-work-accident"
+              />
+            ))}
             {tiles.map((tile) => (
               <DashboardItem
                 key={tile.testId}

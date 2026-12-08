@@ -7,6 +7,7 @@ import {
   type WorkAccidentKind,
   workAccidentKinds,
   type WorkAccidentRoute,
+  workAccidentStartSchema,
   type WorkAccidentStep,
   workAccidentStepStates,
   type WorkAccidentVictimInput,
@@ -96,7 +97,10 @@ export function refineEventDetails(values: EventDetailsValues, ctx: z.Refinement
 }
 
 export const intakeFormSchema = eventDetailsSchema
-  .extend({ victims: z.array(victimSchema).max(250, 'Poți trece cel mult 250 de persoane.') })
+  .extend({
+    start: workAccidentStartSchema,
+    victims: z.array(victimSchema).max(250, 'Poți trece cel mult 250 de persoane.'),
+  })
   .superRefine((values, ctx) => {
     refineEventDetails(values, ctx);
     if (values.kind !== 'dangerous_incident' && values.victims.length === 0) {
@@ -111,6 +115,7 @@ export const intakeFormSchema = eventDetailsSchema
 export type IntakeFormValues = z.input<typeof intakeFormSchema>;
 
 export const emptyIntakeForm: IntakeFormValues = {
+  start: 'event',
   date: '',
   time: '',
   place: '',
@@ -156,7 +161,7 @@ export function eventDetailsPayload(values: EventDetailsValues) {
 
 export function toCreateRequest(values: IntakeFormValues): CreateWorkAccidentRequest {
   return {
-    start: 'event',
+    start: values.start,
     ...eventDetailsPayload(values),
     victims: values.victims.map(victimDraftInput),
   };

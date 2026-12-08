@@ -1,9 +1,11 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
-  type WorkAccidentDossierEvidenceSection,
+  romanianCalendarDay,
+  uploadWorkAccidentEvidenceQuerySchema,
   workAccidentStatementsBucket,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
+import type { z } from 'zod';
 
 import { createDataClient, type DataClient, everyRow } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -16,6 +18,7 @@ import { type EvidenceRow, findWorkAccident, toEvidence, workAccidentNotFound } 
 import {
   evidenceLocked,
   evidenceUnavailable,
+  invalidStep,
   workAccidentClosed,
   workAccidentDatabaseError,
 } from './errors';
@@ -81,11 +84,7 @@ async function removeEvidence(
 async function uploadEvidence(
   c: Context<ApiEnv>,
   { clientId, caseId }: CaseAddress,
-  query: {
-    fileName: string;
-    explanation: string;
-    dossierSection?: WorkAccidentDossierEvidenceSection;
-  },
+  query: z.infer<typeof uploadWorkAccidentEvidenceQuerySchema>,
   replacesId: string | null
 ) {
   const db = createDataClient(c);
@@ -93,6 +92,30 @@ async function uploadEvidence(
   const accident = await findWorkAccident(db, clientId, caseId);
   if (accident.ending !== 'none') throw workAccidentClosed();
   const replaced = accident.work_accident_evidence_files.find(({ id }) => id === replacesId);
+  if (replacesId && !replaced) throw evidenceUnavailable();
+  const purpose = query.purpose ?? replaced?.purpose ?? null;
+  if (replaced && purpose !== replaced.purpose) throw invalidStep();
+  const route = accident.route_override ?? accident.suggested_route;
+  if (
+    (!replaced &&
+      (purpose === 'itm_report' || purpose === 'inspector_document') &&
+      route !== 'itm') ||
+    (!replaced && purpose === 'minor_report' && route !== 'minor') ||
+    (purpose === 'medical_certificate' && accident.start !== 'medical_certificate')
+  )
+    throw invalidStep();
+  const reportNumber = query.reportNumber ?? replaced?.report_number ?? null;
+  const reportReceivedOn = query.reportReceivedOn ?? replaced?.report_received_on ?? null;
+  if (
+    purpose === 'itm_report'
+      ? !reportNumber ||
+        !reportReceivedOn ||
+        reportReceivedOn < romanianCalendarDay(accident.occurred_at) ||
+        reportReceivedOn > romanianCalendarDay(new Date())
+      : reportNumber || reportReceivedOn
+  ) {
+    throw new ApiError('validation_error', 'Enter the ITM report number and a valid receipt date.');
+  }
   const store = createFileStore(c);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const type = checkedClientFileType(query.fileName, bytes);
@@ -106,6 +129,9 @@ async function uploadEvidence(
       original_file_name: query.fileName,
       explanation: query.explanation,
       dossier_section: query.dossierSection ?? replaced?.dossier_section ?? null,
+      purpose,
+      report_number: reportNumber,
+      report_received_on: reportReceivedOn,
       mime_type: type,
       sha256: await sha256(bytes),
       size_bytes: bytes.length,

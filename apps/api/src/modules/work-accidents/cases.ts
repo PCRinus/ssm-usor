@@ -1,14 +1,17 @@
 import {
   availableWorkAccidentEndings,
   type CountyCode,
+  type DashboardSummary,
   minimumWorkAccidentCommissionSize,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
+  romanianCalendarDay,
   type WorkAccidentCase,
   type WorkAccidentCaseSummary,
   type WorkAccidentCommissionMember,
   workAccidentDossierEvidenceSectionSchema,
   type WorkAccidentEvidence,
+  workAccidentEvidencePurposeSchema,
   type WorkAccidentOverview,
   type WorkAccidentPlace,
   type WorkAccidentSending,
@@ -29,26 +32,37 @@ const victimState =
   'id, consequence, registering_employer_name, work_accident_incapacity_periods(started_on, ended_on, outcome)';
 export const sendingColumns =
   'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id), work_accident_sending_documents(revision_id)';
-const caseStateColumns = `id, kind, occurred_at, description, suggested_route, route_override,
+const caseStateRelations = `${steps},
+  route_files:work_accident_evidence_files(id, replaces_id, purpose, ready_at, deleting_at, report_received_on, created_at),
+  declarations:work_accident_statements(role, state, signed_at, requested_at, signed_pdf_path, paper_original_path)` as const;
+const caseStateColumns = `id, kind, occurred_at, suggested_route, route_override,
   start, ending, deleting_at, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
-  investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, ${steps}` as const;
+  investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, itm_followup_at, ${caseStateRelations}` as const;
 
 function caseListQuery(db: DataClient) {
   return db
     .from('work_accident_cases')
     .select(
-      `${caseStateColumns}, work_accident_victims(${victimState}, outside_name, employees(first_name, last_name))`
-    );
+      `${caseStateColumns}, description, work_accident_victims(${victimState}, outside_name, employees(first_name, last_name))`
+    )
+    .not('route_files.purpose', 'is', null)
+    .eq('declarations.role', 'medical_declaration');
 }
 
 function caseDetailQuery(db: DataClient) {
-  return db.from('work_accident_cases').select(`*, ${steps},
+  return db
+    .from('work_accident_cases')
+    .select(
+      `*, ${caseStateRelations},
     client_workplaces!work_accident_cases_workplace_in_client(name, county_code, archived_at),
     work_accident_victims(${victimState}, employee_id, outside_name, outside_cnp, outside_employer_name, worker_facts_override, employees(first_name, last_name, ${workerFactColumns})),
     work_accident_sendings(${sendingColumns}), work_accident_evidence_files(*),
     work_accident_commission_members(id, user_id, name, job_title, role, sort_order),
     work_accident_statements(id, employee_id, outside_name, outside_employer_name, victim_id, role, state,
-      requested_at, signed_at, filed_at, voided_at, employees(first_name, last_name))`);
+      requested_at, signed_at, filed_at, voided_at, employees(first_name, last_name))`
+    )
+    .not('route_files.purpose', 'is', null)
+    .eq('declarations.role', 'medical_declaration');
 }
 
 type CaseListRow = QueryData<ReturnType<typeof caseListQuery>>[number];
@@ -83,6 +97,49 @@ export async function listWorkAccidentRows(
     if (openOnly) query.eq('ending', 'none');
     return query.order('occurred_at', { ascending: false }).order('id').range(from, to);
   }, 'list accident cases');
+}
+
+export async function loadWorkAccidentTodos(db: DataClient, organizationId: string, now: Date) {
+  const rows = await everyRow(
+    (from, to) =>
+      db
+        .from('work_accident_cases')
+        .select(
+          `${caseStateColumns}, client_id,
+          clients!work_accident_cases_client_in_organization!inner(legal_name),
+          work_accident_victims(${victimState})`
+        )
+        .eq('organization_id', organizationId)
+        .eq('ending', 'none')
+        .is('deleting_at', null)
+        .is('clients.archived_at', null)
+        .not('route_files.purpose', 'is', null)
+        .eq('declarations.role', 'medical_declaration')
+        .order('id')
+        .range(from, to),
+    'list dashboard accident cases'
+  );
+  const today = romanianCalendarDay(now);
+  return rows
+    .flatMap((row): DashboardSummary['todo']['workAccidents'] =>
+      caseState(row, now).steps.flatMap(({ step, state, victimId, dueOn, dueAt }) =>
+        dueOn && dueOn <= today && (state === 'overdue' || state === 'due')
+          ? [
+              {
+                clientId: row.client_id,
+                clientName: row.clients.legal_name,
+                caseId: row.id,
+                step,
+                victimId,
+                dueOn,
+                dueAt,
+                overdue: state === 'overdue',
+              },
+            ]
+          : []
+      )
+    )
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
 }
 
 function victimRegistration(
@@ -130,7 +187,31 @@ function toVictim(row: VictimRow): WorkAccidentVictim {
   };
 }
 
-function caseState(row: CaseListRow, now: Date) {
+type CaseStateRow = Omit<CaseListRow, 'description' | 'work_accident_victims'> & {
+  work_accident_victims: Pick<
+    VictimNameRow,
+    'id' | 'consequence' | 'registering_employer_name' | 'work_accident_incapacity_periods'
+  >[];
+};
+
+function caseState(row: CaseStateRow, now: Date) {
+  const readyFiles = (row.route_files ?? []).filter((file) => file.ready_at && !file.deleting_at);
+  const replacedIds = new Set(readyFiles.map(({ replaces_id }) => replaces_id));
+  const currentFiles = readyFiles.filter(({ id }) => !replacedIds.has(id));
+  const followupAt = row.itm_followup_at ? Date.parse(row.itm_followup_at) : null;
+  const itmReport = currentFiles
+    .filter(
+      ({ purpose, created_at }) =>
+        purpose === 'itm_report' && (followupAt === null || Date.parse(created_at) >= followupAt)
+    )
+    .sort((a, b) => b.ready_at!.localeCompare(a.ready_at!) || b.id.localeCompare(a.id))[0];
+  const minorReport = currentFiles.find(({ purpose }) => purpose === 'minor_report');
+  const declaration = (row.declarations ?? []).find(
+    ({ role, state, signed_pdf_path, paper_original_path }) =>
+      role === 'medical_declaration' &&
+      (((state === 'signed' || state === 'in_dossier') && signed_pdf_path) ||
+        ((state === 'on_paper' || state === 'in_dossier') && paper_original_path))
+  );
   const facts = {
     kind: row.kind,
     start: row.start,
@@ -141,7 +222,7 @@ function caseState(row: CaseListRow, now: Date) {
       investigationEndedOn: row.investigation_ended_on,
       dossierReturnedOn: row.dossier_returned_on,
       itmApprovalReceivedOn: row.itm_approval_received_on,
-      itmReportReceivedOn: row.itm_report_received_on,
+      itmReportReceivedOn: itmReport?.report_received_on ?? row.itm_report_received_on,
     },
     sceneChanged: row.scene_changed,
     minorStatementsTaken: row.minor_statements_taken,
@@ -154,14 +235,27 @@ function caseState(row: CaseListRow, now: Date) {
       incapacityPeriods: victimPeriods(victim),
     })),
   };
-  const records = row.work_accident_steps.map((record) => ({
+  const records: Pick<
+    WorkAccidentCase['steps'][number],
+    'step' | 'victimId' | 'completedAt' | 'note' | 'extendedDueOn'
+  >[] = row.work_accident_steps.map((record) => ({
     step: record.step,
     victimId: record.victim_id,
     completedAt: record.completed_at,
     note: record.note,
     extendedDueOn: record.extended_due_on,
   }));
-  return { facts, steps: workAccidentStepStates(facts, records, now) };
+  for (const [step, completedAt] of [
+    ['itm_report', itmReport?.ready_at],
+    ['minor_report', minorReport?.ready_at],
+    ['medical_declaration', declaration?.signed_at ?? declaration?.requested_at],
+  ] as const) {
+    if (completedAt)
+      records.push({ step, completedAt, victimId: null, note: null, extendedDueOn: null });
+  }
+  const canArchiveDeclaration =
+    Boolean(declaration) && currentFiles.some(({ purpose }) => purpose === 'medical_certificate');
+  return { facts, steps: workAccidentStepStates(facts, records, now), canArchiveDeclaration };
 }
 
 function caseSummary(
@@ -242,6 +336,9 @@ export function toEvidence(row: EvidenceRow): WorkAccidentEvidence {
     dossierSection: workAccidentDossierEvidenceSectionSchema
       .nullable()
       .parse(row.dossier_section ?? null),
+    purpose: workAccidentEvidencePurposeSchema.nullable().parse(row.purpose ?? null),
+    reportNumber: row.report_number ?? null,
+    reportReceivedOn: row.report_received_on ?? null,
     mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
     uploadedBy: row.uploaded_by,
@@ -310,7 +407,7 @@ function toStatementSummary(
 }
 
 export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase {
-  const { facts, steps: stepList } = caseState(row, now);
+  const { facts, steps: stepList, canArchiveDeclaration } = caseState(row, now);
   const sendings = row.work_accident_sendings
     .map(toSending)
     .sort((a, b) => b.sentOn.localeCompare(a.sentOn) || b.createdAt.localeCompare(a.createdAt));
@@ -328,7 +425,9 @@ export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase 
     unitCaen: row.unit_caen,
     ownershipForm: row.ownership_form,
     closedAt: row.closed_at,
-    availableEndings: availableWorkAccidentEndings(facts, stepList, communicationSent),
+    availableEndings: availableWorkAccidentEndings(facts, stepList, communicationSent).filter(
+      (ending) => ending !== 'declaration_archived' || canArchiveDeclaration
+    ),
     victims: row.work_accident_victims.map(toVictim),
     steps: stepList,
     commission: row.work_accident_commission_members

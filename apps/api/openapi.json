@@ -883,6 +883,74 @@
               "testsPending": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "workAccidents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "type": "string",
+                      "enum": [
+                        "medical_declaration",
+                        "communication",
+                        "commission_decision",
+                        "scene_note",
+                        "scene_changes",
+                        "statements",
+                        "evidence",
+                        "investigation",
+                        "dossier_to_itm",
+                        "dossier_rework",
+                        "itm_approval",
+                        "inspector_documents",
+                        "itm_report",
+                        "minor_report",
+                        "fiam",
+                        "fiam_annex",
+                        "registers"
+                      ]
+                    },
+                    "victimId": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "uuid"
+                    },
+                    "dueAt": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    },
+                    "clientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "caseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "dueOn": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "step",
+                    "victimId",
+                    "dueAt",
+                    "clientId",
+                    "clientName",
+                    "caseId",
+                    "dueOn",
+                    "overdue"
+                  ]
+                }
               }
             },
             "required": [
@@ -891,7 +959,8 @@
               "clientsMissingData",
               "documentsBehind",
               "employeeSignatures",
-              "testsPending"
+              "testsPending",
+              "workAccidents"
             ]
           },
           "trainings": {
@@ -31401,6 +31470,26 @@
             "nullable": true,
             "enum": ["c", "d", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", null]
           },
+          "purpose": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "inspector_document",
+              "itm_report",
+              "minor_report",
+              "medical_certificate",
+              null
+            ]
+          },
+          "reportNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportReceivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
           "mimeType": {
             "type": "string"
           },
@@ -31432,6 +31521,9 @@
           "fileName",
           "explanation",
           "dossierSection",
+          "purpose",
+          "reportNumber",
+          "reportReceivedOn",
           "mimeType",
           "sizeBytes",
           "uploadedBy",
@@ -69551,6 +69643,34 @@
             "required": false,
             "name": "dossierSection",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["inspector_document", "itm_report", "minor_report", "medical_certificate"]
+            },
+            "required": false,
+            "name": "purpose",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150
+            },
+            "required": false,
+            "name": "reportNumber",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "reportReceivedOn",
+            "in": "query"
           }
         ],
         "requestBody": {
@@ -69712,6 +69832,34 @@
             },
             "required": false,
             "name": "dossierSection",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["inspector_document", "itm_report", "minor_report", "medical_certificate"]
+            },
+            "required": false,
+            "name": "purpose",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150
+            },
+            "required": false,
+            "name": "reportNumber",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "reportReceivedOn",
             "in": "query"
           }
         ],

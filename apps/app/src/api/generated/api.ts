@@ -598,6 +598,42 @@ export type DashboardSummaryTodoEmployeeSignatures = {
   oldestIssuedAt: string | null;
 };
 
+export type DashboardSummaryTodoWorkAccidentsItemStep =
+  (typeof DashboardSummaryTodoWorkAccidentsItemStep)[keyof typeof DashboardSummaryTodoWorkAccidentsItemStep];
+
+export const DashboardSummaryTodoWorkAccidentsItemStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
+export type DashboardSummaryTodoWorkAccidentsItem = {
+  step: DashboardSummaryTodoWorkAccidentsItemStep;
+  /** @nullable */
+  victimId: string | null;
+  /** @nullable */
+  dueAt: string | null;
+  clientId: string;
+  clientName: string;
+  caseId: string;
+  dueOn: string;
+  overdue: boolean;
+};
+
 export type DashboardSummaryTodo = {
   /** @minimum 0 */
   mySignatures: number;
@@ -610,6 +646,7 @@ export type DashboardSummaryTodo = {
   employeeSignatures: DashboardSummaryTodoEmployeeSignatures;
   /** @minimum 0 */
   testsPending: number;
+  workAccidents: DashboardSummaryTodoWorkAccidentsItem[];
 };
 
 export interface DashboardTrainingCounts {
@@ -18899,6 +18936,19 @@ export const WorkAccidentEvidenceDossierSection = {
   r: 'r',
 } as const;
 
+/**
+ * @nullable
+ */
+export type WorkAccidentEvidencePurpose =
+  (typeof WorkAccidentEvidencePurpose)[keyof typeof WorkAccidentEvidencePurpose] | null;
+
+export const WorkAccidentEvidencePurpose = {
+  inspector_document: 'inspector_document',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  medical_certificate: 'medical_certificate',
+} as const;
+
 export type WorkAccidentEvidenceState =
   (typeof WorkAccidentEvidenceState)[keyof typeof WorkAccidentEvidenceState];
 
@@ -18916,6 +18966,12 @@ export interface WorkAccidentEvidence {
   explanation: string;
   /** @nullable */
   dossierSection: WorkAccidentEvidenceDossierSection;
+  /** @nullable */
+  purpose: WorkAccidentEvidencePurpose;
+  /** @nullable */
+  reportNumber: string | null;
+  /** @nullable */
+  reportReceivedOn: string | null;
   mimeType: string;
   sizeBytes: number;
   /** @nullable */
@@ -21238,6 +21294,13 @@ export type UploadWorkAccidentEvidenceParams = {
    */
   explanation: string;
   dossierSection?: UploadWorkAccidentEvidenceDossierSection;
+  purpose?: UploadWorkAccidentEvidencePurpose;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  reportNumber?: string;
+  reportReceivedOn?: string;
 };
 
 export type UploadWorkAccidentEvidenceDossierSection =
@@ -21260,6 +21323,16 @@ export const UploadWorkAccidentEvidenceDossierSection = {
   r: 'r',
 } as const;
 
+export type UploadWorkAccidentEvidencePurpose =
+  (typeof UploadWorkAccidentEvidencePurpose)[keyof typeof UploadWorkAccidentEvidencePurpose];
+
+export const UploadWorkAccidentEvidencePurpose = {
+  inspector_document: 'inspector_document',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  medical_certificate: 'medical_certificate',
+} as const;
+
 export type ReplaceWorkAccidentEvidenceParams = {
   /**
    * @minLength 1
@@ -21272,6 +21345,13 @@ export type ReplaceWorkAccidentEvidenceParams = {
    */
   explanation: string;
   dossierSection?: ReplaceWorkAccidentEvidenceDossierSection;
+  purpose?: ReplaceWorkAccidentEvidencePurpose;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  reportNumber?: string;
+  reportReceivedOn?: string;
 };
 
 export type ReplaceWorkAccidentEvidenceDossierSection =
@@ -21292,6 +21372,16 @@ export const ReplaceWorkAccidentEvidenceDossierSection = {
   p: 'p',
   q: 'q',
   r: 'r',
+} as const;
+
+export type ReplaceWorkAccidentEvidencePurpose =
+  (typeof ReplaceWorkAccidentEvidencePurpose)[keyof typeof ReplaceWorkAccidentEvidencePurpose];
+
+export const ReplaceWorkAccidentEvidencePurpose = {
+  inspector_document: 'inspector_document',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  medical_certificate: 'medical_certificate',
 } as const;
 
 export type UploadWorkAccidentStatementPaperOriginalParams = {

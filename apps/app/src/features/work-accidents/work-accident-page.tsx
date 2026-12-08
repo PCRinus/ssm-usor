@@ -20,6 +20,7 @@ import { CurrentClientHeaderFact } from '@/features/clients/client-fact';
 import { HeaderFact, RecordHeader, RecordHeaderPending } from '@/features/clients/record-header';
 import { formatRoDateOf } from '@/lib/dates';
 
+import { CaseEndingActions } from './case-ending-actions';
 import { caseItms } from './case-itm';
 import { CaseFactsSection, OpisSection, SendingsSection, VictimsSection } from './case-sections';
 import { CaseSteps } from './case-steps';
@@ -48,7 +49,11 @@ export function WorkAccidentPage() {
 
   return (
     <div data-testid="work-accident-page" className="grid gap-5">
-      <CaseHeader accident={accident} itmName={itm?.name ?? null} />
+      <CaseHeader
+        accident={accident}
+        itmName={itm?.name ?? null}
+        clientArchived={client.archivedAt !== null}
+      />
       <CaseSteps
         accident={accident}
         readOnly={readOnly}
@@ -63,7 +68,15 @@ export function WorkAccidentPage() {
   );
 }
 
-function CaseHeader({ accident, itmName }: { accident: AccidentCase; itmName: string | null }) {
+function CaseHeader({
+  accident,
+  itmName,
+  clientArchived,
+}: {
+  accident: AccidentCase;
+  itmName: string | null;
+  clientArchived: boolean;
+}) {
   const me = useMe();
   const isOwner = me.data?.membership?.role === 'owner';
   const [deleting, setDeleting] = useState(false);
@@ -83,7 +96,9 @@ function CaseHeader({ accident, itmName }: { accident: AccidentCase; itmName: st
             <CurrentClientHeaderFact />
             {consequence && (
               <HeaderFact label="Urmări">
-                <span data-testid="work-accident-header-consequence">{consequence}</span>
+                <span data-testid="work-accident-header-consequence" {...replayMask}>
+                  {consequence}
+                </span>
               </HeaderFact>
             )}
             <HeaderFact label="Cercetează">
@@ -101,17 +116,21 @@ function CaseHeader({ accident, itmName }: { accident: AccidentCase; itmName: st
           </>
         }
         actions={
-          isOwner &&
-          !communicated && (
-            <Button
-              variant="destructive-outline"
-              size="sm"
-              data-testid="work-accident-delete"
-              onClick={() => setDeleting(true)}
-            >
-              <Trash2 aria-hidden="true" />
-              Șterge dosarul…
-            </Button>
+          !clientArchived && (
+            <>
+              <CaseEndingActions accident={accident} />
+              {isOwner && !communicated && accident.ending === 'none' && (
+                <Button
+                  variant="destructive-outline"
+                  size="sm"
+                  data-testid="work-accident-delete"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 aria-hidden="true" />
+                  Șterge dosarul…
+                </Button>
+              )}
+            </>
           )
         }
       />

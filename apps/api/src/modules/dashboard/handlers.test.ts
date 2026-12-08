@@ -1,5 +1,5 @@
 import { dashboardSummarySchema, type OrganizationRole } from '@ssm-usor/contracts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { apiRequest } from '../../test/request';
 import {
@@ -53,11 +53,18 @@ function mockUpstream({
   role = 'owner',
   rows = [summaryRow],
   mySignatures = 3,
-}: { role?: OrganizationRole; rows?: unknown[]; mySignatures?: number } = {}) {
+  accidents = [],
+}: {
+  role?: OrganizationRole;
+  rows?: unknown[];
+  mySignatures?: number;
+  accidents?: unknown[];
+} = {}) {
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
     '/rest/v1/dashboard_summary': () => rows,
     '/rest/v1/rpc/dashboard_employees_at_month_ends': () => monthEnds,
+    '/rest/v1/work_accident_cases': () => accidents,
     '/rest/v1/signature_requests': () =>
       new Response(null, {
         headers: { 'content-range': mySignatures ? `0-0/${mySignatures}` : '*/0' },
@@ -85,6 +92,7 @@ describe('GET /dashboard/summary', () => {
         documentsBehind: 3,
         employeeSignatures: { pending: 9, oldestIssuedAt: '2026-10-20T08:30:00.000Z' },
         testsPending: 2,
+        workAccidents: [],
       },
       trainings: {
         ssm: { overdue: 3, due: 5, untrained: 2, current: 30, total: 40 },
@@ -150,10 +158,62 @@ describe('GET /dashboard/summary', () => {
       documentsBehind: 0,
       employeeSignatures: { pending: 0, oldestIssuedAt: null },
       testsPending: 0,
+      workAccidents: [],
     });
     expect(body.trainings.ssm).toEqual({ overdue: 0, due: 0, untrained: 0, current: 0, total: 0 });
     expect(body.nextDue).toBeNull();
     expect(body.portfolio.activeClients).toBe(0);
     expect(body.contracts).toEqual({ receivedToConfirm: 0, endingWithin60Days: 0 });
   });
+});
+
+it('includes only open-case steps due today or overdue using the case deadlines', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-05T07:00:00Z'), toFake: ['Date'] });
+  onTestFinished(() => vi.useRealTimers());
+  const yesterday = '2026-12-04T09:00:00Z';
+  const older = '2026-12-03T09:00:00Z';
+  const baseCase = {
+    id: 'a9300000-0000-4000-8000-000000000001',
+    client_id: 'a9400000-0000-4000-8000-000000000002',
+    clients: { legal_name: 'Rapid Livrări S.R.L.' },
+    kind: 'accident',
+    start: 'event',
+    ending: 'none',
+    suggested_route: 'minor',
+    route_override: null,
+    itm_followup_at: null,
+    work_accident_victims: [],
+    work_accident_steps: [],
+  };
+  mockUpstream({
+    accidents: [
+      { ...baseCase, occurred_at: yesterday },
+      { ...baseCase, id: 'a9300000-0000-4000-8000-000000000002', occurred_at: older },
+      {
+        ...baseCase,
+        id: 'a9300000-0000-4000-8000-000000000003',
+        occurred_at: new Date().toISOString(),
+      },
+      {
+        ...baseCase,
+        id: 'a9300000-0000-4000-8000-000000000004',
+        occurred_at: older,
+        work_accident_steps: [{ step: 'communication', victim_id: null, completed_at: older }],
+      },
+    ],
+  });
+  const body = dashboardSummarySchema.parse(await (await request()).json());
+  expect(body.todo.workAccidents).toMatchObject([
+    { step: 'communication', caseId: 'a9300000-0000-4000-8000-000000000002', overdue: true },
+    {
+      step: 'communication',
+      caseId: baseCase.id,
+      clientName: 'Rapid Livrări S.R.L.',
+      overdue: false,
+    },
+  ]);
+  const query = callsTo('/rest/v1/work_accident_cases')[0]!.url.searchParams;
+  expect(query.get('organization_id')).toBe(`eq.${organizationId}`);
+  expect(query.get('ending')).toBe('eq.none');
+  expect(query.get('clients.archived_at')).toBe('is.null');
 });

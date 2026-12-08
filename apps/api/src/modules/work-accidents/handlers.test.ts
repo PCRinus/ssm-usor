@@ -83,6 +83,7 @@ const row: CaseDetailRow = {
   dossier_returned_on: null,
   itm_approval_received_on: null,
   itm_report_received_on: null,
+  itm_followup_at: null,
   deleting_at: null,
   communication_completed_at: null,
   created_by: testUser.id,
@@ -91,6 +92,8 @@ const row: CaseDetailRow = {
   work_accident_steps: [],
   work_accident_sendings: [],
   work_accident_evidence_files: [],
+  route_files: [],
+  declarations: [],
   work_accident_commission_members: [],
   work_accident_statements: [],
   work_accident_victims: [
@@ -124,6 +127,9 @@ const file: EvidenceRow = {
   ready_at: now,
   locked_at: null,
   dossier_section: null,
+  purpose: null,
+  report_number: null,
+  report_received_on: null,
   deleting_at: null,
   created_at: now,
 };
@@ -1372,3 +1378,246 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
     });
   }
 );
+
+it.each([
+  {
+    label: 'ITM',
+    facts: { suggested_route: 'itm', scene_changed: true },
+    consequence: 'death',
+    steps: [
+      'communication',
+      'scene_changes',
+      'inspector_documents',
+      'itm_report',
+      'fiam',
+      'registers',
+    ],
+  },
+  {
+    label: 'minor',
+    facts: {
+      suggested_route: 'minor',
+      minor_statements_taken: true,
+      minor_dossier_requested: true,
+    },
+    consequence: 'minor',
+    steps: ['communication', 'statements', 'minor_report', 'dossier_to_itm', 'registers'],
+  },
+  {
+    label: 'dangerous incident',
+    facts: { suggested_route: 'itm', kind: 'dangerous_incident' },
+    consequence: null,
+    steps: ['communication', 'inspector_documents', 'itm_report', 'registers'],
+  },
+  {
+    label: 'missing person',
+    facts: { suggested_route: 'itm', kind: 'missing_person' },
+    consequence: 'unknown',
+    steps: ['communication', 'inspector_documents', 'itm_report'],
+  },
+])('plans the $label route from case facts', async ({ facts, consequence, steps }) => {
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        ...facts,
+        work_accident_victims: consequence
+          ? row.work_accident_victims.map((victim) => ({
+              ...victim,
+              consequence,
+              registering_employer_name: null,
+            }))
+          : [],
+      },
+    ],
+  });
+  const result = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect(result.steps.map(({ step }) => step)).toEqual(steps);
+  if (facts.kind === 'missing_person') expect(result.availableEndings).toEqual([]);
+});
+
+it('keeps completed common and route-specific steps when switching to ITM and back', async () => {
+  let saved: CaseDetailRow = {
+    ...row,
+    work_accident_steps: (['communication', 'scene_note'] as const).map((step) => ({
+      step,
+      victim_id: null,
+      completed_at: now,
+      note: null,
+      extended_due_on: null,
+    })),
+  };
+  upstream({
+    [getRows]: () => [saved],
+    [saveCase]: ({ body }) => {
+      const {
+        p_changes: { route_override },
+      } = body as {
+        p_changes: { route_override: CaseDetailRow['route_override'] };
+      };
+      saved = { ...saved, route_override };
+      return caseId;
+    },
+  });
+  const move = async (routeOverride: 'itm' | null) =>
+    workAccidentCaseResponseSchema.parse(
+      await (await request(path, 'PATCH', { routeOverride, expectedUpdatedAt: happened })).json()
+    ).case;
+  const itm = await move('itm');
+  expect(itm.steps.find(({ step }) => step === 'communication')?.state).toBe('done');
+  expect(itm.steps.map(({ step }) => step)).not.toContain('scene_note');
+  const commission = await move(null);
+  expect(commission.steps.find(({ step }) => step === 'scene_note')?.state).toBe('done');
+});
+
+it('requires the ITM report number and receipt date and records them on the uploaded file', async () => {
+  const itmReport = {
+    ...file,
+    purpose: 'itm_report',
+    report_number: '923',
+    report_received_on: '2026-12-05',
+  };
+  upstream({
+    [getRows]: () => [{ ...row, route_override: 'itm' }],
+    [evidenceRows]: (call) =>
+      Response.json(call.method === 'POST' ? { ...itmReport, ready_at: null } : itmReport),
+    [`${storage}/${file.storage_path}`]: () => ({ Key: file.storage_path }),
+  });
+  const upload = (query: string) =>
+    apiRequest(
+      `${path}/evidence?fileName=Raport.pdf&explanation=Raport&purpose=itm_report${query}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: new Blob(['%PDF-1.7']),
+      },
+      env
+    );
+  expect((await upload('')).status).toBe(400);
+  const response = await upload('&reportNumber=923&reportReceivedOn=2026-12-05');
+  expect(response.status).toBe(201);
+  expect(workAccidentEvidenceResponseSchema.parse(await response.json()).file).toMatchObject({
+    purpose: 'itm_report',
+    reportNumber: '923',
+    reportReceivedOn: '2026-12-05',
+    state: 'ready',
+  });
+  expect(callsTo(evidenceRows)[0]?.body).toMatchObject({
+    purpose: 'itm_report',
+    report_number: '923',
+    report_received_on: '2026-12-05',
+  });
+});
+
+it('archives a received medical declaration and certificate before communication, then reopens it', async () => {
+  const medical: CaseDetailRow = { ...row, start: 'medical_certificate' };
+  const declared: CaseDetailRow = {
+    ...medical,
+    declarations: [
+      {
+        role: 'medical_declaration',
+        state: 'signed',
+        signed_at: now,
+        requested_at: now,
+        signed_pdf_path: 'invented/signed.pdf',
+        paper_original_path: null,
+      },
+    ],
+  };
+  const certificate = { ...file, purpose: 'medical_certificate' };
+  let saved: CaseDetailRow = medical;
+  upstream({
+    [getRows]: ({ method, body }) => {
+      if (method === 'PATCH') {
+        const { ending, closed_at } = body as Pick<CaseDetailRow, 'ending' | 'closed_at'>;
+        saved = { ...saved, ending, closed_at };
+        return [{ id: caseId }];
+      }
+      return [saved];
+    },
+  });
+  const read = async () =>
+    workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect((await read()).steps).toContainEqual(
+    expect.objectContaining({ step: 'communication', state: 'overdue' })
+  );
+  saved = declared;
+  const archive = () => request(`${path}/ending`, 'PUT', { ending: 'declaration_archived' });
+  expect(await reasonOf(await archive())).toBe('work_accident_ending_unavailable');
+  saved = {
+    ...declared,
+    route_files: [certificate],
+    work_accident_evidence_files: [certificate],
+    communication_completed_at: now,
+  };
+  expect(await reasonOf(await archive())).toBe('work_accident_ending_unavailable');
+  saved = { ...saved, communication_completed_at: null };
+
+  expect((await archive()).status).toBe(200);
+  expect(await read()).toMatchObject({
+    ending: 'declaration_archived',
+    steps: [{ step: 'medical_declaration', state: 'done' }],
+    files: [{ purpose: 'medical_certificate' }],
+  });
+  expect(
+    (await request(`${path}/steps/medical_declaration`, 'PATCH', { completed: false })).status
+  ).toBe(409);
+  expect((await request(`${path}/ending`, 'DELETE')).status).toBe(200);
+  expect(await read()).toMatchObject({ ending: 'none', files: [{ id: fileId }] });
+});
+
+it('shows a new ITM report and FIAM due after earlier report evidence stays in a follow-up case', async () => {
+  const earlier = {
+    ...file,
+    purpose: 'itm_report',
+    report_number: '700',
+    report_received_on: '2026-12-04',
+    ready_at: '2026-12-04T10:00:00Z',
+    created_at: '2026-12-04T10:00:00Z',
+  };
+  const latest = {
+    ...earlier,
+    id: replacementId,
+    report_number: '923',
+    report_received_on: '2026-12-05',
+    ready_at: now,
+    created_at: now,
+  };
+  let files = [earlier];
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        suggested_route: 'itm',
+        itm_followup_at: '2026-12-05T09:00:00Z',
+        route_files: files,
+        work_accident_evidence_files: files,
+        work_accident_victims: row.work_accident_victims.map((victim) => ({
+          ...victim,
+          consequence: 'confirmed_invalidity',
+          registering_employer_name: null,
+        })),
+      },
+    ],
+  });
+  const read = async () =>
+    workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  const waiting = await read();
+  expect(waiting.files).toMatchObject([{ id: fileId, reportNumber: '700' }]);
+  expect(waiting.triggers.itmReportReceivedOn).toBeNull();
+  expect(waiting.steps).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ step: 'itm_report', state: 'due' }),
+      expect.objectContaining({ step: 'fiam', state: 'waiting_for_trigger' }),
+    ])
+  );
+  files = [earlier, latest];
+  const received = await read();
+  expect(received.files).toHaveLength(2);
+  expect(received.steps).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ step: 'itm_report', state: 'done' }),
+      expect.objectContaining({ step: 'fiam', state: 'due', dueOn: '2026-12-09' }),
+    ])
+  );
+});

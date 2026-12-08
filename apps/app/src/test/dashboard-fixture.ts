@@ -23,6 +23,7 @@ export const busySummary: DashboardSummary = {
     documentsBehind: 11,
     employeeSignatures: { pending: 27, oldestIssuedAt: '2026-10-12T07:30:00.000Z' },
     testsPending: 19,
+    workAccidents: [],
   },
   trainings: {
     ssm: { overdue: 22, due: 41, untrained: 31, current: 318, total: 412 },
@@ -46,6 +47,7 @@ export const quietSummary: DashboardSummary = {
     documentsBehind: 0,
     employeeSignatures: { pending: 0, oldestIssuedAt: null },
     testsPending: 0,
+    workAccidents: [],
   },
   trainings: {
     ssm: { overdue: 0, due: 4, untrained: 0, current: 408, total: 412 },

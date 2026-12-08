@@ -2,6 +2,7 @@ import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
 
 import type { GeneratedType } from '../case-documents';
 import { CommissionBlock } from '../commission-block';
+import { StepEvidence } from '../evidence-section';
 import { FiamDocument } from '../fiam/fiam-document';
 import { StatementsStepBody } from '../statements/statements-step';
 import { caseDocumentTitles } from '../work-accident-labels';
@@ -45,10 +46,18 @@ export function DocumentStep(props: StepBodyProps) {
 }
 
 export function MinorReportStep(props: StepBodyProps) {
+  return <StepEvidence {...props} purpose="minor_report" />;
+}
+
+export function InspectorDocumentsStep(props: StepBodyProps) {
   return (
     <>
-      <StepText>Încarcă procesul-verbal la Probe, mai jos.</StepText>
-      <StepActions {...props} />
+      {props.accident.victims.some(({ consequence }) => consequence === 'death') && (
+        <StepText>În caz de deces, fișele de instruire se predau în original.</StepText>
+      )}
+      <StepEvidence {...props} purpose="inspector_document" />
+      <StepSendings {...props} />
+      <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />
     </>
   );
 }
@@ -68,7 +77,9 @@ export function EvidenceStep(props: StepBodyProps) {
 }
 
 export function SendingStep(props: StepBodyProps) {
-  const dossier = props.step.step === 'dossier_to_itm' || props.step.step === 'dossier_rework';
+  const dossier =
+    props.accident.route === 'commission' &&
+    (props.step.step === 'dossier_to_itm' || props.step.step === 'dossier_rework');
   return (
     <>
       {dossier && <DossierPanel accident={props.accident} readOnly={props.readOnly} />}
@@ -109,14 +120,20 @@ export function FiamStep(props: StepBodyProps) {
 }
 
 export function RegistersStep(props: StepBodyProps) {
+  const manual = props.accident.route === 'minor' || props.accident.kind === 'dangerous_incident';
   return (
     <>
-      <ComingSoon>Registrele se completează în curând din dosare.</ComingSoon>
+      {!manual && <ComingSoon>Registrele se completează în curând din dosare.</ComingSoon>}
       <StepActions {...props} />
     </>
   );
 }
 
-export function MedicalDeclarationStep() {
-  return <ComingSoon />;
+export function MedicalDeclarationStep(props: StepBodyProps) {
+  return (
+    <>
+      {props.step.state !== 'done' && <ComingSoon>În curând</ComingSoon>}
+      <StepEvidence {...props} purpose="medical_certificate" />
+    </>
+  );
 }

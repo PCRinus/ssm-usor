@@ -63,8 +63,15 @@ export function stepDeadline(
 
 export const stepTitle = (
   step: Pick<WorkAccidentStep, 'step' | 'victimId'>,
-  victims: readonly { id: string; displayName: string }[]
+  victims: readonly { id: string; displayName: string }[],
+  accident?: Pick<WorkAccidentCaseSummary, 'kind' | 'route'>
 ) => {
+  if (step.step === 'registers') {
+    if (accident?.kind === 'dangerous_incident')
+      return 'Registrul incidentelor periculoase (anexa 16)';
+    if (accident?.route === 'minor') return 'Registrul accidentelor ușoare (anexa 17)';
+  }
+  if (step.step === 'dossier_to_itm' && accident?.route === 'minor') return 'Dosarul cerut de ITM';
   const victim = step.victimId && victims.find(({ id }) => id === step.victimId);
   return victim ? `${stepTitles[step.step]} · ${victim.displayName}` : stepTitles[step.step];
 };

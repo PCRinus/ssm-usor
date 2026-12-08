@@ -276,10 +276,21 @@ export const workAccidentDossierEvidenceSectionSchema = z.enum([
 export type WorkAccidentDossierEvidenceSection = z.infer<
   typeof workAccidentDossierEvidenceSectionSchema
 >;
+export const workAccidentEvidencePurposeSchema = z.enum([
+  'inspector_document',
+  'itm_report',
+  'minor_report',
+  'medical_certificate',
+]);
+export type WorkAccidentEvidencePurpose = z.infer<typeof workAccidentEvidencePurposeSchema>;
+
 export const uploadWorkAccidentEvidenceQuerySchema = z.object({
   fileName: text(255),
   explanation: text(4000),
   dossierSection: workAccidentDossierEvidenceSectionSchema.optional(),
+  purpose: workAccidentEvidencePurposeSchema.optional(),
+  reportNumber: text(150).optional(),
+  reportReceivedOn: day.optional(),
 });
 export const workAccidentEvidenceSchema = z
   .object({
@@ -288,6 +299,9 @@ export const workAccidentEvidenceSchema = z
     fileName: z.string(),
     explanation: z.string(),
     dossierSection: workAccidentDossierEvidenceSectionSchema.nullable(),
+    purpose: workAccidentEvidencePurposeSchema.nullable(),
+    reportNumber: z.string().nullable(),
+    reportReceivedOn: day.nullable(),
     mimeType: z.string(),
     sizeBytes: z.int(),
     uploadedBy: z.uuid().nullable(),

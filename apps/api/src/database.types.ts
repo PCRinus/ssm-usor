@@ -8507,6 +8507,7 @@ export type Database = {
           id: string;
           investigation_ended_on: string | null;
           itm_approval_received_on: string | null;
+          itm_followup_at: string | null;
           itm_report_received_on: string | null;
           kind: Database['public']['Enums']['work_accident_kind'];
           minor_dossier_requested: boolean;
@@ -8544,6 +8545,7 @@ export type Database = {
           id?: string;
           investigation_ended_on?: string | null;
           itm_approval_received_on?: string | null;
+          itm_followup_at?: string | null;
           itm_report_received_on?: string | null;
           kind: Database['public']['Enums']['work_accident_kind'];
           minor_dossier_requested?: boolean;
@@ -8580,6 +8582,7 @@ export type Database = {
           id?: string;
           investigation_ended_on?: string | null;
           itm_approval_received_on?: string | null;
+          itm_followup_at?: string | null;
           itm_report_received_on?: string | null;
           kind?: Database['public']['Enums']['work_accident_kind'];
           minor_dossier_requested?: boolean;
@@ -8689,8 +8692,11 @@ export type Database = {
           mime_type: string;
           organization_id: string;
           original_file_name: string;
+          purpose: string | null;
           ready_at: string | null;
           replaces_id: string | null;
+          report_number: string | null;
+          report_received_on: string | null;
           sha256: string;
           size_bytes: number;
           storage_path: string | null;
@@ -8709,8 +8715,11 @@ export type Database = {
           mime_type: string;
           organization_id: string;
           original_file_name: string;
+          purpose?: string | null;
           ready_at?: string | null;
           replaces_id?: string | null;
+          report_number?: string | null;
+          report_received_on?: string | null;
           sha256: string;
           size_bytes: number;
           storage_path?: never;
@@ -8728,8 +8737,11 @@ export type Database = {
           mime_type?: string;
           organization_id?: string;
           original_file_name?: string;
+          purpose?: string | null;
           ready_at?: string | null;
           replaces_id?: string | null;
+          report_number?: string | null;
+          report_received_on?: string | null;
           sha256?: string;
           size_bytes?: number;
           storage_path?: never;

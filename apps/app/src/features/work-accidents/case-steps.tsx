@@ -17,6 +17,7 @@ import {
   DocumentStep,
   EvidenceStep,
   FiamStep,
+  InspectorDocumentsStep,
   MedicalDeclarationStep,
   MinorReportStep,
   RegistersStep,
@@ -46,7 +47,7 @@ const stepBodies = {
   dossier_to_itm: SendingStep,
   dossier_rework: SendingStep,
   itm_approval: ItmApprovalStep,
-  inspector_documents: SendingStep,
+  inspector_documents: InspectorDocumentsStep,
   itm_report: ItmReportStep,
   minor_report: MinorReportStep,
   fiam: FiamStep,
@@ -71,9 +72,17 @@ export function CaseSteps({
   readOnly: boolean;
   itms: CaseItmProps;
 }) {
-  const currentKey = accident.nextStep ? stepKey(accident.nextStep) : null;
+  const currentKey = accident.nextStep
+    ? stepKey(accident.nextStep)
+    : accident.ending === 'declaration_archived'
+      ? 'medical_declaration:'
+      : null;
   const [opened, setOpened] = useState<ReadonlySet<string>>(
-    () => new Set(currentKey ? [currentKey] : [])
+    () =>
+      new Set([
+        ...(currentKey ? [currentKey] : []),
+        ...(accident.start === 'medical_certificate' ? ['medical_declaration:'] : []),
+      ])
   );
   const [shownCurrent, setShownCurrent] = useState(currentKey);
   if (currentKey !== shownCurrent) {
@@ -172,7 +181,7 @@ function StepItem({
             {...replayMask}
           >
             {step.state === 'done' && <span className="sr-only">Făcut: </span>}
-            {stepTitle(step, accident.victims)}
+            {stepTitle(step, accident.victims, accident)}
           </span>
           <ChevronDown
             aria-hidden="true"
