@@ -1,3 +1,7 @@
+// Ordinul 3/2007 annex 3 classifications:
+// - https://legislatie.just.ro/Public/DetaliiDocument/79176
+// - https://www.inspectiamuncii.ro/documents/656708/1337746/FIAM_2007.pdf/8b2bbeaf-5e83-4cd2-86e5-6f9b76565ebc
+// - https://www.pensii-botosani.ro/img/uploads/file/Legislatie/Ordin_3_2007.pdf
 import lists from './fiam-code-lists.json' with { type: 'json' };
 import agents from './fiam-material-agents.json' with { type: 'json' };
 import { foldText } from './fold-text';
@@ -8,18 +12,64 @@ export type FiamUncodedOption = {
   readonly key: string;
   readonly label: string;
 };
+export type FiamCountyOption = FiamCodedOption & {
+  readonly regionCode: string;
+  readonly geographicCode: string;
+};
 export type FiamOption = FiamCodedOption | FiamUncodedOption;
 export type FiamMaterialAgent = FiamCodedOption & {
   readonly rowId: string;
-  readonly parentCode: string | null;
 };
+
+type UncodedList =
+  | 'accidentScope'
+  | 'accidentType'
+  | 'activityFrequency'
+  | 'activityParticipation'
+  | 'activityTraining'
+  | 'employerType'
+  | 'maritalStatus'
+  | 'ownership'
+  | 'rescue'
+  | 'safetyOrganization'
+  | 'shiftLength';
 
 export type FiamCodeLists = {
-  readonly [List in keyof typeof lists]: ReadonlyArray<(typeof lists)[List][number]>;
+  readonly [List in keyof typeof lists]: List extends 'county'
+    ? readonly FiamCountyOption[]
+    : List extends UncodedList
+      ? readonly FiamUncodedOption[]
+      : readonly FiamCodedOption[];
 };
 
-export const fiamCodeLists: FiamCodeLists = lists;
-export const fiamMaterialAgents: readonly FiamMaterialAgent[] = agents;
+function hydrateOption(
+  list: string,
+  row: readonly (string | null)[]
+): FiamOption | FiamCountyOption {
+  if (list === 'county') {
+    const [code, label, regionCode] = row as readonly [string, string, string];
+    return { code, label, regionCode, geographicCode: regionCode + code };
+  }
+  if (row[0] === null) {
+    const [, key, label] = row as readonly [null, string, string];
+    return { code: null, key, label };
+  }
+  const [code, label] = row as readonly [string, string];
+  return { code, label };
+}
+
+export const fiamCodeLists = Object.fromEntries(
+  Object.entries(lists).map(([name, rows]) => [name, rows.map((row) => hydrateOption(name, row))])
+) as unknown as FiamCodeLists;
+
+const seenAgents = new Map<string, number>();
+export const fiamMaterialAgents: readonly FiamMaterialAgent[] = agents.map(
+  ([code = '', label = '']) => {
+    const count = (seenAgents.get(code) ?? 0) + 1;
+    seenAgents.set(code, count);
+    return { rowId: count === 1 ? code : `${code}:${count}`, code, label };
+  }
+);
 
 export function fiamOptionKey(option: FiamOption | FiamMaterialAgent): string {
   if ('rowId' in option) return option.rowId;

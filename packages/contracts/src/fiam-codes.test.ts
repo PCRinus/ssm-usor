@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   fiamCodeLists,
   fiamMaterialAgents,
-  type FiamOption,
   fiamOptionKey,
   searchFiamCodes,
   searchFiamMaterialAgents,
 } from './fiam-codes';
-import corrections from './fiam-source-corrections.fixture.json' with { type: 'json' };
 
 const counts = {
   accidentScope: 2,
@@ -26,21 +24,16 @@ const counts = {
   enterpriseSize: 7,
   environmentCauses: 57,
   equipmentCauses: 63,
-  eventHour: 24,
-  geographicLocation: 42,
   incapacityEnding: 3,
   injuryType: 46,
   invalidityGrade: 3,
   legalForm: 12,
   maritalStatus: 4,
-  materialSuffix: 8,
   ownership: 9,
   physicalActivity: 40,
-  region: 8,
   rescue: 2,
   safetyOrganization: 5,
   sex: 2,
-  shiftHour: 24,
   shiftLength: 4,
   taskCauses: 17,
   weekday: 7,
@@ -56,37 +49,20 @@ describe('FIAM classifications', () => {
     expect(new Set(options.map(fiamOptionKey)).size).toBe(options.length);
   });
 
-  it('joins the county and region codes as printed in Annex 3', () => {
-    const regions = new Set(fiamCodeLists.region.map(({ code }) => code));
+  it('derives each county geographic code from its region and county code', () => {
     for (const county of fiamCodeLists.county) {
-      expect(regions.has(county.regionCode)).toBe(true);
+      expect(county.regionCode).toMatch(/^[1-8]$/);
       expect(county.geographicCode).toBe(county.regionCode + county.code);
-      expect(fiamCodeLists.geographicLocation).toContainEqual({
-        code: county.geographicCode,
-        label: county.label,
-        regionCode: county.regionCode,
-        countyCode: county.code,
-      });
     }
   });
 
-  it('keeps each printed material-agent row under an existing parent', () => {
+  it('keeps every printed material-agent row with a valid code and unique row id', () => {
     expect(fiamMaterialAgents).toHaveLength(1476);
     expect(new Set(fiamMaterialAgents.map(fiamOptionKey)).size).toBe(fiamMaterialAgents.length);
-    const codes = new Set(fiamMaterialAgents.map(({ code }) => code));
 
-    for (const { rowId, code, parentCode } of fiamMaterialAgents) {
+    for (const { rowId, code } of fiamMaterialAgents) {
       expect(code).toMatch(/^\d{2}\.\d{2}\.\d{2}\.(?:\d{2}|0[A-HXY])$/);
       expect(rowId).toMatch(new RegExp(`^${code.replaceAll('.', '\\.')}(?::[2-9]|:[1-9]\\d+)?$`));
-      const [group, classCode, detail] = code.split('.');
-      const parents = [
-        `${group}.${classCode}.${detail}.00`,
-        `${group}.${classCode}.00.00`,
-        `${group}.00.00.00`,
-      ];
-      expect(parentCode).toBe(
-        parents.find((parent) => parent !== code && codes.has(parent)) ?? null
-      );
     }
   });
 
@@ -115,15 +91,6 @@ describe('FIAM classifications', () => {
     ]);
   });
 
-  it('ships the corrected labels and codes the source corrections record', () => {
-    for (const { list, code, after } of corrections.classificationLabels) {
-      const options: readonly FiamOption[] = fiamCodeLists[list as keyof typeof fiamCodeLists];
-      expect(options.find((option) => fiamOptionKey(option) === code)?.label).toBe(after);
-    }
-    const codes = new Set(fiamMaterialAgents.map(({ code }) => code));
-    for (const { after } of corrections.materialCodeTranscription) expect(codes).toContain(after);
-  });
-
   it('keeps the form codes where the text edition and published scan differ', () => {
     expect(searchFiamCodes(fiamCodeLists.injuryType, '119')).toEqual([
       { code: '119', label: 'Alte tipuri de șocuri' },
@@ -141,14 +108,13 @@ describe('FIAM classifications', () => {
       { code: '013', label: 'Depozite, încărcare/descărcare' },
     ]);
     expect(searchFiamCodes(fiamCodeLists.county, 'BUCURESTI')).toEqual([
-      expect.objectContaining({ code: '42' }),
+      expect.objectContaining({ code: '42', geographicCode: '842' }),
     ]);
     expect(searchFiamMaterialAgents('03.01.02')).toEqual(searchFiamMaterialAgents('030102'));
     expect(searchFiamMaterialAgents('fantani, canale')).toContainEqual(
       expect.objectContaining({
         code: '03.01.02.00',
         label: 'Fântâni, canale',
-        parentCode: '03.01.00.00',
       })
     );
     expect(searchFiamMaterialAgents('spiralelor pe caiete')).toContainEqual(

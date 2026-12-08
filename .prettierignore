@@ -39,3 +39,6 @@ LICENSE.md
 # Pages of the news sources kept as fetched, for the news scan parsers' tests.
 packages/blog/fixtures/news/*.html
 packages/blog/fixtures/news/*.xml
+
+# Kept one row per line so Ordinul 3/2007 tables stay compact.
+packages/contracts/src/fiam-*.json
