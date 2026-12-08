@@ -8,7 +8,7 @@ NUMBERED = re.compile(r'<w:t>\d+\.</w:t>')
 
 
 WIDTHS = {
-    15: [360, 1000, 1250, 640, 760, 690, 980, 760, 900, 900, 900, 760, 900, 900, 900, 900, 620, 450],
+    15: [410, 1100, 1150, 720, 810, 800, 875, 880, 820, 820, 862, 700, 862, 830, 830, 862, 800, 439],
     18: [450, 1200, 1150, 850, 970, 950, 1180, 1110, 1080, 990, 1020, 990, 990, 1050, 590],
 }
 
@@ -53,7 +53,7 @@ def register_rows(xml):
                     value += '{{/' + annex + '}}'
                 updated = cell.group().replace('</w:r>', '<w:t>' + value + '</w:t></w:r>', 1)
                 if number == 15 and 8 <= column <= 15:
-                    updated = updated.replace('<w:w w:val="100"/>', '<w:w w:val="90"/>')
+                    updated = updated.replace('<w:w w:val="100"/>', '<w:w w:val="80"/>')
             row = row[:cell.start()] + updated + row[cell.end():]
         layout = layout[:rows[0].start()] + row + layout[rows[-1].end():]
         if number in WIDTHS:
