@@ -65,7 +65,9 @@ begin
   set minor_statements_taken = true
   where id = new.case_id
     and coalesce(route_override, suggested_route) = 'minor'
-    and not minor_statements_taken;
+    and not minor_statements_taken
+    and ending = 'none'
+    and deleting_at is null;
   return new;
 end;
 $$;
@@ -76,5 +78,12 @@ revoke all on function private.mark_minor_work_accident_statements_taken() from 
 -- guard's share lock: two first statements of a case would otherwise deadlock upgrading it.
 create trigger mark_minor_statements_taken
   before insert on public.work_accident_statements
+  for each row when (new.role <> 'medical_declaration')
+  execute function private.mark_minor_work_accident_statements_taken();
+
+-- Again after the guard: a route change to minor that commits while the guard waits is invisible
+-- to the first update, and that change could not see this uncommitted statement either.
+create trigger mark_minor_statements_taken_after_guard
+  after insert on public.work_accident_statements
   for each row when (new.role <> 'medical_declaration')
   execute function private.mark_minor_work_accident_statements_taken();
