@@ -108,7 +108,7 @@ export function caseDocumentFailure(cause: unknown, fallback: string) {
 }
 
 export const isStaleDossier = (cause: unknown) => apiErrorReason(cause) === 'dossier_stale';
-export const isUnfilled = (cause: unknown) => apiErrorReason(cause) === 'unfilled_text';
+const isUnfilled = (cause: unknown) => apiErrorReason(cause) === 'unfilled_text';
 
 export function caseEditorFiles(
   request: ApiRequestOptions,
@@ -190,7 +190,6 @@ export function useCaseDocumentRun(accident: CaseIds, onBusyChange?: (busy: bool
     setError(null);
     try {
       await action();
-      setUnfilled(false);
       return 'done';
     } catch (cause) {
       if (isUnfilled(cause)) {
@@ -205,5 +204,5 @@ export function useCaseDocumentRun(accident: CaseIds, onBusyChange?: (busy: bool
     }
   }
 
-  return { actions, attempt, busy, error, unfilled };
+  return { actions, attempt, busy, error, unfilled, clearUnfilled: () => setUnfilled(false) };
 }

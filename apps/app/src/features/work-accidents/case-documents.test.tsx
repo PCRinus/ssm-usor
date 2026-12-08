@@ -492,7 +492,7 @@ describe('a sending with documents', () => {
   const generatePath = `${documentsPath}/accident_cover_letter/generate`;
   const sendPath = `${casePath}/sendings`;
 
-  async function sendingWith(initial = [oldLetter]) {
+  async function sendingWith(initial = [oldLetter], answers: Record<string, CaseAnswer> = {}) {
     const accident = workAccidentCaseRecord({}, { now });
     const documents = { ...noCaseDocuments(), documents: [communication, letter(initial)] };
     mockCase(accident, documents, {
@@ -508,6 +508,7 @@ describe('a sending with documents', () => {
       },
       [`POST ${sendPath}`]: () => Response.json({ sending: null }, { status: 201 }),
       [`PATCH ${casePath}/steps/communication`]: () => Response.json({ case: accident }),
+      ...answers,
     });
     const user = await openPage();
     const openSending = async () => {
@@ -545,6 +546,34 @@ describe('a sending with documents', () => {
         expect.objectContaining({ documentRevisionIds: [issuedId, draftId], evidenceFileIds: [] }),
       ])
     );
+  });
+
+  it('keeps the notice about text to fill in after downloading the Word draft', async () => {
+    const linkPath = `${documentsPath}/${letterId}/revisions/${draftId}/download`;
+    const { user, openSending } = await sendingWith([oldLetter], {
+      [`POST ${documentsPath}/${letterId}/revisions/${draftId}/issue`]: () =>
+        refusal('unfilled_text'),
+      [`GET ${linkPath}`]: () =>
+        Response.json({ url: 'https://files.example.test/scrisoare.docx', fileName: 's.docx' }),
+      'GET /scrisoare.docx': () => new Response('PK'),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
+    );
+    const dialog = await openSending();
+    await user.click(dialog.getByTestId('sending-cover-letter-generate'));
+    await user.click(await dialog.findByTestId('sending-cover-letter-issue'));
+    await dialog.findByTestId('sending-cover-letter-unfilled');
+    await user.click(dialog.getByTestId('sending-cover-letter-download'));
+    await waitFor(() => expect(requestsTo(linkPath)).toHaveLength(1));
+    await waitFor(() =>
+      expect(dialog.getByTestId('sending-cover-letter-download').hasAttribute('disabled')).toBe(
+        false
+      )
+    );
+    expect(dialog.getByTestId('sending-cover-letter-unfilled')).toBeTruthy();
   });
 
   it('refuses to issue an abandoned draft or one generated for another selection', async () => {

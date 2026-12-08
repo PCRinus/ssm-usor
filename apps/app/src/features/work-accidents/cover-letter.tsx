@@ -31,10 +31,14 @@ export function CoverLetter({
   onIssued: (revisionId: string) => void;
 }) {
   const { draft } = revisionsOf(letter);
-  const { actions, attempt, error, unfilled } = useCaseDocumentRun(accident, onBusyChange);
+  const { actions, attempt, error, unfilled, clearUnfilled } = useCaseDocumentRun(
+    accident,
+    onBusyChange
+  );
 
   const generate = () =>
     attempt(async () => {
+      clearUnfilled();
       const { document } = await actions.generate('accident_cover_letter', { sending: planned });
       const generated = revisionsOf(document).draft;
       if (generated && document.coverLetterDraftVersion) {
@@ -52,6 +56,7 @@ export function CoverLetter({
         acceptUnfilled,
         letter.coverLetterDraftVersion
       );
+      clearUnfilled();
       const issued = revisionsOf(document).issued;
       if (issued) onIssued(issued.id);
       toast.success('Scrisoarea de însoțire a fost emisă și bifată la documente.');
