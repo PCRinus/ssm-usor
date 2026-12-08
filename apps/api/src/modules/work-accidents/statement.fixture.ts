@@ -37,11 +37,6 @@ export const loadedStatement = (overrides: Partial<LoadedStatement> = {}) =>
       qualification: 'gestionar',
       job_title: 'Gestionar',
       hired_at: '2019-02-01',
-      client_workplaces: {
-        name: 'Magazia de piese',
-        address_line: 'Str. Depozitului 3',
-        locality: 'Cluj-Napoca',
-      },
     },
     work_accident_cases: {
       id: 'c3c3c3c3-0000-4000-8000-000000000001',

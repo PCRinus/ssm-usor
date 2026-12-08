@@ -17,8 +17,7 @@ type StatementRow = Database['public']['Tables']['work_accident_statements']['Ro
 
 const statementColumns = `*,
   employees!work_accident_statements_employee(first_name, last_name, cnp, birth_date, birth_place,
-    home_address, qualification, job_title, hired_at,
-    client_workplaces!employees_workplace_in_client(name, address_line, locality)),
+    home_address, qualification, job_title, hired_at),
   work_accident_cases!work_accident_statements_case(id, kind, occurred_at, description, exact_place,
     outside_company_name, outside_address, unit_caen, suggested_route, route_override,
     client_workplaces!work_accident_cases_workplace_in_client(name, address_line, locality, county_code),
@@ -40,7 +39,6 @@ export type LoadedStatement = StatementRow & {
     qualification: string | null;
     job_title: string;
     hired_at: string;
-    client_workplaces: Workplace | null;
   } | null;
   work_accident_cases: Parameters<typeof caseFacts>[0] & {
     id: string;
