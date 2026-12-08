@@ -231,6 +231,10 @@ msgstr "You ticked {0} of {1}."
 msgid "Ai cerut un cod acum mai puțin de un minut."
 msgstr "You asked for a code less than a minute ago."
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Ai folosit toate încercările. Completează datele de mână."
+msgstr "You’ve used all your attempts. Enter the details by hand."
+
 #: src/features/tests/awaiting-tests-panel.tsx
 msgid "Ai început testul; continui de unde ai rămas."
 msgstr "You have started this test; pick up where you left off."

@@ -101,6 +101,18 @@ describe(StatementIdPhoto, () => {
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Serie' }).value).toBe('AA');
   });
 
+  it('asks the worker to type after five successful reads', async () => {
+    read.mockRejectedValueOnce(
+      new ApiHttpError(409, { reason: 'statement_id_read_limit_reached' })
+    );
+    const { onRead, picker } = mountReader();
+    await userEvent.upload(picker, photo);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Ai folosit toate încercările. Completează datele de mână.'
+    );
+    expect(onRead).not.toHaveBeenCalled();
+  });
+
   it('uses the English label in the English portal', () => {
     activateLocale('en');
     render(
@@ -111,7 +123,7 @@ describe(StatementIdPhoto, () => {
     expect(screen.getByRole('button', { name: 'Photograph your ID card' })).toBeTruthy();
   });
 
-  it('ignores a read that finishes after the statement closes', async () => {
+  it('aborts a pending read and ignores its result when the photo reader unmounts', async () => {
     const complete = holdRead();
     const { onRead, picker, unmount } = mountReader();
     await userEvent.upload(picker, photo);

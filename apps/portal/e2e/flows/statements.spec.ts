@@ -216,48 +216,42 @@ async function readIdentityCard(page: Page) {
   await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toHaveCount(0);
   await type.selectOption('ci');
 
-  // The flow's API has no gateway, so the real route stops after finding the open statement; the
-  // stub then keeps the photo where a read keeps it and invents the answer.
-  await page.route('**/work-accident-statements/*/read-id', async (route) => {
-    const real = await route.fetch();
-    expect(real.status()).toBe(503);
-    expect(await real.json()).toMatchObject({ reason: 'statement_id_read_unavailable' });
-    const upload = await route.fetch({
-      method: 'PUT',
-      url: route
-        .request()
-        .url()
-        .replace(/\/read-id$/, '/id-photo'),
-    });
-    expect(upload.ok()).toBe(true);
-    await route.fulfill({
-      response: upload,
-      json: {
-        documentType: 'ci',
-        format: 'old',
-        series: 'ZZ',
-        number: '000321',
-        issuer: 'SPCLEP Cluj-Napoca',
-        issuedOn: '2021-08-07',
-      },
-    });
-  });
   const photo = {
     name: 'exemplu.jpg',
     mimeType: 'image/jpeg',
     buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
   };
   const picker = block.getByLabel('Fotografia buletinului');
-  await picker.setInputFiles(photo);
+  const takePhoto = async () => {
+    const response = page.waitForResponse('**/work-accident-statements/*/read-id');
+    await picker.setInputFiles(photo);
+    const result = await response;
+    await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toBeEnabled();
+    return result;
+  };
+  expect((await takePhoto()).ok()).toBe(true);
   await expect(block.getByTestId('statement-id-series')).toHaveValue('ZZ');
-  const again = page.waitForResponse('**/work-accident-statements/*/read-id');
-  await picker.setInputFiles(photo);
-  expect((await again).ok()).toBe(true);
-  await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toBeEnabled();
+  expect((await takePhoto()).ok()).toBe(true);
+  await expect(block.getByTestId('statement-id-series')).toHaveAttribute('aria-required', 'true');
   await expect(block.getByTestId('statement-id-number')).toHaveValue('000321');
   await expect(block.getByTestId('statement-id-issuer')).toHaveValue('SPCLEP Cluj-Napoca');
   await expect(block.getByTestId('statement-id-issued-on')).toHaveValue('2021-08-07');
+  await expect(block.getByTestId('statement-absent-idIssuer')).toHaveCount(0);
+  await expect(block.getByTestId('statement-absent-idIssuedOn')).toHaveCount(0);
   await expect(block.getByTestId('statement-id-photo-kept')).toBeVisible();
+  await type.selectOption('passport');
+  await expect(block.getByTestId('statement-id-photo-kept')).toBeVisible();
+  await type.selectOption('ci');
+
+  for (let readNumber = 3; readNumber <= 5; readNumber += 1) {
+    expect((await takePhoto()).ok()).toBe(true);
+  }
+  const denied = await takePhoto();
+  expect(denied.status()).toBe(409);
+  expect(await denied.json()).toMatchObject({ reason: 'statement_id_read_limit_reached' });
+  await expect(block.getByRole('status')).toHaveText(
+    'Ai folosit toate încercările. Completează datele de mână.'
+  );
   await block.getByTestId('statement-id-number').fill('000322');
   await expect(block.getByTestId('statement-id-number')).toHaveValue('000322');
 }

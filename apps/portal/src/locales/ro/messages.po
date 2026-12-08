@@ -231,6 +231,10 @@ msgstr "Ai bifat {0} din {1}."
 msgid "Ai cerut un cod acum mai puțin de un minut."
 msgstr "Ai cerut un cod acum mai puțin de un minut."
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Ai folosit toate încercările. Completează datele de mână."
+msgstr "Ai folosit toate încercările. Completează datele de mână."
+
 #: src/features/tests/awaiting-tests-panel.tsx
 msgid "Ai început testul; continui de unde ai rămas."
 msgstr "Ai început testul; continui de unde ai rămas."

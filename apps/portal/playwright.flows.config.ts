@@ -14,7 +14,7 @@ import { defineConfig } from '@playwright/test';
 // port: run the two one after the other.
 
 const API_PORT = 8797;
-const PORTAL_PORT = 4178;
+const PORTAL_PORT = 4176;
 const apiUrl = `http://localhost:${API_PORT}`;
 const portalUrl = `http://localhost:${PORTAL_PORT}`;
 
@@ -73,6 +73,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         PORT: String(API_PORT),
+        E2E_STUB_STATEMENT_ID_MODEL: '1',
         SUPABASE_URL: supabase.url,
         SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
         SUPABASE_SECRET_KEY: supabase.secretKey,
@@ -85,6 +86,11 @@ export default defineConfig({
         APP_ORIGIN: 'http://localhost:4175',
         PORTAL_ORIGIN: portalUrl,
         API_ORIGIN: apiUrl,
+        GOTENBERG_URL: process.env.GOTENBERG_URL ?? '',
+        SIGNER_URL: process.env.SIGNER_URL ?? '',
+        SIGNING_CA_KEY: process.env.SIGNING_CA_KEY ?? '',
+        SIGNING_CA_CERT: process.env.SIGNING_CA_CERT ?? '',
+        SIGNING_KEY_ENCRYPTION_KEY: process.env.SIGNING_KEY_ENCRYPTION_KEY ?? '',
       },
     },
     {

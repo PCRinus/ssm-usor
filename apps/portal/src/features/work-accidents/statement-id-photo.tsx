@@ -32,7 +32,9 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<'tooLarge' | 'unavailable' | 'unreadable' | null>(null);
+  const [error, setError] = useState<
+    'tooLarge' | 'unavailable' | 'unreadable' | 'limitReached' | null
+  >(null);
 
   useEffect(() => () => pending.current?.abort(), []);
 
@@ -65,6 +67,7 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
       if (controller.signal.aborted) return;
       const reason = apiErrorReason(failure);
       if (reason === statementIdReadErrorReasons.tooLarge) setError('tooLarge');
+      else if (reason === statementIdReadErrorReasons.limitReached) setError('limitReached');
       else if (
         reason === importErrorReasons.creditsInsufficient ||
         reason === statementIdReadErrorReasons.unavailable
@@ -78,6 +81,7 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
   }
 
   const errors = {
+    limitReached: t`Ai folosit toate încercările. Completează datele de mână.`,
     tooLarge: t`Fotografia este prea mare. Completează datele manual.`,
     unavailable: t`Citirea nu este disponibilă. Completează datele manual.`,
     unreadable: t`Nu am putut citi buletinul. Completează datele manual.`,
