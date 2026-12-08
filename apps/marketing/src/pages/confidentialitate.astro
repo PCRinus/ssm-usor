@@ -89,17 +89,18 @@ const M = legalEntity.filled ? 'span' : 'mark';
       datele lucrătorului, CNP-ul, data și locul nașterii, domiciliul și profesia. Poza actului de
       identitate nu e obligatorie; o văd doar membrii comisiei de cercetare din partea serviciului
       extern și se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea
-      se încheie fără dosar sau la 30 de zile după ce declarația a fost anulată ori abandonată.
-      Prelucrăm aceste date tot ca persoană împuternicită a serviciului extern.
+      se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată
+      ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis. Prelucrăm aceste date tot
+      ca persoană împuternicită a serviciului extern.
     </li>
     <li>
       <strong>Citirea actului de identitate.</strong> Dacă lucrătorul adaugă la declarație poza
       cărții de identitate, un model de inteligență artificială al Google (Gemini 3.1 Flash-Lite)
       citește de pe ea doar seria, numărul, emitentul și data eliberării, ca să completeze
-      formularul, iar lucrătorul verifică valorile înainte să semneze. Poza ajunge la model prin
-      Cloudflare AI Gateway, cu jurnalele cererii și ale răspunsului oprite: din citire păstrăm doar
-      datele de facturare (modelul, volumul cererii și costul), nimic din imagine și nimic din
-      datele citite.
+      formularul, iar lucrătorul verifică valorile înainte să semneze. Cloudflare AI Gateway, prin
+      Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar
+      metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia
+      și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor.
     </li>
     <li>
       <strong>Importul din documente.</strong> Când serviciul extern importă documentele existente
@@ -221,9 +222,10 @@ const M = legalEntity.filled ? 'span' : 'mark';
     <li>
       găsirea pe fotografiile și paginile scanate ale fișelor de instruire importate a locului unde
       e scrisă fiecare valoare citită și citirea actului de identitate adăugat la o declarație:
-      Google LLC, din Statele Unite, care nu folosește datele pentru îmbunătățirea produselor sale,
-      le poate păstra cel mult 55 de zile, pentru depistarea abuzurilor, și le poate prelucra în
-      orice țară în care Google sau agenții săi au facilități;
+      Google LLC, din Statele Unite, care nu folosește datele pentru îmbunătățirea produselor sale
+      și le poate prelucra în orice țară în care Google sau agenții săi au facilități. Pentru
+      depistarea abuzurilor, Google poate păstra imaginile și valorile trimise la import pe aceeași
+      durată ca în cazul citirii actului de identitate, descrisă la punctul 3;
     </li>
     <li>
       plata abonamentului cu cardul sau cu Revolut Pay: Stripe Payments Europe, Limited, din
@@ -289,9 +291,9 @@ const M = legalEntity.filled ? 'span' : 'mark';
     </li>
     <li>
       poza actului de identitate adăugată la o declarație: până când inspectoratul teritorial de
-      muncă avizează dosarul, cercetarea se încheie fără dosar sau trec 30 de zile de când
-      declarația a fost anulată ori abandonată; citirea ei nu lasă jurnale în Cloudflare AI Gateway,
-      iar Google o poate păstra cum arată punctul 5;
+      muncă avizează dosarul, cercetarea se încheie fără să fi fost trimis dosarul sau trec 30 de
+      zile de când declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a
+      fost trimis. Păstrarea datelor de către Google și Cloudflare este descrisă la punctul 3;
     </li>
     <li>înregistrările sesiunilor în PostHog: 30 de zile;</li>
     <li>evenimentele de analiză și erorile în PostHog: ținta noastră este 12 luni;</li>
