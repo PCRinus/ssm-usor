@@ -84,7 +84,7 @@ function mockCase(
       [`DELETE ${casePath}/ending`]: ending(() => reopened),
       [`PUT ${casePath}/ending`]: ending(() =>
         workAccidentCaseRecord(
-          { ...current, ending: 'declaration_archived', availableEndings: [], reopenable: true },
+          { ...current, ending: 'declaration_archived', availableEndings: [] },
           { now }
         )
       ),

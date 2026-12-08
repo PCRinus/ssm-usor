@@ -70,7 +70,7 @@ export function CaseEndingActions({ accident }: { accident: AccidentCase }) {
 
   return (
     <>
-      {accident.ending !== 'none' && accident.reopenable && (
+      {accident.ending !== 'none' && (
         <Button
           size="sm"
           variant="secondary"

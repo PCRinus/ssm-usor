@@ -16,9 +16,6 @@ begin
       raise exception 'work_accident_closed' using errcode = 'WAC01';
     end if;
     if old.ending <> 'none' and new.ending = 'none' then
-      if not old.reopenable then
-        raise exception 'work_accident_closed' using errcode = 'WAC01';
-      end if;
       new.last_closed_at := old.closed_at;
     end if;
   end if;
