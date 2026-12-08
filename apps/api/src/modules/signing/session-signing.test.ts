@@ -1394,12 +1394,17 @@ describe('accident statements in a signing session', () => {
   });
 
   it('pins what the declarant was shown when the code is asked for their own statement', async () => {
+    const codeSentAt = '2026-12-08T21:58:00Z';
     mockUpstream({
       ...portal('employee'),
       '/rest/v1/work_accident_statements': () => [{ id: statementId }],
       '/rest/v1/employee_signing_agreements': () => [{ state: 'signed_on_paper', text_version: 2 }],
       '/rest/v1/client_participants': () => [participantRow('employee')],
-      '/rest/v1/rpc/create_signing_session': createSessionRpc(),
+      '/rest/v1/rpc/create_signing_session': () => ({
+        retry_after_seconds: 0,
+        code_sent_at: codeSentAt,
+        expires_at: '2026-12-08T22:08:00Z',
+      }),
       '/rest/v1/signing_sessions': sessions(null),
       '/rest/v1/signing_session_items': () => [],
     });
@@ -1416,11 +1421,11 @@ describe('accident statements in a signing session', () => {
     const lookup = callsTo('/rest/v1/work_accident_statements')[0]!.url.searchParams;
     expect(lookup.get('employee_id')).toBe(`eq.${employeeId}`);
     expect(lookup.get('state')).toBe('eq.requested');
-    expect(statementDigest).toHaveBeenCalledWith(expect.anything(), {
-      statementId,
-      party: 'declarant',
-      signerName: 'Popescu Ion',
-    });
+    expect(statementDigest).toHaveBeenCalledWith(
+      expect.anything(),
+      { statementId, party: 'declarant', signerName: 'Popescu Ion' },
+      new Date(codeSentAt)
+    );
     const [items] = callsTo('/rest/v1/signing_session_items', 'POST');
     expect((items!.body as unknown[])[0]).toMatchObject({
       request_id: null,

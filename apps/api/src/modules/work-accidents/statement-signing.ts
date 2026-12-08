@@ -160,12 +160,13 @@ async function drawn(
 /** What the signer is shown when they ask for the code; checked again when the code is typed. */
 export async function statementDigest(
   c: Context<ApiEnv>,
-  input: { statementId: string; party: StatementSigningParty; signerName: string }
+  input: { statementId: string; party: StatementSigningParty; signerName: string },
+  on = new Date()
 ) {
   const admin = createLastingAdminClient(c);
   const row = await loadStatement(admin, input.statementId);
   if (!awaits(row, input.party)) throw statementNotAwaiting();
-  const { digest } = await drawn(c, admin, row, input.party, input.signerName, new Date());
+  const { digest } = await drawn(c, admin, row, input.party, input.signerName, on);
   if (input.party !== 'commission_member' || row.state !== 'signed') return digest;
   const original = await declarantSignature(admin, row.id);
   return filingDigest(digest, original.digest_after);
@@ -206,7 +207,14 @@ export async function signStatement(
   if (!signer) throw unavailable('signer_unavailable');
   if (!pdf) throw unavailable('pdf_unavailable');
   const signedAt = services.now();
-  const document = await drawn(c, admin, row, party, input.signerName, signedAt);
+  const document = await drawn(
+    c,
+    admin,
+    row,
+    party,
+    input.signerName,
+    isDeclaration(row) ? session.codeSentAt : signedAt
+  );
   const original =
     !isOriginal && row.state === 'signed' ? await declarantSignature(admin, row.id) : null;
   const digest = original

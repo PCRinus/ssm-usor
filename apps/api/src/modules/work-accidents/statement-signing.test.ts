@@ -7,7 +7,6 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
 import { signField } from '../../lib/pdf-signing';
-import { romanianDay } from '../../lib/romanian';
 import {
   callsTo,
   databaseError,
@@ -262,18 +261,27 @@ describe('the art. 134 declaration', () => {
   });
   const declarant = { statementId: declaration.id, party: 'declarant' as const };
 
-  it('is drawn on its own form, keeps no identity facts and prepares only the declarant’s field', async () => {
+  it('keeps the form and Bucharest date from the code request when signed after midnight', async () => {
     vi.mocked(loadStatement).mockResolvedValue(declaration);
     pdf.convertForm.mockResolvedValue(await formPdf([fields.declarant]));
     upstream({ 'POST /rest/v1/work_accident_statement_signatures': () => [] });
-    const digest = await statementDigest(c, { ...declarant, signerName: 'Ioana Pătrașcu' });
+    const codeSentAt = new Date('2026-12-08T21:58:00Z');
+    const signedAt = new Date('2026-12-08T22:01:00Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(codeSentAt);
+    const digest = await statementDigest(
+      c,
+      { ...declarant, signerName: 'Ioana Pătrașcu' },
+      codeSentAt
+    );
+    vi.setSystemTime(signedAt);
 
     await signStatement(c, identities, {
       ...declarant,
       signerName: 'Ioana Pătrașcu',
       accountName: 'Ioana Pătrașcu',
       digest,
-      session,
+      session: { ...session, codeSentAt, verifiedAt: signedAt },
       clientIp: null,
       userAgent: null,
     });
@@ -291,7 +299,8 @@ describe('the art. 134 declaration', () => {
       identityDocument: null,
       fatherFirstName: null,
     });
-    expect(printed.takenOn).toBe(romanianDay(new Date()));
+    expect(printed.takenOn).toBe('2026-12-08');
+    expect(evidence!.body).toMatchObject({ signed_at: signedAt.toISOString() });
   });
 
   it('is never filed by a commission member', async () => {

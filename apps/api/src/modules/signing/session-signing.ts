@@ -105,6 +105,13 @@ type Item =
     }
   | { kind: 'statement'; statementId: string; party: StatementSigningParty; digest: string };
 
+type DeclarantItem = {
+  kind: 'statement';
+  statementId: string;
+  party: 'declarant';
+  signerName: string;
+};
+
 async function pendingRequests(
   db: DataClient,
   accountId: string,
@@ -224,7 +231,7 @@ async function declaredStatements(
   c: Context<ApiEnv>,
   participation: Participation,
   statementIds: string[]
-): Promise<Item[]> {
+): Promise<DeclarantItem[]> {
   if (statementIds.length === 0) return [];
   const { data, error } = await createPortalReadClient(c)
     .from('work_accident_statements')
@@ -234,30 +241,24 @@ async function declaredStatements(
     .eq('employee_id', participation.employeeId ?? '')
     .eq('state', 'requested');
   if (error) throw fromDatabaseError(error, 'signing session statements');
-  const items: Item[] = [];
   for (const [index, statementId] of statementIds.entries()) {
     if (!participation.employeeId || !data.some((row) => row.id === statementId)) {
       throw notFound(`statementIds.${index}`, 'This statement does not await your signature.');
     }
-    const blocked = await getStatementAgreement(
-      createPortalReadClient(c),
-      participation.employeeId
-    );
-    if (blocked) throw statementAgreementRefusal(blocked);
-    const party = 'declarant';
-    const digest = await statementDigest(c, {
-      statementId,
-      party,
-      signerName: participation.fullName,
-    });
-    items.push({ kind: 'statement', statementId, party, digest });
   }
-  return items;
+  const blocked = await getStatementAgreement(createPortalReadClient(c), participation.employeeId!);
+  if (blocked) throw statementAgreementRefusal(blocked);
+  return statementIds.map((statementId) => ({
+    kind: 'statement',
+    statementId,
+    party: 'declarant',
+    signerName: participation.fullName,
+  }));
 }
 
 async function createSession(
   c: Context<ApiEnv>,
-  items: Item[],
+  items: (Item | DeclarantItem)[],
   signer: {
     clientId: string;
     organizationId: string;
@@ -290,9 +291,26 @@ async function createSession(
       clientIp: clientIpOf(c),
       userAgent: c.req.header('user-agent') ?? null,
     },
-    async (id) => {
+    async (id, codeSentAt) => {
+      const pinnedItems: Item[] = [];
+      for (const item of items) {
+        pinnedItems.push(
+          'signerName' in item
+            ? {
+                kind: item.kind,
+                statementId: item.statementId,
+                party: item.party,
+                digest: await statementDigest(
+                  c,
+                  { statementId: item.statementId, party: item.party, signerName: item.signerName },
+                  codeSentAt
+                ),
+              }
+            : item
+        );
+      }
       const { error } = await admin.from('signing_session_items').insert(
-        items.map((item, position) => ({
+        pinnedItems.map((item, position) => ({
           session_id: id,
           position,
           request_id: item.kind === 'request' ? item.requestId : null,
@@ -374,7 +392,7 @@ export const createPortalSigningSession: RouteHandler<
     participation,
     agreementEmployeeIds
   );
-  const items: Item[] = [
+  const items = [
     ...agreements,
     ...statements,
     ...requestIds.map((requestId): Item => ({ kind: 'request', requestId })),
