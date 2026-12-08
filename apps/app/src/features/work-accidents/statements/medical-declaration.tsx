@@ -16,6 +16,7 @@ import type { AccidentCase } from '../steps/step-parts';
 import { PaperStatementDialog } from './paper-statement-dialog';
 import {
   agreementStandingLines,
+  fileable,
   type StatementCandidate,
   type StatementDetail,
   statementFailure,
@@ -26,10 +27,6 @@ import { useStatementsCache } from './statements-cache';
 import { VoidStatementDialog } from './void-statement-dialog';
 
 type Victim = AccidentCase['victims'][number];
-
-const received = (declaration: StatementDetail) =>
-  declaration.state === 'signed' ||
-  (declaration.state === 'on_paper' && declaration.files.includes('paper_original'));
 
 export type MedicalDeclarationProps = {
   accident: AccidentCase;
@@ -112,7 +109,7 @@ export function MedicalDeclaration({ accident, readOnly, current }: MedicalDecla
           onPaper={() => setPaper(true)}
         />
       )}
-      {live && received(live) && !readOnly && accident.ending === 'none' && (
+      {live && fileable(live) && !readOnly && accident.ending === 'none' && (
         <p
           className="max-w-[68ch] text-sm text-muted-foreground"
           data-testid="medical-declaration-next"
