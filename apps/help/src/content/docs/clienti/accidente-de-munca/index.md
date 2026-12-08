@@ -25,6 +25,8 @@ Din pagina clientului, mergi la **Lucrători și instruiri**, deschide **Acciden
 
 În dosar vezi pașii pentru cazul ales, starea lor și următorul termen. Aplicația pregătește actele și calculează termenele pe baza datelor din dosar. Tu trimiți actele, consemnezi trimiterile și urmărești răspunsurile.
 
+Dacă ai primit un certificat medical cu cod **accident de muncă**, vezi [Declarația lucrătorului](/clienti/accidente-de-munca/cazuri-si-urmari-speciale/#declarația-lucrătorului) pentru pașii de la certificat până la comunicare sau arhivare.
+
 ## Comunicarea evenimentului
 
 Angajatorul comunică evenimentul de îndată, în cel mult **24 de ore de la producere**. Trimite comunicarea la inspectoratul teritorial de muncă (ITM), iar la confirmarea incapacității temporare de muncă, a invalidității sau a decesului, și la asigurător. După caz, comunică și organelor de urmărire penală (Legea nr. 319/2006, art. 27 alin. (1), și H.G. nr. 1425/2006, art. 2 pct. 16 și art. 108 alin. (1)).
@@ -40,3 +42,5 @@ Angajatorul comunică evenimentul de îndată, în cel mult **24 de ore de la pr
 - [Dosarul de cercetare](/clienti/accidente-de-munca/dosarul-de-cercetare/), cu declarațiile, probele, opisul și copiile.
 - [FIAM și anexa](/clienti/accidente-de-munca/fiam-si-anexa/), cu verificarea înainte de semnare și destinatarii.
 - [Cazuri și urmări speciale](/clienti/accidente-de-munca/cazuri-si-urmari-speciale/), pentru cercetarea ITM, accidentul ușor, certificatul medical și redeschidere.
+- [Registrele clientului](/clienti/accidente-de-munca/cine-cerceteaza-si-cine-inregistreaza/#registrele-clientului), ca să vezi când intră un caz în documentul 7.1.
+- [Documentele lucrătorului după un accident](/clienti/angajati/portal-si-act-aditional/#documentele-lucrătorului-după-un-accident), pentru ce poate descărca din portal.

@@ -38,13 +38,17 @@ topics:
     heading: Anexa 14 la regulamentul intern
   - id: accidente.pune-in-dosar
     heading: Pune în dosar o declarație
+  - id: accidente.documente-in-portal
+    heading: Documentele lucrătorului după un accident
 sources:
   - docs/architecture/adr-022-participants-and-the-portal.md
   - docs/architecture/adr-023-advanced-electronic-signature.md
   - docs/architecture/adr-050-work-accidents.md
   - apps/api/src/modules/work-accidents/statement-signing.ts
+  - apps/api/src/modules/portal/accident-documents.ts
   - apps/app/src/features/work-accidents/statements/file-statement-dialog.tsx
   - apps/app/src/features/work-accidents/statements/statements-step.tsx
+  - apps/portal/src/features/work-accidents/accident-documents.tsx
   - packages/document-engine/tools/import/signing.ro.json
   - docs/architecture/adr-032-employees-imported-from-training-sheets.md
   - packages/contracts/src/participants.ts
@@ -219,7 +223,7 @@ La un fost lucrător actul nu se mai semnează: panoul îi arată starea, fără
 
 Sub stare, panoul mai arată, când e cazul: **Semnături**, cine a semnat în portal și când, sau că administratorul clientului e încă în așteptare; **Scan**, la actul semnat pe hârtie, cu scanul atașat sau „Fără scan atașat”; **Cererea lucrătorului**, la revenirea la semnarea de mână; și **Ce urmează**, cât timp mai e un pas de făcut. **Descarcă actul semnat** îți dă actul semnat în portal.
 
-După ce intră în vigoare actul nou, găsești actul înlocuit la **Versiuni anterioare**, cu data lui și opțiunea de descărcare dacă există un PDF semnat sau un scan atașat.
+După ce intră în vigoare actul nou, găsești actul înlocuit în același panou, la **Versiuni anterioare**. Pe fiecare rând vezi data și poți descărca actul semnat sau scanul, dacă a fost atașat. Dacă ai înregistrat un act fără să atașezi un exemplar, rândul arată **Fără document atașat**.
 
 ### Ce trebuie completat înainte
 
@@ -263,3 +267,15 @@ H.G. 1425/2006, art. 123 lit. g) și h), cere ca declarația să urmeze modelul 
 Când faci parte din comisie, deschide originalul, verifică ce atestă rubrica **Dată în fața mea/noastră** și compară copia tehnoredactată cu originalul. Dacă declarația a fost semnată în portal, **Pune în dosar** trece ziua de azi la rubrica de pe original, adaugă semnătura ta și certifică forma tehnoredactată, cu aceeași zi, cu același cod. O declarație semnată pe un formular mai vechi, fără rubrica ta, nu mai poate fi pusă în dosar: anulează declarația și cere-o din nou. Tu răspunzi pentru ceea ce atestă rubrica și pentru conformitatea copiei.
 
 Pentru o declarație dată pe hârtie, verifică rubrica pe originalul semnat și încarcă acel original. Când alegi **Pune în dosar**, semnezi forma tehnoredactată și certifici că este conformă cu originalul pe hârtie.
+
+## Documentele lucrătorului după un accident
+
+Pe pagina principală a portalului, secțiunea **Accidente de muncă** apare când lucrătorul are un document disponibil. Documentele sunt grupate după eveniment și fiecare are un buton **Descarcă**.
+
+- **Declarația ta** apare după ce membrul comisiei o pune în dosarul de cercetare. Lucrătorul descarcă originalul dacă l-a semnat în portal sau copia tehnoredactată certificată dacă a semnat pe hârtie. Un martor poate descărca doar declarația pe care a dat-o el.
+- **Formularul de înregistrare (FIAM)** apare pentru persoana accidentată pe care o înregistrează clientul, după ce consemnezi avizarea formularului de către ITM. Angajatorul îi distribuie un exemplar conform H.G. nr. 1425/2006, art. 140 alin. (4).
+- **Procesul-verbal de cercetare** apare dacă lucrătorul este singura victimă. Dacă a cercetat comisia, apare după ce consemnezi avizarea dosarului de către ITM. Dacă a cercetat ITM, apare după ce încarci procesul-verbal primit de la inspectorat.
+
+H.G. nr. 1425/2006, art. 132 alin. (1) lit. a)–d), prevede exemplare ale procesului-verbal pentru victime, iar în cazul unui deces, pentru familiile lor. Pentru un caz cu mai multe victime, pregătește exemplarele de predat, deoarece procesul-verbal conține date despre toate victimele. După un deces, pregătește exemplarele pentru familie. Vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
+
+În portal sunt disponibile doar documentele proprii enumerate mai sus. Dosarul complet îl gestionezi din aplicație, pe pagina clientului. Rolul de administrator al clientului nu dă acces la documentele despre accidente în portal.

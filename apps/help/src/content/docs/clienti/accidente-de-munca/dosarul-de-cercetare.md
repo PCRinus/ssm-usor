@@ -10,6 +10,8 @@ topics:
     heading: Procesul-verbal al modificărilor la locul evenimentului
   - id: accidente.declaratii
     heading: Declarații
+  - id: accidente.citirea-buletinului
+    heading: Datele cărții de identitate
   - id: accidente.probe
     heading: Probe și ordinea documentelor
   - id: accidente.cercetarea-comisiei
@@ -27,6 +29,9 @@ sources:
   - apps/app/src/features/work-accidents/work-accident-labels.ts
   - apps/app/src/features/work-accidents/sending-dialog.tsx
   - apps/app/src/features/work-accidents/statements/request-statements-dialog.tsx
+  - apps/portal/src/features/work-accidents/statement-form.tsx
+  - apps/portal/src/features/work-accidents/statement-id-photo.tsx
+  - apps/api/src/modules/portal/statement-id-read.ts
   - apps/api/src/modules/work-accidents/dossier.ts
   - apps/api/src/modules/work-accidents/evidence.ts
   - packages/document-engine/src/work-accidents.ts
@@ -44,9 +49,15 @@ Păstrează locul în starea rezultată din eveniment până la acordul celor ca
 
 În pasul **Declarații**, folosește **Cere declarații** pentru lucrătorii clientului implicați. Pentru o persoană din afara clientului sau când folosești hârtia, alege **Încarcă o declarație pe hârtie** și păstrează originalul semnat. O declarație deja semnată se corectează prin **Anulează declarația** și o cerere nouă. Declarația anulată rămâne în istoric.
 
-În **Cere declarații**, sub fiecare lucrător vezi dacă poate semna în portal. Unui lucrător fără act adițional sau cu un act adițional vechi, portalul îi dă să semneze versiunea nouă. Declarația o poate semna după ce actul este semnat și de administratorul clientului. Altfel, declarația se ia pe hârtie. În portal, lucrătorul completează fiecare rubrică din modelul din anexa nr. 14 sau bifează **nu e cazul** la rubrica pe care nu o are.
+În **Cere declarații**, sub fiecare lucrător vezi dacă poate semna în portal. Unui lucrător fără act adițional sau cu un act adițional vechi, portalul îi dă să semneze versiunea nouă. Declarația o poate semna după ce actul este semnat și de administratorul clientului. Altfel, declarația se ia pe hârtie. În portal, lucrătorul completează datele cerute în formular și poate bifa **nu e cazul** lângă rubricile care oferă această opțiune.
 
 În dosarul de cercetare, declarația urmează modelul din anexa nr. 14 și este însoțită de copia tehnoredactată, certificată și semnată de inspectorul care a cercetat sau de un membru al comisiei (H.G. nr. 1425/2006, art. 123 lit. g)–h)). Vezi [Pune în dosar o declarație](/clienti/angajati/portal-si-act-aditional/#pune-în-dosar-o-declarație) pentru ce verifici și ce atestă semnătura ta.
+
+### Datele cărții de identitate
+
+Când lucrătorul alege **Carte de identitate (buletin)**, portalul cere **Seria**, **Numărul**, **Eliberat de** și **Eliberat la**. Le poate scrie direct sau poate folosi **Fotografiază buletinul**. După citire, verifică valorile și completează sau corectează ce e nevoie înainte de semnare.
+
+Portalul permite cel mult cinci citiri reușite pentru aceeași declarație. O citire consumă un credit AI al organizației. Dacă nu reușește, creditul revine în cont și lucrătorul poate încerca din nou. Când creditele disponibile s-au terminat sau a ajuns la limita de citiri, lucrătorul scrie datele de mână. Vezi și [Creditele AI](/organizatie/abonament/#creditele-ai).
 
 ## Probe și ordinea documentelor
 
