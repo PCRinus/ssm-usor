@@ -26,6 +26,7 @@ sources:
   - apps/app/src/features/work-accidents/steps/dossier-panel.tsx
   - apps/app/src/features/work-accidents/work-accident-labels.ts
   - apps/app/src/features/work-accidents/sending-dialog.tsx
+  - apps/app/src/features/work-accidents/statements/request-statements-dialog.tsx
   - apps/api/src/modules/work-accidents/dossier.ts
   - apps/api/src/modules/work-accidents/evidence.ts
   - packages/document-engine/src/work-accidents.ts
@@ -42,6 +43,8 @@ Păstrează locul în starea rezultată din eveniment până la acordul celor ca
 ## Declarații
 
 În pasul **Declarații**, folosește **Cere declarații** pentru lucrătorii clientului implicați. Pentru o persoană din afara clientului sau când folosești hârtia, alege **Încarcă o declarație pe hârtie** și păstrează originalul semnat. O declarație deja semnată se corectează prin **Anulează declarația** și o cerere nouă. Declarația anulată rămâne în istoric.
+
+În **Cere declarații**, sub fiecare lucrător vezi dacă poate semna în portal. Unui lucrător fără act adițional sau cu un act adițional vechi, portalul îi dă să semneze versiunea nouă. Declarația o poate semna după ce actul este semnat și de administratorul clientului. Altfel, declarația se ia pe hârtie. În portal, lucrătorul completează fiecare rubrică din modelul din anexa nr. 14 sau bifează **nu e cazul** la rubrica pe care nu o are.
 
 În dosarul de cercetare, declarația urmează modelul din anexa nr. 14 și este însoțită de copia tehnoredactată, certificată și semnată de inspectorul care a cercetat sau de un membru al comisiei (H.G. nr. 1425/2006, art. 123 lit. g)–h)). Vezi [Pune în dosar o declarație](/clienti/angajati/portal-si-act-aditional/#pune-în-dosar-o-declarație) pentru ce verifici și ce atestă semnătura ta.
 

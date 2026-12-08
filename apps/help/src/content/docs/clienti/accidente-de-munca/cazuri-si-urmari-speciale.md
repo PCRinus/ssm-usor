@@ -58,7 +58,7 @@ Un accident ușor înseamnă **leziuni superficiale care necesită numai primele
 
 ## Declarația lucrătorului
 
-Dacă lucrătorul îți prezintă un certificat medical cu cod **accident de muncă**, alege **De la un certificat medical** în **Cum începe dosarul** și încarcă certificatul. Cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului (H.G. nr. 1425/2006, art. 134 alin. (1)).
+Dacă lucrătorul îți prezintă un certificat medical cu cod **accident de muncă**, alege **De la un certificat medical** în **Cum începe dosarul** și încarcă certificatul. Cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului (H.G. nr. 1425/2006, art. 134 alin. (1)). Când vezi **În curând** la pasul **Declarația lucrătorului**, ia declarația pe hârtie și păstrează originalul. Cât timp pasul arată **În curând**, **Arhivează declarația** nu apare în dosar.
 
 Pe baza declarației, urmează comunicarea și cercetarea, după caz. Dacă reiese că evenimentul a avut loc în afara procesului de muncă, a îndatoririlor de serviciu și a deplasării în timpul și pe traseul normal dintre domiciliu și locul de muncă, folosește **Arhivează declarația**. Păstrează declarația în original și o copie a certificatului medical în dosarul cu starea **Declarație arhivată** (H.G. nr. 1425/2006, art. 134 alin. (2)).
 

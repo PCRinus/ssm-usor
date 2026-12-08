@@ -19,6 +19,8 @@ sources:
   - apps/app/src/features/work-accidents/steps/simple-steps.tsx
   - apps/app/src/features/work-accidents/steps/date-steps.tsx
   - apps/app/src/features/work-accidents/sending-dialog.tsx
+  - apps/app/src/features/work-accidents/evidence-section.tsx
+  - apps/app/src/features/work-accidents/fiam/fiam-dialog.tsx
   - packages/contracts/src/fiam-codes.ts
   - packages/document-engine/src/fiam.ts
   - packages/document-engine/templates/case/work_accident_fiam.docx
@@ -30,6 +32,8 @@ sources:
 FIAM este formularul pentru înregistrarea accidentului de muncă, prevăzut de Ordinul nr. 3/2007, art. 1 alin. (1) lit. a) și anexa nr. 1. Angajatorul care înregistrează accidentul îl completează pe baza procesului-verbal de cercetare, câte unul pentru fiecare persoană accidentată (H.G. nr. 1425/2006, art. 140 alin. (1)–(2)).
 
 În pasul **FIAM** al persoanei pe care o înregistrează clientul, alege **Completează datele FIAM**. Datele cunoscute vin din dosar și din evidența clientului și a lucrătorului. Verifică dacă sunt cele de la data accidentului. Pentru o diferență care ține doar de caz, corectează valoarea în dosar, ca să păstrezi datele curente ale lucrătorului.
+
+Pe traseul **ITM**, numărul procesului-verbal și data primirii lui vin din pasul **Procesul-verbal de cercetare de la ITM**. Completează-le acolo, iar pentru o corectură alege **Încarcă o versiune nouă** la acel pas.
 
 ## Codurile din FIAM
 
