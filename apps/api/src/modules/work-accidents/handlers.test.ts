@@ -146,6 +146,8 @@ const replaceCommission = '/rest/v1/rpc/replace_work_accident_commission';
 const storage = '/storage/v1/object/client-files';
 const request = (url: string, method = 'GET', body?: unknown) =>
   apiRequest(url, { method, body }, env);
+const reopenPath = (expectedUpdatedAt: string) =>
+  `${path}/ending?expectedUpdatedAt=${encodeURIComponent(expectedUpdatedAt)}`;
 const reasonOf = async (response: Response) =>
   apiErrorResponseSchema.parse(await response.json()).reason;
 const dbError = (code: string) => Response.json({ code, message: 'Refused' }, { status: 400 });
@@ -567,7 +569,10 @@ it.each([
     });
     const detail = workAccidentCaseResponseSchema.parse(await (await request(path)).json());
     expect(detail.case.files).toMatchObject([{ id: fileId, state }]);
-    const ending = await request(`${path}/ending`, 'PUT', { ending: 'not_work_accident' });
+    const ending = await request(`${path}/ending`, 'PUT', {
+      ending: 'not_work_accident',
+      expectedUpdatedAt: happened,
+    });
     expect(ending.status).toBe(status);
   }
 );
@@ -592,7 +597,10 @@ it('permits only case owners to start deletion and returns the communication con
 
 it('rejects premature registration and reopens a closed case without discarding history', async () => {
   upstream();
-  const premature = await request(`${path}/ending`, 'PUT', { ending: 'registered' });
+  const premature = await request(`${path}/ending`, 'PUT', {
+    ending: 'registered',
+    expectedUpdatedAt: happened,
+  });
   expect(await reasonOf(premature)).toBe('work_accident_ending_unavailable');
   upstream({
     [getRows]: (call) =>
@@ -603,7 +611,7 @@ it('rejects premature registration and reopens a closed case without discarding 
           ? [{ ...row, ending: 'not_work_accident', closed_at: now }]
           : [row],
   });
-  const reopened = await request(`${path}/ending`, 'DELETE');
+  const reopened = await request(reopenPath(happened), 'DELETE');
   expect(reopened.status).toBe(200);
   const changed = callsTo(getRows).find((call) => call.method === 'PATCH');
   expect(changed?.body).toEqual({ ending: 'none', closed_at: null });
@@ -1510,6 +1518,110 @@ it('requires the ITM report number and receipt date and records them on the uplo
   });
 });
 
+it('keeps the minor report step note while its completion follows the file', async () => {
+  const report = { ...file, purpose: 'minor_report', ready_at: '2026-12-05T09:00:00Z' };
+  let files = [report];
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        suggested_route: 'minor',
+        route_files: files,
+        work_accident_evidence_files: files,
+        work_accident_steps: [
+          {
+            step: 'minor_report',
+            victim_id: null,
+            completed_at: '2026-12-04T09:00:00Z',
+            note: 'Predat la ITM',
+            extended_due_on: null,
+          },
+        ],
+      },
+    ],
+  });
+  const minorReport = async () =>
+    workAccidentCaseResponseSchema
+      .parse(await (await request(path)).json())
+      .case.steps.filter(({ step }) => step === 'minor_report');
+  expect(await minorReport()).toMatchObject([
+    { state: 'done', completedAt: report.ready_at, note: 'Predat la ITM' },
+  ]);
+
+  expect(
+    (await request(`${path}/steps/minor_report`, 'PATCH', { note: 'Predat la ITM, nr. 12' })).status
+  ).toBe(200);
+  expect(callsTo(saveStep)[0]?.body).toMatchObject({
+    p_step: 'minor_report',
+    p_note: 'Predat la ITM, nr. 12',
+    p_completed_at: null,
+  });
+
+  files = [];
+  expect(await minorReport()).toMatchObject([
+    { state: 'due', completedAt: null, note: 'Predat la ITM' },
+  ]);
+});
+
+it('dates a paper medical declaration by the day its original came back', async () => {
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        start: 'medical_certificate',
+        declarations: [
+          {
+            role: 'medical_declaration',
+            state: 'on_paper',
+            signed_at: null,
+            requested_at: '2026-12-03T09:00:00Z',
+            signed_pdf_path: null,
+            paper_original_path: 'invented/paper-original',
+            paper_original_uploaded_at: '2026-12-04T15:00:00Z',
+          },
+        ],
+      },
+    ],
+  });
+  const result = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect(result.steps).toContainEqual(
+    expect.objectContaining({
+      step: 'medical_declaration',
+      state: 'done',
+      completedAt: '2026-12-04T15:00:00Z',
+    })
+  );
+});
+
+it('refuses to close or reopen a case that changed since it was shown', async () => {
+  const stale = '2026-12-03T07:00:00Z';
+  upstream({ [getRows]: () => [row] });
+  const close = await request(`${path}/ending`, 'PUT', {
+    ending: 'not_work_accident',
+    expectedUpdatedAt: stale,
+  });
+  expect(close.status).toBe(409);
+  expect(await reasonOf(close)).toBe('work_accident_changed');
+
+  upstream({ [getRows]: () => [{ ...row, ending: 'not_work_accident', closed_at: now }] });
+  const reopen = await request(reopenPath(stale), 'DELETE');
+  expect(reopen.status).toBe(409);
+  expect(await reasonOf(reopen)).toBe('work_accident_changed');
+  expect(callsTo(getRows).filter(({ method }) => method === 'PATCH')).toHaveLength(0);
+
+  upstream({
+    [getRows]: ({ method }) =>
+      method === 'PATCH' ? [] : [{ ...row, ending: 'not_work_accident', closed_at: now }],
+  });
+  const raced = await request(reopenPath(happened), 'DELETE');
+  expect(await reasonOf(raced)).toBe('work_accident_changed');
+  expect(
+    callsTo(getRows)
+      .find(({ method }) => method === 'PATCH')
+      ?.url.searchParams.get('updated_at')
+  ).toBe(`eq.${happened}`);
+});
+
 it('archives a received medical declaration and certificate before communication, then reopens it', async () => {
   const medical: CaseDetailRow = { ...row, start: 'medical_certificate' };
   const declared: CaseDetailRow = {
@@ -1544,7 +1656,11 @@ it('archives a received medical declaration and certificate before communication
     expect.objectContaining({ step: 'communication', state: 'overdue' })
   );
   saved = declared;
-  const archive = () => request(`${path}/ending`, 'PUT', { ending: 'declaration_archived' });
+  const archive = () =>
+    request(`${path}/ending`, 'PUT', {
+      ending: 'declaration_archived',
+      expectedUpdatedAt: happened,
+    });
   expect(await reasonOf(await archive())).toBe('work_accident_ending_unavailable');
   saved = {
     ...declared,
@@ -1564,7 +1680,7 @@ it('archives a received medical declaration and certificate before communication
   expect(
     (await request(`${path}/steps/medical_declaration`, 'PATCH', { completed: false })).status
   ).toBe(409);
-  expect((await request(`${path}/ending`, 'DELETE')).status).toBe(200);
+  expect((await request(reopenPath(happened), 'DELETE')).status).toBe(200);
   expect(await read()).toMatchObject({ ending: 'none', files: [{ id: fileId }] });
 });
 

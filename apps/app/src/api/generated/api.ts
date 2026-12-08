@@ -19677,6 +19677,7 @@ export const CloseWorkAccidentRequestEnding = {
 
 export interface CloseWorkAccidentRequest {
   ending: CloseWorkAccidentRequestEnding;
+  expectedUpdatedAt: string;
 }
 
 export type WorkAccidentStatementsResponseStatementsItemRole =
@@ -21383,6 +21384,10 @@ export const ReplaceWorkAccidentEvidencePurpose = {
   minor_report: 'minor_report',
   medical_certificate: 'medical_certificate',
 } as const;
+
+export type ReopenWorkAccidentParams = {
+  expectedUpdatedAt: string;
+};
 
 export type UploadWorkAccidentStatementPaperOriginalParams = {
   /**
@@ -55491,8 +55496,24 @@ export const useCloseWorkAccident = <TError = ErrorType<ApiErrorResponse>, TCont
   return useMutation(getCloseWorkAccidentMutationOptions(options), queryClient);
 };
 
-export const getReopenWorkAccidentUrl = (clientId: string, caseId: string) => {
-  return `/clients/${clientId}/work-accidents/${caseId}/ending`;
+export const getReopenWorkAccidentUrl = (
+  clientId: string,
+  caseId: string,
+  params: ReopenWorkAccidentParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/work-accidents/${caseId}/ending?${stringifiedParams}`
+    : `/clients/${clientId}/work-accidents/${caseId}/ending`;
 };
 
 /**
@@ -55501,9 +55522,10 @@ export const getReopenWorkAccidentUrl = (clientId: string, caseId: string) => {
 export const reopenWorkAccident = async (
   clientId: string,
   caseId: string,
+  params: ReopenWorkAccidentParams,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WorkAccidentCaseResponse> => {
-  return apiFetch<WorkAccidentCaseResponse>(getReopenWorkAccidentUrl(clientId, caseId), {
+  return apiFetch<WorkAccidentCaseResponse>(getReopenWorkAccidentUrl(clientId, caseId, params), {
     ...options,
     method: 'DELETE',
   });
@@ -55539,9 +55561,9 @@ export const getReopenWorkAccidentMutationOptions = <
     Awaited<ReturnType<typeof reopenWorkAccident>>,
     ReopenWorkAccidentMutationVariables
   > = (props) => {
-    const { clientId, caseId } = props ?? {};
+    const { clientId, caseId, params } = props ?? {};
 
-    return reopenWorkAccident(clientId, caseId, requestOptions);
+    return reopenWorkAccident(clientId, caseId, params, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -55552,7 +55574,11 @@ export type ReopenWorkAccidentMutationResult = NonNullable<
 >;
 
 export type ReopenWorkAccidentMutationError = ErrorType<ApiErrorResponse>;
-export type ReopenWorkAccidentMutationVariables = { clientId: string; caseId: string };
+export type ReopenWorkAccidentMutationVariables = {
+  clientId: string;
+  caseId: string;
+  params: ReopenWorkAccidentParams;
+};
 
 /** @summary Reopen a closed accident case */
 export const useReopenWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(

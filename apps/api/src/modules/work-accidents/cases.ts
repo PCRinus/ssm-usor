@@ -16,6 +16,7 @@ import {
   type WorkAccidentPlace,
   type WorkAccidentSending,
   type WorkAccidentStatementSummary,
+  type WorkAccidentStepKey,
   workAccidentStepStates,
   type WorkAccidentVictim,
   workerFactsPatchSchema,
@@ -34,7 +35,7 @@ export const sendingColumns =
   'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id), work_accident_sending_documents(revision_id)';
 const caseStateRelations = `${steps},
   route_files:work_accident_evidence_files(id, replaces_id, purpose, ready_at, deleting_at, report_received_on, created_at),
-  declarations:work_accident_statements(role, state, signed_at, requested_at, signed_pdf_path, paper_original_path)` as const;
+  declarations:work_accident_statements(role, state, signed_at, requested_at, signed_pdf_path, paper_original_path, paper_original_uploaded_at)` as const;
 const caseStateColumns = `id, kind, occurred_at, suggested_route, route_override,
   start, ending, deleting_at, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
   investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, itm_followup_at, ${caseStateRelations}` as const;
@@ -187,6 +188,13 @@ function toVictim(row: VictimRow): WorkAccidentVictim {
   };
 }
 
+const fileBackedSteps = ['itm_report', 'minor_report', 'medical_declaration'] as const;
+type FileBackedStep = (typeof fileBackedSteps)[number];
+
+// These steps are done when their file is, so a stored completion would outlive a deleted file.
+export const isFileBackedStep = (step: WorkAccidentStepKey): step is FileBackedStep =>
+  (fileBackedSteps as readonly WorkAccidentStepKey[]).includes(step);
+
 type CaseStateRow = Omit<CaseListRow, 'description' | 'work_accident_victims'> & {
   work_accident_victims: Pick<
     VictimNameRow,
@@ -235,22 +243,31 @@ function caseState(row: CaseStateRow, now: Date) {
       incapacityPeriods: victimPeriods(victim),
     })),
   };
+  const signedDeclaration =
+    declaration &&
+    (declaration.state === 'signed' || declaration.state === 'in_dossier') &&
+    declaration.signed_pdf_path;
+  const fileBacked: Record<FileBackedStep, string | null> = {
+    itm_report: itmReport?.ready_at ?? null,
+    minor_report: minorReport?.ready_at ?? null,
+    medical_declaration: declaration
+      ? ((signedDeclaration ? declaration.signed_at : declaration.paper_original_uploaded_at) ??
+        declaration.requested_at)
+      : null,
+  };
   const records: Pick<
     WorkAccidentCase['steps'][number],
     'step' | 'victimId' | 'completedAt' | 'note' | 'extendedDueOn'
   >[] = row.work_accident_steps.map((record) => ({
     step: record.step,
     victimId: record.victim_id,
-    completedAt: record.completed_at,
+    completedAt: isFileBackedStep(record.step) ? fileBacked[record.step] : record.completed_at,
     note: record.note,
     extendedDueOn: record.extended_due_on,
   }));
-  for (const [step, completedAt] of [
-    ['itm_report', itmReport?.ready_at],
-    ['minor_report', minorReport?.ready_at],
-    ['medical_declaration', declaration?.signed_at ?? declaration?.requested_at],
-  ] as const) {
-    if (completedAt)
+  for (const step of fileBackedSteps) {
+    const completedAt = fileBacked[step];
+    if (completedAt && !records.some((record) => record.step === step))
       records.push({ step, completedAt, victimId: null, note: null, extendedDueOn: null });
   }
   const canArchiveDeclaration =

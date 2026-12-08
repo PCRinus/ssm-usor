@@ -32374,9 +32374,13 @@
           "ending": {
             "type": "string",
             "enum": ["registered", "not_work_accident", "declaration_archived"]
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
-        "required": ["ending"]
+        "required": ["ending", "expectedUpdatedAt"]
       },
       "WorkAccidentStatementsResponse": {
         "type": "object",
@@ -70343,6 +70347,15 @@
             "required": true,
             "name": "caseId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "name": "expectedUpdatedAt",
+            "in": "query"
           }
         ],
         "responses": {

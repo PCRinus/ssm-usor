@@ -5,6 +5,7 @@ import {
   createWorkAccidentRequestSchema,
   createWorkAccidentSendingRequestSchema,
   maxWorkAccidentEvidenceBytes,
+  reopenWorkAccidentQuerySchema,
   replaceWorkAccidentCommissionRequestSchema,
   updateWorkAccidentRequestSchema,
   updateWorkAccidentSendingRequestSchema,
@@ -265,7 +266,7 @@ export const reopenWorkAccidentRoute = createRoute({
   path: `${one}/ending`,
   operationId: 'reopenWorkAccident',
   summary: 'Reopen a closed accident case',
-  request: { params: caseParams },
+  request: { params: caseParams, query: reopenWorkAccidentQuerySchema },
   responses: { ...errors, 200: caseResponse },
 });
 export const deleteWorkAccidentRoute = createRoute({

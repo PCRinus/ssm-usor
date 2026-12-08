@@ -313,7 +313,9 @@ export const workAccidentEvidenceSchema = z
 
 export const closeWorkAccidentRequestSchema = z.object({
   ending: workAccidentEndingSchema.exclude(['none']),
+  expectedUpdatedAt: timestamp,
 });
+export const reopenWorkAccidentQuerySchema = z.object({ expectedUpdatedAt: timestamp });
 
 export const workAccidentCommissionRoleSchema = z.enum(['chair', 'member']);
 export const workAccidentCommissionMemberInputSchema = z

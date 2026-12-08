@@ -20,6 +20,7 @@ import {
   type CaseDetailRow,
   findSending,
   findWorkAccident,
+  isFileBackedStep,
   listWorkAccidentRows,
   sendingColumns,
   toSending,
@@ -289,8 +290,9 @@ export const updateWorkAccidentStep: RouteHandler<
       { path: 'note', message: 'Enter the reason or approval for the extension.' },
     ]);
   }
-  const completedAt =
-    body.completed === undefined
+  const completedAt = isFileBackedStep(step)
+    ? null
+    : body.completed === undefined
       ? currentStep.completedAt
       : body.completed
         ? (currentStep.completedAt ?? now.toISOString())
@@ -362,12 +364,17 @@ export const updateWorkAccidentSending: RouteHandler<
   return c.json({ sending: toSending(data) }, 200);
 };
 
+function requireVersion(row: CaseDetailRow, expectedUpdatedAt: string) {
+  if (Date.parse(row.updated_at) !== Date.parse(expectedUpdatedAt)) throw workAccidentChanged();
+}
+
 async function saveEnding(
   c: Context<ApiEnv>,
   db: DataClient,
   clientId: string,
   row: CaseDetailRow,
   ending: WorkAccidentCase['ending'],
+  expectedUpdatedAt: string,
   now: Date
 ) {
   const { data, error } = await db
@@ -375,7 +382,7 @@ async function saveEnding(
     .update({ ending, closed_at: ending === 'none' ? null : now.toISOString() })
     .eq('client_id', clientId)
     .eq('id', row.id)
-    .eq('updated_at', row.updated_at)
+    .eq('updated_at', expectedUpdatedAt)
     .is('deleting_at', null)
     .select('id')
     .maybeSingle();
@@ -386,9 +393,10 @@ async function saveEnding(
 
 export const closeWorkAccident: RouteHandler<typeof closeWorkAccidentRoute, ApiEnv> = async (c) => {
   const { clientId, caseId } = c.req.valid('param');
-  const { ending } = c.req.valid('json');
+  const { ending, expectedUpdatedAt } = c.req.valid('json');
   const db = createDataClient(c);
   const current = await requireOpenCase(db, clientId, caseId);
+  requireVersion(current, expectedUpdatedAt);
   const now = new Date();
   if (!toWorkAccident(current, now).availableEndings.includes(ending)) {
     throw ApiError.conflict(
@@ -404,16 +412,21 @@ export const closeWorkAccident: RouteHandler<typeof closeWorkAccidentRoute, ApiE
     )
   )
     throw evidenceUnavailable();
-  return c.json(await saveEnding(c, db, clientId, current, ending, now), 200);
+  return c.json(await saveEnding(c, db, clientId, current, ending, expectedUpdatedAt, now), 200);
 };
 
 export const reopenWorkAccident: RouteHandler<typeof reopenWorkAccidentRoute, ApiEnv> = async (
   c
 ) => {
   const { clientId, caseId } = c.req.valid('param');
+  const { expectedUpdatedAt } = c.req.valid('query');
   const db = createDataClient(c);
   await requireWritableClient(db, clientId, { lead: 'refused' });
   const current = await findWorkAccident(db, clientId, caseId);
   if (current.ending === 'none') return c.json(await readCase(c, db, clientId, caseId), 200);
-  return c.json(await saveEnding(c, db, clientId, current, 'none', new Date()), 200);
+  requireVersion(current, expectedUpdatedAt);
+  return c.json(
+    await saveEnding(c, db, clientId, current, 'none', expectedUpdatedAt, new Date()),
+    200
+  );
 };
