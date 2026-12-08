@@ -11588,6 +11588,7 @@ export type Database = {
       };
       refresh_all_employees_over_step: { Args: Record<PropertyKey, never>; Returns: number };
       refresh_employees_over_step: { Args: { p_organization_id: string }; Returns: string };
+      refund_id_read_credits: { Args: { p_key: string }; Returns: number };
       refund_import_credits: { Args: { p_import_id: string }; Returns: number };
       refund_library_part_credits: {
         Args: {
@@ -12059,7 +12060,9 @@ export type Database = {
         | 'library_part'
         | 'library_part_refund'
         | 'safety_sheet'
-        | 'safety_sheet_refund';
+        | 'safety_sheet_refund'
+        | 'id_read'
+        | 'id_read_refund';
       document_group: 'documentation_set' | 'other' | 'fire_safety_set';
       document_revision_status: 'draft' | 'issued' | 'superseded';
       documentation_state: 'none' | 'in_progress' | 'issued';
@@ -12318,6 +12321,8 @@ export const Constants = {
         'library_part_refund',
         'safety_sheet',
         'safety_sheet_refund',
+        'id_read',
+        'id_read_refund',
       ],
       document_group: ['documentation_set', 'other', 'fire_safety_set'],
       document_revision_status: ['draft', 'issued', 'superseded'],

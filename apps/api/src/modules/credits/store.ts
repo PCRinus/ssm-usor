@@ -102,7 +102,12 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
       policy: CreditPolicy;
       kind: Extract<
         CreditEntryKind,
-        'import_start' | 'import_pages' | 'scanned_page' | 'library_part' | 'safety_sheet'
+        | 'import_start'
+        | 'import_pages'
+        | 'scanned_page'
+        | 'library_part'
+        | 'safety_sheet'
+        | 'id_read'
       >;
       credits: number;
       // Null for a reading outside any import, a safety data sheet's (ADR 030).
@@ -169,6 +174,10 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
     async refundSafetySheet(key: string) {
       const { error } = await db.rpc('refund_safety_sheet_credits', { p_key: key });
       if (error) throw fromDatabaseError(error, 'refund safety sheet credits');
+    },
+    async refundIdRead(key: string) {
+      const { error } = await db.rpc('refund_id_read_credits', { p_key: key });
+      if (error) throw fromDatabaseError(error, 'refund ID read credits');
     },
     async grant(input: {
       organizationId: string;
