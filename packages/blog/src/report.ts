@@ -1,3 +1,5 @@
+import { discordWebhook } from '@ssm-usor/discord';
+
 import { type BacklogEntry } from './backlog';
 import {
   type Correction,
@@ -10,7 +12,7 @@ import {
 } from './checks';
 import { type ModelId, type Usage } from './gateway';
 import { actName, type ActReading } from './law';
-import { flaggedClaims, type Review } from './review';
+import { datedClaims, flaggedClaims, type Review } from './review';
 
 export type StepCost = {
   step: string;
@@ -86,12 +88,20 @@ const dollars = (amount: number) => `$${amount.toFixed(4)}`;
 
 export function verdictLine(result: ChainResult) {
   const flagged = flaggedClaims(result.review).length;
+  const dated = datedClaims(result.review).length;
   const claims = result.review.claims.length;
+  const supported = claims - flagged - dated;
   const checks = result.findings.length;
-  const parts = [
+  const claimsSummary =
     flagged === 0
-      ? `all ${claims} claims supported by the law`
-      : `${flagged} of ${claims} claims flagged`,
+      ? dated === 0
+        ? `all ${claims} claims supported by the law`
+        : `${supported} supported, ${dated} dated`
+      : dated === 0
+        ? `${flagged} of ${claims} claims flagged`
+        : `${flagged} of ${claims} claims flagged, ${dated} dated`;
+  const parts = [
+    claimsSummary,
     checks === 0 ? 'mechanical checks passed' : `${checks} mechanical check(s) failed`,
   ];
   if (result.review.language.length > 0) {
@@ -184,6 +194,16 @@ export function pullRequestBody(result: ChainResult) {
     );
   });
   lines.push('');
+  const dated = datedClaims(review);
+  if (dated.length > 0) {
+    lines.push('Dated references to check:', '');
+    for (const claim of dated) {
+      lines.push(
+        `- ${claim.article ? `(${claim.article}) ` : ''}„${claim.claim}”${claim.note ? `: ${claim.note}` : ''}`
+      );
+    }
+    lines.push('');
+  }
   if (review.language.length > 0) {
     lines.push('Romanian:', '');
     for (const finding of review.language) {
@@ -287,4 +307,43 @@ export function discordMessage(result: ChainResult, url: string, draft: boolean)
       },
     ],
   };
+}
+
+export function emptyBacklogMessage() {
+  return {
+    embeds: [
+      {
+        title: 'Blog backlog is empty',
+        description:
+          'Every topic in `packages/blog/backlog.yaml` already has its post. The blog draft waits until new topics are added there.',
+        color: 0xd97706,
+      },
+    ],
+  };
+}
+
+export async function notifyEmptyBacklog({
+  openPr,
+  dryRun = false,
+  webhook,
+  log,
+  fetcher,
+}: {
+  openPr: boolean;
+  dryRun?: boolean;
+  webhook: string | undefined;
+  log: (line: string) => void;
+  fetcher?: typeof fetch;
+}) {
+  const message = emptyBacklogMessage();
+  if (!openPr) {
+    if (dryRun) log(`\n--- Discord\n${JSON.stringify(message, null, 2)}`);
+    return false;
+  }
+  const discord = discordWebhook(webhook, { what: 'The empty-backlog notice', fetcher });
+  if (!discord.enabled) {
+    log('DISCORD_BLOG_WEBHOOK is not set; no Discord message.');
+    return false;
+  }
+  return discord.send(message);
 }

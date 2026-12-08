@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
-import { draftPost, readDraftFile, reviewExisting, styleExisting, stylePost } from './chain';
+import {
+  bucharestDate,
+  draftPost,
+  readDraftFile,
+  reviewExisting,
+  styleExisting,
+  stylePost,
+} from './chain';
 import { drawingLine } from './drawings';
 import { type Models, PaidAnswerError, type StructuredRequest, type TextRequest } from './gateway';
 import type { ActReading } from './law';
@@ -203,6 +210,36 @@ describe('draftPost', () => {
     const { deps: chain, saved } = deps(fake.models);
     await expect(draftPost(chain, entry)).rejects.toThrow(/TITLU/);
     expect(saved.get('draft.raw.md')).toBe('**TITLU:** x');
+  });
+
+  it('does not revise when claims are only supported and dated', async () => {
+    const dated: Review = {
+      claims: [
+        { claim: 'c', verdict: 'supported', article: 'art. 34', quote: 'q', note: '' },
+        {
+          claim: 'Legea nr. 90/1996',
+          verdict: 'dated',
+          article: 'art. 34',
+          quote: 'Legea nr. 90/1996',
+          note: 'Check if superseded.',
+        },
+      ],
+      language: [],
+    };
+    const fake = fakeModels([dated]);
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(fake.order).toEqual(['fact sheet', 'draft', 'style', 'review']);
+    expect(result.revised).toBe(false);
+    expect(result.review).toEqual(dated);
+  });
+});
+
+describe('bucharestDate', () => {
+  it('uses Europe/Bucharest calendar days across UTC midnight in winter and summer', () => {
+    expect(bucharestDate(new Date('2026-12-08T21:59:59Z'))).toBe('2026-12-08');
+    expect(bucharestDate(new Date('2026-12-08T22:00:00Z'))).toBe('2026-12-09');
+    expect(bucharestDate(new Date('2026-07-08T20:59:59Z'))).toBe('2026-07-08');
+    expect(bucharestDate(new Date('2026-07-08T21:00:00Z'))).toBe('2026-07-09');
   });
 });
 

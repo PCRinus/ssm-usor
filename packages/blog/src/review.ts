@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
+export const claimVerdictSchema = z.enum(['supported', 'dated', 'unsupported', 'wrong']);
+
 export const reviewSchema = z.object({
   claims: z.array(
     z.object({
       claim: z.string(),
-      verdict: z.enum(['supported', 'unsupported', 'wrong']),
+      verdict: claimVerdictSchema,
       article: z.string(),
       quote: z.string(),
       note: z.string(),
@@ -23,7 +25,10 @@ export type Review = z.infer<typeof reviewSchema>;
 export type Claim = Review['claims'][number];
 
 export const flaggedClaims = (review: Review) =>
-  review.claims.filter((claim) => claim.verdict !== 'supported');
+  review.claims.filter((claim) => claim.verdict === 'unsupported' || claim.verdict === 'wrong');
+
+export const datedClaims = (review: Review) =>
+  review.claims.filter((claim) => claim.verdict === 'dated');
 
 export function reviewUser(input: { law: string; brief: string; draft: string }) {
   return [

@@ -12,7 +12,7 @@ import {
 import { fromPost } from './post';
 import type { RenderSvg } from './render';
 import type { DrawingsReport, StepCost } from './report';
-import { reviewUser } from './review';
+import { claimVerdictSchema, reviewUser } from './review';
 import {
   drawingWidths,
   minFontSize,
@@ -52,7 +52,7 @@ export const drawingReviewSchema = z.object({
     z.object({
       drawing: z.number().int(),
       claim: z.string(),
-      verdict: z.enum(['supported', 'unsupported', 'wrong']),
+      verdict: claimVerdictSchema,
       article: z.string(),
       quote: z.string(),
       note: z.string(),
@@ -534,7 +534,9 @@ export async function drawPost(deps: DrawingDeps, input: DrawingInput): Promise<
   const kept: KeptDrawing[] = [];
   for (const each of looked) {
     const claims = review.claims.filter((claim) => claim.drawing === each.proposed);
-    const flagged = claims.filter((claim) => claim.verdict !== 'supported');
+    const flagged = claims.filter(
+      (claim) => claim.verdict === 'unsupported' || claim.verdict === 'wrong'
+    );
     if (claims.length === 0) {
       dropped.push({
         proposed: each.proposed,
