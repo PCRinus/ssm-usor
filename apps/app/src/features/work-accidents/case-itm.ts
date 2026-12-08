@@ -1,7 +1,4 @@
-import { itmDirectory } from '@ssm-usor/contracts';
-import { getRouteApi } from '@tanstack/react-router';
-
-const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
+import { type CountyCode, itmDirectory, type WorkAccidentPlace } from '@ssm-usor/contracts';
 
 export type CaseItm = {
   name: string;
@@ -12,9 +9,16 @@ export type CaseItm = {
   address: string | null;
 };
 
-export function useCaseItm(): CaseItm | null {
-  const { countyCode } = clientRoute.useLoaderData().client;
-  if (!countyCode) return null;
+export type CaseItms = {
+  // Norme art. 125: the ITM of the county where the event happened.
+  itm: CaseItm | null;
+  // Shown beside it when the client's seat lies in another county.
+  seatItm: CaseItm | null;
+  // The place has no county, so `itm` is the seat's.
+  fromSeat: boolean;
+};
+
+function itmOf(countyCode: CountyCode): CaseItm {
   const entry = itmDirectory[countyCode];
   return {
     name: entry.name.value,
@@ -23,5 +27,24 @@ export function useCaseItm(): CaseItm | null {
     email: (entry.eventEmail ?? entry.registryEmail)?.value ?? null,
     phone: (entry.eventPhone ?? entry.registryPhone).value,
     address: entry.registryAddress?.value ?? null,
+  };
+}
+
+export function caseItms(
+  place: Pick<WorkAccidentPlace, 'countyCode'>,
+  seatCountyCode: CountyCode | null
+): CaseItms {
+  const placeCounty = place.countyCode;
+  if (!placeCounty) {
+    return {
+      itm: seatCountyCode ? itmOf(seatCountyCode) : null,
+      seatItm: null,
+      fromSeat: seatCountyCode !== null,
+    };
+  }
+  return {
+    itm: itmOf(placeCounty),
+    seatItm: seatCountyCode && seatCountyCode !== placeCounty ? itmOf(seatCountyCode) : null,
+    fromSeat: false,
   };
 }

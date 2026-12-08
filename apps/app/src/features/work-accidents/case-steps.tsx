@@ -2,11 +2,14 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
+import { replayMask } from '@/app/observability/replay-masking';
 import { whiteBlock } from '@/components/page-spacing';
 
 import { deadlineToneText } from './deadline-tone';
 import { stepBodies } from './steps/step-bodies';
 import type { AccidentCase, AccidentStep, StepBodyProps } from './steps/step-parts';
+
+type CaseItmProps = Pick<StepBodyProps, 'itm' | 'seatItm' | 'itmFromSeat'>;
 import { type DeadlineTone, stepDeadline, stepKey, stepTitle } from './work-accident-format';
 
 const markerTone: Record<DeadlineTone, string> = {
@@ -20,11 +23,11 @@ const markerTone: Record<DeadlineTone, string> = {
 export function CaseSteps({
   accident,
   readOnly,
-  itm,
+  itms,
 }: {
   accident: AccidentCase;
   readOnly: boolean;
-  itm: StepBodyProps['itm'];
+  itms: CaseItmProps;
 }) {
   const currentKey = accident.nextStep ? stepKey(accident.nextStep) : null;
   const [opened, setOpened] = useState<ReadonlySet<string>>(
@@ -61,7 +64,7 @@ export function CaseSteps({
             open={opened.has(key)}
             onToggle={() => toggle(key)}
             readOnly={readOnly}
-            itm={itm}
+            itms={itms}
           />
         );
       })}
@@ -77,7 +80,7 @@ function StepItem({
   open,
   onToggle,
   readOnly,
-  itm,
+  itms,
 }: {
   number: number;
   accident: AccidentCase;
@@ -86,7 +89,7 @@ function StepItem({
   open: boolean;
   onToggle: () => void;
   readOnly: boolean;
-  itm: StepBodyProps['itm'];
+  itms: CaseItmProps;
 }) {
   const deadline = stepDeadline(step, accident.route);
   const Body = stepBodies[step.step];
@@ -97,9 +100,16 @@ function StepItem({
       data-step={step.step}
       data-state={step.state}
       data-current={current || undefined}
-      className="border-t border-row-rule py-3 first:border-t-0"
+      className="border-t border-row-rule py-1 first:border-t-0"
     >
-      <div className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-4">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        data-testid="work-accident-step-toggle"
+        onClick={onToggle}
+        className="grid min-h-11 w-full grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-sm py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-4"
+      >
         <span
           aria-hidden="true"
           className={cn(
@@ -111,19 +121,13 @@ function StepItem({
         >
           {step.state === 'done' ? <Check className="size-4" /> : number}
         </span>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          data-testid="work-accident-step-toggle"
-          onClick={onToggle}
-          className="flex min-h-8 min-w-0 items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
+        <span className="flex min-w-0 items-center gap-2">
           <span
             className={cn(
               'min-w-0 wrap-anywhere',
               current ? 'text-base font-semibold' : 'text-sm font-medium'
             )}
+            {...replayMask}
           >
             {step.state === 'done' && <span className="sr-only">Făcut: </span>}
             {stepTitle(step, accident.victims)}
@@ -135,7 +139,7 @@ function StepItem({
               open && 'rotate-180'
             )}
           />
-        </button>
+        </span>
         {deadline.text && (
           <span
             data-testid="work-accident-step-deadline"
@@ -149,10 +153,10 @@ function StepItem({
             {deadline.text}
           </span>
         )}
-      </div>
+      </button>
       {open && (
-        <div id={bodyId} className="mt-3 grid min-w-0 gap-3 pb-2 sm:ml-12">
-          <Body accident={accident} step={step} readOnly={readOnly} current={current} itm={itm} />
+        <div id={bodyId} className="mt-2 grid min-w-0 gap-3 pb-3 sm:ml-12">
+          <Body accident={accident} step={step} readOnly={readOnly} current={current} {...itms} />
         </div>
       )}
     </li>

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { printedDate } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -25,6 +26,8 @@ export type DateDialogRequest = {
   description?: string;
   label: string;
   value: string | null;
+  // The event's day: nothing in the case happens before it.
+  min: string;
   // Asked for an extension, whose reason the API requires.
   note?: { label: string; value: string | null };
   future?: boolean;
@@ -49,7 +52,13 @@ export function DateDialog({
 
 function DateForm({ request, onClose }: { request: DateDialogRequest; onClose: () => void }) {
   const schema = z.object({
-    date: z.string().refine((value) => isoToDate(value) !== undefined, 'Alege data.'),
+    date: z
+      .string()
+      .refine((value) => isoToDate(value) !== undefined, 'Alege data.')
+      .refine(
+        (value) => value >= request.min,
+        `Alege o dată din ${printedDate(request.min)} încoace, ziua evenimentului.`
+      ),
     note: request.note
       ? z.string().trim().min(1, 'Scrie motivul.').max(4000)
       : z.string().max(4000),
@@ -91,9 +100,11 @@ function DateForm({ request, onClose }: { request: DateDialogRequest; onClose: (
                   id="date-dialog-date"
                   testId="date-dialog-date"
                   value={field.value}
+                  min={request.min}
                   max={request.future ? undefined : todayIso()}
                   disabled={busy}
                   invalid={Boolean(errors.date)}
+                  describedBy={errors.date ? 'date-dialog-date-error' : undefined}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   required
@@ -114,6 +125,7 @@ function DateForm({ request, onClose }: { request: DateDialogRequest; onClose: (
                 rows={3}
                 disabled={busy}
                 aria-invalid={Boolean(errors.note)}
+                aria-describedby={errors.note ? 'date-dialog-note-error' : undefined}
                 {...form.register('note')}
               />
             </Field>

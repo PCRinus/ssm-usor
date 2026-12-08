@@ -1,5 +1,7 @@
 import {
+  isWorkAccidentDeadlineSoon,
   printedDate,
+  romanianCalendarDay,
   type WorkAccidentCaseSummary,
   type WorkAccidentConsequence,
   type WorkAccidentOverview,
@@ -17,6 +19,9 @@ import {
   stepTitles,
   waitingLabels,
 } from './work-accident-labels';
+
+export const eventDay = (accident: { occurredAt: string }) =>
+  romanianCalendarDay(accident.occurredAt);
 
 export type DeadlineTone = 'done' | 'late' | 'todo' | 'plain' | 'quiet';
 
@@ -83,12 +88,53 @@ export function consequenceSummary(
 export const investigatorLabel = (route: WorkAccidentRoute, itmName?: string | null) =>
   route === 'itm' && itmName ? itmName : routeLabels[route];
 
+// A title starts a sentence; inside one it keeps capitals only for an acronym such as FIAM.
+const inSentence = (title: string) =>
+  /^\p{Lu}\p{Ll}/u.test(title) ? title[0]!.toLocaleLowerCase('ro') + title.slice(1) : title;
+
+const deadlinePhrase = (
+  label: string,
+  deadline: Pick<WorkAccidentStep, 'dueOn' | 'dueAt'> & { overdue: boolean }
+) =>
+  deadline.overdue
+    ? `${label}, termen depășit: ${dueText(deadline)}`
+    : `${label} până pe ${dueText(deadline)}`;
+
+const soonTone = (dueOn: string, overdue: boolean, now: Date): DeadlineTone =>
+  overdue ? 'late' : isWorkAccidentDeadlineSoon(dueOn, now) ? 'todo' : 'plain';
+
+// The list shows the deadline the client's home row counts, even when it is not the next step's.
+export function caseDeadline(
+  accident: Pick<WorkAccidentCaseSummary, 'nextStep' | 'nearestDeadline' | 'route' | 'victims'>,
+  now: Date
+): { tone: DeadlineTone; text: string } | null {
+  const { nextStep, nearestDeadline, route } = accident;
+  if (!nearestDeadline?.dueOn) {
+    const own = nextStep && stepDeadline(nextStep, route);
+    return own?.text ? { tone: own.tone, text: own.text } : null;
+  }
+  const overdue = nearestDeadline.state === 'overdue';
+  const tone = soonTone(nearestDeadline.dueOn, overdue, now);
+  if (nextStep && stepKey(nextStep) === stepKey(nearestDeadline)) {
+    return { tone, text: stepDeadline(nearestDeadline, route).text! };
+  }
+  return {
+    tone,
+    text: deadlinePhrase(stepTitle(nearestDeadline, accident.victims), {
+      ...nearestDeadline,
+      overdue,
+    }),
+  };
+}
+
 export type OverviewState = { tone: 'late' | 'todo' | 'fact'; text: string };
 
-export function overviewState(overview: WorkAccidentOverview): OverviewState {
-  if (!overview) return { tone: 'fact', text: 'niciun termen deschis' };
-  const due = dueText(overview);
-  return overview.overdue
-    ? { tone: 'late', text: `termen depășit: ${due}` }
-    : { tone: 'todo', text: `termen până pe ${due}` };
+export function overviewState(overview: WorkAccidentOverview, now = new Date()): OverviewState {
+  if (!overview) return { tone: 'fact', text: 'niciun eveniment în lucru' };
+  const open = `${overview.openCount} în lucru`;
+  const { nearest } = overview;
+  if (!nearest) return { tone: 'fact', text: open };
+  const text = `${open} · ${deadlinePhrase(inSentence(stepTitles[nearest.step]), nearest)}`;
+  const tone = soonTone(nearest.dueOn, nearest.overdue, now);
+  return { tone: tone === 'plain' ? 'fact' : tone === 'late' ? 'late' : 'todo', text };
 }

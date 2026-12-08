@@ -4,36 +4,37 @@ import { toast } from '@ssm-usor/ui/lib/toast';
 import { CalendarCheck, CalendarPlus, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
-import type { UpdateWorkAccidentTriggersRequest } from '@/api/generated/api';
+import { replayMask } from '@/app/observability/replay-masking';
 
 import { DateDialog, type DateDialogRequest } from '../date-dialog';
 import { caseFailure, useCaseActions } from '../use-case-actions';
 import { VictimDialog } from '../victim-dialog';
+import { eventDay } from '../work-accident-format';
 import { incapacityOutcomeLabels } from '../work-accident-labels';
 import {
+  type ReopenDate,
   StepActions,
   type StepBodyProps,
   StepDocument,
   StepSendings,
   StepText,
+  type Trigger,
 } from './step-parts';
 
-type Trigger = keyof UpdateWorkAccidentTriggersRequest;
+type DateTexts = Pick<DateDialogRequest, 'title' | 'label' | 'testId'> & { saved: string };
 
 function useTriggerDialog(props: StepBodyProps) {
   const actions = useCaseActions(props.accident);
   const [request, setRequest] = useState<DateDialogRequest | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const failure = (cause: unknown) =>
     caseFailure(cause, 'Nu am putut salva data. Încearcă din nou.');
 
-  function record(
-    trigger: Trigger,
-    texts: Pick<DateDialogRequest, 'title' | 'label' | 'testId'> & { saved: string },
-    completes: boolean
-  ) {
+  function record(trigger: Trigger, texts: DateTexts, completes: boolean) {
     setRequest({
       ...texts,
       value: props.accident.triggers[trigger],
+      min: eventDay(props.accident),
       failure,
       save: async (date) => {
         await actions.triggers({ [trigger]: date });
@@ -45,22 +46,93 @@ function useTriggerDialog(props: StepBodyProps) {
     });
   }
 
+  async function clear(trigger: Trigger) {
+    setError(null);
+    try {
+      await actions.triggers({ [trigger]: null });
+      toast.success('Data a fost ștearsă.');
+    } catch (cause) {
+      setError(failure(cause));
+    }
+  }
+
   const dialog = <DateDialog request={request} onClose={() => setRequest(null)} />;
-  return { record, setRequest, dialog, actions, failure };
+  return { record, clear, error, setRequest, dialog, actions, failure };
 }
 
-function RecordedDate({ label, value }: { label: string; value: string | null }) {
+function RecordedDate({
+  props,
+  trigger,
+  label,
+  texts,
+  dialog,
+}: {
+  props: StepBodyProps;
+  trigger: Trigger;
+  label: string;
+  texts: DateTexts;
+  dialog: ReturnType<typeof useTriggerDialog>;
+}) {
+  const value = props.accident.triggers[trigger];
   if (!value) return null;
   return (
-    <StepText>
-      {label} {printedDate(value)}.
-    </StepText>
+    <div
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      data-testid="work-accident-recorded-date"
+      data-trigger={trigger}
+    >
+      <StepText>
+        {label} {printedDate(value)}.
+      </StepText>
+      {!props.readOnly && (
+        <span className="flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            data-testid="work-accident-date-change"
+            aria-label={`Modifică: ${label.toLocaleLowerCase('ro')} ${printedDate(value)}`}
+            onClick={() => dialog.record(trigger, texts, false)}
+          >
+            Modifică
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            data-testid="work-accident-date-clear"
+            aria-label={`Șterge data: ${label.toLocaleLowerCase('ro')} ${printedDate(value)}`}
+            onClick={() => void dialog.clear(trigger)}
+          >
+            Șterge data
+          </Button>
+        </span>
+      )}
+    </div>
   );
 }
 
+function DateError({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="text-sm text-destructive" data-testid="work-accident-date-error">
+      {error}
+    </p>
+  );
+}
+
+const investigationEnded: DateTexts = {
+  title: 'Cercetarea s-a încheiat',
+  label: 'Data încheierii',
+  testId: 'work-accident-investigation-dialog',
+  saved: 'Încheierea cercetării a fost salvată.',
+};
+const investigationReopen: ReopenDate = {
+  trigger: 'investigationEndedOn',
+  label: 'data încheierii cercetării',
+};
+
 export function InvestigationStep(props: StepBodyProps) {
   const { accident, step, readOnly, current } = props;
-  const { record, setRequest, dialog, actions, failure } = useTriggerDialog(props);
+  const dates = useTriggerDialog(props);
   const done = step.state === 'done';
   return (
     <>
@@ -73,10 +145,14 @@ export function InvestigationStep(props: StepBodyProps) {
         </StepText>
       )}
       <RecordedDate
+        props={props}
+        trigger="investigationEndedOn"
         label="Cercetarea s-a încheiat pe"
-        value={accident.triggers.investigationEndedOn}
+        texts={investigationEnded}
+        dialog={dates}
       />
-      <StepActions {...props} completes={false}>
+      <DateError error={dates.error} />
+      <StepActions {...props} completes={false} reopenDate={investigationReopen}>
         {!readOnly && !done && (
           <>
             <Button
@@ -84,18 +160,7 @@ export function InvestigationStep(props: StepBodyProps) {
               variant={current ? 'default' : 'secondary'}
               data-testid="work-accident-investigation-ended"
               className="max-sm:w-full"
-              onClick={() =>
-                record(
-                  'investigationEndedOn',
-                  {
-                    title: 'Cercetarea s-a încheiat',
-                    label: 'Data încheierii',
-                    testId: 'work-accident-investigation-dialog',
-                    saved: 'Încheierea cercetării a fost salvată.',
-                  },
-                  true
-                )
-              }
+              onClick={() => dates.record('investigationEndedOn', investigationEnded, true)}
             >
               <CalendarCheck aria-hidden="true" />
               Cercetarea s-a încheiat
@@ -106,17 +171,17 @@ export function InvestigationStep(props: StepBodyProps) {
               data-testid="work-accident-extend"
               className="max-sm:w-full"
               onClick={() =>
-                setRequest({
+                dates.setRequest({
                   title: 'Prelungește cercetarea',
-                  description: 'Prelungirea se cere în scris la ITM, înainte de termen.',
                   label: 'Noul termen',
                   value: step.extendedDueOn,
+                  min: eventDay(accident),
                   future: true,
                   note: { label: 'Motivul sau aprobarea ITM', value: step.note },
                   testId: 'work-accident-extend-dialog',
-                  failure,
+                  failure: dates.failure,
                   save: async (date, note) => {
-                    await actions.step('investigation', { extendedDueOn: date, note });
+                    await dates.actions.step('investigation', { extendedDueOn: date, note });
                     toast.success('Noul termen a fost salvat.');
                   },
                 })
@@ -128,27 +193,51 @@ export function InvestigationStep(props: StepBodyProps) {
           </>
         )}
       </StepActions>
-      {dialog}
+      {dates.dialog}
     </>
   );
 }
 
+const approvalReceived: DateTexts = {
+  title: 'Avizul ITM a venit',
+  label: 'Data primirii',
+  testId: 'work-accident-approval-dialog',
+  saved: 'Data avizului a fost salvată.',
+};
+const dossierReturned: DateTexts = {
+  title: 'Dosarul a fost returnat',
+  label: 'Data returnării',
+  testId: 'work-accident-returned-dialog',
+  saved: 'Data returnării a fost salvată.',
+};
+
 export function ItmApprovalStep(props: StepBodyProps) {
-  const { accident, step, readOnly, current } = props;
-  const { record, dialog } = useTriggerDialog(props);
+  const { step, readOnly, current } = props;
+  const dates = useTriggerDialog(props);
   const done = step.state === 'done';
   return (
     <>
       <RecordedDate
+        props={props}
+        trigger="dossierReturnedOn"
         label="Dosarul a fost returnat pe"
-        value={accident.triggers.dossierReturnedOn}
+        texts={dossierReturned}
+        dialog={dates}
       />
       <RecordedDate
+        props={props}
+        trigger="itmApprovalReceivedOn"
         label="Avizul a fost primit pe"
-        value={accident.triggers.itmApprovalReceivedOn}
+        texts={approvalReceived}
+        dialog={dates}
       />
+      <DateError error={dates.error} />
       <StepSendings {...props} />
-      <StepActions {...props} completes={false}>
+      <StepActions
+        {...props}
+        completes={false}
+        reopenDate={{ trigger: 'itmApprovalReceivedOn', label: 'data primirii avizului' }}
+      >
         {!readOnly && !done && (
           <>
             <Button
@@ -156,18 +245,7 @@ export function ItmApprovalStep(props: StepBodyProps) {
               variant={current ? 'default' : 'secondary'}
               data-testid="work-accident-approval-received"
               className="max-sm:w-full"
-              onClick={() =>
-                record(
-                  'itmApprovalReceivedOn',
-                  {
-                    title: 'Avizul ITM a venit',
-                    label: 'Data primirii',
-                    testId: 'work-accident-approval-dialog',
-                    saved: 'Data avizului a fost salvată.',
-                  },
-                  true
-                )
-              }
+              onClick={() => dates.record('itmApprovalReceivedOn', approvalReceived, true)}
             >
               <CalendarCheck aria-hidden="true" />
               Avizul a venit
@@ -177,18 +255,7 @@ export function ItmApprovalStep(props: StepBodyProps) {
               variant="secondary"
               data-testid="work-accident-dossier-returned"
               className="max-sm:w-full"
-              onClick={() =>
-                record(
-                  'dossierReturnedOn',
-                  {
-                    title: 'Dosarul a fost returnat',
-                    label: 'Data returnării',
-                    testId: 'work-accident-returned-dialog',
-                    saved: 'Data returnării a fost salvată.',
-                  },
-                  false
-                )
-              }
+              onClick={() => dates.record('dossierReturnedOn', dossierReturned, false)}
             >
               <Undo2 aria-hidden="true" />
               Dosarul a fost returnat
@@ -196,52 +263,57 @@ export function ItmApprovalStep(props: StepBodyProps) {
           </>
         )}
       </StepActions>
-      {dialog}
+      {dates.dialog}
     </>
   );
 }
 
+const reportReceived: DateTexts = {
+  title: 'Procesul-verbal ITM a venit',
+  label: 'Data primirii',
+  testId: 'work-accident-report-dialog',
+  saved: 'Data procesului-verbal a fost salvată.',
+};
+
 export function ItmReportStep(props: StepBodyProps) {
-  const { accident, step, readOnly, current } = props;
-  const { record, dialog } = useTriggerDialog(props);
+  const { step, readOnly, current } = props;
+  const dates = useTriggerDialog(props);
   return (
     <>
       <StepText>Încarcă copia procesului-verbal la Probe, mai jos.</StepText>
       <RecordedDate
+        props={props}
+        trigger="itmReportReceivedOn"
         label="Procesul-verbal a fost primit pe"
-        value={accident.triggers.itmReportReceivedOn}
+        texts={reportReceived}
+        dialog={dates}
       />
-      <StepActions {...props} completes={false}>
+      <DateError error={dates.error} />
+      <StepActions
+        {...props}
+        completes={false}
+        reopenDate={{ trigger: 'itmReportReceivedOn', label: 'data primirii procesului-verbal' }}
+      >
         {!readOnly && step.state !== 'done' && (
           <Button
             size="sm"
             variant={current ? 'default' : 'secondary'}
             data-testid="work-accident-report-received"
             className="max-sm:w-full"
-            onClick={() =>
-              record(
-                'itmReportReceivedOn',
-                {
-                  title: 'Procesul-verbal ITM a venit',
-                  label: 'Data primirii',
-                  testId: 'work-accident-report-dialog',
-                  saved: 'Data procesului-verbal a fost salvată.',
-                },
-                true
-              )
-            }
+            onClick={() => dates.record('itmReportReceivedOn', reportReceived, true)}
           >
             <CalendarCheck aria-hidden="true" />
             Procesul-verbal a venit
           </Button>
         )}
       </StepActions>
-      {dialog}
+      {dates.dialog}
     </>
   );
 }
 
-export function FiamAnnexStep({ accident, step, readOnly }: StepBodyProps) {
+export function FiamAnnexStep(props: StepBodyProps) {
+  const { accident, step, readOnly } = props;
   const [editing, setEditing] = useState(false);
   const victim = accident.victims.find(({ id }) => id === step.victimId);
   if (!victim) return null;
@@ -250,7 +322,7 @@ export function FiamAnnexStep({ accident, step, readOnly }: StepBodyProps) {
     <>
       <StepDocument name="Anexa FIAM" />
       {periods.length > 0 && (
-        <ul className="grid gap-1 text-sm" data-testid="work-accident-incapacity">
+        <ul className="grid gap-1 text-sm" data-testid="work-accident-incapacity" {...replayMask}>
           {periods.map((period) => (
             <li key={period.startedOn}>
               Incapacitate din {printedDate(period.startedOn)}
@@ -265,8 +337,9 @@ export function FiamAnnexStep({ accident, step, readOnly }: StepBodyProps) {
           ))}
         </ul>
       )}
-      {!readOnly && (
-        <div>
+      <StepSendings {...props} />
+      <StepActions {...props} recipient={props.itm?.name ?? 'ITM'}>
+        {!readOnly && (
           <Button
             size="sm"
             variant="secondary"
@@ -277,8 +350,8 @@ export function FiamAnnexStep({ accident, step, readOnly }: StepBodyProps) {
             <CalendarCheck aria-hidden="true" />
             Înregistrează încheierea incapacității
           </Button>
-        </div>
-      )}
+        )}
+      </StepActions>
       <VictimDialog
         accident={accident}
         victim={editing ? victim : null}

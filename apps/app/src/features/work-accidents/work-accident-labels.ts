@@ -1,12 +1,13 @@
-import type {
-  maritalStatuses,
-  WorkAccidentConsequence,
-  WorkAccidentEnding,
-  WorkAccidentKind,
-  WorkAccidentRoute,
-  workAccidentSendingAnswers,
-  workAccidentSendingChannels,
-  WorkAccidentStepKey,
+import {
+  type maritalStatuses,
+  type WorkAccidentConsequence,
+  type WorkAccidentEnding,
+  type WorkAccidentKind,
+  type WorkAccidentRoute,
+  type workAccidentSendingAnswers,
+  type workAccidentSendingChannels,
+  type WorkAccidentStepKey,
+  workAccidentWorkingDays,
 } from '@ssm-usor/contracts';
 
 export const kindLabels: Record<WorkAccidentKind, string> = {
@@ -58,16 +59,18 @@ export const stepTitles: Record<WorkAccidentStepKey, string> = {
   registers: 'Registrele clientului',
 };
 
+const withinWorkingDays = (days: number) => `în ${days} zile lucrătoare`;
+
 export const waitingLabels: Partial<Record<WorkAccidentStepKey, string>> = {
-  dossier_to_itm: 'în 5 zile lucrătoare de la încheierea cercetării',
-  dossier_rework: 'în 5 zile lucrătoare de la returnare',
-  fiam_annex: 'în 5 zile lucrătoare de la încheierea incapacității',
+  dossier_to_itm: `${withinWorkingDays(workAccidentWorkingDays.dossierToItm)} de la încheierea cercetării`,
+  dossier_rework: `${withinWorkingDays(workAccidentWorkingDays.dossierRework)} de la returnare`,
+  fiam_annex: `${withinWorkingDays(workAccidentWorkingDays.fiamAnnex)} de la încheierea incapacității`,
 };
 
 export const fiamWaitingLabel = (route: WorkAccidentRoute) =>
-  route === 'itm'
-    ? 'în 3 zile lucrătoare de la primirea procesului-verbal'
-    : 'în 3 zile lucrătoare de la primirea avizului';
+  `${withinWorkingDays(workAccidentWorkingDays.fiam)} de la primirea ${
+    route === 'itm' ? 'procesului-verbal' : 'avizului'
+  }`;
 
 export const channelLabels: Record<(typeof workAccidentSendingChannels)[number], string> = {
   online_form: 'Formularul online',

@@ -11,6 +11,8 @@ import {
   getGetWorkAccidentQueryKey,
   updateWorkAccident,
   type UpdateWorkAccidentRequest,
+  updateWorkAccidentSending,
+  type UpdateWorkAccidentSendingRequest,
   updateWorkAccidentStep,
   type UpdateWorkAccidentStepRequest,
   updateWorkAccidentTriggers,
@@ -39,6 +41,8 @@ export function caseFailure(cause: unknown, fallback: string) {
       return 'Unul dintre fișierele alese nu mai este disponibil.';
     case workAccidentErrorReasons.invalidStep:
       return 'Pasul nu se mai aplică acestui dosar.';
+    case workAccidentErrorReasons.victimInUse:
+      return 'Persoana are deja trimiteri, declarații sau acte în dosar și nu se mai poate scoate.';
     case clientConflictReasons.clientArchived:
       return 'Clientul este arhivat; dosarele lui nu se mai modifică.';
     default:
@@ -46,8 +50,13 @@ export function caseFailure(cause: unknown, fallback: string) {
   }
 }
 
-// The API refuses a change made against an older version of the case, so callers await each
-// change before starting the next.
+// A form keeps the version it opened on, so saving it again after a conflict would fail again.
+export function caseFormFailure(cause: unknown, fallback: string) {
+  return apiErrorReason(cause) === workAccidentErrorReasons.changed
+    ? 'Altcineva a schimbat dosarul între timp. Închide fereastra și deschide-o din nou ca să vezi datele noi.'
+    : caseFailure(cause, fallback);
+}
+
 export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id'>) {
   const { request, queryClient, key } = useApi();
   const { clientId, id: caseId } = accident;
@@ -79,6 +88,11 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
     send: (data: CreateWorkAccidentSendingRequest) =>
       run(
         () => createWorkAccidentSending(clientId, caseId, data, request),
+        () => settle(null)
+      ),
+    answer: (sendingId: string, data: UpdateWorkAccidentSendingRequest) =>
+      run(
+        () => updateWorkAccidentSending(clientId, caseId, sendingId, data, request),
         () => settle(null)
       ),
     refresh: () => refreshWorkAccidents(queryClient, clientId, caseId),

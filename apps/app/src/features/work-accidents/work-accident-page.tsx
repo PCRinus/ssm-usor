@@ -18,7 +18,7 @@ import { CurrentClientHeaderFact } from '@/features/clients/client-fact';
 import { HeaderFact, RecordHeader } from '@/features/clients/record-header';
 import { formatRoDateOf } from '@/lib/dates';
 
-import { useCaseItm } from './case-itm';
+import { caseItms } from './case-itm';
 import { CaseFactsSection, OpisSection, SendingsSection, VictimsSection } from './case-sections';
 import { CaseSteps } from './case-steps';
 import { EvidenceSection } from './evidence-section';
@@ -41,20 +41,24 @@ export function WorkAccidentPage() {
     request,
     query: { queryKey: key(getGetWorkAccidentQueryKey(clientId, caseId)), enabled: ready },
   });
-  const itm = useCaseItm();
   const accident = query.data?.case;
   if (!accident) return <WorkAccidentPending />;
   const readOnly = client.archivedAt !== null || accident.ending !== 'none';
+  const { itm, seatItm, fromSeat } = caseItms(accident.place, client.countyCode);
 
   return (
     <div data-testid="work-accident-page" className="grid gap-5">
       <CaseHeader accident={accident} itmName={itm?.name ?? null} />
-      <CaseSteps accident={accident} readOnly={readOnly} itm={itm} />
+      <CaseSteps
+        accident={accident}
+        readOnly={readOnly}
+        itms={{ itm, seatItm, itmFromSeat: fromSeat }}
+      />
       <CaseFactsSection accident={accident} readOnly={readOnly} itmName={itm?.name ?? null} />
       <VictimsSection accident={accident} readOnly={readOnly} />
       <OpisSection accident={accident} />
       <EvidenceSection accident={accident} readOnly={readOnly} />
-      <SendingsSection accident={accident} />
+      <SendingsSection accident={accident} readOnly={readOnly} />
     </div>
   );
 }

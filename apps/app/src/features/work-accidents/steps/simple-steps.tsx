@@ -63,12 +63,23 @@ export function StatementsStep() {
   return <ComingSoon>Declarațiile prin portal și pe hârtie vin în curând în aplicație.</ComingSoon>;
 }
 
-export function FiamStep() {
-  return <ComingSoon>FIAM se completează în curând din aplicație.</ComingSoon>;
+export function FiamStep(props: StepBodyProps) {
+  return (
+    <>
+      <StepDocument name="FIAM" />
+      <StepSendings {...props} />
+      <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />
+    </>
+  );
 }
 
-export function RegistersStep() {
-  return <ComingSoon>Registrele se completează în curând din dosare.</ComingSoon>;
+export function RegistersStep(props: StepBodyProps) {
+  return (
+    <>
+      <ComingSoon>Registrele se completează în curând din dosare.</ComingSoon>
+      <StepActions {...props} />
+    </>
+  );
 }
 
 export function MedicalDeclarationStep() {

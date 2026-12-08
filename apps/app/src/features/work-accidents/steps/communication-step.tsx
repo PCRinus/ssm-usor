@@ -16,25 +16,41 @@ export function CommunicationStep(props: StepBodyProps) {
     <>
       <WorkerFactsBlock accident={props.accident} readOnly={props.readOnly} />
       <StepDocument name="Comunicarea evenimentului (anexa 13)" />
-      <ItmContact itm={props.itm} />
+      <ItmContact itm={props.itm} seatItm={props.seatItm} itmFromSeat={props.itmFromSeat} />
       <StepSendings {...props} />
       <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />
     </>
   );
 }
 
-function ItmContact({ itm }: Pick<StepBodyProps, 'itm'>) {
+function ItmContact({
+  itm,
+  seatItm,
+  itmFromSeat,
+}: Pick<StepBodyProps, 'itm' | 'seatItm' | 'itmFromSeat'>) {
   if (!itm) {
     return (
       <StepText>
-        Clientul nu are județul completat, așa că nu știm la ce ITM se trimite comunicarea.
-        Completează județul în datele firmei.
+        Nu știm județul locului unde s-a petrecut evenimentul și nici pe al sediului clientului, așa
+        că nu știm la ce ITM se trimite comunicarea. Completează județul în datele evenimentului.
       </StepText>
     );
   }
   return (
     <div data-testid="work-accident-itm" className="grid gap-2">
       <p className="text-sm font-medium">{itm.name}</p>
+      {itmFromSeat && (
+        <StepText>
+          <span data-testid="work-accident-itm-from-seat">
+            Locul evenimentului nu are județul completat, așa că arătăm ITM-ul sediului.
+          </span>
+        </StepText>
+      )}
+      {seatItm && (
+        <p className="text-sm text-muted-foreground" data-testid="work-accident-seat-itm">
+          ITM-ul sediului: {seatItm.name}
+        </p>
+      )}
       <SummaryList>
         {itm.eventFormUrl && (
           <SummaryRow label="Formularul online" testId="work-accident-itm-form">
