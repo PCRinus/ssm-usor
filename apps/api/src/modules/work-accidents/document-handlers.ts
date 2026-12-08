@@ -37,13 +37,14 @@ import {
   readCaseDocument,
 } from './documents';
 import {
+  caseHasDossier,
   generateNumberedDossier,
   inspectDossierIndex,
   loadDossierEntries,
   saveDossierEvidenceSections,
   unnumberedDossierIndex,
 } from './dossier';
-import { workAccidentChanged } from './errors';
+import { invalidStep, workAccidentChanged } from './errors';
 import { fiamGapsOf, generateFiamDocument } from './fiam';
 
 const historicalRead = (c: Context<ApiEnv>) => (path: string, limit?: number) =>
@@ -84,13 +85,14 @@ export const listWorkAccidentDocuments: RouteHandler<
 > = async (c) => {
   const scope = await caseScope(c, c.req.valid('param'));
   const { db, accident } = scope;
-  const [client, { documents, missingItems }] = await Promise.all([
+  const [client, { documents, missingItems, dossierItems }] = await Promise.all([
     requireClient(db, accident.client_id),
     loadDossierEntries(scope, historicalRead(c)),
   ]);
   return c.json(
     {
       missingDossierItems: missingItems,
+      dossierItems,
       dossierIndex: await inspectDossierIndex(scope, documents),
       documents: documents.map((document) =>
         presentCaseDocument(document, !client.archived_at && accident.ending === 'none')
@@ -126,6 +128,7 @@ export const generateWorkAccidentDocument: RouteHandler<
     );
   }
   if (typeKey === 'accident_dossier_index') {
+    if (!caseHasDossier(scope.accident)) throw invalidStep();
     scope = await saveDossierEvidenceSections(scope, request.dossierEvidence);
     const { documents, entries, missingItems } = await loadDossierEntries(
       scope,

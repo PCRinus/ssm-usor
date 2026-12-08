@@ -160,6 +160,7 @@ export function caseDocumentRecord(
 export const noCaseDocuments = (): CaseDocumentsRecord => ({
   documents: [],
   missingDossierItems: [],
+  dossierItems: [],
   dossierIndex: null,
 });
 

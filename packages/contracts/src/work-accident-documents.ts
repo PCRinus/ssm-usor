@@ -8,6 +8,7 @@ import {
 import {
   workAccidentDocumentTypeKeySchema,
   workAccidentDossierEvidenceSectionSchema,
+  workAccidentStatementStateSchema,
   workAccidentStepKeySchema,
 } from './work-accidents';
 
@@ -80,6 +81,47 @@ const dossierMissingItemSchema = z.object({
   section: workAccidentDossierEntrySectionSchema,
   title: z.string(),
 });
+const dossierItemSectionSchema = z.union([z.literal('a'), workAccidentDossierEntrySectionSchema]);
+export const workAccidentDossierItemSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('document'),
+    id: z.string(),
+    section: dossierItemSectionSchema,
+    title: z.string(),
+    typeKey: workAccidentDocumentTypeKeySchema,
+    documentId: z.uuid().optional(),
+  }),
+  z.object({
+    kind: z.literal('evidence'),
+    id: z.string(),
+    section: workAccidentDossierEntrySectionSchema,
+    title: z.string(),
+    fileId: z.uuid(),
+  }),
+  z.object({
+    kind: z.literal('statement'),
+    id: z.string(),
+    section: workAccidentDossierEntrySectionSchema,
+    title: z.string(),
+    statementId: z.uuid(),
+    state: workAccidentStatementStateSchema,
+  }),
+  z.object({
+    kind: z.literal('training'),
+    id: z.string(),
+    section: workAccidentDossierEntrySectionSchema,
+    title: z.string(),
+    ready: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal('missing'),
+    id: z.string(),
+    section: workAccidentDossierEntrySectionSchema,
+    title: z.string(),
+    reason: z.enum(['missing', 'not_requested']),
+  }),
+]);
+export type WorkAccidentDossierItem = z.infer<typeof workAccidentDossierItemSchema>;
 // The numbered dossier's last revision, draft or issued, as its opis lists it. The opis itself
 // takes the first `indexPages` pages.
 const dossierIndexSchema = z.object({
@@ -108,6 +150,7 @@ export type WorkAccidentDocumentWarning = z.infer<typeof workAccidentDocumentWar
 export const workAccidentCaseDocumentsResponseSchema = z.object({
   documents: z.array(workAccidentCaseDocumentSchema),
   missingDossierItems: z.array(dossierMissingItemSchema),
+  dossierItems: z.array(workAccidentDossierItemSchema),
   dossierIndex: dossierIndexSchema.nullable(),
 });
 export const workAccidentCaseDocumentResponseSchema = z.object({

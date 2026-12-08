@@ -20,6 +20,7 @@ topics:
     heading: Pe cine mai anunți și cui trimiți o copie
 sources:
   - docs/architecture/adr-050-work-accidents.md
+  - apps/app/src/features/work-accidents/case-sections.tsx
   - apps/app/src/features/work-accidents/evidence-section.tsx
   - apps/app/src/features/work-accidents/steps/simple-steps.tsx
   - apps/app/src/features/work-accidents/steps/date-steps.tsx
@@ -77,6 +78,8 @@ Adaugă explicații la schițe și la fotografii și verifică dacă fotografiil
 În pasul **Dosarul trimis la ITM pentru avizare**, urmează lista **Lipsesc încă din dosar** și alege **Generează dosarul**. Înainte de **Emite dosarul**, verifică ordinea și faptul că opisul arată numărul de file pentru fiecare document și totalul. Actele în afara procesului-verbal sunt identificate ca anexe, iar paginile și spațiile albe se barează (H.G. nr. 1425/2006, art. 123 lit. b)–d)). Pentru dosarul comisiei, art. 123 lit. a) descrie filele numerotate, semnate de membrii comisiei și ștampilate cu ștampila angajatorului.
 
 Trimite dosarul comisiei la ITM pe raza căruia s-a produs evenimentul, pentru verificare și avizare (H.G. nr. 1425/2006, art. 125 alin. (1)). Apoi folosește **Înregistrează trimiterea**. Dacă primești documentele înapoi cu observații, vezi [Dosarul refăcut după returnare](/clienti/accidente-de-munca/termenele/#dosarul-refăcut-după-returnare).
+
+Pentru un accident ușor la care ITM a cerut dosarul, pasul **Dosarul cerut de ITM** folosește aceleași acțiuni: generezi, emiți și descarci dosarul numerotat, fără blocul de semnături al comisiei pe pagini, cu procesul-verbal al accidentului ușor încărcat pus imediat după opis.
 
 ## Pe cine mai anunți și cui trimiți o copie
 

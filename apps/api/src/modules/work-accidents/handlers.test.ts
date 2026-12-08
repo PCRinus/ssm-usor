@@ -1436,6 +1436,213 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
   }
 );
 
+it('lists minor dossier pieces without commission documents and maps the minor report to section b', async () => {
+  const minorRow = {
+    ...row,
+    suggested_route: 'minor',
+    minor_dossier_requested: true,
+    minor_statements_taken: false,
+    work_accident_victims: [{ ...row.work_accident_victims[0]!, consequence: 'minor' }],
+  };
+  documentUpstream({
+    [getRows]: () => [minorRow],
+    [caseDocumentRows]: () => [],
+  });
+  const beforeUpload = await request(caseDocumentsPath);
+  expect(beforeUpload.status).toBe(200);
+  const beforeBody = (await beforeUpload.json()) as {
+    missingDossierItems: { id: string; section: string; title: string }[];
+    dossierItems: { kind: string; id: string; section: string; title: string }[];
+  };
+  expect(beforeBody.missingDossierItems).toEqual([
+    { id: 'b', section: 'b', title: 'Procesul-verbal al accidentului ușor' },
+  ]);
+  expect(beforeBody.dossierItems.map(({ kind, section, title }) => [kind, section, title])).toEqual(
+    [
+      ['document', 'a', 'Opisul dosarului'],
+      ['missing', 'b', 'Procesul-verbal al accidentului ușor'],
+      ['document', 'g', 'Comunicarea evenimentului (anexa 13)'],
+    ]
+  );
+
+  const minorReportFile = {
+    ...file,
+    original_file_name: 'Proces-verbal accident ușor.pdf',
+    explanation: 'Procesul-verbal al accidentului ușor',
+    purpose: 'minor_report',
+    dossier_section: null,
+  };
+  documentUpstream({
+    [getRows]: () => [
+      {
+        ...minorRow,
+        minor_statements_taken: true,
+        work_accident_evidence_files: [minorReportFile],
+      },
+    ],
+    [caseDocumentRows]: () => [],
+  });
+  const afterUpload = await request(caseDocumentsPath);
+  expect(afterUpload.status).toBe(200);
+  const afterBody = (await afterUpload.json()) as {
+    missingDossierItems: { id: string; section: string; title: string }[];
+    dossierItems: { kind: string; id: string; section: string; title: string }[];
+  };
+  expect(afterBody.missingDossierItems).toEqual([]);
+  expect(afterBody.dossierItems.map(({ kind, section, title }) => [kind, section, title])).toEqual([
+    ['document', 'a', 'Opisul dosarului'],
+    ['evidence', 'b', 'Proces-verbal accident ușor.pdf'],
+    ['missing', 'e', 'Declarațiile'],
+    ['document', 'g', 'Comunicarea evenimentului (anexa 13)'],
+  ]);
+
+  documentUpstream({
+    [getRows]: () => [
+      {
+        ...minorRow,
+        minor_statements_taken: true,
+        work_accident_evidence_files: [
+          minorReportFile,
+          {
+            ...minorReportFile,
+            id: crypto.randomUUID(),
+            original_file_name: 'Proces-verbal refăcut.pdf',
+            created_at: new Date(Date.parse(now) + 60_000).toISOString(),
+          },
+        ],
+      },
+    ],
+    [caseDocumentRows]: () => [],
+  });
+  const twoReports = await request(caseDocumentsPath);
+  const twoReportsBody = (await twoReports.json()) as {
+    dossierItems: { kind: string; section: string; title: string }[];
+  };
+  expect(
+    twoReportsBody.dossierItems
+      .filter(({ section }) => section === 'b')
+      .map(({ kind, title }) => [kind, title])
+  ).toEqual([['evidence', 'Proces-verbal refăcut.pdf']]);
+});
+
+it('assembles a minor accident dossier without commission signatures and refuses routes without a dossier', async () => {
+  const pdf = await PDFDocument.create();
+  pdf.addPage([595, 120]).drawText('Proces-verbal accident usor', { x: 45, y: 60 });
+  const bytes = await pdf.save();
+  const convert = async () => new Uint8Array(bytes).buffer;
+  const convertedDocs: string[] = [];
+  const dossierId = replacementId;
+  const dossierRevisionId = '9a700000-0000-4000-8000-000000000006';
+  const dossierDocument = {
+    ...storedCaseDocument,
+    id: dossierId,
+    type_key: 'accident_dossier',
+    title: 'Dosarul de cercetare a evenimentului',
+  };
+  let dossierDraft = {
+    ...storedDraft,
+    id: dossierRevisionId,
+    docx_path: null,
+    pdf_path: `${organizationId}/${clientId}/${dossierId}/1.pdf`,
+  };
+  let phase: 'absent' | 'reserved' | 'draft' = 'absent';
+  const minorRow = {
+    ...row,
+    suggested_route: 'minor',
+    minor_dossier_requested: true,
+    work_accident_victims: [{ ...row.work_accident_victims[0]!, consequence: 'minor' }],
+    work_accident_evidence_files: [
+      {
+        ...file,
+        original_file_name: 'Proces-verbal accident ușor.pdf',
+        explanation: 'Procesul-verbal al accidentului ușor',
+        purpose: 'minor_report',
+        dossier_section: null,
+      },
+    ],
+  };
+  documentUpstream({
+    [getRows]: () => [minorRow],
+    'GET /storage/v1/object/sign/client-files/*': () => new Response(new Uint8Array(bytes)),
+    'GET /storage/v1/object/sign/documents/*': () => new Response(caseWord),
+    [caseDocumentRows]: ({ url }) => {
+      if (url.searchParams.get('id') === `eq.${dossierId}`) {
+        return [
+          { ...dossierDocument, document_revisions: phase === 'draft' ? [dossierDraft] : [] },
+        ];
+      }
+      return [
+        {
+          ...storedCaseDocument,
+          document_revisions: [{ ...storedDraft, status: 'issued', issued_at: now }],
+        },
+      ];
+    },
+    [`POST ${caseDocumentRows}`]: () => {
+      phase = 'reserved';
+      return [{ id: dossierId }];
+    },
+    [`POST ${caseRevisionRows}`]: ({ init }) => {
+      const { data_snapshot } = JSON.parse(String(init?.body));
+      dossierDraft = { ...dossierDraft, data_snapshot };
+      phase = 'draft';
+      return [{ id: dossierRevisionId }];
+    },
+  });
+  const bindings = {
+    ...pdfBindings,
+    PDF: {
+      convertDocx: async (docx: ArrayBuffer) => {
+        convertedDocs.push(documentText(new Uint8Array(docx)));
+        return convert();
+      },
+      convertDocuments: convert,
+      convertForm: convert,
+      mergePdfs: convert,
+    },
+  };
+  const generated = await apiRequest(
+    `${caseDocumentsPath}/accident_dossier/generate`,
+    { method: 'POST', body: {} },
+    bindings
+  );
+  expect(generated.status).toBe(200);
+  expect(convertedDocs.some((text) => text.includes('Comisia de cercetare'))).toBe(false);
+  expect(callsTo(caseRevisionRows, 'POST')[0]?.body).toMatchObject({
+    data_snapshot: {
+      commission: [],
+      sources: [
+        expect.objectContaining({
+          id: fileId,
+          section: 'b',
+          annex: null,
+          title: 'Proces-verbal accident ușor.pdf',
+        }),
+        expect.objectContaining({
+          id: revisionId,
+          section: 'g',
+          annex: '1',
+        }),
+      ],
+    },
+  });
+
+  for (const blocked of [
+    { ...minorRow, minor_dossier_requested: false },
+    { ...row, suggested_route: 'itm' },
+  ]) {
+    documentUpstream({ [getRows]: () => [blocked] });
+    for (const typeKey of ['accident_dossier', 'accident_dossier_index']) {
+      const refused = await apiRequest(
+        `${caseDocumentsPath}/${typeKey}/generate`,
+        { method: 'POST', body: {} },
+        bindings
+      );
+      expect(refused.status).toBe(400);
+    }
+  }
+});
+
 it.each([
   {
     label: 'ITM',
@@ -1525,6 +1732,24 @@ it('keeps completed common and route-specific steps when switching to ITM and ba
   expect(itm.steps.map(({ step }) => step)).not.toContain('scene_note');
   const commission = await move(null);
   expect(commission.steps.find(({ step }) => step === 'scene_note')?.state).toBe('done');
+});
+
+it('refuses a minor accident report the numbered dossier could not print', async () => {
+  upstream({
+    [getRows]: () => [{ ...row, suggested_route: 'minor', minor_dossier_requested: true }],
+  });
+  const response = await apiRequest(
+    `${path}/evidence?fileName=Raport.xlsx&explanation=Raport&purpose=minor_report`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Blob([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])]),
+    },
+    env
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ reason: 'client_file_type_not_allowed' });
+  expect(callsTo(evidenceRows)).toEqual([]);
 });
 
 it('requires the ITM report number and receipt date and records them on the uploaded file', async () => {

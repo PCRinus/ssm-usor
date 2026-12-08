@@ -1,4 +1,4 @@
-import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
+import { hasWorkAccidentDossier, type WorkAccidentStepKey } from '@ssm-usor/contracts';
 import { Link } from '@tanstack/react-router';
 
 import { documentRowLink } from '@/features/documents/document-sets';
@@ -79,7 +79,7 @@ export function EvidenceStep(props: StepBodyProps) {
 
 export function SendingStep(props: StepBodyProps) {
   const dossier =
-    props.accident.route === 'commission' &&
+    hasWorkAccidentDossier(props.accident) &&
     (props.step.step === 'dossier_to_itm' || props.step.step === 'dossier_rework');
   return (
     <>

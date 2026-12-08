@@ -206,13 +206,16 @@ export class DossierPdfWriter {
 
   private constructor(
     private readonly output: PDFDocument,
-    private readonly footer: PDFEmbeddedPage
+    private readonly footer: PDFEmbeddedPage | null
   ) {}
 
-  static async create(signatureFooter: PDFDocument) {
+  static async create(signatureFooter: PDFDocument | null) {
     const output = await PDFDocument.create();
-    const footer = await output.embedPage(signatureFooter.getPage(0));
-    await footer.embed();
+    let footer: PDFEmbeddedPage | null = null;
+    if (signatureFooter) {
+      footer = await output.embedPage(signatureFooter.getPage(0));
+      await footer.embed();
+    }
     return new DossierPdfWriter(output, footer);
   }
 
@@ -240,7 +243,7 @@ export class DossierPdfWriter {
       const embedded = source.node.Contents() ? embeddedPages[nextEmbedded++] : undefined;
       await embedded?.embed();
       const page = atStart ? this.output.insertPage(index) : this.output.addPage();
-      placePage(page, source, embedded, this.footer.height);
+      placePage(page, source, embedded, this.footer?.height ?? 0);
       if (annex) this.annexes.set(page, annex);
     }
     this.checkSize();
@@ -249,13 +252,15 @@ export class DossierPdfWriter {
   async save() {
     const font = await this.output.embedFont(StandardFonts.Helvetica);
     for (const [index, page] of this.output.getPages().entries()) {
-      page.drawLine({
-        start: { x: 34, y: this.footer.height + 16 },
-        end: { x: page.getWidth() - 34, y: this.footer.height + 16 },
-        color: rgb(0.55, 0.55, 0.55),
-        thickness: 0.5,
-      });
-      page.drawPage(this.footer, { x: 0, y: 12 });
+      if (this.footer) {
+        page.drawLine({
+          start: { x: 34, y: this.footer.height + 16 },
+          end: { x: page.getWidth() - 34, y: this.footer.height + 16 },
+          color: rgb(0.55, 0.55, 0.55),
+          thickness: 0.5,
+        });
+        page.drawPage(this.footer, { x: 0, y: 12 });
+      }
       const label = String(index + 1);
       page.drawText(label, {
         x: page.getWidth() - 35 - font.widthOfTextAtSize(label, 10),

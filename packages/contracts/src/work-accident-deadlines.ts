@@ -30,6 +30,16 @@ export function suggestWorkAccidentRoute(
   return 'commission';
 }
 
+export function hasWorkAccidentDossier(accident: {
+  route: WorkAccidentRoute;
+  minorDossierRequested: boolean;
+}) {
+  return (
+    accident.route === 'commission' ||
+    (accident.route === 'minor' && accident.minorDossierRequested)
+  );
+}
+
 type DeadlineVictim = Pick<
   WorkAccidentVictim,
   'id' | 'consequence' | 'registration' | 'incapacityPeriods'

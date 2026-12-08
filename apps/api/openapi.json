@@ -30020,6 +30020,251 @@
               "required": ["id", "section", "title"]
             }
           },
+          "dossierItems": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["document"]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "section": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["a"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "b",
+                            "c",
+                            "d",
+                            "e",
+                            "f",
+                            "g",
+                            "h",
+                            "i",
+                            "j",
+                            "k",
+                            "l",
+                            "m",
+                            "n",
+                            "o",
+                            "p",
+                            "q",
+                            "r"
+                          ]
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "typeKey": {
+                      "type": "string",
+                      "enum": [
+                        "accident_communication",
+                        "accident_commission_appointment",
+                        "accident_scene_note",
+                        "accident_scene_changes",
+                        "accident_statement",
+                        "accident_statement_copy",
+                        "accident_investigation_report",
+                        "accident_dossier_index",
+                        "accident_cover_letter",
+                        "accident_dossier",
+                        "work_accident_fiam",
+                        "work_accident_fiam_annex"
+                      ]
+                    },
+                    "documentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["kind", "id", "section", "title", "typeKey"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["evidence"]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "section": {
+                      "type": "string",
+                      "enum": [
+                        "b",
+                        "c",
+                        "d",
+                        "e",
+                        "f",
+                        "g",
+                        "h",
+                        "i",
+                        "j",
+                        "k",
+                        "l",
+                        "m",
+                        "n",
+                        "o",
+                        "p",
+                        "q",
+                        "r"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "fileId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["kind", "id", "section", "title", "fileId"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["statement"]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "section": {
+                      "type": "string",
+                      "enum": [
+                        "b",
+                        "c",
+                        "d",
+                        "e",
+                        "f",
+                        "g",
+                        "h",
+                        "i",
+                        "j",
+                        "k",
+                        "l",
+                        "m",
+                        "n",
+                        "o",
+                        "p",
+                        "q",
+                        "r"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "statementId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+                    }
+                  },
+                  "required": ["kind", "id", "section", "title", "statementId", "state"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["training"]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "section": {
+                      "type": "string",
+                      "enum": [
+                        "b",
+                        "c",
+                        "d",
+                        "e",
+                        "f",
+                        "g",
+                        "h",
+                        "i",
+                        "j",
+                        "k",
+                        "l",
+                        "m",
+                        "n",
+                        "o",
+                        "p",
+                        "q",
+                        "r"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["kind", "id", "section", "title", "ready"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["missing"]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "section": {
+                      "type": "string",
+                      "enum": [
+                        "b",
+                        "c",
+                        "d",
+                        "e",
+                        "f",
+                        "g",
+                        "h",
+                        "i",
+                        "j",
+                        "k",
+                        "l",
+                        "m",
+                        "n",
+                        "o",
+                        "p",
+                        "q",
+                        "r"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": ["missing", "not_requested"]
+                    }
+                  },
+                  "required": ["kind", "id", "section", "title", "reason"]
+                }
+              ]
+            }
+          },
           "dossierIndex": {
             "type": "object",
             "nullable": true,
@@ -30095,7 +30340,7 @@
             "required": ["revisionId", "status", "indexPages", "entries"]
           }
         },
-        "required": ["documents", "missingDossierItems", "dossierIndex"]
+        "required": ["documents", "missingDossierItems", "dossierItems", "dossierIndex"]
       },
       "WorkAccidentCaseDocument": {
         "type": "object",

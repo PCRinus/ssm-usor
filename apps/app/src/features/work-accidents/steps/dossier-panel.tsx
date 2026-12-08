@@ -49,7 +49,10 @@ export function DossierPanel({
   const { draft, issued } = revisionsOf(dossier);
   const latest = draft ?? issued;
   const missing = documents.data?.missingDossierItems ?? [];
-  const files = currentEvidence(accident.files);
+  // A minor case's report goes in section b automatically, outside the c–r evidence picker.
+  const files = currentEvidence(accident.files).filter(
+    (file) => !(accident.route === 'minor' && file.purpose === 'minor_report')
+  );
   const actions = useCaseDocumentActions(accident);
   const [chosen, setChosen] = useState<Record<string, WorkAccidentDossierEvidenceSection>>({});
   const [running, setRunning] = useState<Action | null>(null);

@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(33);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('b2000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -141,6 +141,22 @@ values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'Ioana Pop', 'Inspect
 select pg_temp.act_as(1);
 select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
   'WAC07', null, 'a draft cannot issue after the commission changes');
+select pg_temp.snapshot_sources();
+select pg_temp.act_as(null);
+update public.work_accident_cases set suggested_route = 'minor' where id = pg_temp.key(40);
+select pg_temp.act_as(1);
+select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+  'WAC07', null, 'a draft cannot issue after the case changes route');
+select pg_temp.snapshot_sources();
+select pg_temp.act_as(null);
+update public.work_accident_cases set minor_dossier_requested = true where id = pg_temp.key(40);
+select pg_temp.act_as(1);
+select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+  'WAC07', null, 'a draft cannot issue after the ITM request for a minor dossier changes');
+select pg_temp.act_as(null);
+update public.work_accident_cases set suggested_route = 'commission', minor_dossier_requested = false
+where id = pg_temp.key(40);
+select pg_temp.act_as(1);
 select pg_temp.snapshot_sources();
 select lives_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
   'the dossier issues with a PDF hash alone');

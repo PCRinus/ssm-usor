@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { maxClientFileBytes } from './client-files';
+import { type ClientFileType, maxClientFileBytes } from './client-files';
 import { countyCodeSchema } from './counties';
 import { workerFactsPatchSchema, workerFactsSchema } from './worker-facts';
 
@@ -257,6 +257,13 @@ export const workAccidentSendingSchema = sendingFacts
   .meta({ id: 'WorkAccidentSending' });
 
 export const maxWorkAccidentEvidenceBytes = maxClientFileBytes;
+// The minor accident report always enters the numbered dossier, which can only print these.
+export const workAccidentMinorReportFileTypes: readonly ClientFileType[] = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
 export const workAccidentDossierEvidenceSectionSchema = z.enum([
   'c',
   'd',
