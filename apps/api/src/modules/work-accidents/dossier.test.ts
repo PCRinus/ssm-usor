@@ -422,6 +422,63 @@ it('reads the page ranges and annexes of the newest dossier revision', () => {
   });
 });
 
+it('omits the commission signature footer when assembling a dossier without a commission', async () => {
+  const page = await pdfWithText('Minor case document');
+  const converted: Uint8Array[] = [];
+  const converter = {
+    convertDocx: async (bytes: Uint8Array) => {
+      converted.push(bytes);
+      return page;
+    },
+    mergePdfs: async () => page,
+  };
+  const result = await assembleDossier(
+    [
+      {
+        id: 'minor-report',
+        section: 'b',
+        title: 'Proces-verbal accident ușor.pdf',
+        async *read(budget) {
+          yield await budget.pdf(page);
+        },
+      },
+      {
+        id: 'communication',
+        section: 'g',
+        title: 'Comunicarea evenimentului (anexa 13)',
+        async *read(budget) {
+          yield await budget.pdf(page);
+        },
+      },
+    ],
+    null,
+    converter,
+    async () => ({ bytes: new Uint8Array([1, 2, 3]), snapshot: {} })
+  );
+  expect(converted).toEqual([new Uint8Array([1, 2, 3])]);
+  expect(result.snapshot.commission).toEqual([]);
+  expect(result.snapshot.sources.map(({ id, annex, pages }) => [id, annex, pages])).toEqual([
+    ['minor-report', null, 1],
+    ['communication', '1', 1],
+  ]);
+  const pdf = await readDossierPdf(result.bytes);
+  expect(pdf.getPageCount()).toBe(3);
+  for (const [pageIndex, pdfPage] of pdf.getPages().entries()) {
+    const streams = pdfPage.node.Contents()!;
+    const contents = 'asArray' in streams ? streams.asArray() : [streams];
+    const text = contents
+      .map((part) => {
+        const stream = pdf.context.lookup(part);
+        if (!(stream instanceof PDFRawStream))
+          throw new Error('Dossier page has unreadable content');
+        return new TextDecoder().decode(decodePDFRawStream(stream).decode());
+      })
+      .join('');
+    const hex = Buffer.from(String(pageIndex + 1)).toString('hex');
+    expect(text).toContain(`<${hex}> Tj`);
+  }
+});
+
 it('has no dossier index without a dossier or with a snapshot that lacks its page counts', () => {
   expect(presentDossierIndex([] as unknown as CaseDocuments)).toBeNull();
   expect(

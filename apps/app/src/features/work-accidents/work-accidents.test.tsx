@@ -303,8 +303,8 @@ it('shows the conditional minor-accident steps and its register', async () => {
     within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-toggle')
   );
   expect(
-    within(workAccidentStep('dossier_to_itm')).queryByTestId('work-accident-dossier')
-  ).toBeNull();
+    within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-dossier')
+  ).toBeTruthy();
   expect(
     within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-send')
   ).toBeTruthy();

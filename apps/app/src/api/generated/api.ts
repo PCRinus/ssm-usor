@@ -18027,6 +18027,143 @@ export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItem = {
   title: string;
 };
 
+export type WorkAccidentCaseDocumentsResponseDossierItemsItem =
+  | {
+      kind: 'document';
+      id: string;
+      section:
+        | 'a'
+        | 'b'
+        | 'c'
+        | 'd'
+        | 'e'
+        | 'f'
+        | 'g'
+        | 'h'
+        | 'i'
+        | 'j'
+        | 'k'
+        | 'l'
+        | 'm'
+        | 'n'
+        | 'o'
+        | 'p'
+        | 'q'
+        | 'r';
+      title: string;
+      typeKey:
+        | 'accident_communication'
+        | 'accident_commission_appointment'
+        | 'accident_scene_note'
+        | 'accident_scene_changes'
+        | 'accident_statement'
+        | 'accident_statement_copy'
+        | 'accident_investigation_report'
+        | 'accident_dossier_index'
+        | 'accident_cover_letter'
+        | 'accident_dossier'
+        | 'work_accident_fiam'
+        | 'work_accident_fiam_annex';
+      documentId?: string;
+    }
+  | {
+      kind: 'evidence';
+      id: string;
+      section:
+        | 'b'
+        | 'c'
+        | 'd'
+        | 'e'
+        | 'f'
+        | 'g'
+        | 'h'
+        | 'i'
+        | 'j'
+        | 'k'
+        | 'l'
+        | 'm'
+        | 'n'
+        | 'o'
+        | 'p'
+        | 'q'
+        | 'r';
+      title: string;
+      fileId: string;
+    }
+  | {
+      kind: 'statement';
+      id: string;
+      section:
+        | 'b'
+        | 'c'
+        | 'd'
+        | 'e'
+        | 'f'
+        | 'g'
+        | 'h'
+        | 'i'
+        | 'j'
+        | 'k'
+        | 'l'
+        | 'm'
+        | 'n'
+        | 'o'
+        | 'p'
+        | 'q'
+        | 'r';
+      title: string;
+      statementId: string;
+      state: 'requested' | 'signed' | 'in_dossier' | 'on_paper' | 'voided';
+    }
+  | {
+      kind: 'training';
+      id: string;
+      section:
+        | 'b'
+        | 'c'
+        | 'd'
+        | 'e'
+        | 'f'
+        | 'g'
+        | 'h'
+        | 'i'
+        | 'j'
+        | 'k'
+        | 'l'
+        | 'm'
+        | 'n'
+        | 'o'
+        | 'p'
+        | 'q'
+        | 'r';
+      title: string;
+      ready: boolean;
+    }
+  | {
+      kind: 'missing';
+      id: string;
+      section:
+        | 'b'
+        | 'c'
+        | 'd'
+        | 'e'
+        | 'f'
+        | 'g'
+        | 'h'
+        | 'i'
+        | 'j'
+        | 'k'
+        | 'l'
+        | 'm'
+        | 'n'
+        | 'o'
+        | 'p'
+        | 'q'
+        | 'r';
+      title: string;
+      reason: 'missing' | 'not_requested';
+    };
+
 export type WorkAccidentCaseDocumentsResponseDossierIndexStatus =
   (typeof WorkAccidentCaseDocumentsResponseDossierIndexStatus)[keyof typeof WorkAccidentCaseDocumentsResponseDossierIndexStatus];
 
@@ -18117,6 +18254,7 @@ export interface WorkAccidentCaseDocument {
 export interface WorkAccidentCaseDocumentsResponse {
   documents: WorkAccidentCaseDocument[];
   missingDossierItems: WorkAccidentCaseDocumentsResponseMissingDossierItemsItem[];
+  dossierItems: WorkAccidentCaseDocumentsResponseDossierItemsItem[];
   /** @nullable */
   dossierIndex: WorkAccidentCaseDocumentsResponseDossierIndex;
 }

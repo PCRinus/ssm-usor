@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   availableWorkAccidentEndings,
+  hasWorkAccidentDossier,
   isWorkAccidentDeadlineSoon,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
@@ -102,6 +103,10 @@ it('lists the steps for each route with case and victim scope', () => {
       ({ step }) => step
     )
   ).toEqual(['communication', 'statements', 'minor_report', 'dossier_to_itm', 'registers']);
+  expect(hasWorkAccidentDossier({ route: 'commission', minorDossierRequested: false })).toBe(true);
+  expect(hasWorkAccidentDossier({ route: 'minor', minorDossierRequested: true })).toBe(true);
+  expect(hasWorkAccidentDossier({ route: 'minor', minorDossierRequested: false })).toBe(false);
+  expect(hasWorkAccidentDossier({ route: 'itm', minorDossierRequested: true })).toBe(false);
 });
 
 it('skips registration and FIAM for victims registered elsewhere and skips FIAM for minor injuries', () => {

@@ -10,13 +10,15 @@ import {
 } from '@ssm-usor/contracts';
 import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
 
-import { dossierNote } from '../../../api/src/modules/work-accidents/dossier-pdf';
+import { dossierNote, readDossierPdf } from '../../../api/src/modules/work-accidents/dossier-pdf';
 import {
   accessTokenOf,
   cleanUp,
   createAccount,
   createClientCompany,
+  createEmployee,
   createOrganization,
+  signIn,
 } from './support';
 
 const png = Buffer.from(
@@ -297,4 +299,140 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
   } finally {
     await cleanUp();
   }
+});
+
+test('generates and issues a numbered dossier on a minor accident requested by ITM', async ({
+  page,
+  request,
+}) => {
+  test.skip(!process.env.GOTENBERG_URL, 'The numbered dossier needs the PDF converter.');
+  const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
+  const templates = await admin
+    .from('document_templates')
+    .select('id')
+    .in('type_key', ['accident_communication', 'accident_dossier_index'])
+    .is('organization_id', null);
+  if (templates.error) throw templates.error;
+  test.skip(
+    templates.data.length !== 2,
+    'Register the built-in accident templates on the local stack.'
+  );
+
+  const member = await createAccount('minor-accident-dossier', 'Cristina Dobre');
+  const organizationId = await createOrganization('Prevenire Plus Minor E2E', member.id);
+  const clientId = await createClientCompany(organizationId, 'Rapid Livrări Minor E2E S.R.L.');
+  await createEmployee(organizationId, clientId, {
+    firstName: 'Andrei',
+    lastName: 'Mihăilescu',
+    jobTitle: 'Manipulant marfă',
+  });
+  const employee = await admin.from('employees').select('id').eq('client_id', clientId).single();
+  if (employee.error) throw employee.error;
+  const authorization = `Bearer ${await accessTokenOf(member.email)}`;
+  const call = (path: string, method: string, data?: unknown, contentType?: string) =>
+    request.fetch(new URL(path, process.env.E2E_API_URL!).href, {
+      method,
+      data,
+      headers: {
+        Authorization: authorization,
+        ...(contentType ? { 'Content-Type': contentType } : {}),
+      },
+    });
+
+  const cases = `/clients/${clientId}/work-accidents`;
+  const created = await call(cases, 'POST', {
+    kind: 'accident',
+    start: 'event',
+    occurredAt: '2026-12-03T08:40:00Z',
+    place: {
+      type: 'other',
+      address: 'Bd. Muncii nr. 80, Cluj-Napoca',
+      companyName: 'Imobiliara Nord S.R.L.',
+    },
+    description: 'S-a lovit ușor la antebraț în timpul manipulării unui colet.',
+    minorDossierRequested: true,
+    victims: [{ person: { type: 'employee', employeeId: employee.data.id }, consequence: 'minor' }],
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const accident = workAccidentCaseResponseSchema.parse(await created.json()).case;
+  const casePath = `${cases}/${accident.id}`;
+  const documents = `${casePath}/documents`;
+
+  const communicationResponse = await call(
+    `${documents}/accident_communication/generate`,
+    'POST',
+    {}
+  );
+  expect(communicationResponse.status(), await communicationResponse.text()).toBe(200);
+  const communication = workAccidentCaseDocumentResponseSchema.parse(
+    await communicationResponse.json()
+  ).document;
+  const revision = communication.revisions[0]!;
+  const issuedCommunication = await call(
+    `${documents}/${communication.id}/revisions/${revision.id}/issue`,
+    'POST',
+    { acceptUnfilled: true }
+  );
+  expect(issuedCommunication.status(), await issuedCommunication.text()).toBe(200);
+
+  const reportWord = dossierNote('Proces-verbal accident ușor', [
+    'Accident ușor consemnat fără comisie de cercetare.',
+  ]);
+  const print = await call(
+    `${documents}/${communication.id}/revisions/${revision.id}/print`,
+    'POST',
+    Buffer.from(reportWord),
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  );
+  expect(print.status(), await print.text()).toBe(200);
+  const reportPdf = await print.body();
+  const uploadedReport = await call(
+    `${casePath}/evidence?fileName=${encodeURIComponent('Proces-verbal accident ușor.pdf')}&explanation=${encodeURIComponent('Procesul-verbal al accidentului ușor')}&purpose=minor_report`,
+    'POST',
+    reportPdf,
+    'application/pdf'
+  );
+  expect(uploadedReport.status(), await uploadedReport.text()).toBe(201);
+
+  await signIn(page, member.email, `/clienti/${clientId}/accidente-de-munca/${accident.id}`);
+  const opis = page.getByTestId('work-accident-opis');
+  await expect(opis).toBeVisible();
+  await expect(opis).toContainText('Proces-verbal accident ușor.pdf');
+  await expect(opis).toContainText('Comunicarea evenimentului (anexa 13)');
+  await expect(opis).not.toContainText('Procesul-verbal de cercetare');
+  await expect(opis).not.toContainText('Nota de constatare');
+  await expect(opis).not.toContainText('Decizia de numire a comisiei');
+
+  const dossierStep = page.locator(
+    '[data-testid="work-accident-step"][data-step="dossier_to_itm"]'
+  );
+  await dossierStep.getByTestId('work-accident-step-toggle').click();
+  const panel = dossierStep.getByTestId('work-accident-dossier');
+  await expect(panel).toBeVisible();
+  await panel.getByTestId('work-accident-dossier-generate').click();
+  await expect(panel).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
+  await panel.getByTestId('work-accident-dossier-issue').click();
+  const confirm = page.getByTestId('work-accident-dossier-issue-dialog');
+  await confirm.getByTestId('work-accident-dossier-issue-confirm').click();
+  await expect(panel).toHaveAttribute('data-state', 'issued', { timeout: 30_000 });
+
+  const listed = workAccidentCaseDocumentsResponseSchema.parse(
+    await (await call(documents, 'GET')).json()
+  );
+  expect(listed.missingDossierItems.map(({ section }) => section)).not.toContain('b');
+  expect(listed.dossierIndex?.entries[0]).toMatchObject({
+    section: 'b',
+    annex: null,
+    title: 'Proces-verbal accident ușor.pdf',
+  });
+  const dossierDocument = listed.documents.find(({ typeKey }) => typeKey === 'accident_dossier')!;
+  const dossierRevision = dossierDocument.revisions[0]!;
+  const download = await call(
+    `${documents}/${dossierDocument.id}/revisions/${dossierRevision.id}/download?format=pdf`,
+    'GET'
+  );
+  expect(download.status(), await download.text()).toBe(200);
+  const file = await request.get((await download.json()).url);
+  const pdf = await readDossierPdf(new Uint8Array(await file.body()));
+  expect(pdf.getPageCount()).toBeGreaterThanOrEqual(4);
 });

@@ -774,6 +774,50 @@ describe('the numbered dossier', () => {
           caseRevisionRecord({ status: 'issued', issuedAt: now.toISOString() }),
         ]),
       ],
+      dossierItems: [
+        {
+          kind: 'document',
+          id: 'accident_dossier_index',
+          section: 'a',
+          title: 'Opisul dosarului',
+          typeKey: 'accident_dossier_index',
+        },
+        {
+          kind: 'document',
+          id: 'accident_investigation_report',
+          section: 'b',
+          title: 'Procesul-verbal de cercetare',
+          typeKey: 'accident_investigation_report',
+        },
+        {
+          kind: 'document',
+          id: 'accident_scene_note',
+          section: 'c',
+          title: 'Nota de constatare la fața locului',
+          typeKey: 'accident_scene_note',
+        },
+        {
+          kind: 'evidence',
+          id: fileId,
+          section: 'd',
+          title: 'rampa.jpg',
+          fileId,
+        },
+        {
+          kind: 'training',
+          id: 'training-1',
+          section: 'k',
+          title: 'Fișa individuală de instruire SSM – Andrei Mihăilescu',
+          ready: true,
+        },
+        {
+          kind: 'missing',
+          id: 'n',
+          section: 'n',
+          title: 'Certificatele de concediu medical',
+          reason: 'missing',
+        },
+      ],
     });
     await openPage();
     const opis = screen.getByTestId('work-accident-opis');
@@ -786,6 +830,104 @@ describe('the numbered dossier', () => {
     expect(state('Nota de constatare')).toBe('Emis pe 08.12.2026');
     expect(state('Procesul-verbal de cercetare')).toBe('Negenerat');
     expect(state('rampa.jpg')).toBe('Încărcat');
+    expect(state('Fișa individuală de instruire SSM')).toBe('Din fișele semnate');
+    expect(state('Certificatele de concediu medical')).toBe('Lipsește');
+  });
+
+  it('shows the dossier panel and route-specific opis on a minor case requested by ITM', async () => {
+    const minorReportId = '22222222-2222-4222-8222-222222222222';
+    const minor = workAccidentCaseRecord(
+      {
+        minorDossierRequested: true,
+        minorStatementsTaken: false,
+        victims: [
+          {
+            ...ended.victims[0]!,
+            consequence: 'minor',
+          },
+        ],
+        files: [
+          {
+            id: minorReportId,
+            replacesId: null,
+            fileName: 'Proces-verbal accident ușor.pdf',
+            explanation: 'Procesul-verbal al accidentului ușor',
+            dossierSection: null,
+            purpose: 'minor_report',
+            reportNumber: null,
+            reportReceivedOn: null,
+            mimeType: 'application/pdf',
+            sizeBytes: 1200,
+            uploadedBy: null,
+            state: 'ready',
+            lockedAt: null,
+            createdAt: '2026-12-07T11:00:00.000Z',
+          },
+          ended.files[0]!,
+        ],
+      },
+      { now, records: [communicated] }
+    );
+    mockCase(
+      minor,
+      {
+        ...noCaseDocuments(),
+        documents: [caseDocumentRecord('accident_dossier', [caseRevisionRecord({ hasPdf: true })])],
+        dossierItems: [
+          {
+            kind: 'document',
+            id: 'accident_dossier_index',
+            section: 'a',
+            title: 'Opisul dosarului',
+            typeKey: 'accident_dossier_index',
+          },
+          {
+            kind: 'evidence',
+            id: minorReportId,
+            section: 'b',
+            title: 'Proces-verbal accident ușor.pdf',
+            fileId: minorReportId,
+          },
+          {
+            kind: 'evidence',
+            id: fileId,
+            section: 'd',
+            title: 'rampa.jpg',
+            fileId,
+          },
+          {
+            kind: 'document',
+            id: 'accident_communication',
+            section: 'g',
+            title: 'Comunicarea evenimentului (anexa 13)',
+            typeKey: 'accident_communication',
+          },
+        ],
+      },
+      {
+        [`POST ${documentsPath}/accident_dossier/generate`]: generated('accident_dossier'),
+      }
+    );
+    const user = await openPage();
+    const item = await openStep(user, 'dossier_to_itm');
+    const panel = within(item).getByTestId('work-accident-dossier');
+    expect(within(panel).getAllByTestId('work-accident-dossier-section')).toHaveLength(1);
+    expect(
+      within(panel).getByTestId<HTMLButtonElement>('work-accident-dossier-issue').disabled
+    ).toBe(false);
+    await user.click(within(panel).getByTestId('work-accident-dossier-generate'));
+    await waitFor(() =>
+      expect(bodiesOf(`${documentsPath}/accident_dossier/generate`, 'POST')).toEqual([
+        { dossierEvidence: [{ fileId, section: 'd' }] },
+      ])
+    );
+
+    const opis = screen.getByTestId('work-accident-opis');
+    expect(opis.textContent).toContain('Proces-verbal accident ușor.pdf');
+    expect(opis.textContent).toContain('Comunicarea evenimentului (anexa 13)');
+    expect(opis.textContent).not.toContain('Procesul-verbal de cercetare');
+    expect(opis.textContent).not.toContain('Nota de constatare');
+    expect(opis.textContent).not.toContain('Decizia de numire a comisiei');
   });
 });
 

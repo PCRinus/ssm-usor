@@ -1,4 +1,4 @@
-import { countyNames, printedDate } from '@ssm-usor/contracts';
+import { countyNames, hasWorkAccidentDossier, printedDate } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Table,
@@ -21,7 +21,6 @@ import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details
 import { AddVictimDialog } from './add-victim-dialog';
 import { type CaseDocument, revisionState, useCaseDocuments } from './case-documents';
 import { CaseFactsDialog } from './case-facts-dialog';
-import { currentEvidence } from './evidence-files';
 import { EvidenceDownload } from './evidence-section';
 import { SendingAnswerDialog } from './sending-answer-dialog';
 import { statementStateLabels } from './statements/statement-format';
@@ -210,57 +209,72 @@ type OpisRow = {
 const pageRange = (first: number, last: number) =>
   first === last ? String(first) : `${first}–${last}`;
 
-function statementRows(accident: AccidentCase): OpisRow[] {
-  const statements = accident.statements
-    .filter(({ state, role }) => state !== 'voided' && role !== 'medical_declaration')
-    .sort((a, b) => Number(b.role === 'victim') - Number(a.role === 'victim'));
-  if (statements.length === 0)
-    return [
-      {
-        key: 'statements',
-        name: 'Declarațiile',
-        file: null,
-        annex: null,
-        pages: null,
-        state: <span className="text-muted-foreground">Niciuna cerută</span>,
-      },
-    ];
-  return statements.map((statement) => ({
-    key: statement.id,
-    name: `Declarație – ${statement.declarant.displayName}`,
-    file: null,
-    annex: null,
-    pages: null,
-    state: statementStateLabels[statement.state],
-  }));
-}
-
-function expectedRows(accident: AccidentCase, documents: CaseDocument[]): OpisRow[] {
-  const generated = (typeKey: keyof typeof caseDocumentTitles): OpisRow => ({
-    key: typeKey,
-    name: caseDocumentTitles[typeKey],
-    file: null,
-    annex: null,
-    pages: null,
-    state: revisionState(documents.find((document) => document.typeKey === typeKey)),
+function planRows(
+  accident: AccidentCase,
+  documents: CaseDocument[],
+  items: WorkAccidentCaseDocumentsResponse['dossierItems']
+): OpisRow[] {
+  return items.map((item) => {
+    switch (item.kind) {
+      case 'document': {
+        const document = item.documentId
+          ? documents.find(({ id }) => id === item.documentId)
+          : documents.find(({ typeKey }) => typeKey === item.typeKey);
+        return {
+          key: item.id,
+          name: item.title,
+          file: null,
+          annex: null,
+          pages: null,
+          state: revisionState(document),
+        };
+      }
+      case 'evidence':
+        return {
+          key: item.id,
+          name: item.title,
+          file: accident.files.find(({ id }) => id === item.fileId) ?? null,
+          annex: null,
+          pages: null,
+          state: 'Încărcat',
+        };
+      case 'statement':
+        return {
+          key: item.id,
+          name: item.title,
+          file: null,
+          annex: null,
+          pages: null,
+          state: statementStateLabels[item.state],
+        };
+      case 'training':
+        return {
+          key: item.id,
+          name: item.title,
+          file: null,
+          annex: null,
+          pages: null,
+          state: item.ready ? (
+            'Din fișele semnate'
+          ) : (
+            <span className="text-muted-foreground">Lipsește</span>
+          ),
+        };
+      case 'missing':
+        return {
+          key: item.id,
+          name: item.title,
+          file: null,
+          annex: null,
+          pages: null,
+          state: (
+            <span className="text-muted-foreground">
+              {item.reason === 'not_requested' ? 'Niciuna cerută' : 'Lipsește'}
+            </span>
+          ),
+        };
+    }
   });
-  return [
-    generated('accident_dossier_index'),
-    generated('accident_investigation_report'),
-    generated('accident_scene_note'),
-    ...statementRows(accident),
-    ...currentEvidence(accident.files).map((file) => ({
-      key: file.id,
-      name: file.fileName,
-      file,
-      annex: null,
-      pages: null,
-      state: 'Încărcat',
-    })),
-    generated('accident_commission_appointment'),
-    generated('accident_communication'),
-    ...(accident.sceneChanged ? [generated('accident_scene_changes')] : []),
-  ];
 }
 
 function dossierRows(
@@ -290,14 +304,11 @@ function dossierRows(
 
 export function OpisSection({ accident }: { accident: AccidentCase }) {
   const documents = useCaseDocuments(accident);
-  const dossier =
-    accident.route === 'commission' ||
-    (accident.route === 'minor' && accident.minorDossierRequested);
-  if (!dossier) return null;
+  if (!hasWorkAccidentDossier(accident)) return null;
   const index = documents.data?.dossierIndex ?? null;
   const rows = index
     ? dossierRows(accident, index)
-    : expectedRows(accident, documents.data?.documents ?? []);
+    : planRows(accident, documents.data?.documents ?? [], documents.data?.dossierItems ?? []);
   return (
     <SectionCard title="Opisul dosarului" data-testid="work-accident-opis">
       {documents.isError ? (

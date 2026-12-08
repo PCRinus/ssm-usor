@@ -1,8 +1,12 @@
 import {
   type GenerateWorkAccidentDocumentRequest,
+  hasWorkAccidentDossier,
+  type WorkAccidentDocumentTypeKey,
   type WorkAccidentDocumentWarning,
   workAccidentDossierEntrySectionSchema as dossierSectionSchema,
   workAccidentDossierEvidenceSectionSchema,
+  type WorkAccidentDossierItem,
+  type WorkAccidentRoute,
 } from '@ssm-usor/contracts';
 import type { WorkAccidentDocumentContext } from '@ssm-usor/document-engine';
 import type { PDFDocument } from 'pdf-lib';
@@ -37,7 +41,7 @@ import {
   maxDossierPages,
   readDossierPdf,
 } from './dossier-pdf';
-import { evidenceUnavailable, workAccidentDatabaseError } from './errors';
+import { evidenceUnavailable, invalidStep, workAccidentDatabaseError } from './errors';
 
 type Section =
   | 'b'
@@ -66,6 +70,24 @@ const documentSections: Partial<Record<string, Section>> = {
   work_accident_fiam: 'r',
   work_accident_fiam_annex: 'r',
 };
+
+const caseRoute = (
+  accident: Pick<CaseDetailRow, 'route_override' | 'suggested_route'>
+): WorkAccidentRoute => accident.route_override ?? accident.suggested_route;
+
+export const caseHasDossier = (
+  accident: Pick<CaseDetailRow, 'route_override' | 'suggested_route' | 'minor_dossier_requested'>
+) =>
+  hasWorkAccidentDossier({
+    route: caseRoute(accident),
+    minorDossierRequested: accident.minor_dossier_requested,
+  });
+
+function dossierDocumentSection(route: WorkAccidentRoute, typeKey: string): Section | undefined {
+  if (route === 'minor') return typeKey === 'accident_communication' ? 'g' : undefined;
+  if (route === 'commission') return documentSections[typeKey];
+  return undefined;
+}
 
 export type DossierEntry = {
   id: string;
@@ -144,6 +166,7 @@ function caseEvidence(
     }
     return original.id;
   }
+  const route = caseRoute(accident);
   return available
     .filter((file) => !replacedIds.has(file.id) || sections.has(file.id))
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
@@ -151,9 +174,11 @@ function caseEvidence(
       file,
       annexKey: originalId(file),
       section:
-        sections.get(file.id) ??
-        workAccidentDossierEvidenceSectionSchema.safeParse(file.dossier_section).data ??
-        (file.mime_type.startsWith('image/') ? ('d' as const) : ('g' as const)),
+        route === 'minor' && file.purpose === 'minor_report'
+          ? ('b' as const)
+          : (sections.get(file.id) ??
+            workAccidentDossierEvidenceSectionSchema.safeParse(file.dossier_section).data ??
+            (file.mime_type.startsWith('image/') ? ('d' as const) : ('g' as const))),
     }));
 }
 
@@ -389,10 +414,13 @@ export async function loadDossierEntries(
     readAccidentStatements(scope.db, scope.accident),
     trainingEntries(scope, authorizedRead),
   ]);
-  const evidence = caseEvidence(scope.accident, evidenceSections);
+  const { accident } = scope;
+  const route = caseRoute(accident);
+  const hasDossier = caseHasDossier(accident);
+  const evidence = caseEvidence(accident, evidenceSections);
   const sources = orderedDossierEntries([
     ...documents.flatMap<DossierEntry>((document) => {
-      const section = documentSections[document.type_key];
+      const section = dossierDocumentSection(route, document.type_key);
       const revision = issuedOf(document);
       if (!section || !revision) return [];
       const signed = revision.document_signed_copies;
@@ -432,29 +460,152 @@ export async function loadDossierEntries(
     ...training.filter((entry) => entry.read),
   ]);
   const present = new Set(sources.map(({ section }) => section));
-  const { accident } = scope;
-  const route = accident.route_override ?? accident.suggested_route;
   const missing = (section: Section, title: string) =>
     present.has(section) ? [] : [{ id: section, section, title }];
   const consequences = accident.work_accident_victims.map(({ consequence }) => consequence);
-  const missingItems = orderedDossierEntries([
-    ...(route === 'commission' || (route === 'minor' && accident.minor_dossier_requested)
-      ? missing('b', 'Procesul-verbal de cercetare')
-      : []),
-    ...(route === 'commission' ? missing('c', 'Nota de constatare la fața locului') : []),
-    ...(consequences.includes('temporary_incapacity')
-      ? missing('n', 'Certificatele de concediu medical')
-      : []),
-    ...(accident.kind === 'road' ? missing('q', 'Procesul-verbal al poliției rutiere') : []),
-    ...(!evidence.some(({ section }) => section === 'k')
-      ? training.filter((entry) => !entry.read)
-      : []),
-    ...awaitedStatements(accident, statements),
-  ]);
+  const reportTitle =
+    route === 'minor' ? 'Procesul-verbal al accidentului ușor' : 'Procesul-verbal de cercetare';
+  const missingTraining = !evidence.some(({ section }) => section === 'k')
+    ? training.filter((entry) => !entry.read)
+    : [];
+  const missingItems = hasDossier
+    ? orderedDossierEntries([
+        ...missing('b', reportTitle),
+        ...(route === 'commission' ? missing('c', 'Nota de constatare la fața locului') : []),
+        ...(consequences.includes('temporary_incapacity')
+          ? missing('n', 'Certificatele de concediu medical')
+          : []),
+        ...(accident.kind === 'road' ? missing('q', 'Procesul-verbal al poliției rutiere') : []),
+        ...missingTraining,
+        ...awaitedStatements(accident, statements),
+      ])
+    : [];
+  const docItem = (
+    typeKey: WorkAccidentDocumentTypeKey,
+    section: 'a' | Section,
+    title: string,
+    documentId?: string
+  ): WorkAccidentDossierItem => ({
+    kind: 'document',
+    id: documentId ?? typeKey,
+    section,
+    title,
+    typeKey,
+    ...(documentId ? { documentId } : {}),
+  });
+  const activeStatements = statements.filter(filedStatement);
+  const dossierItems: WorkAccidentDossierItem[] = hasDossier
+    ? [
+        docItem('accident_dossier_index', 'a', 'Opisul dosarului'),
+        ...(route === 'commission'
+          ? [
+              docItem('accident_investigation_report', 'b', 'Procesul-verbal de cercetare'),
+              docItem('accident_scene_note', 'c', 'Nota de constatare la fața locului'),
+              docItem('accident_commission_appointment', 'g', 'Decizia de numire a comisiei'),
+              docItem('accident_communication', 'g', 'Comunicarea evenimentului (anexa 13)'),
+              ...(accident.scene_changed
+                ? [
+                    docItem(
+                      'accident_scene_changes',
+                      'r',
+                      'Procesul-verbal al modificărilor la locul evenimentului'
+                    ),
+                  ]
+                : []),
+              ...documents.flatMap<WorkAccidentDossierItem>((document) =>
+                (document.type_key === 'work_accident_fiam' ||
+                  document.type_key === 'work_accident_fiam_annex') &&
+                issuedOf(document)
+                  ? [docItem(document.type_key, 'r', document.title, document.id)]
+                  : []
+              ),
+            ]
+          : [
+              ...(!present.has('b')
+                ? [
+                    {
+                      kind: 'missing' as const,
+                      id: 'b',
+                      section: 'b' as const,
+                      title: reportTitle,
+                      reason: 'missing' as const,
+                    },
+                  ]
+                : []),
+              docItem('accident_communication', 'g', 'Comunicarea evenimentului (anexa 13)'),
+            ]),
+        ...evidence.map(({ file, section }): WorkAccidentDossierItem => ({
+          kind: 'evidence',
+          id: file.id,
+          section,
+          title: file.original_file_name,
+          fileId: file.id,
+        })),
+        ...(activeStatements.length > 0
+          ? activeStatements.map((statement): WorkAccidentDossierItem => ({
+              kind: 'statement',
+              id: statement.id,
+              section: statementSection(statement),
+              title: statementTitle(accident, statement),
+              statementId: statement.id,
+              state: statement.state,
+            }))
+          : route === 'commission' || accident.minor_statements_taken
+            ? [
+                {
+                  kind: 'missing' as const,
+                  id: 'statements',
+                  section: 'e' as const,
+                  title: 'Declarațiile',
+                  reason: 'not_requested' as const,
+                },
+              ]
+            : []),
+        ...training
+          .filter((entry) => entry.read)
+          .map((entry): WorkAccidentDossierItem => ({
+            kind: 'training',
+            id: entry.id,
+            section: 'k',
+            title: entry.title,
+            ready: true,
+          })),
+        ...missingTraining.map((entry): WorkAccidentDossierItem => ({
+          kind: 'training',
+          id: entry.id,
+          section: 'k',
+          title: entry.title,
+          ready: false,
+        })),
+        ...(consequences.includes('temporary_incapacity') && !present.has('n')
+          ? [
+              {
+                kind: 'missing' as const,
+                id: 'n',
+                section: 'n' as const,
+                title: 'Certificatele de concediu medical',
+                reason: 'missing' as const,
+              },
+            ]
+          : []),
+        ...(accident.kind === 'road' && !present.has('q')
+          ? [
+              {
+                kind: 'missing' as const,
+                id: 'q',
+                section: 'q' as const,
+                title: 'Procesul-verbal al poliției rutiere',
+                reason: 'missing' as const,
+              },
+            ]
+          : []),
+      ].sort((a, b) => a.section.localeCompare(b.section))
+    : [];
   return {
     documents,
     entries: sources,
     missingItems: missingItems.map(({ id, section, title }) => ({ id, section, title })),
+    dossierItems,
   };
 }
 
@@ -513,7 +664,7 @@ const commissionTooLarge = () =>
 
 export async function assembleDossier(
   entries: DossierEntry[],
-  names: string[],
+  names: string[] | null,
   converter: DossierPdf,
   renderIndex: (
     dossier: NonNullable<WorkAccidentDocumentContext['dossier']>
@@ -523,11 +674,14 @@ export async function assembleDossier(
   const included = numberedDossierEntries(entries, previousAnnexes);
   if (included.length + 1 > maxDossierEntries) throw dossierTooLarge();
   const budget = new DossierBudget(converter);
-  const { height, docx } = commissionFooter(names);
-  if (height > 180) throw commissionTooLarge();
-  const footer = await budget.docx(docx);
-  if (footer.getPageCount() !== 1 || footer.getPage(0).getHeight() > 180)
-    throw commissionTooLarge();
+  let footer: PDFDocument | null = null;
+  if (names !== null) {
+    const { height, docx } = commissionFooter(names);
+    if (height > 180) throw commissionTooLarge();
+    footer = await budget.docx(docx);
+    if (footer.getPageCount() !== 1 || footer.getPage(0).getHeight() > 180)
+      throw commissionTooLarge();
+  }
   const writer = await DossierPdfWriter.create(footer);
   const rendered: RenderedEntry[] = [];
   for (const { read, ...entry } of included) {
@@ -557,7 +711,12 @@ export async function assembleDossier(
     if (indexBytes.length > budget.remaining) throw dossierTooLarge();
     await writer.append(pdf, null, true);
     const bytes = await writer.save();
-    const snapshot = { index: index.snapshot, indexPages, commission: names, sources: rendered };
+    const snapshot = {
+      index: index.snapshot,
+      indexPages,
+      commission: names ?? [],
+      sources: rendered,
+    };
     return { bytes, snapshot };
   }
   throw ApiError.conflict('dossier_index_unstable', 'The index did not settle on a page count.');
@@ -670,6 +829,7 @@ export async function generateNumberedDossier(
   evidenceSections?: EvidenceSections
 ) {
   await assertCaseDocumentsWritable(scope.db, scope.accident);
+  if (!caseHasDossier(scope.accident)) throw invalidStep();
   scope = await saveDossierEvidenceSections(scope, evidenceSections);
   const sourceState = await dossierSourceState(scope);
   const warnings: WorkAccidentDocumentWarning[] = [];
@@ -681,7 +841,9 @@ export async function generateNumberedDossier(
     throw ApiError.conflict('dossier_empty', 'The dossier has no available documents or evidence.');
   const { bytes, snapshot } = await assembleDossier(
     entries,
-    context.commission.members.map(({ name }) => name),
+    caseRoute(scope.accident) === 'commission'
+      ? context.commission.members.map(({ name }) => name)
+      : null,
     converter,
     (dossier) => mergeCaseTemplate(scope, 'accident_dossier_index', { ...context, dossier }),
     previousAnnexNumbers(documents)
