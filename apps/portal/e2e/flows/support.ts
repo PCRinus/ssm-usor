@@ -193,6 +193,58 @@ export async function answerKey(organizationId: string, domain: 'ssm' | 'su', te
   );
 }
 
+type Provider = Awaited<ReturnType<typeof createProvider>>;
+
+export async function createAccidentCase(
+  provider: Provider,
+  {
+    workplaceId,
+    employeeId,
+    consequence,
+    start = 'event',
+  }: {
+    workplaceId: string;
+    employeeId: string;
+    consequence: 'minor' | 'temporary_incapacity';
+    start?: 'event' | 'medical_certificate';
+  }
+) {
+  const created = await api<{
+    case: { id: string; updatedAt: string; victims: { id: string }[] };
+  }>(`/clients/${provider.clientId}/work-accidents`, provider.token, {
+    method: 'POST',
+    body: {
+      start,
+      kind: 'accident',
+      occurredAt: '2026-11-14T08:40:00Z',
+      place: { type: 'client_workplace', workplaceId },
+      description: 'A alunecat pe rampa de descărcare.',
+      victims: [{ person: { type: 'employee', employeeId }, consequence, incapacityPeriods: [] }],
+    },
+  });
+  return {
+    ...created.case,
+    base: `/clients/${provider.clientId}/work-accidents/${created.case.id}`,
+  };
+}
+
+export async function appointCommission(
+  provider: Provider,
+  accident: { base: string; updatedAt: string }
+) {
+  await api(`${accident.base}/commission`, provider.token, {
+    method: 'PUT',
+    body: {
+      expectedUpdatedAt: accident.updatedAt,
+      members: [
+        { role: 'chair', person: { type: 'organization_member', userId: provider.userId } },
+        { role: 'member', person: { type: 'named', name: 'Florin Stan', jobTitle: 'Șef de tură' } },
+        { role: 'member', person: { type: 'named', name: 'Elena Dobre', jobTitle: 'Gestionar' } },
+      ],
+    },
+  });
+}
+
 export async function signIn(page: Page, email: string) {
   await page.goto('/sign-in');
   await page.getByTestId('sign-in-address').fill(email);

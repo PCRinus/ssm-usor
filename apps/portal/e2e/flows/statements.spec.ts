@@ -6,7 +6,9 @@ import {
   addressOf,
   addWorkplace,
   api,
+  appointCommission,
   cleanUp,
+  createAccidentCase,
   createProvider,
   inviteAdministratorByEmail,
   inviteByEmail,
@@ -64,40 +66,13 @@ test('a witness writes and signs an accident statement, and a commission member 
   if (record.error) throw record.error;
   await signIn(page, email);
 
-  const created = await api<{ case: { id: string; updatedAt: string } }>(
-    `/clients/${provider.clientId}/work-accidents`,
-    provider.token,
-    {
-      method: 'POST',
-      body: {
-        start: 'event',
-        kind: 'accident',
-        occurredAt: '2026-11-14T08:40:00Z',
-        place: { type: 'client_workplace', workplaceId },
-        description: 'A alunecat pe rampa de descărcare.',
-        victims: [
-          {
-            person: { type: 'employee', employeeId: victimId },
-            consequence: 'minor',
-            incapacityPeriods: [],
-          },
-        ],
-      },
-    }
-  );
-  const caseId = created.case.id;
-  const base = `/clients/${provider.clientId}/work-accidents/${caseId}`;
-  await api(`${base}/commission`, provider.token, {
-    method: 'PUT',
-    body: {
-      expectedUpdatedAt: created.case.updatedAt,
-      members: [
-        { role: 'chair', person: { type: 'organization_member', userId: provider.userId } },
-        { role: 'member', person: { type: 'named', name: 'Florin Stan', jobTitle: 'Șef de tură' } },
-        { role: 'member', person: { type: 'named', name: 'Elena Dobre', jobTitle: 'Gestionar' } },
-      ],
-    },
+  const accident = await createAccidentCase(provider, {
+    workplaceId,
+    employeeId: victimId,
+    consequence: 'minor',
   });
+  const { base } = accident;
+  await appointCommission(provider, accident);
   const asked = await api<Statements & { unreached: string[] }>(
     `${base}/statements`,
     provider.token,

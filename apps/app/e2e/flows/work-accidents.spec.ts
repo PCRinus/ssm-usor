@@ -1,6 +1,3 @@
-import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
-
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import {
   addCalendarDays,
@@ -824,7 +821,6 @@ test('opens from a certificate, lists its overdue communication and archives a m
 
   const declaration = caseStep(page, 'medical_declaration');
   await expect(declaration.getByTestId('medical-declaration-ask')).toBeVisible();
-  await captureCase(page, 'declaration-ask');
   await declaration.getByTestId('medical-declaration-paper').click();
   const paper = page.getByTestId('medical-declaration-paper-dialog');
   await paper.getByTestId('medical-declaration-file').setInputFiles(examplePdf('Declarație.pdf'));
@@ -836,7 +832,6 @@ test('opens from a certificate, lists its overdue communication and archives a m
   );
   await expect(declaration.getByTestId('medical-declaration-download')).toBeVisible();
   await expect(declaration).toHaveAttribute('data-state', 'done');
-  await captureCase(page, 'declaration-received');
   await expect(page.getByTestId('work-accident-case-close')).toHaveText('Arhivează declarația…');
   await page.getByTestId('work-accident-case-close').click();
   await page.getByTestId('work-accident-ending-confirm').click();
