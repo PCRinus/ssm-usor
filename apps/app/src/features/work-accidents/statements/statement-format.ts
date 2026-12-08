@@ -15,6 +15,9 @@ export type StatementCandidate = WorkAccidentStatementsResponse['candidates'][nu
 export type StatementRole = StatementDetail['role'];
 export type StatementState = StatementDetail['state'];
 
+export const statementSmsTrialMessage =
+  'În perioada de probă codurile nu se trimit prin SMS: declarația se ia pe hârtie.';
+
 export const statementRoleLabels: Record<StatementRole, string> = {
   victim: 'Persoana accidentată',
   witness: 'Martor',
@@ -52,8 +55,7 @@ export const momentOf = (timestamp: string) =>
 export function statementWhen(statement: StatementDetail) {
   switch (statement.state) {
     case 'requested':
-      if (!statement.notifiedAt)
-        return 'Nu a ajuns la nimeni: lucrătorul nu are e-mail sau telefon';
+      if (!statement.notifiedAt) return 'Cererea nu a ajuns la lucrător';
       return statement.notifiedChannel === 'sms'
         ? `SMS la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`
         : `E-mail la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`;
@@ -95,7 +97,8 @@ const statementMessages: Partial<Record<string, string>> = {
   [workAccidentStatementErrorReasons.alreadyRequested]:
     'Unui lucrător ales i s-a cerut deja o declarație care încă așteaptă.',
   [workAccidentStatementErrorReasons.notReached]:
-    'Cererea nu a ajuns la nimeni: lucrătorul nu are e-mail sau telefon. Adaugă unul în datele lui sau ia declarația pe hârtie.',
+    'Cererea nu a ajuns la lucrător. Verifică datele de contact sau ia declarația pe hârtie.',
+  sms_trial: statementSmsTrialMessage,
   [workAccidentStatementErrorReasons.notCommissionMember]:
     'Doar membrii comisiei de cercetare pot face asta.',
   [workAccidentStatementErrorReasons.fileMissing]: 'Fișierul nu mai există.',

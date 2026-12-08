@@ -2,12 +2,14 @@ import {
   apiErrorResponseSchema,
   type MailService,
   requestWorkAccidentStatementsResponseSchema,
+  type SmsService,
   workAccidentStatementsResponseSchema,
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../database.types';
 import { apiRequest } from '../../test/request';
+import { plainTrial } from '../../test/sms';
 import {
   callsTo,
   membershipRow,
@@ -37,10 +39,12 @@ const prefix = `${organizationId}/${clientId}/work-accidents/${caseId}/statement
 const sendStatementRequest = vi.fn<MailService['sendStatementRequest']>(async () => ({
   id: 'mail-1',
 }));
+const sendStatementSms = vi.fn<SmsService['sendStatementRequest']>();
 const env = testEnv({
   SUPABASE_SECRET_KEY: testSecretKey,
   PORTAL_ORIGIN: 'https://portal.ssmusor.test',
   MAIL: { sendStatementRequest } as unknown as MailService,
+  SMS: { sendStatementRequest: sendStatementSms } as unknown as SmsService,
 });
 
 const employees = {
@@ -316,6 +320,46 @@ it('asks a worker in the portal by email and keeps who could not be reached', as
   expect(notified!.url.searchParams.get('id')).toBe(`eq.${newStatementId}`);
   expect(notified!.body).toEqual({ notified_at: now, notified_channel: 'email' });
 });
+
+it.each([false, true])(
+  'reports a trial SMS refusal with an open invitation: %s',
+  async (invited) => {
+    const phone = '+40721000002';
+    const worker = { ...employee(florin), phone };
+    let saved: unknown[] = [];
+    upstream(() => saved, {
+      '/rest/v1/employees': () => [worker],
+      '/rest/v1/participant_invitations': (call) =>
+        invited && selects(call, 'channel') ? [{ channel: 'sms', address: phone }] : [],
+      '/rest/v1/subscriptions': () => [plainTrial(organizationId)],
+      [`POST ${statements}`]: () => {
+        saved = [
+          statement({
+            employee_id: florin,
+            employees: worker,
+            state: 'requested',
+            notified_at: null,
+            notified_channel: null,
+          }),
+        ];
+        return [{ id: statementId, employee_id: florin }];
+      },
+    });
+    const response = await request(base, 'POST', {
+      requests: [{ employeeId: florin, role: 'witness', victimId: null }],
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      unreached: [statementId],
+      smsTrialRefused: [statementId],
+    });
+    const resend = await request(`${base}/${statementId}/resend`, 'POST');
+    expect(await reasonOf(resend)).toBe('sms_trial');
+    expect(sendStatementSms).not.toHaveBeenCalled();
+    expect(callsTo('/rest/v1/rpc/create_participant_invitation')).toEqual([]);
+    expect(callsTo(statements, 'PATCH')).toEqual([]);
+  }
+);
 
 it('refuses a second open request to the same worker', async () => {
   upstream(() => [statement({ state: 'requested', signed_at: null })]);

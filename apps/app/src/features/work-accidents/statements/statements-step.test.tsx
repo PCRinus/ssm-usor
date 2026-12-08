@@ -389,6 +389,34 @@ describe('the statements step', () => {
     });
   });
 
+  it('explains the trial refusal only for the worker whose SMS was refused', async () => {
+    const user = userEvent.setup();
+    mockApi((init, url) => {
+      if (url.pathname !== base) return undefined;
+      return init?.method === 'POST'
+        ? Response.json(
+            {
+              ...list(),
+              unreached: [statementIds.andrei, statementIds.florin],
+              smsTrialRefused: [statementIds.andrei],
+            },
+            { status: 201 }
+          )
+        : Response.json(list());
+    });
+    mount();
+    await user.click(await screen.findByTestId('statements-request'));
+    const dialog = await screen.findByTestId('request-statements-dialog');
+    await user.click(within(dialog).getByLabelText(/Andrei Mihăilescu/));
+    await user.click(within(dialog).getByLabelText(/Florin Stan/));
+    await user.click(within(dialog).getByTestId('request-statements-send'));
+    const warnings = await screen.findAllByTestId('request-statements-unreached');
+    expect(warnings.map((notice) => notice.textContent)).toEqual([
+      expect.stringMatching(/^Florin Stan: /),
+      'Andrei Mihăilescu: În perioada de probă codurile nu se trimit prin SMS: declarația se ia pe hârtie.',
+    ]);
+  });
+
   it('puts a signed statement in the dossier with the member’s own code', async () => {
     const user = userEvent.setup();
     const sessionId = '5e5e5e5e-0000-4000-8000-000000000001';

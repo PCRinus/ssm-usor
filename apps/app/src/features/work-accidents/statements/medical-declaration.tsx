@@ -42,6 +42,7 @@ import {
   type StatementCandidate,
   type StatementDetail,
   statementFailure,
+  statementSmsTrialMessage,
   statementStateClasses,
   statementStateLabels,
   statementWhen,
@@ -427,7 +428,7 @@ function RequestDeclarationDialog({
   async function send() {
     setFailure(null);
     try {
-      const { unreached, ...list } = await requestWorkAccidentStatements(
+      const { unreached, smsTrialRefused, ...list } = await requestWorkAccidentStatements(
         clientId,
         caseId,
         {
@@ -442,9 +443,11 @@ function RequestDeclarationDialog({
         request
       );
       void cache.store(list);
-      if (unreached.length > 0) {
+      if (smsTrialRefused?.length) {
+        toast.error(statementSmsTrialMessage);
+      } else if (unreached.length > 0) {
         toast.error(
-          'Cererea nu a ajuns la nimeni: lucrătorul nu are e-mail sau telefon. Adaugă unul în datele lui sau ia declarația pe hârtie.'
+          'Cererea nu a ajuns la lucrător. Verifică datele de contact sau ia declarația pe hârtie.'
         );
       } else {
         toast.success('Am cerut declarația.');

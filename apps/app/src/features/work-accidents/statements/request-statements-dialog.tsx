@@ -24,10 +24,12 @@ import {
   agreementStandingLines,
   type StatementCandidate,
   statementFailure,
+  statementSmsTrialMessage,
 } from './statement-format';
 import { useStatementsCache } from './statements-cache';
 
 type AskedRole = 'victim' | 'witness' | 'other';
+type UnreachedWorkers = { other: string[]; trial: string[] };
 
 export type RequestStatementsDialogProps = {
   clientId: string;
@@ -62,7 +64,7 @@ function RequestForm({
   const [chosen, setChosen] = useState<Map<string, AskedRole>>(new Map());
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [unreached, setUnreached] = useState<string[] | null>(null);
+  const [unreached, setUnreached] = useState<UnreachedWorkers | null>(null);
   useHoldOpen(busy);
 
   const askable = useMemo(
@@ -110,14 +112,16 @@ function RequestForm({
         },
         request
       );
-      const { unreached: missed, ...list } = response;
+      const { unreached: missed, smsTrialRefused, ...list } = response;
       void cache.store(list);
       if (missed.length === 0) return onClose();
-      setUnreached(
-        list.statements
-          .filter((statement) => missed.includes(statement.id))
-          .map((statement) => statement.declarantName)
-      );
+      const failures: UnreachedWorkers = { other: [], trial: [] };
+      for (const statement of list.statements) {
+        if (!missed.includes(statement.id)) continue;
+        const names = smsTrialRefused?.includes(statement.id) ? failures.trial : failures.other;
+        names.push(statement.declarantName);
+      }
+      setUnreached(failures);
     } catch (cause) {
       setFailure(statementFailure(cause, 'Nu am putut trimite cererile. Încearcă din nou.'));
     } finally {
@@ -127,18 +131,26 @@ function RequestForm({
 
   if (unreached) {
     return (
-      <DialogContent data-testid="request-statements-dialog" className="sm:max-w-lg">
+      <DialogContent
+        data-testid="request-statements-dialog"
+        className="sm:max-w-lg"
+        aria-describedby={undefined}
+      >
         <DialogHeader>
-          <DialogTitle>Cererile sunt trimise</DialogTitle>
-          <DialogDescription>
-            Unele cereri nu au ajuns la nimeni, pentru că lucrătorul nu are e-mail sau telefon.
-          </DialogDescription>
+          <DialogTitle>Cereri netrimise</DialogTitle>
         </DialogHeader>
-        <DialogBody>
-          <Notice variant="warning" data-testid="request-statements-unreached">
-            {unreached.join(', ')}: adaugă un e-mail sau un telefon în datele lucrătorului și
-            trimite din nou, sau ia declarația pe hârtie.
-          </Notice>
+        <DialogBody className="grid gap-3">
+          {unreached.other.length > 0 && (
+            <Notice variant="warning" data-testid="request-statements-unreached">
+              {unreached.other.join(', ')}: verifică datele de contact și trimite din nou sau ia
+              declarația pe hârtie.
+            </Notice>
+          )}
+          {unreached.trial.length > 0 && (
+            <Notice variant="warning" data-testid="request-statements-unreached">
+              {unreached.trial.join(', ')}: {statementSmsTrialMessage}
+            </Notice>
+          )}
         </DialogBody>
         <DialogFooter>
           <Button type="button" onClick={onClose}>

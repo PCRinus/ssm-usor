@@ -19985,6 +19985,7 @@ export interface RequestWorkAccidentStatementsResponse {
   canFile: boolean;
   candidates: RequestWorkAccidentStatementsResponseCandidatesItem[];
   unreached: string[];
+  smsTrialRefused: string[];
 }
 
 export type RequestWorkAccidentStatementsRequestRequestsItemRole =
@@ -55777,7 +55778,7 @@ export const getRequestWorkAccidentStatementsUrl = (clientId: string, caseId: st
 };
 
 /**
- * A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`.
+ * A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`, including those refused by the trial SMS policy, which also appear under `smsTrialRefused`.
  * @summary Ask workers for statements in the portal
  */
 export const requestWorkAccidentStatements = async (
@@ -55848,7 +55849,7 @@ export type RequestWorkAccidentStatementsMutationVariables = {
 };
 
 /**
- * A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`.
+ * A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`, including those refused by the trial SMS policy, which also appear under `smsTrialRefused`.
  * @summary Ask workers for statements in the portal
  */
 export const useRequestWorkAccidentStatements = <

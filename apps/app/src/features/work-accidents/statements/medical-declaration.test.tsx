@@ -141,6 +141,29 @@ describe('the worker’s declaration step', () => {
     expect(within(row).getByTestId('medical-declaration-resend')).toBeTruthy();
   });
 
+  it('explains why the declaration goes on paper when a trial refuses SMS', async () => {
+    const user = userEvent.setup();
+    const row = declaration({ notifiedAt: null, notifiedChannel: null, notifiedAddressHint: null });
+    mockApi((init, url) => {
+      if (url.pathname !== base) return undefined;
+      return init?.method === 'POST'
+        ? Response.json(
+            { ...list([row]), unreached: [row.id], smsTrialRefused: [row.id] },
+            { status: 201 }
+          )
+        : Response.json(list([]));
+    });
+    mount();
+    const ask = await screen.findByTestId('medical-declaration-ask');
+    await user.click(within(ask).getByTestId('medical-declaration-request'));
+    await user.click(await screen.findByTestId('medical-declaration-request-confirm'));
+    expect(
+      await screen.findByText(
+        'În perioada de probă codurile nu se trimit prin SMS: declarația se ia pe hârtie.'
+      )
+    ).toBeTruthy();
+  });
+
   it('takes the declaration on paper from a worker the portal cannot reach', async () => {
     const user = userEvent.setup();
     let statements: Detail[] = [];

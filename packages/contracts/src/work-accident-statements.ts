@@ -151,8 +151,8 @@ export type WorkAccidentStatementsResponse = z.infer<typeof workAccidentStatemen
 
 export const requestWorkAccidentStatementsResponseSchema =
   workAccidentStatementsResponseSchema.extend({
-    // Requests that reached nobody: the worker has neither an email nor a phone, or SMS is refused.
     unreached: z.array(z.uuid()),
+    smsTrialRefused: z.array(z.uuid()),
   });
 
 export const workAccidentStatementErrorReasons = {

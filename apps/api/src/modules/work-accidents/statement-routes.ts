@@ -74,7 +74,7 @@ export const requestWorkAccidentStatementsRoute = createRoute({
   operationId: 'requestWorkAccidentStatements',
   summary: 'Ask workers for statements in the portal',
   description:
-    'A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`.',
+    'A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`, including those refused by the trial SMS policy, which also appear under `smsTrialRefused`.',
   request: {
     params: caseParams,
     body: body(

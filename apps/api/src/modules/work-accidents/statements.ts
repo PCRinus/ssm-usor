@@ -28,7 +28,7 @@ import {
 } from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { contactOf, signerContact } from '../signing/signers';
-import { smsSenderOf } from '../sms-usage/sender';
+import { smsRefusalError, smsSenderOf } from '../sms-usage/sender';
 import { findWorkAccident } from './cases';
 import { isWorkAccidentCommissionMember } from './commission';
 import { workAccidentClosed, workAccidentDatabaseError } from './errors';
@@ -272,7 +272,7 @@ async function organizationName(db: DataClient, organizationId: string) {
   return data.name;
 }
 
-type Reached = { channel: ParticipantChannel } | null;
+type Delivery = { channel: ParticipantChannel } | 'sms_trial' | null;
 
 const withdrawnAgreement = () =>
   ApiError.conflict(
@@ -284,7 +284,7 @@ async function sendStatementRequest(
   c: Context<ApiEnv>,
   organization: { id: string; name: string },
   contact: { channel: ParticipantChannel; address: string }
-): Promise<Reached> {
+): Promise<Delivery> {
   const portalUrl = portalOrigin(c.env);
   try {
     if (contact.channel === 'email') {
@@ -302,7 +302,8 @@ async function sendStatementRequest(
       to: contact.address,
       deliver: (sms) => sms.sendStatementRequest({ to: contact.address, portalUrl }),
     });
-    return outcome.sent ? { channel: 'sms' } : null;
+    if (outcome.sent) return { channel: 'sms' };
+    return outcome.reason === 'sms_trial' ? outcome.reason : null;
   } catch (error) {
     console.error(
       `Statement request ${contact.channel} failed: ${error instanceof Error ? error.name : 'unknown'}`
@@ -322,7 +323,7 @@ async function reach(
   organization: { id: string; name: string },
   clientId: string,
   employee: Employee
-): Promise<Reached> {
+): Promise<Delivery> {
   const admin = createAdminClient(c);
   if ((await getStatementAgreement(db, employee.id)) === 'agreement_withdrawn') {
     return null;
@@ -371,6 +372,7 @@ async function reach(
     await inviteEmployee(c, clientId, employee.id, contact);
     return { channel: contact.channel };
   } catch (error) {
+    if (error instanceof ApiError && error.reason === 'sms_trial') return error.reason;
     console.error(
       `Statement invitation failed: ${error instanceof ApiError ? (error.reason ?? error.code) : 'unknown'}`
     );
@@ -378,8 +380,8 @@ async function reach(
   }
 }
 
-async function markNotified(db: DataClient, statementId: string, reached: Reached) {
-  if (!reached) return;
+async function markNotified(db: DataClient, statementId: string, reached: Delivery) {
+  if (!reached || reached === 'sms_trial') return;
   const { error } = await db
     .from('work_accident_statements')
     .update({ notified_at: new Date().toISOString(), notified_channel: reached.channel })
@@ -439,6 +441,7 @@ async function insertRequests(
 
   const organization = { id: organizationId, name: await organizationName(db, organizationId) };
   const unreached: string[] = [];
+  const smsTrialRefused: string[] = [];
   for (const row of inserted) {
     const reached = await reach(
       c,
@@ -447,10 +450,11 @@ async function insertRequests(
       address.clientId,
       employeeOf.get(row.employee_id!)!
     );
-    if (reached) await markNotified(db, row.id, reached);
-    else unreached.push(row.id);
+    if (reached === 'sms_trial') smsTrialRefused.push(row.id);
+    if (!reached || reached === 'sms_trial') unreached.push(row.id);
+    else await markNotified(db, row.id, reached);
   }
-  return unreached;
+  return { unreached, smsTrialRefused };
 }
 
 export const listWorkAccidentStatements: RouteHandler<
@@ -471,8 +475,8 @@ export const requestWorkAccidentStatements: RouteHandler<
   const { requests } = c.req.valid('json');
   const db = createDataClient(c);
   const accident = await openCase(c, db, address);
-  const unreached = await insertRequests(c, db, address, accident, requests);
-  return c.json({ ...(await statementsResponse(c, db, address)), unreached }, 201);
+  const delivery = await insertRequests(c, db, address, accident, requests);
+  return c.json({ ...(await statementsResponse(c, db, address)), ...delivery }, 201);
 };
 
 export const resendWorkAccidentStatement: RouteHandler<
@@ -495,6 +499,7 @@ export const resendWorkAccidentStatement: RouteHandler<
     address.clientId,
     row.employees
   );
+  if (reached === 'sms_trial') throw smsRefusalError(reached);
   if (!reached) {
     throw ApiError.conflict(
       workAccidentStatementErrorReasons.notReached,
