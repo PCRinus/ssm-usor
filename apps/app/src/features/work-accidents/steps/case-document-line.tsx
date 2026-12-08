@@ -144,6 +144,7 @@ export function CaseDocumentLine({
         <LoadFailed
           testId="work-accident-documents-load-error"
           size="sm"
+          retryClassName="max-sm:h-11"
           error={documents.error}
           onRetry={() => void documents.refetch()}
         >

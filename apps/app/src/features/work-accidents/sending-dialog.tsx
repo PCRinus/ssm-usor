@@ -295,12 +295,14 @@ function SendingForm({
             idPrefix="sending"
             busy={busy}
             noteRows={1}
+            numberClassName="sm:col-span-2"
           />
           {caseDocuments.isError && (
             <div className="sm:col-span-2">
               <LoadFailed
                 testId="work-accident-documents-load-error"
                 size="sm"
+                retryClassName="max-sm:h-11"
                 error={caseDocuments.error}
                 onRetry={() => void caseDocuments.refetch()}
               >

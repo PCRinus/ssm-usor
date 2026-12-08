@@ -130,6 +130,7 @@ function IntakeForm({
             form={form as unknown as UseFormReturn<EventDetailsValues>}
             idPrefix="intake"
             busy={busy}
+            kindClassName="sm:col-span-2"
             placePicker={
               <fieldset
                 className="grid gap-2 sm:col-span-2"

@@ -242,7 +242,7 @@ function dossierRows(
   return [
     {
       key: 'index',
-      name: 'Opisul dosarului',
+      name: caseDocumentTitles.accident_dossier_index,
       file: null,
       annex: null,
       pages: pageRange(1, index.indexPages),
@@ -276,6 +276,7 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
           <LoadFailed
             testId="work-accident-documents-load-error"
             size="sm"
+            retryClassName="max-sm:h-11"
             error={documents.error}
             onRetry={() => void documents.refetch()}
           >

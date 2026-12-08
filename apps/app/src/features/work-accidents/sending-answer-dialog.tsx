@@ -39,11 +39,13 @@ export function SendingAnswerFields({
   idPrefix,
   busy,
   noteRows,
+  numberClassName,
 }: {
   form: UseFormReturn<SendingAnswerValues>;
   idPrefix: string;
   busy: boolean;
   noteRows: number;
+  numberClassName?: string;
 }) {
   return (
     <>
@@ -51,7 +53,7 @@ export function SendingAnswerFields({
         id={`${idPrefix}-number`}
         label="Număr de înregistrare primit"
         mark="optional"
-        className="sm:col-span-2"
+        className={numberClassName}
       >
         <Input
           id={`${idPrefix}-number`}

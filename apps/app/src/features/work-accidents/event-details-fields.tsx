@@ -24,12 +24,14 @@ export function EventDetailsFields({
   idPrefix,
   busy,
   placePicker,
+  kindClassName,
   children,
 }: {
   form: EventForm;
   idPrefix: string;
   busy: boolean;
   placePicker: ReactNode;
+  kindClassName?: string;
   children?: ReactNode;
 }) {
   const { errors } = form.formState;
@@ -72,7 +74,7 @@ export function EventDetailsFields({
         label="Felul evenimentului"
         mark="required"
         error={errors.kind}
-        className="sm:col-span-2"
+        className={kindClassName}
       >
         <NativeSelect
           id={id('kind')}
