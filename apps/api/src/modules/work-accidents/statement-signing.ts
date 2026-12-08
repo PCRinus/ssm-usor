@@ -17,7 +17,7 @@ import type { createSigningIdentities } from '../signing/identities';
 import type { SigningSession } from '../signing/signing-sessions';
 import {
   copyContext,
-  generateCaseDocument,
+  drawStatement,
   type LoadedStatement,
   loadStatement,
   statementContext,
@@ -73,7 +73,7 @@ async function copySource(admin: AdminClient, row: LoadedStatement) {
 const awaits = (row: LoadedStatement, party: StatementSigningParty) =>
   party === 'declarant'
     ? row.state === 'requested' && row.employee_id !== null
-    : row.state === 'signed' || row.state === 'on_paper';
+    : row.state === 'signed' || (row.state === 'on_paper' && row.paper_original_path !== null);
 
 async function drawn(
   c: Context<ApiEnv>,
@@ -95,7 +95,7 @@ async function drawn(
     const printed = statementContext(row);
     return {
       printed,
-      ...(await generateCaseDocument(
+      ...(await drawStatement(
         admin,
         readTemplate,
         { ...printed, form: true },
@@ -107,7 +107,7 @@ async function drawn(
   const printed = copyContext(source.printed, { certifiedBy: signerName, takenOn: source.takenOn });
   return {
     printed,
-    ...(await generateCaseDocument(
+    ...(await drawStatement(
       admin,
       readTemplate,
       { ...printed, form: true },

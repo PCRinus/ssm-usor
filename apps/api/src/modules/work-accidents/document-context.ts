@@ -13,8 +13,7 @@ import { romanianDay, romanianTime } from '../../lib/romanian';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
 import type { CaseDetailRow } from './cases';
 
-const workerColumns =
-  `id, first_name, last_name, cnp, birth_date, birth_place, home_address, employee_number,
+const workerColumns = `id, first_name, last_name, cnp, birth_date, birth_place, home_address,
   job_title, qualification, authorizations, hired_at, client_workplaces(name), ${workerFactColumns}` as const;
 
 function workers(db: DataClient, clientId: string, ids: string[]) {

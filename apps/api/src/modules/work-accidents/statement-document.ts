@@ -1,4 +1,4 @@
-import { type CountyCode, countyNames } from '@ssm-usor/contracts';
+import { type CountyCode, countyNames, decodeCnp } from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
   type DeclarantFacts,
@@ -123,6 +123,11 @@ const splitName = (full: string) => {
   return { lastName: words.at(-1) ?? full, firstName: words.slice(0, -1).join(' ') };
 };
 
+const birthDateOf = (cnp: string | null | undefined) => (cnp ? decodeCnp(cnp).birthDate : null);
+
+const joined = (...parts: (string | null | undefined)[]) =>
+  parts.filter(Boolean).join(', ') || null;
+
 const hourOf = (moment: string) =>
   new Intl.DateTimeFormat('en', {
     hour: '2-digit',
@@ -153,7 +158,7 @@ function declarantOf(row: LoadedStatement, employer: string): DeclarantFacts {
     motherFirstName: row.parent_two_first_name,
     birthLocality: worker?.birth_place ?? missing.birthPlace ?? null,
     birthCounty: null,
-    birthDate: worker?.birth_date ?? missing.birthDate ?? null,
+    birthDate: worker?.birth_date ?? missing.birthDate ?? birthDateOf(worker?.cnp ?? missing.cnp),
     // The worker record keeps the address as one line; it prints whole in the street box.
     domicile: homeAddress
       ? {
@@ -210,7 +215,9 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       locality: place?.locality ?? null,
       place: {
         name: place?.name ?? accident.outside_company_name,
-        address: place?.address_line ?? accident.outside_address,
+        address: place
+          ? joined(place.address_line, place.locality, county)
+          : accident.outside_address,
         exactPlace: accident.exact_place,
       },
       placeOwner: null,
@@ -272,7 +279,7 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       badge: null,
       pageCount: row.page_count,
       workplace: workplace?.name ?? null,
-      workplaceAddress: workplace?.address_line ?? null,
+      workplaceAddress: workplace ? joined(workplace.address_line, workplace.locality) : null,
       involved: null,
       text: row.statement_text,
       certifiedBy: null,
@@ -284,10 +291,10 @@ type CaseDocumentType =
   typeof workAccidentTypeKeys.statement | typeof workAccidentTypeKeys.statementCopy;
 
 /**
- * Stands in for `generateCaseDocument(case, type, { victimId?, statementId? })`, built alongside
- * on the dossier's branch, for the statement and its typed copy only.
+ * Drawn apart from the case documents: what a declarant signs is pinned by this digest and kept
+ * with the signature, never as a draft revision someone could edit.
  */
-export async function generateCaseDocument(
+export async function drawStatement(
   admin: AdminClient,
   readTemplate: (path: string) => Promise<Uint8Array>,
   context: WorkAccidentDocumentContext,
