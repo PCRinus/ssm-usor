@@ -264,7 +264,6 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       caen: client.caen_code,
       representativeName: client.legal_representative_name,
       representativeRole: client.legal_representative_role,
-      ssmAuthorization: null,
     },
     event: {
       kind: accident.kind,
@@ -303,19 +302,12 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
         corCode: null,
         firstEmployedOn: null,
         occupationSince: null,
-        workplaceSince: null,
         lastTrainingOn: null,
         authorization: null,
         consequence: 'unknown',
-        injury: null,
-        hospital: null,
-        diedAt: null,
-        invalidityDecision: null,
       };
     }),
     commission: {
-      decisionNumber: null,
-      decisionDate: null,
       members: [...accident.work_accident_commission_members]
         .sort((a, b) => a.sort_order - b.sort_order)
         .flatMap((member) =>
@@ -335,11 +327,8 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       declarant: declarantOf(row, client.legal_name),
       takenOn: null,
       takenBy: null,
-      badge: null,
       pageCount: row.page_count,
       workplace: null,
-      workplaceAddress: null,
-      involved: null,
       text: row.statement_text,
       certifiedBy: null,
     },
