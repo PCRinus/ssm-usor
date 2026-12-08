@@ -66,7 +66,7 @@ const buildingLabels = [
   ['entrance', /(?:^|\s)(?:sc|scara)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
   ['floor', /(?:^|\s)(?:et|etaj(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
   ['apartment', /(?:^|\s)(?:ap|apart(?:ament(?:ul)?)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
-  ['sector', /(?:^|\s)(?:sect|sector(?:ul)?)\.?\s*([1-6])\b/iu],
+  ['sector', /(?:^|\s)(?:sec|sect|sector(?:ul)?)\.?\s*([1-6])\b/iu],
 ] as const;
 
 // Only a first guess from the worker record's one line: the declarant sees every box and corrects it.
