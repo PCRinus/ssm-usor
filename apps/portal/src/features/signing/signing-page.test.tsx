@@ -775,6 +775,45 @@ describe('the client administrator', () => {
     expect(row.textContent).toContain('Semnat de lucrător pe 9 dec. 2026; așteaptă semnătura ta.');
   });
 
+  it('says in the past tense what the employer signed, and not of what failed', async () => {
+    vi.mocked(signPortalSigningSession).mockResolvedValueOnce({
+      statements: [],
+      signed: [],
+      failed: [],
+      agreements: [
+        {
+          employeeId: first,
+          party: 'employer',
+          signed: true,
+          reason: null,
+          agreementState: 'signed_electronically',
+        },
+        {
+          employeeId: second,
+          party: 'employer',
+          signed: false,
+          reason: 'signing_failed',
+          agreementState: 'generated',
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    mountPortal(signedIn(), '/angajati/semnaturi');
+    await user.click(await screen.findByTestId('agreements-sign-all'));
+    await user.click(await screen.findByTestId('signing-send'));
+    await user.type(await screen.findByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
+
+    await screen.findByTestId('signing-result-summary');
+    const outcomes = screen.getAllByTestId('signing-outcome');
+    expect(outcomes[0]!.textContent).toContain(
+      'Pop Ana, semnat de lucrător pe 17 oct. 2026; ai semnat ca angajator.'
+    );
+    expect(outcomes[1]!.textContent).toContain(
+      'Stan Ana, semnat de lucrător pe 17 oct. 2026; semnezi ca angajator.'
+    );
+  });
+
   it('signs all the agreements, and only them, from Semnează toate', async () => {
     mockQuery(useListPortalSignatureRequests, { items: [requestB] });
     const user = userEvent.setup();

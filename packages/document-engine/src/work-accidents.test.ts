@@ -126,7 +126,7 @@ describe('the data of an accident case', () => {
     ['passport', 'pașaport'],
     ['residence_permit', 'permis de ședere'],
   ] as const)(
-    'prints the %s type with its series and leaves an unknown issuer out',
+    'prints the %s kind beside its number, not after „seria”, and leaves an unknown issuer out',
     (type, label) => {
       const statement = fullContext.statement!;
       const data = buildWorkAccidentDocumentData({
@@ -139,8 +139,9 @@ describe('the data of an accident case', () => {
           },
         },
       });
-      expect(data.statement.declarant.identity).toMatchObject({
-        series: `${label} CJ`,
+      expect(data.statement.declarant.identity).toEqual({
+        series: 'CJ',
+        number: `123456 (${label})`,
         issuedOn: '11.05.2020',
       });
     }
@@ -319,7 +320,7 @@ describe('the documents of an accident case', () => {
       'Membrii comisiei de cercetare a evenimentului',
       'fiul (fiica) lui',
       'strada\nObservatorului',
-      'posesor al BI/CI seria\nCI CJ',
+      'posesor al BI/CI seria\nCJ',
       'eliberat(ă) la data de\n11.05.2020, SPCLEP Cluj-Napoca',
       'declar următoarele:',
       'Semnătura,',

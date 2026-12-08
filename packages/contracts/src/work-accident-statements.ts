@@ -89,6 +89,7 @@ export const workAccidentStatementLinkSchema = z.object({
 
 export const statementDeclarantReachSchema = z.enum([
   'participant',
+  'invited',
   'invitable',
   'unreachable',
   'withdrawn',

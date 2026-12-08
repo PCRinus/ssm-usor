@@ -26,8 +26,19 @@ msgstr "{0}, since {1}"
 #. placeholder {0}: item.employeeName
 #. placeholder {1}: formatDate(romanianDayOf(item.employeeSignedAt), 'short')
 #: src/features/signing/signing-item-text.tsx
+msgid "{0}, semnat de lucrător pe {1}; ai semnat ca angajator."
+msgstr "{0}, signed by the employee on {1}; you signed as the employer."
+
+#. placeholder {0}: item.employeeName
+#. placeholder {1}: formatDate(romanianDayOf(item.employeeSignedAt), 'short')
+#: src/features/signing/signing-item-text.tsx
 msgid "{0}, semnat de lucrător pe {1}; semnezi ca angajator."
 msgstr "{0}, signed by the employee on {1}; you sign as the employer."
+
+#. placeholder {0}: item.employeeName
+#: src/features/signing/signing-item-text.tsx
+msgid "{0}; ai semnat ca angajator."
+msgstr "{0}; you signed as the employer."
 
 #. placeholder {0}: item.employeeName
 #: src/features/signing/signing-item-text.tsx

@@ -170,11 +170,13 @@ function Ask({
         ? 'Nu mai e printre lucrătorii activi: declarația se ia pe hârtie.'
         : candidate.reach === 'unreachable'
           ? 'Nu are e-mail sau telefon: declarația se ia pe hârtie.'
-          : candidate.reach === 'invitable'
-            ? 'Nu e încă în portal: primește întâi invitația.'
-            : candidate.agreement
-              ? agreementStandingLines[candidate.agreement]
-              : null;
+          : candidate.reach === 'invited'
+            ? 'A primit invitația în portal; nu s-a conectat încă.'
+            : candidate.reach === 'invitable'
+              ? 'Nu e încă în portal: primește întâi invitația.'
+              : candidate.agreement
+                ? agreementStandingLines[candidate.agreement]
+                : null;
   return (
     <div className="grid gap-3" data-testid="medical-declaration-ask">
       <p className="max-w-[68ch] text-sm">

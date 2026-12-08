@@ -7,9 +7,9 @@ import { blankDeclaredFields, copyContext, statementContext } from './statement-
 const statement = loadedStatement;
 
 describe('the statement’s merge data', () => {
-  it('prints the declarant’s ID document with its kind, and the CNP they gave', () => {
+  it('prints only the series of an identity card after „seria”, and the CNP they gave', () => {
     const { declarant } = buildWorkAccidentDocumentData(statementContext(statement())).statement;
-    expect(declarant.identity).toMatchObject({ series: 'CI CJ', number: '482913' });
+    expect(declarant.identity).toMatchObject({ series: 'CJ', number: '482913' });
     expect(declarant.identity.issuedOn).toContain('SPCLEP Cluj-Napoca');
     expect(declarant.cnp).toBe('2910622125784');
     expect(declarant.father).toBe('Gheorghe');
@@ -22,11 +22,27 @@ describe('the statement’s merge data', () => {
     );
   });
 
-  it('names a passport as such', () => {
+  it('names a passport beside its number, with no series', () => {
     const data = buildWorkAccidentDocumentData(
-      statementContext(statement({ id_document_type: 'passport', id_document_series: null }))
+      statementContext(
+        statement({
+          id_document_type: 'passport',
+          id_document_series: null,
+          id_document_issuer: null,
+          id_document_issued_on: null,
+          declared_details: {
+            birthCounty: 'Cluj',
+            domicile: { county: 'Cluj', locality: 'Cluj-Napoca' },
+            notApplicable: ['idIssuer', 'idIssuedOn'],
+          },
+        })
+      )
     );
-    expect(data.statement.declarant.identity.series).toBe('pașaport');
+    expect(data.statement.declarant.identity).toEqual({
+      series: '–',
+      number: '482913 (pașaport)',
+      issuedOn: '–',
+    });
   });
 
   it('prints the employer, the event and the event’s workplace as the case documents do', () => {

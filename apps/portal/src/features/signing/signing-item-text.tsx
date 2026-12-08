@@ -13,6 +13,7 @@ export function SigningItemText({
   ownEmployeeId,
   agreementsSigned = noEmployees,
   warnings = true,
+  signed = false,
 }: {
   item: SigningItem;
   ownEmployeeId: string | null;
@@ -20,6 +21,7 @@ export function SigningItemText({
   // the participant's own once they signed it.
   agreementsSigned?: ReadonlySet<string>;
   warnings?: boolean;
+  signed?: boolean;
 }) {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
@@ -35,8 +37,12 @@ export function SigningItemText({
           {item.party === 'employee'
             ? t`Actul adițional prin care accepți să semnezi în portal fișele de instruire și declarațiile.`
             : item.employeeSignedAt
-              ? t`${item.employeeName}, semnat de lucrător pe ${formatDate(romanianDayOf(item.employeeSignedAt), 'short')}; semnezi ca angajator.`
-              : t`${item.employeeName}; semnezi ca angajator.`}
+              ? signed
+                ? t`${item.employeeName}, semnat de lucrător pe ${formatDate(romanianDayOf(item.employeeSignedAt), 'short')}; ai semnat ca angajator.`
+                : t`${item.employeeName}, semnat de lucrător pe ${formatDate(romanianDayOf(item.employeeSignedAt), 'short')}; semnezi ca angajator.`
+              : signed
+                ? t`${item.employeeName}; ai semnat ca angajator.`
+                : t`${item.employeeName}; semnezi ca angajator.`}
         </span>
       </span>
     );

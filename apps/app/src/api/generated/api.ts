@@ -19943,6 +19943,7 @@ export type WorkAccidentStatementsResponseCandidatesItemReach =
 
 export const WorkAccidentStatementsResponseCandidatesItemReach = {
   participant: 'participant',
+  invited: 'invited',
   invitable: 'invitable',
   unreachable: 'unreachable',
   withdrawn: 'withdrawn',
@@ -20086,6 +20087,7 @@ export type RequestWorkAccidentStatementsResponseCandidatesItemReach =
 
 export const RequestWorkAccidentStatementsResponseCandidatesItemReach = {
   participant: 'participant',
+  invited: 'invited',
   invitable: 'invitable',
   unreachable: 'unreachable',
   withdrawn: 'withdrawn',

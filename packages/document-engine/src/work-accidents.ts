@@ -198,8 +198,8 @@ const communicationMaritalStatus: Record<MaritalStatus, string> = {
   widowed: 'N',
 };
 
-const identityDocumentLabels: Record<IdentityDocumentType, string> = {
-  ci: 'CI',
+// The form prints „posesor al BI/CI seria … nr. …”, so only another document names its kind.
+const otherIdentityDocumentLabels: Record<Exclude<IdentityDocumentType, 'ci'>, string> = {
   passport: 'pașaport',
   residence_permit: 'permis de ședere',
 };
@@ -493,11 +493,15 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
           apartment: text(declarant?.domicile?.apartment),
         },
         identity: {
-          series: identity
-            ? joined([identityDocumentLabels[identity.type], identity.series], ' ')
-            : '',
-          number: text(identity?.number),
-          issuedOn: joined([issuedOn, issuedBy]),
+          series: identity ? text(identity.series) || notApplicableMark : '',
+          number:
+            identity && identity.type !== 'ci'
+              ? joined([identity.number, `(${otherIdentityDocumentLabels[identity.type]})`], ' ')
+              : text(identity?.number),
+          issuedOn:
+            issuedOn === notApplicableMark && issuedBy === notApplicableMark
+              ? notApplicableMark
+              : joined([issuedOn, issuedBy]),
         },
         cnp: text(declarant?.cnp),
         profession: text(declarant?.profession),

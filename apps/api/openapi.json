@@ -32881,7 +32881,7 @@
                 },
                 "reach": {
                   "type": "string",
-                  "enum": ["participant", "invitable", "unreachable", "withdrawn"]
+                  "enum": ["participant", "invited", "invitable", "unreachable", "withdrawn"]
                 },
                 "agreement": {
                   "type": "string",
@@ -33072,7 +33072,7 @@
                 },
                 "reach": {
                   "type": "string",
-                  "enum": ["participant", "invitable", "unreachable", "withdrawn"]
+                  "enum": ["participant", "invited", "invitable", "unreachable", "withdrawn"]
                 },
                 "agreement": {
                   "type": "string",

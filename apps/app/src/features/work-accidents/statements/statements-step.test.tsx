@@ -297,6 +297,36 @@ describe('the statements step', () => {
     expect(lineOf('Florin Stan')).toContain('Fără act adițional');
   });
 
+  it('tells an invited worker who has not signed in from one the request will invite', async () => {
+    const user = userEvent.setup();
+    const existing = list();
+    mockApi((_init, url) =>
+      url.pathname === base
+        ? Response.json(
+            list({
+              candidates: existing.candidates.map((candidate) =>
+                candidate.employeeId === ids.ioana
+                  ? { ...candidate, reach: 'invited' as const }
+                  : candidate
+              ),
+            })
+          )
+        : undefined
+    );
+    mount();
+    await user.click(await screen.findByTestId('statements-request'));
+    const dialog = await screen.findByTestId('request-statements-dialog');
+    const lineOf = (name: string) =>
+      within(
+        within(dialog)
+          .getAllByTestId('request-statements-candidate')
+          .find((row) => row.textContent?.includes(name))!
+      ).queryByTestId('request-statements-portal')?.textContent;
+    expect(lineOf('Ioana Pătrașcu')).toBe('A primit invitația în portal; nu s-a conectat încă.');
+    expect(lineOf('Florin Stan')).toBe('Nu e încă în portal: primește invitația.');
+    expect(lineOf('Andrei Mihăilescu')).toBeUndefined();
+  });
+
   it('names the injured person’s role „Persoana accidentată”', async () => {
     const user = userEvent.setup();
     mockApi((_init, url) => (url.pathname === base ? Response.json(list()) : undefined));

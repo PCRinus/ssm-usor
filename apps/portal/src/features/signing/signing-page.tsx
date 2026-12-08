@@ -536,6 +536,7 @@ function ResultStep({
                 item={item}
                 ownEmployeeId={participation.employeeId}
                 warnings={false}
+                signed={isSigned}
               />
               {!isSigned && (
                 <span data-testid="signing-outcome-reason" className="text-sm text-destructive">

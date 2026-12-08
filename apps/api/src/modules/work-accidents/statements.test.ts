@@ -200,6 +200,19 @@ it('lists the statements with the workers who can be asked, the victim first', a
   expect(body.candidates[0]!.victimId).toBe(victimId);
 });
 
+it('tells a worker invited to the portal from one the request would invite', async () => {
+  upstream(() => [statement()], {
+    '/rest/v1/participant_invitations': (call) =>
+      selects(call, 'employee_id') ? [{ employee_id: florin }] : [],
+  });
+  const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
+  expect(body.candidates.map(({ name, reach }) => [name, reach])).toEqual([
+    ['Andrei Mihăilescu', 'unreachable'],
+    ['Florin Stan', 'invited'],
+    ['Ioana Pătrașcu', 'participant'],
+  ]);
+});
+
 it.each([
   {
     state: 'generated',

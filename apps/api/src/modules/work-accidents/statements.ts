@@ -214,7 +214,7 @@ async function candidatesOf(
           : standings.has(row.id)
             ? standings.get(row.id) === 'participant'
               ? 'participant'
-              : 'invitable'
+              : 'invited'
             : contactOf({ emails: [row.email], phones: [row.phone] })
               ? 'invitable'
               : 'unreachable';
