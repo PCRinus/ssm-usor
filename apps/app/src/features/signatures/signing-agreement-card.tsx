@@ -160,7 +160,8 @@ function nextStep(agreement: Agreement | null, invited: boolean) {
   return null;
 }
 
-const actionsClass = 'flex flex-wrap gap-2 max-sm:grid max-sm:[&>*]:w-full';
+const actionsClass =
+  'flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-1 max-sm:[&>*]:h-auto max-sm:[&>*]:min-h-8 max-sm:[&>*]:w-full max-sm:[&>*]:py-1.5 max-sm:[&>*]:whitespace-normal';
 
 // `readOnly` is an archived client and `former` a worker who left: neither agreement changes any
 // more. `leads` says the access panel holds no forward step, so recording a downloaded agreement
@@ -441,10 +442,9 @@ export function SigningAgreementCard({
   return (
     <SectionCard
       data-testid="signing-agreement-card"
-      className="gap-4"
+      className="min-w-0 gap-4"
       title="Actul adițional privind semnarea electronică"
       help="angajati.act-aditional"
-      longTitle
     >
       {todos.length > 0 && <div className="grid gap-3 border-b border-border/70 pb-4">{todos}</div>}
       {query.isPending ? (
