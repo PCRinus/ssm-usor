@@ -1,5 +1,8 @@
 import type { RouteHandler } from '@hono/zod-openapi';
-import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
+import {
+  type WorkAccidentDossierEvidenceSection,
+  workAccidentStatementsBucket,
+} from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import { createDataClient, type DataClient, everyRow } from '../../lib/db';
@@ -78,13 +81,18 @@ async function removeEvidence(
 async function uploadEvidence(
   c: Context<ApiEnv>,
   { clientId, caseId }: CaseAddress,
-  query: { fileName: string; explanation: string },
+  query: {
+    fileName: string;
+    explanation: string;
+    dossierSection?: WorkAccidentDossierEvidenceSection;
+  },
   replacesId: string | null
 ) {
   const db = createDataClient(c);
   await requireWritableClient(db, clientId, { lead: 'refused' });
   const accident = await findWorkAccident(db, clientId, caseId);
   if (accident.ending !== 'none') throw workAccidentClosed();
+  const replaced = accident.work_accident_evidence_files.find(({ id }) => id === replacesId);
   const store = createFileStore(c);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const type = checkedClientFileType(query.fileName, bytes);
@@ -97,6 +105,7 @@ async function uploadEvidence(
       replaces_id: replacesId,
       original_file_name: query.fileName,
       explanation: query.explanation,
+      dossier_section: query.dossierSection ?? replaced?.dossier_section ?? null,
       mime_type: type,
       sha256: await sha256(bytes),
       size_bytes: bytes.length,

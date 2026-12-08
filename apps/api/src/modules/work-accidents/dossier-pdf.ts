@@ -1,16 +1,25 @@
 import { strToU8, zipSync } from 'fflate';
-import { degrees, PDFDocument, type PDFPage, rgb, StandardFonts } from 'pdf-lib';
+import {
+  degrees,
+  PDFContentStream,
+  PDFDocument,
+  type PDFEmbeddedPage,
+  type PDFPage,
+  type PDFRef,
+  rgb,
+  StandardFonts,
+} from 'pdf-lib';
 
 import { ApiError } from '../../lib/errors';
 import { isPdf } from '../../lib/pdf';
 
-export const maxDossierBytes = 16 * 1024 * 1024;
+export const maxDossierBytes = 8 * 1024 * 1024;
 export const maxDossierPages = 180;
 export const maxDossierEntries = 100;
 export const dossierTooLarge = () =>
   ApiError.conflict(
     'dossier_too_large',
-    'The dossier is limited to 100 entries, 180 pages and 16 MiB.'
+    'The dossier is limited to 100 entries, 180 pages and 8 MiB.'
   );
 
 const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -46,11 +55,26 @@ function imageDrawing(image: NoteImage) {
 export function dossierNote(
   title: string,
   lines: string[],
-  options: { image?: NoteImage; footerHeight?: number } = {}
+  options: { image?: NoteImage; footerHeight?: number; signatures?: string[][] } = {}
 ) {
-  const { image, footerHeight } = options;
+  const { image, footerHeight, signatures } = options;
   const body = [
-    title ? paragraph(title, 28, true) : '',
+    title ? paragraph(title, footerHeight ? 18 : 28, true) : '',
+    ...(signatures
+      ? [
+          `<w:tbl><w:tblPr><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="5000"/><w:gridCol w:w="5000"/></w:tblGrid>${signatures
+            .map(
+              (row) =>
+                `<w:tr>${[0, 1]
+                  .map(
+                    (column) =>
+                      `<w:tc><w:tcPr><w:tcW w:w="5000" w:type="dxa"/></w:tcPr>${paragraph(row[column] ?? '', 16, false, 40)}</w:tc>`
+                  )
+                  .join('')}</w:tr>`
+            )
+            .join('')}</w:tbl>`,
+        ]
+      : []),
     ...(image ? [imageDrawing(image)] : []),
     ...lines.flatMap((line) =>
       line
@@ -112,26 +136,38 @@ export async function imageNote(
   explanation: string
 ) {
   try {
-    if (extension === 'png') {
-      if (bytes.length < 24) throw new Error('Incomplete PNG');
-      const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      if (header.getUint32(16) * header.getUint32(20) > 8_000_000) throw dossierTooLarge();
-    }
-    const imagePdf = await PDFDocument.create();
-    const image =
-      extension === 'png' ? await imagePdf.embedPng(bytes) : await imagePdf.embedJpg(bytes);
-    if (!image.width || !image.height) throw new Error('Image size is missing');
-    if (image.width * image.height > 8_000_000) throw dossierTooLarge();
-    return dossierNote(title, [explanation], { image: { bytes, extension, ...image.size() } });
+    const dimensions =
+      extension === 'png'
+        ? (() => {
+            if (bytes.length < 24 || bytes[0] !== 0x89) throw new Error('Invalid PNG header');
+            const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            if (header.getUint32(12) !== 0x49484452) throw new Error('Missing PNG image header');
+            return { width: header.getUint32(16), height: header.getUint32(20) };
+          })()
+        : (await (await PDFDocument.create()).embedJpg(bytes)).size();
+    if (!dimensions.width || !dimensions.height) throw new Error('Image size is missing');
+    if (dimensions.width * dimensions.height > 8_000_000) throw dossierTooLarge();
+    return dossierNote(title, [explanation], { image: { bytes, extension, ...dimensions } });
   } catch (error) {
     if (error instanceof ApiError) throw error;
     throw ApiError.conflict('dossier_invalid_image', 'A dossier image is unreadable.');
   }
 }
 
-export type DossierPageGroup = { pdf: PDFDocument; annex: string | null };
+const topBand = 30;
+const cropBounds = ({ x, y, width, height }: ReturnType<PDFPage['getCropBox']>) => ({
+  left: x,
+  bottom: y,
+  right: x + width,
+  top: y + height,
+});
 
-async function placePage(output: PDFDocument, source: PDFPage, footerHeight: number) {
+function placePage(
+  page: PDFPage,
+  source: PDFPage,
+  embedded: PDFEmbeddedPage | undefined,
+  footerHeight: number
+) {
   const crop = source.getCropBox();
   if (!(crop.width > 0 && crop.height > 0)) {
     throw ApiError.conflict('dossier_invalid_pdf', 'A dossier page has no printable area.');
@@ -139,26 +175,21 @@ async function placePage(output: PDFDocument, source: PDFPage, footerHeight: num
   const rotation = ((source.getRotation().angle % 360) + 360) % 360;
   const sideways = rotation === 90 || rotation === 270;
   const [width, height] = sideways ? [crop.height, crop.width] : [crop.width, crop.height];
-  const pageSize = width > height ? ([a4[1], a4[0]] as const) : a4;
-  const [pageWidth, pageHeight] = pageSize;
-  const page = output.addPage([pageWidth, pageHeight]);
-  const scale = Math.min((pageWidth - 28) / width, (pageHeight - footerHeight - 40) / height);
+  const [pageWidth, pageHeight] = width > height ? [a4[1], a4[0]] : a4;
+  page.setSize(pageWidth, pageHeight);
+  const contentBottom = footerHeight + 24;
+  const contentHeight = pageHeight - contentBottom - topBand;
+  const scale = Math.min((pageWidth - 28) / width, contentHeight / height);
   const left = (pageWidth - width * scale) / 2;
-  const bottom = footerHeight + 24 + (pageHeight - footerHeight - 40 - height * scale) / 2;
-  if (!source.node.Contents()) {
+  const bottom = contentBottom + (contentHeight - height * scale) / 2;
+  if (!embedded) {
     page.drawLine({
       start: { x: left, y: bottom },
       end: { x: left + width * scale, y: bottom + height * scale },
       thickness: 0.6,
     });
-    return page;
+    return;
   }
-  const embedded = await output.embedPage(source, {
-    left: crop.x,
-    bottom: crop.y,
-    right: crop.x + crop.width,
-    top: crop.y + crop.height,
-  });
   page.drawPage(embedded, {
     x: left + (rotation === 180 || rotation === 270 ? width * scale : 0),
     y: bottom + (rotation === 90 || rotation === 180 ? height * scale : 0),
@@ -166,41 +197,85 @@ async function placePage(output: PDFDocument, source: PDFPage, footerHeight: num
     yScale: scale,
     rotate: degrees(-rotation),
   });
-  return page;
 }
 
-export async function stampDossier(groups: DossierPageGroup[], signatureFooter: PDFDocument) {
-  const output = await PDFDocument.create();
-  const font = await output.embedFont(StandardFonts.Helvetica);
-  const footer = await output.embedPage(signatureFooter.getPage(0));
-  let number = 0;
-  for (const { pdf, annex } of groups) {
-    for (const source of pdf.getPages()) {
-      const page = await placePage(output, source, footer.height);
+export class DossierPdfWriter {
+  private readonly annexes = new Map<PDFPage, string>();
+  private readonly counted = new Set<PDFRef>();
+  private estimatedBytes = 0;
+
+  private constructor(
+    private readonly output: PDFDocument,
+    private readonly footer: PDFEmbeddedPage
+  ) {}
+
+  static async create(signatureFooter: PDFDocument) {
+    const output = await PDFDocument.create();
+    const footer = await output.embedPage(signatureFooter.getPage(0));
+    await footer.embed();
+    return new DossierPdfWriter(output, footer);
+  }
+
+  private checkSize() {
+    // Embedded streams have their final lengths. Count ordinary objects before object-stream compression.
+    for (const [ref, object] of this.output.context.enumerateIndirectObjects()) {
+      if (this.counted.has(ref)) continue;
+      const bytes = object instanceof PDFContentStream ? 1024 : object.sizeInBytes();
+      this.estimatedBytes += bytes + ref.sizeInBytes() + 16;
+      this.counted.add(ref);
+    }
+    if (this.estimatedBytes > maxDossierBytes) throw dossierTooLarge();
+  }
+
+  async append(pdf: PDFDocument, annex: string | null, atStart = false) {
+    const pages = pdf.getPages();
+    if (this.output.getPageCount() + pages.length > maxDossierPages) throw dossierTooLarge();
+    const printable = pages.filter((page) => page.node.Contents());
+    const embeddedPages = await this.output.embedPages(
+      printable,
+      printable.map((page) => cropBounds(page.getCropBox()))
+    );
+    let nextEmbedded = 0;
+    for (const [index, source] of pages.entries()) {
+      const embedded = source.node.Contents() ? embeddedPages[nextEmbedded++] : undefined;
+      await embedded?.embed();
+      const page = atStart ? this.output.insertPage(index) : this.output.addPage();
+      placePage(page, source, embedded, this.footer.height);
+      if (annex) this.annexes.set(page, annex);
+    }
+    this.checkSize();
+  }
+
+  async save() {
+    const font = await this.output.embedFont(StandardFonts.Helvetica);
+    for (const [index, page] of this.output.getPages().entries()) {
       page.drawLine({
-        start: { x: 34, y: footer.height + 16 },
-        end: { x: page.getWidth() - 34, y: footer.height + 16 },
+        start: { x: 34, y: this.footer.height + 16 },
+        end: { x: page.getWidth() - 34, y: this.footer.height + 16 },
         color: rgb(0.55, 0.55, 0.55),
         thickness: 0.5,
       });
-      page.drawPage(footer, { x: 0, y: 12 });
-      const label = String(++number);
+      page.drawPage(this.footer, { x: 0, y: 12 });
+      const label = String(index + 1);
       page.drawText(label, {
         x: page.getWidth() - 35 - font.widthOfTextAtSize(label, 10),
         y: 13,
         font,
         size: 10,
       });
-      if (annex)
-        page.drawText(`Anexa ${annex}`, {
-          x: page.getWidth() - 84,
-          y: page.getHeight() - 13,
+      const annex = this.annexes.get(page);
+      if (annex) {
+        const heading = `Anexa ${annex}`;
+        page.drawText(heading, {
+          x: page.getWidth() - 35 - font.widthOfTextAtSize(heading, 9),
+          y: page.getHeight() - 21,
           font,
           size: 9,
         });
+      }
     }
+    const bytes = await this.output.save();
+    if (bytes.length > maxDossierBytes) throw dossierTooLarge();
+    return bytes;
   }
-  const bytes = await output.save();
-  if (bytes.length > maxDossierBytes) throw dossierTooLarge();
-  return bytes;
 }

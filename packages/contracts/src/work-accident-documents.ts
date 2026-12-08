@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import { documentRevisionSchema } from './documents';
-import { workAccidentDocumentTypeKeySchema, workAccidentStepKeySchema } from './work-accidents';
+import {
+  workAccidentDocumentTypeKeySchema,
+  workAccidentDossierEvidenceSectionSchema,
+  workAccidentStepKeySchema,
+} from './work-accidents';
 
 export const generateWorkAccidentDocumentTypeSchema = workAccidentDocumentTypeKeySchema.exclude([
   'accident_statement',
@@ -22,27 +26,12 @@ export const workAccidentCoverLetterSendingSchema = z.discriminatedUnion('type',
   }),
 ]);
 
-const dossierEvidenceSection = z.enum([
-  'c',
-  'd',
-  'g',
-  'h',
-  'i',
-  'j',
-  'k',
-  'l',
-  'm',
-  'n',
-  'o',
-  'p',
-  'q',
-]);
-
 export const generateWorkAccidentDocumentRequestSchema = z.object({
   sending: workAccidentCoverLetterSendingSchema.optional(),
   dossierEvidence: z
-    .array(z.object({ fileId: z.uuid(), section: dossierEvidenceSection }))
+    .array(z.object({ fileId: z.uuid(), section: workAccidentDossierEvidenceSectionSchema }))
     .max(250)
+    .refine((entries) => new Set(entries.map(({ fileId }) => fileId)).size === entries.length)
     .optional(),
 });
 
@@ -56,11 +45,44 @@ export const workAccidentCaseDocumentSchema = z.object({
   revisions: z.array(documentRevisionSchema),
 });
 
+const dossierMissingItemSchema = z.object({
+  id: z.string(),
+  section: z.enum([
+    'b',
+    'c',
+    'd',
+    'e',
+    'f',
+    'g',
+    'h',
+    'i',
+    'j',
+    'k',
+    'l',
+    'm',
+    'n',
+    'o',
+    'p',
+    'q',
+    'r',
+  ]),
+  title: z.string(),
+});
+const workAccidentDocumentWarningSchema = z.object({
+  code: z.literal('invalid_worker_facts_override'),
+  victimId: z.uuid(),
+  message: z.string(),
+});
+export type WorkAccidentDocumentWarning = z.infer<typeof workAccidentDocumentWarningSchema>;
+
 export const workAccidentCaseDocumentsResponseSchema = z.object({
   documents: z.array(workAccidentCaseDocumentSchema),
+  missingDossierItems: z.array(dossierMissingItemSchema),
 });
 export const workAccidentCaseDocumentResponseSchema = z.object({
   document: workAccidentCaseDocumentSchema,
+  missingDossierItems: z.array(dossierMissingItemSchema).optional(),
+  warnings: z.array(workAccidentDocumentWarningSchema).optional(),
 });
 
 export type GenerateWorkAccidentDocumentRequest = z.infer<

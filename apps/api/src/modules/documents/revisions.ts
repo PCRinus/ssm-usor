@@ -158,6 +158,12 @@ export async function issueDocument(
   // Someone else issued or deleted it in the meantime.
   if (error?.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
   if (error?.code === 'DOC02') throw new ApiError('conflict', 'This draft was already issued.');
+  if (error?.code === 'WAC07') {
+    throw ApiError.conflict(
+      'dossier_stale',
+      'Documentele din dosar s-au schimbat. Regenerează dosarul înainte de emitere.'
+    );
+  }
   if (error?.code === 'WAC01')
     throw ApiError.conflict(
       'work_accident_closed',
@@ -276,16 +282,18 @@ export async function startDraftFromIssued(
   db: DataClient,
   files: FileStore,
   actor: Actor,
-  documentId: string
+  documentId: string,
+  expectedRevisionId?: string
 ) {
   const document = await readDocument(db, documentId);
-  requireCaseRevisionAddress(document);
-  requireEditable(document.type_key);
+  requireCaseRevisionAddress(document, expectedRevisionId);
+  const isDossier = document.type_key === 'accident_dossier';
+  if (!isDossier) requireEditable(document.type_key);
   if (draftOf(document)) {
     throw ApiError.conflict('draft_exists', 'This document already has a draft.');
   }
   const issued = issuedOf(document);
-  if (!issued)
+  if (!issued || (expectedRevisionId && issued.id !== expectedRevisionId))
     throw new ApiError('conflict', 'This document has no issued revision to start from.');
   await requireActiveClient(db, document.client_id);
 
@@ -295,7 +303,9 @@ export async function startDraftFromIssued(
     .eq('id', issued.id)
     .single();
   if (source.error) throw fromDatabaseError(source.error, 'read issued document revision');
-  const bytes = await files.readDocument(wordPathOf(issued));
+  const path = isDossier ? issued.pdf_path : wordPathOf(issued);
+  if (!path) throw new ApiError('not_found', 'This revision has no source file.');
+  const bytes = await files.readDocument(path);
 
   await addRevision(
     db,
@@ -312,17 +322,24 @@ export async function startDraftFromIssued(
       edited_at: source.data.edited_at,
       edited_by: source.data.edited_by,
     },
-    bytes
+    bytes,
+    isDossier ? 'pdf' : 'docx'
   );
   return presentChanged(db, actor, documentId);
 }
 
 /** What was issued before stays as it is. */
-export async function deleteDraft(db: DataClient, files: FileStore, documentId: string) {
+export async function deleteDraft(
+  db: DataClient,
+  files: FileStore,
+  documentId: string,
+  expectedRevisionId?: string
+) {
   const document = await readDocument(db, documentId);
-  requireCaseRevisionAddress(document);
+  requireCaseRevisionAddress(document, expectedRevisionId);
   const draft = draftOf(document);
-  if (!draft) throw new ApiError('conflict', 'This document has no draft to delete.');
+  if (!draft || (expectedRevisionId && draft.id !== expectedRevisionId))
+    throw new ApiError('conflict', 'This document has no matching draft to delete.');
   await requireActiveClient(db, document.client_id);
   // The file while the policies still allow it: they follow the draft row.
   if (draft.docx_path) {
@@ -411,6 +428,7 @@ export async function attachSignedCopy(
 ) {
   requireSignedCopy(bytes);
   const document = await readDocument(db, documentId);
+  requireCaseRevisionAddress(document);
   const issued = issuedOf(document);
   if (!issued) {
     throw ApiError.conflict('not_issued', 'Only an issued document has a signed copy.');
@@ -453,6 +471,7 @@ export async function confirmSignedCopy(db: DataClient, actor: Actor, documentId
 
 export async function removeSignedCopy(db: DataClient, files: FileStore, documentId: string) {
   const document = await readDocument(db, documentId);
+  requireCaseRevisionAddress(document);
   const issued = issuedOf(document);
   if (!issued?.document_signed_copies) {
     throw new ApiError('conflict', 'This document has no signed copy to remove.');

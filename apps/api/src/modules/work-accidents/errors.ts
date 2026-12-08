@@ -55,7 +55,7 @@ export function workAccidentDatabaseError(
       return evidenceLocked();
     case 'WAC04':
       return evidenceUnavailable();
-    case 'WAC06':
+    case 'WAC08':
       return documentRevisionUnavailable();
     case 'WAS02':
     case 'WAC05':

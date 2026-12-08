@@ -2,6 +2,7 @@ import {
   countyCodeSchema,
   countyNames,
   decodeCnp,
+  type WorkAccidentDocumentWarning,
   workerFactsPatchSchema,
 } from '@ssm-usor/contracts';
 import type { WorkAccidentDocumentContext } from '@ssm-usor/document-engine';
@@ -66,9 +67,18 @@ export function mapWorkAccidentVictim(
   victim: Victim,
   worker: Worker | undefined,
   clientName: string,
-  lastTrainingOn: string | null
+  lastTrainingOn: string | null,
+  warnings: WorkAccidentDocumentWarning[] = []
 ): WorkAccidentDocumentContext['victims'][number] {
   const overrides = workerFactsPatchSchema.safeParse(victim.worker_facts_override);
+  if (!overrides.success) {
+    console.warn('Invalid work accident worker facts override', { victimId: victim.id });
+    warnings.push({
+      code: 'invalid_worker_facts_override',
+      victimId: victim.id,
+      message: 'Datele lucrătorului introduse pentru acest caz nu au putut fi folosite.',
+    });
+  }
   const facts = { ...toWorkerFacts(worker), ...(overrides.data ?? {}) };
   return {
     firstName: worker?.first_name ?? '',
@@ -77,7 +87,7 @@ export function mapWorkAccidentVictim(
     registeredBy: victim.registering_employer_name ?? clientName,
     birthDate: birthDate(worker, victim.outside_cnp),
     citizenship: facts.citizenship,
-    maritalStatus: facts.maritalStatus === 'single' ? 'unmarried' : facts.maritalStatus,
+    maritalStatus: facts.maritalStatus,
     childrenInCare: facts.childrenInCare,
     minorChildren: facts.minorChildrenInCare,
     otherDependants: facts.otherDependants,
@@ -151,7 +161,7 @@ function statementFacts(
         : null,
       identityDocument: identity
         ? {
-            type: identity === 'ci' ? 'id_card' : identity,
+            type: identity,
             series: statement.id_document_series,
             number: statement.id_document_number,
             issuedBy: statement.id_document_issuer,
@@ -170,7 +180,8 @@ function statementFacts(
 export async function loadWorkAccidentDocumentContext(
   db: DataClient,
   accident: CaseDetailRow,
-  statement?: Statement
+  statement?: Statement,
+  warnings: WorkAccidentDocumentWarning[] = []
 ): Promise<WorkAccidentDocumentContext> {
   const employeeIds = [
     ...new Set([
@@ -241,20 +252,43 @@ export async function loadWorkAccidentDocumentContext(
     .filter((sending) => sending.step === 'communication')
     .sort((a, b) => a.sent_on.localeCompare(b.sent_on))[0];
 
+  const caseEmployer: Employer = {
+    legalName: clientName,
+    address: address(client.data),
+    phone: client.data.contact_phone,
+    cui: client.data.cui,
+    registrationNumber: client.data.trade_register_number,
+    caen: client.data.caen_code,
+    representativeName: client.data.legal_representative_name,
+    representativeRole: client.data.legal_representative_role,
+    ssmAuthorization: null,
+  };
+  const placeOwner =
+    accident.outside_company_name && accident.outside_company_name !== clientName
+      ? {
+          ...unnamedEmployer(accident.outside_company_name),
+          address: accident.outside_address,
+          caen: accident.unit_caen,
+        }
+      : null;
+  const employers = new Set(
+    accident.work_accident_victims.map((victim) => victim.outside_employer_name ?? clientName)
+  );
+  const [soleEmployer] = employers;
+  const appointingEmployer =
+    employers.size > 1
+      ? (placeOwner ?? caseEmployer)
+      : soleEmployer && soleEmployer !== clientName
+        ? placeOwner?.legalName === soleEmployer
+          ? placeOwner
+          : unnamedEmployer(soleEmployer)
+        : caseEmployer;
   return {
     branding: true,
     organization: { legalName: organizationName },
-    client: {
-      legalName: clientName,
-      address: address(client.data),
-      phone: client.data.contact_phone,
-      cui: client.data.cui,
-      registrationNumber: client.data.trade_register_number,
-      caen: client.data.caen_code,
-      representativeName: client.data.legal_representative_name,
-      representativeRole: client.data.legal_representative_role,
-      ssmAuthorization: null,
-    },
+    client: caseEmployer,
+    route: accident.route_override ?? accident.suggested_route,
+    appointingEmployer,
     event: {
       kind: accident.kind,
       date,
@@ -266,14 +300,7 @@ export async function loadWorkAccidentDocumentContext(
         address: eventPlace,
         exactPlace: accident.exact_place,
       },
-      placeOwner:
-        accident.outside_company_name && accident.outside_company_name !== clientName
-          ? {
-              ...unnamedEmployer(accident.outside_company_name),
-              address: accident.outside_address,
-              caen: accident.unit_caen,
-            }
-          : null,
+      placeOwner,
       description: accident.description,
     },
     victims: accident.work_accident_victims.map((victim) => {
@@ -282,7 +309,8 @@ export async function loadWorkAccidentDocumentContext(
         victim,
         peopleById.get(id),
         clientName,
-        latestTraining.get(id) ?? null
+        latestTraining.get(id) ?? null,
+        warnings
       );
     }),
     commission: {
@@ -325,6 +353,12 @@ export async function loadWorkAccidentDocumentContext(
       responsible: null,
       sanctionProposals: null,
       criminalProposals: null,
+      workAccident:
+        accident.ending === 'not_work_accident'
+          ? false
+          : accident.ending === 'registered'
+            ? true
+            : null,
       character: null,
       registration: null,
       measures: [],

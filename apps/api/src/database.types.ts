@@ -8366,6 +8366,7 @@ export type Database = {
           client_id: string;
           created_at: string;
           deleting_at: string | null;
+          dossier_section: string | null;
           explanation: string;
           id: string;
           locked_at: string | null;
@@ -8385,6 +8386,7 @@ export type Database = {
           client_id: string;
           created_at?: string;
           deleting_at?: string | null;
+          dossier_section?: string | null;
           explanation: string;
           id?: string;
           locked_at?: string | null;
@@ -8403,6 +8405,7 @@ export type Database = {
           client_id?: string;
           created_at?: string;
           deleting_at?: string | null;
+          dossier_section?: string | null;
           explanation?: string;
           id?: string;
           locked_at?: string | null;
@@ -11065,6 +11068,7 @@ export type Database = {
           client_id: string;
           created_at: string;
           deleting_at: string | null;
+          dossier_section: string | null;
           explanation: string;
           id: string;
           locked_at: string | null;
@@ -11334,6 +11338,14 @@ export type Database = {
         };
         Returns: string;
       };
+      save_work_accident_dossier_sections: {
+        Args: {
+          p_case_id: string;
+          p_expected_updated_at: string;
+          p_sections: Json;
+        };
+        Returns: undefined;
+      };
       save_work_accident_step: {
         Args: {
           p_case_id: string;
@@ -11579,16 +11591,9 @@ export type Database = {
         Args: { p_reason: string; p_record_id: string };
         Returns: number;
       };
-      work_accident_dossier_signature_details: {
+      work_accident_dossier_source_state: {
         Args: { p_case_id: string };
-        Returns: {
-          certificate_serial: string;
-          channel: string;
-          party: string;
-          signed_at: string;
-          signer_name: string;
-          statement_id: string;
-        }[];
+        Returns: string;
       };
       work_accident_training_sheet_copies: {
         Args: { p_case_id: string };

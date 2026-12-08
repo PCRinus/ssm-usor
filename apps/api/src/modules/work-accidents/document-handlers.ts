@@ -9,9 +9,15 @@ import { createAdminFileStore, createFileStore } from '../../lib/files';
 import { createPdfConverter, requirePdfConverter } from '../../lib/pdf';
 import { requireClient } from '../clients/lookup';
 import { documentDownloadLink, documentWordFile, printDocument } from '../documents/downloads';
-import { issueDocument, saveDraftFile } from '../documents/revisions';
+import {
+  deleteDraft,
+  issueDocument,
+  saveDraftFile,
+  startDraftFromIssued,
+} from '../documents/revisions';
 import { findWorkAccident } from './cases';
 import {
+  type discardWorkAccidentDocumentDraftRoute,
   docxType,
   type downloadWorkAccidentDocumentRoute,
   type generateWorkAccidentDocumentRoute,
@@ -20,6 +26,7 @@ import {
   type listWorkAccidentDocumentsRoute,
   type printWorkAccidentDocumentRoute,
   type saveWorkAccidentDocumentWordRoute,
+  type startWorkAccidentDocumentDraftRoute,
 } from './document-routes';
 import {
   assertCaseDocumentsWritable,
@@ -27,10 +34,18 @@ import {
   generateCaseDocument,
   presentCaseDocument,
   readCaseDocument,
-  readCaseDocuments,
   withCaseDocumentWrite,
 } from './documents';
-import { generateNumberedDossier, loadDossierEntries, unnumberedDossierIndex } from './dossier';
+import {
+  assertDossierSourcesCurrent,
+  generateNumberedDossier,
+  loadDossierEntries,
+  saveDossierEvidenceSections,
+  unnumberedDossierIndex,
+} from './dossier';
+
+const historicalRead = (c: Context<ApiEnv>) => (path: string, limit?: number) =>
+  createAdminFileStore(c).readDocument(path, limit);
 
 async function caseScope(
   c: Context<ApiEnv>,
@@ -65,13 +80,15 @@ export const listWorkAccidentDocuments: RouteHandler<
   typeof listWorkAccidentDocumentsRoute,
   ApiEnv
 > = async (c) => {
-  const { db, accident } = await caseScope(c, c.req.valid('param'));
-  const [client, documents] = await Promise.all([
+  const scope = await caseScope(c, c.req.valid('param'));
+  const { db, accident } = scope;
+  const [client, { documents, missingItems }] = await Promise.all([
     requireClient(db, accident.client_id),
-    readCaseDocuments(db, accident),
+    loadDossierEntries(scope, historicalRead(c)),
   ]);
   return c.json(
     {
+      missingDossierItems: missingItems,
       documents: documents.map((document) =>
         presentCaseDocument(document, !client.archived_at && accident.ending === 'none')
       ),
@@ -86,31 +103,48 @@ export const generateWorkAccidentDocument: RouteHandler<
 > = async (c) => {
   const params = c.req.valid('param');
   const request = c.req.valid('json');
-  const scope = await caseScope(c, params);
+  let scope = await caseScope(c, params);
   await assertCaseDocumentsWritable(scope.db, scope.accident);
   const { typeKey } = params;
-  const historicalRead = (path: string, limit?: number) =>
-    createAdminFileStore(c).readDocument(path, limit);
   if (typeKey === 'accident_dossier') {
-    const { document } = await generateNumberedDossier(
+    const { document, missingItems, warnings } = await generateNumberedDossier(
       scope,
       requirePdfConverter(c),
-      historicalRead,
+      historicalRead(c),
       request.dossierEvidence
     );
-    return c.json({ document: presentCaseDocument(document, false) }, 200);
+    return c.json(
+      {
+        document: presentCaseDocument(document, false),
+        missingDossierItems: missingItems,
+        warnings,
+      },
+      200
+    );
   }
-  const dossier =
-    typeKey === 'accident_dossier_index'
-      ? unnumberedDossierIndex(
-          await loadDossierEntries(scope, historicalRead, request.dossierEvidence)
-        )
-      : undefined;
-  const { document } = await generateCaseDocument(scope, typeKey, {
+  if (typeKey === 'accident_dossier_index') {
+    scope = await saveDossierEvidenceSections(scope, request.dossierEvidence);
+    const { documents, entries, missingItems } = await loadDossierEntries(
+      scope,
+      historicalRead(c),
+      request.dossierEvidence
+    );
+    const { document, warnings } = await generateCaseDocument(scope, typeKey, {
+      dossier: unnumberedDossierIndex(entries, documents),
+    });
+    return c.json(
+      {
+        document: presentCaseDocument(document, true),
+        missingDossierItems: missingItems,
+        warnings,
+      },
+      200
+    );
+  }
+  const { document, warnings } = await generateCaseDocument(scope, typeKey, {
     sending: request.sending,
-    dossier,
   });
-  return c.json({ document: presentCaseDocument(document, true) }, 200);
+  return c.json({ document: presentCaseDocument(document, true), warnings }, 200);
 };
 
 export const getWorkAccidentDocumentWord: RouteHandler<
@@ -176,8 +210,50 @@ export const issueWorkAccidentDocument: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const input = c.req.valid('json') ?? {};
+  await withCaseDocumentWrite(db, document.id, async () => {
+    if (document.type_key === 'accident_dossier') {
+      const current = await findWorkAccident(db, accident.client_id, accident.id);
+      const currentDocument = await readCaseDocument(db, current, document.id);
+      const draft = currentDocument.document_revisions.find(({ id }) => id === revision.id);
+      if (draft?.status === 'draft') {
+        await assertDossierSourcesCurrent(
+          { db, files, actor, accident: current },
+          draft.data_snapshot,
+          historicalRead(c)
+        );
+      }
+    }
+    await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id);
+  });
+  return c.json(
+    { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
+    200
+  );
+};
+
+export const discardWorkAccidentDocumentDraft: RouteHandler<
+  typeof discardWorkAccidentDocumentDraftRoute,
+  ApiEnv
+> = async (c) => {
+  const { db, files, accident, document, revision } = await caseRevision(c, c.req.valid('param'));
+  await assertCaseDocumentsWritable(db, accident);
   await withCaseDocumentWrite(db, document.id, () =>
-    issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id)
+    deleteDraft(db, files, document.id, revision.id)
+  );
+  return c.body(null, 204);
+};
+
+export const startWorkAccidentDocumentDraft: RouteHandler<
+  typeof startWorkAccidentDocumentDraftRoute,
+  ApiEnv
+> = async (c) => {
+  const { db, files, actor, accident, document, revision } = await caseRevision(
+    c,
+    c.req.valid('param')
+  );
+  await assertCaseDocumentsWritable(db, accident);
+  await withCaseDocumentWrite(db, document.id, () =>
+    startDraftFromIssued(db, files, actor, document.id, revision.id)
   );
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },

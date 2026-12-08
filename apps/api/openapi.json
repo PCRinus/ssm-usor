@@ -29954,9 +29954,46 @@
                 "revisions"
               ]
             }
+          },
+          "missingDossierItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "b",
+                    "c",
+                    "d",
+                    "e",
+                    "f",
+                    "g",
+                    "h",
+                    "i",
+                    "j",
+                    "k",
+                    "l",
+                    "m",
+                    "n",
+                    "o",
+                    "p",
+                    "q",
+                    "r"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "section", "title"]
+            }
           }
         },
-        "required": ["documents"]
+        "required": ["documents", "missingDossierItems"]
       },
       "WorkAccidentCaseDocumentResponse": {
         "type": "object",
@@ -30157,6 +30194,63 @@
               "editable",
               "revisions"
             ]
+          },
+          "missingDossierItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "b",
+                    "c",
+                    "d",
+                    "e",
+                    "f",
+                    "g",
+                    "h",
+                    "i",
+                    "j",
+                    "k",
+                    "l",
+                    "m",
+                    "n",
+                    "o",
+                    "p",
+                    "q",
+                    "r"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "section", "title"]
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": ["invalid_worker_facts_override"]
+                },
+                "victimId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["code", "victimId", "message"]
+            }
           }
         },
         "required": ["document"]
@@ -30250,7 +30344,7 @@
                 },
                 "section": {
                   "type": "string",
-                  "enum": ["c", "d", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q"]
+                  "enum": ["c", "d", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r"]
                 }
               },
               "required": ["fileId", "section"]
@@ -30980,6 +31074,11 @@
           "explanation": {
             "type": "string"
           },
+          "dossierSection": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["c", "d", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", null]
+          },
           "mimeType": {
             "type": "string"
           },
@@ -31010,6 +31109,7 @@
           "replacesId",
           "fileName",
           "explanation",
+          "dossierSection",
           "mimeType",
           "sizeBytes",
           "uploadedBy",
@@ -66009,6 +66109,261 @@
         }
       }
     },
+    "/clients/{clientId}/work-accidents/{caseId}/documents/{documentId}/revisions/{revisionId}": {
+      "delete": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "discardWorkAccidentDocumentDraft",
+        "summary": "Discard a case document draft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "revisionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The draft was discarded"
+          },
+          "400": {
+            "description": "Invalid case document request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The case, document or revision does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case or document state prevents the action; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/documents/{documentId}/revisions/{revisionId}/draft": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "startWorkAccidentDocumentDraft",
+        "summary": "Start a draft from the issued case document revision",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "revisionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The case document and its revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentCaseDocumentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid case document request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The case, document or revision does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case or document state prevents the action; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/clients/{clientId}/work-accidents": {
       "get": {
         "security": [
@@ -67139,6 +67494,15 @@
             "required": true,
             "name": "explanation",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["c", "d", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r"]
+            },
+            "required": false,
+            "name": "dossierSection",
+            "in": "query"
           }
         ],
         "requestBody": {
@@ -67291,6 +67655,15 @@
             },
             "required": true,
             "name": "explanation",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["c", "d", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r"]
+            },
+            "required": false,
+            "name": "dossierSection",
             "in": "query"
           }
         ],

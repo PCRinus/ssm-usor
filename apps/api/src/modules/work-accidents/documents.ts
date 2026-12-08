@@ -3,6 +3,7 @@ import {
   type WorkAccidentCoverLetterSending,
   type WorkAccidentDocumentTypeKey,
   workAccidentDocumentTypeKeySchema,
+  type WorkAccidentDocumentWarning,
 } from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
@@ -345,13 +346,14 @@ export async function generateCaseDocument(
   } else if (options.statementId || options.victimId) {
     throw new ApiError('validation_error', 'This document belongs to the case as a whole.');
   }
-  const context = await loadWorkAccidentDocumentContext(db, accident, statement);
+  const warnings: WorkAccidentDocumentWarning[] = [];
+  const context = await loadWorkAccidentDocumentContext(db, accident, statement, warnings);
   if (options.statementFacts) context.statement = options.statementFacts;
   if (options.dossier) context.dossier = options.dossier;
   if (options.sending)
     context.letter = coverLetter(accident, await readCaseDocuments(db, accident), options.sending);
   const generated = await mergeCaseTemplate(scope, type, context);
-  return saveGeneratedCaseRevision(
+  const saved = await saveGeneratedCaseRevision(
     scope,
     type,
     {
@@ -363,4 +365,5 @@ export async function generateCaseDocument(
       snapshot: generated.snapshot as Json,
     }
   );
+  return { ...saved, warnings };
 }

@@ -18407,8 +18407,38 @@ export type WorkAccidentCaseDocumentsResponseDocumentsItem = {
   revisions: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItem[];
 };
 
+export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection =
+  (typeof WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection)[keyof typeof WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection];
+
+export const WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection = {
+  b: 'b',
+  c: 'c',
+  d: 'd',
+  e: 'e',
+  f: 'f',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+  r: 'r',
+} as const;
+
+export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItem = {
+  id: string;
+  section: WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection;
+  title: string;
+};
+
 export interface WorkAccidentCaseDocumentsResponse {
   documents: WorkAccidentCaseDocumentsResponseDocumentsItem[];
+  missingDossierItems: WorkAccidentCaseDocumentsResponseMissingDossierItemsItem[];
 }
 
 export type WorkAccidentCaseDocumentResponseDocumentTypeKey =
@@ -18525,8 +18555,52 @@ export type WorkAccidentCaseDocumentResponseDocument = {
   revisions: WorkAccidentCaseDocumentResponseDocumentRevisionsItem[];
 };
 
+export type WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection =
+  (typeof WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection)[keyof typeof WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection];
+
+export const WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection = {
+  b: 'b',
+  c: 'c',
+  d: 'd',
+  e: 'e',
+  f: 'f',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+  r: 'r',
+} as const;
+
+export type WorkAccidentCaseDocumentResponseMissingDossierItemsItem = {
+  id: string;
+  section: WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection;
+  title: string;
+};
+
+export type WorkAccidentCaseDocumentResponseWarningsItemCode =
+  (typeof WorkAccidentCaseDocumentResponseWarningsItemCode)[keyof typeof WorkAccidentCaseDocumentResponseWarningsItemCode];
+
+export const WorkAccidentCaseDocumentResponseWarningsItemCode = {
+  invalid_worker_facts_override: 'invalid_worker_facts_override',
+} as const;
+
+export type WorkAccidentCaseDocumentResponseWarningsItem = {
+  code: WorkAccidentCaseDocumentResponseWarningsItemCode;
+  victimId: string;
+  message: string;
+};
+
 export interface WorkAccidentCaseDocumentResponse {
   document: WorkAccidentCaseDocumentResponseDocument;
+  missingDossierItems?: WorkAccidentCaseDocumentResponseMissingDossierItemsItem[];
+  warnings?: WorkAccidentCaseDocumentResponseWarningsItem[];
 }
 
 export type GenerateWorkAccidentDocumentRequestSending =
@@ -18583,6 +18657,7 @@ export const GenerateWorkAccidentDocumentRequestDossierEvidenceItemSection = {
   o: 'o',
   p: 'p',
   q: 'q',
+  r: 'r',
 } as const;
 
 export type GenerateWorkAccidentDocumentRequestDossierEvidenceItem = {
@@ -18989,6 +19064,30 @@ export interface WorkAccidentSending {
   createdAt: string;
 }
 
+/**
+ * @nullable
+ */
+export type WorkAccidentEvidenceDossierSection =
+  | (typeof WorkAccidentEvidenceDossierSection)[keyof typeof WorkAccidentEvidenceDossierSection]
+  | null;
+
+export const WorkAccidentEvidenceDossierSection = {
+  c: 'c',
+  d: 'd',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+  r: 'r',
+} as const;
+
 export type WorkAccidentEvidenceState =
   (typeof WorkAccidentEvidenceState)[keyof typeof WorkAccidentEvidenceState];
 
@@ -19004,6 +19103,8 @@ export interface WorkAccidentEvidence {
   replacesId: string | null;
   fileName: string;
   explanation: string;
+  /** @nullable */
+  dossierSection: WorkAccidentEvidenceDossierSection;
   mimeType: string;
   sizeBytes: number;
   /** @nullable */
@@ -20878,7 +20979,28 @@ export type UploadWorkAccidentEvidenceParams = {
    * @maxLength 4000
    */
   explanation: string;
+  dossierSection?: UploadWorkAccidentEvidenceDossierSection;
 };
+
+export type UploadWorkAccidentEvidenceDossierSection =
+  (typeof UploadWorkAccidentEvidenceDossierSection)[keyof typeof UploadWorkAccidentEvidenceDossierSection];
+
+export const UploadWorkAccidentEvidenceDossierSection = {
+  c: 'c',
+  d: 'd',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+  r: 'r',
+} as const;
 
 export type ReplaceWorkAccidentEvidenceParams = {
   /**
@@ -20891,7 +21013,28 @@ export type ReplaceWorkAccidentEvidenceParams = {
    * @maxLength 4000
    */
   explanation: string;
+  dossierSection?: ReplaceWorkAccidentEvidenceDossierSection;
 };
+
+export type ReplaceWorkAccidentEvidenceDossierSection =
+  (typeof ReplaceWorkAccidentEvidenceDossierSection)[keyof typeof ReplaceWorkAccidentEvidenceDossierSection];
+
+export const ReplaceWorkAccidentEvidenceDossierSection = {
+  c: 'c',
+  d: 'd',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+  r: 'r',
+} as const;
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -52678,6 +52821,218 @@ export const useIssueWorkAccidentDocument = <
   TContext
 > => {
   return useMutation(getIssueWorkAccidentDocumentMutationOptions(options), queryClient);
+};
+
+export const getDiscardWorkAccidentDocumentDraftUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}`;
+};
+
+/**
+ * @summary Discard a case document draft
+ */
+export const discardWorkAccidentDocumentDraft = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(
+    getDiscardWorkAccidentDocumentDraftUrl(clientId, caseId, documentId, revisionId),
+    {
+      ...options,
+      method: 'DELETE',
+    }
+  );
+};
+
+export const getDiscardWorkAccidentDocumentDraftMutationKey = () =>
+  ['discardWorkAccidentDocumentDraft'] as const;
+
+export const getDiscardWorkAccidentDocumentDraftMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof discardWorkAccidentDocumentDraft>>,
+    TError,
+    DiscardWorkAccidentDocumentDraftMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof discardWorkAccidentDocumentDraft>>,
+  TError,
+  DiscardWorkAccidentDocumentDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDiscardWorkAccidentDocumentDraftMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof discardWorkAccidentDocumentDraft>>,
+    DiscardWorkAccidentDocumentDraftMutationVariables
+  > = (props) => {
+    const { clientId, caseId, documentId, revisionId } = props ?? {};
+
+    return discardWorkAccidentDocumentDraft(
+      clientId,
+      caseId,
+      documentId,
+      revisionId,
+      requestOptions
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DiscardWorkAccidentDocumentDraftMutationResult = NonNullable<
+  Awaited<ReturnType<typeof discardWorkAccidentDocumentDraft>>
+>;
+
+export type DiscardWorkAccidentDocumentDraftMutationError = ErrorType<ApiErrorResponse>;
+export type DiscardWorkAccidentDocumentDraftMutationVariables = {
+  clientId: string;
+  caseId: string;
+  documentId: string;
+  revisionId: string;
+};
+
+/** @summary Discard a case document draft */
+export const useDiscardWorkAccidentDocumentDraft = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof discardWorkAccidentDocumentDraft>>,
+      TError,
+      DiscardWorkAccidentDocumentDraftMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof discardWorkAccidentDocumentDraft>>,
+  TError,
+  DiscardWorkAccidentDocumentDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getDiscardWorkAccidentDocumentDraftMutationOptions(options), queryClient);
+};
+
+export const getStartWorkAccidentDocumentDraftUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/draft`;
+};
+
+/**
+ * @summary Start a draft from the issued case document revision
+ */
+export const startWorkAccidentDocumentDraft = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseDocumentResponse> => {
+  return apiFetch<WorkAccidentCaseDocumentResponse>(
+    getStartWorkAccidentDocumentDraftUrl(clientId, caseId, documentId, revisionId),
+    {
+      ...options,
+      method: 'POST',
+    }
+  );
+};
+
+export const getStartWorkAccidentDocumentDraftMutationKey = () =>
+  ['startWorkAccidentDocumentDraft'] as const;
+
+export const getStartWorkAccidentDocumentDraftMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startWorkAccidentDocumentDraft>>,
+    TError,
+    StartWorkAccidentDocumentDraftMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startWorkAccidentDocumentDraft>>,
+  TError,
+  StartWorkAccidentDocumentDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartWorkAccidentDocumentDraftMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startWorkAccidentDocumentDraft>>,
+    StartWorkAccidentDocumentDraftMutationVariables
+  > = (props) => {
+    const { clientId, caseId, documentId, revisionId } = props ?? {};
+
+    return startWorkAccidentDocumentDraft(clientId, caseId, documentId, revisionId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartWorkAccidentDocumentDraftMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startWorkAccidentDocumentDraft>>
+>;
+
+export type StartWorkAccidentDocumentDraftMutationError = ErrorType<ApiErrorResponse>;
+export type StartWorkAccidentDocumentDraftMutationVariables = {
+  clientId: string;
+  caseId: string;
+  documentId: string;
+  revisionId: string;
+};
+
+/** @summary Start a draft from the issued case document revision */
+export const useStartWorkAccidentDocumentDraft = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startWorkAccidentDocumentDraft>>,
+      TError,
+      StartWorkAccidentDocumentDraftMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof startWorkAccidentDocumentDraft>>,
+  TError,
+  StartWorkAccidentDocumentDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartWorkAccidentDocumentDraftMutationOptions(options), queryClient);
 };
 
 export const getListWorkAccidentsUrl = (clientId: string) => {

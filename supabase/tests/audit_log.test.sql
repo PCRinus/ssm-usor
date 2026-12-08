@@ -349,7 +349,7 @@ select ok(
 select is(
   (select count(distinct c.relname)::int from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where c.relnamespace = 'public'::regnamespace and t.tgname in ('audit_insert', 'audit_update', 'audit_delete')),
-  34,
+  35,
   'and so do the other audited tables'
 );
 

@@ -148,3 +148,23 @@ export const issueWorkAccidentDocumentRoute = createRoute({
   },
   responses: { ...errors, 200: documentResponse },
 });
+
+export const discardWorkAccidentDocumentDraftRoute = createRoute({
+  ...standard,
+  method: 'delete',
+  path: revision,
+  operationId: 'discardWorkAccidentDocumentDraft',
+  summary: 'Discard a case document draft',
+  request: { params: revisionParams },
+  responses: { ...errors, 204: { description: 'The draft was discarded' } },
+});
+
+export const startWorkAccidentDocumentDraftRoute = createRoute({
+  ...standard,
+  method: 'post',
+  path: `${revision}/draft`,
+  operationId: 'startWorkAccidentDocumentDraft',
+  summary: 'Start a draft from the issued case document revision',
+  request: { params: revisionParams },
+  responses: { ...errors, 200: documentResponse },
+});

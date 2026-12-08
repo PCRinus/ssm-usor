@@ -3,6 +3,7 @@ import {
   workAccidentCaseDocumentResponseSchema,
   workAccidentCaseDocumentsResponseSchema,
   workAccidentCaseResponseSchema,
+  workAccidentEvidenceResponseSchema,
   workAccidentSendingResponseSchema,
 } from '@ssm-usor/contracts';
 import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
@@ -115,6 +116,7 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
       'image/png'
     );
     expect(evidence.status(), await evidence.text()).toBe(201);
+    const evidenceId = workAccidentEvidenceResponseSchema.parse(await evidence.json()).file.id;
 
     const communication = await generate('accident_communication');
     const revision = communication.revisions[0]!;
@@ -178,9 +180,31 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
       .eq('id', paper.data.id);
     if (filed.error) throw filed.error;
 
-    const dossier = await generate('accident_dossier');
+    const preview = workAccidentCaseDocumentsResponseSchema.parse(
+      await (await call(documents, 'GET')).json()
+    );
+    expect(preview.missingDossierItems.map(({ section }) => section)).toContain('c');
+    expect(preview.missingDossierItems.map(({ section }) => section)).not.toContain('k');
+
+    const dossier = await generate('accident_dossier', {
+      dossierEvidence: [{ fileId: evidenceId, section: 'r' }],
+    });
     const first = dossier.revisions[0]!;
     expect(first.hasPdf).toBe(true);
+    const addEvidence = await call(
+      `${casePath}/evidence?fileName=Acces.png&explanation=Accesul%20la%20rampă`,
+      'POST',
+      png,
+      'image/png'
+    );
+    expect(addEvidence.status(), await addEvidence.text()).toBe(201);
+    const stale = await call(`${documents}/${dossier.id}/revisions/${first.id}/issue`, 'POST', {});
+    expect(stale.status(), await stale.text()).toBe(409);
+    expect(await stale.json()).toMatchObject({ reason: 'dossier_stale' });
+    const refreshed = await generate('accident_dossier');
+    expect(refreshed.revisions[0]?.id).toBe(first.id);
+    const stored = workAccidentCaseResponseSchema.parse(await (await call(casePath, 'GET')).json());
+    expect(stored.case.files.find(({ id }) => id === evidenceId)?.dossierSection).toBe('r');
     await issue(dossier.id, first.id);
     const sent = await call(`${casePath}/sendings`, 'POST', {
       step: 'dossier_to_itm',
@@ -192,9 +216,17 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
     expect(sent.status(), await sent.text()).toBe(201);
     const sending = workAccidentSendingResponseSchema.parse(await sent.json()).sending;
     expect(sending.documentRevisionIds).toEqual([first.id]);
-    await generate('accident_cover_letter', {
+    const letter = await generate('accident_cover_letter', {
       sending: { type: 'recorded', sendingId: sending.id },
     });
+    await issue(letter.id, letter.revisions[0]!.id);
+
+    const draft = await call(`${documents}/${dossier.id}/revisions/${first.id}/draft`, 'POST');
+    expect(draft.status(), await draft.text()).toBe(200);
+    const draftId = workAccidentCaseDocumentResponseSchema.parse(await draft.json()).document
+      .revisions[0]!.id;
+    const discard = await call(`${documents}/${dossier.id}/revisions/${draftId}`, 'DELETE');
+    expect(discard.status(), await discard.text()).toBe(204);
 
     const second = (await generate('accident_dossier')).revisions[0]!;
     expect(second.revision).toBe(2);

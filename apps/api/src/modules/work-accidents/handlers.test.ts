@@ -120,6 +120,7 @@ const file: EvidenceRow = {
   uploaded_by: testUser.id,
   ready_at: now,
   locked_at: null,
+  dossier_section: null,
   deleting_at: null,
   created_at: now,
 };
@@ -303,7 +304,6 @@ it('records a sending and its evidence IDs in the same RPC', async () => {
     created_at: now,
     work_accident_sending_files: [{ evidence_file_id: fileId }],
     work_accident_sending_documents: [],
-    work_accident_sending_documents: [],
   };
   upstream({
     [saveSending]: () => sendingId,
@@ -391,9 +391,13 @@ it('reserves a new evidence version and exposes it only after the object upload'
     ...file,
     id: replacementId,
     replaces_id: fileId,
+    dossier_section: 'r',
     storage_path: file.storage_path!.replace(fileId, replacementId),
   };
   upstream({
+    [getRows]: () => [
+      { ...row, work_accident_evidence_files: [{ ...file, dossier_section: 'r' }] },
+    ],
     [evidenceRows]: (call) =>
       Response.json(call.method === 'POST' ? { ...version, ready_at: null } : version),
     [`${storage}/${version.storage_path}`]: () => ({ Key: version.storage_path }),
@@ -412,11 +416,13 @@ it('reserves a new evidence version and exposes it only after the object upload'
     id: replacementId,
     replacesId: fileId,
     lockedAt: null,
+    dossierSection: 'r',
   });
   expect(callsTo(evidenceRows).map(({ method }) => method)).toEqual(['POST', 'PATCH']);
   expect(callsTo(evidenceRows)[0]?.body).toMatchObject({
     replaces_id: fileId,
     original_file_name: 'Notă.pdf',
+    dossier_section: 'r',
   });
   expect(callsTo(`${storage}/${version.storage_path}`)).toHaveLength(1);
 });
@@ -784,6 +790,9 @@ function documentUpstream(overrides: UpstreamRoutes = {}) {
     [caseDocumentRows]: () => [storedCaseDocument],
     '/rest/v1/rpc/lock_work_accident_document': () => true,
     '/rest/v1/rpc/unlock_work_accident_document': () => null,
+    '/rest/v1/rpc/work_accident_training_sheet_copies': () => [],
+    '/rest/v1/rpc/work_accident_dossier_source_state': () => 'current-source-state',
+    '/rest/v1/work_accident_statements': () => [],
     [caseRevisionRows]: () => [
       {
         ...storedDraft,
@@ -1058,7 +1067,7 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
   'assembles and issues a PDF-only dossier with a filed %s statement',
   async (mode) => {
     const pdf = await PDFDocument.create();
-    pdf.addPage().drawText('Document de test');
+    pdf.addPage([595, 120]).drawText('Document de test', { x: 45, y: 60 });
     const bytes = await pdf.save();
     const convert = async () => new Uint8Array(bytes).buffer;
     const convertedDocs: string[] = [];
@@ -1075,7 +1084,7 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
       type_key: dossierType,
       title: 'Dosarul de cercetare a evenimentului',
     };
-    const dossierDraft = {
+    let dossierDraft = {
       ...storedDraft,
       id: dossierRevisionId,
       docx_path: null,
@@ -1083,20 +1092,6 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
     };
     let phase: 'absent' | 'reserved' | 'draft' = 'absent';
     documentUpstream({
-      '/rest/v1/rpc/work_accident_training_sheet_copies': () => [],
-      '/rest/v1/rpc/work_accident_dossier_signature_details': () =>
-        mode === 'paper'
-          ? []
-          : [
-              {
-                statement_id: statementId,
-                party: digital ? 'declarant' : 'commission_member',
-                signer_name: 'Ioana Petrescu',
-                channel: 'email',
-                signed_at: now,
-                certificate_serial: '12345',
-              },
-            ],
       '/rest/v1/work_accident_statements': () => [
         {
           id: statementId,
@@ -1131,7 +1126,9 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
         phase = 'reserved';
         return [{ id: dossierId }];
       },
-      [`POST ${caseRevisionRows}`]: () => {
+      [`POST ${caseRevisionRows}`]: ({ init }) => {
+        const { data_snapshot } = JSON.parse(String(init?.body));
+        dossierDraft = { ...dossierDraft, data_snapshot };
         phase = 'draft';
         return [{ id: dossierRevisionId }];
       },
@@ -1171,9 +1168,8 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
       },
     });
     const details = convertedDocs.find((text) => text.includes('Detaliile semnăturii electronice'));
-    if (digital) expect(details).toContain('Seria certificatului: 12345');
-    else expect(details).toBeUndefined();
-    expect(flattened).toEqual(digital ? [2] : mode === 'certified paper' ? [1] : []);
+    expect(details).toBeUndefined();
+    expect(flattened).toEqual([1, 1]);
     const dossierRevision = `${caseDocumentsPath}/${dossierId}/revisions/${dossierRevisionId}`;
     expect((await request(`${dossierRevision}/word`)).status).toBe(404);
     const issued = await apiRequest(

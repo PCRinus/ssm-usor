@@ -1,15 +1,19 @@
-import type { GenerateWorkAccidentDocumentRequest } from '@ssm-usor/contracts';
+import {
+  type GenerateWorkAccidentDocumentRequest,
+  type WorkAccidentDocumentWarning,
+  workAccidentDossierEvidenceSectionSchema,
+} from '@ssm-usor/contracts';
 import type { WorkAccidentDocumentContext } from '@ssm-usor/document-engine';
 import type { PDFDocument } from 'pdf-lib';
 
-import type { Database, Json } from '../../database.types';
+import type { Json } from '../../database.types';
+import type { DataClient } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import type { FileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { isPdf, type PdfConverter } from '../../lib/pdf';
-import { printedDay } from '../../lib/romanian';
 import { issuedOf } from '../documents/rows';
-import type { CaseDetailRow, EvidenceRow } from './cases';
+import { type CaseDetailRow, type EvidenceRow, findWorkAccident } from './cases';
 import {
   loadWorkAccidentDocumentContext,
   readAccidentStatements,
@@ -24,13 +28,13 @@ import {
 } from './documents';
 import {
   dossierNote,
+  DossierPdfWriter,
   dossierTooLarge,
   imageNote,
   maxDossierBytes,
   maxDossierEntries,
   maxDossierPages,
   readDossierPdf,
-  stampDossier,
 } from './dossier-pdf';
 import { evidenceUnavailable, workAccidentDatabaseError } from './errors';
 
@@ -58,7 +62,6 @@ const documentSections: Partial<Record<string, Section>> = {
   accident_communication: 'g',
   accident_commission_appointment: 'g',
   accident_scene_changes: 'r',
-  accident_cover_letter: 'r',
   work_accident_fiam: 'r',
   work_accident_fiam_annex: 'r',
 };
@@ -67,10 +70,12 @@ export type DossierEntry = {
   id: string;
   section: Section;
   title: string;
-  read?: (budget: DossierBudget) => Promise<PDFDocument[]>;
+  version?: string;
+  annexKey?: string;
+  read?: (budget: DossierBudget) => AsyncIterable<PDFDocument>;
 };
 
-type RenderedEntry = DossierEntry & { annex: string | null; pages: number; pdfs: PDFDocument[] };
+type RenderedEntry = Omit<DossierEntry, 'read'> & { annex: string | null; pages: number };
 type DossierPdf = Pick<PdfConverter, 'convertDocx' | 'mergePdfs'>;
 
 export class DossierBudget {
@@ -85,17 +90,23 @@ export class DossierBudget {
 
   async read(read: (maxBytes: number) => Promise<Uint8Array>) {
     if (this.remaining < 1) throw dossierTooLarge();
-    const bytes = await read(this.remaining);
-    this.bytes += bytes.length;
-    if (this.remaining < 0) throw dossierTooLarge();
+    const bytes = await read(maxDossierBytes);
+    if (bytes.length > maxDossierBytes) throw dossierTooLarge();
     return bytes;
   }
 
   async pdf(bytes: Uint8Array) {
+    this.bytes += bytes.length;
+    if (this.remaining < 0) throw dossierTooLarge();
     const pdf = await readDossierPdf(bytes);
     this.pages += pdf.getPageCount();
-    if (this.pages >= maxDossierPages) throw dossierTooLarge();
+    if (this.pages > maxDossierPages) throw dossierTooLarge();
     return pdf;
+  }
+
+  async flatten(bytes: Uint8Array) {
+    if (!isPdf(bytes)) await readDossierPdf(bytes);
+    return this.pdf(await this.converter.mergePdfs([bytes]));
   }
 
   async note(title: string, lines: string[]) {
@@ -103,7 +114,7 @@ export class DossierBudget {
   }
 
   async docx(bytes: Uint8Array) {
-    return this.pdf(await this.read(() => this.converter.convertDocx(bytes)));
+    return this.pdf(await this.converter.convertDocx(bytes));
   }
 }
 
@@ -122,25 +133,43 @@ function caseEvidence(
     throw evidenceUnavailable();
   const sections = new Map(overrides?.map(({ fileId, section }) => [fileId, section]));
   const replacedIds = new Set(available.map((file) => file.replaces_id));
+  const allFiles = new Map(accident.work_accident_evidence_files.map((file) => [file.id, file]));
+  function originalId(file: EvidenceRow) {
+    if (replacedIds.has(file.id)) return file.id;
+    let original = file;
+    while (original.replaces_id) {
+      const earlier = allFiles.get(original.replaces_id);
+      if (!earlier) return original.replaces_id;
+      original = earlier;
+    }
+    return original.id;
+  }
   return available
     .filter((file) => !replacedIds.has(file.id) || sections.has(file.id))
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
     .map((file) => ({
       file,
+      annexKey: originalId(file),
       section:
         sections.get(file.id) ??
+        workAccidentDossierEvidenceSectionSchema.safeParse(file.dossier_section).data ??
         (file.mime_type.startsWith('image/') ? ('d' as const) : ('g' as const)),
     }));
 }
 
-async function evidencePdfs(files: FileStore, file: EvidenceRow, budget: DossierBudget) {
+export async function* evidencePdfs(
+  files: Pick<FileStore, 'readClientFile'>,
+  file: EvidenceRow,
+  budget: DossierBudget
+) {
   if (!file.storage_path) throw evidenceUnavailable();
-  if (file.size_bytes > budget.remaining) throw dossierTooLarge();
-  const bytes = await budget.read((limit) => files.readClientFile(file.storage_path!, limit));
+  if (file.size_bytes > maxDossierBytes) throw dossierTooLarge();
   if (file.mime_type === 'image/png' || file.mime_type === 'image/jpeg') {
     const extension = file.mime_type === 'image/png' ? 'png' : 'jpg';
+    const bytes = await budget.read((limit) => files.readClientFile(file.storage_path!, limit));
     const docx = await imageNote(bytes, extension, file.original_file_name, file.explanation);
-    return [await budget.docx(docx)];
+    yield await budget.docx(docx);
+    return;
   }
   if (
     file.mime_type !== 'application/pdf' &&
@@ -151,10 +180,11 @@ async function evidencePdfs(files: FileStore, file: EvidenceRow, budget: Dossier
       'Use a PDF or image copy of this evidence in the dossier.'
     );
   }
-  const notes = await budget.note(file.original_file_name, [file.explanation]);
-  const source =
-    file.mime_type === 'application/pdf' ? await budget.pdf(bytes) : await budget.docx(bytes);
-  return [notes, source];
+  yield await budget.note(file.original_file_name, [file.explanation]);
+  const bytes = await budget.read((limit) => files.readClientFile(file.storage_path!, limit));
+  yield file.mime_type === 'application/pdf'
+    ? await budget.flatten(bytes)
+    : await budget.docx(bytes);
 }
 
 function statementName(accident: CaseDetailRow, statement: Statement) {
@@ -164,14 +194,26 @@ function statementName(accident: CaseDetailRow, statement: Statement) {
   return statement.outside_name ?? (worker ? `${worker.first_name} ${worker.last_name}` : '');
 }
 
-type SignatureDetails =
-  Database['public']['Functions']['work_accident_dossier_signature_details']['Returns'][number];
+type SignatureDetails = {
+  party: 'declarant' | 'commission_member';
+  signerName: string;
+  channel: 'sms' | 'email';
+  signedAt: string;
+  certificateSerial: string;
+};
 
-function statementEntries(
-  scope: CaseDocumentScope,
-  statements: Statement[],
-  signatures: SignatureDetails[]
-): DossierEntry[] {
+export const loadStatementSignatureDetails: (
+  db: DataClient,
+  statementId: string
+) => Promise<SignatureDetails[] | null> = async () => null;
+
+const signatureTime = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: 'Europe/Bucharest',
+  dateStyle: 'short',
+  timeStyle: 'medium',
+});
+
+function statementEntries(scope: CaseDocumentScope, statements: Statement[]): DossierEntry[] {
   return statements
     .filter(
       (statement) => statement.state === 'in_dossier' && statement.role !== 'medical_declaration'
@@ -179,67 +221,61 @@ function statementEntries(
     .map((statement) => {
       const name = statementName(scope.accident, statement);
       const title = ['Declarație', name].filter(Boolean).join(' – ');
-      const details = signatures.filter((signature) => signature.statement_id === statement.id);
+      const original = statement.signed_pdf_path ?? statement.paper_original_path;
       return {
         id: statement.id,
         section: statement.role === 'victim' ? 'e' : 'f',
         title,
-        async read(budget) {
+        version: JSON.stringify([
+          original,
+          statement.typed_copy_path,
+          statement.signature_evidence_path,
+          statement.filed_at,
+        ]),
+        async *read(budget) {
           const read = (path: string) =>
             budget.read((limit) => scope.files.readWorkAccidentStatement(path, limit));
-          const original = statement.signed_pdf_path ?? statement.paper_original_path;
           if (!original || !statement.typed_copy_path) {
             throw ApiError.conflict(
               'dossier_statement_incomplete',
               'A filed statement lacks its original or certified copy.'
             );
           }
-          const bytes = await read(original);
-          const copy = await read(statement.typed_copy_path);
-          const paperCopy = async () => {
-            const certifiedElectronically = details.some(
-              (signature) => signature.party === 'commission_member'
-            );
-            const readingCopy = certifiedElectronically
-              ? await budget.read(() => budget.converter.mergePdfs([copy]))
-              : copy;
-            return budget.pdf(readingCopy);
-          };
-          if (!statement.signed_pdf_path && !isPdf(bytes)) {
-            const png = bytes[0] === 0x89;
-            const docx = await imageNote(bytes, png ? 'png' : 'jpg', title, '');
-            return [await budget.docx(docx), await paperCopy()];
+          const signatures = await loadStatementSignatureDetails(scope.db, statement.id);
+          const hashes = [];
+          {
+            const bytes = await read(original);
+            if (signatures?.length)
+              hashes.push(`SHA-256 al declarației semnate: ${await sha256(bytes)}`);
+            yield isPdf(bytes)
+              ? await budget.flatten(bytes)
+              : await budget.docx(
+                  await imageNote(bytes, bytes[0] === 0x89 ? 'png' : 'jpg', title, '')
+                );
           }
-          if (statement.signed_pdf_path) {
-            const printed = await budget.pdf(
-              await budget.read(() => budget.converter.mergePdfs([bytes, copy]))
-            );
-            const evidenceDigest = statement.signature_evidence_path
-              ? await sha256(await read(statement.signature_evidence_path))
-              : null;
-            const signatureLines = details.length
-              ? details.flatMap((signature) => [
-                  signature.party === 'declarant' ? 'Declarația' : 'Copia tehnoredactată',
-                  `Semnatar: ${signature.signer_name}`,
-                  `Data și ora: ${signature.signed_at}`,
-                  `Confirmare prin ${signature.channel === 'sms' ? 'SMS' : 'e-mail'}`,
-                  `Seria certificatului: ${signature.certificate_serial}`,
-                ])
-              : [
-                  `Semnată la ${statement.signed_at ?? '________________'}.`,
-                  `Depusă în dosar la ${statement.filed_at ? printedDay(statement.filed_at) : '________________'}.`,
-                ];
-            const evidencePage = await budget.note('Detaliile semnăturii electronice', [
-              title,
-              ...signatureLines,
-              `SHA-256 al declarației semnate: ${await sha256(bytes)}`,
-              `SHA-256 al copiei certificate: ${await sha256(copy)}`,
-              ...(evidenceDigest ? [`SHA-256 al dovezii semnăturii: ${evidenceDigest}`] : []),
-              'Originalul semnat electronic se păstrează în dosarul accidentului.',
-            ]);
-            return [printed, evidencePage];
+          {
+            const copy = await read(statement.typed_copy_path);
+            if (signatures?.length)
+              hashes.push(`SHA-256 al copiei certificate: ${await sha256(copy)}`);
+            yield await budget.flatten(copy);
           }
-          return [await budget.pdf(bytes), await paperCopy()];
+          if (!signatures?.length) return;
+          if (statement.signature_evidence_path) {
+            const evidenceDigest = await sha256(await read(statement.signature_evidence_path));
+            hashes.push(`SHA-256 al dovezii semnăturii: ${evidenceDigest}`);
+          }
+          yield await budget.note('Detaliile semnăturii electronice', [
+            title,
+            ...signatures.flatMap((signature) => [
+              signature.party === 'declarant' ? 'Declarația' : 'Copia tehnoredactată',
+              `Semnatar: ${signature.signerName}`,
+              `Data și ora: ${signatureTime.format(new Date(signature.signedAt))}`,
+              `Confirmare prin ${signature.channel === 'sms' ? 'SMS' : 'e-mail'}`,
+              `Seria certificatului: ${signature.certificateSerial}`,
+            ]),
+            ...hashes,
+            'Originalul semnat electronic se păstrează în dosarul accidentului.',
+          ]);
         },
       };
     });
@@ -256,6 +292,7 @@ async function trainingEntries(
   });
   if (error) throw workAccidentDatabaseError(error, 'read historical accident training sheets');
   return accident.work_accident_victims.flatMap<DossierEntry>((victim) => {
+    if (!victim.employee_id) return [];
     const employee = victim.employees;
     const name = employee ? `${employee.first_name} ${employee.last_name}` : victim.outside_name;
     const title = `Fișa individuală de instruire SSM – ${name ?? ''}`;
@@ -265,9 +302,12 @@ async function trainingEntries(
       id: `${victim.id}/${copy.sequence}/${copy.version}`,
       section: 'k',
       title: copy.sequence > 1 ? `${title}, continuarea ${copy.sequence}` : title,
-      async read(budget) {
-        const bytes = await budget.read((limit) => authorizedRead(copy.storage_path, limit));
-        return [await budget.pdf(await budget.read(() => budget.converter.mergePdfs([bytes])))];
+      version: copy.storage_path,
+      annexKey: `${victim.id}/${copy.sequence}`,
+      async *read(budget) {
+        yield await budget.flatten(
+          await budget.read((limit) => authorizedRead(copy.storage_path, limit))
+        );
       },
     }));
   });
@@ -283,72 +323,132 @@ export async function loadDossierEntries(
     readAccidentStatements(scope.db, scope.accident),
     trainingEntries(scope, authorizedRead),
   ]);
-  let signatures: SignatureDetails[] = [];
-  if (
-    statements.some(
-      (statement) => statement.state === 'in_dossier' && statement.role !== 'medical_declaration'
-    )
-  ) {
-    const { data, error } = await scope.db.rpc('work_accident_dossier_signature_details', {
-      p_case_id: scope.accident.id,
-    });
-    if (error)
-      throw workAccidentDatabaseError(error, 'read filed accident statement signature details');
-    signatures = data;
-  }
-  return orderedDossierEntries([
+  const evidence = caseEvidence(scope.accident, evidenceSections);
+  const sources = orderedDossierEntries([
     ...documents.flatMap<DossierEntry>((document) => {
       const section = documentSections[document.type_key];
       const revision = issuedOf(document);
       if (!section || !revision) return [];
+      const signed = revision.document_signed_copies;
+      const signedPath = signed?.confirmed_at ? signed.storage_path : null;
+      const pdfPath = signedPath ?? revision.pdf_path;
       return [
         {
           id: revision.id,
           section,
           title: document.title,
-          async read(budget) {
-            if (revision.pdf_path)
-              return [
-                await budget.pdf(
-                  await budget.read((limit) => scope.files.readDocument(revision.pdf_path!, limit))
-                ),
-              ];
+          version: JSON.stringify([
+            pdfPath,
+            revision.docx_path,
+            signedPath ? signed?.sha256 : null,
+          ]),
+          annexKey: document.id,
+          async *read(budget) {
+            if (pdfPath) {
+              const pdf = await budget.read((limit) => scope.files.readDocument(pdfPath, limit));
+              if (signedPath && signed?.sha256 && (await sha256(pdf)) !== signed.sha256)
+                throw staleDossier();
+              yield signedPath ? await budget.flatten(pdf) : await budget.pdf(pdf);
+              return;
+            }
             if (!revision.docx_path)
               throw new ApiError('internal_error', 'The issued revision lacks its document file.');
-            return [
-              await budget.docx(
-                await budget.read((limit) => scope.files.readDocument(revision.docx_path!, limit))
-              ),
-            ];
+            yield await budget.docx(
+              await budget.read((limit) => scope.files.readDocument(revision.docx_path!, limit))
+            );
           },
         },
       ];
     }),
-    ...caseEvidence(scope.accident, evidenceSections).map(({ file, section }) => ({
+    ...evidence.map(({ file, section, annexKey }) => ({
       id: file.id,
+      annexKey,
       section,
       title: file.original_file_name,
+      version: file.sha256,
       read: (budget: DossierBudget) => evidencePdfs(scope.files, file, budget),
     })),
-    ...statementEntries(scope, statements, signatures),
-    ...training,
+    ...statementEntries(scope, statements),
+    ...training.filter((entry) => entry.read),
   ]);
-}
-
-const missingTitle = (title: string) => `${title} — lipsește`;
-
-export function unnumberedDossierIndex(
-  entries: DossierEntry[]
-): NonNullable<WorkAccidentDocumentContext['dossier']> {
-  let annex = 0;
+  const present = new Set(sources.map(({ section }) => section));
+  const { accident } = scope;
+  const route = accident.route_override ?? accident.suggested_route;
+  const missing = (section: Section, title: string) =>
+    present.has(section) ? [] : [{ id: section, section, title }];
+  const consequences = accident.work_accident_victims.map(({ consequence }) => consequence);
+  const missingItems = orderedDossierEntries([
+    ...(route === 'commission' || (route === 'minor' && accident.minor_dossier_requested)
+      ? missing('b', 'Procesul-verbal de cercetare')
+      : []),
+    ...(route === 'commission' ? missing('c', 'Nota de constatare la fața locului') : []),
+    ...(consequences.includes('temporary_incapacity')
+      ? missing('n', 'Certificatele de concediu medical')
+      : []),
+    ...(accident.kind === 'road' ? missing('q', 'Procesul-verbal al poliției rutiere') : []),
+    ...(!evidence.some(({ section }) => section === 'k')
+      ? training.filter((entry) => !entry.read)
+      : []),
+  ]);
   return {
-    documents: entries.map((entry) => ({
-      title: entry.read ? entry.title : missingTitle(entry.title),
-      annex: entry.read && entry.section !== 'b' ? String(++annex) : null,
-      pages: entry.read ? null : 0,
-    })),
+    documents,
+    entries: sources,
+    missingItems: missingItems.map(({ id, section, title }) => ({ id, section, title })),
   };
 }
+
+function numberedDossierEntries(entries: DossierEntry[], previous: Map<string, number>) {
+  let next = Math.max(0, ...previous.values());
+  const used = new Set<number>();
+  return orderedDossierEntries(entries).flatMap(({ read, id, annexKey = id, ...entry }) => {
+    if (!read) return [];
+    let annex: string | null = null;
+    if (entry.section !== 'b') {
+      const earlier = previous.get(annexKey);
+      const number = earlier && !used.has(earlier) ? earlier : ++next;
+      used.add(number);
+      annex = String(number);
+    }
+    return [{ ...entry, read, id, annexKey, annex }];
+  });
+}
+
+export function unnumberedDossierIndex(
+  entries: DossierEntry[],
+  documents: Awaited<ReturnType<typeof readCaseDocuments>>
+): NonNullable<WorkAccidentDocumentContext['dossier']> {
+  return {
+    documents: numberedDossierEntries(entries, previousAnnexNumbers(documents)).map(
+      ({ title, annex }) => ({
+        title,
+        annex,
+        pages: null,
+      })
+    ),
+  };
+}
+
+function commissionFooter(names: string[]) {
+  const label = 'Comisia de cercetare';
+  const rows: string[][] = [];
+  for (const [index, name] of (names.length ? names : ['']).entries()) {
+    if (index % 2 === 0) rows.push([]);
+    rows.at(-1)!.push(`${name}   ____________________`);
+  }
+  const height =
+    29 +
+    rows.reduce(
+      (total, row) => total + 11 * Math.max(...row.map((line) => Math.ceil(line.length / 45))),
+      0
+    );
+  return { height, docx: dossierNote(label, [], { footerHeight: height, signatures: rows }) };
+}
+
+const commissionTooLarge = () =>
+  ApiError.conflict(
+    'dossier_commission_too_large',
+    'Semnăturile comisiei nu încap în subsolul dosarului.'
+  );
 
 export async function assembleDossier(
   entries: DossierEntry[],
@@ -356,109 +456,178 @@ export async function assembleDossier(
   converter: DossierPdf,
   renderIndex: (
     dossier: NonNullable<WorkAccidentDocumentContext['dossier']>
-  ) => Promise<{ bytes: Uint8Array; snapshot: Record<string, unknown> }>
+  ) => Promise<{ bytes: Uint8Array; snapshot: Record<string, unknown> }>,
+  previousAnnexes = new Map<string, number>()
 ) {
-  if (entries.length + 1 > maxDossierEntries) throw dossierTooLarge();
+  const included = numberedDossierEntries(entries, previousAnnexes);
+  if (included.length + 1 > maxDossierEntries) throw dossierTooLarge();
   const budget = new DossierBudget(converter);
-  let annexNumber = 0;
+  const { height, docx } = commissionFooter(names);
+  if (height > 180) throw commissionTooLarge();
+  const footer = await budget.docx(docx);
+  if (footer.getPageCount() !== 1 || footer.getPage(0).getHeight() > 180)
+    throw commissionTooLarge();
+  const writer = await DossierPdfWriter.create(footer);
   const rendered: RenderedEntry[] = [];
-  for (const entry of orderedDossierEntries(entries)) {
-    const pdfs = entry.read ? await entry.read(budget) : [];
-    const annex = pdfs.length && entry.section !== 'b' ? String(++annexNumber) : null;
-    rendered.push({
-      ...entry,
-      annex,
-      pdfs,
-      pages: pdfs.reduce((sum, pdf) => sum + pdf.getPageCount(), 0),
-    });
+  for (const { read, ...entry } of included) {
+    let pages = 0;
+    for await (const pdf of read(budget)) {
+      pages += pdf.getPageCount();
+      await writer.append(pdf, entry.annex);
+    }
+    rendered.push({ ...entry, pages });
   }
 
-  const footerLines = [
-    'Comisia de cercetare',
-    ...(names.length ? names : ['________________________']).map(
-      (name) => `${name}   ______________________________________`
-    ),
-  ];
-  const footerHeight =
-    16 + footerLines.reduce((height, line) => height + 17 * Math.ceil(line.length / 90), 0);
-  if (footerHeight > 160) throw dossierTooLarge();
-  const footer = await readDossierPdf(
-    await converter.convertDocx(dossierNote('', footerLines, { footerHeight }))
-  );
-  if (footer.getPageCount() !== 1) throw dossierTooLarge();
   let indexPages = 1;
   for (let attempt = 0; attempt < 4; attempt++) {
     const index = await renderIndex({
       documents: [
         { title: 'Opisul dosarului', pages: indexPages, annex: null },
-        ...rendered.map(({ title, annex, pages }) => ({
-          title: pages ? title : missingTitle(title),
-          annex,
-          pages,
-        })),
+        ...rendered.map(({ title, annex, pages }) => ({ title, annex, pages })),
       ],
     });
-    const pdf = await readDossierPdf(await converter.convertDocx(index.bytes));
+    const indexBytes = await converter.convertDocx(index.bytes);
+    const pdf = await readDossierPdf(indexBytes);
     const pageCount = pdf.getPageCount();
     if (pageCount !== indexPages) {
       indexPages = pageCount;
       continue;
     }
-    if (indexPages + rendered.reduce((sum, entry) => sum + entry.pages, 0) > maxDossierPages)
-      throw dossierTooLarge();
-    const bytes = await stampDossier(
-      [
-        { pdf, annex: null },
-        ...rendered.flatMap((entry) =>
-          entry.pdfs.map((part) => ({ pdf: part, annex: entry.annex }))
-        ),
-      ],
-      footer
-    );
-    const snapshot = {
-      index: index.snapshot,
-      commission: names,
-      sources: rendered.map(({ id, section, title, annex, pages }) => ({
-        id,
-        section,
-        title,
-        annex,
-        pages,
-      })),
-    };
+    if (indexBytes.length > budget.remaining) throw dossierTooLarge();
+    await writer.append(pdf, null, true);
+    const bytes = await writer.save();
+    const snapshot = { index: index.snapshot, commission: names, sources: rendered };
     return { bytes, snapshot };
   }
   throw ApiError.conflict('dossier_index_unstable', 'The index did not settle on a page count.');
+}
+
+type EvidenceSections = NonNullable<GenerateWorkAccidentDocumentRequest['dossierEvidence']>;
+
+export async function saveDossierEvidenceSections(
+  scope: CaseDocumentScope,
+  sections: EvidenceSections = []
+) {
+  if (!sections.length) return scope;
+  const { db, accident } = scope;
+  const { error } = await db.rpc('save_work_accident_dossier_sections', {
+    p_case_id: accident.id,
+    p_expected_updated_at: accident.updated_at,
+    p_sections: sections.map(({ fileId, section }) => ({ id: fileId, section })),
+  });
+  if (error) throw workAccidentDatabaseError(error, 'save accident dossier evidence sections');
+  return { ...scope, accident: await findWorkAccident(db, accident.client_id, accident.id) };
+}
+
+const staleDossier = () =>
+  ApiError.conflict(
+    'dossier_stale',
+    'Documentele din dosar s-au schimbat. Regenerează dosarul înainte de emitere.'
+  );
+
+const sourceKey = ({ id, section, title, version }: DossierEntry) =>
+  JSON.stringify([id, section, title, version]);
+
+export async function assertDossierSourcesCurrent(
+  scope: CaseDocumentScope,
+  snapshot: Json,
+  authorizedRead: FileStore['readDocument']
+) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw staleDossier();
+  const { sources, selectedEvidence } = snapshot;
+  if (!Array.isArray(sources) || !Array.isArray(selectedEvidence)) throw staleDossier();
+  const evidenceSections = selectedEvidence.flatMap((selection) => {
+    if (
+      !selection ||
+      typeof selection !== 'object' ||
+      Array.isArray(selection) ||
+      typeof selection.fileId !== 'string'
+    )
+      return [];
+    const file = scope.accident.work_accident_evidence_files.find(
+      ({ id }) => id === selection.fileId
+    );
+    const section = workAccidentDossierEvidenceSectionSchema.safeParse(file?.dossier_section).data;
+    if (!section || !file?.ready_at || file.deleting_at) return [];
+    return [{ fileId: file.id, section }];
+  });
+  const { entries } = await loadDossierEntries(scope, authorizedRead, evidenceSections);
+  const keys = sources.map((source) => {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) throw staleDossier();
+    return JSON.stringify([source.id, source.section, source.title, source.version]);
+  });
+  if (
+    entries.length !== keys.length ||
+    entries.some((entry, index) => sourceKey(entry) !== keys[index])
+  )
+    throw staleDossier();
+}
+
+async function dossierSourceState(scope: CaseDocumentScope) {
+  const { data, error } = await scope.db.rpc('work_accident_dossier_source_state', {
+    p_case_id: scope.accident.id,
+  });
+  if (error) throw workAccidentDatabaseError(error, 'read dossier source state');
+  if (!data) throw staleDossier();
+  return data;
+}
+
+function previousAnnexNumbers(documents: Awaited<ReturnType<typeof readCaseDocuments>>) {
+  const dossier = documents.find(({ type_key }) => type_key === 'accident_dossier');
+  const snapshot = dossier ? issuedOf(dossier)?.data_snapshot : undefined;
+  const annexes = new Map<string, number>();
+  if (
+    !snapshot ||
+    typeof snapshot !== 'object' ||
+    Array.isArray(snapshot) ||
+    !Array.isArray(snapshot.sources)
+  )
+    return annexes;
+  for (const source of snapshot.sources) {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+    const key = source.annexKey ?? source.id;
+    const annex = Number(source.annex);
+    if (typeof key === 'string' && Number.isSafeInteger(annex) && annex > 0)
+      annexes.set(key, annex);
+  }
+  return annexes;
 }
 
 export async function generateNumberedDossier(
   scope: CaseDocumentScope,
   converter: PdfConverter,
   authorizedRead: FileStore['readDocument'],
-  evidenceSections?: GenerateWorkAccidentDocumentRequest['dossierEvidence']
+  evidenceSections?: EvidenceSections
 ) {
   await assertCaseDocumentsWritable(scope.db, scope.accident);
-  const [context, entries] = await Promise.all([
-    loadWorkAccidentDocumentContext(scope.db, scope.accident),
+  scope = await saveDossierEvidenceSections(scope, evidenceSections);
+  const sourceState = await dossierSourceState(scope);
+  const warnings: WorkAccidentDocumentWarning[] = [];
+  const [context, { documents, entries, missingItems }] = await Promise.all([
+    loadWorkAccidentDocumentContext(scope.db, scope.accident, undefined, warnings),
     loadDossierEntries(scope, authorizedRead, evidenceSections),
   ]);
-  if (!entries.some((entry) => entry.read))
+  if (!entries.length)
     throw ApiError.conflict('dossier_empty', 'The dossier has no available documents or evidence.');
   const { bytes, snapshot } = await assembleDossier(
     entries,
     context.commission.members.map(({ name }) => name),
     converter,
-    (dossier) => mergeCaseTemplate(scope, 'accident_dossier_index', { ...context, dossier })
+    (dossier) => mergeCaseTemplate(scope, 'accident_dossier_index', { ...context, dossier }),
+    previousAnnexNumbers(documents)
   );
-  return saveGeneratedCaseRevision(
+  if (sourceState !== (await dossierSourceState(scope))) throw staleDossier();
+  const selectedEvidence = evidenceSections?.map(({ fileId }) => ({ fileId })) ?? [];
+  const saved = await saveGeneratedCaseRevision(
     scope,
     'accident_dossier',
     {},
     {
       title: 'Dosarul de cercetare a evenimentului',
       bytes,
-      snapshot: snapshot as Json,
+      snapshot: { ...snapshot, sourceState, selectedEvidence } as Json,
       format: 'pdf',
     }
   );
+  return { ...saved, missingItems, warnings };
 }

@@ -6,6 +6,7 @@ import {
   type WorkAccidentCase,
   type WorkAccidentCaseSummary,
   type WorkAccidentCommissionMember,
+  workAccidentDossierEvidenceSectionSchema,
   type WorkAccidentEvidence,
   type WorkAccidentOverview,
   type WorkAccidentSending,
@@ -205,6 +206,9 @@ export function toEvidence(row: EvidenceRow): WorkAccidentEvidence {
     replacesId: row.replaces_id,
     fileName: row.original_file_name,
     explanation: row.explanation,
+    dossierSection: workAccidentDossierEvidenceSectionSchema
+      .nullable()
+      .parse(row.dossier_section ?? null),
     mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
     uploadedBy: row.uploaded_by,

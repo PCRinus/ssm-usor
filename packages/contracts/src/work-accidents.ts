@@ -230,9 +230,29 @@ export const workAccidentSendingSchema = sendingFacts
   .meta({ id: 'WorkAccidentSending' });
 
 export const maxWorkAccidentEvidenceBytes = maxClientFileBytes;
+export const workAccidentDossierEvidenceSectionSchema = z.enum([
+  'c',
+  'd',
+  'g',
+  'h',
+  'i',
+  'j',
+  'k',
+  'l',
+  'm',
+  'n',
+  'o',
+  'p',
+  'q',
+  'r',
+]);
+export type WorkAccidentDossierEvidenceSection = z.infer<
+  typeof workAccidentDossierEvidenceSectionSchema
+>;
 export const uploadWorkAccidentEvidenceQuerySchema = z.object({
   fileName: text(255),
   explanation: text(4000),
+  dossierSection: workAccidentDossierEvidenceSectionSchema.optional(),
 });
 export const workAccidentEvidenceSchema = z
   .object({
@@ -240,6 +260,7 @@ export const workAccidentEvidenceSchema = z
     replacesId: z.uuid().nullable(),
     fileName: z.string(),
     explanation: z.string(),
+    dossierSection: workAccidentDossierEvidenceSectionSchema.nullable(),
     mimeType: z.string(),
     sizeBytes: z.int(),
     uploadedBy: z.uuid().nullable(),
@@ -415,6 +436,8 @@ export type WorkAccidentEvidenceResponse = z.infer<typeof workAccidentEvidenceRe
 export const workAccidentErrorReasons = {
   revisionUnavailable: 'work_accident_revision_unavailable',
   dossierTooLarge: 'dossier_too_large',
+  dossierCommissionTooLarge: 'dossier_commission_too_large',
+  dossierStale: 'dossier_stale',
   dossierInvalidPdf: 'dossier_invalid_pdf',
   dossierInvalidImage: 'dossier_invalid_image',
   dossierUnsupportedEvidence: 'dossier_unsupported_evidence',
