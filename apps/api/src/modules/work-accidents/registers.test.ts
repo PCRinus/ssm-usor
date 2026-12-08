@@ -267,3 +267,22 @@ it('keeps both approved victims when one reopens and updates only that row once 
   expect(revised.annex15[0]?.cells[12]).toBe('');
   expect(revised.annex18[0]?.cells[9]).toBe('19.12.2026\n71, 19.12.2026');
 });
+
+it('prints the age and both seniorities on the event day, and leaves out a start after the event', () => {
+  const victim = registerVictimFixture();
+  const personal = (fiam_answers: Record<string, string>) =>
+    buildEventRegisters([
+      registerCaseFixture({ work_accident_victims: [{ ...victim, fiam_answers }] }),
+    ]).annex15[0]?.cells[1]?.split('\n');
+
+  expect(personal({ workplaceStartedOn: '2026-11-03' })).toEqual([
+    '37 de ani',
+    'căsătorit(ă)',
+    'Șofer livrator',
+    'În ocupație: 10 ani și 9 luni',
+    'La locul de muncă: sub o lună',
+  ]);
+  expect(personal({ workplaceStartedOn: '2026-12-01' })).not.toContainEqual(
+    expect.stringMatching(/^La locul de muncă/)
+  );
+});

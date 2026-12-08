@@ -1,6 +1,5 @@
 import {
   addCalendarDays,
-  countOf,
   countyCodes,
   countyCodeSchema,
   countyNames,
@@ -16,9 +15,11 @@ import {
 import { fiamCodeLists, fiamOptionKey } from '@ssm-usor/contracts/fiam-codes';
 import { readWorkAccidentFiamAnswers } from '@ssm-usor/contracts/work-accident-fiam';
 import {
+  age,
   emptyEventRegisters,
   eventRegisterAnnexes,
   type EventRegisterRows,
+  seniority,
 } from '@ssm-usor/document-engine';
 import type { QueryData } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -26,6 +27,7 @@ import { z } from 'zod';
 import type { Json } from '../../database.types';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { stableJson } from '../../lib/json';
+import { romanianTime } from '../../lib/romanian';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
 import { currentRouteEvidence } from './cases';
 
@@ -59,12 +61,6 @@ type Sending = RegisterCase['work_accident_sendings'][number];
 const printed = (day: string | null | undefined) => (day ? printedDate(day) : '');
 const lines = (...values: (string | null | undefined)[]) => values.filter(Boolean).join('\n');
 const joined = (...values: (string | null | undefined)[]) => values.filter(Boolean).join(', ');
-const timeInRomania = new Intl.DateTimeFormat('ro-RO', {
-  timeZone: 'Europe/Bucharest',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 const maritalStatus = {
   married: 'căsătorit',
   single: 'necăsătorit',
@@ -79,26 +75,9 @@ const previousPeriodsSchema = z.array(
   })
 );
 
-function elapsedMonths(since: string | null | undefined, day: string) {
-  if (!since || since > day) return null;
-  return (
-    (Number(day.slice(0, 4)) - Number(since.slice(0, 4))) * 12 +
-    Number(day.slice(5, 7)) -
-    Number(since.slice(5, 7)) -
-    Number(day.slice(8) < since.slice(8))
-  );
-}
-
-function seniority(since: string | null | undefined, day: string) {
-  const months = elapsedMonths(since, day);
-  if (months === null) return '';
-  if (months === 0) return 'sub o lună';
-  const years = Math.floor(months / 12);
-  const rest = months % 12;
-  return [years && countOf(years, 'an', 'ani'), rest && countOf(rest, 'lună', 'luni')]
-    .filter(Boolean)
-    .join(' și ');
-}
+// A date after the event is a typing mistake; the register leaves its box empty.
+const until = (since: string | null | undefined, day: string) =>
+  since && since <= day ? since : null;
 
 function registerVictim(victim: Victim, day: string, today: string) {
   const worker = victim.employees;
@@ -109,17 +88,19 @@ function registerVictim(victim: Victim, day: string, today: string) {
   };
   const cnp = worker?.cnp ?? victim.outside_cnp;
   const cnpFacts = cnp ? decodeCnp(cnp) : null;
-  const months = elapsedMonths(worker?.birth_date ?? cnpFacts?.birthDate, day);
   const name = worker
     ? `${worker.first_name} ${worker.last_name}`
     : answers.outsideGivenName && answers.outsideSurname
       ? `${answers.outsideGivenName} ${answers.outsideSurname}`
       : (victim.outside_name ?? '');
-  const occupationSeniority = seniority(facts.occupationStartedOn, day);
-  const workplaceSeniority = seniority(answers.workplaceStartedOn ?? worker?.hired_at, day);
+  const occupationSeniority = seniority(until(facts.occupationStartedOn, day), day);
+  const workplaceSeniority = seniority(
+    until(answers.workplaceStartedOn ?? worker?.hired_at, day),
+    day
+  );
   const statusEnding = cnpFacts?.sex === 'female' ? 'ă' : cnpFacts?.sex === 'male' ? '' : '(ă)';
   const personal = lines(
-    months !== null ? countOf(Math.floor(months / 12), 'an', 'ani') : '',
+    age(until(worker?.birth_date ?? cnpFacts?.birthDate, day), day),
     facts.maritalStatus ? maritalStatus[facts.maritalStatus] + statusEnding : '',
     worker?.job_title ?? answers.outsideOccupation,
     occupationSeniority && `În ocupație: ${occupationSeniority}`,
@@ -307,7 +288,7 @@ export function buildEventRegisters(cases: RegisterCase[], now = new Date()) {
       .filter(({ registering_employer_name }) => !registering_employer_name)
       .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     const day = romanianCalendarDay(row.occurred_at);
-    const event = `${printed(day)} ${timeInRomania.format(new Date(row.occurred_at))}`;
+    const event = `${printed(day)} ${romanianTime(row.occurred_at)}`;
     const minorVictims = victims.filter(({ consequence }) => consequence === 'minor');
     if (row.ending === 'registered' && minorVictims.length > 0) {
       const entries = minorVictims.map((victim) => registerVictim(victim, day, today));

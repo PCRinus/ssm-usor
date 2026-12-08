@@ -220,12 +220,12 @@ export function monthsBetween(from: Day, to: Day) {
   return (toYear - fromYear) * 12 + (toMonth - fromMonth) - (toDay < fromDay ? 1 : 0);
 }
 
-function age(birthDate: Day | null, on: Day) {
+export function age(birthDate: Day | null, on: Day) {
   if (!birthDate) return '';
   return countOf(Math.floor(monthsBetween(birthDate, on) / 12), 'an', 'ani');
 }
 
-function seniority(since: Day | null, on: Day) {
+export function seniority(since: Day | null, on: Day) {
   if (!since) return '';
   const months = monthsBetween(since, on);
   if (months < 1) return 'sub o lună';

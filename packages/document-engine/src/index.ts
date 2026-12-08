@@ -53,6 +53,7 @@ export {
 } from './test-sheet';
 export { documentText, paragraphsOf } from './text';
 export {
+  age,
   buildWorkAccidentDocumentData,
   type CommissionMember,
   type DeclarantFacts,
@@ -60,6 +61,7 @@ export {
   type MaritalStatus,
   monthsBetween,
   notApplicableMark,
+  seniority,
   type VictimConsequence,
   type WorkAccidentDocumentContext,
   type WorkAccidentDocumentData,
