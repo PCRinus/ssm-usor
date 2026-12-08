@@ -252,3 +252,61 @@ describe('filing a statement signed in the portal', () => {
     }
   );
 });
+
+describe('the art. 134 declaration', () => {
+  const declaration = loadedStatement({
+    role: 'medical_declaration',
+    parent_one_first_name: null,
+    id_document_type: null,
+    declared_details: null,
+  });
+  const declarant = { statementId: declaration.id, party: 'declarant' as const };
+
+  it('is drawn on its own form, keeps no identity facts and prepares only the declarant’s field', async () => {
+    vi.mocked(loadStatement).mockResolvedValue(declaration);
+    pdf.convertForm.mockResolvedValue(await formPdf([fields.declarant]));
+    upstream({ 'POST /rest/v1/work_accident_statement_signatures': () => [] });
+    const digest = await statementDigest(c, { ...declarant, signerName: 'Ioana Pătrașcu' });
+
+    await signStatement(c, identities, {
+      ...declarant,
+      signerName: 'Ioana Pătrașcu',
+      accountName: 'Ioana Pătrașcu',
+      digest,
+      session,
+      clientIp: null,
+      userAgent: null,
+    });
+
+    const types = vi.mocked(drawStatement).mock.calls.map(([, , , type]) => type);
+    expect(new Set(types)).toEqual(new Set(['accident_medical_declaration']));
+    expect(signer.prepareSheet).toHaveBeenCalledWith(expect.anything(), [fields.declarant]);
+    const [evidence] = callsTo('/rest/v1/work_accident_statement_signatures', 'POST');
+    const printed = (evidence!.body as { printed_data: { statement: Record<string, unknown> } })
+      .printed_data.statement;
+    expect(printed.declarant).toMatchObject({
+      lastName: 'Pătrașcu',
+      cnp: null,
+      domicile: null,
+      identityDocument: null,
+      fatherFirstName: null,
+    });
+    expect(printed.takenOn).toBe(romanianDay(new Date()));
+  });
+
+  it('is never filed by a commission member', async () => {
+    vi.mocked(loadStatement).mockResolvedValue({ ...declaration, state: 'signed' });
+    upstream({});
+
+    expect(
+      await reasonOf(
+        statementDigest(c, {
+          statementId: declaration.id,
+          party: 'commission_member',
+          signerName: 'Daniela Popescu',
+        })
+      )
+    ).toBe('statement_not_awaiting');
+    expect(drawStatement).not.toHaveBeenCalled();
+  });
+});

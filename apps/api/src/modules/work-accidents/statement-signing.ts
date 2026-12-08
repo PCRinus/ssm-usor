@@ -24,6 +24,7 @@ import type { SigningSession } from '../signing/signing-sessions';
 import {
   blankDeclaredFields,
   copyContext,
+  declarationContext,
   drawStatement,
   type LoadedStatement,
   loadStatement,
@@ -99,10 +100,17 @@ async function copySource(admin: AdminClient, row: LoadedStatement, filingDay: s
   };
 }
 
+const isDeclaration = (row: Pick<LoadedStatement, 'role'>) => row.role === 'medical_declaration';
+
+const originalType = (row: LoadedStatement) =>
+  isDeclaration(row) ? workAccidentTypeKeys.medicalDeclaration : workAccidentTypeKeys.statement;
+
+// The art. 134 declaration has no rubric for a member and no certified copy (ADR 050).
 const awaits = (row: LoadedStatement, party: StatementSigningParty) =>
   party === 'declarant'
     ? row.state === 'requested' && row.employee_id !== null
-    : row.state === 'signed' || (row.state === 'on_paper' && row.paper_original_path !== null);
+    : !isDeclaration(row) &&
+      (row.state === 'signed' || (row.state === 'on_paper' && row.paper_original_path !== null));
 
 async function drawn(
   c: Context<ApiEnv>,
@@ -110,7 +118,7 @@ async function drawn(
   row: LoadedStatement,
   party: StatementSigningParty,
   signerName: string,
-  filingDay: string
+  now: Date
 ) {
   const readTemplate = pdfSigningServices(c).files.readTemplate;
   if (party === 'declarant') {
@@ -122,7 +130,7 @@ async function drawn(
         workAccidentStatementErrorReasons.textMissing
       );
     }
-    if (blankDeclaredFields(row).length > 0) {
+    if (!isDeclaration(row) && blankDeclaredFields(row).length > 0) {
       throw new ApiError(
         'unprocessable',
         'Fill in every box of the statement, or tick that it does not apply.',
@@ -130,18 +138,13 @@ async function drawn(
         workAccidentStatementErrorReasons.fieldsMissing
       );
     }
-    const printed = statementContext(row);
+    const printed = isDeclaration(row) ? declarationContext(row, now) : statementContext(row);
     return {
       printed,
-      ...(await drawStatement(
-        admin,
-        readTemplate,
-        { ...printed, form: true },
-        workAccidentTypeKeys.statement
-      )),
+      ...(await drawStatement(admin, readTemplate, { ...printed, form: true }, originalType(row))),
     };
   }
-  const source = await copySource(admin, row, filingDay);
+  const source = await copySource(admin, row, romanianDay(now));
   const printed = copyContext(source.printed, { certifiedBy: signerName, takenOn: source.takenOn });
   return {
     printed,
@@ -162,14 +165,7 @@ export async function statementDigest(
   const admin = createLastingAdminClient(c);
   const row = await loadStatement(admin, input.statementId);
   if (!awaits(row, input.party)) throw statementNotAwaiting();
-  const { digest } = await drawn(
-    c,
-    admin,
-    row,
-    input.party,
-    input.signerName,
-    romanianDay(new Date())
-  );
+  const { digest } = await drawn(c, admin, row, input.party, input.signerName, new Date());
   if (input.party !== 'commission_member' || row.state !== 'signed') return digest;
   const original = await declarantSignature(admin, row.id);
   return filingDigest(digest, original.digest_after);
@@ -210,7 +206,7 @@ export async function signStatement(
   if (!signer) throw unavailable('signer_unavailable');
   if (!pdf) throw unavailable('pdf_unavailable');
   const signedAt = services.now();
-  const document = await drawn(c, admin, row, party, input.signerName, romanianDay(signedAt));
+  const document = await drawn(c, admin, row, party, input.signerName, signedAt);
   const original =
     !isOriginal && row.state === 'signed' ? await declarantSignature(admin, row.id) : null;
   const digest = original
@@ -226,7 +222,7 @@ export async function signStatement(
       admin,
       services.files.readTemplate,
       { ...document.printed, form: true },
-      workAccidentTypeKeys.statement
+      originalType(row)
     );
     form = await pdf.convertForm(counted.docx);
     if ((await PDFDocument.load(form)).getPageCount() !== count) {
@@ -242,7 +238,7 @@ export async function signStatement(
   const before = new Uint8Array(
     await signer.prepareSheet(
       arrayBufferOf(form),
-      isOriginal ? [field, fields.attestation] : [field]
+      isOriginal && !isDeclaration(row) ? [field, fields.attestation] : [field]
     )
   );
   const identity = await identities.identityFor(session.accountId, input.accountName);

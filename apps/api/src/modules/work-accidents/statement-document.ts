@@ -10,6 +10,7 @@ import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
+import { romanianDay } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { caseFacts, splitName, statementDeclarant } from './document-context';
 
@@ -176,8 +177,42 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
   };
 }
 
+/**
+ * The art. 134 declaration prints who declares and what, so its snapshot keeps nothing of annex
+ * 14's identity boxes; it is dated the day it is signed.
+ */
+export function declarationContext(row: LoadedStatement, on: Date): WorkAccidentDocumentContext {
+  const printed = statementContext(row);
+  const declarant = printed.statement!.declarant;
+  return {
+    ...printed,
+    statement: {
+      ...printed.statement!,
+      declarant: {
+        lastName: declarant.lastName,
+        firstName: declarant.firstName,
+        fatherFirstName: null,
+        motherFirstName: null,
+        birthLocality: null,
+        birthCounty: null,
+        birthDate: null,
+        domicile: null,
+        identityDocument: null,
+        cnp: null,
+        profession: null,
+        employer: declarant.employer,
+        employedSince: null,
+        jobTitle: declarant.jobTitle,
+      },
+      takenOn: romanianDay(on),
+    },
+  };
+}
+
 type CaseDocumentType =
-  typeof workAccidentTypeKeys.statement | typeof workAccidentTypeKeys.statementCopy;
+  | typeof workAccidentTypeKeys.statement
+  | typeof workAccidentTypeKeys.statementCopy
+  | typeof workAccidentTypeKeys.medicalDeclaration;
 
 /**
  * Drawn apart from the case documents: what a declarant signs is pinned by this digest and kept
@@ -195,7 +230,7 @@ export async function drawStatement(
     readTemplate,
     type,
     data,
-    type === workAccidentTypeKeys.statement ? 'statement' : 'statement copy'
+    type === workAccidentTypeKeys.statementCopy ? 'statement copy' : 'statement'
   );
   // The converted PDF differs on every conversion, so what is pinned is what goes into it.
   const digest = await sha256(

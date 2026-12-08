@@ -408,3 +408,81 @@ it('refuses to change a statement of a closed case', async () => {
   expect(response.status).toBe(409);
   expect(callsTo(statements, 'PATCH')).toHaveLength(0);
 });
+
+const certificateCase = {
+  ...accident,
+  start: 'medical_certificate',
+  work_accident_victims: [{ id: victimId, employee_id: andrei }],
+};
+const declarationRequest = (employeeId: string) => ({
+  requests: [{ employeeId, role: 'medical_declaration', victimId: null }],
+});
+
+it('asks the injured worker for the art. 134 declaration on a certificate case', async () => {
+  upstream(() => [], {
+    '/rest/v1/work_accident_cases': () => [certificateCase],
+    '/rest/v1/client_participants': () => [],
+    [`POST ${statements}`]: () => [{ id: newStatementId, employee_id: andrei }],
+  });
+  const response = await request(base, 'POST', declarationRequest(andrei));
+  expect(response.status).toBe(201);
+  expect(callsTo(statements, 'POST')[0]!.body).toEqual([
+    expect.objectContaining({ employee_id: andrei, role: 'medical_declaration', victim_id: null }),
+  ]);
+});
+
+it.each([
+  ['a case that did not start from a certificate', accident, andrei],
+  ['a worker who is not the injured one', certificateCase, ioana],
+  [
+    'a case that already holds a live declaration',
+    {
+      ...certificateCase,
+      work_accident_statements: [{ role: 'medical_declaration', state: 'on_paper' }],
+    },
+    andrei,
+  ],
+])('refuses a declaration on %s', async (_, accidentCase, employeeId) => {
+  upstream(() => [], { '/rest/v1/work_accident_cases': () => [accidentCase] });
+  const response = await request(base, 'POST', declarationRequest(employeeId));
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('statement_declaration_refused');
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});
+
+it('keeps a declaration given on paper with no typed text or page count', async () => {
+  upstream(() => [], {
+    '/rest/v1/work_accident_cases': () => [certificateCase],
+    [`POST ${statements}`]: () => [],
+  });
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId: null,
+    declarant: { type: 'employee', employeeId: andrei },
+    role: 'medical_declaration',
+    victimId: null,
+    statementText: null,
+    pageCount: null,
+  });
+  expect(response.status).toBe(201);
+  expect(callsTo(statements, 'POST')[0]!.body).toMatchObject({
+    employee_id: andrei,
+    role: 'medical_declaration',
+    state: 'on_paper',
+    statement_text: null,
+    page_count: null,
+  });
+});
+
+it('still asks a paper statement for its typed text', async () => {
+  upstream(() => []);
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId: null,
+    declarant: { type: 'employee', employeeId: ioana },
+    role: 'witness',
+    victimId: null,
+    statementText: null,
+    pageCount: null,
+  });
+  expect(response.status).toBe(400);
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});

@@ -131,7 +131,7 @@ describe('readPortalStatementId', () => {
     expect(callsTo(statementPath)).toHaveLength(0);
   });
 
-  it('only looks up an open statement for the participant’s employee, client and organization', async () => {
+  it('only looks up an open statement for the participant’s employee, client and organization, never an art. 134 declaration', async () => {
     mockUpstream({ [statementPath]: () => [] });
     expect((await read()).status).toBe(404);
     expect(Object.fromEntries(callsTo(statementPath)[0]!.url.searchParams)).toMatchObject({
@@ -141,6 +141,7 @@ describe('readPortalStatementId', () => {
       state: 'eq.requested',
       client_id: `eq.${clientId}`,
       id_photo_deleted_at: 'is.null',
+      role: 'neq.medical_declaration',
       'work_accident_cases.ending': 'eq.none',
       'work_accident_cases.deleting_at': 'is.null',
       'work_accident_cases.itm_approval_received_on': 'is.null',

@@ -1907,6 +1907,30 @@ export interface PortalStatementIdRead {
   issuedOn: string | null;
 }
 
+export type PortalAccidentDocumentListItemsItemDocumentsItemKind =
+  (typeof PortalAccidentDocumentListItemsItemDocumentsItemKind)[keyof typeof PortalAccidentDocumentListItemsItemDocumentsItemKind];
+
+export const PortalAccidentDocumentListItemsItemDocumentsItemKind = {
+  statement: 'statement',
+  fiam: 'fiam',
+  investigation_report: 'investigation_report',
+} as const;
+
+export type PortalAccidentDocumentListItemsItemDocumentsItem = {
+  kind: PortalAccidentDocumentListItemsItemDocumentsItemKind;
+  id: string;
+};
+
+export type PortalAccidentDocumentListItemsItem = {
+  caseId: string;
+  occurredAt: string;
+  documents: PortalAccidentDocumentListItemsItemDocumentsItem[];
+};
+
+export interface PortalAccidentDocumentList {
+  items: PortalAccidentDocumentListItemsItem[];
+}
+
 export type PortalSignatureRequestsResponseItemsItemKind =
   (typeof PortalSignatureRequestsResponseItemsItemKind)[keyof typeof PortalSignatureRequestsResponseItemsItemKind];
 
@@ -6604,6 +6628,327 @@ export const useReadPortalStatementId = <TError = ErrorType<ApiErrorResponse>, T
 > => {
   return useMutation(getReadPortalStatementIdMutationOptions(options), queryClient);
 };
+
+export const getListPortalAccidentDocumentsUrl = (participantId: string) => {
+  return `/portal/participants/${participantId}/accident-documents`;
+};
+
+/**
+ * Per case, newest event first: their statement once filed, their FIAM once the ITM approved it, and the investigation report when they are the only victim, after the ITM approved the dossier or, on the ITM route, the inspector’s report as received. Nothing for a victim who died, and nothing for a client administrator who is not an employee (ADR 050).
+ * @summary The participant's own documents from work accident cases
+ */
+export const listPortalAccidentDocuments = async (
+  participantId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalAccidentDocumentList> => {
+  return apiFetch<PortalAccidentDocumentList>(getListPortalAccidentDocumentsUrl(participantId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListPortalAccidentDocumentsQueryKey = (participantId: string) => {
+  return [`/portal/participants/${participantId}/accident-documents`] as const;
+};
+
+export const getListPortalAccidentDocumentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalAccidentDocuments>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPortalAccidentDocumentsQueryKey(participantId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPortalAccidentDocuments>>> = ({
+    signal,
+  }) => listPortalAccidentDocuments(participantId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: participantId !== null && participantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listPortalAccidentDocuments>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListPortalAccidentDocumentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPortalAccidentDocuments>>
+>;
+export type ListPortalAccidentDocumentsQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Per case, newest event first: their statement once filed, their FIAM once the ITM approved it, and the investigation report when they are the only victim, after the ITM approved the dossier or, on the ITM route, the inspector’s report as received. Nothing for a victim who died, and nothing for a client administrator who is not an employee (ADR 050).
+ * @summary The participant's own documents from work accident cases
+ */
+export function useListPortalAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalAccidentDocuments>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listPortalAccidentDocuments>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per case, newest event first: their statement once filed, their FIAM once the ITM approved it, and the investigation report when they are the only victim, after the ITM approved the dossier or, on the ITM route, the inspector’s report as received. Nothing for a victim who died, and nothing for a client administrator who is not an employee (ADR 050).
+ * @summary The participant's own documents from work accident cases
+ */
+export function useListPortalAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalAccidentDocuments>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listPortalAccidentDocuments>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per case, newest event first: their statement once filed, their FIAM once the ITM approved it, and the investigation report when they are the only victim, after the ITM approved the dossier or, on the ITM route, the inspector’s report as received. Nothing for a victim who died, and nothing for a client administrator who is not an employee (ADR 050).
+ * @summary The participant's own documents from work accident cases
+ */
+export function useListPortalAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalAccidentDocuments>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Per case, newest event first: their statement once filed, their FIAM once the ITM approved it, and the investigation report when they are the only victim, after the ITM approved the dossier or, on the ITM route, the inspector’s report as received. Nothing for a victim who died, and nothing for a client administrator who is not an employee (ADR 050).
+ * @summary The participant's own documents from work accident cases
+ */
+export function useListPortalAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listPortalAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalAccidentDocuments>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListPortalAccidentDocumentsQueryOptions(participantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPortalAccidentDocumentLinkUrl = (participantId: string, documentId: string) => {
+  return `/portal/participants/${participantId}/accident-documents/${documentId}/link`;
+};
+
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Valid for ten minutes.
+ * @summary A short-lived link to one of the participant’s accident documents
+ */
+export const getPortalAccidentDocumentLink = async (
+  participantId: string,
+  documentId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<FileLinkResponse> => {
+  return apiFetch<FileLinkResponse>(
+    getGetPortalAccidentDocumentLinkUrl(participantId, documentId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetPortalAccidentDocumentLinkQueryKey = (
+  participantId: string,
+  documentId: string
+) => {
+  return [`/portal/participants/${participantId}/accident-documents/${documentId}/link`] as const;
+};
+
+export const getGetPortalAccidentDocumentLinkQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  documentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPortalAccidentDocumentLinkQueryKey(participantId, documentId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>> = ({
+    signal,
+  }) => getPortalAccidentDocumentLink(participantId, documentId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      participantId !== null &&
+      participantId !== undefined &&
+      documentId !== null &&
+      documentId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetPortalAccidentDocumentLinkQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>
+>;
+export type GetPortalAccidentDocumentLinkQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Valid for ten minutes.
+ * @summary A short-lived link to one of the participant’s accident documents
+ */
+export function useGetPortalAccidentDocumentLink<
+  TData = Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  documentId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Valid for ten minutes.
+ * @summary A short-lived link to one of the participant’s accident documents
+ */
+export function useGetPortalAccidentDocumentLink<
+  TData = Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  documentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Valid for ten minutes.
+ * @summary A short-lived link to one of the participant’s accident documents
+ */
+export function useGetPortalAccidentDocumentLink<
+  TData = Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  documentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * For a real link on the page, which the browser opens through `GET /files/download`. Valid for ten minutes.
+ * @summary A short-lived link to one of the participant’s accident documents
+ */
+export function useGetPortalAccidentDocumentLink<
+  TData = Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  documentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalAccidentDocumentLink>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPortalAccidentDocumentLinkQueryOptions(
+    participantId,
+    documentId,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListPortalSignatureRequestsUrl = (participantId: string) => {
   return `/portal/participants/${participantId}/signature-requests`;

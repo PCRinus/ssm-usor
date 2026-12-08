@@ -263,3 +263,38 @@ it('tells the specialist of a correction without the note, changing no worker da
     caseUrl: `https://app.ssmusor.test/clienti/${clientId}/accidente-de-munca/${caseId}`,
   });
 });
+
+it('shows an art. 134 declaration none of the worker’s identity facts and keeps only its text', async () => {
+  const declaration = () => statement({ role: 'medical_declaration' });
+  upstream(declaration);
+  const { statement: form } = portalStatementResponseSchema.parse(
+    await (await request(`${base}/${statementId}`)).json()
+  );
+  expect(form.declarant).toMatchObject({
+    lastName: 'Pătrașcu',
+    jobTitle: 'Gestionar',
+    employer: 'Rapid Livrări S.R.L.',
+    cnp: null,
+    birthDate: null,
+    homeAddress: null,
+    employedSince: null,
+  });
+
+  upstream(declaration);
+  const response = await request(`${base}/${statementId}/draft`, 'PUT', {
+    parentOneFirstName: 'Mihai',
+    parentTwoFirstName: null,
+    idDocumentType: 'ci',
+    idDocumentSeries: 'CJ',
+    idDocumentNumber: '123456',
+    idDocumentIssuer: null,
+    idDocumentIssuedOn: null,
+    missingWorkerFields: { cnp: '2900412123456' },
+    declaredDetails: { birthCounty: 'Cluj', domicile: noDomicile, notApplicable: [] },
+    statementText: 'Am căzut de pe scara din depozit pe 3 decembrie, la 8 dimineața.',
+  });
+  expect(response.status).toBe(200);
+  expect(callsTo(statements, 'PATCH')[0]!.body).toEqual({
+    statement_text: 'Am căzut de pe scara din depozit pe 3 decembrie, la 8 dimineața.',
+  });
+});

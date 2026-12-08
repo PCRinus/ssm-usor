@@ -19994,6 +19994,7 @@ export const RequestWorkAccidentStatementsRequestRequestsItemRole = {
   victim: 'victim',
   witness: 'witness',
   other: 'other',
+  medical_declaration: 'medical_declaration',
 } as const;
 
 export type RequestWorkAccidentStatementsRequestRequestsItem = {
@@ -20042,6 +20043,7 @@ export const PaperWorkAccidentStatementRequestRole = {
   victim: 'victim',
   witness: 'witness',
   other: 'other',
+  medical_declaration: 'medical_declaration',
 } as const;
 
 export interface PaperWorkAccidentStatementRequest {
@@ -20055,13 +20057,15 @@ export interface PaperWorkAccidentStatementRequest {
   /**
    * @minLength 1
    * @maxLength 20000
+   * @nullable
    */
-  statementText: string;
+  statementText: string | null;
   /**
    * @minimum 1
    * @maximum 99
+   * @nullable
    */
-  pageCount: number;
+  pageCount: number | null;
 }
 
 export interface VoidWorkAccidentStatementRequest {

@@ -88,6 +88,9 @@ async function ownStatement(c: Context<ApiEnv>, participantId: string, statement
 const editable = (row: OwnStatement) =>
   row.state === 'requested' && row.work_accident_cases.ending === 'none';
 
+// The art. 134 declaration prints no identity boxes, so it shows and keeps none (ADR 050).
+const isDeclaration = (row: Pick<OwnStatement, 'role'>) => row.role === 'medical_declaration';
+
 async function requesterNames(c: Context<ApiEnv>, rows: OwnStatement[]) {
   const ids = [...new Set(rows.map((row) => row.requested_by).filter((id) => id !== null))];
   if (ids.length === 0) return new Map<string, string>();
@@ -184,6 +187,7 @@ async function toStatement(
   ]);
   const accident = row.work_accident_cases;
   const missing = (row.missing_worker_fields ?? {}) as Missing;
+  const declaration = isDeclaration(row);
   return {
     ...toSummary(row, names),
     clientName: participation.clientName,
@@ -199,13 +203,13 @@ async function toStatement(
     declarant: {
       lastName: worker.last_name,
       firstName: worker.first_name,
-      cnp: worker.cnp,
-      birthDate: worker.birth_date,
-      birthPlace: worker.birth_place,
-      homeAddress: worker.home_address,
-      profession: worker.qualification,
+      cnp: declaration ? null : worker.cnp,
+      birthDate: declaration ? null : worker.birth_date,
+      birthPlace: declaration ? null : worker.birth_place,
+      homeAddress: declaration ? null : worker.home_address,
+      profession: declaration ? null : worker.qualification,
       employer: participation.clientName,
-      employedSince: worker.hired_at,
+      employedSince: declaration ? null : worker.hired_at,
       jobTitle: worker.job_title,
       workplace: worker.client_workplaces?.name ?? null,
     },
@@ -258,27 +262,32 @@ export const savePortalStatementDraft: RouteHandler<
   const draft = c.req.valid('json');
   const { participation, row } = await ownStatement(c, participantId, statementId);
   if (!editable(row)) throw notAwaiting();
-  const missing = await blanksOnly(c, participation, draft.missingWorkerFields);
+  const declaration = isDeclaration(row);
+  const missing = declaration ? {} : await blanksOnly(c, participation, draft.missingWorkerFields);
   // As the participant: the row's policy and trigger let them change only the draft's columns.
   const { error } = await createDataClient(c)
     .from('work_accident_statements')
-    .update({
-      parent_one_first_name: draft.parentOneFirstName,
-      parent_two_first_name: draft.parentTwoFirstName,
-      id_document_type: draft.idDocumentType,
-      id_document_series: draft.idDocumentSeries,
-      id_document_number: draft.idDocumentNumber,
-      id_document_issuer: draft.idDocumentIssuer,
-      id_document_issued_on: draft.idDocumentIssuedOn,
-      missing_worker_fields: missing as Json,
-      declared_details: {
-        ...draft.declaredDetails,
-        notApplicable: [...new Set(draft.declaredDetails.notApplicable)].filter((field) =>
-          statementFieldCanBeOmitted(field, draft.idDocumentType)
-        ),
-      } as { [key: string]: Json },
-      statement_text: draft.statementText,
-    })
+    .update(
+      declaration
+        ? { statement_text: draft.statementText }
+        : {
+            parent_one_first_name: draft.parentOneFirstName,
+            parent_two_first_name: draft.parentTwoFirstName,
+            id_document_type: draft.idDocumentType,
+            id_document_series: draft.idDocumentSeries,
+            id_document_number: draft.idDocumentNumber,
+            id_document_issuer: draft.idDocumentIssuer,
+            id_document_issued_on: draft.idDocumentIssuedOn,
+            missing_worker_fields: missing as Json,
+            declared_details: {
+              ...draft.declaredDetails,
+              notApplicable: [...new Set(draft.declaredDetails.notApplicable)].filter((field) =>
+                statementFieldCanBeOmitted(field, draft.idDocumentType)
+              ),
+            } as { [key: string]: Json },
+            statement_text: draft.statementText,
+          }
+    )
     .eq('id', row.id)
     .eq('state', 'requested');
   if (error) throw workAccidentDatabaseError(error, 'save statement draft');

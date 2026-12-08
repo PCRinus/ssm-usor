@@ -71,6 +71,12 @@ export function workAccidentDatabaseError(
       }
       break;
     case '23505':
+      if (error.message?.includes('work_accident_statements_medical_declaration_key')) {
+        return ApiError.conflict(
+          workAccidentStatementErrorReasons.declarationRefused,
+          'The case already holds a declaration.'
+        );
+      }
       if (error.message?.includes('work_accident_statements_open_employee_key')) {
         return ApiError.conflict(
           workAccidentStatementErrorReasons.alreadyRequested,
@@ -78,6 +84,11 @@ export function workAccidentDatabaseError(
         );
       }
       break;
+    case 'WAS07':
+      return ApiError.conflict(
+        workAccidentStatementErrorReasons.declarationRefused,
+        'Only a case started from a medical certificate asks for a declaration.'
+      );
     case 'WAS05':
       return ApiError.conflict(
         workAccidentStatementErrorReasons.caseHasSigned,

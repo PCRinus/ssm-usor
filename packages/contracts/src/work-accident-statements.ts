@@ -23,14 +23,15 @@ export const maxWorkAccidentStatementText = 20_000;
 export const maxWorkAccidentPaperOriginalBytes = maxClientFileBytes;
 
 export const requestableStatementRoles = ['victim', 'witness', 'other'] as const;
-const requestableRoleSchema = z.enum(requestableStatementRoles);
+// The art. 134 declaration goes the same way as a statement but answers a medical certificate.
+const askedRoleSchema = z.enum([...requestableStatementRoles, 'medical_declaration']);
 
 export const requestWorkAccidentStatementsSchema = z.object({
   requests: z
     .array(
       z.object({
         employeeId: z.uuid(),
-        role: requestableRoleSchema,
+        role: askedRoleSchema,
         victimId: z.uuid().nullable(),
       })
     )
@@ -52,6 +53,7 @@ export const voidWorkAccidentStatementSchema = z.object({
 /**
  * A statement written and signed by hand. It is either one already asked for that the declarant
  * gives on paper instead, or a new one, which is how a person from outside the client gives one.
+ * An art. 134 declaration is kept as its original alone, so it has no typed text or page count.
  */
 export const paperWorkAccidentStatementSchema = z.object({
   statementId: z.uuid().nullable(),
@@ -61,11 +63,11 @@ export const paperWorkAccidentStatementSchema = z.object({
       z.object({ type: z.literal('outside'), name: text(300), employerName: text(300) }),
     ])
     .nullable(),
-  role: requestableRoleSchema.nullable(),
+  role: askedRoleSchema.nullable(),
   victimId: z.uuid().nullable(),
   // Typed from the handwritten original, for the copy art. 123 h) asks for.
-  statementText: text(maxWorkAccidentStatementText),
-  pageCount: z.int().min(1).max(99),
+  statementText: text(maxWorkAccidentStatementText).nullable(),
+  pageCount: z.int().min(1).max(99).nullable(),
 });
 
 export const uploadPaperOriginalQuerySchema = z.object({ fileName: text(255) });
@@ -163,6 +165,8 @@ export const workAccidentStatementErrorReasons = {
   textMissing: 'statement_text_missing',
   agreementRequired: 'statement_agreement_required',
   fieldsMissing: 'statement_fields_missing',
+  // The case was not started from a medical certificate, or already holds a live declaration.
+  declarationRefused: 'statement_declaration_refused',
   caseHasSigned: 'work_accident_statements_signed',
 } as const;
 
@@ -304,6 +308,32 @@ export const portalStatementSchema = portalStatementSummarySchema.extend({
 export type PortalStatement = z.infer<typeof portalStatementSchema>;
 
 export const portalStatementResponseSchema = z.object({ statement: portalStatementSchema });
+
+/**
+ * What the law gives a worker from their own accident case (ADR 050): their statement once filed,
+ * their FIAM once the ITM approved it (art. 140 (4)), and the investigation report when they are
+ * its only victim (art. 132 (1)), on the ITM route the inspector's.
+ */
+export const portalAccidentDocumentKinds = ['statement', 'fiam', 'investigation_report'] as const;
+export const portalAccidentDocumentKindSchema = z.enum(portalAccidentDocumentKinds);
+export type PortalAccidentDocumentKind = z.infer<typeof portalAccidentDocumentKindSchema>;
+
+export const portalAccidentCaseSchema = z.object({
+  caseId: z.uuid(),
+  occurredAt: timestamp,
+  documents: z.array(
+    z.object({
+      kind: portalAccidentDocumentKindSchema,
+      // The statement, the issued revision or the uploaded file, as the link asks for it.
+      id: z.uuid(),
+    })
+  ),
+});
+export type PortalAccidentCase = z.infer<typeof portalAccidentCaseSchema>;
+
+export const portalAccidentDocumentListSchema = z.object({
+  items: z.array(portalAccidentCaseSchema),
+});
 
 export const reportStatementCorrectionSchema = z.object({ note: text(2000) });
 

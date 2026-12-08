@@ -1,5 +1,10 @@
 import { createRouter } from '../../router';
 import {
+  getPortalAccidentDocumentLinkRoute,
+  listPortalAccidentDocumentsRoute,
+} from './accident-document-routes';
+import { getPortalAccidentDocumentLink, listPortalAccidentDocuments } from './accident-documents';
+import {
   getPortalEmployeeData,
   getPortalEmployeeTrainingSheet,
   getPortalEmployeeTrainingSheetLink,
@@ -96,4 +101,6 @@ export const portalRouter = createRouter()
   .openapi(getPortalStatementRoute, getPortalStatement)
   .openapi(savePortalStatementDraftRoute, savePortalStatementDraft)
   .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection)
-  .openapi(readPortalStatementIdRoute, readPortalStatementId);
+  .openapi(readPortalStatementIdRoute, readPortalStatementId)
+  .openapi(listPortalAccidentDocumentsRoute, listPortalAccidentDocuments)
+  .openapi(getPortalAccidentDocumentLinkRoute, getPortalAccidentDocumentLink);

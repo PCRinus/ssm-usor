@@ -28325,6 +28325,46 @@
         },
         "required": ["documentType", "format", "series", "number", "issuer", "issuedOn"]
       },
+      "PortalAccidentDocumentList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "documents": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["statement", "fiam", "investigation_report"]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": ["kind", "id"]
+                  }
+                }
+              },
+              "required": ["caseId", "occurredAt", "documents"]
+            }
+          }
+        },
+        "required": ["items"]
+      },
       "SignerCandidatesResponse": {
         "type": "object",
         "properties": {
@@ -32806,7 +32846,7 @@
                 },
                 "role": {
                   "type": "string",
-                  "enum": ["victim", "witness", "other"]
+                  "enum": ["victim", "witness", "other", "medical_declaration"]
                 },
                 "victimId": {
                   "type": "string",
@@ -32874,7 +32914,7 @@
           "role": {
             "type": "string",
             "nullable": true,
-            "enum": ["victim", "witness", "other", null]
+            "enum": ["victim", "witness", "other", "medical_declaration", null]
           },
           "victimId": {
             "type": "string",
@@ -32883,11 +32923,13 @@
           },
           "statementText": {
             "type": "string",
+            "nullable": true,
             "minLength": 1,
             "maxLength": 20000
           },
           "pageCount": {
             "type": "integer",
+            "nullable": true,
             "minimum": 1,
             "maximum": 99
           }
@@ -64258,6 +64300,227 @@
           },
           "503": {
             "description": "The reading failed or is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/accident-documents": {
+      "get": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "listPortalAccidentDocuments",
+        "summary": "The participant's own documents from work accident cases",
+        "description": "Per case, newest event first: their statement once filed, their FIAM once the ITM approved it, and the investigation report when they are the only victim, after the ITM approved the dossier or, on the ITM route, the inspector’s report as received. Nothing for a victim who died, and nothing for a client administrator who is not an employee (ADR 050).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cases with documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAccidentDocumentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/accident-documents/{documentId}/link": {
+      "get": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getPortalAccidentDocumentLink",
+        "summary": "A short-lived link to one of the participant’s accident documents",
+        "description": "For a real link on the page, which the browser opens through `GET /files/download`. Valid for ten minutes.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or the document is not theirs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage is unavailable",
             "content": {
               "application/json": {
                 "schema": {

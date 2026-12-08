@@ -53,6 +53,7 @@ async function requireOwnOpenStatement(
     .eq('client_id', clientId)
     .eq('organization_id', organizationId)
     .eq('state', 'requested')
+    .neq('role', 'medical_declaration')
     .is('id_photo_deleted_at', null)
     .eq('work_accident_cases.ending', 'none')
     .is('work_accident_cases.deleting_at', null)

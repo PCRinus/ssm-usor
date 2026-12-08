@@ -65,6 +65,42 @@ const notAwaiting = () =>
     'The statement is not in a state that allows this.'
   );
 
+const declarationRefused = (message: string) =>
+  ApiError.conflict(workAccidentStatementErrorReasons.declarationRefused, message);
+
+type OpenCase = Awaited<ReturnType<typeof findWorkAccident>>;
+
+/**
+ * Art. 134 (1): the worker who brought the medical certificate declares, once per case; a voided
+ * declaration makes room for a new one.
+ */
+function checkDeclaration(
+  accident: OpenCase,
+  declarant: { employeeId: string } | { outsideName: string }
+) {
+  if (accident.start !== 'medical_certificate') {
+    throw declarationRefused('Only a case started from a medical certificate asks for one.');
+  }
+  if (
+    accident.work_accident_statements.some(
+      ({ role, state }) => role === 'medical_declaration' && state !== 'voided'
+    )
+  ) {
+    throw declarationRefused('The case already holds a declaration.');
+  }
+  const victim = accident.work_accident_victims.some((victim) =>
+    'employeeId' in declarant
+      ? victim.employee_id === declarant.employeeId
+      : victim.employee_id === null
+  );
+  if (!victim) throw declarationRefused('The declaration is given by the injured worker.');
+}
+
+const typedTextMissing = () =>
+  new ApiError('validation_error', 'Type the statement and count its pages.', [
+    { path: 'statementText', message: 'Type the handwritten statement.' },
+  ]);
+
 const employeeColumns = `id, first_name, last_name, job_title, email, phone, employee_signing_agreements(state, text_version, storage_path, employee_signed_at, employer_signed_at, ${renewalColumns})`;
 
 const agreementStandingOf = (employee: Pick<Employee, 'employee_signing_agreements'>) => {
@@ -350,8 +386,12 @@ async function insertRequests(
   c: Context<ApiEnv>,
   db: DataClient,
   address: CaseAddress,
+  accident: OpenCase,
   requests: { employeeId: string; role: StatementRow['role']; victimId: string | null }[]
 ) {
+  const declarations = requests.filter(({ role }) => role === 'medical_declaration');
+  if (declarations.length > 1) throw declarationRefused('Ask for one declaration.');
+  for (const { employeeId } of declarations) checkDeclaration(accident, { employeeId });
   const organizationId = c.get('membership').organizationId;
   const { data: employees, error } = await db
     .from('employees')
@@ -425,8 +465,8 @@ export const requestWorkAccidentStatements: RouteHandler<
   const address = c.req.valid('param');
   const { requests } = c.req.valid('json');
   const db = createDataClient(c);
-  await openCase(c, db, address);
-  const unreached = await insertRequests(c, db, address, requests);
+  const accident = await openCase(c, db, address);
+  const unreached = await insertRequests(c, db, address, accident, requests);
   return c.json({ ...(await statementsResponse(c, db, address)), unreached }, 201);
 };
 
@@ -502,10 +542,13 @@ export const recordPaperWorkAccidentStatement: RouteHandler<
   const address = c.req.valid('param');
   const input = c.req.valid('json');
   const db = createDataClient(c);
-  await openCase(c, db, address);
+  const accident = await openCase(c, db, address);
   if (input.statementId) {
     const row = await findStatement(db, { ...address, statementId: input.statementId });
     if (row.state !== 'requested') throw notAwaiting();
+    if (row.role !== 'medical_declaration' && (!input.statementText || !input.pageCount)) {
+      throw typedTextMissing();
+    }
     const { data, error } = await db
       .from('work_accident_statements')
       .update({
@@ -525,6 +568,16 @@ export const recordPaperWorkAccidentStatement: RouteHandler<
     throw new ApiError('validation_error', 'Name who gave the statement and in what role.');
   }
   const declarant = input.declarant;
+  if (input.role === 'medical_declaration') {
+    checkDeclaration(
+      accident,
+      declarant.type === 'employee'
+        ? { employeeId: declarant.employeeId }
+        : { outsideName: declarant.name }
+    );
+  } else if (!input.statementText || !input.pageCount) {
+    throw typedTextMissing();
+  }
   const { error } = await db.from('work_accident_statements').insert({
     organization_id: c.get('membership').organizationId,
     client_id: address.clientId,
