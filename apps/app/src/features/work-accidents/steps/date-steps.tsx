@@ -281,15 +281,7 @@ export function ItmApprovalStep(props: StepBodyProps) {
 }
 
 export function ItmReportStep(props: StepBodyProps) {
-  const { accident } = props;
-  const receipt = accident.triggers.itmReportReceivedOn;
-  const legacyReceipt = receipt && !accident.files.some(({ purpose }) => purpose === 'itm_report');
-  return (
-    <>
-      {legacyReceipt && <StepText>Primit pe {printedDate(receipt)}</StepText>}
-      <StepEvidence {...props} purpose="itm_report" />
-    </>
-  );
+  return <StepEvidence {...props} purpose="itm_report" />;
 }
 
 export function FiamAnnexStep(props: StepBodyProps) {

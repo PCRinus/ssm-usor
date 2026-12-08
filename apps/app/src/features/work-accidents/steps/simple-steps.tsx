@@ -52,9 +52,6 @@ export function MinorReportStep(props: StepBodyProps) {
 export function InspectorDocumentsStep(props: StepBodyProps) {
   return (
     <>
-      {props.accident.victims.some(({ consequence }) => consequence === 'death') && (
-        <StepText>În caz de deces, fișele de instruire se predau în original.</StepText>
-      )}
       <StepEvidence {...props} purpose="inspector_document" />
       <StepSendings {...props} />
       <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />

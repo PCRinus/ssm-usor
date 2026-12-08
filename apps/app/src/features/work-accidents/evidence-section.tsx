@@ -55,7 +55,7 @@ import { clientFileAccept } from '@/features/client-files/client-file-format';
 import { formatRoDateOf, todayIso } from '@/lib/dates';
 
 import { currentEvidence, replacedEvidenceIds } from './evidence-files';
-import type { AccidentCase } from './steps/step-parts';
+import type { AccidentCase, AccidentStep } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
 import { eventDay } from './work-accident-format';
 
@@ -127,17 +127,23 @@ const uploadLabels: Record<WorkAccidentEvidencePurpose, string> = {
 
 export function StepEvidence({
   accident,
+  step,
   purpose,
   readOnly,
   current,
 }: {
   accident: AccidentCase;
+  step: Pick<AccidentStep, 'state'>;
   purpose: WorkAccidentEvidencePurpose;
   readOnly: boolean;
   current: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
   const files = currentEvidence(accident.files).filter((file) => file.purpose === purpose);
+  const report =
+    (purpose === 'itm_report' || purpose === 'minor_report') && step.state === 'done'
+      ? [...files].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+      : undefined;
   return (
     <>
       {files.length > 0 && (
@@ -173,14 +179,14 @@ export function StepEvidence({
             onClick={() => setUploading(true)}
           >
             <Upload aria-hidden="true" />
-            {uploadLabels[purpose]}
+            {report ? 'Încarcă o versiune nouă' : uploadLabels[purpose]}
           </Button>
           <FormDialog open={uploading} onClose={() => setUploading(false)}>
             {uploading && (
               <UploadForm
                 accident={accident}
                 purpose={purpose}
-                replaces={null}
+                replaces={report ?? null}
                 onClose={() => setUploading(false)}
               />
             )}
