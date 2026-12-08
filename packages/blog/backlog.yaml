@@ -185,3 +185,26 @@
     - act: lege-319-2006
       portalId: 73772
       articles: ['art. 8', 'art. 9', 'art. 39']
+
+- slug: temperaturi-extreme-la-locul-de-munca
+  topic: ssm
+  phrase: temperaturi extreme la locul de muncă
+  related:
+    - măsuri angajator caniculă
+    - program de lucru la temperaturi extreme
+    - ce primesc angajații când e frig extrem
+    - OUG 99/2000 temperaturi extreme
+  reader: An SSM specialist in an external service whose client companies have people working outdoors or in hot or cold workplaces, and who has to tell them what to do when ITM reminds employers of the rules, in a heat wave or a cold spell. Secondary, an employer with outdoor workers.
+  outcome: When a temperature counts as extreme (above +37 °C or below -20 °C, or equivalent with humidity or wind, as certified by the meteorology institute), who sets the measures and with whom, the minimum measures for heat (work pace, ventilation, breaks in the shade, 2–4 litres of water per person per shift, protective equipment, showers) and for cold (0.5–1 litre of hot tea, breaks in a warm space, protective equipment), what the employer may do when it cannot provide them (shorter days, split day before 11:00 and after 17:00, collective stop) once the extremes last at least two days, how lost time is recovered or paid, that contracts continue and the stop counts as seniority, the medical measures, and the fine.
+  outline:
+    - when a temperature counts as extreme and who certifies it
+    - who decides the measures (employer with the union or workers' representatives, or the CSSM)
+    - the minimum measures in a heat wave
+    - the minimum measures in extreme cold, for people working outdoors
+    - when the measures cannot be provided, shorter or split days or a collective stop, and how the time is recovered or paid
+    - medical checks, first aid and moving people with contraindications
+    - the fine and who checks
+  sources:
+    - act: oug-99-2000
+      portalId: 23101
+      articles: ['art. 1–11']
