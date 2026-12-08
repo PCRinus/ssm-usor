@@ -6,7 +6,7 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
-import { Download, FileStack, RefreshCw, Stamp } from 'lucide-react';
+import { Download, FilePlus2, FileStack, RefreshCw, Stamp } from 'lucide-react';
 import { useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
@@ -164,7 +164,7 @@ export function DossierPanel({
               disabled={busy}
               onClick={() => void generate()}
             >
-              <RefreshCw aria-hidden="true" />
+              {draft ? <RefreshCw aria-hidden="true" /> : <FilePlus2 aria-hidden="true" />}
               {busy && !issuing
                 ? 'Se generează…'
                 : draft
