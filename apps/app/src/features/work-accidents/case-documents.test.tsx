@@ -1,24 +1,28 @@
 import type { WorkAccidentCase } from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import type userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
-import { authFixture, makeSession } from '@/test/auth-fixture';
-import { mountApp } from '@/test/mount';
-import { clientId, clientRecord, workplaceListItem } from '@/test/records';
+import { ApiHttpError } from '@/api/http';
+import { bodiesOf, installFetchMock, requestsTo } from '@/test/api';
 import {
   caseDocumentRecord,
   type CaseDocumentsRecord,
   caseRevisionRecord,
-  caseSideRequest,
   memberUserId,
   noCaseDocuments,
   workAccidentCaseRecord,
-  workAccidentId,
 } from '@/test/work-accident-fixture';
+import {
+  type CaseAnswer,
+  mockWorkAccidentCase,
+  openWorkAccidentPage,
+  workAccidentCasePage,
+  workAccidentCasePath,
+  workAccidentStep,
+} from '@/test/work-accident-page';
 
-import { dossierFailures } from './case-documents';
+import { caseDocumentFailure, dossierFailures } from './case-documents';
 
 const saveEditor = vi.hoisted(() => vi.fn(async () => null));
 
@@ -44,16 +48,13 @@ vi.mock('@/features/documents/document-editor', async () => {
 
 installFetchMock();
 
-const casePath = `/clients/${clientId}/work-accidents/${workAccidentId}`;
+const casePath = workAccidentCasePath;
 const documentsPath = `${casePath}/documents`;
-const casePage = `/clienti/${clientId}/accidente-de-munca/${workAccidentId}`;
 const now = new Date('2026-12-08T09:00:00Z');
 const documentId = '6c7d8e9f-0a1b-4c2d-9e3f-4a5b6c7d8e9f';
 const draftId = '5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e';
 const issuedId = '8e9f0a1b-2c3d-4e4f-9a5b-6c7d8e9f0a1b';
 const fileId = '11111111-1111-4111-8111-111111111111';
-
-type Answer = (body: unknown) => Response | undefined;
 
 const refusal = (reason: string) =>
   Response.json({ error: 'conflict', message: 'Refused.', reason }, { status: 409 });
@@ -69,44 +70,25 @@ const communicated = {
 function mockCase(
   accident: WorkAccidentCase,
   documents: CaseDocumentsRecord = noCaseDocuments(),
-  answers: Record<string, Answer> = {}
+  answers: Record<string, CaseAnswer> = {}
 ) {
-  mockApi((init, url) => {
-    const method = init?.method ?? 'GET';
-    const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : null;
-    const answer = answers[`${method} ${url.pathname}`];
-    if (answer) return answer(body);
-    const side = caseSideRequest(url, method, documents);
-    if (side) return side;
-    if (url.pathname === `/clients/${clientId}`) return Response.json({ client: clientRecord() });
-    if (url.pathname === `/clients/${clientId}/workplaces`) {
-      return Response.json({ items: [workplaceListItem()] });
-    }
-    if (url.pathname === casePath && method === 'GET') return Response.json({ case: accident });
-    if (url.pathname.startsWith(`${casePath}/evidence/`) && url.pathname.endsWith('/download')) {
-      return Response.json({ url: 'https://files.example.test/rampa.jpg', expiresInSeconds: 60 });
-    }
-  });
+  mockWorkAccidentCase(accident, { answers, documents });
 }
 
-const step = (key: string) =>
-  screen.getAllByTestId('work-accident-step').find((item) => item.dataset.step === key)!;
 const documentLine = (within: HTMLElement, type: string) =>
   [...within.querySelectorAll<HTMLElement>('[data-testid="work-accident-document"]')].find(
     (line) => line.dataset.type === type
   )!;
 
 async function openPage() {
-  const user = userEvent.setup();
-  mountApp(authFixture(makeSession()).client, casePage);
-  await screen.findByTestId('work-accident-page');
+  const user = await openWorkAccidentPage();
   await waitFor(() => expect(requestsTo(documentsPath)).not.toHaveLength(0));
   await waitFor(() => expect(screen.queryAllByText('Se încarcă…')).toEqual([]));
   return user;
 }
 
 async function openStep(user: ReturnType<typeof userEvent.setup>, key: string) {
-  const item = step(key);
+  const item = workAccidentStep(key);
   if (
     !item.querySelector(
       '[data-testid="work-accident-document"], [data-testid="work-accident-dossier"]'
@@ -128,7 +110,7 @@ describe('a case document on its step', () => {
         generated('accident_communication'),
     });
     const user = await openPage();
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     expect(line.dataset.state).toBe('none');
     expect(within(line).getByTestId('work-accident-document-state').textContent).toBe('Negenerat');
     await user.click(within(line).getByTestId('work-accident-document-generate'));
@@ -150,10 +132,10 @@ describe('a case document on its step', () => {
           : refusal('unfilled_text'),
     });
     const user = await openPage();
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     expect(line.dataset.state).toBe('draft');
     expect(within(line).getByTestId('work-accident-document-open').getAttribute('href')).toBe(
-      `/clienti/${clientId}/accidente-de-munca/${workAccidentId}/documente/${documentId}`
+      `${workAccidentCasePage}/documente/${documentId}`
     );
     await user.click(within(line).getByTestId('work-accident-document-issue'));
     const dialog = await screen.findByTestId('work-accident-document-dialog');
@@ -200,7 +182,7 @@ describe('a case document on its step', () => {
       Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
     );
     const user = await openPage();
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     expect(line.dataset.state).toBe('issued');
     expect(within(line).getByTestId('work-accident-document-state').textContent).toBe(
       'Emis pe 08.12.2026'
@@ -230,7 +212,7 @@ describe('a case document on its step', () => {
       'GET /comunicare.docx': () => new Response('PK'),
     });
     const user = await openPage();
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     await user.click(within(line).getByTestId('work-accident-document-menu'));
     await user.click(await screen.findByTestId('work-accident-document-edit-issued'));
     await waitFor(() => expect(requestsTo(draftPath, 'POST')).toHaveLength(1));
@@ -260,7 +242,7 @@ describe('a case document on its step', () => {
     );
     const user = await openPage();
     await openStep(user, 'communication');
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     expect(within(line).queryByTestId('work-accident-document-issue')).toBeNull();
     expect(within(line).getByTestId('work-accident-document-open').textContent).toBe('Deschide');
     await user.click(within(line).getByTestId('work-accident-document-menu'));
@@ -303,7 +285,7 @@ describe('a case document on its step', () => {
       'GET /comunicare.docx': () => new Response('PK'),
     });
     const user = await openPage();
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     await user.click(within(line).getByTestId('work-accident-document-menu'));
     await user.click(await screen.findByTestId('work-accident-document-edit-issued'));
     expect((await screen.findByTestId('fake-editor')).dataset.editable).toBe('true');
@@ -320,7 +302,7 @@ describe('a case document on its step', () => {
           : Response.json({ ...noCaseDocuments(), documents: [communication] }),
     });
     const user = await openPage();
-    const line = documentLine(step('communication'), 'accident_communication');
+    const line = documentLine(workAccidentStep('communication'), 'accident_communication');
     expect(line.dataset.state).toBe('error');
     expect(within(line).queryByTestId('work-accident-document-generate')).toBeNull();
     expect(within(line).queryByText('Negenerat')).toBeNull();
@@ -332,7 +314,9 @@ describe('a case document on its step', () => {
     expect(await within(dossier).findByTestId('work-accident-documents-load-error')).toBeTruthy();
     expect(within(dossier).queryByTestId('work-accident-dossier-generate')).toBeNull();
 
-    await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+    await user.click(
+      within(workAccidentStep('communication')).getByTestId('work-accident-step-send')
+    );
     const dialog = await screen.findByTestId('work-accident-sending');
     expect(await within(dialog).findByTestId('work-accident-documents-load-error')).toBeTruthy();
     expect(within(dialog).queryByTestId('sending-cover-letter-generate')).toBeNull();
@@ -527,7 +511,9 @@ describe('a sending with documents', () => {
     });
     const user = await openPage();
     const openSending = async () => {
-      await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+      await user.click(
+        within(workAccidentStep('communication')).getByTestId('work-accident-step-send')
+      );
       return within(await screen.findByTestId('work-accident-sending'));
     };
     return { user, openSending };
@@ -653,20 +639,21 @@ describe('the numbered dossier', () => {
     );
   });
 
-  describe.each(Object.entries(dossierFailures))('dossier refusal %s', (reason, message) => {
-    it('says why generating was refused', async () => {
-      mockCase(ended, missing, {
-        [`POST ${documentsPath}/accident_dossier/generate`]: () => refusal(reason),
-      });
-      const user = await openPage();
-      const item = await openStep(user, 'dossier_to_itm');
-      await user.click(within(item).getByTestId('work-accident-dossier-generate'));
-      const error = await within(item).findByTestId('work-accident-dossier-error');
-      expect(error.textContent).toContain(message);
-      expect(Boolean(within(error).queryByTestId('work-accident-dossier-regenerate'))).toBe(
-        reason === 'dossier_stale'
-      );
+  it.each([
+    ['dossier_too_large', false],
+    ['dossier_stale', true],
+  ] as const)('says why generating was refused for %s', async (reason, regenerates) => {
+    mockCase(ended, missing, {
+      [`POST ${documentsPath}/accident_dossier/generate`]: () => refusal(reason),
     });
+    const user = await openPage();
+    const item = await openStep(user, 'dossier_to_itm');
+    await user.click(within(item).getByTestId('work-accident-dossier-generate'));
+    const error = await within(item).findByTestId('work-accident-dossier-error');
+    expect(error.textContent).toContain(dossierFailures[reason]);
+    expect(Boolean(within(error).queryByTestId('work-accident-dossier-regenerate'))).toBe(
+      regenerates
+    );
   });
 
   it('disables issuing after changing an evidence section', async () => {
@@ -767,5 +754,17 @@ describe('the numbered dossier', () => {
     expect(state('Nota de constatare')).toBe('Emis pe 08.12.2026');
     expect(state('Procesul-verbal de cercetare')).toBe('Negenerat');
     expect(state('rampa.jpg')).toBe('Încărcat');
+  });
+});
+
+describe('the message for a refused case document', () => {
+  it.each(Object.entries(dossierFailures))('explains %s', (reason, message) => {
+    expect(caseDocumentFailure(new ApiHttpError(409, { reason }), 'Eroare.')).toBe(message);
+  });
+
+  it('falls back for a reason it does not know', () => {
+    expect(caseDocumentFailure(new ApiHttpError(409, { reason: 'other' }), 'Eroare.')).toBe(
+      'Eroare.'
+    );
   });
 });

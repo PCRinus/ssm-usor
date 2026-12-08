@@ -14,18 +14,19 @@ import {
   pageOf,
   workplaceListItem,
 } from '@/test/records';
+import { workAccidentCaseRecord } from '@/test/work-accident-fixture';
 import {
-  caseSideRequest,
-  workAccidentCaseRecord,
-  workAccidentId,
-} from '@/test/work-accident-fixture';
+  mockWorkAccidentCase,
+  openWorkAccidentPage,
+  workAccidentCasePath,
+  workAccidentStep,
+} from '@/test/work-accident-page';
 
 import { routeLabels } from './work-accident-labels';
 
 installFetchMock();
 
-const casePath = `/clients/${clientId}/work-accidents/${workAccidentId}`;
-const casePage = `/clienti/${clientId}/accidente-de-munca/${workAccidentId}`;
+const casePath = workAccidentCasePath;
 const now = new Date('2026-12-08T09:00:00Z');
 
 const communicated = workAccidentCaseRecord(
@@ -66,36 +67,24 @@ function mockCase(
   role: 'owner' | 'specialist' = 'owner'
 ) {
   let current = accident;
-  mockApi(
-    (init, url) => {
-      const method = init?.method ?? 'GET';
-      const side = caseSideRequest(url, method);
-      if (side) return side;
-      if (url.pathname === `/clients/${clientId}`) return Response.json({ client: clientRecord() });
-      if (url.pathname === `/clients/${clientId}/workplaces`) {
-        return Response.json({ items: [workplaceListItem()] });
-      }
-      if (url.pathname === casePath && method === 'GET') return Response.json({ case: current });
-      if (url.pathname === `${casePath}/sendings` && method === 'POST') {
-        return Response.json({ sending: current.sendings[0] ?? null }, { status: 201 });
-      }
-      if (url.pathname === `${casePath}/steps/communication` && method === 'PATCH') {
+  mockWorkAccidentCase(() => current, {
+    answers: {
+      [`POST ${casePath}/sendings`]: () =>
+        Response.json({ sending: current.sendings[0] ?? null }, { status: 201 }),
+      [`PATCH ${casePath}/steps/communication`]: () => {
         current = communicated;
         return Response.json({ case: current });
-      }
+      },
     },
-    { me: meRecord({ membership: { ...meResponse.membership, role } }) }
-  );
+    me: meRecord({ membership: { ...meResponse.membership, role } }),
+  });
 }
-
-const step = (key: string) =>
-  screen.getAllByTestId('work-accident-step').find((item) => item.dataset.step === key)!;
 
 describe('a work accident case', () => {
   it('opens on the communication, with its deadline, the worker facts and the county ITM', async () => {
     mockCase();
-    mountApp(authFixture(makeSession()).client, casePage);
-    const page = await screen.findByTestId('work-accident-page');
+    await openWorkAccidentPage();
+    const page = screen.getByTestId('work-accident-page');
     expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain(
       'Andrei Mihăilescu'
     );
@@ -103,7 +92,7 @@ describe('a work accident case', () => {
       routeLabels.commission
     );
 
-    const communication = step('communication');
+    const communication = workAccidentStep('communication');
     expect(communication.dataset.current).toBe('true');
     expect(
       within(communication).getByTestId('work-accident-step-toggle').getAttribute('aria-expanded')
@@ -121,10 +110,8 @@ describe('a work accident case', () => {
 
   it('shows a later step as coming soon, without an action', async () => {
     mockCase();
-    const user = userEvent.setup();
-    mountApp(authFixture(makeSession()).client, casePage);
-    await screen.findByTestId('work-accident-page');
-    const statements = step('statements');
+    const user = await openWorkAccidentPage();
+    const statements = workAccidentStep('statements');
     await user.click(within(statements).getByTestId('work-accident-step-toggle'));
     expect(within(statements).getByTestId('work-accident-step-coming-soon')).toBeTruthy();
     expect(within(statements).queryByRole('button', { name: /făcut|trimiterea/i })).toBeNull();
@@ -132,15 +119,17 @@ describe('a work accident case', () => {
 
   it('records the sending of the communication and moves on to the commission', async () => {
     mockCase();
-    const user = userEvent.setup();
-    mountApp(authFixture(makeSession()).client, casePage);
-    await screen.findByTestId('work-accident-page');
-    await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+    const user = await openWorkAccidentPage();
+    await user.click(
+      within(workAccidentStep('communication')).getByTestId('work-accident-step-send')
+    );
     const dialog = await screen.findByTestId('work-accident-sending');
     await user.type(within(dialog).getByTestId('sending-number'), '4512');
     await user.click(within(dialog).getByTestId('sending-save'));
 
-    await waitFor(() => expect(step('commission_decision').dataset.current).toBe('true'));
+    await waitFor(() =>
+      expect(workAccidentStep('commission_decision').dataset.current).toBe('true')
+    );
     expect(bodiesOf(`${casePath}/sendings`, 'POST')).toEqual([
       expect.objectContaining({
         step: 'communication',
@@ -150,14 +139,13 @@ describe('a work accident case', () => {
       }),
     ]);
     expect(bodiesOf(`${casePath}/steps/communication`, 'PATCH')).toEqual([{ completed: true }]);
-    expect(step('communication').dataset.state).toBe('done');
+    expect(workAccidentStep('communication').dataset.state).toBe('done');
     expect(screen.queryByTestId('work-accident-delete')).toBeNull();
   });
 
   it('keeps the delete from a specialist', async () => {
     mockCase(undefined, 'specialist');
-    mountApp(authFixture(makeSession()).client, casePage);
-    await screen.findByTestId('work-accident-page');
+    await openWorkAccidentPage();
     expect(screen.queryByTestId('work-accident-delete')).toBeNull();
   });
 });

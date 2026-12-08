@@ -38,46 +38,49 @@ const messages = (values: IntakeFormValues) => {
 };
 
 describe('the intake of an event', () => {
-  it('takes a filled form as it is', () => {
-    expect(messages(filled)).toEqual({});
-  });
-
-  it('asks for what an empty form misses', () => {
-    expect(messages(emptyIntakeForm)).toMatchObject({
-      date: 'Alege data evenimentului.',
-      time: 'Scrie ora, de exemplu 10:40.',
-      place: 'Alege unde s-a întâmplat.',
-      kind: 'Alege felul evenimentului.',
-      description: 'Scrie pe scurt ce s-a întâmplat.',
-    });
-  });
-
-  it('asks for the address and the firm of another place', () => {
-    expect(messages({ ...filled, place: otherPlace })).toEqual({
-      otherAddress: 'Scrie adresa locului.',
-      otherCompany: 'Scrie firma care deține locul.',
-    });
-  });
-
-  it('wants someone hurt in an accident, but not in a dangerous incident', () => {
-    expect(messages({ ...filled, victims: [] })).toEqual({
-      victims: 'Adaugă persoana sau persoanele implicate.',
-    });
-    expect(messages({ ...filled, kind: 'dangerous_incident', victims: [] })).toEqual({});
-  });
-
-  it('refuses a moment still to come', () => {
-    expect(messages({ ...filled, date: '2099-01-01' })).toEqual({
-      time: 'Momentul evenimentului nu poate fi în viitor.',
-    });
-  });
-
-  it('asks who registers when another employer does', () => {
-    expect(
-      messages({ ...filled, victims: [{ ...employee, registration: 'other_employer' }] })
-    ).toEqual({
-      'victims.0.registeringEmployer': 'Scrie angajatorul care înregistrează accidentul.',
-    });
+  it.each<[string, IntakeFormValues, Record<string, string>]>([
+    ['takes a filled form as it is', filled, {}],
+    [
+      'asks for what an empty form misses',
+      emptyIntakeForm,
+      expect.objectContaining({
+        date: 'Alege data evenimentului.',
+        time: 'Scrie ora, de exemplu 10:40.',
+        place: 'Alege unde s-a întâmplat.',
+        kind: 'Alege felul evenimentului.',
+        description: 'Scrie pe scurt ce s-a întâmplat.',
+      }),
+    ],
+    [
+      'asks for the address and the firm of another place',
+      { ...filled, place: otherPlace },
+      {
+        otherAddress: 'Scrie adresa locului.',
+        otherCompany: 'Scrie firma care deține locul.',
+      },
+    ],
+    [
+      'wants someone hurt in an accident',
+      { ...filled, victims: [] },
+      { victims: 'Adaugă persoana sau persoanele implicate.' },
+    ],
+    [
+      'wants nobody hurt in a dangerous incident',
+      { ...filled, kind: 'dangerous_incident', victims: [] },
+      {},
+    ],
+    [
+      'refuses a moment still to come',
+      { ...filled, date: '2099-01-01' },
+      { time: 'Momentul evenimentului nu poate fi în viitor.' },
+    ],
+    [
+      'asks who registers when another employer does',
+      { ...filled, victims: [{ ...employee, registration: 'other_employer' }] },
+      { 'victims.0.registeringEmployer': 'Scrie angajatorul care înregistrează accidentul.' },
+    ],
+  ])('%s', (_, values, expected) => {
+    expect(messages(values)).toEqual(expected);
   });
 
   it('lets an outside person be registered by their own employer', () => {
@@ -122,22 +125,24 @@ describe('the route an intake suggests', () => {
     expect(intakeOutlook({ ...filled, kind: '' as IntakeFormValues['kind'] }, now)).toBeNull();
   });
 
-  it('sends an accident with an incapacity to the commission, a death to ITM', () => {
-    const incapacity = { ...employee, consequence: 'temporary_incapacity' as const };
-    expect(intakeOutlook({ ...filled, victims: [incapacity] }, now)).toMatchObject({
-      suggested: 'commission',
-      route: 'commission',
-    });
-    expect(
-      intakeOutlook({ ...filled, victims: [{ ...employee, consequence: 'death' }] }, now)
-    ).toMatchObject({ suggested: 'itm', route: 'itm' });
-  });
-
-  it('lets the specialist hand any case to ITM', () => {
-    expect(intakeOutlook({ ...filled, itmOverride: true }, now)).toMatchObject({
-      suggested: 'commission',
-      route: 'itm',
-    });
+  it.each<[string, IntakeFormValues, { suggested: string; route: string }]>([
+    [
+      'sends an accident with an incapacity to the commission',
+      { ...filled, victims: [{ ...employee, consequence: 'temporary_incapacity' }] },
+      { suggested: 'commission', route: 'commission' },
+    ],
+    [
+      'sends a death to ITM',
+      { ...filled, victims: [{ ...employee, consequence: 'death' }] },
+      { suggested: 'itm', route: 'itm' },
+    ],
+    [
+      'lets the specialist hand any case to ITM',
+      { ...filled, itmOverride: true },
+      { suggested: 'commission', route: 'itm' },
+    ],
+  ])('%s', (_, values, route) => {
+    expect(intakeOutlook(values, now)).toMatchObject(route);
   });
 
   it('gives the communication its deadline from the moment of the event', () => {

@@ -1,65 +1,43 @@
 import { itmDirectory, type WorkAccidentCase } from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
-import { authFixture, makeSession } from '@/test/auth-fixture';
-import { mountApp } from '@/test/mount';
+import { bodiesOf, installFetchMock, requestsTo } from '@/test/api';
+import { clientId, employeeId, employeeRecord } from '@/test/records';
 import {
-  clientId,
-  clientRecord,
-  employeeId,
-  employeeRecord,
-  pageOf,
-  workplaceListItem,
-} from '@/test/records';
-import {
-  caseSideRequest,
   noCaseDocuments,
   workAccidentCaseRecord,
-  workAccidentId,
   workAccidentVictimRecord,
 } from '@/test/work-accident-fixture';
+import {
+  type CaseAnswer,
+  mockWorkAccidentCase,
+  openWorkAccidentPage,
+  workAccidentCasePath,
+  workAccidentStep,
+} from '@/test/work-accident-page';
 
 import { caseItms } from './case-itm';
 
 installFetchMock();
 
-const casePath = `/clients/${clientId}/work-accidents/${workAccidentId}`;
-const casePage = `/clienti/${clientId}/accidente-de-munca/${workAccidentId}`;
+const casePath = workAccidentCasePath;
 const now = new Date('2026-12-08T09:00:00Z');
 const version = '2026-12-07T09:00:00.123456+00:00';
 
-type Answer = (body: unknown) => Response | undefined;
-
 function mockCase(
   accident: WorkAccidentCase,
-  answers: Record<string, Answer> = {},
+  answers: Record<string, CaseAnswer> = {},
   documents = noCaseDocuments()
 ) {
   const current = { ...accident, updatedAt: version };
-  mockApi((init, url) => {
-    const method = init?.method ?? 'GET';
-    const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : null;
-    const answer = answers[`${method} ${url.pathname}`];
-    if (answer) return answer(body);
-    const side = caseSideRequest(url, method, documents);
-    if (side) return side;
-    if (url.pathname === `/clients/${clientId}`) return Response.json({ client: clientRecord() });
-    if (url.pathname === `/clients/${clientId}/workplaces`) {
-      return Response.json({ items: [workplaceListItem()] });
-    }
-    if (url.pathname === `/clients/${clientId}/employees`) {
-      return Response.json(pageOf([employeeRecord()]));
-    }
-    if (url.pathname === casePath && method === 'GET') return Response.json({ case: current });
-    if (url.pathname.startsWith(`${casePath}/evidence/`) && url.pathname.endsWith('/download')) {
-      return Response.json({ url: 'https://files.example.test/rampa.jpg', expiresInSeconds: 60 });
-    }
-    if (method === 'PATCH' && url.pathname.startsWith(casePath)) {
-      return Response.json({ case: current });
-    }
+  mockWorkAccidentCase(current, {
+    answers,
+    documents,
+    route: (method, url) =>
+      method === 'PATCH' && url.pathname.startsWith(casePath)
+        ? Response.json({ case: current })
+        : undefined,
   });
 }
 
@@ -69,23 +47,13 @@ const changed = () =>
     { status: 409 }
   );
 
-const step = (key: string) =>
-  screen.getAllByTestId('work-accident-step').find((item) => item.dataset.step === key)!;
-
-async function openPage() {
-  const user = userEvent.setup();
-  mountApp(authFixture(makeSession()).client, casePage);
-  await screen.findByTestId('work-accident-page');
-  return user;
-}
-
 describe('the worker facts of a case', () => {
   it('saves to the worker through the facts alone, and only what changed', async () => {
     mockCase(workAccidentCaseRecord({}, { now }), {
       [`PATCH /clients/${clientId}/employees/${employeeId}/worker-facts`]: () =>
         Response.json({ employee: employeeRecord() }),
     });
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     await user.click(screen.getByTestId('worker-facts-edit'));
     const dialog = await screen.findByTestId('worker-facts-dialog');
     await user.type(within(dialog).getByTestId('facts-childrenInCare'), '2');
@@ -100,7 +68,7 @@ describe('the worker facts of a case', () => {
 
   it('keeps a change for the case only in the case, with the version it opened on', async () => {
     mockCase(workAccidentCaseRecord({}, { now }));
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     await user.click(screen.getByTestId('worker-facts-edit'));
     const dialog = await screen.findByTestId('worker-facts-dialog');
     await user.type(within(dialog).getByTestId('facts-childrenInCare'), '2');
@@ -121,7 +89,7 @@ describe('the worker facts of a case', () => {
 
   it('asks to reopen the form when someone else changed the case meanwhile', async () => {
     mockCase(workAccidentCaseRecord({}, { now }), { [`PATCH ${casePath}`]: changed });
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     await user.click(screen.getByTestId('worker-facts-edit'));
     const dialog = await screen.findByTestId('worker-facts-dialog');
     await user.click(within(dialog).getByTestId('facts-target-case'));
@@ -152,8 +120,8 @@ describe('a date step', () => {
 
   it('records the end of the investigation and completes the step', async () => {
     mockCase(commission);
-    const user = await openPage();
-    const investigation = step('investigation');
+    const user = await openWorkAccidentPage();
+    const investigation = workAccidentStep('investigation');
     await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
     await user.click(within(investigation).getByTestId('work-accident-investigation-ended'));
     const dialog = await screen.findByTestId('work-accident-investigation-dialog');
@@ -188,8 +156,8 @@ describe('a date step', () => {
           ? Response.json({ error: 'internal_error', message: 'Down.' }, { status: 500 })
           : Response.json({ case: { ...commission, updatedAt: saved } }),
     });
-    const user = await openPage();
-    const investigation = step('investigation');
+    const user = await openWorkAccidentPage();
+    const investigation = workAccidentStep('investigation');
     await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
     await user.click(within(investigation).getByTestId('work-accident-investigation-ended'));
     const dialog = await screen.findByTestId('work-accident-investigation-dialog');
@@ -215,8 +183,8 @@ describe('a date step', () => {
         { now }
       )
     );
-    const user = await openPage();
-    const investigation = step('investigation');
+    const user = await openWorkAccidentPage();
+    const investigation = workAccidentStep('investigation');
     await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
     await user.click(within(investigation).getByTestId('work-accident-date-clear'));
     await waitFor(() =>
@@ -243,14 +211,16 @@ describe('the steps that follow the report', () => {
         { now }
       )
     );
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     for (const key of ['fiam', 'fiam_annex']) {
-      await user.click(within(step(key)).getByTestId('work-accident-step-toggle'));
-      expect(within(step(key)).getByTestId('work-accident-step-send')).toBeTruthy();
-      expect(within(step(key)).getByTestId('work-accident-step-done')).toBeTruthy();
+      await user.click(within(workAccidentStep(key)).getByTestId('work-accident-step-toggle'));
+      expect(within(workAccidentStep(key)).getByTestId('work-accident-step-send')).toBeTruthy();
+      expect(within(workAccidentStep(key)).getByTestId('work-accident-step-done')).toBeTruthy();
     }
-    await user.click(within(step('registers')).getByTestId('work-accident-step-toggle'));
-    await user.click(within(step('registers')).getByTestId('work-accident-step-done'));
+    await user.click(
+      within(workAccidentStep('registers')).getByTestId('work-accident-step-toggle')
+    );
+    await user.click(within(workAccidentStep('registers')).getByTestId('work-accident-step-done'));
     await waitFor(() =>
       expect(bodiesOf(`${casePath}/steps/registers`, 'PATCH')).toEqual([{ completed: true }])
     );
@@ -283,8 +253,8 @@ describe('reopening a step done with a date', () => {
         }
       )
     );
-    const user = await openPage();
-    const investigation = step('investigation');
+    const user = await openWorkAccidentPage();
+    const investigation = workAccidentStep('investigation');
     await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
     await user.click(within(investigation).getByTestId('work-accident-step-reopen'));
     const dialog = await screen.findByTestId('work-accident-reopen-dialog');
@@ -313,8 +283,8 @@ describe('reopening a step done with a date', () => {
         { now }
       )
     );
-    const user = await openPage();
-    const investigation = step('investigation');
+    const user = await openWorkAccidentPage();
+    const investigation = workAccidentStep('investigation');
     await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
     await user.click(within(investigation).getByTestId('work-accident-date-change'));
     const dialog = await screen.findByTestId('work-accident-investigation-dialog');
@@ -338,8 +308,10 @@ describe('recording a sending', () => {
       [`PATCH ${casePath}/steps/communication`]: () =>
         Response.json({ error: 'internal', message: 'Failed.' }, { status: 500 }),
     });
-    const user = await openPage();
-    await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+    const user = await openWorkAccidentPage();
+    await user.click(
+      within(workAccidentStep('communication')).getByTestId('work-accident-step-send')
+    );
     const dialog = await screen.findByTestId('work-accident-sending');
     await user.click(within(dialog).getByTestId('sending-save'));
 
@@ -389,8 +361,10 @@ describe('recording a sending', () => {
         { now }
       )
     );
-    const user = await openPage();
-    await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+    const user = await openWorkAccidentPage();
+    await user.click(
+      within(workAccidentStep('communication')).getByTestId('work-accident-step-send')
+    );
     const dialog = await screen.findByTestId('work-accident-sending');
     expect(
       within(dialog)
@@ -418,7 +392,7 @@ describe('the evidence of a case', () => {
     lockedAt: '2026-12-07T12:00:00.000Z',
   };
 
-  it('keeps a sent file and lets it be replaced, then replaced no more', async () => {
+  it('keeps a sent file from deletion and lets it be replaced, then replaced no more', async () => {
     mockCase(
       workAccidentCaseRecord(
         {
@@ -430,7 +404,7 @@ describe('the evidence of a case', () => {
               replacesId: sent.id,
               fileName: 'rampa-2.jpg',
               state: 'ready',
-              lockedAt: null,
+              lockedAt: '2026-12-07T13:00:00.000Z',
             },
             {
               ...file,
@@ -445,7 +419,7 @@ describe('the evidence of a case', () => {
         { now }
       )
     );
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     const rows = screen.getAllByTestId('work-accident-evidence-row');
     const [first, second, pending] = rows as [HTMLElement, HTMLElement, HTMLElement];
 
@@ -456,6 +430,9 @@ describe('the evidence of a case', () => {
 
     await user.click(within(second).getByTestId('work-accident-evidence-actions'));
     expect(await screen.findByTestId('work-accident-evidence-replace')).toBeTruthy();
+    expect(screen.getByTestId('work-accident-evidence-delete').getAttribute('aria-disabled')).toBe(
+      'true'
+    );
     await user.keyboard('{Escape}');
 
     expect(pending.dataset.state).toBe('pending');
@@ -467,20 +444,9 @@ describe('the evidence of a case', () => {
     ).not.toBe('true');
   });
 
-  it('keeps a sent file from deletion but offers a new version of it', async () => {
-    mockCase(workAccidentCaseRecord({ files: [sent] }, { now }));
-    const user = await openPage();
-    const row = screen.getByTestId('work-accident-evidence-row');
-    await user.click(within(row).getByTestId('work-accident-evidence-actions'));
-    expect(await screen.findByTestId('work-accident-evidence-replace')).toBeTruthy();
-    expect(screen.getByTestId('work-accident-evidence-delete').getAttribute('aria-disabled')).toBe(
-      'true'
-    );
-  });
-
   it('ties the upload errors to their fields', async () => {
     mockCase(workAccidentCaseRecord({}, { now }));
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     await user.click(screen.getByTestId('work-accident-evidence-upload'));
     const dialog = await screen.findByTestId('work-accident-evidence-dialog');
     await user.click(within(dialog).getByTestId('work-accident-evidence-save'));
@@ -498,7 +464,7 @@ describe('the evidence of a case', () => {
 describe('the people in a case', () => {
   it('saves the consequence and an incapacity period from the event day on', async () => {
     mockCase(workAccidentCaseRecord({}, { now }));
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     await user.click(screen.getByTestId('work-accident-victim-edit'));
     const dialog = await screen.findByTestId('work-accident-victim-dialog');
     await user.selectOptions(within(dialog).getByTestId('victim-consequence'), 'minor');
@@ -525,7 +491,7 @@ describe('the people in a case', () => {
 
   it('adds a person from outside to the ones already in the case', async () => {
     mockCase(workAccidentCaseRecord({}, { now }));
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     await user.click(screen.getByTestId('work-accident-victim-add'));
     const dialog = await screen.findByTestId('work-accident-add-victim');
     await user.click(within(dialog).getByTestId('add-victim-save'));
@@ -564,7 +530,7 @@ describe('the facts of a case', () => {
         archived: true,
       },
     });
-    const user = await openPage();
+    const user = await openWorkAccidentPage();
     expect(screen.getByTestId('work-accident-place').textContent).toContain('Depozitul vechi');
     await user.click(screen.getByTestId('work-accident-facts-edit'));
     const dialog = await screen.findByTestId('work-accident-facts-dialog');
@@ -623,8 +589,8 @@ describe('the ITM of a case', () => {
         countyCode: 'CJ',
       },
     });
-    await openPage();
-    const communication = step('communication');
+    await openWorkAccidentPage();
+    const communication = workAccidentStep('communication');
     expect(within(communication).getByTestId('work-accident-itm').textContent).toContain(
       itmDirectory.CJ.name
     );
