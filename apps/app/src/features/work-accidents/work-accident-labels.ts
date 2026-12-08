@@ -1,6 +1,7 @@
 import {
   type maritalStatuses,
   type WorkAccidentConsequence,
+  type WorkAccidentDocumentTypeKey,
   type WorkAccidentDossierEntrySection,
   type WorkAccidentEnding,
   type WorkAccidentKind,
@@ -119,3 +120,12 @@ export const dossierSectionLabels: Record<WorkAccidentDossierEntrySection, strin
   q: 'q) Procesul-verbal al poliției rutiere',
   r: 'Alte acte (alin. 2)',
 };
+
+export const caseDocumentTitles = {
+  accident_dossier_index: 'Opisul dosarului',
+  accident_investigation_report: 'Procesul-verbal de cercetare',
+  accident_scene_note: 'Nota de constatare la fața locului',
+  accident_commission_appointment: 'Decizia de numire a comisiei',
+  accident_communication: 'Comunicarea evenimentului (anexa 13)',
+  accident_scene_changes: 'Procesul-verbal al modificărilor la locul evenimentului',
+} as const satisfies Partial<Record<WorkAccidentDocumentTypeKey, string>>;

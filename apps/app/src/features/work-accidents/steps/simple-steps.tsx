@@ -2,6 +2,7 @@ import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
 
 import type { GeneratedType } from '../case-documents';
 import { CommissionBlock } from '../commission-block';
+import { caseDocumentTitles } from '../work-accident-labels';
 import { CaseDocumentLine } from './case-document-line';
 import { DossierPanel } from './dossier-panel';
 import {
@@ -16,7 +17,7 @@ import {
 const stepDocuments = {
   commission_decision: {
     typeKey: 'accident_commission_appointment',
-    name: 'Decizia de numire a comisiei',
+    name: caseDocumentTitles.accident_commission_appointment,
   },
   scene_note: {
     typeKey: 'accident_scene_note',

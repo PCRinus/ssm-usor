@@ -10,7 +10,7 @@ import { DateDialog, type DateDialogRequest } from '../date-dialog';
 import { caseFailure, useCaseActions } from '../use-case-actions';
 import { VictimDialog } from '../victim-dialog';
 import { eventDay } from '../work-accident-format';
-import { incapacityOutcomeLabels } from '../work-accident-labels';
+import { caseDocumentTitles, incapacityOutcomeLabels } from '../work-accident-labels';
 import { CaseDocumentLine } from './case-document-line';
 import {
   type ReopenDate,
@@ -141,13 +141,13 @@ export function InvestigationStep(props: StepBodyProps) {
         accident={accident}
         readOnly={readOnly}
         typeKey="accident_investigation_report"
-        name="Procesul-verbal de cercetare"
+        name={caseDocumentTitles.accident_investigation_report}
       />
       <CaseDocumentLine
         accident={accident}
         readOnly={readOnly}
         typeKey="accident_dossier_index"
-        name="Opisul dosarului"
+        name={caseDocumentTitles.accident_dossier_index}
       />
       {step.extendedDueOn && (
         <StepText>

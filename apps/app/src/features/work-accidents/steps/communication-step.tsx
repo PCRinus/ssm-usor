@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react';
 
 import { SummaryList, SummaryRow } from '@/features/clients/details/summary-list';
 
+import { caseDocumentTitles } from '../work-accident-labels';
 import { WorkerFactsBlock } from '../worker-facts';
 import { CaseDocumentLine } from './case-document-line';
 import { StepActions, type StepBodyProps, StepSendings, StepText } from './step-parts';
@@ -14,7 +15,7 @@ export function CommunicationStep(props: StepBodyProps) {
         accident={props.accident}
         readOnly={props.readOnly}
         typeKey="accident_communication"
-        name="Comunicarea evenimentului (anexa 13)"
+        name={caseDocumentTitles.accident_communication}
       />
       <ItmContact itm={props.itm} seatItm={props.seatItm} itmFromSeat={props.itmFromSeat} />
       <StepSendings {...props} />

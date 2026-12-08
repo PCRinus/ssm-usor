@@ -1,4 +1,4 @@
-import { type GenerateWorkAccidentDocumentRequest, unfilledMark } from '@ssm-usor/contracts';
+import type { GenerateWorkAccidentDocumentRequest } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DropdownMenu,
@@ -23,8 +23,8 @@ import { type ReactNode, useState } from 'react';
 
 import { apiErrorReason } from '@/api/http';
 import { openedHere } from '@/app/opener';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadFailed } from '@/components/load-failed';
+import { DocumentConfirmDialog } from '@/features/documents/document-confirm-dialog';
 import { formatRoDateOf } from '@/lib/dates';
 
 import {
@@ -299,45 +299,26 @@ export function CaseDocumentLine({
           {error}
         </Notice>
       )}
-      <ConfirmDialog
-        open={documents.isSuccess && confirming !== null}
-        busy={busy}
-        testId="work-accident-document"
-        title={
-          confirming === 'regenerate'
-            ? 'Generezi documentul din nou?'
-            : confirming === 'issueUnfilled'
-              ? 'Documentul mai are text de completat'
-              : 'Emiți documentul?'
-        }
-        confirmLabel={
-          confirming === 'regenerate'
-            ? 'Generează din nou'
-            : confirming === 'issueUnfilled'
-              ? 'Emite oricum'
-              : 'Emite'
-        }
-        pendingLabel={confirming === 'regenerate' ? 'Se generează…' : 'Se emite…'}
-        onConfirm={async () => {
-          if (confirming === 'regenerate') {
-            setConfirming(null);
-            await generate();
-          } else {
-            await issue(confirming === 'issueUnfilled');
-          }
-        }}
-        onClose={() => setConfirming(null)}
-      >
-        <span className="font-medium text-foreground">{name}</span>
-        {'. '}
-        {confirming === 'regenerate'
-          ? 'Ciorna a fost modificată de mână. Dacă o generezi din nou, se completează cu datele de acum ale dosarului, iar modificările tale se pierd.'
-          : confirming === 'issueUnfilled'
-            ? `În fișier scrie încă „${unfilledMark}”, acolo unde aplicația nu a avut ce completa. Poți completa de mână pe hârtie, sau deschide documentul și completează înainte. Dacă îl emiți așa, nu se mai modifică decât printr-o ciornă nouă.`
-            : issued
-              ? 'Ciorna o înlocuiește pe cea emisă acum, care rămâne păstrată. Un document emis nu se mai modifică; o corectură este o ciornă nouă. La emitere se face și PDF-ul, ceea ce poate dura câteva secunde.'
-              : 'Un document emis nu se mai modifică; o corectură este o ciornă nouă. La emitere se face și PDF-ul, ceea ce poate dura câteva secunde.'}
-      </ConfirmDialog>
+      {documents.isSuccess && confirming && (
+        <DocumentConfirmDialog
+          confirming={{
+            action: confirming,
+            document: { typeKey, title: name, editable, draft, issued },
+          }}
+          busy={busy}
+          testId="work-accident-document"
+          dataOf="dosarului"
+          onConfirm={async () => {
+            if (confirming === 'regenerate') {
+              setConfirming(null);
+              await generate();
+            } else {
+              await issue(confirming === 'issueUnfilled');
+            }
+          }}
+          onClose={() => setConfirming(null)}
+        />
+      )}
     </div>
   );
 }

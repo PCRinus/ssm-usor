@@ -2,7 +2,14 @@ import { numberedTitle, unfilledMark } from '@ssm-usor/contracts';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
+import type { ClientDocument } from './document-labels';
 import type { Confirming } from './use-document-actions';
+
+type ConfirmedDocument = Pick<
+  ClientDocument,
+  'typeKey' | 'title' | 'editable' | 'draft' | 'issued'
+>;
+type Confirmed = Omit<NonNullable<Confirming>, 'document'> & { document: ConfirmedDocument };
 
 const confirmations = {
   regenerate: {
@@ -37,7 +44,7 @@ const confirmations = {
   },
 } as const;
 
-function confirmationText({ action, document }: NonNullable<Confirming>) {
+function confirmationText({ action, document }: Confirmed, dataOf: string) {
   if (action === 'issueUnfilled') {
     return `În fișier scrie încă „${unfilledMark}”, acolo unde aplicația nu a avut ce completa. Deschide documentul: butonul „locuri de completat” din bara editorului te duce la fiecare. Dacă îl emiți așa, nu mai poate fi modificat decât printr-o ciornă nouă.`;
   }
@@ -55,7 +62,7 @@ function confirmationText({ action, document }: NonNullable<Confirming>) {
       : 'Ciorna și fișierul ei se șterg definitiv. Documentul poate fi generat din nou oricând.';
   }
   if (document.draft?.editedAt) {
-    return 'Ciorna a fost modificată de mână. Dacă o generezi din nou, este completată cu datele de acum ale clientului, iar modificările tale se pierd.';
+    return `Ciorna a fost modificată de mână. Dacă o generezi din nou, este completată cu datele de acum ale ${dataOf}, iar modificările tale se pierd.`;
   }
   if (!document.editable) {
     return document.draft
@@ -72,11 +79,15 @@ function confirmationText({ action, document }: NonNullable<Confirming>) {
 export function DocumentConfirmDialog({
   confirming,
   busy,
+  testId = 'document',
+  dataOf = 'clientului',
   onConfirm,
   onClose,
 }: {
-  confirming: NonNullable<Confirming>;
+  confirming: Confirmed;
   busy: boolean;
+  testId?: string;
+  dataOf?: string;
   onConfirm: () => unknown;
   onClose: () => void;
 }) {
@@ -85,7 +96,7 @@ export function DocumentConfirmDialog({
     <ConfirmDialog
       open
       busy={busy}
-      testId="document"
+      testId={testId}
       title={confirmation.title}
       confirmLabel={confirmation.confirm}
       pendingLabel={confirmation.pending}
@@ -97,7 +108,7 @@ export function DocumentConfirmDialog({
         {numberedTitle(confirming.document.typeKey, confirming.document.title)}
       </span>
       {'. '}
-      {confirmationText(confirming)}
+      {confirmationText(confirming, dataOf)}
     </ConfirmDialog>
   );
 }

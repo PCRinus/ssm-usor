@@ -1,4 +1,4 @@
-import { countyNames, printedDate, type WorkAccidentDocumentTypeKey } from '@ssm-usor/contracts';
+import { countyNames, printedDate } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Table,
@@ -30,6 +30,7 @@ import type { Victim } from './victim-input';
 import { investigatorLabel, momentText, stepTitle } from './work-accident-format';
 import {
   answerLabels,
+  caseDocumentTitles,
   channelLabels,
   consequenceLabels,
   incapacityOutcomeLabels,
@@ -206,18 +207,18 @@ const pageRange = (first: number, last: number) =>
   first === last ? String(first) : `${first}–${last}`;
 
 function expectedRows(accident: AccidentCase, documents: CaseDocument[]): OpisRow[] {
-  const generated = (typeKey: WorkAccidentDocumentTypeKey, name: string): OpisRow => ({
+  const generated = (typeKey: keyof typeof caseDocumentTitles): OpisRow => ({
     key: typeKey,
-    name,
+    name: caseDocumentTitles[typeKey],
     file: null,
     annex: null,
     pages: null,
     state: revisionState(documents.find((document) => document.typeKey === typeKey)),
   });
   return [
-    generated('accident_dossier_index', 'Opisul dosarului'),
-    generated('accident_investigation_report', 'Procesul-verbal de cercetare'),
-    generated('accident_scene_note', 'Nota de constatare la fața locului'),
+    generated('accident_dossier_index'),
+    generated('accident_investigation_report'),
+    generated('accident_scene_note'),
     { key: 'statements', name: 'Declarațiile', file: null, annex: null, pages: null, state: soon },
     ...currentEvidence(accident.files).map((file) => ({
       key: file.id,
@@ -227,16 +228,9 @@ function expectedRows(accident: AccidentCase, documents: CaseDocument[]): OpisRo
       pages: null,
       state: 'Încărcat',
     })),
-    generated('accident_commission_appointment', 'Decizia de numire a comisiei'),
-    generated('accident_communication', 'Comunicarea evenimentului (anexa 13)'),
-    ...(accident.sceneChanged
-      ? [
-          generated(
-            'accident_scene_changes',
-            'Procesul-verbal al modificărilor la locul evenimentului'
-          ),
-        ]
-      : []),
+    generated('accident_commission_appointment'),
+    generated('accident_communication'),
+    ...(accident.sceneChanged ? [generated('accident_scene_changes')] : []),
   ];
 }
 
