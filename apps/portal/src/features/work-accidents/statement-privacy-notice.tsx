@@ -39,11 +39,11 @@ export function StatementPrivacyNoticeText({
       </p>
       <p data-testid="statement-privacy-notice-ai">
         <Trans>
-          Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de
-          la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway,
-          prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează
-          doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra
-          fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți
+          Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență
+          artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data
+          eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează
+          doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de
+          zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți
           completa datele și de mână.
         </Trans>
       </p>

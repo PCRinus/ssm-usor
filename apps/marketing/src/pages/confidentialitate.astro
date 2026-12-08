@@ -76,8 +76,10 @@ const M = legalEntity.filled ? 'span' : 'mark';
       și documentele generate. Datele privind sănătatea pe care platforma le ține în evidențe sunt
       grupa sanguină cu Rh-ul, trecută pe fișa individuală de instruire, și, pentru cercetarea unui
       eveniment, urmarea lui asupra victimei (incapacitate de muncă, invaliditate sau deces) și
-      perioadele de incapacitate. Prelucrăm aceste date ca persoană împuternicită, pentru ca
-      serviciul extern să își îndeplinească obligațiile legale de securitate și sănătate în muncă.
+      perioadele de incapacitate. O declarație dată în cercetarea unui eveniment poate cuprinde și
+      date privind sănătatea pe care le scrie chiar cel care o dă, de exemplu despre rănile sale sau
+      ale altei persoane. Prelucrăm aceste date ca persoană împuternicită, pentru ca serviciul
+      extern să își îndeplinească obligațiile legale de securitate și sănătate în muncă.
     </li>
     <li>
       <strong>Cercetarea evenimentelor.</strong> Când la o firmă client se produce un accident de
@@ -85,13 +87,14 @@ const M = legalEntity.filled ? 'span' : 'mark';
       evenimentului, ale victimelor și ale martorilor, declarațiile și documentele dosarului.
       Lucrătorul căruia i se cere o declarație o scrie și o semnează în portal. Pe declarație se
       păstrează și datele pe care le cere modelul ei din H.G. 1425/2006: prenumele părinților, actul
-      de identitate (tipul, seria, numărul, emitentul și data eliberării) și, dacă lipsesc din
-      datele lucrătorului, CNP-ul, data și locul nașterii, domiciliul și profesia. Poza actului de
-      identitate nu e obligatorie; o văd doar membrii comisiei de cercetare din partea serviciului
-      extern și se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea
-      se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată
-      ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis. Prelucrăm aceste date tot
-      ca persoană împuternicită a serviciului extern.
+      de identitate (tipul, seria, numărul, emitentul și data eliberării), județul nașterii,
+      domiciliul pe rubrici (județ, localitate, stradă, număr) și, dacă lipsesc din datele
+      lucrătorului, CNP-ul, data și locul nașterii și profesia. Poza actului de identitate nu e
+      obligatorie; o văd doar membrii comisiei de cercetare din partea serviciului extern și se
+      șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie
+      fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori
+      cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis. Prelucrăm aceste date tot ca
+      persoană împuternicită a serviciului extern.
     </li>
     <li>
       <strong>Citirea actului de identitate.</strong> Dacă lucrătorul adaugă la declarație poza
@@ -100,7 +103,8 @@ const M = legalEntity.filled ? 'span' : 'mark';
       formularul, iar lucrătorul verifică valorile înainte să semneze. Cloudflare AI Gateway, prin
       Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar
       metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia
-      și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor.
+      și răspunsul modelului cel mult 55 de zile, doar pentru depistarea abuzurilor, și nu le
+      folosește la antrenarea modelelor.
     </li>
     <li>
       <strong>Importul din documente.</strong> Când serviciul extern importă documentele existente

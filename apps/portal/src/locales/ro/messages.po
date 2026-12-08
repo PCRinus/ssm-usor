@@ -292,6 +292,11 @@ msgstr "Ai semnat instruirea. Semnătura e pe fișa lucrătorului."
 msgid "Ai semnat instruirea. Semnătura e pe fișa ta."
 msgstr "Ai semnat instruirea. Semnătura e pe fișa ta."
 
+#. placeholder {0}: day(agreement.renewal.employeeSignedAt)
+#: src/features/signing/agreement-section.tsx
+msgid "Ai semnat versiunea actualizată pe {0}. Așteaptă semnătura angajatorului."
+msgstr "Ai semnat versiunea actualizată pe {0}. Așteaptă semnătura angajatorului."
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Aici vezi instruirile tale, fișele tale individuale de instruire și datele tale de identificare, așa cum sunt trecute pe fișe."
 msgstr "Aici vezi instruirile tale, fișele tale individuale de instruire și datele tale de identificare, așa cum sunt trecute pe fișe."
@@ -303,6 +308,10 @@ msgstr "Aici vezi, în numele angajatorului, lucrătorii companiei cu stadiul in
 #: src/features/participation/participation-picker.tsx
 msgid "Alege clientul"
 msgstr "Alege clientul"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Alege județul"
+msgstr "Alege județul"
 
 #: src/features/signing/signing-page.tsx
 msgid "Alegi"
@@ -380,6 +389,10 @@ msgstr "Anual scadent"
 msgid "anulată"
 msgstr "anulată"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ap."
+msgstr "Ap."
+
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura ta ({roles})."
 msgstr "Așteaptă semnătura ta ({roles})."
@@ -408,6 +421,10 @@ msgstr "Bifează că datele tale sunt corecte sau spune ce nu e corect."
 #: src/features/signing/signing-page.tsx
 msgid "Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat."
 msgstr "Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Bl."
+msgstr "Bl."
 
 #: src/features/training/use-sheet-actions.ts
 msgid "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal sau descarcă fișa."
@@ -603,6 +620,14 @@ msgstr "Codul vine prin SMS, iar SMS-urile pleacă doar spre numere din România
 msgid "Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu adresa de email la care ai primit invitația sau spune-i specialistului SSM să-ți adauge una."
 msgstr "Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu adresa de email la care ai primit invitația sau spune-i specialistului SSM să-ți adauge una."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Completează sau bifează „nu e cazul”."
+msgstr "Completează sau bifează „nu e cazul”."
+
+#: src/features/signing/signing-messages.ts
+msgid "Completează toate rubricile declarației sau bifează „nu e cazul” acolo unde nu ai ce scrie."
+msgstr "Completează toate rubricile declarației sau bifează „nu e cazul” acolo unde nu ai ce scrie."
+
 #: src/lib/labels.ts
 msgid "Conducător al locului de muncă"
 msgstr "Conducător al locului de muncă"
@@ -670,8 +695,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway, prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți completa datele și de mână."
-msgstr "Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway, prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți completa datele și de mână."
+msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgstr "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
@@ -767,6 +792,10 @@ msgstr "Declarația nu are rubricile așteptate. Spune-i specialistului."
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
 msgstr "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu mai poate fi semnată. Spune-i specialistului."
+msgstr "Declarația nu mai poate fi semnată. Spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
@@ -874,6 +903,10 @@ msgstr "Eliberat la"
 #: src/features/auth/sign-in-page.tsx
 msgid "Email sau număr de telefon"
 msgstr "Email sau număr de telefon"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Et."
+msgstr "Et."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Evenimentul"
@@ -1185,6 +1218,10 @@ msgstr "Introducerea unei noi tehnologii sau proceduri de lucru"
 msgid "Introducerea unui echipament de muncă sau modificarea celui existent"
 msgstr "Introducerea unui echipament de muncă sau modificarea celui existent"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Județul"
+msgstr "Județul"
+
 #. placeholder {0}: day(agreement.employeeSignedAt)
 #: src/features/signing/agreement-section.tsx
 msgid "L-ai semnat pe {0}. Așteaptă semnătura angajatorului."
@@ -1206,6 +1243,10 @@ msgstr "Limba"
 #: src/components/file-link-button.tsx
 msgid "Linkul nu s-a putut pregăti. Apasă ca să încerci din nou."
 msgstr "Linkul nu s-a putut pregăti. Apasă ca să încerci din nou."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Localitatea"
+msgstr "Localitatea"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Locul"
@@ -1348,6 +1389,10 @@ msgstr "Nimic din ce ai trimis deja nu se pierde."
 msgid "Nimic nu mai așteaptă semnătura ta."
 msgstr "Nimic nu mai așteaptă semnătura ta."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Nr."
+msgstr "Nr."
+
 #: src/features/signing/signing-messages.ts
 msgid "Nu a putut fi semnat. Încearcă din nou; dacă se repetă, spune-i specialistului."
 msgstr "Nu a putut fi semnat. Încearcă din nou; dacă se repetă, spune-i specialistului."
@@ -1435,6 +1480,10 @@ msgstr "Nu avem o adresă de email sau un telefon la care să-ți trimitem codul
 #: src/features/work-accidents/statement-form.tsx
 msgid "Nu avem un e-mail sau un telefon la care să-ți trimitem codul de semnare. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
 msgstr "Nu avem un e-mail sau un telefon la care să-ți trimitem codul de semnare. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "nu e cazul"
+msgstr "nu e cazul"
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Nu îți putem trimite codul acum."
@@ -1720,6 +1769,10 @@ msgstr "S-au semnat {signed} din {0}. Vezi mai jos ce a rămas nesemnat și de c
 msgid "Salvat. Poți reveni oricând să continui."
 msgstr "Salvat. Poți reveni oricând să continui."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Sc."
+msgstr "Sc."
+
 #: src/lib/labels.ts
 msgid "Scadentă"
 msgstr "Scadentă"
@@ -1821,6 +1874,10 @@ msgstr "Se trimite…"
 msgid "Se verifică…"
 msgstr "Se verifică…"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Sector"
+msgstr "Sector"
+
 #: src/lib/labels.ts
 msgid "Șef echipă de primă intervenție"
 msgstr "Șef echipă de primă intervenție"
@@ -1833,7 +1890,7 @@ msgstr "Semnarea nu este disponibilă acum. Încearcă din nou mai târziu."
 msgid "Semnat"
 msgstr "Semnat"
 
-#. placeholder {0}: day(agreement.employeeSignedAt)
+#. placeholder {0}: day(employeeSignedAt)
 #: src/features/signing/client-signatures-page.tsx
 msgid "Semnat de lucrător pe {0}; așteaptă semnătura ta."
 msgstr "Semnat de lucrător pe {0}; așteaptă semnătura ta."
@@ -1987,6 +2044,10 @@ msgstr "SSM Ușor, acasă"
 #: src/features/employees/employees-page.tsx
 msgid "Stadiul instruirii fiecărui lucrător; deschide unul pentru instruirile și fișele lui."
 msgstr "Stadiul instruirii fiecărui lucrător; deschide unul pentru instruirile și fișele lui."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Strada"
+msgstr "Strada"
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Studii"

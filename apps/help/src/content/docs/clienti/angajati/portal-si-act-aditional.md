@@ -201,7 +201,7 @@ Actul adițional la contractul individual de muncă e acordul lucrătorului de a
 
 Lucrătorul semnează actul în portal, unde îl găsește de la prima autentificare, înaintea oricărei instruiri. Apoi administratorul clientului îl contrasemnează în portal pentru angajator, pentru că la modificarea contractului părțile folosesc același tip de semnătură: dacă lucrătorul semnează electronic, semnează electronic și angajatorul (Codul muncii, art. 16 alin. (1⁷)).
 
-Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile. Lipsa apare ca avertisment, **Act adițional nesemnat**, pe pagina lui și în portal. Pentru declarațiile din cercetarea unui eveniment, lucrătorul poate semna electronic numai după ce acordul care le acoperă intră în vigoare. Dacă actul vechi acoperă doar instruirile, lucrătorul și angajatorul semnează întâi versiunea nouă. Dacă lucrătorul a retras acordul, îi iei declarația pe hârtie. Pe pagina lucrătorului, avertismentul stă și în capul paginii, iar tabul **Portal** are un triunghi galben; după semnătura lucrătorului, până contrasemnează administratorul, scrie **Act adițional așteaptă angajatorul**. Capul paginii nu-l arată la un lucrător fără acces și fără invitație în portal, după revenirea la semnarea de mână, la un fost lucrător și la un client arhivat.
+Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile. Lipsa apare ca avertisment, **Act adițional nesemnat**, pe pagina lui și în portal. Pentru declarațiile din cercetarea unui eveniment, lucrătorul poate semna electronic numai după ce acordul care le acoperă intră în vigoare. Dacă actul vechi acoperă doar instruirile, lucrătorul și angajatorul semnează întâi versiunea nouă. Portalul i-o oferă lucrătorului numai când are o declarație cerută. Până o semnează și administratorul clientului, actul vechi rămâne în vigoare, iar panoul îți arată rândul **Versiunea nouă**, cu data semnăturii lucrătorului. Dacă lucrătorul a retras acordul, îi iei declarația pe hârtie. Pe pagina lucrătorului, avertismentul stă și în capul paginii, iar tabul **Portal** are un triunghi galben; după semnătura lucrătorului, până contrasemnează administratorul, scrie **Act adițional așteaptă angajatorul**. Capul paginii nu-l arată la un lucrător fără acces și fără invitație în portal, după revenirea la semnarea de mână, la un fost lucrător și la un client arhivat.
 
 ### Stările actului adițional
 
@@ -233,7 +233,7 @@ Când lipsește unul dintre ele, panoul arată un rând galben cu ce lipsește �
 Pentru un lucrător care semnează de mână: **Descarcă actul pentru semnare pe hârtie**, tipărește-l și dă-l spre semnare lucrătorului și angajatorului. Apoi alege **Înregistrează actul semnat pe hârtie…**:
 
 - **Data semnării** e ziua în care l-au semnat; din start e azi și nu poate fi în viitor. Poate fi și dinaintea angajării, ca un act semnat odată cu contractul.
-- Bifează **Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2)** dacă textul semnat le cuprinde. Fără bifă, se înregistrează versiunea care acoperă instruirile.
+- **Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2)** e bifat din start, pentru că actul pe care îl descarci acum e versiunea 2. Scoate bifa doar pentru un act vechi, care acoperă numai instruirile.
 - **Scanul actului** e opțional. Îl tragi în dialog sau îl alegi cu **Alege fișierul**, ca PDF sau imagine; la înregistrare se salvează în **Documente**, la lucrător. Dacă l-ai încărcat deja acolo, îl alegi din lista de dedesubt.
 
 După înregistrare, rândul **Scan** deschide scanul.
@@ -258,6 +258,6 @@ Cât timp anexa nu e emisă, panoul actului adițional arată un rând galben ș
 
 H.G. 1425/2006, art. 123 lit. g) și h), cere ca declarația să urmeze modelul din anexa nr. 14 și să fie însoțită de forma tehnoredactată, certificată ca fiind conformă cu originalul și semnată de inspectorul care a efectuat cercetarea sau de un membru al comisiei.
 
-Când faci parte din comisie, deschide originalul, verifică ce atestă rubrica **Dată în fața mea/noastră** și compară copia tehnoredactată cu originalul. Dacă declarația a fost semnată în portal, **Pune în dosar** adaugă semnătura ta la rubrica de pe original și certifică forma tehnoredactată cu același cod. Tu răspunzi pentru ceea ce atestă rubrica și pentru conformitatea copiei.
+Când faci parte din comisie, deschide originalul, verifică ce atestă rubrica **Dată în fața mea/noastră** și compară copia tehnoredactată cu originalul. Dacă declarația a fost semnată în portal, **Pune în dosar** trece ziua de azi la rubrica de pe original, adaugă semnătura ta și certifică forma tehnoredactată, cu aceeași zi, cu același cod. O declarație semnată pe un formular mai vechi, fără rubrica ta, nu mai poate fi pusă în dosar: anulează declarația și cere-o din nou. Tu răspunzi pentru ceea ce atestă rubrica și pentru conformitatea copiei.
 
 Pentru o declarație dată pe hârtie, verifică rubrica pe originalul semnat și încarcă acel original. Când alegi **Pune în dosar**, semnezi forma tehnoredactată și certifici că este conformă cu originalul pe hârtie.

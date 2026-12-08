@@ -316,7 +316,7 @@ A worker who leaves keeps portal access, as ADR 022 decided. A participant revok
 
   By then the data it was read for sits in the statement.
 
-- **No logging of ID reads.** The photo is sent for reading with the gateway's request logging turned off. If the gateway cannot turn it off for one route, the read goes straight to the model provider. The privacy texts then name the provider and say it may keep the request for up to 30 days.
+- **No logging of ID reads.** The photo is sent for reading through the gateway with its request logging turned off; the gateway keeps only billing data. The model provider (Google, on the paid Gemini API) keeps the request and the response for up to 55 days, only to detect abuse, and does not train on them. The privacy texts name the provider and say so.
 - **"Exportă tot"** of ADR 029 gains, per client, each case as a folder:
   - the numbered dossier;
   - every issued document;

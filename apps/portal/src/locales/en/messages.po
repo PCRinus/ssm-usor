@@ -242,7 +242,7 @@ msgstr "You have started this test; pick up where you left off."
 
 #: src/features/signing/signing-messages.ts
 msgid "Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator."
-msgstr ""
+msgstr "You need the addendum that covers statements, signed by the employer too."
 
 #: src/features/tests/test-result.tsx
 msgid "Ai promovat testul"
@@ -250,11 +250,11 @@ msgstr "You passed the test"
 
 #: src/features/signing/signing-messages.ts
 msgid "Ai retras acordul de semnare electronică. Dă declarația pe hârtie."
-msgstr ""
+msgstr "You withdrew your agreement to sign electronically. Give the statement on paper."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Ai retras acordul de semnare electronică. Specialistul îți dă declarația pe hârtie."
-msgstr ""
+msgstr "You withdrew your agreement to sign electronically. The specialist will give you the statement on paper."
 
 #: src/features/signing/agreement-section.tsx
 msgid "Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie."
@@ -292,6 +292,11 @@ msgstr "You signed the training. The signature is on the employee's sheet."
 msgid "Ai semnat instruirea. Semnătura e pe fișa ta."
 msgstr "You signed the training. The signature is on your sheet."
 
+#. placeholder {0}: day(agreement.renewal.employeeSignedAt)
+#: src/features/signing/agreement-section.tsx
+msgid "Ai semnat versiunea actualizată pe {0}. Așteaptă semnătura angajatorului."
+msgstr "You signed the updated version on {0}. It awaits the employer’s signature."
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Aici vezi instruirile tale, fișele tale individuale de instruire și datele tale de identificare, așa cum sunt trecute pe fișe."
 msgstr "Here you see your training sessions, your individual training sheets and your identification details, as they appear on the sheets."
@@ -303,6 +308,10 @@ msgstr "Here you see, on the employer's behalf, the company's employees with the
 #: src/features/participation/participation-picker.tsx
 msgid "Alege clientul"
 msgstr "Choose the client"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Alege județul"
+msgstr "Choose the county"
 
 #: src/features/signing/signing-page.tsx
 msgid "Alegi"
@@ -370,7 +379,7 @@ msgstr "The employer does not have these details. Fill them in; they stay on the
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Angajatorul trebuie să contrasemneze actul adițional înainte să poți semna declarația."
-msgstr ""
+msgstr "The employer must countersign the addendum before you can sign the statement."
 
 #: src/lib/labels.ts
 msgid "Anual scadent"
@@ -379,6 +388,10 @@ msgstr "Annual test due"
 #: src/features/tests/test-sheet-line.tsx
 msgid "anulată"
 msgstr "voided"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ap."
+msgstr "Apt."
 
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura ta ({roles})."
@@ -409,6 +422,10 @@ msgstr "Tick that your details are correct, or say what is wrong."
 msgid "Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat."
 msgstr "Tick what you want to sign. We send you a code, and the code signs only what you ticked."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Bl."
+msgstr "Bldg."
+
 #: src/features/training/use-sheet-actions.ts
 msgid "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal sau descarcă fișa."
 msgstr "The browser blocked the new window. Allow pop-up windows for the portal or download the sheet."
@@ -425,7 +442,7 @@ msgstr "Welcome, {0}"
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
-msgstr ""
+msgstr "To sign the statement, you need the addendum that also covers statements. Sign it first."
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Calificare"
@@ -603,6 +620,14 @@ msgstr "The code comes by SMS, and SMS go only to Romanian numbers (+40)."
 msgid "Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu adresa de email la care ai primit invitația sau spune-i specialistului SSM să-ți adauge una."
 msgstr "Codes by SMS go only to Romanian numbers (+40). Sign in with the email address your invitation came to, or ask your SSM specialist to add one."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Completează sau bifează „nu e cazul”."
+msgstr "Fill this in or tick “not applicable”."
+
+#: src/features/signing/signing-messages.ts
+msgid "Completează toate rubricile declarației sau bifează „nu e cazul” acolo unde nu ai ce scrie."
+msgstr "Fill in every box of the statement, or tick “not applicable” where you have nothing to write."
+
 #: src/lib/labels.ts
 msgid "Conducător al locului de muncă"
 msgstr "Workplace manager"
@@ -670,8 +695,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "If the address is known, a code is on its way to <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway, prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți completa datele și de mână."
-msgstr ""
+msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgstr "If you photograph your ID card so the form fills itself in, an AI model (Google Gemini) reads the series, number, issuer and issue date from the photo. The photo reaches it through Cloudflare, which does not log the request and keeps only billing data. Google may keep the photo and the model’s answer for up to 55 days, only to detect abuse, and does not use them to train models. You can also fill in the details by hand."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
@@ -767,6 +792,10 @@ msgstr "The statement does not have the expected fields. Tell the specialist."
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
 msgstr "The statement no longer awaits your signature: it was signed or voided in the meantime."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu mai poate fi semnată. Spune-i specialistului."
+msgstr "The statement can no longer be signed. Tell the specialist."
 
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
@@ -874,6 +903,10 @@ msgstr "Issued on"
 #: src/features/auth/sign-in-page.tsx
 msgid "Email sau număr de telefon"
 msgstr "Email or phone number"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Et."
+msgstr "Floor"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Evenimentul"
@@ -1185,6 +1218,10 @@ msgstr "Introduction of a new technology or work procedure"
 msgid "Introducerea unui echipament de muncă sau modificarea celui existent"
 msgstr "Introduction of new work equipment or a change to existing equipment"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Județul"
+msgstr "County"
+
 #. placeholder {0}: day(agreement.employeeSignedAt)
 #: src/features/signing/agreement-section.tsx
 msgid "L-ai semnat pe {0}. Așteaptă semnătura angajatorului."
@@ -1206,6 +1243,10 @@ msgstr "Language"
 #: src/components/file-link-button.tsx
 msgid "Linkul nu s-a putut pregăti. Apasă ca să încerci din nou."
 msgstr "The link could not be prepared. Tap to try again."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Localitatea"
+msgstr "Locality"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Locul"
@@ -1348,6 +1389,10 @@ msgstr "Nothing you have already sent is lost."
 msgid "Nimic nu mai așteaptă semnătura ta."
 msgstr "Nothing waits for your signature any more."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Nr."
+msgstr "No."
+
 #: src/features/signing/signing-messages.ts
 msgid "Nu a putut fi semnat. Încearcă din nou; dacă se repetă, spune-i specialistului."
 msgstr "It could not be signed. Try again; if it happens again, tell your specialist."
@@ -1435,6 +1480,10 @@ msgstr "We have no email address or phone number to send your code to. Tell your
 #: src/features/work-accidents/statement-form.tsx
 msgid "Nu avem un e-mail sau un telefon la care să-ți trimitem codul de semnare. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
 msgstr "We have no email or phone to send you a signing code. The specialist will give you the statement on paper to fill in and sign by hand."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "nu e cazul"
+msgstr "not applicable"
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Nu îți putem trimite codul acum."
@@ -1588,7 +1637,7 @@ msgstr "Photo of the identity document"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
 msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
-msgstr ""
+msgstr "The photo of your ID is optional. Only the commission members from the service provider see it. It is deleted when the labour inspectorate approves the dossier, when the investigation ends without the dossier having been sent, or 30 days after the statement was voided or the investigation ended without approval although the dossier was sent."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Poza actului e păstrată cu declarația."
@@ -1720,6 +1769,10 @@ msgstr "{signed} of {0} were signed. See below what is still unsigned and why."
 msgid "Salvat. Poți reveni oricând să continui."
 msgstr "Saved. You can come back any time to continue."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Sc."
+msgstr "Entr."
+
 #: src/lib/labels.ts
 msgid "Scadentă"
 msgstr "Due"
@@ -1821,6 +1874,10 @@ msgstr "Sending…"
 msgid "Se verifică…"
 msgstr "Checking…"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Sector"
+msgstr "Sector"
+
 #: src/lib/labels.ts
 msgid "Șef echipă de primă intervenție"
 msgstr "First-intervention team leader"
@@ -1833,7 +1890,7 @@ msgstr "Signing is not available right now. Try again later."
 msgid "Semnat"
 msgstr "Signed"
 
-#. placeholder {0}: day(agreement.employeeSignedAt)
+#. placeholder {0}: day(employeeSignedAt)
 #: src/features/signing/client-signatures-page.tsx
 msgid "Semnat de lucrător pe {0}; așteaptă semnătura ta."
 msgstr "Signed by the employee on {0}; waiting for your signature."
@@ -1987,6 +2044,10 @@ msgstr "SSM Ușor, home"
 #: src/features/employees/employees-page.tsx
 msgid "Stadiul instruirii fiecărui lucrător; deschide unul pentru instruirile și fișele lui."
 msgstr "The training state of each employee; open one for their training sessions and sheets."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Strada"
+msgstr "Street"
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Studii"
@@ -2171,7 +2232,7 @@ msgstr "Version <0>{version}</0>"
 
 #: src/features/signing/agreement-section.tsx
 msgid "Versiunea actualizată așteaptă semnătura ta."
-msgstr ""
+msgstr "The updated version awaits your signature."
 
 #: src/app/commit-version.tsx
 msgid "Versiunea portalului: {version}, commit {commitSha}"
