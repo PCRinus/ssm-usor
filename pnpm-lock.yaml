@@ -224,6 +224,9 @@ importers:
       hono:
         specifier: ^4.13.16
         version: 4.13.16
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2
@@ -263,13 +266,13 @@ importers:
     dependencies:
       '@docx-editor.dev/core':
         specifier: 'catalog:'
-        version: 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)
+        version: 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
         version: 2.38.0
       '@docx-editor.dev/react':
         specifier: 'catalog:'
-        version: 2.38.0(@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.38.0(@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers':
         specifier: ^7.0.9
         version: 7.0.10(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
@@ -859,7 +862,7 @@ importers:
     devDependencies:
       '@docx-editor.dev/core':
         specifier: 'catalog:'
-        version: 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)
+        version: 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
         version: 2.38.0
@@ -3138,6 +3141,12 @@ packages:
     resolution: {integrity: sha512-Fa2Iyw7kaDRzGMfNYNUXNW2zbL5FQVDgSOcbDHdzBrDEdpqOqg8TcZ68F22ol6NJ9IGzvUdmeyZypLW5dyhqsg==}
     cpu: [x64]
     os: [win32]
+
+  '@pdf-lib/standard-fonts@1.0.0':
+    resolution: {integrity: sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA==}
+
+  '@pdf-lib/upng@1.0.1':
+    resolution: {integrity: sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==}
 
   '@peculiar/asn1-asym-key@3.1.0':
     resolution: {integrity: sha512-7wnoQf0UFnt5EN1fK5EYGmWnH+rRP7WjCLSxRflvLvnLfImnLBrY755H0dNURWK0+3kSaP1LHuq0cFBOwrI/Ng==}
@@ -7499,6 +7508,9 @@ packages:
     resolution: {integrity: sha512-5s6y6g3akGMF98eemb+3QZAWTCUHyox40TJOwcY4M1w40RvoXrfbRUVmY02RlRiEPyE6KVaM0xxfF4+4vjSJTQ==}
     hasBin: true
 
+  pdf-lib@1.17.1:
+    resolution: {integrity: sha512-V/mpyJAoTsN4cnP31vc0wfNA1+p20evqqnap0KLoRUN0Yk/p3wN52DOEsL4oBFcLdb76hlpKPtzJIgo67j/XLw==}
+
   pdfjs-dist@6.5.438:
     resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
     engines: {node: '>=22.13.0 || >=24'}
@@ -9641,7 +9653,7 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)':
+  '@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)':
     dependencies:
       '@docx-editor.dev/i18n': 2.39.0
       bidi-js: 1.1.0
@@ -9655,6 +9667,8 @@ snapshots:
       prosemirror-state: 1.4.4
       prosemirror-view: 1.43.0
       utif2: 4.1.0
+    optionalDependencies:
+      pdf-lib: 1.17.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
 
@@ -9662,9 +9676,9 @@ snapshots:
 
   '@docx-editor.dev/i18n@2.39.0': {}
 
-  '@docx-editor.dev/react@2.38.0(@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@docx-editor.dev/react@2.38.0(@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@docx-editor.dev/core': 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)
+      '@docx-editor.dev/core': 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/i18n': 2.39.0
       '@radix-ui/react-select': 2.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
@@ -10716,6 +10730,14 @@ snapshots:
 
   '@pagefind/windows-x64@1.5.2':
     optional: true
+
+  '@pdf-lib/standard-fonts@1.0.0':
+    dependencies:
+      pako: 1.0.11
+
+  '@pdf-lib/upng@1.0.1':
+    dependencies:
+      pako: 1.0.11
 
   '@peculiar/asn1-asym-key@3.1.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(asn1js@4.1.0)':
     dependencies:
@@ -15295,6 +15317,13 @@ snapshots:
   pbf@5.2.1:
     dependencies:
       protocol-buffers-schema: 3.6.1
+
+  pdf-lib@1.17.1:
+    dependencies:
+      '@pdf-lib/standard-fonts': 1.0.0
+      '@pdf-lib/upng': 1.0.1
+      pako: 1.0.11
+      tslib: 1.14.1
 
   pdfjs-dist@6.5.438:
     optionalDependencies:

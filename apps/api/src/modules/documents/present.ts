@@ -193,6 +193,13 @@ function toRevision(
   };
 }
 
+export function presentRevisions(document: DocumentRow): DocumentRevision[] {
+  const lookup = { annexed: new Map(), current: new Map() };
+  return [...document.document_revisions]
+    .sort((a, b) => b.revision - a.revision)
+    .map((revision) => toRevision(document, revision, null, lookup));
+}
+
 // Without facts for a document that is not merged from them: the service contract.
 function toDocument(
   document: DocumentRow,

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import {
   apiErrorResponseSchema,
   workAccidentCaseResponseSchema,
@@ -5,6 +7,8 @@ import {
   workAccidentListResponseSchema,
   workAccidentSendingResponseSchema,
 } from '@ssm-usor/contracts';
+import { documentText } from '@ssm-usor/document-engine';
+import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { apiRequest } from '../../test/request';
@@ -298,6 +302,8 @@ it('records a sending and its evidence IDs in the same RPC', async () => {
     answer_note: null,
     created_at: now,
     work_accident_sending_files: [{ evidence_file_id: fileId }],
+    work_accident_sending_documents: [],
+    work_accident_sending_documents: [],
   };
   upstream({
     [saveSending]: () => sendingId,
@@ -310,11 +316,13 @@ it('records a sending and its evidence IDs in the same RPC', async () => {
     channel: entry.channel,
     registrationNumber: entry.registration_number,
     evidenceFileIds: [fileId],
+    documentRevisionIds: [documentId],
   });
   expect(response.status).toBe(201);
   expect(callsTo(saveSending)[0]?.body).toMatchObject({
     p_case_id: caseId,
     p_evidence_file_ids: [fileId],
+    p_document_revision_ids: [documentId],
   });
   expect(
     workAccidentSendingResponseSchema.parse(await response.json()).sending.evidenceFileIds
@@ -336,6 +344,7 @@ it('updates only the supplied sending answer fields under the requested client a
         answer_note: null,
         created_at: now,
         work_accident_sending_files: [{ evidence_file_id: fileId }],
+        work_accident_sending_documents: [],
       },
     ],
   });
@@ -716,3 +725,465 @@ it('empties the statement folder and the case documents before deleting the case
     order.indexOf('DELETE /storage/v1/object/documents')
   );
 });
+
+const caseDocumentsPath = `${path}/documents`;
+const revisionId = '9a700000-0000-4000-8000-000000000004';
+const wordPath = `${caseDocumentsPath}/${documentId}/revisions/${revisionId}/word`;
+const downloadPath = `${caseDocumentsPath}/${documentId}/revisions/${revisionId}/download`;
+const revisionPath = `${caseDocumentsPath}/${documentId}/revisions/${revisionId}`;
+const caseDocumentRows = '/rest/v1/client_documents';
+const caseRevisionRows = '/rest/v1/document_revisions';
+const caseTemplate = (type: string) =>
+  new Uint8Array(
+    readFileSync(
+      new URL(`../../../../../packages/document-engine/templates/${type}.docx`, import.meta.url)
+    )
+  );
+const caseWord = caseTemplate('accident_communication');
+const storedDraft = {
+  id: revisionId,
+  revision: 1,
+  status: 'draft',
+  docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
+  pdf_path: null,
+  generation_id: null,
+  data_snapshot: null,
+  edited_at: null,
+  issued_at: null,
+  created_at: now,
+  document_generations: null,
+  document_template_versions: null,
+};
+const storedCaseDocument = {
+  id: documentId,
+  client_id: clientId,
+  type_key: 'accident_communication',
+  title: 'Comunicare eveniment',
+  decision_number: null,
+  period: null,
+  document_group: 'other',
+  work_accident_victim_id: null,
+  work_accident_statement_id: null,
+  document_revisions: [storedDraft],
+};
+const pdfBody = new TextEncoder().encode('%PDF-1.7\n');
+const convertDocx = async () => pdfBody.buffer;
+const pdfBindings = {
+  ...env,
+  PDF_CONVERSION: 'service',
+  PDF: {
+    convertDocx,
+    convertDocuments: convertDocx,
+    convertForm: convertDocx,
+    mergePdfs: convertDocx,
+  },
+};
+
+function documentUpstream(overrides: UpstreamRoutes = {}) {
+  upstream({
+    [caseDocumentRows]: () => [storedCaseDocument],
+    '/rest/v1/rpc/lock_work_accident_document': () => true,
+    '/rest/v1/rpc/unlock_work_accident_document': () => null,
+    [caseRevisionRows]: () => [
+      {
+        ...storedDraft,
+        client_documents: storedCaseDocument,
+        document_signed_copies: null,
+      },
+    ],
+    '/rest/v1/clients': () => [
+      {
+        ...client,
+        legal_name: 'Rapid Livrări S.R.L.',
+        cui: '1590082',
+        caen_code: '5320',
+        trade_register_number: 'J12/1/2022',
+        locality: 'Cluj-Napoca',
+        county_code: 'CJ',
+        address_line: 'Strada Atelierului 10',
+        contact_phone: null,
+        legal_representative_name: null,
+        legal_representative_role: null,
+      },
+    ],
+    '/rest/v1/organizations': () => [
+      { name: 'Prevenire Plus', legal_name: 'Prevenire Plus S.R.L.' },
+    ],
+    '/rest/v1/document_templates': ({ url }) => {
+      const type =
+        /accident_[a-z_]+/.exec(url.searchParams.get('type_key') ?? '')?.[0] ??
+        'accident_communication';
+      return [
+        {
+          type_key: type,
+          title: 'Document',
+          document_template_versions: [
+            { id: 'template-1', version: 1, storage_path: `${type}.docx` },
+          ],
+        },
+      ];
+    },
+    'POST /storage/v1/object/sign/*': ({ url }) => ({
+      signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t`,
+    }),
+    'GET /storage/v1/object/sign/document-templates/*': ({ url }) =>
+      new Response(caseTemplate(url.pathname.split('/').at(-1)!.replace('.docx', ''))),
+    'GET /storage/v1/object/sign/documents/*': () => new Response(caseWord),
+    'POST /storage/v1/object/documents/*': () => ({ Key: 'documents/saved.docx' }),
+    ...overrides,
+  });
+}
+
+it('lists all case revisions by number and leaves a closed case readable', async () => {
+  documentUpstream({
+    [getRows]: () => [{ ...row, ending: 'not_work_accident', closed_at: now }],
+    [caseDocumentRows]: () => [
+      {
+        ...storedCaseDocument,
+        document_revisions: [
+          { ...storedDraft, status: 'superseded', issued_at: now },
+          { ...storedDraft, id: statementId, revision: 2, status: 'issued', issued_at: now },
+        ],
+      },
+    ],
+  });
+  const response = await request(caseDocumentsPath);
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  expect(result).toMatchObject({
+    documents: [
+      {
+        editable: false,
+        revisions: [
+          { revision: 2, status: 'issued' },
+          { revision: 1, status: 'superseded' },
+        ],
+      },
+    ],
+  });
+});
+
+it('generates a new draft and preserves its fact snapshot when the worker changes', async () => {
+  const worker = {
+    id: employeeId,
+    first_name: 'Andrei',
+    last_name: 'Mihăilescu',
+    cnp: null,
+    birth_date: null,
+    birth_place: null,
+    home_address: null,
+    residence_address: null,
+    job_title: 'Curier',
+    qualification: null,
+    authorizations: null,
+    hired_at: '2021-01-02',
+    client_workplaces: null,
+    cor_code: '962101',
+    citizenship: 'română',
+    first_employment_on: null,
+    occupation_started_on: null,
+    marital_status: 'married',
+    children_in_care: 3,
+    minor_children_in_care: null,
+    other_dependants: null,
+  };
+  const victim = {
+    ...row.work_accident_victims[0]!,
+    employee_id: employeeId,
+    outside_name: null,
+    outside_employer_name: null,
+    registering_employer_name: null,
+    worker_facts_override: { childrenInCare: 0 },
+    employees: worker,
+  };
+  let documentExists = false;
+  let saved: unknown;
+  documentUpstream({
+    [getRows]: () => [{ ...row, work_accident_victims: [victim, row.work_accident_victims[0]] }],
+    '/rest/v1/employees': () => [worker],
+    '/rest/v1/training_records': () => [],
+    [`POST ${caseDocumentRows}`]: () => {
+      documentExists = true;
+      return [storedCaseDocument];
+    },
+    [caseDocumentRows]: () =>
+      documentExists
+        ? [
+            {
+              ...storedCaseDocument,
+              document_revisions: saved ? [{ ...storedDraft, data_snapshot: saved }] : [],
+            },
+          ]
+        : [],
+    [`POST ${caseRevisionRows}`]: ({ body }) => {
+      saved = (body as { data_snapshot: unknown }).data_snapshot;
+      return [{ id: revisionId }];
+    },
+  });
+  const generate = `${caseDocumentsPath}/accident_communication/generate`;
+  const response = await request(generate, 'POST', {});
+  expect(response.status).toBe(200);
+  expect(saved).toMatchObject({
+    victimGroups: [
+      {
+        first: { occupation: 'Curier', childrenInCare: '0', age: '' },
+        second: { lastName: 'ANDREI MIHĂILESCU', occupation: '', childrenInCare: '' },
+      },
+    ],
+  });
+  worker.job_title = 'Șofer';
+  expect((await request(caseDocumentsPath)).status).toBe(200);
+  expect(saved).toMatchObject({ victimGroups: [{ first: { occupation: 'Curier' } }] });
+  expect(callsTo(caseRevisionRows, 'PATCH')).toHaveLength(0);
+});
+
+it.each(['itm', 'minor'] as const)(
+  'leaves the investigation report to the %s route',
+  async (route) => {
+    documentUpstream({ [getRows]: () => [{ ...row, suggested_route: route }] });
+    const response = await request(
+      `${caseDocumentsPath}/accident_investigation_report/generate`,
+      'POST',
+      {}
+    );
+    expect(response.status).toBe(400);
+    expect(callsTo('/rest/v1/document_templates')).toHaveLength(0);
+  }
+);
+
+it('generates a cover letter for a planned sending with the exact selected documents and evidence', async () => {
+  const issued = { ...storedDraft, status: 'issued', issued_at: now };
+  const letter = {
+    ...storedCaseDocument,
+    id: replacementId,
+    type_key: 'accident_cover_letter',
+    document_revisions: [storedDraft],
+  };
+  documentUpstream({
+    [getRows]: () => [{ ...row, work_accident_evidence_files: [file] }],
+    [caseDocumentRows]: ({ url }) =>
+      url.searchParams.has('id')
+        ? [letter]
+        : [{ ...storedCaseDocument, document_revisions: [issued] }, letter],
+  });
+  const response = await request(`${caseDocumentsPath}/accident_cover_letter/generate`, 'POST', {
+    sending: {
+      type: 'planned',
+      step: 'communication',
+      recipient: 'ITM Cluj',
+      documentRevisionIds: [revisionId],
+      evidenceFileIds: [fileId],
+    },
+  });
+  expect(response.status).toBe(200);
+  expect(callsTo(caseRevisionRows, 'PATCH')[0]?.body).toMatchObject({
+    data_snapshot: {
+      letter: {
+        recipient: 'ITM Cluj',
+        items: [{ title: 'Comunicare eveniment' }, { title: 'Fotografie.pdf' }],
+      },
+    },
+  });
+});
+
+it('opens and saves a Word draft, prints a reading copy, and returns DOCX and PDF links', async () => {
+  documentUpstream({
+    [caseRevisionRows]: () => [
+      {
+        ...storedDraft,
+        pdf_path: storedDraft.docx_path.replace('.docx', '.pdf'),
+        client_documents: storedCaseDocument,
+        document_signed_copies: null,
+      },
+    ],
+  });
+  const word = await request(wordPath);
+  expect(word.status).toBe(200);
+  expect(new Uint8Array(await word.arrayBuffer())).toEqual(caseWord);
+  const save = await apiRequest(
+    wordPath,
+    {
+      method: 'PUT',
+      body: caseWord,
+      headers: {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      },
+    },
+    env
+  );
+  expect(save.status).toBe(200);
+  expect(callsTo(caseRevisionRows, 'PATCH')[0]?.body).toMatchObject({ edited_by: testUser.id });
+  const print = await apiRequest(
+    `${revisionPath}/print`,
+    { method: 'POST', body: caseWord },
+    pdfBindings
+  );
+  expect(print.status).toBe(200);
+  expect(new Uint8Array(await print.arrayBuffer())).toEqual(pdfBody);
+  for (const format of ['docx', 'pdf']) {
+    const downloaded = await request(`${downloadPath}?format=${format}`);
+    expect(downloaded.status).toBe(200);
+    expect(await downloaded.json()).toMatchObject({
+      fileName: `Comunicare eveniment - rev. 1.${format}`,
+    });
+  }
+});
+
+it('issues the addressed revision with its own rendered PDF', async () => {
+  documentUpstream({ '/rest/v1/rpc/issue_document_revision': () => null });
+  const response = await apiRequest(
+    `${revisionPath}/issue`,
+    { method: 'POST', body: { acceptUnfilled: true } },
+    pdfBindings
+  );
+  expect(response.status).toBe(200);
+  expect(callsTo('/rest/v1/rpc/issue_document_revision')[0]?.body).toMatchObject({
+    p_revision_id: revisionId,
+    p_pdf_path: storedDraft.docx_path.replace('.docx', '.pdf'),
+  });
+});
+
+it('blocks edits to an archived case and hides documents outside the requested case', async () => {
+  documentUpstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });
+  const save = await apiRequest(wordPath, { method: 'PUT', body: caseWord }, env);
+  expect(save.status).toBe(409);
+  expect(callsTo(caseRevisionRows, 'PATCH')).toHaveLength(0);
+  documentUpstream({ [caseDocumentRows]: () => [] });
+  expect((await request(wordPath)).status).toBe(404);
+  const lookup = callsTo(caseDocumentRows).at(-1)!;
+  expect(lookup.url.searchParams.get('work_accident_case_id')).toBe(`eq.${caseId}`);
+});
+
+it.each(['paper', 'certified paper', 'digital'] as const)(
+  'assembles and issues a PDF-only dossier with a filed %s statement',
+  async (mode) => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage().drawText('Document de test');
+    const bytes = await pdf.save();
+    const convert = async () => new Uint8Array(bytes).buffer;
+    const convertedDocs: string[] = [];
+    const flattened: number[] = [];
+    const digital = mode === 'digital';
+    const dossierType = 'accident_dossier';
+    const dossierId = replacementId;
+    const dossierRevisionId = '9a700000-0000-4000-8000-000000000005';
+    const dossierPdfPath = `${organizationId}/${clientId}/${dossierId}/1.pdf`;
+    const statementPrefix = `${organizationId}/${clientId}/work-accidents/${caseId}/statements/${statementId}`;
+    const dossierDocument = {
+      ...storedCaseDocument,
+      id: dossierId,
+      type_key: dossierType,
+      title: 'Dosarul de cercetare a evenimentului',
+    };
+    const dossierDraft = {
+      ...storedDraft,
+      id: dossierRevisionId,
+      docx_path: null,
+      pdf_path: dossierPdfPath,
+    };
+    let phase: 'absent' | 'reserved' | 'draft' = 'absent';
+    documentUpstream({
+      '/rest/v1/rpc/work_accident_training_sheet_copies': () => [],
+      '/rest/v1/rpc/work_accident_dossier_signature_details': () =>
+        mode === 'paper'
+          ? []
+          : [
+              {
+                statement_id: statementId,
+                party: digital ? 'declarant' : 'commission_member',
+                signer_name: 'Ioana Petrescu',
+                channel: 'email',
+                signed_at: now,
+                certificate_serial: '12345',
+              },
+            ],
+      '/rest/v1/work_accident_statements': () => [
+        {
+          id: statementId,
+          state: 'in_dossier',
+          role: 'witness',
+          outside_name: 'Ioana Petrescu',
+          paper_original_path: digital ? null : `${statementPrefix}/paper-original`,
+          signed_pdf_path: digital ? `${statementPrefix}/signed.pdf` : null,
+          signature_evidence_path: null,
+          typed_copy_path: `${statementPrefix}/typed-copy.pdf`,
+        },
+      ],
+      'GET /storage/v1/object/sign/work-accident-statements/*': () =>
+        new Response(new Uint8Array(bytes)),
+      'GET /storage/v1/object/sign/documents/*': ({ url }) =>
+        url.pathname.endsWith('.pdf')
+          ? new Response(new Uint8Array(bytes))
+          : new Response(caseWord),
+      [caseDocumentRows]: ({ url }) => {
+        if (url.searchParams.get('id') === `eq.${dossierId}`)
+          return [
+            { ...dossierDocument, document_revisions: phase === 'draft' ? [dossierDraft] : [] },
+          ];
+        return [
+          {
+            ...storedCaseDocument,
+            document_revisions: [{ ...storedDraft, status: 'issued', issued_at: now }],
+          },
+        ];
+      },
+      [`POST ${caseDocumentRows}`]: () => {
+        phase = 'reserved';
+        return [{ id: dossierId }];
+      },
+      [`POST ${caseRevisionRows}`]: () => {
+        phase = 'draft';
+        return [{ id: dossierRevisionId }];
+      },
+      '/rest/v1/rpc/issue_work_accident_dossier': () => null,
+    });
+    const bindings = {
+      ...pdfBindings,
+      PDF: {
+        convertDocx: async (bytes: ArrayBuffer) => {
+          convertedDocs.push(documentText(new Uint8Array(bytes)));
+          return convert();
+        },
+        convertDocuments: convert,
+        convertForm: convert,
+        mergePdfs: async (files: ArrayBuffer[]) => {
+          flattened.push(files.length);
+          return convert();
+        },
+      },
+    };
+    const generated = await apiRequest(
+      `${caseDocumentsPath}/${dossierType}/generate`,
+      { method: 'POST', body: {} },
+      bindings
+    );
+    expect(generated.status).toBe(200);
+    expect(await generated.json()).toMatchObject({
+      document: { typeKey: dossierType, editable: false, revisions: [{ hasPdf: true }] },
+    });
+    expect(callsTo(caseRevisionRows, 'POST')[0]?.body).toMatchObject({
+      pdf_path: dossierPdfPath,
+      data_snapshot: {
+        sources: expect.arrayContaining([
+          expect.objectContaining({ id: statementId, section: 'f', pages: 2 }),
+          expect.objectContaining({ id: revisionId, section: 'g', pages: 1 }),
+        ]),
+      },
+    });
+    const details = convertedDocs.find((text) => text.includes('Detaliile semnăturii electronice'));
+    if (digital) expect(details).toContain('Seria certificatului: 12345');
+    else expect(details).toBeUndefined();
+    expect(flattened).toEqual(digital ? [2] : mode === 'certified paper' ? [1] : []);
+    const dossierRevision = `${caseDocumentsPath}/${dossierId}/revisions/${dossierRevisionId}`;
+    expect((await request(`${dossierRevision}/word`)).status).toBe(404);
+    const issued = await apiRequest(
+      `${dossierRevision}/issue`,
+      { method: 'POST', body: {} },
+      bindings
+    );
+    expect(issued.status).toBe(200);
+    expect(callsTo('/rest/v1/rpc/issue_work_accident_dossier')[0]?.body).toMatchObject({
+      p_revision_id: dossierRevisionId,
+    });
+  }
+);

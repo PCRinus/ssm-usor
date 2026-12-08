@@ -1,5 +1,23 @@
 import { createRouter } from '../../router';
 import {
+  downloadWorkAccidentDocument,
+  generateWorkAccidentDocument,
+  getWorkAccidentDocumentWord,
+  issueWorkAccidentDocument,
+  listWorkAccidentDocuments,
+  printWorkAccidentDocument,
+  saveWorkAccidentDocumentWord,
+} from './document-handlers';
+import {
+  downloadWorkAccidentDocumentRoute,
+  generateWorkAccidentDocumentRoute,
+  getWorkAccidentDocumentWordRoute,
+  issueWorkAccidentDocumentRoute,
+  listWorkAccidentDocumentsRoute,
+  printWorkAccidentDocumentRoute,
+  saveWorkAccidentDocumentWordRoute,
+} from './document-routes';
+import {
   deleteWorkAccident,
   deleteWorkAccidentEvidence,
   downloadWorkAccidentEvidence,
@@ -37,6 +55,13 @@ import {
 } from './routes';
 
 export const workAccidentsRouter = createRouter()
+  .openapi(listWorkAccidentDocumentsRoute, listWorkAccidentDocuments)
+  .openapi(generateWorkAccidentDocumentRoute, generateWorkAccidentDocument)
+  .openapi(getWorkAccidentDocumentWordRoute, getWorkAccidentDocumentWord)
+  .openapi(saveWorkAccidentDocumentWordRoute, saveWorkAccidentDocumentWord)
+  .openapi(printWorkAccidentDocumentRoute, printWorkAccidentDocument)
+  .openapi(downloadWorkAccidentDocumentRoute, downloadWorkAccidentDocument)
+  .openapi(issueWorkAccidentDocumentRoute, issueWorkAccidentDocument)
   .openapi(listWorkAccidentsRoute, listWorkAccidents)
   .openapi(createWorkAccidentRoute, createWorkAccident)
   .openapi(getWorkAccidentRoute, getWorkAccident)

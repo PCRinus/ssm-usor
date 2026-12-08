@@ -934,7 +934,7 @@ export type SsmDutyRole = (typeof ssmDutyRoles)[number];
 
 // Document 13 is read back by the acknowledgement sheets, which print what its data built; a hand
 // edit would reach neither them nor a regeneration (ADR 046).
-export const nonEditableDocumentTypeKeys: readonly string[] = ['ssm_duties'];
+export const nonEditableDocumentTypeKeys: readonly string[] = ['ssm_duties', 'accident_dossier'];
 
 export const isDocumentEditable = (typeKey: string) =>
   !nonEditableDocumentTypeKeys.includes(typeKey);

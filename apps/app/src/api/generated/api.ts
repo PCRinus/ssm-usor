@@ -18293,6 +18293,309 @@ export interface WaitlistSubscribeRequest {
   turnstileToken: string;
 }
 
+export type WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey =
+  (typeof WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey)[keyof typeof WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey];
+
+export const WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey = {
+  accident_communication: 'accident_communication',
+  accident_commission_appointment: 'accident_commission_appointment',
+  accident_scene_note: 'accident_scene_note',
+  accident_scene_changes: 'accident_scene_changes',
+  accident_statement: 'accident_statement',
+  accident_statement_copy: 'accident_statement_copy',
+  accident_investigation_report: 'accident_investigation_report',
+  accident_dossier_index: 'accident_dossier_index',
+  accident_cover_letter: 'accident_cover_letter',
+  accident_dossier: 'accident_dossier',
+  work_accident_fiam: 'work_accident_fiam',
+  work_accident_fiam_annex: 'work_accident_fiam_annex',
+} as const;
+
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus =
+  (typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus)[keyof typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus];
+
+export const WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus = {
+  draft: 'draft',
+  issued: 'issued',
+  superseded: 'superseded',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemReceivedCopy = {
+  uploadedAt: string;
+} | null;
+
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind =
+  (typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind)[keyof typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind];
+
+export const WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind = {
+  legal: 'legal',
+  correction: 'correction',
+  layout: 'layout',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersion = {
+  /** @minimum 1 */
+  version: number;
+  kind: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind;
+  /** @nullable */
+  note: string | null;
+} | null;
+
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemVersion = {
+  id: string;
+  /** @minimum 1 */
+  number: number;
+  createdAt: string;
+};
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemNewerVersion = {
+  /** @minimum 1 */
+  number: number;
+  createdAt: string;
+} | null;
+
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItem = {
+  /** @minimum 1 */
+  number: number;
+  title: string;
+  moduleId: string;
+  version: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemVersion;
+  /** @nullable */
+  newerVersion: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemNewerVersion;
+};
+
+export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItem = {
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  status: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus;
+  /** @nullable */
+  issueDate: string | null;
+  dataChanged: boolean;
+  /** @nullable */
+  editedAt: string | null;
+  /** @nullable */
+  issuedAt: string | null;
+  hasPdf: boolean;
+  hasSignedCopy: boolean;
+  /** @nullable */
+  receivedCopy: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemReceivedCopy;
+  /** @nullable */
+  templateVersion: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersion;
+  annexes: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItem[];
+  createdAt: string;
+};
+
+export type WorkAccidentCaseDocumentsResponseDocumentsItem = {
+  id: string;
+  typeKey: WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey;
+  title: string;
+  /** @nullable */
+  victimId: string | null;
+  /** @nullable */
+  statementId: string | null;
+  editable: boolean;
+  revisions: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItem[];
+};
+
+export interface WorkAccidentCaseDocumentsResponse {
+  documents: WorkAccidentCaseDocumentsResponseDocumentsItem[];
+}
+
+export type WorkAccidentCaseDocumentResponseDocumentTypeKey =
+  (typeof WorkAccidentCaseDocumentResponseDocumentTypeKey)[keyof typeof WorkAccidentCaseDocumentResponseDocumentTypeKey];
+
+export const WorkAccidentCaseDocumentResponseDocumentTypeKey = {
+  accident_communication: 'accident_communication',
+  accident_commission_appointment: 'accident_commission_appointment',
+  accident_scene_note: 'accident_scene_note',
+  accident_scene_changes: 'accident_scene_changes',
+  accident_statement: 'accident_statement',
+  accident_statement_copy: 'accident_statement_copy',
+  accident_investigation_report: 'accident_investigation_report',
+  accident_dossier_index: 'accident_dossier_index',
+  accident_cover_letter: 'accident_cover_letter',
+  accident_dossier: 'accident_dossier',
+  work_accident_fiam: 'work_accident_fiam',
+  work_accident_fiam_annex: 'work_accident_fiam_annex',
+} as const;
+
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus =
+  (typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus)[keyof typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus];
+
+export const WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus = {
+  draft: 'draft',
+  issued: 'issued',
+  superseded: 'superseded',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemReceivedCopy = {
+  uploadedAt: string;
+} | null;
+
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind =
+  (typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind)[keyof typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind];
+
+export const WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind = {
+  legal: 'legal',
+  correction: 'correction',
+  layout: 'layout',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersion = {
+  /** @minimum 1 */
+  version: number;
+  kind: WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind;
+  /** @nullable */
+  note: string | null;
+} | null;
+
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemVersion = {
+  id: string;
+  /** @minimum 1 */
+  number: number;
+  createdAt: string;
+};
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemNewerVersion = {
+  /** @minimum 1 */
+  number: number;
+  createdAt: string;
+} | null;
+
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItem = {
+  /** @minimum 1 */
+  number: number;
+  title: string;
+  moduleId: string;
+  version: WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemVersion;
+  /** @nullable */
+  newerVersion: WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemNewerVersion;
+};
+
+export type WorkAccidentCaseDocumentResponseDocumentRevisionsItem = {
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  status: WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus;
+  /** @nullable */
+  issueDate: string | null;
+  dataChanged: boolean;
+  /** @nullable */
+  editedAt: string | null;
+  /** @nullable */
+  issuedAt: string | null;
+  hasPdf: boolean;
+  hasSignedCopy: boolean;
+  /** @nullable */
+  receivedCopy: WorkAccidentCaseDocumentResponseDocumentRevisionsItemReceivedCopy;
+  /** @nullable */
+  templateVersion: WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersion;
+  annexes: WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItem[];
+  createdAt: string;
+};
+
+export type WorkAccidentCaseDocumentResponseDocument = {
+  id: string;
+  typeKey: WorkAccidentCaseDocumentResponseDocumentTypeKey;
+  title: string;
+  /** @nullable */
+  victimId: string | null;
+  /** @nullable */
+  statementId: string | null;
+  editable: boolean;
+  revisions: WorkAccidentCaseDocumentResponseDocumentRevisionsItem[];
+};
+
+export interface WorkAccidentCaseDocumentResponse {
+  document: WorkAccidentCaseDocumentResponseDocument;
+}
+
+export type GenerateWorkAccidentDocumentRequestSending =
+  | {
+      type: 'recorded';
+      sendingId: string;
+    }
+  | {
+      type: 'planned';
+      step:
+        | 'medical_declaration'
+        | 'communication'
+        | 'commission_decision'
+        | 'scene_note'
+        | 'scene_changes'
+        | 'statements'
+        | 'evidence'
+        | 'investigation'
+        | 'dossier_to_itm'
+        | 'dossier_rework'
+        | 'itm_approval'
+        | 'inspector_documents'
+        | 'itm_report'
+        | 'minor_report'
+        | 'fiam'
+        | 'fiam_annex'
+        | 'registers';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      recipient: string;
+      victimId?: string;
+      /** @maxItems 250 */
+      documentRevisionIds: string[];
+      /** @maxItems 250 */
+      evidenceFileIds: string[];
+    };
+
+export type GenerateWorkAccidentDocumentRequestDossierEvidenceItemSection =
+  (typeof GenerateWorkAccidentDocumentRequestDossierEvidenceItemSection)[keyof typeof GenerateWorkAccidentDocumentRequestDossierEvidenceItemSection];
+
+export const GenerateWorkAccidentDocumentRequestDossierEvidenceItemSection = {
+  c: 'c',
+  d: 'd',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+} as const;
+
+export type GenerateWorkAccidentDocumentRequestDossierEvidenceItem = {
+  fileId: string;
+  section: GenerateWorkAccidentDocumentRequestDossierEvidenceItemSection;
+};
+
+export interface GenerateWorkAccidentDocumentRequest {
+  sending?: GenerateWorkAccidentDocumentRequestSending;
+  /** @maxItems 250 */
+  dossierEvidence?: GenerateWorkAccidentDocumentRequestDossierEvidenceItem[];
+}
+
 export type WorkAccidentCaseSummaryKind =
   (typeof WorkAccidentCaseSummaryKind)[keyof typeof WorkAccidentCaseSummaryKind];
 
@@ -18681,6 +18984,7 @@ export interface WorkAccidentSending {
    */
   answerNote: string | null;
   evidenceFileIds: string[];
+  documentRevisionIds: string[];
   id: string;
   createdAt: string;
 }
@@ -19283,6 +19587,8 @@ export interface CreateWorkAccidentSendingRequest {
   answerNote?: string | null;
   /** @maxItems 250 */
   evidenceFileIds?: string[];
+  /** @maxItems 250 */
+  documentRevisionIds?: string[];
 }
 
 /**
@@ -20537,6 +20843,28 @@ export const ListClientSignatureRequestsState = {
 export type ConfirmWaitlistSubscriptionParams = {
   /** @maxLength 200 */
   token?: string;
+};
+
+export type DownloadWorkAccidentDocumentParams = {
+  format?: DownloadWorkAccidentDocumentFormat;
+};
+
+export type DownloadWorkAccidentDocumentFormat =
+  (typeof DownloadWorkAccidentDocumentFormat)[keyof typeof DownloadWorkAccidentDocumentFormat];
+
+export const DownloadWorkAccidentDocumentFormat = {
+  docx: 'docx',
+  pdf: 'pdf',
+} as const;
+
+export type DownloadWorkAccidentDocument200 = {
+  url: string;
+  fileName: string;
+  expiresInSeconds: number;
+};
+
+export type IssueWorkAccidentDocumentBody = {
+  acceptUnfilled?: boolean;
 };
 
 export type UploadWorkAccidentEvidenceParams = {
@@ -51330,6 +51658,1027 @@ export function useConfirmWaitlistSubscription<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListWorkAccidentDocumentsUrl = (clientId: string, caseId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents`;
+};
+
+/**
+ * @summary List the case documents and their revisions
+ */
+export const listWorkAccidentDocuments = async (
+  clientId: string,
+  caseId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseDocumentsResponse> => {
+  return apiFetch<WorkAccidentCaseDocumentsResponse>(
+    getListWorkAccidentDocumentsUrl(clientId, caseId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getListWorkAccidentDocumentsQueryKey = (clientId: string, caseId: string) => {
+  return [`/clients/${clientId}/work-accidents/${caseId}/documents`] as const;
+};
+
+export const getListWorkAccidentDocumentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidentDocuments>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListWorkAccidentDocumentsQueryKey(clientId, caseId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listWorkAccidentDocuments>>> = ({
+    signal,
+  }) => listWorkAccidentDocuments(clientId, caseId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined && caseId !== null && caseId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidentDocuments>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListWorkAccidentDocumentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWorkAccidentDocuments>>
+>;
+export type ListWorkAccidentDocumentsQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary List the case documents and their revisions */
+export function useListWorkAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidentDocuments>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkAccidentDocuments>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List the case documents and their revisions */
+export function useListWorkAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidentDocuments>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkAccidentDocuments>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List the case documents and their revisions */
+export function useListWorkAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidentDocuments>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List the case documents and their revisions */
+export function useListWorkAccidentDocuments<
+  TData = Awaited<ReturnType<typeof listWorkAccidentDocuments>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listWorkAccidentDocuments>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListWorkAccidentDocumentsQueryOptions(clientId, caseId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGenerateWorkAccidentDocumentUrl = (
+  clientId: string,
+  caseId: string,
+  typeKey:
+    | 'accident_communication'
+    | 'accident_commission_appointment'
+    | 'accident_scene_note'
+    | 'accident_scene_changes'
+    | 'accident_investigation_report'
+    | 'accident_dossier_index'
+    | 'accident_cover_letter'
+    | 'accident_dossier'
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${typeKey}/generate`;
+};
+
+/**
+ * @summary Generate or regenerate a case document or the numbered dossier
+ */
+export const generateWorkAccidentDocument = async (
+  clientId: string,
+  caseId: string,
+  typeKey:
+    | 'accident_communication'
+    | 'accident_commission_appointment'
+    | 'accident_scene_note'
+    | 'accident_scene_changes'
+    | 'accident_investigation_report'
+    | 'accident_dossier_index'
+    | 'accident_cover_letter'
+    | 'accident_dossier',
+  generateWorkAccidentDocumentRequest: GenerateWorkAccidentDocumentRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseDocumentResponse> => {
+  return apiFetch<WorkAccidentCaseDocumentResponse>(
+    getGenerateWorkAccidentDocumentUrl(clientId, caseId, typeKey),
+    {
+      ...options,
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+      body: JSON.stringify(generateWorkAccidentDocumentRequest),
+    }
+  );
+};
+
+export const getGenerateWorkAccidentDocumentMutationKey = () =>
+  ['generateWorkAccidentDocument'] as const;
+
+export const getGenerateWorkAccidentDocumentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateWorkAccidentDocument>>,
+    TError,
+    GenerateWorkAccidentDocumentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateWorkAccidentDocument>>,
+  TError,
+  GenerateWorkAccidentDocumentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getGenerateWorkAccidentDocumentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateWorkAccidentDocument>>,
+    GenerateWorkAccidentDocumentMutationVariables
+  > = (props) => {
+    const { clientId, caseId, typeKey, data } = props ?? {};
+
+    return generateWorkAccidentDocument(clientId, caseId, typeKey, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateWorkAccidentDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateWorkAccidentDocument>>
+>;
+export type GenerateWorkAccidentDocumentMutationBody = GenerateWorkAccidentDocumentRequest;
+export type GenerateWorkAccidentDocumentMutationError = ErrorType<ApiErrorResponse>;
+export type GenerateWorkAccidentDocumentMutationVariables = {
+  clientId: string;
+  caseId: string;
+  typeKey:
+    | 'accident_communication'
+    | 'accident_commission_appointment'
+    | 'accident_scene_note'
+    | 'accident_scene_changes'
+    | 'accident_investigation_report'
+    | 'accident_dossier_index'
+    | 'accident_cover_letter'
+    | 'accident_dossier';
+  data: GenerateWorkAccidentDocumentRequest;
+};
+
+/** @summary Generate or regenerate a case document or the numbered dossier */
+export const useGenerateWorkAccidentDocument = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof generateWorkAccidentDocument>>,
+      TError,
+      GenerateWorkAccidentDocumentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof generateWorkAccidentDocument>>,
+  TError,
+  GenerateWorkAccidentDocumentMutationVariables,
+  TContext
+> => {
+  return useMutation(getGenerateWorkAccidentDocumentMutationOptions(options), queryClient);
+};
+
+export const getGetWorkAccidentDocumentWordUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/word`;
+};
+
+/**
+ * @summary Read the Word revision in the document editor
+ */
+export const getWorkAccidentDocumentWord = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(
+    getGetWorkAccidentDocumentWordUrl(clientId, caseId, documentId, revisionId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetWorkAccidentDocumentWordQueryKey = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return [
+    `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/word`,
+  ] as const;
+};
+
+export const getGetWorkAccidentDocumentWordQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetWorkAccidentDocumentWordQueryKey(clientId, caseId, documentId, revisionId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>> = ({
+    signal,
+  }) =>
+    getWorkAccidentDocumentWord(clientId, caseId, documentId, revisionId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      caseId !== null &&
+      caseId !== undefined &&
+      documentId !== null &&
+      documentId !== undefined &&
+      revisionId !== null &&
+      revisionId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetWorkAccidentDocumentWordQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>
+>;
+export type GetWorkAccidentDocumentWordQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Read the Word revision in the document editor */
+export function useGetWorkAccidentDocumentWord<
+  TData = Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read the Word revision in the document editor */
+export function useGetWorkAccidentDocumentWord<
+  TData = Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read the Word revision in the document editor */
+export function useGetWorkAccidentDocumentWord<
+  TData = Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read the Word revision in the document editor */
+export function useGetWorkAccidentDocumentWord<
+  TData = Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentDocumentWord>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetWorkAccidentDocumentWordQueryOptions(
+    clientId,
+    caseId,
+    documentId,
+    revisionId,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveWorkAccidentDocumentWordUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/word`;
+};
+
+/**
+ * @summary Save the case draft from the document editor
+ */
+export const saveWorkAccidentDocumentWord = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  saveWorkAccidentDocumentWordBody: Blob,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseDocumentResponse> => {
+  return apiFetch<WorkAccidentCaseDocumentResponse>(
+    getSaveWorkAccidentDocumentWordUrl(clientId, caseId, documentId, revisionId),
+    {
+      ...options,
+      method: 'PUT',
+      headers: getHeaders(
+        {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        },
+        options?.headers
+      ),
+      body: saveWorkAccidentDocumentWordBody,
+    }
+  );
+};
+
+export const getSaveWorkAccidentDocumentWordMutationKey = () =>
+  ['saveWorkAccidentDocumentWord'] as const;
+
+export const getSaveWorkAccidentDocumentWordMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveWorkAccidentDocumentWord>>,
+    TError,
+    SaveWorkAccidentDocumentWordMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveWorkAccidentDocumentWord>>,
+  TError,
+  SaveWorkAccidentDocumentWordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveWorkAccidentDocumentWordMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveWorkAccidentDocumentWord>>,
+    SaveWorkAccidentDocumentWordMutationVariables
+  > = (props) => {
+    const { clientId, caseId, documentId, revisionId, data } = props ?? {};
+
+    return saveWorkAccidentDocumentWord(
+      clientId,
+      caseId,
+      documentId,
+      revisionId,
+      data,
+      requestOptions
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveWorkAccidentDocumentWordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveWorkAccidentDocumentWord>>
+>;
+export type SaveWorkAccidentDocumentWordMutationBody = Blob;
+export type SaveWorkAccidentDocumentWordMutationError = ErrorType<ApiErrorResponse>;
+export type SaveWorkAccidentDocumentWordMutationVariables = {
+  clientId: string;
+  caseId: string;
+  documentId: string;
+  revisionId: string;
+  data: Blob;
+};
+
+/** @summary Save the case draft from the document editor */
+export const useSaveWorkAccidentDocumentWord = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveWorkAccidentDocumentWord>>,
+      TError,
+      SaveWorkAccidentDocumentWordMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveWorkAccidentDocumentWord>>,
+  TError,
+  SaveWorkAccidentDocumentWordMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveWorkAccidentDocumentWordMutationOptions(options), queryClient);
+};
+
+export const getPrintWorkAccidentDocumentUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/print`;
+};
+
+/**
+ * @summary Print the Word document as it appears in the editor
+ */
+export const printWorkAccidentDocument = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  printWorkAccidentDocumentBody: Blob,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getPrintWorkAccidentDocumentUrl(clientId, caseId, documentId, revisionId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+      options?.headers
+    ),
+    body: printWorkAccidentDocumentBody,
+  });
+};
+
+export const getPrintWorkAccidentDocumentMutationKey = () => ['printWorkAccidentDocument'] as const;
+
+export const getPrintWorkAccidentDocumentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof printWorkAccidentDocument>>,
+    TError,
+    PrintWorkAccidentDocumentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof printWorkAccidentDocument>>,
+  TError,
+  PrintWorkAccidentDocumentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPrintWorkAccidentDocumentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof printWorkAccidentDocument>>,
+    PrintWorkAccidentDocumentMutationVariables
+  > = (props) => {
+    const { clientId, caseId, documentId, revisionId, data } = props ?? {};
+
+    return printWorkAccidentDocument(
+      clientId,
+      caseId,
+      documentId,
+      revisionId,
+      data,
+      requestOptions
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PrintWorkAccidentDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof printWorkAccidentDocument>>
+>;
+export type PrintWorkAccidentDocumentMutationBody = Blob;
+export type PrintWorkAccidentDocumentMutationError = ErrorType<ApiErrorResponse>;
+export type PrintWorkAccidentDocumentMutationVariables = {
+  clientId: string;
+  caseId: string;
+  documentId: string;
+  revisionId: string;
+  data: Blob;
+};
+
+/** @summary Print the Word document as it appears in the editor */
+export const usePrintWorkAccidentDocument = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof printWorkAccidentDocument>>,
+      TError,
+      PrintWorkAccidentDocumentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof printWorkAccidentDocument>>,
+  TError,
+  PrintWorkAccidentDocumentMutationVariables,
+  TContext
+> => {
+  return useMutation(getPrintWorkAccidentDocumentMutationOptions(options), queryClient);
+};
+
+export const getDownloadWorkAccidentDocumentUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/download?${stringifiedParams}`
+    : `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/download`;
+};
+
+/**
+ * @summary Get a short-lived URL for the DOCX or PDF revision
+ */
+export const downloadWorkAccidentDocument = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<DownloadWorkAccidentDocument200> => {
+  return apiFetch<DownloadWorkAccidentDocument200>(
+    getDownloadWorkAccidentDocumentUrl(clientId, caseId, documentId, revisionId, params),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getDownloadWorkAccidentDocumentQueryKey = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams
+) => {
+  return [
+    `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/download`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getDownloadWorkAccidentDocumentQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getDownloadWorkAccidentDocumentQueryKey(clientId, caseId, documentId, revisionId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>> = ({
+    signal,
+  }) =>
+    downloadWorkAccidentDocument(clientId, caseId, documentId, revisionId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      caseId !== null &&
+      caseId !== undefined &&
+      documentId !== null &&
+      documentId !== undefined &&
+      revisionId !== null &&
+      revisionId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type DownloadWorkAccidentDocumentQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadWorkAccidentDocument>>
+>;
+export type DownloadWorkAccidentDocumentQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Get a short-lived URL for the DOCX or PDF revision */
+export function useDownloadWorkAccidentDocument<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params: undefined | DownloadWorkAccidentDocumentParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadWorkAccidentDocument>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a short-lived URL for the DOCX or PDF revision */
+export function useDownloadWorkAccidentDocument<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadWorkAccidentDocument>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a short-lived URL for the DOCX or PDF revision */
+export function useDownloadWorkAccidentDocument<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a short-lived URL for the DOCX or PDF revision */
+export function useDownloadWorkAccidentDocument<
+  TData = Awaited<ReturnType<typeof downloadWorkAccidentDocument>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  params?: DownloadWorkAccidentDocumentParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadWorkAccidentDocument>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getDownloadWorkAccidentDocumentQueryOptions(
+    clientId,
+    caseId,
+    documentId,
+    revisionId,
+    params,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getIssueWorkAccidentDocumentUrl = (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string
+) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/documents/${documentId}/revisions/${revisionId}/issue`;
+};
+
+/**
+ * @summary Issue the case draft and retain the earlier issued revision
+ */
+export const issueWorkAccidentDocument = async (
+  clientId: string,
+  caseId: string,
+  documentId: string,
+  revisionId: string,
+  issueWorkAccidentDocumentBody?: IssueWorkAccidentDocumentBody,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentCaseDocumentResponse> => {
+  return apiFetch<WorkAccidentCaseDocumentResponse>(
+    getIssueWorkAccidentDocumentUrl(clientId, caseId, documentId, revisionId),
+    {
+      ...options,
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+      body: JSON.stringify(issueWorkAccidentDocumentBody),
+    }
+  );
+};
+
+export const getIssueWorkAccidentDocumentMutationKey = () => ['issueWorkAccidentDocument'] as const;
+
+export const getIssueWorkAccidentDocumentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof issueWorkAccidentDocument>>,
+    TError,
+    IssueWorkAccidentDocumentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof issueWorkAccidentDocument>>,
+  TError,
+  IssueWorkAccidentDocumentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getIssueWorkAccidentDocumentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof issueWorkAccidentDocument>>,
+    IssueWorkAccidentDocumentMutationVariables
+  > = (props) => {
+    const { clientId, caseId, documentId, revisionId, data } = props ?? {};
+
+    return issueWorkAccidentDocument(
+      clientId,
+      caseId,
+      documentId,
+      revisionId,
+      data,
+      requestOptions
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type IssueWorkAccidentDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof issueWorkAccidentDocument>>
+>;
+export type IssueWorkAccidentDocumentMutationBody = IssueWorkAccidentDocumentBody | undefined;
+export type IssueWorkAccidentDocumentMutationError = ErrorType<ApiErrorResponse>;
+export type IssueWorkAccidentDocumentMutationVariables = {
+  clientId: string;
+  caseId: string;
+  documentId: string;
+  revisionId: string;
+  data?: IssueWorkAccidentDocumentBody;
+};
+
+/** @summary Issue the case draft and retain the earlier issued revision */
+export const useIssueWorkAccidentDocument = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof issueWorkAccidentDocument>>,
+      TError,
+      IssueWorkAccidentDocumentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof issueWorkAccidentDocument>>,
+  TError,
+  IssueWorkAccidentDocumentMutationVariables,
+  TContext
+> => {
+  return useMutation(getIssueWorkAccidentDocumentMutationOptions(options), queryClient);
+};
 
 export const getListWorkAccidentsUrl = (clientId: string) => {
   return `/clients/${clientId}/work-accidents`;

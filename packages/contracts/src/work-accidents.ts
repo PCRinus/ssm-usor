@@ -202,6 +202,7 @@ const sendingFacts = z.object({
   answer: z.enum(workAccidentSendingAnswers).nullable(),
   answerNote: text(4000).nullable(),
   evidenceFileIds: z.array(z.uuid()),
+  documentRevisionIds: z.array(z.uuid()),
 });
 export const createWorkAccidentSendingRequestSchema = sendingFacts
   .partial({
@@ -210,8 +211,12 @@ export const createWorkAccidentSendingRequestSchema = sendingFacts
     answer: true,
     answerNote: true,
     evidenceFileIds: true,
+    documentRevisionIds: true,
   })
-  .extend({ evidenceFileIds: sendingFacts.shape.evidenceFileIds.max(250).optional() });
+  .extend({
+    evidenceFileIds: sendingFacts.shape.evidenceFileIds.max(250).optional(),
+    documentRevisionIds: sendingFacts.shape.documentRevisionIds.max(250).optional(),
+  });
 export const updateWorkAccidentSendingRequestSchema = sendingFacts
   .pick({ registrationNumber: true, answer: true, answerNote: true })
   .partial()
@@ -408,6 +413,14 @@ export type WorkAccidentSendingResponse = z.infer<typeof workAccidentSendingResp
 export type WorkAccidentEvidenceResponse = z.infer<typeof workAccidentEvidenceResponseSchema>;
 
 export const workAccidentErrorReasons = {
+  revisionUnavailable: 'work_accident_revision_unavailable',
+  dossierTooLarge: 'dossier_too_large',
+  dossierInvalidPdf: 'dossier_invalid_pdf',
+  dossierInvalidImage: 'dossier_invalid_image',
+  dossierUnsupportedEvidence: 'dossier_unsupported_evidence',
+  dossierStatementIncomplete: 'dossier_statement_incomplete',
+  dossierIndexUnstable: 'dossier_index_unstable',
+  dossierEmpty: 'dossier_empty',
   changed: 'work_accident_changed',
   communicated: 'work_accident_communicated',
   closed: 'work_accident_closed',

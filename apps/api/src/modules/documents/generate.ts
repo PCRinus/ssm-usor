@@ -45,6 +45,7 @@ import {
   readDocument,
   readDocuments,
   readServiceContractRow,
+  wordPathOf,
 } from './rows';
 import { rulesOf, setOfGroup, setRules, type ThemesRule } from './sets';
 import { dutyFingerprintsOf } from './ssm-duties';
@@ -316,7 +317,7 @@ async function writeGeneratedDraft(
   const dutyFingerprints = await dutyFingerprintsOf(document.type_key, snapshot);
   const draft = draftOf(document);
   if (draft) {
-    await files.writeDocument(draft.docx_path, bytes, { replace: true });
+    await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
     const updated = await db
       .from('document_revisions')
       .update({

@@ -286,6 +286,7 @@ export const createWorkAccidentSending: RouteHandler<
     p_case_id: caseId,
     p_expected_updated_at: current.updated_at,
     p_evidence_file_ids: body.evidenceFileIds ?? [],
+    p_document_revision_ids: body.documentRevisionIds ?? [],
     p_sending: {
       step: body.step,
       victim_id: body.victimId,

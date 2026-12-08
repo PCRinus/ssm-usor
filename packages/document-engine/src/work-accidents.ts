@@ -363,7 +363,7 @@ function pageRanges(documents: { pages: number | null }[]) {
       known = false;
       return '';
     }
-    const range = pages === 1 ? String(next) : `${next}–${next + pages - 1}`;
+    const range = pages === 0 ? '' : pages === 1 ? String(next) : `${next}–${next + pages - 1}`;
     next += pages;
     return range;
   });

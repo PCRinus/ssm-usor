@@ -68,13 +68,35 @@ function fileStore(
   // changes (https://supabase.com/docs/guides/storage/cdn/smart-cdn). A draft is read back
   // seconds after the editor saved it, and issuing from the previous bytes once locked a
   // contract with old prices. A signed URL is new every time, so it is never in that cache.
-  async function read(bucket: string, path: string, context: string) {
+  async function read(bucket: string, path: string, context: string, maxBytes?: number) {
     const { data, error } = await storage.from(bucket).createSignedUrl(path, 60);
     if (error || !data) throw fileError(context, error);
     const response = await fetchFile(data.signedUrl);
     if (!response.ok)
       throw fileError(context, { message: `signed read answered ${response.status}` });
-    return new Uint8Array(await response.arrayBuffer());
+    if (maxBytes === undefined || !response.body) {
+      return new Uint8Array(await response.arrayBuffer());
+    }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > maxBytes) {
+        await reader.cancel();
+        throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return bytes;
   }
 
   async function listAll(
@@ -107,7 +129,12 @@ function fileStore(
 
   return {
     readTemplate: (path: string) => read(templatesBucket, path, 'read template'),
-    readDocument: (path: string) => read(documentsBucket, path, 'read document'),
+    readDocument: (path: string, maxBytes?: number) =>
+      read(documentsBucket, path, 'read document', maxBytes),
+    readClientFile: (path: string, maxBytes: number) =>
+      read(clientFilesBucket, path, 'read client file', maxBytes),
+    readWorkAccidentStatement: (path: string, maxBytes: number) =>
+      read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
 
     /** The row must exist first, the policies check it. */
     async writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }) {

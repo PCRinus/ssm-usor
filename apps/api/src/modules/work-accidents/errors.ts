@@ -24,6 +24,11 @@ export const evidenceLocked = () =>
     workAccidentErrorReasons.evidenceLocked,
     'Evidence included in a sending cannot be deleted.'
   );
+export const documentRevisionUnavailable = () =>
+  ApiError.conflict(
+    'work_accident_revision_unavailable',
+    'The selected issued revision is unavailable in this accident case.'
+  );
 export const invalidStep = () =>
   new ApiError(
     'validation_error',
@@ -50,6 +55,8 @@ export function workAccidentDatabaseError(
       return evidenceLocked();
     case 'WAC04':
       return evidenceUnavailable();
+    case 'WAC06':
+      return documentRevisionUnavailable();
     case 'WAS02':
     case 'WAC05':
     case '40P01':

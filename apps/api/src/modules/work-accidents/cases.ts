@@ -25,7 +25,7 @@ const steps = 'work_accident_steps(step, victim_id, completed_at, note, extended
 const victimState =
   'id, consequence, registering_employer_name, work_accident_incapacity_periods(started_on, ended_on, outcome)';
 export const sendingColumns =
-  'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id)';
+  'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id), work_accident_sending_documents(revision_id)';
 const caseStateColumns = `id, kind, occurred_at, description, suggested_route, route_override,
   start, ending, deleting_at, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
   investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, ${steps}` as const;
@@ -226,6 +226,7 @@ export function toSending(row: SendingRow): WorkAccidentSending {
     answer: row.answer,
     answerNote: row.answer_note,
     evidenceFileIds: row.work_accident_sending_files.map((link) => link.evidence_file_id),
+    documentRevisionIds: row.work_accident_sending_documents.map((link) => link.revision_id),
     createdAt: row.created_at,
   };
 }

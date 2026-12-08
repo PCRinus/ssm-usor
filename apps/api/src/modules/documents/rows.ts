@@ -34,9 +34,9 @@ export type RevisionRow = Pick<
 export type DocumentRow = Pick<
   Tables['client_documents']['Row'],
   'id' | 'client_id' | 'type_key' | 'title' | 'decision_number' | 'period' | 'document_group'
-> & { document_revisions: RevisionRow[] };
+> & { document_revisions: RevisionRow[]; work_accident_case_id?: string | null };
 
-const documentColumns =
+export const documentColumns =
   'id, client_id, type_key, title, decision_number, period, document_group, document_revisions(id, revision, status, docx_path, pdf_path, generation_id, data_snapshot, edited_at, issued_at, created_at, document_generations(issue_date, first_decision_number), document_template_versions(version, kind, note), document_signed_copies(revision_id, source, confirmed_at, uploaded_at))';
 
 export type Actor = { userId: string; organizationId: string; createdBy: string };
@@ -81,7 +81,7 @@ export function lastGeneration(db: DataClient, clientId: string, set: DocumentSe
 export async function readDocument(db: DataClient, documentId: string) {
   const { data, error } = await db
     .from('client_documents')
-    .select(documentColumns)
+    .select(`${documentColumns}, work_accident_case_id`)
     .eq('id', documentId)
     .returns<DocumentRow[]>()
     .maybeSingle();
@@ -103,3 +103,8 @@ export const draftOf = (document: DocumentRow) =>
 
 export const issuedOf = (document: DocumentRow) =>
   document.document_revisions.find((revision) => revision.status === 'issued');
+
+export function wordPathOf(revision: Pick<RevisionRow, 'docx_path'>) {
+  if (!revision.docx_path) throw new ApiError('not_found', 'This revision has no Word file.');
+  return revision.docx_path;
+}

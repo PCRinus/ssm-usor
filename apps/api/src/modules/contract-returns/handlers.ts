@@ -13,6 +13,7 @@ import { ApiError } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
 import { hashToken } from '../../lib/tokens';
 import { recordSignedCopy, requireSignedCopy } from '../documents/revisions';
+import { wordPathOf } from '../documents/rows';
 import { contractFileName } from '../service-contracts/context';
 import type {
   downloadContractReturnRoute,
@@ -177,7 +178,7 @@ export const uploadContractReturn: RouteHandler<typeof uploadContractReturnRoute
   const uploadedAt = await recordSignedCopy(admin, createAdminFileStore(c), {
     revision: {
       id: revision.id,
-      docxPath: revision.docx_path,
+      docxPath: wordPathOf(revision),
       hasCopy: Boolean(revision.document_signed_copies),
     },
     documentId: send.document_id,
