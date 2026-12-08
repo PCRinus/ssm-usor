@@ -81,6 +81,10 @@ export function statementWhen(statement: StatementDetail) {
   }
 }
 
+export const fileable = (statement: StatementDetail) =>
+  statement.state === 'signed' ||
+  (statement.state === 'on_paper' && statement.files.includes('paper_original'));
+
 export function declarantLine(statement: StatementDetail) {
   const role = statementRoleLabels[statement.role];
   const detail = statement.outsideEmployerName ?? statement.declarantJobTitle;

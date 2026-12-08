@@ -822,9 +822,9 @@ test('opens from a certificate, lists its overdue communication and archives a m
   const declaration = caseStep(page, 'medical_declaration');
   await expect(declaration.getByTestId('medical-declaration-ask')).toBeVisible();
   await declaration.getByTestId('medical-declaration-paper').click();
-  const paper = page.getByTestId('medical-declaration-paper-dialog');
-  await paper.getByTestId('medical-declaration-file').setInputFiles(examplePdf('Declarație.pdf'));
-  await paper.getByTestId('medical-declaration-paper-save').click();
+  const paper = page.getByTestId('paper-statement-dialog');
+  await paper.getByTestId('paper-statement-file').setInputFiles(examplePdf('Declarație.pdf'));
+  await paper.getByTestId('paper-statement-save').click();
   await expect(paper).toHaveCount(0);
   await expect(declaration.getByTestId('medical-declaration-row')).toHaveAttribute(
     'data-state',

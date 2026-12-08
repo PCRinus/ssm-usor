@@ -1,38 +1,19 @@
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@ssm-usor/ui/components/dropdown-menu';
-import { toast } from '@ssm-usor/ui/lib/toast';
-import { cn } from '@ssm-usor/ui/lib/utils';
-import { Download, FolderInput, MoreHorizontal, Plus, Upload } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import {
   getListWorkAccidentStatementsQueryKey,
-  resendWorkAccidentStatement,
   useListWorkAccidentStatements,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { HelpLink } from '@/components/help-link';
-import { Masked } from '@/components/replay';
 
 import { FileStatementDialog } from './file-statement-dialog';
 import { PaperStatementDialog } from './paper-statement-dialog';
 import { RequestStatementsDialog } from './request-statements-dialog';
-import { openStatementFile, type StatementFileKind } from './statement-files';
-import {
-  agreementStandingLines,
-  declarantLine,
-  type StatementDetail,
-  statementFailure,
-  statementStateClasses,
-  statementStateLabels,
-  statementWhen,
-} from './statement-format';
-import { useStatementsCache } from './statements-cache';
+import { fileable, type StatementDetail } from './statement-format';
+import { StatementRow, VoidedStatements } from './statement-row';
 import { VoidStatementDialog } from './void-statement-dialog';
 
 export type StatementsStepBodyProps = {
@@ -41,26 +22,6 @@ export type StatementsStepBodyProps = {
   readOnly?: boolean;
   current?: boolean;
   actions?: (holdsMain: boolean) => ReactNode;
-};
-
-const fileable = (statement: StatementDetail) =>
-  statement.state === 'signed' ||
-  (statement.state === 'on_paper' && statement.files.includes('paper_original'));
-
-const fileLabels: Record<StatementFileKind, string> = {
-  signed: 'Declarația semnată',
-  typed_copy: 'Copia conformă',
-  paper_original: 'Originalul pe hârtie',
-  id_photo: 'Poza actului de identitate',
-};
-
-type MoreItem = {
-  key: string;
-  label: string;
-  icon?: typeof Download;
-  testId: string;
-  destructive?: boolean;
-  onSelect: () => void;
 };
 
 export function StatementsStepBody({
@@ -176,23 +137,7 @@ export function StatementsStepBody({
           Încarcă o declarație pe hârtie
         </Button>
       )}
-      {voided.length > 0 && (
-        <details className="text-sm" data-testid="statements-voided">
-          <summary className="cursor-pointer py-1 text-muted-foreground hover:text-foreground">
-            {voided.length === 1 ? 'O declarație anulată' : `${voided.length} declarații anulate`}
-          </summary>
-          <ul className="divide-y">
-            {voided.map((statement) => (
-              <li key={statement.id} className="grid gap-0.5 py-2">
-                <span className="font-medium">{statement.declarantName}</span>
-                <Masked className="text-muted-foreground">
-                  Anulată {statementWhen(statement)}
-                </Masked>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <VoidedStatements statements={voided} testId="statements-voided" />
 
       <RequestStatementsDialog
         clientId={clientId}
@@ -230,201 +175,5 @@ export function StatementsStepBody({
       />
       {actions?.(mainFiling !== undefined || mainRequest)}
     </div>
-  );
-}
-
-function StatementRow({
-  clientId,
-  caseId,
-  statement,
-  canFile,
-  readOnly,
-  main: isMain,
-  onFile,
-  onVoid,
-  onOriginal,
-}: {
-  clientId: string;
-  caseId: string;
-  statement: StatementDetail;
-  canFile: boolean;
-  readOnly: boolean;
-  main: boolean;
-  onFile: () => void;
-  onVoid: () => void;
-  onOriginal: () => void;
-}) {
-  const { request } = useApi();
-  const cache = useStatementsCache(clientId, caseId);
-  const [resending, setResending] = useState(false);
-  const download = (kind: StatementFileKind) =>
-    void openStatementFile(request, clientId, caseId, statement.id, kind);
-
-  async function resend() {
-    setResending(true);
-    try {
-      void cache.store(await resendWorkAccidentStatement(clientId, caseId, statement.id, request));
-      toast.success('Am trimis din nou cererea.');
-    } catch (cause) {
-      toast.error(statementFailure(cause, 'Nu am putut trimite din nou cererea.'));
-    } finally {
-      setResending(false);
-    }
-  }
-
-  const filing = fileable(statement) && canFile && !readOnly;
-  const needsOriginal =
-    !readOnly && statement.state === 'on_paper' && !statement.files.includes('paper_original');
-  const canResend = statement.state === 'requested' && !readOnly;
-  const mainDownload =
-    filing || needsOriginal || canResend
-      ? null
-      : statement.files.includes('typed_copy')
-        ? 'typed_copy'
-        : (statement.files[0] ?? null);
-  const main = filing ? (
-    <Button
-      type="button"
-      size="sm"
-      variant={isMain ? 'default' : 'secondary'}
-      data-testid="statement-file"
-      onClick={onFile}
-    >
-      <FolderInput aria-hidden="true" />
-      Pune în dosar
-    </Button>
-  ) : needsOriginal ? (
-    <Button
-      type="button"
-      size="sm"
-      variant="secondary"
-      data-testid="statement-original"
-      onClick={onOriginal}
-    >
-      <Upload aria-hidden="true" />
-      Încarcă originalul
-    </Button>
-  ) : canResend ? (
-    <Button
-      type="button"
-      size="sm"
-      variant="secondary"
-      data-testid="statement-resend"
-      disabled={resending}
-      onClick={() => void resend()}
-    >
-      {resending ? 'Se trimite…' : 'Trimite din nou'}
-    </Button>
-  ) : mainDownload ? (
-    <Button
-      type="button"
-      size="sm"
-      variant="secondary"
-      data-testid="statement-download"
-      onClick={() => download(mainDownload)}
-    >
-      <Download aria-hidden="true" />
-      Descarcă
-    </Button>
-  ) : null;
-
-  const more: MoreItem[] = [
-    ...statement.files
-      .filter((kind) => kind !== mainDownload && (kind !== 'id_photo' || canFile))
-      .map((kind) => ({
-        key: kind,
-        label: fileLabels[kind],
-        icon: Download,
-        testId: `statement-download-${kind}`,
-        onSelect: () => download(kind),
-      })),
-    ...(readOnly
-      ? []
-      : [
-          {
-            key: 'void',
-            label: 'Anulează declarația',
-            testId: 'statement-void',
-            destructive: true,
-            onSelect: onVoid,
-          },
-        ]),
-  ];
-  const lone = more.length === 1 ? more[0]! : null;
-
-  return (
-    <li
-      data-testid="statement-row"
-      data-state={statement.state}
-      className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(11rem,min-content)] sm:items-center"
-    >
-      <div className="grid gap-0.5">
-        <span className="font-medium">{statement.declarantName}</span>
-        <span className="text-sm text-muted-foreground">{declarantLine(statement)}</span>
-      </div>
-      <div className="grid gap-0.5">
-        <span className={cn('text-sm font-medium', statementStateClasses[statement.state])}>
-          {statementStateLabels[statement.state]}
-        </span>
-        <span className="text-sm text-muted-foreground tabular-nums">
-          {statementWhen(statement)}
-        </span>
-        {statement.agreement && (
-          <span className="text-sm text-warning-foreground" data-testid="statement-agreement">
-            {agreementStandingLines[statement.agreement]}
-          </span>
-        )}
-        {statement.correctionReportedAt && (
-          <span className="text-sm text-warning-foreground" data-testid="statement-correction-note">
-            Lucrătorul spune că datele lui nu sunt corecte:{' '}
-            <Masked>{statement.correctionNote}</Masked>
-          </span>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        {main}
-        {lone ? (
-          <Button
-            type="button"
-            size="sm"
-            variant={lone.destructive ? 'destructive-soft' : 'secondary'}
-            data-testid={lone.testId}
-            onClick={lone.onSelect}
-          >
-            {lone.icon && <lone.icon aria-hidden="true" />}
-            {lone.label}
-          </Button>
-        ) : (
-          more.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  aria-label={`Mai multe pentru declarația lui ${statement.declarantName}`}
-                  data-testid="statement-more"
-                >
-                  <MoreHorizontal aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {more.map((item) => (
-                  <DropdownMenuItem
-                    key={item.key}
-                    variant={item.destructive ? 'destructive' : undefined}
-                    data-testid={item.testId}
-                    onSelect={item.onSelect}
-                  >
-                    {item.icon && <item.icon aria-hidden="true" />}
-                    {item.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )
-        )}
-      </div>
-    </li>
   );
 }

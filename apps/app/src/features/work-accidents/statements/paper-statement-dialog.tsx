@@ -15,6 +15,7 @@ import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { useState } from 'react';
 
 import {
+  type PaperWorkAccidentStatementRequest,
   recordPaperWorkAccidentStatement,
   uploadWorkAccidentStatementPaperOriginal,
   type WorkAccidentStatementsResponse,
@@ -22,7 +23,9 @@ import {
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
+import { Masked } from '@/components/replay';
 
+import type { AccidentCase } from '../steps/step-parts';
 import {
   type StatementCandidate,
   type StatementDetail,
@@ -33,17 +36,21 @@ import { useStatementsCache } from './statements-cache';
 type Who = { kind: 'requested'; statementId: string } | { kind: 'employee'; employeeId: string };
 type PaperRole = 'victim' | 'witness' | 'other';
 
-export type PaperStatementDialogProps = {
-  clientId: string;
-  caseId: string;
-  statements: StatementDetail[];
-  candidates: StatementCandidate[];
-  // Only a scan is missing: the typed text is already recorded.
-  original: StatementDetail | null;
-  initialEmployeeId?: string;
-  open: boolean;
-  onClose: () => void;
-};
+type Common = { clientId: string; caseId: string; open: boolean; onClose: () => void };
+
+export type PaperStatementDialogProps =
+  | (Common & {
+      declaration?: undefined;
+      statements: StatementDetail[];
+      candidates: StatementCandidate[];
+      // Only a scan is missing: the typed text is already recorded.
+      original: StatementDetail | null;
+      initialEmployeeId?: string;
+    })
+  | (Common & {
+      // The art. 134 declaration is the victim's own, and only its scan is kept.
+      declaration: { victim: AccidentCase['victims'][number]; current: StatementDetail | null };
+    });
 
 export function PaperStatementDialog(props: PaperStatementDialogProps) {
   return (
@@ -56,15 +63,13 @@ export function PaperStatementDialog(props: PaperStatementDialogProps) {
 const whoKey = (who: Who) =>
   who.kind === 'requested' ? `s:${who.statementId}` : `e:${who.employeeId}`;
 
-function PaperForm({
-  clientId,
-  caseId,
-  statements,
-  candidates,
-  original,
-  initialEmployeeId,
-  onClose,
-}: PaperStatementDialogProps) {
+function PaperForm(props: PaperStatementDialogProps) {
+  const { clientId, caseId, onClose } = props;
+  const declaration = props.declaration ?? null;
+  const statements = props.declaration ? [] : props.statements;
+  const candidates = props.declaration ? [] : props.candidates;
+  const original = props.declaration ? null : props.original;
+  const initialEmployeeId = props.declaration ? undefined : props.initialEmployeeId;
   const { request } = useApi();
   const cache = useStatementsCache(clientId, caseId);
   const requested = statements.filter((statement) => statement.state === 'requested');
@@ -98,47 +103,94 @@ function PaperForm({
 
   const chosen = options.find((option) => whoKey(option.who) === whoValue) ?? null;
   const pageCount = Number(pages);
-  const valid = original
+  const scanOnly = declaration !== null || original !== null;
+  const valid = scanOnly
     ? file !== null
     : chosen !== null && text.trim() !== '' && Number.isInteger(pageCount) && pageCount >= 1;
 
   const store = (list: WorkAccidentStatementsResponse) => void cache.store(list);
+
+  const recordOnly = { declarant: null, role: null, victimId: null } as const;
+  function recording(): {
+    body: PaperWorkAccidentStatementRequest;
+    recorded: (list: WorkAccidentStatementsResponse) => string | undefined;
+  } | null {
+    if (declaration) {
+      const { victim, current } = declaration;
+      if (current?.state === 'on_paper') return null;
+      return {
+        body: current
+          ? { statementId: current.id, ...recordOnly, statementText: null, pageCount: null }
+          : {
+              statementId: null,
+              declarant:
+                victim.person.type === 'employee'
+                  ? { type: 'employee', employeeId: victim.person.employeeId }
+                  : {
+                      type: 'outside',
+                      name: victim.person.name,
+                      employerName: victim.person.employerName,
+                    },
+              role: 'medical_declaration',
+              victimId: null,
+              statementText: null,
+              pageCount: null,
+            },
+        recorded: (list) =>
+          current?.id ??
+          list.statements.find(
+            (statement) =>
+              statement.role === 'medical_declaration' && statement.state === 'on_paper'
+          )?.id,
+      };
+    }
+    if (original || !chosen) return null;
+    const { who } = chosen;
+    if (who.kind === 'requested') {
+      return {
+        body: {
+          statementId: who.statementId,
+          ...recordOnly,
+          statementText: text.trim(),
+          pageCount,
+        },
+        recorded: () => who.statementId,
+      };
+    }
+    const before = new Set(statements.map((statement) => statement.id));
+    return {
+      body: {
+        statementId: null,
+        declarant: { type: 'employee', employeeId: who.employeeId },
+        role,
+        victimId: role === 'victim' ? chosen.victimId : null,
+        statementText: text.trim(),
+        pageCount,
+      },
+      // The list this dialog gets leaves out the art. 134 declaration, which the answer includes.
+      recorded: (list) =>
+        list.statements.find(
+          (statement) =>
+            !before.has(statement.id) &&
+            statement.role === role &&
+            statement.employeeId === who.employeeId
+        )?.id,
+    };
+  }
 
   async function save() {
     if (!valid || busy) return;
     setBusy(true);
     setFailure(null);
     try {
-      let statementId = original?.id ?? null;
-      if (!original && chosen) {
-        const before = new Set(statements.map((statement) => statement.id));
-        const list = await recordPaperWorkAccidentStatement(
-          clientId,
-          caseId,
-          chosen.who.kind === 'requested'
-            ? {
-                statementId: chosen.who.statementId,
-                declarant: null,
-                role: null,
-                victimId: null,
-                statementText: text.trim(),
-                pageCount,
-              }
-            : {
-                statementId: null,
-                declarant: { type: 'employee', employeeId: chosen.who.employeeId },
-                role,
-                victimId: role === 'victim' ? chosen.victimId : null,
-                statementText: text.trim(),
-                pageCount,
-              },
-          request
-        );
+      let statementId =
+        original?.id ??
+        (declaration?.current?.state === 'on_paper' ? declaration.current.id : null);
+      const record = recording();
+      if (record) {
+        const list = await recordPaperWorkAccidentStatement(clientId, caseId, record.body, request);
         store(list);
-        statementId =
-          chosen.who.kind === 'requested'
-            ? chosen.who.statementId
-            : (list.statements.find((statement) => !before.has(statement.id))?.id ?? null);
+        statementId = record.recorded(list) ?? null;
       }
       if (file && statementId) {
         store(
@@ -161,21 +213,32 @@ function PaperForm({
   }
 
   return (
-    <DialogContent data-testid="paper-statement-dialog" className="sm:max-w-xl">
+    <DialogContent
+      data-testid="paper-statement-dialog"
+      className={declaration ? 'sm:max-w-lg' : 'sm:max-w-xl'}
+    >
       <DialogHeader>
         <DialogTitle>
-          {original
-            ? `Originalul declarației lui ${original.declarantName}`
-            : 'Declarație pe hârtie'}
+          {declaration ? (
+            <>
+              Declarația pe hârtie a lui <Masked>{declaration.victim.displayName}</Masked>
+            </>
+          ) : original ? (
+            `Originalul declarației lui ${original.declarantName}`
+          ) : (
+            'Declarație pe hârtie'
+          )}
         </DialogTitle>
         <DialogDescription>
-          {original
-            ? 'Încarcă scanarea declarației semnate de mână.'
-            : 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică un membru al comisiei.'}
+          {declaration
+            ? 'Încarcă scanarea declarației scrise și semnate de mână. Originalul se păstrează.'
+            : original
+              ? 'Încarcă scanarea declarației semnate de mână.'
+              : 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică un membru al comisiei.'}
         </DialogDescription>
       </DialogHeader>
       <DialogBody className="grid gap-4">
-        {!original && (
+        {!scanOnly && (
           <>
             <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
               <div className="grid gap-1.5">
@@ -236,7 +299,7 @@ function PaperForm({
         )}
         <div className="grid gap-1.5">
           <Label htmlFor="paper-statement-file">
-            {original ? 'Scanarea' : 'Scanarea originalului (o poți adăuga și mai târziu)'}
+            {scanOnly ? 'Scanarea' : 'Scanarea originalului (o poți adăuga și mai târziu)'}
           </Label>
           <Input
             id="paper-statement-file"

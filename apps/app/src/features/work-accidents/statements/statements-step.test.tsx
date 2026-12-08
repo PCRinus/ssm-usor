@@ -1,24 +1,10 @@
-import { Toaster } from '@ssm-usor/ui/components/sonner';
-import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRouteWithContext,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import type { WorkAccidentStatementsResponse } from '@/api/generated/api';
-import { AuthContext } from '@/features/auth/auth-context';
-import type { AuthStore } from '@/features/auth/auth-store';
-import { createQueryClient } from '@/lib/query-client';
-import type { RouterContext } from '@/routes/__root';
 import { bodyOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
-import { makeSession } from '@/test/auth-fixture';
+import { mountWithRouter, statementRecord } from '@/test/statement-fixture';
 
 import { StatementsStepBody } from './statements-step';
 
@@ -39,34 +25,7 @@ const statementIds = {
   florin: 'd4d4d4d4-0000-4000-8000-000000000004',
 };
 
-type Detail = WorkAccidentStatementsResponse['statements'][number];
-
-const detail = (overrides: Partial<Detail>): Detail => ({
-  id: statementIds.ioana,
-  role: 'witness',
-  state: 'requested',
-  declarantName: 'Ioana Pătrașcu',
-  employeeId: ids.ioana,
-  declarantJobTitle: 'gestionar',
-  outsideEmployerName: null,
-  victimId: null,
-  requestedAt: '2026-11-15T07:00:00Z',
-  notifiedAt: null,
-  notifiedChannel: null,
-  notifiedAddressHint: null,
-  signedAt: null,
-  filedAt: null,
-  filedByName: null,
-  voidedAt: null,
-  voidReason: null,
-  paperReceivedAt: null,
-  pageCount: null,
-  correctionReportedAt: null,
-  correctionNote: null,
-  files: [],
-  agreement: null,
-  ...overrides,
-});
+const detail = statementRecord;
 
 const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
   ({
@@ -147,47 +106,17 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
     ...overrides,
   }) satisfies WorkAccidentStatementsResponse;
 
-const snapshot = { status: 'ready', session: makeSession() };
-const auth = {
-  subscribe: () => () => {},
-  getSnapshot: () => snapshot,
-} as unknown as AuthStore;
-
 function mount(props: { current?: boolean; readOnly?: boolean } = {}) {
-  const queryClient = createQueryClient();
-  const context = {
-    auth,
-    queryClient,
-    apiRequest: { baseUrl: 'http://localhost:8787', getAccessToken: () => 'token' },
-  } satisfies RouterContext;
-  const root = createRootRouteWithContext<RouterContext>()({ component: () => <Outlet /> });
-  const page = createRoute({
-    getParentRoute: () => root,
-    path: '/caz',
-    component: () => (
-      <StatementsStepBody
-        clientId={clientId}
-        caseId={caseId}
-        current={props.current}
-        readOnly={props.readOnly}
-        actions={(holdsMain) => (
-          <span data-testid="step-actions" data-holds-main={String(holdsMain)} />
-        )}
-      />
-    ),
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    context,
-    history: createMemoryHistory({ initialEntries: ['/caz'] }),
-  });
-  render(
-    <AuthContext.Provider value={auth}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-        <Toaster />
-      </QueryClientProvider>
-    </AuthContext.Provider>
+  mountWithRouter(
+    <StatementsStepBody
+      clientId={clientId}
+      caseId={caseId}
+      current={props.current}
+      readOnly={props.readOnly}
+      actions={(holdsMain) => (
+        <span data-testid="step-actions" data-holds-main={String(holdsMain)} />
+      )}
+    />
   );
 }
 
@@ -245,6 +174,53 @@ describe('the statements step', () => {
     const filing = await screen.findByTestId('file-statement-dialog');
     expect(within(filing).getByText(/certifici că este conformă cu originalul/)).toBeTruthy();
     expect(within(filing).getByRole('button', { name: 'Vezi originalul' })).toBeTruthy();
+  });
+
+  it('sends the scan to the statement it just recorded, not to an art. 134 declaration', async () => {
+    const user = userEvent.setup();
+    const declaration = detail({
+      id: 'd4d4d4d4-0000-4000-8000-000000000009',
+      role: 'medical_declaration',
+      state: 'voided',
+      declarantName: 'Andrei Mihăilescu',
+      employeeId: ids.andrei,
+      voidedAt: '2026-11-16T09:00:00Z',
+    });
+    const recorded = detail({
+      id: statementIds.florin,
+      state: 'on_paper',
+      declarantName: 'Florin Stan',
+      employeeId: ids.florin,
+      paperReceivedAt: '2026-11-18T10:00:00Z',
+      pageCount: 1,
+    });
+    mockApi((_init, url) => {
+      if (url.pathname === base) return Response.json(list({ statements: [declaration] }));
+      if (url.pathname === `${base}/paper`) {
+        return Response.json(list({ statements: [declaration, recorded] }));
+      }
+      if (url.pathname.endsWith('/paper-original')) {
+        return Response.json(
+          list({ statements: [declaration, { ...recorded, files: ['paper_original'] }] })
+        );
+      }
+      return undefined;
+    });
+    mount();
+    await user.click(await screen.findByTestId('statements-paper'));
+    const dialog = await screen.findByTestId('paper-statement-dialog');
+    await user.selectOptions(within(dialog).getByTestId('paper-statement-who'), `e:${ids.florin}`);
+    await user.type(within(dialog).getByTestId('paper-statement-text'), 'Am văzut căderea.');
+    await user.upload(
+      within(dialog).getByTestId('paper-statement-file'),
+      new File(['%PDF-1.7'], 'declaratie.pdf', { type: 'application/pdf' })
+    );
+    await user.click(within(dialog).getByTestId('paper-statement-save'));
+
+    await waitFor(() =>
+      expect(requestsTo(`${base}/${statementIds.florin}/paper-original`, 'PUT')).toHaveLength(1)
+    );
+    expect(requestsTo(`${base}/${declaration.id}/paper-original`, 'PUT')).toHaveLength(0);
   });
 
   it('offers the paper path for a worker who withdrew the agreement', async () => {
