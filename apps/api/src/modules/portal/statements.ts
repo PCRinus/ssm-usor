@@ -24,8 +24,8 @@ import { getStatementAgreement } from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { signerContact } from '../signing/signers';
 import { smsSenderOf } from '../sms-usage/sender';
+import { declaredDetailsOf } from '../work-accidents/document-context';
 import { workAccidentDatabaseError } from '../work-accidents/errors';
-import { declaredDetailsOf } from '../work-accidents/statement-document';
 import type {
   getPortalStatementRoute,
   listPortalStatementsRoute,

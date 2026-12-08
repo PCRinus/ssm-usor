@@ -2,10 +2,17 @@ import {
   countyCodeSchema,
   countyNames,
   decodeCnp,
+  type StatementDeclaredDetails,
+  type StatementDeclaredField,
+  statementFieldCanBeOmitted,
   type WorkAccidentDocumentWarning,
   workerFactsPatchSchema,
 } from '@ssm-usor/contracts';
-import type { WorkAccidentDocumentContext } from '@ssm-usor/document-engine';
+import {
+  type DeclarantFacts,
+  notApplicableMark,
+  type WorkAccidentDocumentContext,
+} from '@ssm-usor/document-engine';
 
 import type { Database } from '../../database.types';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
@@ -25,12 +32,12 @@ type Victim = CaseDetailRow['work_accident_victims'][number];
 export type Statement = Database['public']['Tables']['work_accident_statements']['Row'];
 type Employer = WorkAccidentDocumentContext['client'];
 
-function countyName(code: string | null) {
+export function countyName(code: string | null) {
   const parsed = countyCodeSchema.safeParse(code);
   return parsed.success ? countyNames[parsed.data] : null;
 }
 
-const address = (place: {
+export const address = (place: {
   address_line: string | null;
   locality: string | null;
   county_code: string | null;
@@ -52,6 +59,114 @@ const unnamedEmployer = (name: string): Employer => ({
 function birthDate(worker: Worker | undefined, outsideCnp: string | null) {
   const cnp = worker?.cnp ?? outsideCnp;
   return worker?.birth_date ?? (cnp ? decodeCnp(cnp).birthDate : null);
+}
+
+export type MissingWorkerFields = {
+  cnp?: string;
+  birthDate?: string;
+  birthPlace?: string;
+  homeAddress?: string;
+  profession?: string;
+};
+
+export type StatementWorker = Pick<
+  Worker,
+  | 'first_name'
+  | 'last_name'
+  | 'cnp'
+  | 'birth_date'
+  | 'birth_place'
+  | 'home_address'
+  | 'qualification'
+  | 'job_title'
+  | 'hired_at'
+>;
+
+export const splitName = (full: string) => {
+  const words = full.trim().split(/\s+/);
+  return { lastName: words.at(-1) ?? full, firstName: words.slice(0, -1).join(' ') };
+};
+
+const noDomicile: StatementDeclaredDetails['domicile'] = {
+  county: null,
+  locality: null,
+  sector: null,
+  street: null,
+  number: null,
+  block: null,
+  entrance: null,
+  floor: null,
+  apartment: null,
+};
+
+export function declaredDetailsOf(value: unknown): StatementDeclaredDetails {
+  const kept = (value ?? {}) as Partial<StatementDeclaredDetails>;
+  return {
+    birthCounty: kept.birthCounty ?? null,
+    domicile: { ...noDomicile, ...kept.domicile },
+    notApplicable: kept.notApplicable ?? [],
+  };
+}
+
+export function statementDeclarant(
+  statement: Statement,
+  worker: StatementWorker | null | undefined,
+  employer: string
+): DeclarantFacts {
+  const missing = (statement.missing_worker_fields ?? {}) as MissingWorkerFields;
+  const declared = declaredDetailsOf(statement.declared_details);
+  const absent = new Set(
+    declared.notApplicable.filter((field) =>
+      statementFieldCanBeOmitted(field, statement.id_document_type)
+    )
+  );
+  const given = (field: StatementDeclaredField, value: string | null | undefined) =>
+    absent.has(field) ? notApplicableMark : (value ?? null);
+  const identity = statement.id_document_type
+    ? {
+        type: statement.id_document_type,
+        series: statement.id_document_series,
+        number: statement.id_document_number,
+        issuedBy: given('idIssuer', statement.id_document_issuer),
+        issuedOn: given('idIssuedOn', statement.id_document_issued_on),
+      }
+    : null;
+  const name = worker
+    ? { lastName: worker.last_name, firstName: worker.first_name }
+    : splitName(statement.outside_name ?? '');
+  const homeAddress = worker?.home_address ?? missing.homeAddress ?? null;
+  const { domicile } = declared;
+  const declaredDomicile =
+    Object.values(domicile).some(Boolean) ||
+    ['domicileCounty', 'domicileLocality', 'domicileStreet'].some((field) =>
+      absent.has(field as StatementDeclaredField)
+    );
+  const cnp = worker?.cnp ?? missing.cnp ?? null;
+  return {
+    ...name,
+    fatherFirstName: given('parentOne', statement.parent_one_first_name),
+    motherFirstName: given('parentTwo', statement.parent_two_first_name),
+    birthLocality: given('birthPlace', worker?.birth_place ?? missing.birthPlace),
+    birthCounty: given('birthCounty', declared.birthCounty),
+    birthDate: worker?.birth_date ?? missing.birthDate ?? (cnp ? decodeCnp(cnp).birthDate : null),
+    // Statements given before the declarant split their domicile print the worker's one line.
+    domicile: declaredDomicile
+      ? {
+          ...domicile,
+          county: given('domicileCounty', domicile.county),
+          locality: given('domicileLocality', domicile.locality),
+          street: given('domicileStreet', domicile.street),
+        }
+      : homeAddress
+        ? { ...noDomicile, street: homeAddress }
+        : null,
+    identityDocument: identity,
+    cnp,
+    profession: given('profession', worker?.qualification ?? missing.profession),
+    employer: worker ? employer : statement.outside_employer_name,
+    employedSince: worker?.hired_at ?? null,
+    jobTitle: worker?.job_title ?? null,
+  };
 }
 
 export function mapWorkAccidentVictim(
@@ -113,7 +228,6 @@ function statementFacts(
   certifier: string | null,
   clientName: string
 ): NonNullable<WorkAccidentDocumentContext['statement']> {
-  const identity = statement.id_document_type;
   return {
     pageCount: null,
     takenOn: statement.filed_at ? romanianDay(statement.filed_at) : null,
@@ -121,42 +235,7 @@ function statementFacts(
     workplace: worker?.client_workplaces?.name ?? null,
     text: statement.statement_text,
     certifiedBy: certifier,
-    declarant: {
-      firstName: worker?.first_name ?? '',
-      lastName: worker?.last_name ?? statement.outside_name ?? '',
-      fatherFirstName: statement.parent_one_first_name,
-      motherFirstName: statement.parent_two_first_name,
-      birthLocality: worker?.birth_place ?? null,
-      birthCounty: null,
-      birthDate: birthDate(worker, null),
-      domicile: worker?.home_address
-        ? {
-            county: null,
-            locality: null,
-            sector: null,
-            street: worker.home_address,
-            number: null,
-            block: null,
-            entrance: null,
-            floor: null,
-            apartment: null,
-          }
-        : null,
-      identityDocument: identity
-        ? {
-            type: identity,
-            series: statement.id_document_series,
-            number: statement.id_document_number,
-            issuedBy: statement.id_document_issuer,
-            issuedOn: statement.id_document_issued_on,
-          }
-        : null,
-      cnp: worker?.cnp ?? null,
-      profession: worker?.qualification ?? null,
-      employer: statement.outside_employer_name ?? clientName,
-      employedSince: worker?.hired_at ?? null,
-      jobTitle: worker?.job_title ?? null,
-    },
+    declarant: statementDeclarant(statement, worker, clientName),
   };
 }
 

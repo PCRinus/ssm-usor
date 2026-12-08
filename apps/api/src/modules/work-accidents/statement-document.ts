@@ -1,15 +1,6 @@
-import {
-  type CountyCode,
-  countyNames,
-  decodeCnp,
-  type StatementDeclaredDetails,
-  type StatementDeclaredField,
-  statementFieldCanBeOmitted,
-} from '@ssm-usor/contracts';
+import type { StatementDeclaredField } from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
-  type DeclarantFacts,
-  notApplicableMark,
   type WorkAccidentDocumentContext,
   workAccidentTypeKeys,
 } from '@ssm-usor/document-engine';
@@ -19,8 +10,9 @@ import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
-import { romanianDay } from '../../lib/romanian';
+import { romanianDay, romanianTime } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
+import { address, countyName, splitName, statementDeclarant } from './document-context';
 
 type StatementRow = Database['public']['Tables']['work_accident_statements']['Row'];
 
@@ -118,55 +110,8 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
   return { ...loaded, organizationName: organization.data.name };
 }
 
-export type MissingWorkerFields = {
-  cnp?: string;
-  birthDate?: string;
-  birthPlace?: string;
-  homeAddress?: string;
-  profession?: string;
-};
-
-const splitName = (full: string) => {
-  const words = full.trim().split(/\s+/);
-  return { lastName: words.at(-1) ?? full, firstName: words.slice(0, -1).join(' ') };
-};
-
-const birthDateOf = (cnp: string | null | undefined) => (cnp ? decodeCnp(cnp).birthDate : null);
-
-const joined = (...parts: (string | null | undefined)[]) =>
-  parts.filter(Boolean).join(', ') || null;
-
-const hourOf = (moment: string) =>
-  new Intl.DateTimeFormat('en', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: 'Europe/Bucharest',
-  }).format(new Date(moment));
-
-const noDomicile: StatementDeclaredDetails['domicile'] = {
-  county: null,
-  locality: null,
-  sector: null,
-  street: null,
-  number: null,
-  block: null,
-  entrance: null,
-  floor: null,
-  apartment: null,
-};
-
-export function declaredDetailsOf(value: unknown): StatementDeclaredDetails {
-  const kept = (value ?? {}) as Partial<StatementDeclaredDetails>;
-  return {
-    birthCounty: kept.birthCounty ?? null,
-    domicile: { ...noDomicile, ...kept.domicile },
-    notApplicable: kept.notApplicable ?? [],
-  };
-}
-
 export function blankDeclaredFields(row: LoadedStatement) {
-  const facts = declarantOf(row, '');
+  const facts = statementDeclarant(row, row.employees, '');
   const values: Partial<Record<StatementDeclaredField | 'idSeries', string | null | undefined>> = {
     parentOne: facts.fatherFirstName,
     parentTwo: facts.motherFirstName,
@@ -185,63 +130,6 @@ export function blankDeclaredFields(row: LoadedStatement) {
     .map(([field]) => field);
 }
 
-function declarantOf(row: LoadedStatement, employer: string): DeclarantFacts {
-  const missing = (row.missing_worker_fields ?? {}) as MissingWorkerFields;
-  const declared = declaredDetailsOf(row.declared_details);
-  const absent = new Set(
-    declared.notApplicable.filter((field) =>
-      statementFieldCanBeOmitted(field, row.id_document_type)
-    )
-  );
-  const given = (field: StatementDeclaredField, value: string | null | undefined) =>
-    absent.has(field) ? notApplicableMark : (value ?? null);
-  const worker = row.employees;
-  const identity = row.id_document_type
-    ? {
-        type: row.id_document_type,
-        series: row.id_document_series,
-        number: row.id_document_number,
-        issuedBy: given('idIssuer', row.id_document_issuer),
-        issuedOn: given('idIssuedOn', row.id_document_issued_on),
-      }
-    : null;
-  const name = worker
-    ? { lastName: worker.last_name, firstName: worker.first_name }
-    : splitName(row.outside_name ?? '');
-  const homeAddress = worker?.home_address ?? missing.homeAddress ?? null;
-  const { domicile } = declared;
-  const declaredDomicile =
-    Object.values(domicile).some(Boolean) ||
-    ['domicileCounty', 'domicileLocality', 'domicileStreet'].some((field) =>
-      absent.has(field as StatementDeclaredField)
-    );
-  return {
-    ...name,
-    fatherFirstName: given('parentOne', row.parent_one_first_name),
-    motherFirstName: given('parentTwo', row.parent_two_first_name),
-    birthLocality: given('birthPlace', worker?.birth_place ?? missing.birthPlace),
-    birthCounty: given('birthCounty', declared.birthCounty),
-    birthDate: worker?.birth_date ?? missing.birthDate ?? birthDateOf(worker?.cnp ?? missing.cnp),
-    // Statements given before the declarant split their domicile print the worker's one line.
-    domicile: declaredDomicile
-      ? {
-          ...domicile,
-          county: given('domicileCounty', domicile.county),
-          locality: given('domicileLocality', domicile.locality),
-          street: given('domicileStreet', domicile.street),
-        }
-      : homeAddress
-        ? { ...noDomicile, street: homeAddress }
-        : null,
-    identityDocument: identity,
-    cnp: worker?.cnp ?? missing.cnp ?? null,
-    profession: given('profession', worker?.qualification ?? missing.profession),
-    employer: worker ? employer : row.outside_employer_name,
-    employedSince: worker?.hired_at ?? null,
-    jobTitle: worker?.job_title ?? null,
-  };
-}
-
 /**
  * What the statement prints when the declarant signs it, kept with the signature: the typed copy
  * is drawn from it, so later edits to the worker or the case never change what was declared.
@@ -250,7 +138,7 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
   const accident = row.work_accident_cases;
   const client = accident.clients;
   const place = accident.client_workplaces;
-  const county = place?.county_code ? (countyNames[place.county_code as CountyCode] ?? null) : null;
+  const county = countyName(place?.county_code ?? null);
   return {
     branding: true,
     route: accident.route_override ?? accident.suggested_route,
@@ -268,14 +156,12 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
     event: {
       kind: accident.kind,
       date: romanianDay(accident.occurred_at),
-      time: hourOf(accident.occurred_at),
+      time: romanianTime(accident.occurred_at),
       county,
       locality: place?.locality ?? null,
       place: {
         name: place?.name ?? accident.outside_company_name,
-        address: place
-          ? joined(place.address_line, place.locality, county)
-          : accident.outside_address,
+        address: place ? address(place) : accident.outside_address,
         exactPlace: accident.exact_place,
       },
       placeOwner: null,
@@ -324,7 +210,7 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
         ),
     },
     statement: {
-      declarant: declarantOf(row, client.legal_name),
+      declarant: statementDeclarant(row, row.employees, client.legal_name),
       takenOn: null,
       takenBy: null,
       pageCount: row.page_count,
