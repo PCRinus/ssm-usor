@@ -441,7 +441,7 @@ STATEMENT_IDENTITY = [
     [('născut(ă) în localitatea', 5, 'birthLocality'), ('județul', 4, 'birthCounty'),
      ('la data de', 3, 'birthDate')],
     [('cu domiciliul stabil în județul', 6, 'domicile.county'), ('localitatea', 6, 'domicile.locality')],
-    [('str.', 6, 'domicile.street'), ('nr.', 2, 'domicile.number'), ('bl.', 2, 'domicile.block'),
+    [('Stradă', 6, 'domicile.street'), ('nr.', 2, 'domicile.number'), ('bl.', 2, 'domicile.block'),
      ('sc.', 2, 'domicile.entrance')],
     [('et.', 1, 'domicile.floor'), ('ap.', 1, 'domicile.apartment'), ('sectorul', 2, 'domicile.sector'),
      ('posesor al BI/CI seria', 5, 'identity.series'), ('nr.', 3, 'identity.number')],
