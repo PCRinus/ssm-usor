@@ -71,8 +71,7 @@ function mockUpstream(routes: UpstreamRoutes = {}) {
     [statementPath]: () => [statement],
     [storagePath]: () => ({ Key: `work-accident-statements/${photoPath}` }),
     '/rest/v1/subscriptions': () => [],
-    '/rest/v1/credit_entries': ({ url }) =>
-      url.searchParams.has('id_read_statement_id') ? [{ key: 'id-read:1' }] : [],
+    '/rest/v1/credit_entries': () => [],
     [chargePath]: () => 'charged',
     [refundPath]: () => 1,
     [modelPath]: () => ok(),

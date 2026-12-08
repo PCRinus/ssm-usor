@@ -124,6 +124,8 @@ export const readPortalStatementId: RouteHandler<
 
   const work = (async () => {
     signal.throwIfAborted();
+    // Counted before the charge: a failed count after a paid read would cost the worker a retry.
+    const remainingBefore = await store.statementIdReadsRemaining(statementId);
     const charge = await store.chargeStatementIdRead(organizationId, statementId, key, policy);
     if (charge === 'limit_reached') {
       throw ApiError.conflict(
@@ -191,8 +193,7 @@ export const readPortalStatementId: RouteHandler<
         creditsRefunded: !refundFailure,
       });
     }
-    const remainingReads = await store.statementIdReadsRemaining(statementId);
-    return { ...fields, remainingReads };
+    return { ...fields, remainingReads: Math.max(0, remainingBefore - 1) };
   })();
   // Workers can cancel an awaited request when the caller disconnects, including its refund.
   later(

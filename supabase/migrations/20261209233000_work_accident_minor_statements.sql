@@ -66,13 +66,15 @@ begin
   where id = new.case_id
     and coalesce(route_override, suggested_route) = 'minor'
     and not minor_statements_taken;
-  return null;
+  return new;
 end;
 $$;
 
 revoke all on function private.mark_minor_work_accident_statements_taken() from public, anon, authenticated;
 
-create trigger work_accident_statements_mark_minor_taken
-  after insert on public.work_accident_statements
+-- Before protect_statement (triggers fire by name), so the case row is write-locked before that
+-- guard's share lock: two first statements of a case would otherwise deadlock upgrading it.
+create trigger mark_minor_statements_taken
+  before insert on public.work_accident_statements
   for each row when (new.role <> 'medical_declaration')
   execute function private.mark_minor_work_accident_statements_taken();
