@@ -1063,8 +1063,16 @@ agreement (`perEmployee`, no number): the record of one passing attempt in the p
 the trainee and the examiner. It is drawn by `tools/import/build_test_sheet.py`
 (`pnpm --filter @ssm-usor/document-engine build-test-sheet`) from `tools/import/test-sheet.ro.json`
 as plain OOXML on the sheets' package, `build_sheets.write`, so it has their styles and branding
-footer and no box of document details; the build gives the same bytes every time. It prints, in
-this order: "Întreprinderea/unitatea:" and the client, the title "FIȘA DE TEST" with the test's
+footer, no box of document details and no running header. The build followed by the sweep gives
+the same bytes every time:
+
+```sh
+pnpm --filter @ssm-usor/document-engine build-test-sheet
+cd packages/document-engine && docker run --rm --entrypoint python3 -v "$PWD:/work" \
+  gotenberg/gotenberg:8 /work/tools/import/import_templates.py --sweep fisa_test
+```
+
+It prints, in this order: "Întreprinderea/unitatea:" and the client, the title "FIȘA DE TEST" with the test's
 title under it, a bordered box with the employee's name and position, the day of the test and the
 test's code, the line "Răspunsurile alese de persoana testată sunt marcate cu ☒, celelalte cu ☐.",
 the questions as the sitting showed them, each option hanging after its mark, ☒ chosen and ☐ not,

@@ -23,13 +23,16 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_sheets import (  # noqa: E402
-    ALL, HIRING_SIGNATURE_HEIGHT, SIGNATURE_GUTTER, TEXT_WIDTH, cell, control, escape,
-    inline_paragraph, row, rpr, table, write)
+    ALL, TABLE_PADDING, TEXT_WIDTH, cell, control, escape, inline_paragraph, row, rpr, table, write)
 from build_tests import spacer  # noqa: E402
 
 SPEC = os.path.join(os.path.dirname(__file__), 'test-sheet.ro.json')
 OPTION_LEFT = 1080
 OPTION_HANG = 720
+# Three lines of a signature's appearance at a readable size.
+SIGNATURE_HEIGHT = 960
+# Between the two signature boxes, so each line under a signature is its own.
+SIGNATURE_GUTTER = 240
 
 
 def run(text, *, size=10, bold=False, italic=False, tab=False):
@@ -129,10 +132,10 @@ def signatures(spec):
         return row([cell(widths[0], left), gutter, cell(widths[2], right)], height=height)
 
     def boxed(name, each):
-        return [inline_paragraph(control(name, each, 4, 10), size=10)]
+        return [inline_paragraph(control(name, each - 2 * TABLE_PADDING, 4, 10), size=10)]
 
     def filled(name, each):
-        return [inline_paragraph(control(name, each, 1, 10), size=10)]
+        return [inline_paragraph(control(name, each - 2 * TABLE_PADDING, 1, 10), size=10)]
 
     rows = [
         pair([cell_text(trainee['caption'], bold=True, keep=True)],
@@ -141,7 +144,7 @@ def signatures(spec):
             cell(widths[0], boxed(trainee['field'], widths[0]), borders=('bottom',)),
             gutter,
             cell(widths[2], boxed(examiner['field'], widths[2]), borders=('bottom',)),
-        ], height=HIRING_SIGNATURE_HEIGHT),
+        ], height=SIGNATURE_HEIGHT),
         pair([cell_text(trainee['name'], keep=True)],
              filled(examiner['nameField'], widths[2])),
         pair([cell_text(trainee['role'])], filled(examiner['roleField'], widths[2])),
@@ -167,4 +170,4 @@ def body(spec):
 if __name__ == '__main__':
     with open(SPEC, encoding='utf-8') as file:
         spec = json.load(file)
-    write(spec['file'], body(spec))
+    write(spec['file'], None, body(spec))
