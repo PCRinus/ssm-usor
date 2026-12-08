@@ -1166,8 +1166,8 @@ second block of victims, the statement's attestation and copy, and the report's 
 
 ## FIAM and its annex
 
-`build-fiam` uses Python with `python-docx==1.2.0` to build the two boxed forms in
-`templates/case`. Both read the checkbox labels from the contracts' FIAM classifications.
+`build-fiam` builds the two boxed forms in `templates/case` on `build_sheets.py` using Python's
+standard library, reading the checkbox labels from the contracts' FIAM classifications.
 The approved main form uses 10 pt Arial with 9 pt for the dense tables. K18, K20 and K22
 print the code and label of the material-agent row the context names by its row id. A
 published code can carry several meanings, one printed row each, so the row id, not the
@@ -1183,7 +1183,7 @@ context allows an explicit registering ITM. The ITM the annex is sent to (Norme 
 ```bash
 pnpm --filter @ssm-usor/document-engine build-fiam
 pnpm --filter @ssm-usor/document-engine citations
-GOTENBERG_URL=http://localhost:3000 pnpm --filter @ssm-usor/document-engine exec tsx tools/render-fiam-samples.ts /tmp/fiam-samples
+pnpm --filter @ssm-usor/document-engine preview
 ```
 
 ## Registering the templates

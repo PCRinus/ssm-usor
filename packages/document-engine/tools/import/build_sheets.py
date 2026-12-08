@@ -805,7 +805,7 @@ RELS = (
 )
 
 
-def write(name, domain, body, *, header_line=None):
+def write(name, domain, body, *, header_line=None, footer=None, house_tables=True):
     """`domain` names the running header; None leaves the sheet without one."""
     with zipfile.ZipFile(PACKAGE) as source:
         parts = {item: source.read(item) for item in source.namelist() if not item.startswith('word/header')}
@@ -824,15 +824,21 @@ def write(name, domain, body, *, header_line=None):
         for part, (identifier, _) in headers.items()) + '</Relationships>')
     document = document_xml(body, namespaces, headed=bool(domain))
     parts.update({f'word/{part}': xml.encode('utf-8') for part, (_, xml) in headers.items()})
+    if footer is not None:
+        parts['word/footer1.xml'] = footer.encode('utf-8')
     parts['word/document.xml'] = document.encode('utf-8')
     parts['word/_rels/document.xml.rels'] = rels.encode('utf-8')
     parts['[Content_Types].xml'] = types.encode('utf-8')
     target = os.path.join(TEMPLATES, name)
-    house = draws_house_tables(document)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    house = house_tables and draws_house_tables(document)
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
         for item, data in parts.items():
             if lays_out_as_word_2013(target) and item.endswith('.xml'):
-                data = house_tables_part(item, word_2013_part(item, data.decode('utf-8')), house).encode('utf-8')
+                xml_text = word_2013_part(item, data.decode('utf-8'))
+                if house_tables:
+                    xml_text = house_tables_part(item, xml_text, house)
+                data = xml_text.encode('utf-8')
             info = zipfile.ZipInfo(item, date_time=(2026, 10, 16, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             out.writestr(info, data)
