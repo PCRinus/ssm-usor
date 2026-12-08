@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { basename } from 'node:path';
 
 import { renderDocument, TemplateError } from '../src/render';
 import { signingTypeKeys } from '../src/signing';
 import { dutiesAcknowledgementTypeKey } from '../src/ssm-duties';
 import { manifestEntries, templateSets } from '../src/template-store';
 import { testSheetTypeKey } from '../src/test-sheet';
+import { workAccidentTypeKeys } from '../src/work-accidents';
 import { dutiesAcknowledgementSamples } from './duties-acknowledgement-samples';
 import {
   type KnowledgeTestCode,
@@ -21,6 +22,7 @@ import { workAccidentSamples } from './work-accident-samples';
 export interface PreviewDocument {
   /** The template's file name, without its folder. */
   name: string;
+  path: string;
   label: string;
   docx: Uint8Array;
 }
@@ -31,51 +33,62 @@ export interface PreviewDocuments {
   skipped: string[];
 }
 
+type Sample = { label: string; data: Record<string, unknown> };
+
+const perCaseSamples = new Map<string, () => Sample[]>(
+  Object.values(workAccidentTypeKeys).map((typeKey) => [typeKey, workAccidentSamples])
+);
+
 export function previewDocuments(templates: URL): PreviewDocuments {
-  const files = templateSets
+  const entries = manifestEntries(templates);
+  const caseEntries = entries.filter((entry) => entry.perCase);
+  const caseTypes = new Map(caseEntries.map((entry) => [entry.path, entry.typeKey]));
+  const setFiles = templateSets
     .filter(({ set }) => set !== 'other')
-    .map(({ folder }) => fileURLToPath(new URL(folder, templates)))
-    .filter((folder) => existsSync(folder))
-    .flatMap((folder) =>
-      readdirSync(folder)
+    .filter(({ folder }) => existsSync(new URL(folder, templates)))
+    .flatMap(({ folder }) =>
+      readdirSync(new URL(folder, templates))
         .filter((file) => file.endsWith('.docx'))
-        .map((name) => ({ folder, name }))
+        .map((name) => `${folder}${name}`)
     );
-  const templatesPath = fileURLToPath(templates);
-  // The per-employee templates are merged with an employee's data, and an accident case's with
-  // the case's, not a client's.
-  const ownSamples = new Map<string, { label: string; data: Record<string, unknown> }[]>(
-    manifestEntries(templates)
-      .filter((entry) => entry.perEmployee || entry.perCase)
+  const files = new Set([...setFiles, ...caseTypes.keys()]);
+  const ownSamples = new Map<string, Sample[]>(
+    entries
+      .filter((entry) => entry.perEmployee)
       .map((entry) => [
-        `${templatesPath}${entry.path}`,
-        entry.perCase
-          ? workAccidentSamples()
-          : entry.typeKey === signingTypeKeys.agreement
-            ? signingAgreementSamples()
-            : entry.typeKey === dutiesAcknowledgementTypeKey
-              ? dutiesAcknowledgementSamples()
-              : entry.typeKey === testSheetTypeKey
-                ? testSheetSamples()
-                : trainingSheetSamples(entry.typeKey.endsWith('_su') ? 'su' : 'ssm'),
+        entry.path,
+        entry.typeKey === signingTypeKeys.agreement
+          ? signingAgreementSamples()
+          : entry.typeKey === dutiesAcknowledgementTypeKey
+            ? dutiesAcknowledgementSamples()
+            : entry.typeKey === testSheetTypeKey
+              ? testSheetSamples()
+              : trainingSheetSamples(entry.typeKey.endsWith('_su') ? 'su' : 'ssm'),
       ])
   );
   const knowledgeTestCodes = new Map(
     (Object.entries(knowledgeTestTemplates) as [KnowledgeTestCode, string][]).map(
-      ([code, file]) => [`${templatesPath}${file}`, code]
+      ([code, file]) => [file, code]
     )
   );
   const documents: PreviewDocument[] = [];
   const skipped: string[] = [];
-  for (const { folder, name } of files) {
-    const template = new Uint8Array(readFileSync(`${folder}${name}`));
-    const testCode = knowledgeTestCodes.get(`${folder}${name}`);
-    for (const { label, data } of ownSamples.get(`${folder}${name}`) ?? setSamples) {
+  for (const path of files) {
+    const caseType = caseTypes.get(path);
+    const samples =
+      caseType === undefined
+        ? (ownSamples.get(path) ?? setSamples)
+        : perCaseSamples.get(caseType)?.();
+    if (!samples) continue;
+    const name = basename(path);
+    const template = new Uint8Array(readFileSync(new URL(path, templates)));
+    const testCode = knowledgeTestCodes.get(path);
+    for (const { label, data } of samples) {
       const merged = testCode
         ? { ...data, ...knowledgeTestData(testCode, label === 'long' ? 12 : 10) }
         : data;
       try {
-        documents.push({ name, label, docx: renderDocument(template, merged) });
+        documents.push({ name, path, label, docx: renderDocument(template, merged) });
       } catch (error) {
         if (!(error instanceof TemplateError)) throw error;
         skipped.push(`${name} (${label}): ${error.message}`);

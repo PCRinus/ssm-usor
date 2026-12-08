@@ -22,7 +22,6 @@ export const templateFiles = readdirSync(fileURLToPath(templatesUrl)).filter((na
 export const fireFiles = readdirSync(fileURLToPath(new URL('fire/', templatesUrl)))
   .filter((name) => name.endsWith('.docx'))
   .map((name) => `fire/${name}`);
-export const typesetFiles = [...templateFiles, ...fireFiles];
 export const decisionFiles = templateFiles.filter((name) => name.includes('_decision_'));
 
 // What the provider's originals printed. None of it may survive in a template. A date counts
@@ -36,6 +35,7 @@ export const setEntries = (set: TemplateSet) =>
 export const perEmployeeEntries = entries.filter((entry) => entry.perEmployee);
 export const perEmployeeFiles = perEmployeeEntries.map((entry) => entry.path);
 export const perCaseFiles = entries.filter((entry) => entry.perCase).map((entry) => entry.path);
+export const typesetFiles = [...new Set([...templateFiles, ...fireFiles, ...perCaseFiles])];
 export const outsideSetFiles = entries
   .filter((entry) => !belongsToSet(entry))
   .map((entry) => entry.path);

@@ -19,7 +19,10 @@ const padding = (side: number) =>
 // (tools/import/word_layout.py).
 const ssmFiles = [
   ...entries
-    .filter((entry) => entry.set === 'ssm' && entry.typeKey !== signingTypeKeys.agreement)
+    .filter(
+      (entry) =>
+        (entry.set === 'ssm' || entry.perCase) && entry.typeKey !== signingTypeKeys.agreement
+    )
     .map((entry) => entry.path),
   'fire/fisa_instructaj_su.docx',
 ];

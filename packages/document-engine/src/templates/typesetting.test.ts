@@ -583,7 +583,9 @@ describe('fonts of both documentation sets', () => {
 });
 
 const ssmLayoutFiles = entries
-  .filter((entry) => entry.set === 'ssm' && entry.typeKey !== signingTypeKeys.agreement)
+  .filter(
+    (entry) => (entry.set === 'ssm' || entry.perCase) && entry.typeKey !== signingTypeKeys.agreement
+  )
   .map(({ path }): [string, Uint8Array] => [path, read(path)]);
 
 describe('house styles of the occupational safety set', () => {
