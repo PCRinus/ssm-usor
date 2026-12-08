@@ -52,23 +52,6 @@ export const statementAgreementRefusal = (
       : 'An active signing agreement that covers statements is required.'
   );
 
-const requestAgain = () =>
-  ApiError.conflict(
-    workAccidentStatementErrorReasons.requestAgain,
-    'The statement was signed on a form without the fields filing fills; void it and request it again.'
-  );
-
-async function requireFilingFields(bytes: Uint8Array) {
-  const names = new Set(
-    (await PDFDocument.load(bytes))
-      .getForm()
-      .getFields()
-      .map((field) => field.getName())
-  );
-  const { attestation, attestationDate } = workAccidentStatementFieldNames;
-  if (!names.has(attestation) || !names.has(attestationDate)) throw requestAgain();
-}
-
 async function storedOriginal(
   c: Context<ApiEnv>,
   original: { storage_path: string; digest_after: string }
@@ -189,7 +172,6 @@ export async function statementDigest(
   );
   if (input.party !== 'commission_member' || row.state !== 'signed') return digest;
   const original = await declarantSignature(admin, row.id);
-  await requireFilingFields(await storedOriginal(c, original));
   return filingDigest(digest, original.digest_after);
 }
 
@@ -290,7 +272,6 @@ export async function signStatement(
   let attested: { bytes: Uint8Array; path: string; digest: string } | null = null;
   if (original) {
     const bytes = await storedOriginal(c, original);
-    await requireFilingFields(bytes);
     const dated = new Uint8Array(
       await signer.fillFields(arrayBufferOf(bytes), {
         [fields.attestationDate]: printedDay(signedAt),

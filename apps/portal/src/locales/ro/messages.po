@@ -798,10 +798,6 @@ msgid "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată
 msgstr "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
 
 #: src/features/signing/signing-messages.ts
-msgid "Declarația nu mai poate fi semnată. Spune-i specialistului."
-msgstr "Declarația nu mai poate fi semnată. Spune-i specialistului."
-
-#: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
 msgstr "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
 

@@ -166,8 +166,6 @@ export const workAccidentStatementErrorReasons = {
   photoInvalid: 'statement_photo_invalid',
   textMissing: 'statement_text_missing',
   agreementRequired: 'statement_agreement_required',
-  // Signed on a form older than the member's fields on the original: only a new request files it.
-  requestAgain: 'statement_request_again',
   fieldsMissing: 'statement_fields_missing',
   caseHasSigned: 'work_accident_statements_signed',
 } as const;

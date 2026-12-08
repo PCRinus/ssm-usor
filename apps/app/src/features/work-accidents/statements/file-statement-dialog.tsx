@@ -1,4 +1,4 @@
-import { signatureErrorReasons, workAccidentStatementErrorReasons } from '@ssm-usor/contracts';
+import { signatureErrorReasons } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -102,8 +102,7 @@ function FileFlow({
     } catch (cause) {
       const reason = apiErrorReason(cause);
       setFailure(
-        reason === signatureErrorReasons.signingItemNotFound ||
-          reason === workAccidentStatementErrorReasons.requestAgain
+        reason === signatureErrorReasons.signingItemNotFound
           ? statementFailure(cause, '')
           : signingSessionFailure(cause)
       );

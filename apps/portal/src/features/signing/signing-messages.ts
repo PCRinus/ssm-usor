@@ -37,7 +37,6 @@ export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescri
   agreement_withdrawn: msg`Ai retras acordul de semnare electronică. Dă declarația pe hârtie.`,
   statement_not_awaiting: msg`Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp.`,
   statement_changed: msg`Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou.`,
-  statement_request_again: msg`Declarația nu mai poate fi semnată. Spune-i specialistului.`,
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   client_archived: msg`Firma nu mai este activă în aplicație, așa că nu se mai semnează nimic pentru ea.`,
   signer_not_of_client: msg`Nu mai poți semna pentru această firmă. Spune-i specialistului.`,

@@ -623,7 +623,6 @@ export type SignCodeRequest = z.infer<typeof signCodeRequestSchema>;
  * `agreement_not_awaiting` when it was signed, voided or changed since the code was asked for,
  * `agreement_changed` when the agreement no longer says what it said then, and likewise
  * `statement_not_awaiting` and `statement_changed` for an accident statement,
- * `statement_request_again` for one signed on a form without the fields filing fills,
  * `missing_document_data` for an agreement of a client without its legal representative's name
  * or role,
  * `client_archived`, `signer_not_of_client` when the signer left the organization or the client,
@@ -643,7 +642,6 @@ export const signingItemFailureReasons = [
   'statement_agreement_required',
   'agreement_withdrawn',
   'statement_changed',
-  'statement_request_again',
   'missing_document_data',
   'client_archived',
   'signer_not_of_client',

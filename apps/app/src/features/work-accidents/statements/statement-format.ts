@@ -100,8 +100,6 @@ const statementMessages: Partial<Record<string, string>> = {
     'Doar membrii comisiei de cercetare pot face asta.',
   [workAccidentStatementErrorReasons.fileMissing]: 'Fișierul nu mai există.',
   [workAccidentStatementErrorReasons.textMissing]: 'Scrie textul declarației.',
-  [workAccidentStatementErrorReasons.requestAgain]:
-    'Declarația a fost semnată pe un formular mai vechi, fără rubricile membrului comisiei. Anulează declarația și cere-o din nou.',
   [signatureErrorReasons.signingItemNotFound]:
     'Declarația nu mai așteaptă să fie pusă în dosar, sau nu ești în comisia de cercetare.',
   [workAccidentErrorReasons.closed]: 'Cazul este închis; redeschide-l ca să schimbi declarațiile.',

@@ -189,8 +189,8 @@ describe('filing a statement signed in the portal', () => {
   const filing = { statementId: loadedStatement().id, party: 'commission_member' as const };
   const signed = loadedStatement({ state: 'signed' });
 
-  async function signedOriginal(fieldNames: string[]) {
-    const bytes = await formPdf(fieldNames);
+  async function signedOriginal() {
+    const bytes = await formPdf([fields.declarant, fields.attestation, fields.attestationDate]);
     const digestAfter = await sha256(bytes);
     vi.mocked(loadStatement).mockResolvedValue(signed);
     upstream({
@@ -216,7 +216,7 @@ describe('filing a statement signed in the portal', () => {
     async (filedAt, day, printed, renderedAt) => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(filedAt));
-      await signedOriginal([fields.declarant, fields.attestation, fields.attestationDate]);
+      await signedOriginal();
       const digest = await statementDigest(c, { ...filing, signerName: 'Daniela Popescu' });
       pdf.convertForm.mockImplementationOnce(async () => {
         vi.setSystemTime(new Date(renderedAt));
@@ -251,13 +251,4 @@ describe('filing a statement signed in the portal', () => {
       ]);
     }
   );
-
-  it('asks to void and request again a statement signed on a form without the member’s rubric', async () => {
-    await signedOriginal([fields.declarant, fields.attestation]);
-
-    expect(await reasonOf(statementDigest(c, { ...filing, signerName: 'Daniela Popescu' }))).toBe(
-      'statement_request_again'
-    );
-    expect(files.writeStatementObject).not.toHaveBeenCalled();
-  });
 });

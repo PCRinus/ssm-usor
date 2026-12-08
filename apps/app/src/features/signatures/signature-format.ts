@@ -239,8 +239,6 @@ export const signingItemFailures: Record<SignSessionResponseFailedItemReason, st
   statement_agreement_required: 'Lucrătorul are nevoie de acordul care acoperă declarațiile.',
   agreement_withdrawn: 'Lucrătorul a retras acordul. Ia declarația pe hârtie.',
   statement_changed: 'Declarația s-a schimbat de când ai cerut codul. Semnează din nou.',
-  statement_request_again:
-    'Declarația a fost semnată pe un formular mai vechi, fără rubricile membrului comisiei. Anulează declarația și cere-o din nou.',
   missing_document_data:
     'Clientului îi lipsesc numele sau funcția reprezentantului legal. Completează-le, apoi semnează din nou.',
   client_archived: 'Clientul a fost arhivat; nu se mai semnează nimic pentru el.',
