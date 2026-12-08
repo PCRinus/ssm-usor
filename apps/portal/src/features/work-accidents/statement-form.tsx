@@ -164,7 +164,7 @@ export function StatementForm({
       current === previous ? (result ?? current) : current;
     change((current) => {
       if (current.idType !== fields.documentType) return {};
-      const filled = {
+      return {
         idSeries: fill(
           current.idSeries,
           values.idSeries,
@@ -173,15 +173,6 @@ export function StatementForm({
         idNumber: fill(current.idNumber, values.idNumber, fields.number),
         idIssuer: fill(current.idIssuer, values.idIssuer, fields.issuer),
         idIssuedOn: fill(current.idIssuedOn, values.idIssuedOn, fields.issuedOn),
-      };
-      const readFields: string[] = [];
-      if (fields.issuer !== null && filled.idIssuer === fields.issuer) readFields.push('idIssuer');
-      if (fields.issuedOn !== null && filled.idIssuedOn === fields.issuedOn) {
-        readFields.push('idIssuedOn');
-      }
-      return {
-        ...filled,
-        notApplicable: current.notApplicable.filter((field) => !readFields.includes(field)),
       };
     });
     setPhotoKept(true);
