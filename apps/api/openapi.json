@@ -27966,6 +27966,9 @@
                   "statementText"
                 ]
               },
+              "idPhotoUploaded": {
+                "type": "boolean"
+              },
               "correctionReportedAt": {
                 "type": "string",
                 "nullable": true,
@@ -28011,6 +28014,7 @@
               "event",
               "declarant",
               "draft",
+              "idPhotoUploaded",
               "correctionReportedAt",
               "signing"
             ]

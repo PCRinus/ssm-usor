@@ -221,6 +221,7 @@ async function toStatement(
       declaredDetails: declaredDetailsOf(row.declared_details),
       statementText: row.statement_text,
     },
+    idPhotoUploaded: row.id_photo_path !== null,
     correctionReportedAt: row.correction_reported_at,
     signing,
   };

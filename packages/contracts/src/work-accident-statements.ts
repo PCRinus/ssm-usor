@@ -293,6 +293,7 @@ export const portalStatementSchema = portalStatementSummarySchema.extend({
     workplace: z.string().nullable(),
   }),
   draft: statementDraftSchema,
+  idPhotoUploaded: z.boolean(),
   correctionReportedAt: timestamp.nullable(),
   signing: z.object({
     channel: participantChannelSchema.nullable(),

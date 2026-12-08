@@ -1697,6 +1697,7 @@ export type PortalStatementResponseStatement = {
   event: PortalStatementResponseStatementEvent;
   declarant: PortalStatementResponseStatementDeclarant;
   draft: PortalStatementResponseStatementDraft;
+  idPhotoUploaded: boolean;
   /** @nullable */
   correctionReportedAt: string | null;
   signing: PortalStatementResponseStatementSigning;

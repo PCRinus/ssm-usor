@@ -86,6 +86,7 @@ function statement(
       workplace: 'Depozit Cluj',
     },
     draft: emptyDraft,
+    idPhotoUploaded: false,
     correctionReportedAt: null,
     signing: { channel: 'sms', addressHint: '0731 ••• 902', blocked: null },
     ...overrides,
