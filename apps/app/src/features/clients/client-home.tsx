@@ -637,22 +637,25 @@ function SectionLine({
               id={stateId}
               data-testid="client-section-state"
               data-tone={state.tone}
-              className={cn('flex items-center gap-1.5 text-[0.8125rem]', stateText[state.tone])}
+              className={cn(
+                'flex min-w-0 items-start gap-1.5 text-[0.8125rem]',
+                stateText[state.tone]
+              )}
             >
               {state.tone === 'done' ? (
-                <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
+                <CircleCheck aria-hidden="true" className="mt-[0.17rem] size-3.5 shrink-0" />
               ) : (
                 state.tone in stateDot && (
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'size-1.5 shrink-0 rounded-full',
+                      'mt-[0.42rem] size-1.5 shrink-0 rounded-full',
                       stateDot[state.tone as keyof typeof stateDot]
                     )}
                   />
                 )
               )}
-              <span className="truncate">{state.text}</span>
+              <span className="min-w-0">{state.text}</span>
             </span>
           ) : (
             <span id={stateId} className="truncate text-[0.8125rem] text-muted-foreground">
