@@ -14,7 +14,11 @@ import {
   pageOf,
   workplaceListItem,
 } from '@/test/records';
-import { workAccidentCaseRecord, workAccidentId } from '@/test/work-accident-fixture';
+import {
+  caseSideRequest,
+  workAccidentCaseRecord,
+  workAccidentId,
+} from '@/test/work-accident-fixture';
 
 import { routeLabels } from './work-accident-labels';
 
@@ -65,6 +69,8 @@ function mockCase(
   mockApi(
     (init, url) => {
       const method = init?.method ?? 'GET';
+      const side = caseSideRequest(url, method);
+      if (side) return side;
       if (url.pathname === `/clients/${clientId}`) return Response.json({ client: clientRecord() });
       if (url.pathname === `/clients/${clientId}/workplaces`) {
         return Response.json({ items: [workplaceListItem()] });

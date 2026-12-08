@@ -15,6 +15,8 @@ import {
   workplaceListItem,
 } from '@/test/records';
 import {
+  caseSideRequest,
+  noCaseDocuments,
   workAccidentCaseRecord,
   workAccidentId,
   workAccidentVictimRecord,
@@ -31,13 +33,19 @@ const version = '2026-12-07T09:00:00.123456+00:00';
 
 type Answer = (body: unknown) => Response | undefined;
 
-function mockCase(accident: WorkAccidentCase, answers: Record<string, Answer> = {}) {
+function mockCase(
+  accident: WorkAccidentCase,
+  answers: Record<string, Answer> = {},
+  documents = noCaseDocuments()
+) {
   const current = { ...accident, updatedAt: version };
   mockApi((init, url) => {
     const method = init?.method ?? 'GET';
     const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : null;
     const answer = answers[`${method} ${url.pathname}`];
     if (answer) return answer(body);
+    const side = caseSideRequest(url, method, documents);
+    if (side) return side;
     if (url.pathname === `/clients/${clientId}`) return Response.json({ client: clientRecord() });
     if (url.pathname === `/clients/${clientId}/workplaces`) {
       return Response.json({ items: [workplaceListItem()] });

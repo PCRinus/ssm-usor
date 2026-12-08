@@ -3,19 +3,19 @@ import { ExternalLink } from 'lucide-react';
 import { SummaryList, SummaryRow } from '@/features/clients/details/summary-list';
 
 import { WorkerFactsBlock } from '../worker-facts';
-import {
-  StepActions,
-  type StepBodyProps,
-  StepDocument,
-  StepSendings,
-  StepText,
-} from './step-parts';
+import { CaseDocumentLine } from './case-document-line';
+import { StepActions, type StepBodyProps, StepSendings, StepText } from './step-parts';
 
 export function CommunicationStep(props: StepBodyProps) {
   return (
     <>
       <WorkerFactsBlock accident={props.accident} readOnly={props.readOnly} />
-      <StepDocument name="Comunicarea evenimentului (anexa 13)" />
+      <CaseDocumentLine
+        accident={props.accident}
+        readOnly={props.readOnly}
+        typeKey="accident_communication"
+        name="Comunicarea evenimentului (anexa 13)"
+      />
       <ItmContact itm={props.itm} seatItm={props.seatItm} itmFromSeat={props.itmFromSeat} />
       <StepSendings {...props} />
       <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />

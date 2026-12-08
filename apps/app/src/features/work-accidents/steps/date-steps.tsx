@@ -11,6 +11,7 @@ import { caseFailure, useCaseActions } from '../use-case-actions';
 import { VictimDialog } from '../victim-dialog';
 import { eventDay } from '../work-accident-format';
 import { incapacityOutcomeLabels } from '../work-accident-labels';
+import { CaseDocumentLine } from './case-document-line';
 import {
   type ReopenDate,
   StepActions,
@@ -136,8 +137,18 @@ export function InvestigationStep(props: StepBodyProps) {
   const done = step.state === 'done';
   return (
     <>
-      <StepDocument name="Procesul-verbal de cercetare" />
-      <StepDocument name="Opisul dosarului" />
+      <CaseDocumentLine
+        accident={accident}
+        readOnly={readOnly}
+        typeKey="accident_investigation_report"
+        name="Procesul-verbal de cercetare"
+      />
+      <CaseDocumentLine
+        accident={accident}
+        readOnly={readOnly}
+        typeKey="accident_dossier_index"
+        name="Opisul dosarului"
+      />
       {step.extendedDueOn && (
         <StepText>
           Termen prelungit până pe {printedDate(step.extendedDueOn)}

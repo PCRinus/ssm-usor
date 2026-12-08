@@ -1,6 +1,7 @@
 import {
   type maritalStatuses,
   type WorkAccidentConsequence,
+  type WorkAccidentDossierEntrySection,
   type WorkAccidentEnding,
   type WorkAccidentKind,
   type WorkAccidentRoute,
@@ -97,3 +98,24 @@ export const incapacityOutcomeLabels = {
   invalidity: 'Invaliditate',
   death: 'Deces',
 } as const;
+
+// The letters of art. 122 (1) H.G. 1425/2006; `r` stands for the other papers of art. 122 (2).
+export const dossierSectionLabels: Record<WorkAccidentDossierEntrySection, string> = {
+  b: 'b) Procesul-verbal de cercetare',
+  c: 'c) Nota de constatare',
+  d: 'd) Schițe și fotografii',
+  e: 'e) Declarațiile accidentaților',
+  f: 'f) Declarațiile martorilor',
+  g: 'g) Acte pentru împrejurările și cauzele evenimentului',
+  h: 'h) Certificatul constatator și autorizațiile angajatorului',
+  i: 'i) Fișa factorilor de risc și fișa de aptitudine',
+  j: 'j) Contractul individual de muncă',
+  k: 'k) Fișa de instruire individuală',
+  l: 'l) Concluziile raportului medico-legal',
+  m: 'm) Hotărârea judecătorească de declarare a decesului',
+  n: 'n) Certificatele de concediu medical',
+  o: 'o) Decizia de încadrare în grad de invaliditate',
+  p: 'p) Actele unităților sanitare',
+  q: 'q) Procesul-verbal al poliției rutiere',
+  r: 'Alte acte (alin. 2)',
+};

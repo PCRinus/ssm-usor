@@ -1,4 +1,4 @@
-import { countyNames, printedDate } from '@ssm-usor/contracts';
+import { countyNames, printedDate, type WorkAccidentDocumentTypeKey } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Table,
@@ -9,14 +9,16 @@ import {
   TableRow,
 } from '@ssm-usor/ui/components/table';
 import { UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
+import type { WorkAccidentCaseDocumentsResponse } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { CellEmpty, CellNote } from '@/components/data-table/cell-note';
 import { EditAction, SectionCard } from '@/components/section-card';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
 
 import { AddVictimDialog } from './add-victim-dialog';
+import { type CaseDocument, revisionState, useCaseDocuments } from './case-documents';
 import { CaseFactsDialog } from './case-facts-dialog';
 import { currentEvidence } from './evidence-files';
 import { EvidenceDownload } from './evidence-section';
@@ -190,27 +192,88 @@ export function VictimsSection({
 
 const soon = <span className="text-muted-foreground">în curând</span>;
 
+type OpisRow = {
+  key: string;
+  name: string;
+  file: AccidentCase['files'][number] | null;
+  annex: string | null;
+  pages: string | null;
+  state: ReactNode;
+};
+
+const pageRange = (first: number, last: number) =>
+  first === last ? String(first) : `${first}–${last}`;
+
+function expectedRows(accident: AccidentCase, documents: CaseDocument[]): OpisRow[] {
+  const generated = (typeKey: WorkAccidentDocumentTypeKey, name: string): OpisRow => ({
+    key: typeKey,
+    name,
+    file: null,
+    annex: null,
+    pages: null,
+    state: revisionState(documents.find((document) => document.typeKey === typeKey)),
+  });
+  return [
+    generated('accident_dossier_index', 'Opisul dosarului'),
+    generated('accident_investigation_report', 'Procesul-verbal de cercetare'),
+    generated('accident_scene_note', 'Nota de constatare la fața locului'),
+    { key: 'statements', name: 'Declarațiile', file: null, annex: null, pages: null, state: soon },
+    ...currentEvidence(accident.files).map((file) => ({
+      key: file.id,
+      name: file.fileName,
+      file,
+      annex: null,
+      pages: null,
+      state: 'Încărcat',
+    })),
+    generated('accident_commission_appointment', 'Decizia de numire a comisiei'),
+    generated('accident_communication', 'Comunicarea evenimentului (anexa 13)'),
+    ...(accident.sceneChanged
+      ? [
+          generated(
+            'accident_scene_changes',
+            'Procesul-verbal al modificărilor la locul evenimentului'
+          ),
+        ]
+      : []),
+  ];
+}
+
+function dossierRows(
+  accident: AccidentCase,
+  index: NonNullable<WorkAccidentCaseDocumentsResponse['dossierIndex']>
+): OpisRow[] {
+  const state = index.status === 'draft' ? 'În ciorna dosarului' : 'În dosarul emis';
+  return [
+    {
+      key: 'index',
+      name: 'Opisul dosarului',
+      file: null,
+      annex: null,
+      pages: pageRange(1, index.indexPages),
+      state,
+    },
+    ...index.entries.map((entry) => ({
+      key: entry.id,
+      name: entry.title,
+      file: accident.files.find(({ id }) => id === entry.id) ?? null,
+      annex: entry.annex,
+      pages: pageRange(entry.firstPage, entry.lastPage),
+      state,
+    })),
+  ];
+}
+
 export function OpisSection({ accident }: { accident: AccidentCase }) {
+  const documents = useCaseDocuments(accident);
   const dossier =
     accident.route === 'commission' ||
     (accident.route === 'minor' && accident.minorDossierRequested);
   if (!dossier) return null;
-  const generated = [
-    'Opisul dosarului',
-    'Procesul-verbal de cercetare',
-    'Nota de constatare la fața locului',
-    'Declarațiile',
-  ];
-  const after = [
-    'Decizia de numire a comisiei',
-    'Comunicarea evenimentului (anexa 13)',
-    ...(accident.sceneChanged ? ['Procesul-verbal al modificărilor la locul evenimentului'] : []),
-  ];
-  const rows = [
-    ...generated.map((name) => ({ name, file: null })),
-    ...currentEvidence(accident.files).map((file) => ({ name: file.fileName, file })),
-    ...after.map((name) => ({ name, file: null })),
-  ];
+  const index = documents.data?.dossierIndex ?? null;
+  const rows = index
+    ? dossierRows(accident, index)
+    : expectedRows(accident, documents.data?.documents ?? []);
   return (
     <SectionCard title="Opisul dosarului" data-testid="work-accident-opis">
       <Table>
@@ -218,31 +281,31 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
           <TableRow>
             <TableHead className="w-14">Nr.</TableHead>
             <TableHead className="w-full min-w-56">Piesa</TableHead>
+            <TableHead>Anexa</TableHead>
             <TableHead>Pagini</TableHead>
-            <TableHead>Stare</TableHead>
+            <TableHead className="min-w-36">Stare</TableHead>
             <TableHead className="text-right">
               <span className="sr-only">Acțiuni</span>
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow key={row.file?.id ?? row.name} data-testid="work-accident-opis-row">
-              <TableCell className="tabular-nums">{index + 1}</TableCell>
+        <TableBody {...replayMask}>
+          {rows.map((row, position) => (
+            <TableRow key={row.key} data-testid="work-accident-opis-row">
+              <TableCell className="tabular-nums">{position + 1}</TableCell>
               <TableCell className="whitespace-normal">
-                {row.file ? (
-                  <span {...replayMask}>
-                    {row.name}
-                    <CellNote>{row.file.explanation}</CellNote>
-                  </span>
-                ) : (
-                  row.name
-                )}
+                {row.name}
+                {row.file && <CellNote>{row.file.explanation}</CellNote>}
               </TableCell>
-              <TableCell>
-                <CellEmpty />
+              <TableCell className="tabular-nums" data-testid="work-accident-opis-annex">
+                {row.annex ?? <CellEmpty />}
               </TableCell>
-              <TableCell>{row.file ? 'Încărcat' : soon}</TableCell>
+              <TableCell className="tabular-nums" data-testid="work-accident-opis-pages">
+                {row.pages ?? <CellEmpty />}
+              </TableCell>
+              <TableCell className="whitespace-normal" data-testid="work-accident-opis-state">
+                {row.state}
+              </TableCell>
               <TableCell className="text-right">
                 {row.file && <EvidenceDownload accident={accident} file={row.file} />}
               </TableCell>

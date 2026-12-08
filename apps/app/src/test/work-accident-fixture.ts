@@ -3,10 +3,13 @@ import {
   nextWorkAccidentStep,
   suggestWorkAccidentRoute,
   type WorkAccidentCase,
+  type WorkAccidentDocumentTypeKey,
   type WorkAccidentStep,
   workAccidentStepStates,
   type WorkAccidentVictim,
 } from '@ssm-usor/contracts';
+
+import type { WorkAccidentCaseDocumentsResponse } from '@/api/generated/api';
 
 import { clientId, employeeId, workplaceId } from './records';
 
@@ -108,5 +111,79 @@ export function workAccidentCaseRecord(
     steps,
     nextStep: nextWorkAccidentStep(steps),
     nearestDeadline: open ? nearestWorkAccidentDeadline(steps) : null,
+  };
+}
+
+export type CaseDocumentsRecord = WorkAccidentCaseDocumentsResponse;
+type RevisionRecord = WorkAccidentCaseDocumentsResponse['documents'][number]['revisions'][number];
+
+export function caseRevisionRecord(overrides: Partial<RevisionRecord> = {}): RevisionRecord {
+  return {
+    id: '5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e',
+    revision: 1,
+    status: 'draft',
+    issueDate: '2026-12-07',
+    dataChanged: false,
+    editedAt: null,
+    issuedAt: null,
+    hasPdf: false,
+    hasSignedCopy: false,
+    receivedCopy: null,
+    templateVersion: null,
+    annexes: [],
+    createdAt: '2026-12-07T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function caseDocumentRecord(
+  typeKey: WorkAccidentDocumentTypeKey,
+  revisions: RevisionRecord[],
+  overrides: Partial<WorkAccidentCaseDocumentsResponse['documents'][number]> = {}
+): WorkAccidentCaseDocumentsResponse['documents'][number] {
+  return {
+    id: '6c7d8e9f-0a1b-4c2d-9e3f-4a5b6c7d8e9f',
+    typeKey,
+    title: typeKey,
+    victimId: null,
+    statementId: null,
+    editable: typeKey !== 'accident_dossier',
+    revisions,
+    ...overrides,
+  };
+}
+
+export const noCaseDocuments = (): CaseDocumentsRecord => ({
+  documents: [],
+  missingDossierItems: [],
+  dossierIndex: null,
+});
+
+// The requests every case page makes besides the case itself.
+export function caseSideRequest(
+  url: URL,
+  method: string,
+  documents: CaseDocumentsRecord = noCaseDocuments()
+) {
+  if (method !== 'GET') return undefined;
+  if (url.pathname === `/clients/${clientId}/work-accidents/${workAccidentId}/documents`) {
+    return Response.json(documents);
+  }
+  if (url.pathname === '/organization/members') {
+    return Response.json({ items: [organizationMemberRecord()] });
+  }
+  return undefined;
+}
+
+export const memberUserId = '7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a';
+
+export function organizationMemberRecord() {
+  return {
+    userId: memberUserId,
+    email: 'cristina.dobre@example.test',
+    fullName: 'Cristina Dobre',
+    professionalTitle: 'Inspector SSM',
+    role: 'owner' as const,
+    joinedAt: '2026-01-10T08:00:00.000Z',
   };
 }

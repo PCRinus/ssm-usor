@@ -1,5 +1,9 @@
 import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
 
+import type { GeneratedType } from '../case-documents';
+import { CommissionBlock } from '../commission-block';
+import { CaseDocumentLine } from './case-document-line';
+import { DossierPanel } from './dossier-panel';
 import {
   ComingSoon,
   StepActions,
@@ -9,17 +13,36 @@ import {
   StepText,
 } from './step-parts';
 
-const documentNames: Partial<Record<WorkAccidentStepKey, string>> = {
-  commission_decision: 'Decizia de numire a comisiei',
-  scene_note: 'Nota de constatare, cu semnătura angajatorului',
-  scene_changes: 'Procesul-verbal al modificărilor, pentru semnătura angajatorului',
-};
+const stepDocuments = {
+  commission_decision: {
+    typeKey: 'accident_commission_appointment',
+    name: 'Decizia de numire a comisiei',
+  },
+  scene_note: {
+    typeKey: 'accident_scene_note',
+    name: 'Nota de constatare, cu semnătura angajatorului',
+  },
+  scene_changes: {
+    typeKey: 'accident_scene_changes',
+    name: 'Procesul-verbal al modificărilor, pentru semnătura angajatorului',
+  },
+} as const satisfies Partial<Record<WorkAccidentStepKey, { typeKey: GeneratedType; name: string }>>;
 
 export function DocumentStep(props: StepBodyProps) {
-  const name = documentNames[props.step.step];
+  const document = stepDocuments[props.step.step as keyof typeof stepDocuments] ?? null;
   return (
     <>
-      {name && <StepDocument name={name} />}
+      {props.step.step === 'commission_decision' && (
+        <CommissionBlock accident={props.accident} readOnly={props.readOnly} />
+      )}
+      {document && (
+        <CaseDocumentLine
+          accident={props.accident}
+          readOnly={props.readOnly}
+          typeKey={document.typeKey}
+          name={document.name}
+        />
+      )}
       <StepActions {...props} />
     </>
   );
@@ -52,7 +75,7 @@ export function SendingStep(props: StepBodyProps) {
   const dossier = props.step.step === 'dossier_to_itm' || props.step.step === 'dossier_rework';
   return (
     <>
-      {dossier && <StepDocument name="Dosarul cu paginile numerotate și scrisoarea de însoțire" />}
+      {dossier && <DossierPanel accident={props.accident} readOnly={props.readOnly} />}
       <StepSendings {...props} />
       <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />
     </>
