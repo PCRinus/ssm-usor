@@ -39,6 +39,8 @@ create table public.work_accident_cases (
   workplace_id uuid,
   outside_company_name text check (char_length(btrim(outside_company_name)) between 1 and 300),
   outside_address text check (char_length(btrim(outside_address)) between 1 and 500),
+  -- The ITM of the county where the event happened receives the dossier (Norme art. 125). A
+  -- workplace carries its county; another place carries its own here.
   outside_county_code public.county_code,
   exact_place text check (char_length(btrim(exact_place)) between 1 and 500),
   description text not null check (char_length(btrim(description)) between 1 and 10000),
