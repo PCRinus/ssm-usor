@@ -404,3 +404,89 @@ test('an owner issues the communication, names the commission, sends with the do
     await expect(statementRow.getByTestId('work-accident-opis-pages')).toHaveText(/^\d+–\d+$/);
   }
 });
+
+test('an owner fills in a worker’s FIAM codes and generates the form with them', async ({
+  page,
+  request,
+}) => {
+  const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
+  const templates = await admin
+    .from('document_templates')
+    .select('id')
+    .eq('type_key', 'work_accident_fiam')
+    .is('organization_id', null);
+  if (templates.error) throw templates.error;
+  test.skip(templates.data.length !== 1, 'Register the built-in FIAM template locally.');
+
+  const owner = await createAccount('work-accident-fiam', 'Cristina Dobre');
+  const organizationId = await createOrganization('Prevenire Plus E2E', owner.id);
+  const clientId = await createClientCompany(organizationId, 'RAPID LIVRĂRI E2E S.R.L.');
+  await updateClient(clientId, { county_code: 'B', locality: 'București' });
+  await createEmployee(organizationId, clientId, {
+    lastName: 'Mihăilescu',
+    firstName: 'Andrei',
+    jobTitle: 'Șofer livrator',
+  });
+  const employee = await admin.from('employees').select('id').eq('client_id', clientId).single();
+  if (employee.error) throw employee.error;
+  const authorization = `Bearer ${await accessTokenOf(owner.email)}`;
+  const api = (path: string) => new URL(path, process.env.E2E_API_URL!).href;
+  const created = await request.post(api(`/clients/${clientId}/work-accidents`), {
+    headers: { Authorization: authorization },
+    data: {
+      kind: 'accident',
+      start: 'event',
+      occurredAt: new Date(Date.now() - 86_400_000).toISOString(),
+      place: {
+        type: 'other',
+        address: 'Str. Fabricii nr. 12, Cluj-Napoca',
+        companyName: 'Imobiliara Nord S.R.L.',
+        countyCode: 'CJ',
+      },
+      exactPlace: 'Rampa de încărcare',
+      description: 'A alunecat de pe rampa de încărcare în timp ce descărca un palet.',
+      victims: [
+        {
+          person: { type: 'employee', employeeId: employee.data.id },
+          consequence: 'temporary_incapacity',
+        },
+      ],
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const accident = workAccidentCaseResponseSchema.parse(await created.json()).case;
+  const victimId = accident.victims[0]!.id;
+
+  await signIn(page, owner.email, `/clienti/${clientId}/accidente-de-munca/${accident.id}`);
+  const fiam = page.locator('[data-testid="work-accident-step"][data-step="fiam"]');
+  await fiam.getByTestId('work-accident-step-toggle').click();
+  const gaps = fiam.getByTestId('fiam-form-gaps');
+  await expect(gaps).toContainText('tipul angajatorului');
+  await expect(gaps).toContainText('tipul leziunii');
+
+  await fiam.getByTestId('fiam-form-fill').click();
+  const dialog = page.getByTestId('fiam-dialog');
+  await dialog.getByTestId('fiam-employerType').selectOption('unitate_principala');
+  await dialog.getByTestId('fiam-injuryType').click();
+  await page.getByTestId('fiam-injuryType-search').fill('fracturi inchise');
+  await page.getByRole('option', { name: /021/ }).click();
+  await dialog.getByTestId('fiam-contactAgent').click();
+  await page.getByTestId('fiam-contactAgent-search').fill('masini racire');
+  await page.getByRole('option', { name: /10\.05\.01\.03/ }).click();
+  await dialog.getByTestId('fiam-save').click();
+  await expect(dialog).toBeHidden();
+  await expect(gaps).not.toContainText('tipul angajatorului');
+  await expect(gaps).not.toContainText('tipul leziunii');
+
+  const saved = await request.get(
+    api(`/clients/${clientId}/work-accidents/${accident.id}/victims/${victimId}/fiam`),
+    { headers: { Authorization: authorization } }
+  );
+  expect(await saved.json()).toMatchObject({
+    answers: { employerType: 'unitate_principala', injuryType: '021', contactAgent: '10.05.01.03' },
+  });
+
+  const line = fiam.getByTestId('work-accident-document');
+  await line.getByTestId('work-accident-document-generate').click();
+  await expect(line).toHaveAttribute('data-state', 'draft');
+});
