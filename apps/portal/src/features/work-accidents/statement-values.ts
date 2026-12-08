@@ -2,6 +2,7 @@ import {
   foldText,
   romanianCounties,
   type StatementDeclaredField,
+  statementFieldCanBeOmitted,
   type StatementWorkerField,
 } from '@ssm-usor/contracts';
 
@@ -59,13 +60,13 @@ const streetWords =
   /^(str|strada|b[- ]?dul|bd|bulevardul|calea|aleea|sos|soseaua|pta|piata|splaiul|intrarea)\b/;
 const countyLabel = /^(jud|judet|judetul)\b\s*/;
 const localityLabel = /^(mun|municipiul|oras|orasul|com|comuna|sat|satul|loc|localitatea)\b\s*/;
-const sectorLabel = /^(sect|sector|sectorul)\s*(\d)$/;
 const buildingLabels = [
   ['number', /(?:^|\s)(?:nr|num[aă]r(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
   ['block', /(?:^|\s)(?:bl|bloc(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
   ['entrance', /(?:^|\s)(?:sc|scara)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
   ['floor', /(?:^|\s)(?:et|etaj(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
   ['apartment', /(?:^|\s)(?:ap|apart(?:ament(?:ul)?)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
+  ['sector', /(?:^|\s)(?:sect|sector(?:ul)?)\.?\s*([1-6])\b/iu],
 ] as const;
 
 // Only a first guess from the worker record's one line: the declarant sees every box and corrects it.
@@ -92,9 +93,7 @@ export function domicileFromLine(line: string | null | undefined): DomicileValue
         .slice(words)
         .join(' ');
     };
-    const sector = folded.match(sectorLabel);
-    if (sector) domicile.sector = sector[2]!;
-    else if (countyLabel.test(folded)) {
+    if (countyLabel.test(folded)) {
       const name = labelEnd(countyLabel);
       domicile.county = countyByFold.get(foldText(name)) ?? name;
     } else if (localityLabel.test(folded)) domicile.locality = labelEnd(localityLabel);
@@ -134,7 +133,9 @@ export function valuesOf(statement: PortalStatement): StatementValues {
     domicile: domicileGiven
       ? keptDomicile
       : domicileFromLine(declarant.homeAddress ?? kept.homeAddress),
-    notApplicable: declared.notApplicable,
+    notApplicable: declared.notApplicable.filter((field) =>
+      statementFieldCanBeOmitted(field, draft.idDocumentType ?? 'ci')
+    ),
   };
 }
 
@@ -156,7 +157,9 @@ function keptWorkerFields(missing: StatementValues['missing']) {
 
 export function draftOf(values: StatementValues): PortalStatementDraft {
   const ci = values.idType === 'ci';
-  const absent = new Set(values.notApplicable);
+  const absent = new Set(
+    values.notApplicable.filter((field) => statementFieldCanBeOmitted(field, values.idType))
+  );
   const given = (field: StatementDeclaredField, value: string) =>
     absent.has(field) ? null : orNull(value);
   const { domicile } = values;
@@ -186,13 +189,14 @@ export function draftOf(values: StatementValues): PortalStatementDraft {
         floor: orNull(domicile.floor),
         apartment: orNull(domicile.apartment),
       },
-      notApplicable: values.notApplicable,
+      notApplicable: [...absent],
     },
     statementText: orNull(values.statementText),
   };
 }
 
-export type StatementProblem = 'text' | 'idNumber' | 'cnp' | 'confirm' | StatementDeclaredField;
+export type StatementProblem =
+  'text' | 'idSeries' | 'idNumber' | 'cnp' | 'confirm' | StatementDeclaredField;
 
 export function declaredValuesOf(
   values: StatementValues,
@@ -219,12 +223,16 @@ export function problemsOf(
 ): StatementProblem[] {
   const problems: StatementProblem[] = [];
   if (values.statementText.trim() === '') problems.push('text');
+  if (values.idType === 'ci' && values.idSeries.trim() === '') problems.push('idSeries');
   if (values.idNumber.trim() === '') problems.push('idNumber');
   const cnp = values.missing.cnp?.trim();
   if (cnp && !cnpPattern.test(cnp)) problems.push('cnp');
   for (const [field, value] of Object.entries(declaredValuesOf(values, declarant))) {
     const declared = field as StatementDeclaredField;
-    if (value.trim() === '' && !values.notApplicable.includes(declared)) problems.push(declared);
+    const absent =
+      statementFieldCanBeOmitted(declared, values.idType) &&
+      values.notApplicable.includes(declared);
+    if (value.trim() === '' && !absent) problems.push(declared);
   }
   if (!confirmed) problems.push('confirm');
   return problems;

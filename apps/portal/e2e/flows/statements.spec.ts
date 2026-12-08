@@ -164,7 +164,9 @@ test('a witness writes and signs an accident statement, and a commission member 
   await expect(page.getByTestId('statement-domicile-locality')).toHaveValue('Cluj-Napoca');
   await expect(page.getByTestId('statement-domicile-county')).toHaveValue('Cluj');
   await page.getByTestId('statement-sign').click();
-  await expect(page.getByText('Completează sau bifează „nu e cazul”.')).toHaveCount(6);
+  await expect(page.getByText('Completează sau bifează „nu e cazul”.')).toHaveCount(4);
+  await expect(page.getByText('Completează această rubrică.')).toHaveCount(2);
+  await expect(page.getByText('Scrie seria cărții de identitate.')).toBeVisible();
   if (folder) await screenshots(page, folder, 'portal-rubrici-lipsa', true);
   await page.getByTestId('statement-parent-one').fill('Gheorghe');
   await page.getByTestId('statement-absent-parentTwo').click();

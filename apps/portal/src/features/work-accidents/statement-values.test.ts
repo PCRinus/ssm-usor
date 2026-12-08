@@ -33,4 +33,13 @@ describe('the first guess at the domicile boxes', () => {
       apartment: '',
     });
   });
+
+  it.each(['Sect. 3', 'Sector 3'])('recognizes %s inline with București', (label) => {
+    expect(domicileFromLine(`Aleea Apusului nr. 3A, București ${label}`)).toMatchObject({
+      county: 'București',
+      sector: '3',
+      street: 'Aleea Apusului',
+      number: '3A',
+    });
+  });
 });

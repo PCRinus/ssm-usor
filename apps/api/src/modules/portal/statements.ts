@@ -4,6 +4,7 @@ import {
   type PortalStatementSigningBlock,
   type PortalStatementSummary,
   type StatementDraft,
+  statementFieldCanBeOmitted,
   workAccidentStatementErrorReasons,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
@@ -274,7 +275,9 @@ export const savePortalStatementDraft: RouteHandler<
       missing_worker_fields: missing as Json,
       declared_details: {
         ...draft.declaredDetails,
-        notApplicable: [...new Set(draft.declaredDetails.notApplicable)],
+        notApplicable: [...new Set(draft.declaredDetails.notApplicable)].filter((field) =>
+          statementFieldCanBeOmitted(field, draft.idDocumentType)
+        ),
       } as { [key: string]: Json },
       statement_text: draft.statementText,
     })

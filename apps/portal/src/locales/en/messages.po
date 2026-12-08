@@ -621,6 +621,10 @@ msgid "Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu 
 msgstr "Codes by SMS go only to Romanian numbers (+40). Sign in with the email address your invitation came to, or ask your SSM specialist to add one."
 
 #: src/features/work-accidents/statement-form.tsx
+msgid "Completează această rubrică."
+msgstr "Fill in this field."
+
+#: src/features/work-accidents/statement-form.tsx
 msgid "Completează sau bifează „nu e cazul”."
 msgstr "Fill this in or tick “not applicable”."
 
@@ -1818,6 +1822,10 @@ msgstr "Write the statement"
 #: src/features/work-accidents/statement-form.tsx
 msgid "Scrie numărul actului de identitate."
 msgstr "Write the number of the identity document."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie seria cărții de identitate."
+msgstr "Enter the series of your identity card."
 
 #: src/features/signing/signing-page.tsx
 #: src/features/work-accidents/statement-page.tsx

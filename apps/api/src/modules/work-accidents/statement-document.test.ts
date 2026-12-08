@@ -59,6 +59,7 @@ describe('the statement’s merge data', () => {
   it('prints a dash where the declarant ticked „nu e cazul”, a date box included', () => {
     const ticked = statement({
       parent_two_first_name: null,
+      id_document_type: 'passport',
       id_document_issued_on: null,
       declared_details: {
         birthCounty: null,
@@ -72,6 +73,19 @@ describe('the statement’s merge data', () => {
     expect(declarant.domicile.street).toBe('–');
     expect(declarant.identity.issuedOn).toBe('–, SPCLEP Cluj-Napoca');
     expect(blankDeclaredFields(ticked)).toEqual([]);
+  });
+
+  it('requires the CI series, issuer and issue date even on a draft with old omission flags', () => {
+    const ci = statement({
+      id_document_series: null,
+      id_document_issuer: null,
+      id_document_issued_on: null,
+      declared_details: {
+        ...(statement().declared_details as object),
+        notApplicable: ['idIssuer', 'idIssuedOn'],
+      },
+    });
+    expect(blankDeclaredFields(ci)).toEqual(['idSeries', 'idIssuer', 'idIssuedOn']);
   });
 
   it('names the annex 14 boxes left blank without „nu e cazul”', () => {

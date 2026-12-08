@@ -4,6 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import {
   romanianCounties,
   type StatementDeclaredField,
+  statementFieldCanBeOmitted,
   type StatementWorkerField,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
@@ -45,14 +46,19 @@ const saveDelayMs = 1200;
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 type PhotoState = 'none' | 'uploading' | 'kept' | 'failed' | 'too_large' | 'invalid';
 
-const problemMessages: Record<'text' | 'idNumber' | 'cnp' | 'confirm', MessageDescriptor> = {
+const problemMessages: Record<
+  'text' | 'idSeries' | 'idNumber' | 'cnp' | 'confirm',
+  MessageDescriptor
+> = {
   text: msg`Scrie ce s-a întâmplat.`,
+  idSeries: msg`Scrie seria cărții de identitate.`,
   idNumber: msg`Scrie numărul actului de identitate.`,
   cnp: msg`CNP-ul are 13 cifre.`,
   confirm: msg`Bifează că datele tale sunt corecte sau spune ce nu e corect.`,
 };
 
 const declaredProblem = msg`Completează sau bifează „nu e cazul”.`;
+const requiredProblem = msg`Completează această rubrică.`;
 
 const workerFieldLabels: Record<StatementWorkerField, MessageDescriptor> = {
   cnp: msg`CNP`,
@@ -133,11 +139,15 @@ export function StatementForm({
 
   function change(patch: Partial<StatementValues>) {
     setValues((current) => {
+      const idType = patch.idType ?? current.idType;
       const next = {
         ...current,
         ...patch,
         missing: { ...current.missing, ...patch.missing },
         domicile: { ...current.domicile, ...patch.domicile },
+        notApplicable: (patch.notApplicable ?? current.notApplicable).filter((field) =>
+          statementFieldCanBeOmitted(field, idType)
+        ),
       };
       pending.current = next;
       return next;
@@ -193,7 +203,9 @@ export function StatementForm({
       ? i18n._(
           problem in problemMessages
             ? problemMessages[problem as keyof typeof problemMessages]
-            : declaredProblem
+            : statementFieldCanBeOmitted(problem as StatementDeclaredField, values.idType)
+              ? declaredProblem
+              : requiredProblem
         )
       : null;
   const absent = (field: StatementDeclaredField) => values.notApplicable.includes(field);
@@ -410,6 +422,7 @@ export function StatementForm({
               values={values}
               change={change}
               photo={photo}
+              idSeriesError={problemOf('idSeries')}
               idNumberError={problemOf('idNumber')}
               declared={declared}
               onAbsent={toggleAbsent}
@@ -613,6 +626,7 @@ function IdBlock({
   values,
   change,
   photo,
+  idSeriesError,
   idNumberError,
   declared,
   onAbsent,
@@ -622,6 +636,7 @@ function IdBlock({
   values: StatementValues;
   change: (patch: Partial<StatementValues>) => void;
   photo: PhotoState;
+  idSeriesError: string | null;
   idNumberError: string | null;
   declared: (field: StatementDeclaredField) => DeclaredState;
   onAbsent: (field: StatementDeclaredField, on: boolean) => void;
@@ -666,8 +681,11 @@ function IdBlock({
                 maxLength={20}
                 autoComplete="off"
                 value={values.idSeries}
+                aria-required="true"
+                aria-invalid={idSeriesError !== null}
                 onChange={(e) => change({ idSeries: e.target.value.toUpperCase() })}
               />
+              <FieldError message={idSeriesError} />
             </Field>
           )}
           <Field id={`${ids}-id-number`} label={t`Numărul`}>
@@ -689,7 +707,7 @@ function IdBlock({
             id={`${ids}-id-issuer`}
             label={t`Eliberat de`}
             declared={issuer}
-            onAbsent={onAbsent}
+            onAbsent={ci ? undefined : onAbsent}
           >
             <Input
               id={`${ids}-id-issuer`}
@@ -698,6 +716,7 @@ function IdBlock({
               maxLength={200}
               autoComplete="off"
               disabled={issuer.absent}
+              aria-required={ci}
               value={issuer.absent ? '' : values.idIssuer}
               aria-invalid={issuer.error !== null}
               onChange={(e) => change({ idIssuer: e.target.value })}
@@ -707,7 +726,7 @@ function IdBlock({
             id={`${ids}-id-issued-on`}
             label={t`Eliberat la`}
             declared={issuedOn}
-            onAbsent={onAbsent}
+            onAbsent={ci ? undefined : onAbsent}
           >
             <Input
               id={`${ids}-id-issued-on`}
@@ -715,6 +734,7 @@ function IdBlock({
               className="h-11"
               type="date"
               disabled={issuedOn.absent}
+              aria-required={ci}
               value={issuedOn.absent ? '' : values.idIssuedOn}
               aria-invalid={issuedOn.error !== null}
               onChange={(e) => change({ idIssuedOn: e.target.value })}
@@ -825,18 +845,16 @@ function Field({
       <Label htmlFor={id}>{label}</Label>
       {children}
       {declared && onAbsent && (
-        <>
-          <Label className="flex min-h-9 w-fit items-center gap-2 text-sm font-normal text-muted-foreground">
-            <Checkbox
-              data-testid={`statement-absent-${declared.field}`}
-              checked={declared.absent}
-              onCheckedChange={(checked) => onAbsent(declared.field, checked === true)}
-            />
-            <Trans>nu e cazul</Trans>
-          </Label>
-          <FieldError message={declared.error} />
-        </>
+        <Label className="flex min-h-9 w-fit items-center gap-2 text-sm font-normal text-muted-foreground">
+          <Checkbox
+            data-testid={`statement-absent-${declared.field}`}
+            checked={declared.absent}
+            onCheckedChange={(checked) => onAbsent(declared.field, checked === true)}
+          />
+          <Trans>nu e cazul</Trans>
+        </Label>
       )}
+      {declared && <FieldError message={declared.error} />}
     </div>
   );
 }

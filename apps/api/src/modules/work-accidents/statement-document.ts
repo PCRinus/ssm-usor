@@ -4,6 +4,7 @@ import {
   decodeCnp,
   type StatementDeclaredDetails,
   type StatementDeclaredField,
+  statementFieldCanBeOmitted,
 } from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
@@ -164,11 +165,12 @@ export function declaredDetailsOf(value: unknown): StatementDeclaredDetails {
   };
 }
 
-export function blankDeclaredFields(row: LoadedStatement): StatementDeclaredField[] {
+export function blankDeclaredFields(row: LoadedStatement) {
   const facts = declarantOf(row, '');
-  const values: Record<StatementDeclaredField, string | null | undefined> = {
+  const values: Partial<Record<StatementDeclaredField | 'idSeries', string | null | undefined>> = {
     parentOne: facts.fatherFirstName,
     parentTwo: facts.motherFirstName,
+    ...(row.id_document_type === 'ci' && { idSeries: row.id_document_series }),
     idIssuer: facts.identityDocument?.issuedBy,
     idIssuedOn: facts.identityDocument?.issuedOn,
     birthPlace: facts.birthLocality,
@@ -178,15 +180,19 @@ export function blankDeclaredFields(row: LoadedStatement): StatementDeclaredFiel
     domicileStreet: facts.domicile?.street,
     profession: facts.profession,
   };
-  return (Object.keys(values) as StatementDeclaredField[]).filter(
-    (field) => !values[field]?.trim()
-  );
+  return Object.entries(values)
+    .filter(([, value]) => !value?.trim())
+    .map(([field]) => field);
 }
 
 function declarantOf(row: LoadedStatement, employer: string): DeclarantFacts {
   const missing = (row.missing_worker_fields ?? {}) as MissingWorkerFields;
   const declared = declaredDetailsOf(row.declared_details);
-  const absent = new Set(declared.notApplicable);
+  const absent = new Set(
+    declared.notApplicable.filter((field) =>
+      statementFieldCanBeOmitted(field, row.id_document_type)
+    )
+  );
   const given = (field: StatementDeclaredField, value: string | null | undefined) =>
     absent.has(field) ? notApplicableMark : (value ?? null);
   const worker = row.employees;

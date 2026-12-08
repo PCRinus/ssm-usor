@@ -120,6 +120,7 @@ async function fillAndSign(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByTestId('statement-text'), 'Am văzut cum a alunecat pe rampă.');
   await user.type(screen.getByTestId('statement-parent-one'), 'Gheorghe');
   await user.click(screen.getByTestId('statement-absent-parentTwo'));
+  await user.type(screen.getByTestId('statement-id-series'), 'CJ');
   await user.type(screen.getByTestId('statement-id-number'), '482913');
   await user.type(screen.getByTestId('statement-id-issuer'), 'SPCLEP Turda');
   await user.type(screen.getByTestId('statement-id-issued-on'), '2021-05-04');
@@ -256,7 +257,7 @@ describe('Declarația', () => {
     mockQuery(useGetPortalStatement, {
       statement: statement({
         declarant: { ...statement().declarant, birthPlace: null, profession: null },
-        draft: { ...emptyDraft, statementText: 'Început.' },
+        draft: { ...emptyDraft, idDocumentType: 'passport', statementText: 'Început.' },
       }),
     });
     mountPortal(signedIn(), path);
@@ -299,6 +300,52 @@ describe('Declarația', () => {
       street: 'str. Horea',
       number: '41',
       apartment: '7',
+    });
+  });
+
+  it('requires the series, issuer and issue date on a CI and clears foreign-document omission flags', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({
+        draft: {
+          ...emptyDraft,
+          idDocumentType: 'passport',
+          idDocumentNumber: '482913',
+          statementText: 'Început.',
+          declaredDetails: {
+            ...emptyDraft.declaredDetails,
+            birthCounty: 'Cluj',
+            domicile: {
+              ...emptyDraft.declaredDetails.domicile,
+              county: 'Cluj',
+              locality: 'Turda',
+              street: 'Aleea Apusului',
+            },
+            notApplicable: ['idIssuer', 'idIssuedOn', 'parentOne', 'parentTwo'],
+          },
+        },
+      }),
+    });
+    mountPortal(signedIn(), path);
+    await user.selectOptions(await screen.findByTestId('statement-id-type'), 'ci');
+    expect(screen.queryByTestId('statement-absent-idIssuer')).toBeNull();
+    expect(screen.queryByTestId('statement-absent-idIssuedOn')).toBeNull();
+    await user.click(screen.getByTestId('statement-confirm'));
+    await user.click(screen.getByTestId('statement-sign'));
+    expect(screen.getByText('Scrie seria cărții de identitate.')).toBeTruthy();
+    expect(screen.getAllByText('Completează această rubrică.')).toHaveLength(2);
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+
+    await user.type(screen.getByTestId('statement-id-series'), 'CJ');
+    await user.type(screen.getByTestId('statement-id-issuer'), 'SPCLEP Turda');
+    await user.type(screen.getByTestId('statement-id-issued-on'), '2021-05-04');
+    await user.click(screen.getByTestId('statement-sign'));
+    await screen.findByTestId('statement-code');
+    expect(vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2]).toMatchObject({
+      idDocumentSeries: 'CJ',
+      idDocumentIssuer: 'SPCLEP Turda',
+      idDocumentIssuedOn: '2021-05-04',
+      declaredDetails: { notApplicable: ['parentOne', 'parentTwo'] },
     });
   });
 

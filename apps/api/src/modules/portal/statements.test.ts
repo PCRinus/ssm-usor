@@ -207,7 +207,7 @@ it('saves the draft as the participant and drops the worker fields the record ho
     declaredDetails: {
       birthCounty: 'Cluj',
       domicile: { ...noDomicile, county: 'Cluj', locality: 'Cluj-Napoca', street: 'Str. Fabricii' },
-      notApplicable: ['parentTwo', 'parentTwo'],
+      notApplicable: ['parentTwo', 'parentTwo', 'idIssuer', 'idIssuedOn'],
     },
     statementText: 'Am văzut cum a alunecat pe rampă.',
   });

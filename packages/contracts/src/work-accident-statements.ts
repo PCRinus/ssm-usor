@@ -211,6 +211,13 @@ export const statementDeclaredFields = [
 export const statementDeclaredFieldSchema = z.enum(statementDeclaredFields);
 export type StatementDeclaredField = z.infer<typeof statementDeclaredFieldSchema>;
 
+export function statementFieldCanBeOmitted(
+  field: StatementDeclaredField,
+  idType: z.infer<typeof workAccidentIdDocumentTypeSchema> | null
+) {
+  return idType !== 'ci' || (field !== 'idIssuer' && field !== 'idIssuedOn');
+}
+
 export const statementDomicileSchema = z.object({
   county: text(100).nullable(),
   locality: text(200).nullable(),
