@@ -210,11 +210,11 @@ export const issueWorkAccidentDocument: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const input = c.req.valid('json') ?? {};
-  if (input.coverLetterDraftVersion) {
-    const currentDocument = await readCaseDocument(db, accident, document.id);
-    if (coverLetterDraftVersion(currentDocument) !== input.coverLetterDraftVersion) {
-      throw workAccidentChanged();
-    }
+  if (
+    input.coverLetterDraftVersion &&
+    coverLetterDraftVersion(document) !== input.coverLetterDraftVersion
+  ) {
+    throw workAccidentChanged();
   }
   await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id);
   return c.json(
