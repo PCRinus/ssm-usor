@@ -172,7 +172,7 @@ async function ownAccidentDocuments(
       .eq('state', 'in_dossier')
       .neq('role', 'medical_declaration')
       .is('work_accident_cases.deleting_at', null)
-      .order('created_at')
+      .order('filed_at')
       .order('id'),
     db
       .from('work_accident_cases')

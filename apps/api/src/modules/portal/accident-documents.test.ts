@@ -168,7 +168,7 @@ it('reads only the worker’s own filed statements and victim rows, under their 
     state: 'eq.in_dossier',
     role: 'neq.medical_declaration',
     'work_accident_cases.deleting_at': 'is.null',
-    order: 'created_at.asc,id.asc',
+    order: 'filed_at.asc,id.asc',
   });
   const [casesCall] = callsTo('/rest/v1/work_accident_cases');
   expect(Object.fromEntries(casesCall!.url.searchParams)).toMatchObject({
