@@ -318,7 +318,7 @@ describe('the documents of an accident case', () => {
       'Posesor legitimație nr. ______/______',
       'Membrii comisiei de cercetare a evenimentului',
       'fiul (fiica) lui',
-      'Stradă\nObservatorului',
+      'strada\nObservatorului',
       'posesor al BI/CI seria\nCI CJ',
       'eliberat(ă) la data de\n11.05.2020, SPCLEP Cluj-Napoca',
       'declar următoarele:',
@@ -334,7 +334,7 @@ describe('the documents of an accident case', () => {
     expect(paper).toContain('Posesor legitimație nr. ______/______');
     expect(paper.match(/Semnătura,/g)).toHaveLength(2);
     const copy = printed(workAccidentTypeKeys.statementCopy, full);
-    expect(copy).toContain('Stradă\nObservatorului');
+    expect(copy).toContain('strada\nObservatorului');
     expect(copy).toContain('Conform cu originalul,');
     expect(copy).toContain('Cristina Dobre');
   });

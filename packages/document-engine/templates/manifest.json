@@ -395,8 +395,8 @@
       "title": "Declarația",
       "file": "accident_statement.docx",
       "change": {
-        "kind": "legal",
-        "note": "Formular nou: declarația după modelul din anexa 14 la H.G. 1425/2006, cu datele declarantului completate unde se cunosc și cu rânduri pentru textul scris de mână."
+        "kind": "correction",
+        "note": "În adresa declarantului, rubrica „strada” începe cu literă mică."
       }
     },
     {
@@ -405,8 +405,8 @@
       "title": "Declarația, forma tehnoredactată",
       "file": "accident_statement_copy.docx",
       "change": {
-        "kind": "legal",
-        "note": "Document nou: forma tehnoredactată a declarației, certificată „Conform cu originalul” de un membru al comisiei (art. 123 lit. h) din H.G. 1425/2006)."
+        "kind": "correction",
+        "note": "În adresa declarantului, rubrica „strada” începe cu literă mică."
       }
     },
     {
