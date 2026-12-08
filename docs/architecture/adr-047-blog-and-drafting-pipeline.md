@@ -117,7 +117,7 @@ For one post the chain is:
 
 - **Its description:** the search preview, the review report (every claim and its article), the sources and the run's cost.
 - **It carries no `## Actualizări` block:** the marketing site is not something members see in the app.
-- **Discord:** the blog channel gets a message with the link and the review's verdict.
+- **Discord:** the blog channel gets a message with the link and the review's verdict. (Amended 2026-12-09.) There are two blog channels, split by stage: `blog-non-prod` gets the pipeline's work in progress (the news digest, a new draft, an empty backlog, posts waiting for a release) and `blog-prod` only says when a post is live on ssmusor.ro.
 
 Three reviewers from the first proposal of 26 November are dropped:
 
@@ -130,6 +130,7 @@ Three reviewers from the first proposal of 26 November are dropped:
 - **The workflow:** `.github/workflows/blog-draft.yml` runs once a week and by hand. By hand it can take a slug, which is how the launch batch is drafted.
 - **No pile-up:** a scheduled run skips while an earlier post's pull request is still open, so drafts never pile up.
 - **Merging is the approval:** Mircea approves each post by merging its pull request.
+- **(Amended 2026-12-09.) Published date is the merge day:** a draft starts with `published` set to today in `Europe/Bucharest`. Because a pull request may sit open for days before Mircea merges it, `.github/workflows/blog-date.yml` runs shortly after midnight Bucharest time (and by hand) and, for each open `blog` pull request opened by the legislation App whose newly added post has a `published` date different from today, pushes one commit as the legislation App updating `published` to today with `pnpm --filter @ssm-usor/blog date` (leaving the rest of the front matter byte for byte). Human pull requests with the `blog` label keep their chosen date, existing launch posts on `main` keep their hand-set backdated dates, the build never depends on git history, and no extra commit lands on `main` after merge.
 - **A preview:** the bot's pull requests get a preview of the post as it will look on the site. For example, a Cloudflare version preview of the marketing Worker, uploaded without being promoted. Until that exists, he reads the post rendered in the pull request's Markdown view.
 
 ### News: the „Noutăți” topic and a weekly scan

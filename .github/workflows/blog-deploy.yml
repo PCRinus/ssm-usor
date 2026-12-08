@@ -82,8 +82,8 @@ jobs:
         (needs.check.outputs.decision == 'wait' && needs.check.outputs.announce == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Where the Discord webhooks are kept.
-    environment: production
+    # A post that must wait after all is pipeline news for blog-non-prod; a live one is for blog-prod.
+    environment: ${{ needs.check.outputs.decision == 'wait' && 'non-prod' || 'production' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

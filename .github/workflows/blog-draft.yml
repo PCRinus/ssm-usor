@@ -32,7 +32,9 @@ jobs:
     name: Draft a blog post
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: production
+    # Drafting is work in progress, so its notices go to blog-non-prod; a post reaches production
+    # only through its merged pull request.
+    environment: non-prod
     steps:
       - name: Check the branch
         shell: bash
@@ -62,7 +64,7 @@ jobs:
         if: steps.open.outputs.skip != 'true'
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.LEGISLATION_APP_ID }}
+          client-id: ${{ vars.LEGISLATION_APP_CLIENT_ID }}
           private-key: ${{ secrets.LEGISLATION_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
@@ -126,7 +128,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
-          : "${LEGISLATION_RELAY_CLIENT_ID:?Set LEGISLATION_RELAY_CLIENT_ID in the production environment, as for the legislation Worker}"
+          : "${LEGISLATION_RELAY_CLIENT_ID:?Set LEGISLATION_RELAY_CLIENT_ID in the non-prod environment, as for the legislation Worker}"
           args=(--out "$RUNNER_TEMP/blog")
           if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
           if [[ -n "$SLUG" ]]; then args+=(--slug "$SLUG"); fi

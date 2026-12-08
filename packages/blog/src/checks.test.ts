@@ -7,8 +7,10 @@ import {
   correctText,
   dashFindings,
   describeFinding,
+  leiFindings,
   wordCount,
 } from './checks';
+import type { ActReading } from './law';
 
 const words = (count: number) => Array.from({ length: count }, () => 'cuvânt').join(' ');
 
@@ -203,5 +205,152 @@ describe('dashFindings', () => {
     );
     expect(findings.map((finding) => finding.kind)).toEqual(['em_dash']);
     expect(describeFinding(findings[0]!)).toMatch(/The body has 1 em dash\(es\).*a comma, a colon/);
+  });
+});
+
+describe('leiFindings', () => {
+  const oug99: ActReading = {
+    act: 'oug-99-2000',
+    title: 'ORDONANȚĂ DE URGENȚĂ nr. 99 din 29 iunie 2000',
+    portalId: 23101,
+    url: 'https://legislatie.just.ro/Public/DetaliiDocument/23101',
+    consolidatedOn: null,
+    lei: 'old',
+    passages: [
+      {
+        act: 'oug-99-2000',
+        reference: 'art. 10',
+        label: '10',
+        kind: 'article',
+        where: null,
+        text: 'Constituie contravenție și se sancționează cu amendă de la 15.000.000 lei la 25.000.000 lei.',
+      },
+    ],
+  };
+
+  const lege319: ActReading = {
+    act: 'lege-319-2006',
+    title: 'LEGE nr. 319 din 14 iulie 2006',
+    portalId: 73772,
+    url: 'https://legislatie.just.ro/Public/DetaliiDocument/73772',
+    consolidatedOn: null,
+    passages: [
+      {
+        act: 'lege-319-2006',
+        reference: 'art. 39',
+        label: '39',
+        kind: 'article',
+        where: null,
+        text: 'Se sancționează cu amendă de la 5.000 lei la 10.000 lei.',
+      },
+    ],
+  };
+
+  const draft = (body: string) => ({ title: 'T', description: 'D', lede: 'L', body });
+
+  it('passes when the post states only the converted amounts from an old-lei act', () => {
+    expect(leiFindings(draft('Amenda este de **1.500–2.500 lei** (art. 10).'), [oug99])).toEqual(
+      []
+    );
+    expect(
+      leiFindings(draft('Amenda merge de la **1.500** la **2.500 de lei** (art. 10).'), [oug99])
+    ).toEqual([]);
+  });
+
+  it('fails when the post carries an unconverted old-lei amount', () => {
+    const findings = leiFindings(
+      draft('Amenda este de la 15.000.000 lei la 25.000.000 lei (art. 10).'),
+      [oug99]
+    );
+    expect(findings).toEqual([
+      { kind: 'old_lei_amount', amount: '15.000.000 lei', converted: '1.500 lei' },
+      { kind: 'old_lei_amount', amount: '25.000.000 lei', converted: '2.500 lei' },
+    ]);
+    expect(describeFinding(findings[0]!)).toContain('1.500 lei');
+  });
+
+  it('fails when a converted amount has no matching old figure × 10.000 in the law', () => {
+    expect(leiFindings(draft('Amenda este de 150–250 lei (art. 10).'), [oug99])).toEqual([
+      { kind: 'unmatched_lei_amount', amount: '150 lei' },
+      { kind: 'unmatched_lei_amount', amount: '250 lei' },
+    ]);
+    expect(leiFindings(draft('Amenda este de 1.500–3.000 lei (art. 10).'), [oug99])).toEqual([
+      { kind: 'unmatched_lei_amount', amount: '3.000 lei' },
+    ]);
+  });
+
+  it('fails when the post mentions old lei or redenomination, without tripping on "rol"', () => {
+    const findings = leiFindings(draft('După denominare, amenda este de 1.500 lei (art. 10).'), [
+      oug99,
+    ]);
+    expect(findings).toEqual([{ kind: 'old_lei_mention', text: 'denominare' }]);
+    expect(
+      leiFindings(draft('Angajatorul are un rol important; amenda este de 1.500 lei.'), [oug99])
+    ).toEqual([]);
+  });
+
+  it('accepts a converted amount even when the same number also appears in the old act', () => {
+    const overlapping: ActReading = {
+      ...oug99,
+      passages: [
+        {
+          ...oug99.passages[0]!,
+          text: 'Amendă de la 1.000 lei la 10.000.000 lei.',
+        },
+      ],
+    };
+    expect(leiFindings(draft('Amenda ajunge la 1.000 lei (art. 10).'), [overlapping])).toEqual([]);
+    expect(leiFindings(draft('Amenda ajunge la 10.000.000 lei (art. 10).'), [overlapping])).toEqual(
+      [{ kind: 'old_lei_amount', amount: '10.000.000 lei', converted: '1.000 lei' }]
+    );
+  });
+
+  it('ignores pre-2005 acts marked lei: new', () => {
+    const codulMuncii: ActReading = {
+      act: 'lege-53-2003',
+      title: 'LEGE nr. 53 din 24 ianuarie 2003',
+      portalId: 41625,
+      url: 'https://legislatie.just.ro/Public/DetaliiDocument/41625',
+      consolidatedOn: '2026-01-01',
+      lei: 'new',
+      passages: [
+        {
+          act: 'lege-53-2003',
+          reference: 'art. 260',
+          label: '260',
+          kind: 'article',
+          where: null,
+          text: 'Se sancționează cu amendă de la 5.000 lei la 10.000 lei.',
+        },
+      ],
+    };
+    expect(leiFindings(draft('Amenda este de 5.000–10.000 lei.'), [codulMuncii])).toEqual([]);
+  });
+
+  it('allows post-2005 amounts alongside converted old-lei amounts when a post cites both', () => {
+    expect(
+      leiFindings(
+        draft('Amenda este de 1.500–2.500 lei (art. 10) sau 5.000–10.000 lei (art. 39).'),
+        [oug99, lege319]
+      )
+    ).toEqual([]);
+    expect(leiFindings(draft('Amenda este de 7.000 lei (art. 39).'), [oug99, lege319])).toEqual([
+      { kind: 'unmatched_lei_amount', amount: '7.000 lei' },
+    ]);
+  });
+
+  it('runs inside checkDraft and ignores posts resting only on post-2005 acts', () => {
+    expect(leiFindings(draft('Amenda este de 7.000 lei.'), [lege319])).toEqual([]);
+    const findings = checkDraft(
+      {
+        title: 'Temperaturi extreme',
+        description: 'D',
+        lede: 'L',
+        body: `${words(1000)} 15.000.000 lei (art. 10)`,
+      },
+      new Set(['10']),
+      [oug99]
+    );
+    expect(findings.map((finding) => finding.kind)).toEqual(['old_lei_amount']);
   });
 });

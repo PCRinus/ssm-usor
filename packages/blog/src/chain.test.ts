@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
-import { draftPost, readDraftFile, reviewExisting, styleExisting, stylePost } from './chain';
+import {
+  bucharestDate,
+  draftPost,
+  readDraftFile,
+  reviewExisting,
+  styleExisting,
+  stylePost,
+} from './chain';
 import { drawingLine } from './drawings';
 import { type Models, PaidAnswerError, type StructuredRequest, type TextRequest } from './gateway';
 import type { ActReading } from './law';
@@ -203,6 +210,91 @@ describe('draftPost', () => {
     const { deps: chain, saved } = deps(fake.models);
     await expect(draftPost(chain, entry)).rejects.toThrow(/TITLU/);
     expect(saved.get('draft.raw.md')).toBe('**TITLU:** x');
+  });
+
+  it('does not revise when claims are only supported and dated', async () => {
+    const dated: Review = {
+      claims: [
+        { claim: 'c', verdict: 'supported', article: 'art. 34', quote: 'q', note: '' },
+        {
+          claim: 'Legea nr. 90/1996',
+          verdict: 'dated',
+          article: 'art. 34',
+          quote: 'Legea nr. 90/1996',
+          note: 'Check if superseded.',
+        },
+      ],
+      language: [],
+    };
+    const fake = fakeModels([dated]);
+    const result = await draftPost(deps(fake.models).deps, entry);
+    expect(fake.order).toEqual(['fact sheet', 'draft', 'style', 'review']);
+    expect(result.revised).toBe(false);
+    expect(result.review).toEqual(dated);
+  });
+
+  it('stops before any model call when a pre-2005 act has lei amounts and no lei field', async () => {
+    const fake = fakeModels([supported]);
+    const { deps: chain } = deps(fake.models);
+    chain.readLaw = async () => [
+      {
+        act: 'lege-53-2003',
+        title: 'LEGE nr. 53/2003',
+        portalId: 41625,
+        url: 'https://legislatie.just.ro/Public/DetaliiDocument/41625',
+        consolidatedOn: '2026-01-01',
+        passages: [
+          {
+            act: 'lege-53-2003',
+            reference: 'art. 260',
+            label: '260',
+            kind: 'article',
+            where: null,
+            text: 'Amendă de 5.000 lei.',
+          },
+        ],
+      },
+    ];
+    await expect(draftPost(chain, entry)).rejects.toThrow(/lege-53-2003.*lei: old.*lei: new/);
+    expect(fake.texts).toEqual([]);
+    expect(fake.structured).toEqual([]);
+  });
+
+  it('stops before any model call when lei: old converts an amount below 1 leu', async () => {
+    const fake = fakeModels([supported]);
+    const { deps: chain } = deps(fake.models);
+    chain.readLaw = async () => [
+      {
+        act: 'lege-53-2003',
+        title: 'LEGE nr. 53/2003',
+        portalId: 41625,
+        url: 'https://legislatie.just.ro/Public/DetaliiDocument/41625',
+        consolidatedOn: '2026-01-01',
+        lei: 'old',
+        passages: [
+          {
+            act: 'lege-53-2003',
+            reference: 'art. 260',
+            label: '260',
+            kind: 'article',
+            where: null,
+            text: 'Amendă de 5.000 lei.',
+          },
+        ],
+      },
+    ];
+    await expect(draftPost(chain, entry)).rejects.toThrow(/lege-53-2003.*less than 1 leu/);
+    expect(fake.texts).toEqual([]);
+    expect(fake.structured).toEqual([]);
+  });
+});
+
+describe('bucharestDate', () => {
+  it('uses Europe/Bucharest calendar days across UTC midnight in winter and summer', () => {
+    expect(bucharestDate(new Date('2026-12-08T21:59:59Z'))).toBe('2026-12-08');
+    expect(bucharestDate(new Date('2026-12-08T22:00:00Z'))).toBe('2026-12-09');
+    expect(bucharestDate(new Date('2026-07-08T20:59:59Z'))).toBe('2026-07-08');
+    expect(bucharestDate(new Date('2026-07-08T21:00:00Z'))).toBe('2026-07-09');
   });
 });
 

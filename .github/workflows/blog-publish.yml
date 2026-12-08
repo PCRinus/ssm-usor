@@ -86,8 +86,8 @@ jobs:
     if: needs.check.outputs.decision == 'wait' && needs.check.outputs.announce == 'true' && !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Where the Discord webhooks are kept.
-    environment: production
+    # Posts waiting for a release are pipeline news, so they go to the blog-non-prod channel.
+    environment: non-prod
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

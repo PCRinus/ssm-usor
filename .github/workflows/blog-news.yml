@@ -26,7 +26,8 @@ jobs:
     name: Scan the news for the blog
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production
+    # The digest is work in progress, so it goes to blog-non-prod.
+    environment: non-prod
     steps:
       - name: Check the branch
         shell: bash
@@ -47,7 +48,7 @@ jobs:
 
       # The ministry and the Chamber refuse GitHub's network, so they are read through relays on
       # Mircea's home server, one host each; until a relay's variable is set, its source is
-      # skipped and the digest says so. The legislation monitor's changes are production's.
+      # skipped and the digest says so. The legislation monitor's changes are non-prod's, which runs the same daily check.
       # The install sets up the developer hooks, whose nvm step fails on the runner.
       - name: Scan the news
         env:

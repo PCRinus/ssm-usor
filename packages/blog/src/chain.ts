@@ -97,7 +97,7 @@ function check(draft: Draft, readings: ActReading[]): Checked {
   return {
     draft: corrected.draft,
     corrections: corrected.corrections,
-    findings: checkDraft(corrected.draft, fetchedArticleNumbers(readings)),
+    findings: checkDraft(corrected.draft, fetchedArticleNumbers(readings), readings),
   };
 }
 

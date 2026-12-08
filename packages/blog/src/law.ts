@@ -6,7 +6,8 @@ import {
   unitsOf,
 } from '@ssm-usor/legislation-check';
 
-import type { LawSource } from './backlog';
+import type { LawSource, LeiCurrency } from './backlog';
+import { currencyNote } from './lei';
 
 const actKinds: Record<string, string> = {
   lege: 'Legea nr.',
@@ -104,6 +105,7 @@ export type ActReading = {
   portalId: number;
   url: string;
   consolidatedOn: string | null;
+  lei?: LeiCurrency;
   passages: LawPassage[];
 };
 
@@ -202,6 +204,7 @@ export function resolveSource(source: LawSource, fetched: FetchedActText): ActRe
     portalId: source.portalId,
     url: fetched.url,
     consolidatedOn: fetched.consolidatedOn,
+    ...(source.lei ? { lei: source.lei } : {}),
     passages,
   };
 }
@@ -219,6 +222,12 @@ export function lawText(readings: ActReading[], readOn: string) {
       `Titlul actului: ${reading.title}`,
       ''
     );
+    const note = currencyNote(
+      reading.act,
+      reading.lei,
+      reading.passages.map((passage) => passage.text)
+    );
+    if (note) parts.push(note, '');
     const several = new Set(reading.passages.map((passage) => passage.where)).size > 1;
     for (const passage of reading.passages) {
       const where = several && passage.where ? ` (${annexLabel(passage.where)})` : '';
