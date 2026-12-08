@@ -167,8 +167,18 @@ function caseEvidence(
     return original.id;
   }
   const route = caseRoute(accident);
+  const minorReport =
+    route === 'minor'
+      ? available
+          .filter((file) => file.purpose === 'minor_report' && !replacedIds.has(file.id))
+          .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))[0]
+      : undefined;
   return available
-    .filter((file) => !replacedIds.has(file.id) || sections.has(file.id))
+    .filter((file) =>
+      route === 'minor' && file.purpose === 'minor_report'
+        ? file === minorReport
+        : !replacedIds.has(file.id) || sections.has(file.id)
+    )
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
     .map((file) => ({
       file,

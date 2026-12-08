@@ -1495,6 +1495,34 @@ it('lists minor dossier pieces without commission documents and maps the minor r
     ['missing', 'e', 'Declarațiile'],
     ['document', 'g', 'Comunicarea evenimentului (anexa 13)'],
   ]);
+
+  documentUpstream({
+    [getRows]: () => [
+      {
+        ...minorRow,
+        minor_statements_taken: true,
+        work_accident_evidence_files: [
+          minorReportFile,
+          {
+            ...minorReportFile,
+            id: crypto.randomUUID(),
+            original_file_name: 'Proces-verbal refăcut.pdf',
+            created_at: new Date(Date.parse(now) + 60_000).toISOString(),
+          },
+        ],
+      },
+    ],
+    [caseDocumentRows]: () => [],
+  });
+  const twoReports = await request(caseDocumentsPath);
+  const twoReportsBody = (await twoReports.json()) as {
+    dossierItems: { kind: string; section: string; title: string }[];
+  };
+  expect(
+    twoReportsBody.dossierItems
+      .filter(({ section }) => section === 'b')
+      .map(({ kind, title }) => [kind, title])
+  ).toEqual([['evidence', 'Proces-verbal refăcut.pdf']]);
 });
 
 it('assembles a minor accident dossier without commission signatures and refuses routes without a dossier', async () => {
@@ -1704,6 +1732,24 @@ it('keeps completed common and route-specific steps when switching to ITM and ba
   expect(itm.steps.map(({ step }) => step)).not.toContain('scene_note');
   const commission = await move(null);
   expect(commission.steps.find(({ step }) => step === 'scene_note')?.state).toBe('done');
+});
+
+it('refuses a minor accident report the numbered dossier could not print', async () => {
+  upstream({
+    [getRows]: () => [{ ...row, suggested_route: 'minor', minor_dossier_requested: true }],
+  });
+  const response = await apiRequest(
+    `${path}/evidence?fileName=Raport.xlsx&explanation=Raport&purpose=minor_report`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Blob([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])]),
+    },
+    env
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ reason: 'client_file_type_not_allowed' });
+  expect(callsTo(evidenceRows)).toEqual([]);
 });
 
 it('requires the ITM report number and receipt date and records them on the uploaded file', async () => {

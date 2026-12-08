@@ -1,8 +1,10 @@
 import { useFileLink } from '@ssm-usor/api-http/file-link';
 import {
+  clientFileExtensions,
   maxWorkAccidentEvidenceBytes,
   printedDate,
   type WorkAccidentEvidencePurpose,
+  workAccidentMinorReportFileTypes,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
@@ -375,6 +377,10 @@ type UploadErrors = {
 const fieldError = (message: string | undefined) =>
   message ? { type: 'manual' as const, message } : undefined;
 
+const minorReportExtensions = Object.entries(clientFileExtensions)
+  .filter(([, type]) => workAccidentMinorReportFileTypes.includes(type))
+  .map(([extension]) => `.${extension}`);
+
 function UploadForm({
   accident,
   replaces,
@@ -407,7 +413,12 @@ function UploadForm({
         ? 'Alege fișierul.'
         : file.size > maxWorkAccidentEvidenceBytes
           ? 'Fișierul are peste 25 MB.'
-          : undefined,
+          : purpose === 'minor_report' &&
+              !minorReportExtensions.some((extension) =>
+                file.name.toLowerCase().endsWith(extension)
+              )
+            ? 'Procesul-verbal poate intra în dosarul pentru ITM, care primește doar PDF, imagini JPEG sau PNG și documente Word .docx.'
+            : undefined,
       explanation: explanation.trim() ? undefined : 'Scrie ce arată fișierul.',
       reportNumber:
         itmReport && !reportNumber.trim() ? 'Scrie numărul procesului-verbal.' : undefined,
@@ -495,7 +506,9 @@ function UploadForm({
               id="evidence-file"
               data-testid="work-accident-evidence-file"
               type="file"
-              accept={clientFileAccept}
+              accept={
+                purpose === 'minor_report' ? minorReportExtensions.join(',') : clientFileAccept
+              }
               disabled={busy}
               aria-invalid={Boolean(errors.file)}
               aria-describedby={errors.file ? 'evidence-file-error' : undefined}

@@ -61,7 +61,7 @@ Pe traseul **Fără comisie (accident ușor)** nu există pasul **FIAM**. Într-
 
 ## Procesul-verbal al accidentului ușor
 
-În **Procesul-verbal al accidentului ușor**, folosește **Încarcă procesul-verbal** dacă ai întocmit unul. Verifică practica inspectoratului competent. De exemplu, ITM Argeș cere cercetarea în comisie și depunerea dosarului pentru avizare. [Îndrumarea ITM Argeș](https://www.inspectiamuncii.ro/web/itm-arges/mass-media/-/asset_publisher/6RY3p6MRCQCs/content/respectarea-prevederilor-legale-privind-cercetarea-accidentelor-usoa-1)
+În **Procesul-verbal al accidentului ușor**, folosește **Încarcă procesul-verbal** dacă ai întocmit unul. Încarcă-l ca PDF, imagine JPEG sau PNG ori document Word .docx, ca să poată intra în dosarul pentru ITM. Verifică practica inspectoratului competent. De exemplu, ITM Argeș cere cercetarea în comisie și depunerea dosarului pentru avizare. [Îndrumarea ITM Argeș](https://www.inspectiamuncii.ro/web/itm-arges/mass-media/-/asset_publisher/6RY3p6MRCQCs/content/respectarea-prevederilor-legale-privind-cercetarea-accidentelor-usoa-1)
 
 În datele evenimentului, bifează **S-au luat declarațiile** dacă ai declarații și **ITM a cerut dosarul de cercetare** dacă ai primit această cerere. Fiecare bifă adaugă pasul corespunzător în dosar. Când **ITM a cerut dosarul de cercetare** este bifat, în **Dosarul cerut de ITM** poți genera, emite și descărca dosarul numerotat cu procesul-verbal al accidentului ușor, comunicarea, declarațiile, probele și fișele de instruire, fără semnături de comisie pe pagini.
 

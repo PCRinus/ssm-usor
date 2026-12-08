@@ -1,7 +1,9 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  clientFileErrorReasons,
   romanianCalendarDay,
   uploadWorkAccidentEvidenceQuerySchema,
+  workAccidentMinorReportFileTypes,
   workAccidentStatementsBucket,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
@@ -119,6 +121,14 @@ async function uploadEvidence(
   const store = createFileStore(c);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const type = checkedClientFileType(query.fileName, bytes);
+  if (purpose === 'minor_report' && !workAccidentMinorReportFileTypes.includes(type)) {
+    throw new ApiError(
+      'validation_error',
+      'Upload the minor accident report as a PDF, JPEG, PNG or .docx file.',
+      undefined,
+      clientFileErrorReasons.typeNotAllowed
+    );
+  }
   const { data: file, error } = await db
     .from('work_accident_evidence_files')
     .insert({
