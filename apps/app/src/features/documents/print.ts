@@ -5,8 +5,6 @@ import { useState } from 'react';
 import { getDocumentDownload, printDocument } from '@/api/generated/api';
 import { apiErrorReason, type ApiRequestOptions } from '@/api/http';
 
-const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
 let frame: HTMLIFrameElement | null = null;
 
 // The frame stays until the next print: the print dialog gives no sign that it has closed, and
@@ -41,19 +39,12 @@ export const clientDocumentFiles = (
   print: (_revisionId, docx) => printDocument(documentId, docx, apiRequest),
 });
 
-export async function fetchRevisionFile(
-  files: DocumentFiles,
-  revisionId: string,
-  format: 'docx' | 'pdf'
-) {
+async function fetchRevisionFile(files: DocumentFiles, revisionId: string, format: 'docx' | 'pdf') {
   const link = await files.link(revisionId, format);
   const response = await fetch(link.url);
   if (!response.ok) throw new Error(`Download failed (${response.status}).`);
   return response.blob();
 }
-
-export const pdfOf = (apiRequest: ApiRequestOptions, documentId: string, docx: Uint8Array) =>
-  printDocument(documentId, new Blob([new Uint8Array(docx)], { type: docxType }), apiRequest);
 
 export const pdfOfRevision = (
   apiRequest: ApiRequestOptions,

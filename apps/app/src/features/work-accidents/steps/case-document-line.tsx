@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
+import { apiErrorReason } from '@/api/http';
 import { openedHere } from '@/app/opener';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { formatRoDateOf } from '@/lib/dates';
@@ -36,6 +37,7 @@ import {
   useCaseDocumentActions,
   useCaseDocuments,
 } from '../case-documents';
+import { DocumentsLoadError } from '../documents-load-error';
 import type { AccidentCase } from './step-parts';
 
 type Confirming = 'regenerate' | 'issue' | 'issueUnfilled' | null;
@@ -122,10 +124,13 @@ export function CaseDocumentLine({
 
   async function editIssued() {
     if (!document || !issued || !openLink) return;
-    const started = await run(
-      () => actions.startDraft(document, issued.id),
-      `Nu am putut porni o ciornă nouă pentru „${name}”. Încearcă din nou.`
-    );
+    const started = await run(async () => {
+      try {
+        await actions.startDraft(document, issued.id);
+      } catch (cause) {
+        if (apiErrorReason(cause) !== 'draft_exists') throw cause;
+      }
+    }, `Nu am putut porni o ciornă nouă pentru „${name}”. Încearcă din nou.`);
     if (started) await navigate(openLink);
   }
 
@@ -137,22 +142,34 @@ export function CaseDocumentLine({
 
   const editable = !readOnly && document?.editable !== false;
   const note = supersededNote(superseded);
+  const state = documents.isError
+    ? 'error'
+    : documents.isPending
+      ? 'loading'
+      : draft
+        ? 'draft'
+        : issued
+          ? 'issued'
+          : 'none';
 
   return (
     <div
       data-testid="work-accident-document"
       data-type={typeKey}
-      data-state={draft ? 'draft' : issued ? 'issued' : 'none'}
+      data-state={state}
       className="grid gap-2"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <FileText aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 font-medium">{name}</span>
-        <span data-testid="work-accident-document-state" className="text-muted-foreground">
-          {documents.isPending ? 'Se încarcă…' : revisionState(document)}
-        </span>
+        {!documents.isError && (
+          <span data-testid="work-accident-document-state" className="text-muted-foreground">
+            {documents.isPending ? 'Se încarcă…' : revisionState(document)}
+          </span>
+        )}
       </div>
-      {note && (
+      {documents.isError && <DocumentsLoadError retry={() => void documents.refetch()} />}
+      {!documents.isError && note && (
         <p
           data-testid="work-accident-document-superseded"
           className="text-sm text-muted-foreground"
@@ -161,14 +178,14 @@ export function CaseDocumentLine({
         </p>
       )}
       {children}
-      {(document || !readOnly) && !documents.isPending && (
+      {(document || !readOnly) && documents.isSuccess && (
         <div className="flex flex-wrap gap-2">
           {!document && !readOnly && (
             <Button
               size="sm"
               variant="secondary"
               data-testid="work-accident-document-generate"
-              className="max-sm:w-full"
+              className="max-sm:h-11 max-sm:w-full"
               disabled={busy}
               onClick={() => void generate()}
             >
@@ -181,7 +198,7 @@ export function CaseDocumentLine({
               size="sm"
               variant="secondary"
               data-testid="work-accident-document-issue"
-              className="max-sm:flex-1"
+              className="max-sm:h-11 max-sm:flex-1"
               disabled={busy}
               onClick={() => setConfirming('issue')}
             >
@@ -194,7 +211,7 @@ export function CaseDocumentLine({
               size="sm"
               variant="secondary"
               data-testid="work-accident-document-download"
-              className="max-sm:flex-1"
+              className="max-sm:h-11 max-sm:flex-1"
               disabled={busy}
               onClick={() => download(issued, issued.hasPdf ? 'pdf' : 'docx')}
             >
@@ -203,7 +220,7 @@ export function CaseDocumentLine({
             </Button>
           )}
           {openLink && (
-            <Button size="sm" variant="secondary" className="max-sm:flex-1" asChild>
+            <Button size="sm" variant="secondary" className="max-sm:h-11 max-sm:flex-1" asChild>
               <Link {...openLink} data-testid="work-accident-document-open">
                 <SquarePen aria-hidden="true" />
                 {draft && editable ? 'Deschide în editor' : 'Deschide'}
@@ -216,6 +233,7 @@ export function CaseDocumentLine({
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="max-sm:size-11"
                   data-testid="work-accident-document-menu"
                   aria-label={`Alte acțiuni pentru ${name}`}
                   disabled={busy}
@@ -273,7 +291,7 @@ export function CaseDocumentLine({
         </Notice>
       )}
       <ConfirmDialog
-        open={confirming !== null}
+        open={documents.isSuccess && confirming !== null}
         busy={busy}
         testId="work-accident-document"
         title={

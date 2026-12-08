@@ -21,12 +21,14 @@ import {
   useCaseDocumentActions,
   useCaseDocuments,
 } from '../case-documents';
+import { DocumentsLoadError } from '../documents-load-error';
 import { currentEvidence } from '../evidence-files';
 import { dossierSectionLabels } from '../work-accident-labels';
 import type { AccidentCase } from './step-parts';
 
 type Evidence = AccidentCase['files'][number];
 type Failure = { text: string; stale: boolean };
+type Action = 'generate' | 'issue' | 'download';
 
 const evidenceSections = workAccidentDossierEvidenceSectionSchema.options;
 
@@ -50,13 +52,21 @@ export function DossierPanel({
   const files = currentEvidence(accident.files);
   const actions = useCaseDocumentActions(accident);
   const [chosen, setChosen] = useState<Record<string, WorkAccidentDossierEvidenceSection>>({});
-  const [busy, setBusy] = useState(false);
+  const [running, setRunning] = useState<Action | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [issuing, setIssuing] = useState(false);
   const sectionOf = (file: Evidence) => chosen[file.id] ?? defaultSection(file);
 
-  async function attempt(action: () => Promise<unknown>, fallback: string) {
-    setBusy(true);
+  const busy = running !== null;
+  const draftSections = new Map(
+    documents.data?.dossierIndex?.entries.map(({ id, section }) => [id, section])
+  );
+  const changedSections = files.some(
+    (file) => sectionOf(file) !== (draftSections.get(file.id) ?? defaultSection(file))
+  );
+
+  async function attempt(kind: Action, action: () => Promise<unknown>, fallback: string) {
+    setRunning(kind);
     setFailure(null);
     try {
       await action();
@@ -65,23 +75,28 @@ export function DossierPanel({
       setFailure({ text: caseDocumentFailure(cause, fallback), stale: isStaleDossier(cause) });
       return false;
     } finally {
-      setBusy(false);
+      setRunning(null);
     }
   }
 
   const generate = () =>
-    attempt(async () => {
-      const response = await actions.generate('accident_dossier', {
-        dossierEvidence: files.map((file) => ({ fileId: file.id, section: sectionOf(file) })),
-      });
-      for (const warning of response.warnings ?? []) toast.warning(warning.message);
-      setChosen({});
-      toast.success('Dosarul a fost generat.');
-    }, 'Nu am putut genera dosarul. Încearcă din nou.');
+    attempt(
+      'generate',
+      async () => {
+        const response = await actions.generate('accident_dossier', {
+          dossierEvidence: files.map((file) => ({ fileId: file.id, section: sectionOf(file) })),
+        });
+        for (const warning of response.warnings ?? []) toast.warning(warning.message);
+        setChosen({});
+        toast.success('Dosarul a fost generat.');
+      },
+      'Nu am putut genera dosarul. Încearcă din nou.'
+    );
 
   async function issue() {
-    if (!dossier || !draft) return;
+    if (!dossier || !draft || changedSections || !documents.isSuccess) return;
     const issuedNow = await attempt(
+      'issue',
       () => actions.issue(dossier, draft.id),
       'Nu am putut emite dosarul. Încearcă din nou.'
     );
@@ -92,17 +107,20 @@ export function DossierPanel({
   return (
     <div
       data-testid="work-accident-dossier"
-      data-state={draft ? 'draft' : issued ? 'issued' : 'none'}
+      data-state={documents.isError ? 'error' : draft ? 'draft' : issued ? 'issued' : 'none'}
       className="grid gap-3"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <FileStack aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 font-medium">Dosarul cu paginile numerotate</span>
-        <span data-testid="work-accident-dossier-state" className="text-muted-foreground">
-          {documents.isPending ? 'Se încarcă…' : revisionState(dossier)}
-        </span>
+        {!documents.isError && (
+          <span data-testid="work-accident-dossier-state" className="text-muted-foreground">
+            {documents.isPending ? 'Se încarcă…' : revisionState(dossier)}
+          </span>
+        )}
       </div>
-      {missing.length > 0 && (
+      {documents.isError && <DocumentsLoadError retry={() => void documents.refetch()} />}
+      {documents.isSuccess && missing.length > 0 && (
         <div data-testid="work-accident-dossier-missing" className="text-sm">
           <p className="text-muted-foreground">Lipsesc încă din dosar:</p>
           <ul className="mt-1 grid gap-0.5" {...replayMask}>
@@ -114,7 +132,7 @@ export function DossierPanel({
           </ul>
         </div>
       )}
-      {!readOnly && files.length > 0 && (
+      {documents.isSuccess && !readOnly && files.length > 0 && (
         <fieldset className="grid gap-2" data-testid="work-accident-dossier-sections">
           <legend className="mb-1 text-sm text-muted-foreground">
             Unde intră probele în dosar (art. 122)
@@ -153,19 +171,24 @@ export function DossierPanel({
           ))}
         </fieldset>
       )}
-      {!documents.isPending && (
+      {documents.isSuccess && draft && changedSections && !readOnly && (
+        <p className="text-sm text-warning-foreground">
+          Ai schimbat secțiunile; regenerează dosarul.
+        </p>
+      )}
+      {documents.isSuccess && (
         <div className="flex flex-wrap gap-2">
           {!readOnly && (
             <Button
               size="sm"
               variant="secondary"
               data-testid="work-accident-dossier-generate"
-              className="max-sm:w-full"
+              className="max-sm:h-11 max-sm:w-full"
               disabled={busy}
               onClick={() => void generate()}
             >
               {draft ? <RefreshCw aria-hidden="true" /> : <FilePlus2 aria-hidden="true" />}
-              {busy && !issuing
+              {running === 'generate'
                 ? 'Se generează…'
                 : draft
                   ? 'Regenerează dosarul'
@@ -177,8 +200,8 @@ export function DossierPanel({
               size="sm"
               variant="secondary"
               data-testid="work-accident-dossier-issue"
-              className="max-sm:w-full"
-              disabled={busy}
+              className="max-sm:h-11 max-sm:w-full"
+              disabled={busy || changedSections}
               onClick={() => setIssuing(true)}
             >
               <Stamp aria-hidden="true" />
@@ -190,10 +213,11 @@ export function DossierPanel({
               size="sm"
               variant="secondary"
               data-testid="work-accident-dossier-download"
-              className="max-sm:w-full"
+              className="max-sm:h-11 max-sm:w-full"
               disabled={busy}
               onClick={() =>
                 void attempt(
+                  'download',
                   () => actions.download(dossier, latest, 'pdf'),
                   'Nu am putut descărca dosarul. Verifică conexiunea și încearcă din nou.'
                 )
@@ -205,7 +229,7 @@ export function DossierPanel({
           )}
         </div>
       )}
-      {failure && (
+      {documents.isSuccess && failure && (
         <Notice
           variant="destructive"
           data-testid="work-accident-dossier-error"
@@ -216,6 +240,7 @@ export function DossierPanel({
                 size="sm"
                 variant="secondary"
                 data-testid="work-accident-dossier-regenerate"
+                className="max-sm:h-11"
                 disabled={busy}
                 onClick={() => void generate()}
               >
@@ -229,7 +254,7 @@ export function DossierPanel({
         </Notice>
       )}
       <ConfirmDialog
-        open={issuing}
+        open={documents.isSuccess && issuing && !changedSections}
         busy={busy}
         testId="work-accident-dossier-issue"
         title="Emiți dosarul?"

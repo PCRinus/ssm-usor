@@ -44,14 +44,14 @@ export function CaseDocumentEditorPage({
     title: found.title,
     decisionNumber: null,
     period: null,
-    editable: found.editable,
+    editable: true,
     ...revisionsOf(found),
   };
   const closed = accident.data !== undefined && accident.data.case.ending !== 'none';
   return (
     <DocumentEditorView
-      readOnly={clientArchived || closed}
-      readOnlyReason={clientArchived ? undefined : closedCase}
+      readOnly={clientArchived || closed || found?.editable === false}
+      readOnlyReason={closed && !clientArchived ? closedCase : undefined}
       source={{
         document,
         isPending: documents.isPending,

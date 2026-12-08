@@ -222,7 +222,7 @@ export function DocumentEditorView({
   // What is on screen, edits included, so that a failed save never costs the work.
   async function download() {
     if (!loaded) return;
-    const current = ready ? await editor.current?.save() : null;
+    const current = ready && editable ? await editor.current?.save() : null;
     saveAs(current ?? loaded.bytes, loaded.fileName);
   }
 
