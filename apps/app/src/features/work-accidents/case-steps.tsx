@@ -1,16 +1,58 @@
+import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { type ComponentType, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
 import { whiteBlock } from '@/components/page-spacing';
 
-import { deadlineToneText } from './deadline-tone';
-import { stepBodies } from './steps/step-bodies';
+import { CommunicationStep } from './steps/communication-step';
+import {
+  FiamAnnexStep,
+  InvestigationStep,
+  ItmApprovalStep,
+  ItmReportStep,
+} from './steps/date-steps';
+import {
+  DocumentStep,
+  EvidenceStep,
+  FiamStep,
+  MedicalDeclarationStep,
+  MinorReportStep,
+  RegistersStep,
+  SendingStep,
+  StatementsStep,
+} from './steps/simple-steps';
 import type { AccidentCase, AccidentStep, StepBodyProps } from './steps/step-parts';
+import {
+  type DeadlineTone,
+  deadlineToneText,
+  stepDeadline,
+  stepKey,
+  stepTitle,
+} from './work-accident-format';
 
 type CaseItmProps = Pick<StepBodyProps, 'itm' | 'seatItm' | 'itmFromSeat'>;
-import { type DeadlineTone, stepDeadline, stepKey, stepTitle } from './work-accident-format';
+
+const stepBodies = {
+  medical_declaration: MedicalDeclarationStep,
+  communication: CommunicationStep,
+  commission_decision: DocumentStep,
+  scene_note: DocumentStep,
+  scene_changes: DocumentStep,
+  statements: StatementsStep,
+  evidence: EvidenceStep,
+  investigation: InvestigationStep,
+  dossier_to_itm: SendingStep,
+  dossier_rework: SendingStep,
+  itm_approval: ItmApprovalStep,
+  inspector_documents: SendingStep,
+  itm_report: ItmReportStep,
+  minor_report: MinorReportStep,
+  fiam: FiamStep,
+  fiam_annex: FiamAnnexStep,
+  registers: RegistersStep,
+} satisfies Record<WorkAccidentStepKey, ComponentType<StepBodyProps>>;
 
 const markerTone: Record<DeadlineTone, string> = {
   done: 'bg-success text-success-foreground',

@@ -11,6 +11,7 @@ import { useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LoadFailed } from '@/components/load-failed';
 
 import {
   caseDocumentFailure,
@@ -21,7 +22,6 @@ import {
   useCaseDocumentActions,
   useCaseDocuments,
 } from '../case-documents';
-import { DocumentsLoadError } from '../documents-load-error';
 import { currentEvidence } from '../evidence-files';
 import { dossierSectionLabels } from '../work-accident-labels';
 import type { AccidentCase } from './step-parts';
@@ -119,7 +119,16 @@ export function DossierPanel({
           </span>
         )}
       </div>
-      {documents.isError && <DocumentsLoadError retry={() => void documents.refetch()} />}
+      {documents.isError && (
+        <LoadFailed
+          testId="work-accident-documents-load-error"
+          size="sm"
+          error={documents.error}
+          onRetry={() => void documents.refetch()}
+        >
+          Nu am putut încărca documentele.
+        </LoadFailed>
+      )}
       {documents.isSuccess && missing.length > 0 && (
         <div data-testid="work-accident-dossier-missing" className="text-sm">
           <p className="text-muted-foreground">Lipsesc încă din dosar:</p>

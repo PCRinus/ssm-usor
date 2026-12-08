@@ -138,3 +138,11 @@ export function overviewState(overview: WorkAccidentOverview, now = new Date()):
   const tone = soonTone(nearest.dueOn, nearest.overdue, now);
   return { tone: tone === 'plain' ? 'fact' : tone === 'late' ? 'late' : 'todo', text };
 }
+
+export const deadlineToneText: Record<DeadlineTone, string> = {
+  done: 'text-success-foreground',
+  late: 'font-medium text-destructive-foreground',
+  todo: 'text-warning-foreground',
+  plain: 'text-muted-foreground',
+  quiet: 'text-muted-foreground',
+};

@@ -36,7 +36,6 @@ import { CountyCombobox } from '@/features/clients/county-combobox';
 import { commonFailure } from '@/lib/api-errors';
 import { todayIso } from '@/lib/dates';
 
-import { deadlineToneText } from './deadline-tone';
 import {
   emptyIntakeForm,
   intakeFormSchema,
@@ -46,7 +45,7 @@ import {
   toCreateRequest,
 } from './intake-schema';
 import { VictimsField, type VictimsForm } from './victims-field';
-import { stepDeadline } from './work-accident-format';
+import { deadlineToneText, stepDeadline } from './work-accident-format';
 import { kindLabels, routeLabels } from './work-accident-labels';
 import { refreshWorkAccidents } from './work-accident-queries';
 

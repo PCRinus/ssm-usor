@@ -7,11 +7,11 @@ import { openedHere } from '@/app/opener';
 import { CellEmpty, CellNote } from '@/components/data-table/cell-note';
 import { createDataTableColumns } from '@/components/data-table/columns';
 
-import { deadlineToneText } from './deadline-tone';
 import {
   caseDeadline,
   caseTitle,
   consequenceSummary,
+  deadlineToneText,
   investigatorLabel,
   momentText,
   stepTitle,

@@ -24,6 +24,7 @@ import { type ReactNode, useState } from 'react';
 import { apiErrorReason } from '@/api/http';
 import { openedHere } from '@/app/opener';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LoadFailed } from '@/components/load-failed';
 import { formatRoDateOf } from '@/lib/dates';
 
 import {
@@ -37,7 +38,6 @@ import {
   useCaseDocumentActions,
   useCaseDocuments,
 } from '../case-documents';
-import { DocumentsLoadError } from '../documents-load-error';
 import type { AccidentCase } from './step-parts';
 
 type Confirming = 'regenerate' | 'issue' | 'issueUnfilled' | null;
@@ -168,7 +168,16 @@ export function CaseDocumentLine({
           </span>
         )}
       </div>
-      {documents.isError && <DocumentsLoadError retry={() => void documents.refetch()} />}
+      {documents.isError && (
+        <LoadFailed
+          testId="work-accident-documents-load-error"
+          size="sm"
+          error={documents.error}
+          onRetry={() => void documents.refetch()}
+        >
+          Nu am putut încărca documentele.
+        </LoadFailed>
+      )}
       {!documents.isError && note && (
         <p
           data-testid="work-accident-document-superseded"

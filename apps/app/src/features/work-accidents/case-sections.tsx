@@ -14,13 +14,13 @@ import { type ReactNode, useState } from 'react';
 import type { WorkAccidentCaseDocumentsResponse } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { CellEmpty, CellNote } from '@/components/data-table/cell-note';
+import { LoadFailed } from '@/components/load-failed';
 import { EditAction, SectionCard } from '@/components/section-card';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
 
 import { AddVictimDialog } from './add-victim-dialog';
 import { type CaseDocument, revisionState, useCaseDocuments } from './case-documents';
 import { CaseFactsDialog } from './case-facts-dialog';
-import { DocumentsLoadError } from './documents-load-error';
 import { currentEvidence } from './evidence-files';
 import { EvidenceDownload } from './evidence-section';
 import { SendingAnswerDialog } from './sending-answer-dialog';
@@ -279,7 +279,14 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
     <SectionCard title="Opisul dosarului" data-testid="work-accident-opis">
       {documents.isError ? (
         <div className="p-3">
-          <DocumentsLoadError retry={() => void documents.refetch()} />
+          <LoadFailed
+            testId="work-accident-documents-load-error"
+            size="sm"
+            error={documents.error}
+            onRetry={() => void documents.refetch()}
+          >
+            Nu am putut încărca documentele.
+          </LoadFailed>
         </div>
       ) : documents.isPending ? (
         <p className="p-3 text-sm text-muted-foreground">Se încarcă…</p>

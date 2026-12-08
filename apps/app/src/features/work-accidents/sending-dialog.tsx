@@ -31,6 +31,7 @@ import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
+import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { formatRoDateOf, isoToDate, todayIso } from '@/lib/dates';
 
@@ -41,7 +42,6 @@ import {
   useCaseDocuments,
 } from './case-documents';
 import { CoverLetter } from './cover-letter';
-import { DocumentsLoadError } from './documents-load-error';
 import { currentEvidence } from './evidence-files';
 import type { AccidentCase, AccidentStep } from './steps/step-parts';
 import { useCaseActions } from './use-case-actions';
@@ -330,7 +330,14 @@ function SendingForm({
           </Field>
           {caseDocuments.isError && (
             <div className="sm:col-span-2">
-              <DocumentsLoadError retry={() => void caseDocuments.refetch()} />
+              <LoadFailed
+                testId="work-accident-documents-load-error"
+                size="sm"
+                error={caseDocuments.error}
+                onRetry={() => void caseDocuments.refetch()}
+              >
+                Nu am putut încărca documentele.
+              </LoadFailed>
             </div>
           )}
           {caseDocuments.isPending && (

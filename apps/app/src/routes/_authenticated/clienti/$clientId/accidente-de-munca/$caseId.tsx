@@ -8,8 +8,8 @@ import { caseTitle } from '@/features/work-accidents/work-accident-format';
 import {
   WorkAccidentError,
   WorkAccidentNotFound,
+  WorkAccidentPending,
 } from '@/features/work-accidents/work-accident-page';
-import { WorkAccidentPending } from '@/features/work-accidents/work-accident-pending';
 import { formatRoDateOf } from '@/lib/dates';
 
 export const Route = createFileRoute(
