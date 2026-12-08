@@ -51,46 +51,53 @@ export const victimSchema = z
 
 export type VictimDraft = z.infer<typeof victimSchema>;
 
-export const intakeFormSchema = z
-  .object({
-    date: z.string().refine((value) => isoToDate(value) !== undefined, 'Alege data evenimentului.'),
-    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Scrie ora, de exemplu 10:40.'),
-    place: required('Alege unde s-a întâmplat.'),
-    otherAddress: z.string().max(500),
-    otherCompany: z.string().max(300),
-    otherCounty: z.string(),
-    exactPlace: z.string().max(500),
-    kind: z.enum(workAccidentKinds, { error: 'Alege felul evenimentului.' }),
-    victims: z.array(victimSchema).max(250),
-    description: required('Scrie pe scurt ce s-a întâmplat.').max(10000),
-    itmOverride: z.boolean(),
-  })
-  .superRefine((values, ctx) => {
-    if (values.place === otherPlace) {
-      if (!values.otherAddress.trim()) {
-        ctx.addIssue({ code: 'custom', path: ['otherAddress'], message: 'Scrie adresa locului.' });
-      }
-      if (!values.otherCompany.trim()) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['otherCompany'],
-          message: 'Scrie firma care deține locul.',
-        });
-      }
+export const eventDetailsSchema = z.object({
+  date: z.string().refine((value) => isoToDate(value) !== undefined, 'Alege data evenimentului.'),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Scrie ora, de exemplu 10:40.'),
+  place: required('Alege unde s-a întâmplat.'),
+  otherAddress: z.string().max(500),
+  otherCompany: z.string().max(300),
+  otherCounty: z.string(),
+  exactPlace: z.string().max(500),
+  kind: z.enum(workAccidentKinds, { error: 'Alege felul evenimentului.' }),
+  description: required('Scrie pe scurt ce s-a întâmplat.').max(10000),
+  itmOverride: z.boolean(),
+});
+
+export type EventDetailsValues = z.input<typeof eventDetailsSchema>;
+
+export function refineEventDetails(values: EventDetailsValues, ctx: z.RefinementCtx) {
+  if (values.place === otherPlace) {
+    if (!values.otherAddress.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['otherAddress'], message: 'Scrie adresa locului.' });
     }
+    if (!values.otherCompany.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['otherCompany'],
+        message: 'Scrie firma care deține locul.',
+      });
+    }
+  }
+  const moment = occurredAt(values);
+  if (moment && Date.parse(moment) > Date.now()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['time'],
+      message: 'Momentul evenimentului nu poate fi în viitor.',
+    });
+  }
+}
+
+export const intakeFormSchema = eventDetailsSchema
+  .extend({ victims: z.array(victimSchema).max(250) })
+  .superRefine((values, ctx) => {
+    refineEventDetails(values, ctx);
     if (values.kind !== 'dangerous_incident' && values.victims.length === 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['victims'],
         message: 'Adaugă persoana sau persoanele implicate.',
-      });
-    }
-    const moment = occurredAt(values);
-    if (moment && Date.parse(moment) > Date.now()) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['time'],
-        message: 'Momentul evenimentului nu poate fi în viitor.',
       });
     }
   });
@@ -120,25 +127,31 @@ export function occurredAt({ date, time }: Pick<IntakeFormValues, 'date' | 'time
   return day.toISOString();
 }
 
-const textOrNull = (value: string) => value.trim() || null;
+export const textOrNull = (value: string) => value.trim() || null;
 
-export function toCreateRequest(values: IntakeFormValues): CreateWorkAccidentRequest {
+export function eventDetailsPayload(values: EventDetailsValues) {
   return {
-    start: 'event',
     kind: values.kind,
     occurredAt: occurredAt(values)!,
     place:
       values.place === otherPlace
         ? {
-            type: 'other',
+            type: 'other' as const,
             companyName: values.otherCompany.trim(),
             address: values.otherAddress.trim(),
             countyCode: (values.otherCounty || null) as CountyCode | null,
           }
-        : { type: 'client_workplace', workplaceId: values.place },
+        : { type: 'client_workplace' as const, workplaceId: values.place },
     exactPlace: textOrNull(values.exactPlace),
     description: values.description.trim(),
-    routeOverride: values.itmOverride ? 'itm' : null,
+    routeOverride: values.itmOverride ? ('itm' as const) : null,
+  };
+}
+
+export function toCreateRequest(values: IntakeFormValues): CreateWorkAccidentRequest {
+  return {
+    start: 'event',
+    ...eventDetailsPayload(values),
     victims: values.victims.map(victimDraftInput),
   };
 }
