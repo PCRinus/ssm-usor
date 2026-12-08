@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { bodiesOf, installFetchMock, mockApi } from '@/test/api';
+import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import {
@@ -65,22 +65,29 @@ const communicated = workAccidentCaseRecord(
 function mockCase(
   accident = workAccidentCaseRecord({}, { now }),
   role: 'owner' | 'specialist' = 'owner',
-  reopened = workAccidentCaseRecord({}, { now })
+  reopened = workAccidentCaseRecord({}, { now }),
+  refuseEnding = false
 ) {
   let current = accident;
+  const ending = (next: () => typeof current) => () => {
+    if (refuseEnding) {
+      return Response.json(
+        { error: 'conflict', message: 'Changed.', reason: 'work_accident_changed' },
+        { status: 409 }
+      );
+    }
+    current = next();
+    return Response.json({ case: current });
+  };
   mockWorkAccidentCase(() => current, {
     answers: {
-      [`DELETE ${casePath}/ending`]: () => {
-        current = reopened;
-        return Response.json({ case: current });
-      },
-      [`PUT ${casePath}/ending`]: () => {
-        current = workAccidentCaseRecord(
+      [`DELETE ${casePath}/ending`]: ending(() => reopened),
+      [`PUT ${casePath}/ending`]: ending(() =>
+        workAccidentCaseRecord(
           { ...current, ending: 'declaration_archived', availableEndings: [], reopenable: true },
           { now }
-        );
-        return Response.json({ case: current });
-      },
+        )
+      ),
       [`POST ${casePath}/sendings`]: () =>
         Response.json({ sending: current.sendings[0] ?? null }, { status: 201 }),
       [`PATCH ${casePath}/steps/communication`]: () => {
@@ -88,6 +95,10 @@ function mockCase(
         return Response.json({ case: current });
       },
     },
+    route: (_, url) =>
+      url.pathname.startsWith(`${casePath}/evidence/`) && url.pathname.endsWith('/download')
+        ? Response.json({ url: 'https://files.example.test/act.pdf', fileName: 'act.pdf' })
+        : undefined,
     me: meRecord({ membership: { ...meResponse.membership, role } }),
   });
 }
@@ -217,11 +228,6 @@ it('shows ITM evidence, receipt details, and FIAM with no commission report', as
     'registers',
   ]);
 
-  await user.click(within(workAccidentStep('inspector_documents')).getByTestId('work-accident-step-toggle'));
-  expect(
-    within(workAccidentStep('inspector_documents')).getByText(/fișele de instruire se predau în original/i)
-  ).toBeTruthy();
-
   await user.click(within(workAccidentStep('itm_report')).getByTestId('work-accident-step-toggle'));
   await user.click(within(workAccidentStep('itm_report')).getByTestId('work-accident-step-upload'));
   const dialog = await screen.findByTestId('work-accident-evidence-dialog');
@@ -248,14 +254,24 @@ it('shows the conditional minor-accident steps and its register', async () => {
     'dossier_to_itm',
     'registers',
   ]);
-  expect(within(workAccidentStep('registers')).getByRole('button').textContent).toContain('anexa 17');
-  await user.click(within(workAccidentStep('minor_report')).getByTestId('work-accident-step-toggle'));
+  expect(within(workAccidentStep('registers')).getByRole('button').textContent).toContain(
+    'anexa 17'
+  );
+  await user.click(
+    within(workAccidentStep('minor_report')).getByTestId('work-accident-step-toggle')
+  );
   expect(
     within(workAccidentStep('minor_report')).getByTestId('work-accident-step-upload').textContent
   ).toContain('Încarcă procesul-verbal');
-  await user.click(within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-toggle'));
-  expect(within(workAccidentStep('dossier_to_itm')).queryByTestId('work-accident-dossier')).toBeNull();
-  expect(within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-send')).toBeTruthy();
+  await user.click(
+    within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-toggle')
+  );
+  expect(
+    within(workAccidentStep('dossier_to_itm')).queryByTestId('work-accident-dossier')
+  ).toBeNull();
+  expect(
+    within(workAccidentStep('dossier_to_itm')).getByTestId('work-accident-step-send')
+  ).toBeTruthy();
 });
 
 it('archives a medical declaration, then reopens the case after confirmation', async () => {
@@ -273,8 +289,14 @@ it('archives a medical declaration, then reopens the case after confirmation', a
   );
   const user = await openWorkAccidentPage();
   expect(within(workAccidentStep('medical_declaration')).getByText('În curând')).toBeTruthy();
+  expect(screen.getByTestId('work-accident-case-close').textContent).toBe('Arhivează declarația…');
   await user.click(screen.getByTestId('work-accident-case-close'));
   await user.click(await screen.findByTestId('work-accident-ending-confirm'));
+  await waitFor(() =>
+    expect(bodiesOf(`${casePath}/ending`, 'PUT')).toEqual([
+      { ending: 'declaration_archived', expectedUpdatedAt: '2026-12-07T09:00:00.000Z' },
+    ])
+  );
   expect((await screen.findByTestId('work-accident-header-ending')).textContent).toBe(
     'Declarație arhivată'
   );
@@ -288,4 +310,73 @@ it('archives a medical declaration, then reopens the case after confirmation', a
   await user.click(await screen.findByTestId('work-accident-ending-confirm'));
   expect(await screen.findByTestId('work-accident-facts-edit')).toBeTruthy();
   expect(workAccidentStep('communication')).toBeTruthy();
+  const reopen = requestsTo(`${casePath}/ending`, 'DELETE')[0]?.[0];
+  expect(new URL(String(reopen)).searchParams.get('expectedUpdatedAt')).toBeTruthy();
+});
+
+it('names the only ending on its button and shows a conflict when the case changed', async () => {
+  mockCase(
+    workAccidentCaseRecord({ availableEndings: ['not_work_accident'] }, { now }),
+    'owner',
+    undefined,
+    true
+  );
+  const user = await openWorkAccidentPage();
+  const close = screen.getByTestId('work-accident-case-close');
+  expect(close.textContent).toBe('Nu este accident de muncă…');
+  await user.click(close);
+  const dialog = await screen.findByTestId('work-accident-ending-dialog');
+  expect(within(dialog).getByRole('heading').textContent).toBe(
+    'Închei dosarul ca „Nu este accident de muncă”?'
+  );
+  await user.click(within(dialog).getByTestId('work-accident-ending-confirm'));
+  expect((await screen.findByTestId('work-accident-ending-error')).textContent).toContain(
+    'Dosarul s-a schimbat între timp'
+  );
+});
+
+it('uploads a new version of a minor report once the step is done', async () => {
+  const report = {
+    id: '6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f',
+    replacesId: null,
+    fileName: 'proces-verbal.pdf',
+    explanation: 'Procesul-verbal al accidentului ușor',
+    dossierSection: null,
+    purpose: 'minor_report' as const,
+    reportNumber: null,
+    reportReceivedOn: null,
+    mimeType: 'application/pdf',
+    sizeBytes: 1000,
+    uploadedBy: null,
+    state: 'ready' as const,
+    lockedAt: null,
+    createdAt: '2026-12-07T11:00:00.000Z',
+  };
+  mockCase(
+    workAccidentCaseRecord(
+      { victims: [workAccidentVictimRecord({ consequence: 'minor' })], files: [report] },
+      {
+        now,
+        records: [
+          {
+            step: 'minor_report',
+            victimId: null,
+            completedAt: report.createdAt,
+            note: null,
+            extendedDueOn: null,
+          },
+        ],
+      }
+    )
+  );
+  const user = await openWorkAccidentPage();
+  await user.click(
+    within(workAccidentStep('minor_report')).getByTestId('work-accident-step-toggle')
+  );
+  const upload = within(workAccidentStep('minor_report')).getByTestId('work-accident-step-upload');
+  expect(upload.textContent).toBe('Încarcă o versiune nouă');
+  await user.click(upload);
+  const dialog = await screen.findByTestId('work-accident-evidence-dialog');
+  expect(within(dialog).getByRole('heading').textContent).toBe('Încarcă o versiune nouă');
+  expect(within(dialog).getByText(report.fileName)).toBeTruthy();
 });

@@ -816,6 +816,7 @@ test('opens from a certificate, lists its overdue communication and archives a m
     .upload(storagePath, examplePdf('Declarație.pdf').buffer, { contentType: 'application/pdf' });
   expect(upload.error).toBeNull();
   await page.reload();
+  await expect(page.getByTestId('work-accident-case-close')).toHaveText('Arhivează declarația…');
   await page.getByTestId('work-accident-case-close').click();
   await page.getByTestId('work-accident-ending-confirm').click();
   await expect(page.getByTestId('work-accident-header-ending')).toHaveText('Declarație arhivată');
@@ -863,7 +864,8 @@ test('reopens a registered case for a changed consequence and keeps the issued r
   ]) {
     await api(`${path}/steps/${step}`, 'PATCH', { completed: true, victimId });
   }
-  await api(`${path}/ending`, 'PUT', { ending: 'registered' });
+  const { updatedAt } = workAccidentCaseResponseSchema.parse(await api(path)).case;
+  await api(`${path}/ending`, 'PUT', { ending: 'registered', expectedUpdatedAt: updatedAt });
 
   await signIn(page, owner.email, casePage(clientId, accident.id));
   await page.getByTestId('work-accident-case-reopen').click();

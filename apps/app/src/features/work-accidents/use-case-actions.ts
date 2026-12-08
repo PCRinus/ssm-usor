@@ -94,7 +94,8 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
   return {
     close: (data: CloseWorkAccidentRequest) =>
       run(() => closeWorkAccident(clientId, caseId, data, request), settle),
-    reopen: () => run(() => reopenWorkAccident(clientId, caseId, request), settle),
+    reopen: (expectedUpdatedAt: string) =>
+      run(() => reopenWorkAccident(clientId, caseId, { expectedUpdatedAt }, request), settle),
     update: (data: UpdateWorkAccidentRequest) =>
       run(() => updateWorkAccident(clientId, caseId, data, request), settle),
     triggers: (data: Partial<WorkAccidentTriggers>) =>

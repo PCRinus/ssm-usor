@@ -19,21 +19,24 @@ type Ending = AccidentCase['availableEndings'][number];
 
 const endings = {
   declaration_archived: {
+    button: 'Arhivează declarația',
     action: 'Arhivează declarația',
     title: 'Arhivezi declarația?',
     detail: 'Declarația și certificatul rămân în dosar. Evenimentul nu se comunică.',
   },
   registered: {
+    button: 'Încheie dosarul',
     action: 'Încheie dosarul',
     title: 'Închei dosarul ca înregistrat?',
     detail: 'Dosarul devine doar pentru citire.',
   },
   not_work_accident: {
+    button: 'Nu este accident de muncă',
     action: 'Încheie dosarul',
     title: 'Închei dosarul ca „Nu este accident de muncă”?',
     detail: 'Dosarul devine doar pentru citire.',
   },
-} satisfies Record<Ending, { action: string; title: string; detail: string }>;
+} satisfies Record<Ending, { button: string; action: string; title: string; detail: string }>;
 
 export function CaseEndingActions({ accident }: { accident: AccidentCase }) {
   const actions = useCaseActions(accident);
@@ -53,10 +56,10 @@ export function CaseEndingActions({ accident }: { accident: AccidentCase }) {
     setError(null);
     try {
       if (selection === 'reopen') {
-        await actions.reopen();
+        await actions.reopen(accident.updatedAt);
         toast.success('Dosarul a fost redeschis.');
       } else {
-        await actions.close({ ending: selection });
+        await actions.close({ ending: selection, expectedUpdatedAt: accident.updatedAt });
         toast.success(endingLabels[selection] + '.');
       }
       close();
@@ -103,7 +106,7 @@ export function CaseEndingActions({ accident }: { accident: AccidentCase }) {
             onClick={() => setSelection(only)}
           >
             <Check aria-hidden="true" />
-            {endings[only].action}…
+            {endings[only].button}…
           </Button>
         )
       )}
