@@ -12,7 +12,7 @@ import { StatementsStepBody } from '../statements/statements-step';
 import { caseDocumentTitles } from '../work-accident-labels';
 import { CaseDocumentLine } from './case-document-line';
 import { DossierPanel } from './dossier-panel';
-import { ComingSoon, StepActions, type StepBodyProps, StepSendings, StepText } from './step-parts';
+import { StepActions, type StepBodyProps, StepSendings, StepText } from './step-parts';
 
 const stepDocuments = {
   commission_decision: {

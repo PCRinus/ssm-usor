@@ -7,6 +7,7 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
 import { signField } from '../../lib/pdf-signing';
+import { romanianDay } from '../../lib/romanian';
 import {
   callsTo,
   databaseError,
