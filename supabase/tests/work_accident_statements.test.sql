@@ -107,7 +107,7 @@ select throws_ok(
   $$ update public.work_accident_statements set state = 'signed', signed_at = now() where id = pg_temp.key(60) $$,
   '42501', null, 'the participant cannot sign by updating the row');
 select throws_ok(
-  $$ update public.work_accident_statements set signed_pdf_path = pg_temp.statement_path(60, 'signed.pdf') $$,
+  $$ update public.work_accident_statements set signed_pdf_path = pg_temp.statement_path(60, 'signed-0a1b2c3d.pdf') $$,
   '42501', null, 'the participant cannot set signing artifacts');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
@@ -117,7 +117,7 @@ select is((select count(*) from storage.objects where bucket_id = 'work-accident
   'the participant cannot read the photo back');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
-     values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy.pdf')) $$,
+     values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy-0a1b2c3d.pdf')) $$,
   '42501', null, 'the participant cannot upload a typed copy');
 
 select pg_temp.act_as(null);
@@ -146,12 +146,12 @@ select is((select count(*) from storage.objects where bucket_id = 'work-accident
 select pg_temp.act_as(2);
 select throws_ok(
   $$ update public.work_accident_statements set state = 'signed', signed_at = now(),
-       signed_pdf_path = pg_temp.statement_path(60, 'signed.pdf') where id = pg_temp.key(60) $$,
+       signed_pdf_path = pg_temp.statement_path(60, 'signed-0a1b2c3d.pdf') where id = pg_temp.key(60) $$,
   'WAS01', null, 'a specialist cannot advance a requested statement without signature evidence');
 select pg_temp.act_as(1);
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
-     values ('work-accident-statements', pg_temp.statement_path(60, 'signed.pdf')) $$,
+     values ('work-accident-statements', pg_temp.statement_path(60, 'signed-0a1b2c3d.pdf')) $$,
   '42501', null, 'a member cannot upload an electronic statement');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
@@ -159,11 +159,11 @@ select throws_ok(
   '42501', null, 'a member cannot upload electronic signature evidence');
 select pg_temp.act_as(null);
 insert into storage.objects (bucket_id, name)
-values ('work-accident-statements', pg_temp.statement_path(60, 'signed.pdf'));
+values ('work-accident-statements', pg_temp.statement_path(60, 'signed-0a1b2c3d.pdf'));
 set constraints all immediate;
 alter table public.work_accident_statements disable trigger protect_statement;
 update public.work_accident_statements set state = 'signed', signed_at = now(),
-  signed_pdf_path = pg_temp.statement_path(60, 'signed.pdf') where id = pg_temp.key(60);
+  signed_pdf_path = pg_temp.statement_path(60, 'signed-0a1b2c3d.pdf') where id = pg_temp.key(60);
 alter table public.work_accident_statements enable trigger protect_statement;
 
 select pg_temp.act_as(4);
@@ -190,20 +190,20 @@ select throws_ok(
   'WAS01', null, 'filing cannot alter the signed identity block');
 select throws_ok(
   $$ update public.work_accident_statements set state = 'in_dossier', filed_at = now(), filed_by = pg_temp.key(1),
-       typed_copy_path = pg_temp.statement_path(60, 'typed-copy.pdf') where id = pg_temp.key(60) $$,
+       typed_copy_path = pg_temp.statement_path(60, 'typed-copy-0a1b2c3d.pdf') where id = pg_temp.key(60) $$,
   'WAS01', null, 'a commission member cannot file the statement without signature evidence');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
-     values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy.pdf')) $$,
+     values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy-0a1b2c3d.pdf')) $$,
   '42501', null, 'a commission member cannot upload a certified copy directly');
 select pg_temp.act_as(null);
 alter table public.work_accident_statements disable trigger protect_statement;
 update public.work_accident_statements set state = 'in_dossier', filed_at = now(), filed_by = pg_temp.key(1),
-  typed_copy_path = pg_temp.statement_path(60, 'typed-copy.pdf') where id = pg_temp.key(60);
+  typed_copy_path = pg_temp.statement_path(60, 'typed-copy-0a1b2c3d.pdf') where id = pg_temp.key(60);
 alter table public.work_accident_statements enable trigger protect_statement;
 select pg_temp.act_as(4);
 select is((select array_agg(storage.filename(name)) from storage.objects where bucket_id = 'work-accident-statements'),
-  array['signed.pdf'], 'the participant can get their filed PDF without access to the ID photo');
+  array['signed-0a1b2c3d.pdf'], 'the participant can get their filed PDF without access to the ID photo');
 
 select pg_temp.act_as(1);
 select lives_ok(

@@ -152,7 +152,7 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
     if (paper.error) throw paper.error;
     const statementRoot = paper.data.storage_prefix;
     const paperOriginal = `${statementRoot}/paper-original`;
-    const typedCopy = `${statementRoot}/typed-copy.pdf`;
+    const typedCopy = `${statementRoot}/typed-copy-0a1b2c3d.pdf`;
     for (const storagePath of [paperOriginal, typedCopy]) {
       const uploaded = await admin.storage
         .from('work-accident-statements')

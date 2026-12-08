@@ -229,7 +229,7 @@ insert into public.work_accident_statement_signatures
    signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, digest_before,
    digest_after, certificate_serial, signing_session_id)
 select s.organization_id, s.client_id, s.case_id, s.id, 'declarant', 'statement',
-  s.storage_prefix || '/signed.pdf', '{}', x.account_id, 'Ion Popescu', x.channel, x.address,
+  s.storage_prefix || '/signed-0a1b2c3d.pdf', '{}', x.account_id, 'Ion Popescu', x.channel, x.address,
   x.code_sent_at, x.verified_at, repeat('a', 64), repeat('b', 64), '01AB', x.id
 from public.work_accident_statements s
 cross join public.signing_sessions x
@@ -330,7 +330,7 @@ select results_eq(
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000001.txt'),
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.page-1.jpg'),
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.pdf'),
-    ('work-accident-statements', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/work-accidents/9a000000-0000-4000-8000-000000000001/statements/9a000000-0000-4000-8000-000000000002/signed.pdf') $$,
+    ('work-accident-statements', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/work-accidents/9a000000-0000-4000-8000-000000000001/statements/9a000000-0000-4000-8000-000000000002/signed-0a1b2c3d.pdf') $$,
   'the client''s objects are returned, unrecorded earlier versions too, under its organization or under their kind as older evidence is, and no other client''s'
 );
 

@@ -77,28 +77,28 @@ returns void language sql as $$
     case party when 'declarant' then 'statement' else 'typed_copy' end,
     pg_temp.prefix(statement_n) || '/' || filename, '{"text":"Am văzut cum a căzut."}', pg_temp.key(signer_n),
     'Semnatar', channel, address, now(), now(), repeat('0', 64), repeat('1', 64), '01', pg_temp.key(session_n),
-    case when party = 'commission_member' and attested then pg_temp.prefix(statement_n) || '/attested-original.pdf' end,
+    case when party = 'commission_member' and attested then pg_temp.prefix(statement_n) || '/attested-original-0a1b2c3d.pdf' end,
     case when party = 'commission_member' and attested then repeat('2', 64) end);
 $$;
 
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 73, 4, 'sms', '+40731000640', 'signed.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'declarant', 73, 4, 'sms', '+40731000640', 'signed-0a1b2c3d.pdf') $$,
   'WAS03', null, 'another worker cannot sign a statement addressed to someone else');
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy-0a1b2c3d.pdf') $$,
   'WAS03', null, 'a requested statement cannot be put in the dossier');
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-0a1b2c3d.pdf') $$,
   'WAS06', null, 'a statement cannot be signed without an agreement');
 insert into public.employee_signing_agreements (employee_id, organization_id, client_id, state, signed_at)
 values (pg_temp.key(31), pg_temp.key(10), pg_temp.key(20), 'signed_on_paper', now());
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-0a1b2c3d.pdf') $$,
   'WAS06', null, 'an agreement recorded without a version defaults to the old text');
 update public.employee_signing_agreements set text_version = 2, state = 'withdrawn'
 where employee_id = pg_temp.key(31);
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-0a1b2c3d.pdf') $$,
   'SIG05', null, 'a withdrawn version 2 agreement cannot authorize a signature');
 select throws_ok(
   $$ insert into public.work_accident_statements (organization_id, client_id, case_id, employee_id, role)
@@ -107,8 +107,8 @@ select throws_ok(
 update public.employee_signing_agreements set state = 'signed_on_paper'
 where employee_id = pg_temp.key(31);
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'other.pdf') $$,
-  '22023', null, 'the signed statement is stored at its own path');
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  '22023', null, 'the signed statement is stored at a name of its attempt');
 select throws_ok(
   $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-attempt.pdf') $$,
   '22023', null, 'an attempt''s file is named by its own hexadecimal suffix');
@@ -119,7 +119,7 @@ select is((select state::text || ' ' || (signed_pdf_path = storage_prefix || '/s
   from public.work_accident_statements where id = pg_temp.key(60)), 'signed true',
   'the signature moves the statement to signed, with its file');
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-0a1b2c3d.pdf') $$,
   'WAS03', null, 'a statement is signed once');
 
 select pg_temp.act_as(1);
@@ -140,20 +140,20 @@ select throws_ok(
   $$ update public.work_accident_statement_signatures set signer_name = 'Alt nume' $$,
   'SIG06', null, 'the evidence is written once, even for the secret key');
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'commission_member', 71, 2, 'email', 'statement-signing-2@example.test', 'typed-copy.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'commission_member', 71, 2, 'email', 'statement-signing-2@example.test', 'typed-copy-0a1b2c3d.pdf') $$,
   'WAS03', null, 'a member outside the commission cannot put a statement in the dossier');
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'commission_member', 70, 1, 'sms', '+40731000902', 'typed-copy.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'commission_member', 70, 1, 'sms', '+40731000902', 'typed-copy-0a1b2c3d.pdf') $$,
   'SIG09', null, 'the member signs only in a session of their own that lists the statement');
 select throws_ok(
-  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy.pdf', false) $$,
+  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy-0a1b2c3d.pdf', false) $$,
   'WAS03', null, 'electronic filing requires the attested original too');
 select lives_ok(
-  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy.pdf') $$,
+  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy-0a1b2c3d.pdf') $$,
   'a commission member puts the signed statement in the dossier');
 select is((select state::text || ' ' || (filed_by = pg_temp.key(1))::text || ' ' ||
-    (typed_copy_path = storage_prefix || '/typed-copy.pdf')::text || ' ' ||
-    (signed_pdf_path = storage_prefix || '/attested-original.pdf')::text
+    (typed_copy_path = storage_prefix || '/typed-copy-0a1b2c3d.pdf')::text || ' ' ||
+    (signed_pdf_path = storage_prefix || '/attested-original-0a1b2c3d.pdf')::text
   from public.work_accident_statements where id = pg_temp.key(60)), 'in_dossier true true true',
   'filing records who filed it, the certified copy and the attested original');
 
