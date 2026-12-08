@@ -196,7 +196,7 @@ function inspectorateSendings(row: RegisterCase) {
   const fullName = 'inspectoratul teritorial de munca';
   const names = new Set(['itm', fullName]);
   for (const county of counties.length ? counties : countyCodes) {
-    const name = foldText(itmDirectory[county].name.value);
+    const name = foldText(itmDirectory[county].name);
     const countyName = foldText(countyNames[county]);
     names.add(name);
     names.add(name.replace(fullName, 'itm'));
