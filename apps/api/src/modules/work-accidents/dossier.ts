@@ -70,7 +70,6 @@ export type DossierEntry = {
   id: string;
   section: Section;
   title: string;
-  version?: string;
   annexKey?: string;
   read?: (budget: DossierBudget) => AsyncIterable<PDFDocument>;
 };
@@ -226,12 +225,6 @@ function statementEntries(scope: CaseDocumentScope, statements: Statement[]): Do
         id: statement.id,
         section: statement.role === 'victim' ? 'e' : 'f',
         title,
-        version: JSON.stringify([
-          original,
-          statement.typed_copy_path,
-          statement.signature_evidence_path,
-          statement.filed_at,
-        ]),
         async *read(budget) {
           const read = (path: string) =>
             budget.read((limit) => scope.files.readWorkAccidentStatement(path, limit));
@@ -302,7 +295,6 @@ async function trainingEntries(
       id: `${victim.id}/${copy.sequence}/${copy.version}`,
       section: 'k',
       title: copy.sequence > 1 ? `${title}, continuarea ${copy.sequence}` : title,
-      version: copy.storage_path,
       annexKey: `${victim.id}/${copy.sequence}`,
       async *read(budget) {
         yield await budget.flatten(
@@ -337,11 +329,6 @@ export async function loadDossierEntries(
           id: revision.id,
           section,
           title: document.title,
-          version: JSON.stringify([
-            pdfPath,
-            revision.docx_path,
-            signedPath ? signed?.sha256 : null,
-          ]),
           annexKey: document.id,
           async *read(budget) {
             if (pdfPath) {
@@ -365,7 +352,6 @@ export async function loadDossierEntries(
       annexKey,
       section,
       title: file.original_file_name,
-      version: file.sha256,
       read: (budget: DossierBudget) => evidencePdfs(scope.files, file, budget),
     })),
     ...statementEntries(scope, statements),
