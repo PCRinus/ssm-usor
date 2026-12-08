@@ -1,4 +1,11 @@
-import { codeBlock, type DiscordMessage } from '@ssm-usor/discord';
+import console from 'node:console';
+
+import {
+  codeBlock,
+  type DiscordMessage,
+  type DiscordWebhook,
+  discordWebhook,
+} from '@ssm-usor/discord';
 import picomatch from 'picomatch';
 import { parse } from 'yaml';
 
@@ -151,6 +158,22 @@ export function planPublish({
   return { kind: 'deploy', blog };
 }
 
+export interface ReleasePlanInput {
+  changes: FileChange[];
+  ahead: boolean;
+}
+
+export function planRelease({ changes, ahead }: ReleasePlanInput): PathPlan {
+  if (!ahead) {
+    return { kind: 'nothing', reason: 'The commit is not ahead of what production runs.' };
+  }
+  const blog = changes.filter((change) => isBlogFile(change.path));
+  if (blog.length === 0) {
+    return { kind: 'nothing', reason: 'No blog post differs from what production runs.' };
+  }
+  return { kind: 'deploy', blog };
+}
+
 export interface PostSource {
   /** A file's text at the new commit, or at the baseline for a file the change removed. */
   read(path: string, at: 'new' | 'baseline'): string;
@@ -281,13 +304,16 @@ export function waitMessage(decision: Extract<Decision, { kind: 'wait' }>): Disc
   };
 }
 
-export function describeDecision(decision: Decision): string {
+export function describeDecision(
+  decision: Decision,
+  { release }: { release?: string | boolean } = {}
+): string {
   const lines = [
     `Commit ${decision.sha}, compared with ${decision.baseline.label} (${decision.baseline.sha}, deployed ${decision.baseline.at}).`,
   ];
   switch (decision.kind) {
     case 'nothing':
-      lines.push(`Nothing to publish. ${decision.reason}`);
+      lines.push(`${release ? 'Nothing to announce.' : 'Nothing to publish.'} ${decision.reason}`);
       break;
     case 'wait':
       lines.push(
@@ -300,17 +326,64 @@ export function describeDecision(decision: Decision): string {
           : [])
       );
       break;
-    case 'deploy':
+    case 'deploy': {
+      const heading =
+        typeof release === 'string'
+          ? `Release ${release} deployed commit ${short(decision.sha)} to production.`
+          : release
+            ? `Production release deployed commit ${short(decision.sha)}.`
+            : `Deploy the marketing site alone to production, with commit ${short(decision.sha)}.`;
       lines.push(
-        `Deploy the marketing site alone to production, with commit ${short(decision.sha)}.`,
+        heading,
         ...decision.posts.map((post) => `  ${post.change}: ${post.url} (${post.title})`),
         decision.urls.length > 0
           ? `IndexNow: ${decision.urls.join(' ')}`
           : 'No post address to send to IndexNow.'
       );
       break;
+    }
   }
   return lines.join('\n');
+}
+
+export interface AnnounceTargets {
+  indexNow?: (urls: string[]) => Promise<string>;
+  webhook?: Pick<DiscordWebhook, 'enabled' | 'send'>;
+  log?: (line: string) => void;
+}
+
+export async function announce(
+  decision: Decision,
+  {
+    indexNow = submitIndexNow,
+    webhook = discordWebhook(undefined),
+    log = (line) => console.log(line),
+  }: AnnounceTargets = {}
+): Promise<void> {
+  if (decision.kind === 'deploy' && decision.urls.length > 0) {
+    try {
+      log(await indexNow(decision.urls));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      log(`::warning::The post addresses were not sent to IndexNow: ${detail}`);
+    }
+  }
+
+  const message =
+    decision.kind === 'deploy'
+      ? liveMessage(decision)
+      : decision.kind === 'wait'
+        ? waitMessage(decision)
+        : null;
+  if (!message) return;
+  if (!webhook.enabled) {
+    log('DISCORD_BLOG_WEBHOOK is not set, so nothing is posted to Discord:');
+    log(message.content ?? '');
+    return;
+  }
+  if (!(await webhook.send(message))) {
+    log('::warning::The blog notice was not posted to Discord; see the log above.');
+  }
 }
 
 export async function submitIndexNow(

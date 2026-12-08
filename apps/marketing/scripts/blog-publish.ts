@@ -16,6 +16,7 @@ import {
   releaseRunning,
 } from './lib/github';
 import {
+  announce,
   blogDirectory,
   chooseBaseline,
   decide,
@@ -25,8 +26,9 @@ import {
   marketingPatterns,
   parseNameStatus,
   planPublish,
+  planRelease,
   postSlug,
-  submitIndexNow,
+  type PostSource,
   waitMessage,
 } from './lib/publish';
 
@@ -72,6 +74,21 @@ function required(name: string) {
   return value;
 }
 
+function parseRunId(raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const id = Number(raw);
+  if (!Number.isSafeInteger(id)) throw new Error(`${raw} is not a run id.`);
+  return id;
+}
+
+const postSource = (sha: string, baselineSha: string): PostSource => ({
+  read: (path, at) => git('show', `${at === 'new' ? sha : baselineSha}:${path}`),
+  posts: () =>
+    git('ls-tree', '--name-only', '-z', sha, blogDirectory)
+      .split('\0')
+      .filter((path) => postSlug(path) !== null),
+});
+
 async function decideCommand(args: string[]) {
   const { values } = parseArgs({
     args,
@@ -84,10 +101,7 @@ async function decideCommand(args: string[]) {
   const github = gitHub(required('GITHUB_TOKEN'), required('GITHUB_REPOSITORY'), {
     apiUrl: process.env.GITHUB_API_URL,
   });
-  const runId = values['run-id'] ? Number(values['run-id']) : undefined;
-  if (runId !== undefined && !Number.isSafeInteger(runId)) {
-    throw new Error(`${values['run-id']} is not a run id.`);
-  }
+  const runId = parseRunId(values['run-id']);
 
   let sha = values.sha;
   let previous: string | null = null;
@@ -121,13 +135,7 @@ async function decideCommand(args: string[]) {
     ahead,
     releaseRunning: await releaseRunning(github),
   });
-  const decision = decide(plan, sha, baseline, {
-    read: (path, at) => git('show', `${at === 'new' ? sha : baseline.sha}:${path}`),
-    posts: () =>
-      git('ls-tree', '--name-only', '-z', sha, blogDirectory)
-        .split('\0')
-        .filter((path) => postSlug(path) !== null),
-  });
+  const decision = decide(plan, sha, baseline, postSource(sha, baseline.sha));
 
   const text = describeDecision(decision);
   console.log(text);
@@ -135,40 +143,69 @@ async function decideCommand(args: string[]) {
   output('decision', decision.kind);
   output('sha', sha);
   output('plan', JSON.stringify(decision));
-  const announce =
+  const shouldAnnounce =
     decision.kind === 'wait'
       ? waitMessage(decision) !== null
       : decision.kind === 'deploy' && liveMessage(decision) !== null;
-  output('announce', String(announce));
+  output('announce', String(shouldAnnounce));
 }
 
 async function announceCommand() {
   const decision = JSON.parse(required('PLAN')) as Decision;
+  await announce(decision, {
+    webhook: discordWebhook(process.env.DISCORD_BLOG_WEBHOOK, { what: 'A blog notice' }),
+  });
+}
 
-  if (decision.kind === 'deploy' && decision.urls.length > 0) {
-    try {
-      console.log(await submitIndexNow(decision.urls));
-    } catch (error) {
-      console.log(`::warning::The post addresses were not sent to IndexNow: ${reason(error)}`);
-    }
+async function releaseCommand(args: string[]) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      sha: { type: 'string' },
+      tag: { type: 'string' },
+      'run-id': { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+  });
+  const sha = values.sha;
+  if (!sha || !isSha(sha)) throw new Error(`${sha ?? '(missing)'} is not a full commit hash.`);
+  if (!hasCommit(sha) || !isAncestor(sha, 'HEAD')) {
+    throw new Error(`${sha} is not on main.`);
   }
+  const runId = parseRunId(values['run-id']);
+  const github = gitHub(required('GITHUB_TOKEN'), required('GITHUB_REPOSITORY'), {
+    apiUrl: process.env.GITHUB_API_URL,
+  });
 
-  const message =
-    decision.kind === 'deploy'
-      ? liveMessage(decision)
-      : decision.kind === 'wait'
-        ? waitMessage(decision)
-        : null;
-  if (!message) return;
-  const webhook = discordWebhook(process.env.DISCORD_BLOG_WEBHOOK, { what: 'A blog notice' });
-  if (!webhook.enabled) {
-    console.log('DISCORD_BLOG_WEBHOOK is not set, so nothing is posted to Discord:');
-    console.log(message.content);
+  const baseline = chooseBaseline(
+    await lastRelease(github, { excludeRunId: runId }),
+    await lastBlogPublish(github)
+  );
+  if (!baseline) {
+    const text = 'No earlier production deployment was found, so nothing is announced.';
+    console.log(text);
+    summary(['### Blog posts', '', '```text', text, '```'].join('\n'));
     return;
   }
-  if (!(await webhook.send(message))) {
-    console.log('::warning::The blog notice was not posted to Discord; see the log above.');
+  if (!hasCommit(baseline.sha)) {
+    throw new Error(`${baseline.label}, ${baseline.sha}, is not in this repository's history.`);
   }
+
+  const ahead = baseline.sha !== sha && isAncestor(baseline.sha, sha);
+  const plan = planRelease({
+    changes: ahead ? diff(baseline.sha, sha) : [],
+    ahead,
+  });
+  const decision = decide(plan, sha, baseline, postSource(sha, baseline.sha));
+
+  const text = describeDecision(decision, { release: values.tag || true });
+  console.log(text);
+  summary(['### Blog posts', '', '```text', text, '```'].join('\n'));
+
+  if (values['dry-run'] || decision.kind !== 'deploy') return;
+  await announce(decision, {
+    webhook: discordWebhook(process.env.DISCORD_BLOG_WEBHOOK, { what: 'A blog notice' }),
+  });
 }
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -177,7 +214,8 @@ const [command, ...rest] = process.argv.slice(2);
 try {
   if (command === 'decide') await decideCommand(rest);
   else if (command === 'announce') await announceCommand();
-  else throw new Error('Run with decide or announce.');
+  else if (command === 'release') await releaseCommand(rest);
+  else throw new Error('Run with decide, announce or release.');
 } catch (error) {
   console.log(`::error::${reason(error)}`);
   process.exitCode = 1;

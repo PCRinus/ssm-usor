@@ -466,3 +466,40 @@ jobs:
         if: failure()
         run: |
           echo "Production: the update of $TAG was not written; see the job's log." >> "$GITHUB_STEP_SUMMARY"
+
+  # After the deployment, only when this release deployed the marketing site: compares with what
+  # production's marketing site ran before it (release or blog deploy) so posts already published
+  # by Blog deploy are not announced again (ADR 047).
+  announce-blog:
+    name: Announce the blog posts
+    needs: [check, production]
+    if: >-
+      !cancelled() &&
+      needs.production.result == 'success' &&
+      needs.production.outputs.marketing-deployed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/setup
+
+      - name: Build the Discord package
+        run: pnpm --filter @ssm-usor/discord build
+
+      # Neither IndexNow nor Discord fails the release: the posts are live by now.
+      - name: Send the addresses to IndexNow and post to Discord
+        working-directory: apps/marketing
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.check.outputs.sha }}
+          TAG: ${{ needs.check.outputs.tag }}
+          RUN_ID: ${{ github.run_id }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+        run: node --import tsx scripts/blog-publish.ts release --sha "$SHA" --tag "$TAG" --run-id "$RUN_ID"

@@ -102,6 +102,26 @@ describe('lastRelease', () => {
   it('answers null before any release', async () => {
     await expect(lastRelease(fake({ [releaseRuns]: { workflow_runs: [] } }))).resolves.toBeNull();
   });
+
+  it('skips the excluded run when looking up the release before the current one', async () => {
+    const paged =
+      'actions/workflows/deploy-production.yml/runs?branch=main&status=success&per_page=5';
+    const github = fake({
+      [paged]: { workflow_runs: [run(9), run(7)] },
+      'actions/runs/7/jobs?per_page=100': {
+        jobs: [
+          job('Production 2026.12.01 / Deploy marketing site', 'success', '2026-12-01T11:30:00Z'),
+        ],
+      },
+      'commits/refs/tags/2026.12.01': { sha: sha('a') },
+    });
+    await expect(lastRelease(github, { excludeRunId: 9 })).resolves.toEqual({
+      kind: 'release',
+      sha: sha('a'),
+      at: '2026-12-01T11:30:00Z',
+      label: 'release 2026.12.01',
+    });
+  });
 });
 
 describe('lastBlogPublish', () => {
@@ -168,9 +188,16 @@ describe('the workflows', () => {
     expect(workflow('deploy-environment.yml')).toMatch(
       /^ {2}deploy-marketing:\n {4}name: Deploy marketing site$/m
     );
+    expect(workflow('deploy-environment.yml')).toMatch(
+      /^ {6}marketing-deployed:\n {8}description: .+\n {8}value: \$\{\{ jobs\.deploy-marketing\.outputs\.deployed \}\}$/m
+    );
     expect(workflow(releaseWorkflow)).toMatch(
       /^ {2}production:\n {4}name: Production \$\{\{ needs\.check\.outputs\.tag \}\}$/m
     );
+    expect(workflow(releaseWorkflow)).toContain(
+      "needs.production.outputs.marketing-deployed == 'true'"
+    );
+    expect(workflow(releaseWorkflow)).toContain('scripts/blog-publish.ts release');
     expect(workflow('blog-publish.yml')).toContain(`gh workflow run ${blogDeployWorkflow}`);
   });
 });
