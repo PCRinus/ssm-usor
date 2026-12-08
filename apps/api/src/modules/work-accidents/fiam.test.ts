@@ -102,7 +102,6 @@ const accident: CaseDetailRow = {
   start: 'event',
   ending: 'none',
   closed_at: null,
-  reopenable: true,
   hours_worked: 8,
   shifts_worked: 1,
   unit_caen: '4941',
