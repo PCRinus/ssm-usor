@@ -760,6 +760,21 @@ describe('the client administrator', () => {
     );
   });
 
+  it('shows the Romanian calendar day on employer signatures for late-night UTC timestamps', async () => {
+    mockQuery(useListPortalSigningAgreements, {
+      items: [
+        {
+          employee: { id: employeeId, firstName: 'Ioana', lastName: 'Pătrașcu' },
+          awaitingEmployer: true,
+          agreement: { ...agreementAwaitingEmployer, employeeSignedAt: '2026-12-08T22:30:00Z' },
+        },
+      ],
+    });
+    mountPortal(signedIn(), '/angajati/semnaturi');
+    const row = await screen.findByTestId('agreement-row');
+    expect(row.textContent).toContain('Semnat de lucrător pe 9 dec. 2026; așteaptă semnătura ta.');
+  });
+
   it('signs all the agreements, and only them, from Semnează toate', async () => {
     mockQuery(useListPortalSignatureRequests, { items: [requestB] });
     const user = userEvent.setup();

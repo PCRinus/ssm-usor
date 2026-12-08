@@ -29,7 +29,7 @@ import { FileLinkButton } from '@/components/file-link-button';
 import { FileMenuItem } from '@/components/file-menu-item';
 import { SectionCard } from '@/components/section-card';
 import type { Client } from '@/features/clients/client-form-schema';
-import { formatRoDate } from '@/lib/dates';
+import { formatRomanianDay } from '@/lib/dates';
 
 import { ContractTrail, FileTile } from './contract-file-parts';
 import { SendContractDialog } from './send-contract-dialog';
@@ -187,7 +187,7 @@ export function ContractFileSection({
             badge={
               <Badge data-testid="contract-issued">Emis · rev. {document.issued.revision}</Badge>
             }
-            meta={`Revizia ${document.issued.revision}, emisă pe ${formatRoDate(document.issued.issuedAt!.slice(0, 10))}${document.draft ? '. O ciornă nouă o înlocuiește la emitere.' : '.'}`}
+            meta={`Revizia ${document.issued.revision}, emisă pe ${formatRomanianDay(document.issued.issuedAt!)}${document.draft ? '. O ciornă nouă o înlocuiește la emitere.' : '.'}`}
           >
             {!document.draft && editor('Deschide', 'contract-open')}
             {!readOnly && (
@@ -293,8 +293,8 @@ export function ContractFileSection({
             }
             meta={
               document.draft.editedAt
-                ? `Ciornă modificată în editor pe ${formatRoDate(document.draft.editedAt.slice(0, 10))}.`
-                : `Ciornă generată din șablon pe ${formatRoDate(document.draft.createdAt.slice(0, 10))}.`
+                ? `Ciornă modificată în editor pe ${formatRomanianDay(document.draft.editedAt)}.`
+                : `Ciornă generată din șablon pe ${formatRomanianDay(document.draft.createdAt)}.`
             }
           >
             {editor(readOnly ? 'Deschide' : 'Deschide și modifică', 'contract-open')}
@@ -384,7 +384,7 @@ export function ContractFileSection({
               document.issued.hasSignedCopy
                 ? `Exemplarul semnat este atașat reviziei ${document.issued.revision}.`
                 : document.issued.receivedCopy
-                  ? `Primit de la client prin linkul din email, pe ${formatRoDate(document.issued.receivedCopy.uploadedAt.slice(0, 10))}. Deschide-l și confirmă-l: până atunci contractul nu este socotit semnat.`
+                  ? `Primit de la client prin linkul din email, pe ${formatRomanianDay(document.issued.receivedCopy.uploadedAt)}. Deschide-l și confirmă-l: până atunci contractul nu este socotit semnat.`
                   : 'Când contractul se întoarce semnat, atașează aici exemplarul, scanat sau semnat electronic.'
             }
           >

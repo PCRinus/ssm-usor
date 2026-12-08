@@ -4,13 +4,13 @@ import type {
   DocumentsBehindResponseItemsItemClientsItemInstructionChangesItem,
   DocumentsBehindResponseItemsItemPendingVersionsItem,
 } from '@/api/generated/api';
-import { formatRoDate } from '@/lib/dates';
+import { formatRomanianDay } from '@/lib/dates';
 
 type BehindClient = DocumentsBehindResponseItemsItemClientsItem;
 type InstructionChange = DocumentsBehindResponseItemsItemClientsItemInstructionChangesItem;
 type PendingVersion = DocumentsBehindResponseItemsItemPendingVersionsItem;
 
-const day = (timestamp: string) => formatRoDate(timestamp.slice(0, 10));
+const day = formatRomanianDay;
 
 export const behindInstructions = (client: BehindClient) => client.instructionChanges.length > 0;
 

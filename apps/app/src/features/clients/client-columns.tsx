@@ -18,7 +18,7 @@ import {
   narrowHeader,
   twoLineHeader,
 } from '@/components/data-table/columns';
-import { formatRoDate } from '@/lib/dates';
+import { formatRoDate, formatRomanianDay } from '@/lib/dates';
 
 import type { ClientArchiveChange } from './client-archive-dialog';
 import type { ClientToDelete } from './client-delete-dialog';
@@ -145,7 +145,7 @@ export function clientColumns({
       },
       cell: ({ getValue }) => {
         const since = getValue();
-        return since ? formatRoDate(since.slice(0, 10)) : <CellEmpty />;
+        return since ? formatRomanianDay(since) : <CellEmpty />;
       },
     }),
     helper.display({

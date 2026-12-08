@@ -14,7 +14,7 @@ import {
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { PublicFrame } from '@/app/public-frame';
-import { formatRoDate } from '@/lib/dates';
+import { formatRoDate, formatRomanianDay } from '@/lib/dates';
 
 const contractReturnRoute = getRouteApi('/contract');
 
@@ -236,8 +236,8 @@ function ReturnForm({
     >
       {contract.receivedAt && (
         <Notice variant="info" data-testid="return-received">
-          Un exemplar a ajuns pe {formatRoDate(contract.receivedAt.slice(0, 10))}. Îl puteți înlocui
-          până când {contract.organizationName} îl confirmă.
+          Un exemplar a ajuns pe {formatRomanianDay(contract.receivedAt)}. Îl puteți înlocui până
+          când {contract.organizationName} îl confirmă.
         </Notice>
       )}
       <ol className="grid gap-5 text-sm leading-relaxed">

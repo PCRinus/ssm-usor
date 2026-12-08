@@ -24,7 +24,7 @@ import {
   type Participation,
   useParticipation,
 } from '@/features/participation/participation-context';
-import { useFormatDate, useFormatList } from '@/lib/format';
+import { romanianDayOf, useFormatDate, useFormatList } from '@/lib/format';
 import { useApiRequest } from '@/lib/request';
 
 import { AgreementPdfButton } from './agreement-pdf-button';
@@ -141,7 +141,7 @@ function AgreementRow({
 }) {
   const { t } = useLingui();
   const formatDate = useFormatDate();
-  const day = (iso: string | null) => (iso ? formatDate(iso.slice(0, 10), 'short') : '');
+  const day = (iso: string | null) => (iso ? formatDate(romanianDayOf(iso), 'short') : '');
   const { agreement } = item;
   const employeeSignedAt = agreement.renewal?.employeeSignedAt ?? agreement.employeeSignedAt;
   return (

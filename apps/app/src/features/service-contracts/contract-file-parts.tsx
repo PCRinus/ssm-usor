@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { ServiceContractResponse } from '@/api/generated/api';
 import { Masked } from '@/components/replay';
-import { formatRoDate } from '@/lib/dates';
+import { formatRomanianDay } from '@/lib/dates';
 
 export function FileTile({
   testId,
@@ -65,7 +65,7 @@ export function ContractTrail({
     {
       label: 'Emis',
       done: true,
-      detail: `pe ${formatRoDate(issuedAt.slice(0, 10))}`,
+      detail: `pe ${formatRomanianDay(issuedAt)}`,
     },
     {
       label: 'Trimis',
@@ -74,7 +74,7 @@ export function ContractTrail({
       detail: lastSend ? (
         <span data-testid="contract-last-send">
           Revizia {lastSend.revision} a fost trimisă la <Masked>{lastSend.sentTo}</Masked> pe{' '}
-          {formatRoDate(lastSend.sentAt.slice(0, 10))}.
+          {formatRomanianDay(lastSend.sentAt)}.
         </span>
       ) : (
         'prin email, cu PDF-ul atașat'
@@ -87,7 +87,7 @@ export function ContractTrail({
       detail: signed
         ? 'exemplarul semnat este atașat'
         : received
-          ? `exemplar primit pe ${formatRoDate(received.slice(0, 10))}, de confirmat`
+          ? `exemplar primit pe ${formatRomanianDay(received)}, de confirmat`
           : 'când se întoarce exemplarul semnat',
     },
   ];

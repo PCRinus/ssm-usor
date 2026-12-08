@@ -4,6 +4,7 @@ import {
   dateToIso,
   formatDate,
   formatRoDate,
+  formatRomanianDay,
   isOptionalIsoDate,
   isoToDate,
   parseRoDate,
@@ -40,5 +41,11 @@ describe('calendar dates', () => {
     expect(isOptionalIsoDate('2020-03-01')).toBe(true);
     expect(isOptionalIsoDate('2021-02-29')).toBe(false);
     expect(isOptionalIsoDate('01.03.20')).toBe(false);
+  });
+
+  it('formats UTC timestamps using the Romanian calendar day', () => {
+    expect(formatRomanianDay('2026-12-08T22:30:00Z')).toBe('09.12.2026');
+    expect(formatRomanianDay('2026-12-08T21:59:59Z')).toBe('08.12.2026');
+    expect(formatRomanianDay('2026-07-08T21:30:00Z')).toBe('09.07.2026');
   });
 });
