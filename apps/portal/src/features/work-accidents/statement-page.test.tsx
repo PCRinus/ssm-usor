@@ -161,7 +161,8 @@ describe('Acasă', () => {
   });
 });
 
-describe('Declarația', () => {
+// Typing every annex 14 box with userEvent outlasts the 5 s default on CI's shared runners.
+describe('Declarația', { timeout: 20_000 }, () => {
   it('shows the privacy notice before the declarant writes, naming the AI read', async () => {
     const user = userEvent.setup();
     mountPortal(signedIn(), path);
