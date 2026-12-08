@@ -467,9 +467,9 @@ jobs:
         run: |
           echo "Production: the update of $TAG was not written; see the job's log." >> "$GITHUB_STEP_SUMMARY"
 
-  # After the deployment, only when this release deployed the marketing site: compares with what
-  # production's marketing site ran before it (release or blog deploy) so posts already published
-  # by Blog deploy are not announced again (ADR 047).
+  # Compared with what production's marketing site ran before (a release or a blog deploy), so
+  # posts Blog deploy already announced are not announced again (ADR 047). It never fails the
+  # run: Blog publish takes only a successful release as production's baseline.
   announce-blog:
     name: Announce the blog posts
     needs: [check, production]
@@ -477,6 +477,7 @@ jobs:
       !cancelled() &&
       needs.production.result == 'success' &&
       needs.production.outputs.marketing-deployed == 'true'
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -493,7 +494,6 @@ jobs:
       - name: Build the Discord package
         run: pnpm --filter @ssm-usor/discord build
 
-      # Neither IndexNow nor Discord fails the release: the posts are live by now.
       - name: Send the addresses to IndexNow and post to Discord
         working-directory: apps/marketing
         env:
