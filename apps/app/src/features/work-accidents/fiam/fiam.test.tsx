@@ -125,6 +125,40 @@ describe('the FIAM code pickers', () => {
     expect(replayedInput(search)).toBe('****');
   });
 
+  it('pick a code from the keyboard, mark only the chosen one, and offer to clear it', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Single onChange={onChange} />);
+    await user.click(screen.getByTestId('agent'));
+    expect(screen.queryByTestId('agent-clear')).toBeNull();
+    await user.type(screen.getByTestId('agent-search'), '10.05.01');
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+    expect(onChange).toHaveBeenLastCalledWith('10.05.01.01');
+    expect(screen.queryByTestId('agent-search')).toBeNull();
+    await user.click(screen.getByTestId('agent'));
+    expect(screen.getByTestId('agent-search').getAttribute('value')).toBe('');
+    expect(screen.getByTestId('agent-clear')).toBeTruthy();
+    await user.type(screen.getByTestId('agent-search'), '10.05.01');
+    const chosen = screen.getByRole('option', { name: /10\.05\.01\.01/ });
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    expect(chosen.getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen.getAllByRole('option').filter((row) => row.getAttribute('aria-selected') === 'true')
+    ).toEqual([chosen]);
+    expect(screen.getByRole('listbox').getAttribute('aria-multiselectable')).toBeNull();
+
+    expect(screen.queryByTestId('agent-clear')).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('agent-search')).toBeNull();
+    await user.click(screen.getByTestId('agent'));
+    expect(screen.getByTestId('agent-search').getAttribute('value')).toBe('');
+    await user.click(screen.getByTestId('agent-clear'));
+
+    expect(onChange).toHaveBeenLastCalledWith('');
+    expect(screen.getByTestId('agent').textContent).toBe('Alege agentul material');
+  });
+
   it('choose several causes and take one back', async () => {
     const user = userEvent.setup();
     render(<Several />);
@@ -132,7 +166,11 @@ describe('the FIAM code pickers', () => {
     await user.type(screen.getByTestId('causes-search'), '01');
     const cause = screen.getByRole('option', { name: /Neutilizarea mijloacelor/ });
     await user.click(cause);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const causes = screen.getAllByTestId('causes-option');
     expect(cause.getAttribute('aria-selected')).toBe('true');
+    expect(causes.filter((row) => row.getAttribute('aria-selected') === 'true')).toEqual([cause]);
+    expect(screen.getByRole('listbox').getAttribute('aria-multiselectable')).toBe('true');
     await user.clear(screen.getByTestId('causes-search'));
     await user.type(screen.getByTestId('causes-search'), 'oboseala');
     await user.click(screen.getAllByTestId('causes-option')[0]!);
