@@ -48,7 +48,7 @@ export function SigningCodeStep({
   error: string | null;
   failureOf: (cause: unknown) => string;
   onResend: () => void;
-  /** Rejects with the API's refusal when the code signed nothing. */
+  /** Rejects when the API refuses the code. */
   onSign: (code: string) => Promise<void>;
   onClose: () => void;
 }) {
