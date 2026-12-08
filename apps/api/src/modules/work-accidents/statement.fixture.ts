@@ -38,7 +38,7 @@ export const loadedStatement = (overrides: Partial<LoadedStatement> = {}) =>
       job_title: 'Gestionar',
       hired_at: '2019-02-01',
       client_workplaces: {
-        name: 'Depozit Cluj',
+        name: 'Magazia de piese',
         address_line: 'Str. Depozitului 3',
         locality: 'Cluj-Napoca',
       },
@@ -51,6 +51,7 @@ export const loadedStatement = (overrides: Partial<LoadedStatement> = {}) =>
       exact_place: 'rampa 2',
       outside_company_name: null,
       outside_address: null,
+      unit_caen: null,
       suggested_route: 'itm',
       route_override: null,
       client_workplaces: {
@@ -92,9 +93,12 @@ export const loadedStatement = (overrides: Partial<LoadedStatement> = {}) =>
       clients: {
         legal_name: 'Rapid Livrări E2E S.R.L.',
         cui: 'RO12345678',
-        address_line: 'Str. Depozitului 3, Cluj-Napoca',
-        contact_phone: null,
         caen_code: '4941',
+        trade_register_number: 'J12/345/2015',
+        address_line: 'Str. Depozitului 3',
+        locality: 'Cluj-Napoca',
+        county_code: 'CJ',
+        contact_phone: null,
         legal_representative_name: 'Dan Rusu',
         legal_representative_role: 'administrator',
       },

@@ -56,12 +56,79 @@ const unnamedEmployer = (name: string): Employer => ({
   representativeRole: null,
 });
 
+type CaseClient = {
+  legal_name: string;
+  cui: string;
+  caen_code: string | null;
+  trade_register_number: string | null;
+  address_line: string | null;
+  locality: string | null;
+  county_code: string | null;
+  contact_phone: string | null;
+  legal_representative_name: string | null;
+  legal_representative_role: string | null;
+};
+type CasePlace = {
+  name: string;
+  address_line: string | null;
+  locality: string | null;
+  county_code: string | null;
+};
+type CaseEvent = Pick<
+  CaseDetailRow,
+  | 'kind'
+  | 'occurred_at'
+  | 'description'
+  | 'exact_place'
+  | 'outside_company_name'
+  | 'outside_address'
+  | 'unit_caen'
+  | 'route_override'
+  | 'suggested_route'
+>;
+
+export function caseFacts(accident: CaseEvent, client: CaseClient, workplace: CasePlace | null) {
+  const employer: Employer = {
+    legalName: client.legal_name,
+    address: address(client),
+    phone: client.contact_phone,
+    cui: client.cui,
+    registrationNumber: client.trade_register_number,
+    caen: client.caen_code,
+    representativeName: client.legal_representative_name,
+    representativeRole: client.legal_representative_role,
+  };
+  const placeOwner =
+    accident.outside_company_name && accident.outside_company_name !== client.legal_name
+      ? {
+          ...unnamedEmployer(accident.outside_company_name),
+          address: accident.outside_address,
+          caen: accident.unit_caen,
+        }
+      : null;
+  const event: WorkAccidentDocumentContext['event'] = {
+    kind: accident.kind,
+    date: romanianDay(accident.occurred_at),
+    time: romanianTime(accident.occurred_at),
+    county: workplace ? countyName(workplace.county_code) : null,
+    locality: workplace?.locality ?? null,
+    place: {
+      name: workplace?.name ?? accident.outside_company_name,
+      address: workplace ? address(workplace) : accident.outside_address,
+      exactPlace: accident.exact_place,
+    },
+    placeOwner,
+    description: accident.description,
+  };
+  return { route: accident.route_override ?? accident.suggested_route, client: employer, event };
+}
+
 function birthDate(worker: Worker | undefined, outsideCnp: string | null) {
   const cnp = worker?.cnp ?? outsideCnp;
   return worker?.birth_date ?? (cnp ? decodeCnp(cnp).birthDate : null);
 }
 
-export type MissingWorkerFields = {
+type MissingWorkerFields = {
   cnp?: string;
   birthDate?: string;
   birthPlace?: string;
@@ -69,7 +136,7 @@ export type MissingWorkerFields = {
   profession?: string;
 };
 
-export type StatementWorker = Pick<
+type StatementWorker = Pick<
   Worker,
   | 'first_name'
   | 'last_name'
@@ -149,7 +216,7 @@ export function statementDeclarant(
     birthLocality: given('birthPlace', worker?.birth_place ?? missing.birthPlace),
     birthCounty: given('birthCounty', declared.birthCounty),
     birthDate: worker?.birth_date ?? missing.birthDate ?? (cnp ? decodeCnp(cnp).birthDate : null),
-    // Statements given before the declarant split their domicile print the worker's one line.
+    // A blank form, or a declarant who filled no domicile box, prints the worker's one line.
     domicile: declaredDomicile
       ? {
           ...domicile,
@@ -253,7 +320,7 @@ export async function loadWorkAccidentDocumentContext(
       ...(statement?.employee_id ? [statement.employee_id] : []),
     ]),
   ];
-  const date = romanianDay(accident.occurred_at);
+  const day = romanianDay(accident.occurred_at);
   const [client, organization, workplace, people, members, training] = await Promise.all([
     db
       .from('clients')
@@ -285,7 +352,7 @@ export async function loadWorkAccidentDocumentContext(
               .eq('client_id', accident.client_id)
               .in('employee_id', employeeIds)
               .eq('trainings.domain', 'ssm')
-              .lte('trainings.held_on', date)
+              .lte('trainings.held_on', day)
               .order('id')
               .range(from, to),
           'read accident training dates'
@@ -308,30 +375,16 @@ export async function loadWorkAccidentDocumentContext(
       latestTraining.set(record.employee_id, heldOn);
     }
   }
-  const eventWorkplace = workplace?.data;
-  const eventPlace = eventWorkplace ? address(eventWorkplace) : accident.outside_address;
+  const {
+    route,
+    client: caseEmployer,
+    event,
+  } = caseFacts(accident, client.data, workplace?.data ?? null);
+  const { placeOwner } = event;
   const communication = [...accident.work_accident_sendings]
     .filter((sending) => sending.step === 'communication')
     .sort((a, b) => a.sent_on.localeCompare(b.sent_on))[0];
 
-  const caseEmployer: Employer = {
-    legalName: clientName,
-    address: address(client.data),
-    phone: client.data.contact_phone,
-    cui: client.data.cui,
-    registrationNumber: client.data.trade_register_number,
-    caen: client.data.caen_code,
-    representativeName: client.data.legal_representative_name,
-    representativeRole: client.data.legal_representative_role,
-  };
-  const placeOwner =
-    accident.outside_company_name && accident.outside_company_name !== clientName
-      ? {
-          ...unnamedEmployer(accident.outside_company_name),
-          address: accident.outside_address,
-          caen: accident.unit_caen,
-        }
-      : null;
   const employers = new Set(
     accident.work_accident_victims.map((victim) => victim.outside_employer_name ?? clientName)
   );
@@ -348,22 +401,9 @@ export async function loadWorkAccidentDocumentContext(
     branding: true,
     organization: { legalName: organizationName },
     client: caseEmployer,
-    route: accident.route_override ?? accident.suggested_route,
+    route,
     appointingEmployer,
-    event: {
-      kind: accident.kind,
-      date,
-      time: romanianTime(accident.occurred_at),
-      county: eventWorkplace ? countyName(eventWorkplace.county_code) : null,
-      locality: eventWorkplace?.locality ?? null,
-      place: {
-        name: eventWorkplace?.name ?? null,
-        address: eventPlace,
-        exactPlace: accident.exact_place,
-      },
-      placeOwner,
-      description: accident.description,
-    },
+    event,
     victims: accident.work_accident_victims.map((victim) => {
       const id = victim.employee_id ?? '';
       return mapWorkAccidentVictim(
@@ -392,7 +432,7 @@ export async function loadWorkAccidentDocumentContext(
     },
     report: {
       to: accident.investigation_ended_on,
-      place: [accident.exact_place, eventPlace].filter(Boolean).join(', ') || null,
+      place: [accident.exact_place, event.place.address].filter(Boolean).join(', ') || null,
       howItHappened: accident.description,
       workAccident:
         accident.ending === 'not_work_accident'

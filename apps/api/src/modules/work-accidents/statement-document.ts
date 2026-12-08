@@ -10,9 +10,8 @@ import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
-import { romanianDay, romanianTime } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
-import { address, countyName, splitName, statementDeclarant } from './document-context';
+import { caseFacts, splitName, statementDeclarant } from './document-context';
 
 type StatementRow = Database['public']['Tables']['work_accident_statements']['Row'];
 
@@ -21,12 +20,13 @@ const statementColumns = `*,
     home_address, qualification, job_title, hired_at,
     client_workplaces!employees_workplace_in_client(name, address_line, locality)),
   work_accident_cases!work_accident_statements_case(id, kind, occurred_at, description, exact_place,
-    outside_company_name, outside_address, suggested_route, route_override,
+    outside_company_name, outside_address, unit_caen, suggested_route, route_override,
     client_workplaces!work_accident_cases_workplace_in_client(name, address_line, locality, county_code),
     work_accident_victims(id, outside_name, employees(first_name, last_name)),
     work_accident_commission_members(name, job_title, role, sort_order, user_id),
-    clients!work_accident_cases_client_in_organization(legal_name, cui, address_line, contact_phone,
-      caen_code, legal_representative_name, legal_representative_role))`;
+    clients!work_accident_cases_client_in_organization(legal_name, cui, caen_code, trade_register_number,
+      address_line, locality, county_code, contact_phone, legal_representative_name,
+      legal_representative_role))`;
 
 type Workplace = { name: string; address_line: string | null; locality: string | null };
 export type LoadedStatement = StatementRow & {
@@ -42,16 +42,8 @@ export type LoadedStatement = StatementRow & {
     hired_at: string;
     client_workplaces: Workplace | null;
   } | null;
-  work_accident_cases: {
+  work_accident_cases: Parameters<typeof caseFacts>[0] & {
     id: string;
-    kind: WorkAccidentDocumentContext['event']['kind'];
-    occurred_at: string;
-    description: string;
-    exact_place: string | null;
-    outside_company_name: string | null;
-    outside_address: string | null;
-    suggested_route: WorkAccidentDocumentContext['route'];
-    route_override: WorkAccidentDocumentContext['route'] | null;
     client_workplaces: (Workplace & { county_code: string | null }) | null;
     work_accident_victims: {
       id: string;
@@ -65,15 +57,7 @@ export type LoadedStatement = StatementRow & {
       sort_order: number;
       user_id: string | null;
     }[];
-    clients: {
-      legal_name: string;
-      cui: string;
-      address_line: string | null;
-      contact_phone: string | null;
-      caen_code: string | null;
-      legal_representative_name: string | null;
-      legal_representative_role: string | null;
-    };
+    clients: Parameters<typeof caseFacts>[1];
   };
   organizationName: string;
 };
@@ -137,36 +121,10 @@ export function blankDeclaredFields(row: LoadedStatement) {
 export function statementContext(row: LoadedStatement): WorkAccidentDocumentContext {
   const accident = row.work_accident_cases;
   const client = accident.clients;
-  const place = accident.client_workplaces;
-  const county = countyName(place?.county_code ?? null);
   return {
     branding: true,
-    route: accident.route_override ?? accident.suggested_route,
     organization: { legalName: row.organizationName },
-    client: {
-      legalName: client.legal_name,
-      address: client.address_line,
-      phone: client.contact_phone,
-      cui: client.cui,
-      registrationNumber: null,
-      caen: client.caen_code,
-      representativeName: client.legal_representative_name,
-      representativeRole: client.legal_representative_role,
-    },
-    event: {
-      kind: accident.kind,
-      date: romanianDay(accident.occurred_at),
-      time: romanianTime(accident.occurred_at),
-      county,
-      locality: place?.locality ?? null,
-      place: {
-        name: place?.name ?? accident.outside_company_name,
-        address: place ? address(place) : accident.outside_address,
-        exactPlace: accident.exact_place,
-      },
-      placeOwner: null,
-      description: accident.description,
-    },
+    ...caseFacts(accident, client, accident.client_workplaces),
     victims: accident.work_accident_victims.map((victim) => {
       const name = victim.employees
         ? { lastName: victim.employees.last_name, firstName: victim.employees.first_name }
@@ -214,7 +172,7 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       takenOn: null,
       takenBy: null,
       pageCount: row.page_count,
-      workplace: null,
+      workplace: row.employees?.client_workplaces?.name ?? null,
       text: row.statement_text,
       certifiedBy: null,
     },
