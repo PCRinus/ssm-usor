@@ -39,8 +39,8 @@ every Friday and by hand; it opens nothing. See the
 [deployment guide](deployment.md#blog-news-scan).
 
 **ITM directory check** (`.github/workflows/itm-directory-check.yml`) runs Mondays at 05:30 UTC
-and on demand. It checks the published details for the 42 county inspectorates against their
-sources and follows the websites and event form links. Findings go into the open
+and on demand. It checks that the 42 county inspectorates' websites and online event forms still
+respond, and that the employer-login gates still behave as recorded. Findings go into the open
 „Directorul ITM: date de verificat” issue with the `itm-directory` label. The non-prod legislation
 Discord channel gets a message when the issue opens or the findings change. A clean run closes
 the issue. Update the directory values by hand in `packages/contracts/src/itm-directory.ts`.

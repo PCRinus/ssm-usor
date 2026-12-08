@@ -27,7 +27,7 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Check official ITM sources and links
+      - name: Check ITM links and event forms
         shell: bash
         run: |
           pnpm --filter @ssm-usor/contracts itm:check "$RUNNER_TEMP/itm-directory.json" "$RUNNER_TEMP/itm-directory.md"

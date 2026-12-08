@@ -824,12 +824,6 @@ importers:
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
-      parse5:
-        specifier: ^8.1.1
-        version: 8.1.1
-      pdfjs-dist:
-        specifier: ^6.5.438
-        version: 6.5.438
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
