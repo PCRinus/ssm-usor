@@ -8,16 +8,10 @@ import {
   createOrganization,
   createWorkplace,
   openClientSection,
-  removeWorkAccidentCases,
   signIn,
   updateClient,
 } from './support';
 
-const organizations: string[] = [];
-
-test.afterAll(async () => {
-  for (const organizationId of organizations) await removeWorkAccidentCases(organizationId);
-});
 test.afterAll(cleanUp);
 
 const printed = (date: Date) =>
@@ -31,9 +25,8 @@ test('an owner announces an accident, sees it listed and on the client home, and
 }) => {
   const owner = await createAccount('work-accidents-owner', 'Olga Accidente');
   const organizationId = await createOrganization('Accidente E2E', owner.id);
-  organizations.push(organizationId);
   const clientId = await createClientCompany(organizationId, 'RAPID LIVRĂRI E2E S.R.L.');
-  await updateClient(clientId, { county_code: 'CJ', locality: 'Cluj-Napoca' });
+  await updateClient(clientId, { county_code: 'B', locality: 'București' });
   await createWorkplace(organizationId, clientId, {
     name: 'Depozit Cluj',
     county_code: 'CJ',
@@ -62,7 +55,7 @@ test('an owner announces an accident, sees it listed and on the client home, and
   await page.getByTestId('intake-employee-search').fill('mihăilescu');
   await page.getByRole('option', { name: /Mihăilescu/ }).click();
   const victim = dialog.getByTestId('intake-victim');
-  await expect(victim).toContainText('Mihăilescu Andrei');
+  await expect(victim).toContainText('Andrei Mihăilescu');
   await victim.getByTestId('intake-victim-consequence').selectOption('temporary_incapacity');
   await dialog
     .getByTestId('intake-description')
@@ -87,7 +80,9 @@ test('an owner announces an accident, sees it listed and on the client home, and
   const homeRow = page
     .getByTestId('client-section')
     .and(page.locator('[data-key="workAccidents"]'));
-  await expect(homeRow.getByTestId('client-section-state')).toContainText('termen');
+  await expect(homeRow.getByTestId('client-section-state')).toContainText(
+    /^1 în lucru · comunicarea evenimentului/i
+  );
 
   await homeRow.click();
   await row.getByTestId('work-accident-open').click();
@@ -97,6 +92,7 @@ test('an owner announces an accident, sees it listed and on the client home, and
   const communication = step('communication');
   await expect(communication).toHaveAttribute('data-current', 'true');
   await expect(communication.getByTestId('work-accident-itm')).toContainText('Cluj');
+  await expect(communication.getByTestId('work-accident-seat-itm')).toContainText('București');
 
   await communication.getByTestId('work-accident-step-send').click();
   const sending = page.getByTestId('work-accident-sending');
@@ -110,6 +106,13 @@ test('an owner announces an accident, sees it listed and on the client home, and
   await expect(step('investigation').getByTestId('work-accident-step-deadline')).toHaveText(
     /^până pe \d{2}\.\d{2}\.\d{4}$/
   );
-  await expect(page.getByTestId('work-accident-sending-row')).toContainText('4512');
+  const sendingRow = page.getByTestId('work-accident-sending-row');
+  await expect(sendingRow).toContainText('4512');
+  await sendingRow.getByTestId('work-accident-sending-answer').click();
+  const answer = page.getByTestId('work-accident-answer');
+  await answer.getByTestId('answer-note').fill('Confirmare primită pe email.');
+  await answer.getByTestId('answer-save').click();
+  await expect(answer).toBeHidden();
+  await expect(sendingRow).toContainText('Confirmare primită pe email.');
   await expect(page.getByTestId('work-accident-delete')).toHaveCount(0);
 });
