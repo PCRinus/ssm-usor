@@ -30,9 +30,13 @@ import { createSigner } from '../../lib/signer';
 import { applySignature, placeRecord, signedSheetContext } from '../signed-sheets/signed-sheets';
 import { applyTestSheetSignature, testSheetDeps } from '../test-sheets/test-sheets';
 import { isWorkAccidentCommissionMember } from '../work-accidents/commission';
-import { signStatement, statementDigest } from '../work-accidents/statement-signing';
+import {
+  signStatement,
+  statementAgreementRefusal,
+  statementDigest,
+} from '../work-accidents/statement-signing';
 import { agreementDigest, signAgreement } from './agreement-signing';
-import { awaits } from './agreement-state';
+import { awaits, getStatementAgreement } from './agreement-state';
 import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
 import {
@@ -149,7 +153,7 @@ async function awaitedAgreements(
   const { data, error } = await db
     .from('employee_signing_agreements')
     .select(
-      'employee_id, organization_id, state, storage_path, employee_signed_at, employer_signed_at'
+      'employee_id, organization_id, state, text_version, storage_path, employee_signed_at, employer_signed_at'
     )
     .eq('client_id', participation.clientId)
     .in('employee_id', employeeIds);
@@ -181,7 +185,7 @@ async function filedStatements(c: Context<ApiEnv>, statementIds: string[]): Prom
   const db = createDataClient(c);
   const { data, error } = await db
     .from('work_accident_statements')
-    .select('id, case_id, state')
+    .select('id, case_id, state, paper_original_path')
     .in('id', statementIds);
   if (error) throw fromDatabaseError(error, 'signing session statements');
   const signerName = await memberName(c, accountId);
@@ -190,7 +194,7 @@ async function filedStatements(c: Context<ApiEnv>, statementIds: string[]): Prom
     const row = data.find((each) => each.id === statementId);
     const awaiting =
       row &&
-      (row.state === 'signed' || row.state === 'on_paper') &&
+      (row.state === 'signed' || (row.state === 'on_paper' && row.paper_original_path !== null)) &&
       (await isWorkAccidentCommissionMember(db, row.case_id, accountId));
     if (!awaiting) {
       throw notFound(
@@ -224,6 +228,11 @@ async function declaredStatements(
     if (!participation.employeeId || !data.some((row) => row.id === statementId)) {
       throw notFound(`statementIds.${index}`, 'This statement does not await your signature.');
     }
+    const blocked = await getStatementAgreement(
+      createPortalReadClient(c),
+      participation.employeeId
+    );
+    if (blocked) throw statementAgreementRefusal(blocked);
     const party = 'declarant';
     const digest = await statementDigest(c, {
       statementId,

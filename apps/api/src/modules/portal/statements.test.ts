@@ -109,6 +109,7 @@ const request = (url: string, method = 'GET', body?: unknown) =>
 
 function upstream(row: () => unknown, overrides: UpstreamRoutes = {}) {
   mockUpstream({
+    '/rest/v1/employee_signing_agreements': () => [{ state: 'signed_on_paper', text_version: 2 }],
     '/rest/v1/rpc/accept_participant_invitations': () => 0,
     '/rest/v1/rpc/current_participations': () => [participation],
     [`GET ${statements}`]: () => [row()],

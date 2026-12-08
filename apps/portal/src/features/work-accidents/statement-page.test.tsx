@@ -11,6 +11,7 @@ import {
   savePortalStatementDraft,
   signPortalSigningSession,
   uploadPortalStatementIdPhoto,
+  useGetPortalSigningAgreementState,
   useGetPortalStatement,
   useListPortalStatements,
 } from '@/api/generated/api';
@@ -147,11 +148,49 @@ describe('Declarația', () => {
     const notice = await screen.findByTestId('statement-privacy-notice');
     expect(notice.textContent).toContain('Rapid Livrări S.R.L.');
     expect(within(notice).getByTestId('statement-privacy-notice-ai').textContent).toContain(
-      'înregistrarea cererilor și a răspunsurilor oprită'
+      'Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile'
     );
     expect(screen.queryByTestId('statement-form')).toBeNull();
     await user.click(screen.getByTestId('statement-notice-continue'));
     expect(await screen.findByTestId('statement-form')).toBeTruthy();
+  });
+
+  it('offers the agreement before a statement when the old text did not cover it', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({
+        signing: {
+          channel: 'email',
+          addressHint: 'i***@example.test',
+          blocked: 'agreement_required',
+        },
+      }),
+    });
+    mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-notice-continue'));
+    const gate = await screen.findByTestId('statement-agreement');
+    const action = within(gate).getByTestId('account-agreement-sign');
+    expect(action.getAttribute('href')).toMatch(/^\/semneaza\?acord=/);
+    expect(screen.queryByTestId('statement-sign')).toBeNull();
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+  });
+
+  it('waits for the employer to countersign before offering statement signing', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({
+        signing: {
+          channel: 'email',
+          addressHint: 'i***@example.test',
+          blocked: 'agreement_pending',
+        },
+      }),
+    });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-notice-continue'));
+    expect(await screen.findByText(/Angajatorul trebuie să contrasemneze/)).toBeTruthy();
+    expect(screen.queryByTestId('statement-sign')).toBeNull();
   });
 
   it('goes straight to the form once a draft exists', async () => {

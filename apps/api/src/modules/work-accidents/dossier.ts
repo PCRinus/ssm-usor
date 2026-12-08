@@ -202,6 +202,8 @@ type SignatureDetails = {
   certificateSerial: string;
   storagePath: string;
   digestAfter: string;
+  attestedOriginalPath: string | null;
+  attestedOriginalDigest: string | null;
 };
 
 export async function loadStatementSignatureDetails(
@@ -211,7 +213,7 @@ export async function loadStatementSignatureDetails(
   const { data, error } = await db
     .from('work_accident_statement_signatures')
     .select(
-      'party, signer_name, channel, signed_at, certificate_serial, storage_path, digest_after'
+      'party, signer_name, channel, signed_at, certificate_serial, storage_path, digest_after, attested_original_path, attested_original_digest'
     )
     .eq('statement_id', statementId)
     .order('signed_at')
@@ -225,6 +227,8 @@ export async function loadStatementSignatureDetails(
     certificateSerial: row.certificate_serial,
     storagePath: row.storage_path,
     digestAfter: row.digest_after,
+    attestedOriginalPath: row.attested_original_path,
+    attestedOriginalDigest: row.attested_original_digest,
   }));
 }
 
@@ -264,13 +268,20 @@ function statementEntries(scope: CaseDocumentScope, statements: Statement[]): Do
             budget.read((limit) => scope.files.readWorkAccidentStatement(path, limit));
           if (!original || !statement.typed_copy_path) throw statementIncomplete();
           const signatures = await loadStatementSignatureDetails(scope.db, statement.id);
-          const signed = new Map(signatures.map((signature) => [signature.storagePath, signature]));
+          const signed = new Map(
+            signatures.map((signature) => [signature.storagePath, signature.digestAfter])
+          );
+          for (const signature of signatures) {
+            if (signature.attestedOriginalPath && signature.attestedOriginalDigest) {
+              signed.set(signature.attestedOriginalPath, signature.attestedOriginalDigest);
+            }
+          }
           const hashes: string[] = [];
           const digestOf = async (path: string, bytes: Uint8Array, label: string) => {
-            const signature = signed.get(path);
-            if (!signature) return;
+            const expected = signed.get(path);
+            if (!expected) return;
             const digest = await sha256(bytes);
-            if (digest !== signature.digestAfter)
+            if (digest !== expected)
               throw new ApiError(
                 'internal_error',
                 'A signed statement file differs from its evidence.'

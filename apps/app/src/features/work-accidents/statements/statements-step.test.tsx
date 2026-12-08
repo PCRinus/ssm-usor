@@ -210,6 +210,7 @@ describe('the statements step', () => {
   });
 
   it('files a paper statement once its original is in, and asks for the original before', async () => {
+    const user = userEvent.setup();
     mockApi((_init, url) =>
       url.pathname === base
         ? Response.json(
@@ -234,7 +235,39 @@ describe('the statements step', () => {
     await screen.findByTestId('statements-list');
     expect(within(rowOf('Ioana')).queryByTestId('statement-file')).toBeNull();
     expect(within(rowOf('Ioana')).getByTestId('statement-original')).toBeTruthy();
-    expect(within(rowOf('Florin')).getByTestId('statement-file')).toBeTruthy();
+    await user.click(within(rowOf('Florin')).getByTestId('statement-file'));
+    const filing = await screen.findByTestId('file-statement-dialog');
+    expect(within(filing).getByText(/certifici că este conformă cu originalul/)).toBeTruthy();
+    expect(within(filing).getByRole('button', { name: 'Vezi originalul' })).toBeTruthy();
+  });
+
+  it('offers the paper path for a worker who withdrew the agreement', async () => {
+    const user = userEvent.setup();
+    const existing = list();
+    mockApi((_init, url) =>
+      url.pathname === base
+        ? Response.json(
+            list({
+              candidates: existing.candidates.map((candidate) =>
+                candidate.employeeId === ids.florin
+                  ? { ...candidate, reach: 'withdrawn' }
+                  : candidate
+              ),
+            })
+          )
+        : undefined
+    );
+    mount();
+    await user.click(await screen.findByTestId('statements-request'));
+    const dialog = await screen.findByTestId('request-statements-dialog');
+    const worker = within(dialog)
+      .getByText('A retras acordul. Declarația se ia pe hârtie.')
+      .closest('li')!;
+    expect(within(worker).getByRole<HTMLButtonElement>('checkbox').disabled).toBe(true);
+    await user.click(within(worker).getByRole('button', { name: 'Declarație pe hârtie' }));
+    expect((await screen.findByTestId<HTMLSelectElement>('paper-statement-who')).value).toBe(
+      `e:${ids.florin}`
+    );
   });
 
   it('draws one action dark on the current step: the first to file, else the request', async () => {
@@ -327,15 +360,15 @@ describe('the statements step', () => {
     expect(bodyOf(`/me/signing-sessions/${sessionId}/sign`, 'POST')).toEqual({ code: '123456' });
   });
 
-  it('voids a statement with its reason and asks the same person again', async () => {
+  it('voids a statement already in the dossier and asks the same person again', async () => {
     const user = userEvent.setup();
-    const voidPath = `${base}/${statementIds.ioana}/void`;
+    const voidPath = `${base}/${statementIds.andrei}/void`;
     mockApi((_init, url) => {
       if (url.pathname === base || url.pathname === voidPath) return Response.json(list());
     });
     mount();
     await screen.findByTestId('statements-list');
-    await user.click(within(rowOf('Ioana')).getByTestId('statement-more'));
+    await user.click(within(rowOf('Andrei')).getByTestId('statement-more'));
     await user.click(await screen.findByTestId('statement-void'));
     await user.type(
       await screen.findByTestId('void-statement-reason'),

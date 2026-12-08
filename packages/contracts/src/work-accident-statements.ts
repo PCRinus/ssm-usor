@@ -14,6 +14,7 @@ const day = z.iso.date();
 
 export const workAccidentStatementFieldNames = {
   declarant: 'statement_sig_declarant',
+  attestation: 'statement_sig_member',
   member: 'copy_sig_member',
 } as const;
 
@@ -84,7 +85,12 @@ export const workAccidentStatementLinkSchema = z.object({
   expiresInSeconds: z.int(),
 });
 
-export const statementDeclarantReachSchema = z.enum(['participant', 'invitable', 'unreachable']);
+export const statementDeclarantReachSchema = z.enum([
+  'participant',
+  'invitable',
+  'unreachable',
+  'withdrawn',
+]);
 
 export const workAccidentStatementDetailSchema = z.object({
   id: z.uuid(),
@@ -99,7 +105,6 @@ export const workAccidentStatementDetailSchema = z.object({
   requestedAt: timestamp,
   notifiedAt: timestamp.nullable(),
   notifiedChannel: participantChannelSchema.nullable(),
-  // Masked, as the code's address is.
   notifiedAddressHint: z.string().nullable(),
   signedAt: timestamp.nullable(),
   filedAt: timestamp.nullable(),
@@ -116,7 +121,6 @@ export type WorkAccidentStatementDetail = z.infer<typeof workAccidentStatementDe
 
 export const workAccidentStatementsResponseSchema = z.object({
   statements: z.array(workAccidentStatementDetailSchema),
-  // Whether the caller can put a signed statement in the dossier: a member on the commission.
   canFile: z.boolean(),
   candidates: z.array(
     z.object({
@@ -147,6 +151,7 @@ export const workAccidentStatementErrorReasons = {
   photoTooLarge: 'statement_photo_too_large',
   photoInvalid: 'statement_photo_invalid',
   textMissing: 'statement_text_missing',
+  agreementRequired: 'statement_agreement_required',
   caseHasSigned: 'work_accident_statements_signed',
 } as const;
 
@@ -200,7 +205,13 @@ export const portalStatementListSchema = z.object({ items: z.array(portalStateme
  * Why the declarant cannot sign in the portal, so the form says so before they write: a trial
  * sends no SMS and they have no email, or there is no address at all.
  */
-export const portalStatementSigningBlockSchema = z.enum(['sms_on_trial', 'no_address']);
+export const portalStatementSigningBlockSchema = z.enum([
+  'sms_on_trial',
+  'no_address',
+  'agreement_withdrawn',
+  'agreement_required',
+  'agreement_pending',
+]);
 
 export const portalStatementSchema = portalStatementSummarySchema.extend({
   clientName: z.string(),

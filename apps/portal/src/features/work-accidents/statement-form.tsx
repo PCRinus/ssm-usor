@@ -561,7 +561,11 @@ function BlockedNotice({
       data-reason={blocked}
       title={<Trans>Declarația ta se dă pe hârtie</Trans>}
     >
-      {blocked === 'sms_on_trial' ? (
+      {blocked === 'agreement_withdrawn' ? (
+        <Trans>
+          Ai retras acordul de semnare electronică. Specialistul îți dă declarația pe hârtie.
+        </Trans>
+      ) : blocked === 'sms_on_trial' ? (
         <Trans>
           Codul de semnare ți-ar veni prin SMS, dar {organizationName} nu trimite încă SMS-uri.
           Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână.

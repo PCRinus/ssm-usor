@@ -77,6 +77,8 @@ export function declarantLine(statement: StatementDetail) {
 }
 
 const statementMessages: Partial<Record<string, string>> = {
+  [signatureErrorReasons.agreementWithdrawn]:
+    'Lucrătorul a retras acordul. Ia declarația pe hârtie.',
   [workAccidentStatementErrorReasons.notAwaiting]:
     'Declarația nu mai este în starea de dinainte: a fost semnată, anulată sau pusă în dosar între timp.',
   [workAccidentStatementErrorReasons.changed]:

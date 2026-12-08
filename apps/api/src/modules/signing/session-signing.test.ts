@@ -71,7 +71,8 @@ vi.mock('../test-sheets/test-sheets', () => ({
   applyTestSheetSignature: vi.fn(),
 }));
 
-vi.mock('../work-accidents/statement-signing', () => ({
+vi.mock(import('../work-accidents/statement-signing'), async (original) => ({
+  ...(await original()),
   statementDigest: vi.fn(),
   signStatement: vi.fn(),
 }));
@@ -1395,6 +1396,7 @@ describe('accident statements in a signing session', () => {
     mockUpstream({
       ...portal('employee'),
       '/rest/v1/work_accident_statements': () => [{ id: statementId }],
+      '/rest/v1/employee_signing_agreements': () => [{ state: 'signed_on_paper', text_version: 2 }],
       '/rest/v1/client_participants': () => [participantRow('employee')],
       '/rest/v1/rpc/create_signing_session': createSessionRpc(),
       '/rest/v1/signing_sessions': sessions(null),
@@ -1425,6 +1427,49 @@ describe('accident statements in a signing session', () => {
       statement_party: 'declarant',
       statement_digest: digest,
     });
+  });
+
+  it.each([
+    [null, 'statement_agreement_required'],
+    [{ state: 'signed_on_paper', text_version: 1 }, 'statement_agreement_required'],
+    [
+      { state: 'generated', text_version: 2, employee_signed_at: '2026-12-05T10:00:00Z' },
+      'statement_agreement_required',
+    ],
+    [{ state: 'withdrawn', text_version: 2 }, 'agreement_withdrawn'],
+  ])(
+    'refuses to create a statement signing session without an active agreement (%j)',
+    async (agreement, reason) => {
+      mockUpstream({
+        ...portal('employee'),
+        '/rest/v1/work_accident_statements': () => [{ id: statementId }],
+        '/rest/v1/employee_signing_agreements': () => (agreement ? [agreement] : []),
+      });
+      const answer = await send(`/portal/participants/${participantId}/signing-sessions`, {
+        requestIds: [],
+        statementIds: [statementId],
+      });
+      expect(answer.status).toBe(409);
+      expect(await answer.json()).toMatchObject({ reason });
+      expect(statementDigest).not.toHaveBeenCalled();
+      expect(sendSigningCodeSms).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses to file a paper statement before its original arrives', async () => {
+    mockUpstream({
+      '/rest/v1/work_accident_statements': () => [
+        { id: statementId, case_id: caseId, state: 'on_paper', paper_original_path: null },
+      ],
+      '/rest/v1/rpc/is_work_accident_commission_member': () => true,
+      '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
+    });
+    const answer = await send('/me/signing-sessions', {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+    expect(answer.status).toBe(404);
+    expect(statementDigest).not.toHaveBeenCalled();
   });
 
   it('answers 404 for a statement asked of someone else, sending no code', async () => {

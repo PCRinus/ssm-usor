@@ -16,6 +16,7 @@ import {
   useListWorkAccidentStatements,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { HelpLink } from '@/components/help-link';
 import { Masked } from '@/components/replay';
 
 import { FileStatementDialog } from './file-statement-dialog';
@@ -36,7 +37,6 @@ import { VoidStatementDialog } from './void-statement-dialog';
 export type StatementsStepBodyProps = {
   clientId: string;
   caseId: string;
-  // A closed case or an archived client shows its statements without actions.
   readOnly?: boolean;
   // The step the case waits on, whose one forward action is drawn dark.
   current?: boolean;
@@ -68,7 +68,10 @@ export function StatementsStepBody({
     query: { queryKey: key(getListWorkAccidentStatementsQueryKey(clientId, caseId)) },
   });
   const [asking, setAsking] = useState(false);
-  const [paper, setPaper] = useState<{ original: StatementDetail | null } | null>(null);
+  const [paper, setPaper] = useState<{
+    original: StatementDetail | null;
+    employeeId?: string;
+  } | null>(null);
   const [filing, setFiling] = useState<StatementDetail | null>(null);
   const [voiding, setVoiding] = useState<StatementDetail | null>(null);
 
@@ -114,8 +117,9 @@ export function StatementsStepBody({
 
   return (
     <div className="grid gap-2" data-testid="statements-step">
-      {!readOnly && (
-        <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-2">
+        <HelpLink topic="accidente.pune-in-dosar">Cum pui declarația în dosar</HelpLink>
+        {!readOnly && (
           <Button
             type="button"
             variant={mainRequest ? 'default' : 'secondary'}
@@ -125,8 +129,8 @@ export function StatementsStepBody({
             <Plus aria-hidden="true" />
             Cere declarații
           </Button>
-        </div>
-      )}
+        )}
+      </div>
       {shown.length === 0 ? (
         <p className="py-2 text-sm text-muted-foreground" data-testid="statements-empty">
           Nicio declarație încă. Cere-le lucrătorilor implicați sau încarcă una dată pe hârtie.
@@ -186,6 +190,10 @@ export function StatementsStepBody({
         waitingEmployeeIds={waiting}
         open={asking}
         onClose={() => setAsking(false)}
+        onPaper={(employeeId) => {
+          setAsking(false);
+          setPaper({ original: null, employeeId });
+        }}
       />
       <PaperStatementDialog
         clientId={clientId}
@@ -193,6 +201,7 @@ export function StatementsStepBody({
         statements={statements}
         candidates={candidates}
         original={paper?.original ?? null}
+        initialEmployeeId={paper?.employeeId}
         open={paper !== null}
         onClose={() => setPaper(null)}
       />
@@ -304,7 +313,7 @@ function StatementRow({
     ) : null;
 
   const extraFiles = statement.files.filter((kind) => kind !== 'id_photo' || canFile);
-  const canVoid = !readOnly && statement.state !== 'in_dossier';
+  const canVoid = !readOnly;
 
   return (
     <li

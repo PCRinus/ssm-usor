@@ -3,6 +3,7 @@ import { formatEmployeeName, signatureErrorReasons } from '@ssm-usor/contracts';
 import { signingContractClauseText } from '@ssm-usor/document-engine/signing';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
   DialogBody,
   DialogContent,
@@ -11,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
+import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
@@ -632,6 +634,8 @@ function PaperAgreementForm({
   );
   const future = 'Data semnării nu poate fi în viitor.';
 
+  const [coversStatements, setCoversStatements] = useState(false);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const problem = dateProblem(signedOn, 'Alege data semnării.', future);
@@ -639,6 +643,7 @@ function PaperAgreementForm({
     if (problem) return;
     const result = await save(async () => ({
       state: 'signed_on_paper',
+      ...(coversStatements ? { textVersion: 2 as const } : {}),
       signedOn,
       clientFileId: await upload(scan),
     }));
@@ -678,6 +683,14 @@ function PaperAgreementForm({
               required
             />
           </Field>
+          <Label className="flex items-start gap-2">
+            <Checkbox
+              checked={coversStatements}
+              disabled={busy}
+              onCheckedChange={(checked) => setCoversStatements(checked === true)}
+            />
+            Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2).
+          </Label>
           <AgreementScanField
             id="signing-agreement-file"
             label="Scanul actului"
@@ -928,7 +941,7 @@ function ContractClause({
             type="button"
             data-testid="signing-agreement-in-contract-confirm"
             disabled={busy}
-            onClick={() => void save(async () => ({ state: 'in_contract' }))}
+            onClick={() => void save(async () => ({ state: 'in_contract', textVersion: 2 }))}
           >
             {busy ? 'Se salvează…' : 'Clauza e în contract'}
           </Button>

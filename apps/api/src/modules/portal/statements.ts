@@ -20,6 +20,7 @@ import {
   type Participation,
   participationOf,
 } from '../../lib/participant';
+import { getStatementAgreement } from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { signerContact } from '../signing/signers';
 import { smsSenderOf } from '../sms-usage/sender';
@@ -136,7 +137,14 @@ async function signingOf(
     clientId: participation.clientId,
     place: 'portal',
   });
-  if (!contact) return { channel: null, addressHint: null, blocked: 'no_address' };
+  const { employeeId } = employeeOfParticipation(participation);
+  const agreement = await getStatementAgreement(createPortalReadClient(c), employeeId);
+  if (!contact)
+    return {
+      channel: null,
+      addressHint: null,
+      blocked: agreement === 'agreement_withdrawn' ? agreement : 'no_address',
+    };
   let blocked: PortalStatementSigningBlock | null = null;
   if (contact.channel === 'sms') {
     const refusal = await smsSenderOf(c).gate(participation.organizationId, contact.address);
@@ -146,7 +154,7 @@ async function signingOf(
   return {
     channel: contact.channel,
     addressHint: addressHint(contact.channel, contact.address),
-    blocked,
+    blocked: agreement === 'agreement_withdrawn' ? agreement : (blocked ?? agreement),
   };
 }
 

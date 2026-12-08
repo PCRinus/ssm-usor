@@ -191,7 +191,6 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
   const client = accident.clients;
   const place = accident.client_workplaces;
   const county = place?.county_code ? (countyNames[place.county_code as CountyCode] ?? null) : null;
-  const workplace = row.employees?.client_workplaces ?? null;
   return {
     branding: true,
     route: accident.route_override ?? accident.suggested_route,
@@ -278,8 +277,8 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       takenBy: null,
       badge: null,
       pageCount: row.page_count,
-      workplace: workplace?.name ?? null,
-      workplaceAddress: workplace ? joined(workplace.address_line, workplace.locality) : null,
+      workplace: null,
+      workplaceAddress: null,
       involved: null,
       text: row.statement_text,
       certifiedBy: null,

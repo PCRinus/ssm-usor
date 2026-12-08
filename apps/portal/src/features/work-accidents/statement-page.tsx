@@ -25,6 +25,7 @@ import {
   type Participation,
   useParticipation,
 } from '@/features/participation/participation-context';
+import { AgreementSection } from '@/features/signing/agreement-section';
 import {
   type CodeError,
   codeErrorOf,
@@ -94,6 +95,9 @@ function StatementSteps({
   const [startFailure, setStartFailure] = useState<SessionFailure | null>(null);
   const day = eventDayOf(statement.occurredAt, i18n.locale);
   const { participantId } = participation;
+  const agreementBlock =
+    statement.signing.blocked === 'agreement_required' ||
+    statement.signing.blocked === 'agreement_pending';
 
   function keep(next: PortalStatement) {
     setStatement(next);
@@ -164,7 +168,25 @@ function StatementSteps({
           </Button>
         </section>
       )}
-      {step.kind === 'form' && (
+      {step.kind === 'form' && agreementBlock && (
+        <div className="grid max-w-xl gap-4" data-testid="statement-agreement">
+          <Notice variant="info">
+            {statement.signing.blocked === 'agreement_pending' ? (
+              <Trans>
+                Angajatorul trebuie să contrasemneze actul adițional înainte să poți semna
+                declarația.
+              </Trans>
+            ) : (
+              <Trans>
+                Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile.
+                Semnează-l mai întâi.
+              </Trans>
+            )}
+          </Notice>
+          <AgreementSection participation={participation} />
+        </div>
+      )}
+      {step.kind === 'form' && !agreementBlock && (
         <StatementForm
           participantId={participantId}
           organizationName={participation.organizationName}

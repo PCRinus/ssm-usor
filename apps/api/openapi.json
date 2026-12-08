@@ -27887,7 +27887,14 @@
                   "blocked": {
                     "type": "string",
                     "nullable": true,
-                    "enum": ["sms_on_trial", "no_address", null]
+                    "enum": [
+                      "sms_on_trial",
+                      "no_address",
+                      "agreement_withdrawn",
+                      "agreement_required",
+                      "agreement_pending",
+                      null
+                    ]
                   }
                 },
                 "required": ["channel", "addressHint", "blocked"]
@@ -28586,6 +28593,18 @@
                   "in_contract"
                 ]
               },
+              "textVersion": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [1]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [2]
+                  }
+                ]
+              },
               "generatedAt": {
                 "type": "string",
                 "format": "date-time"
@@ -28681,6 +28700,18 @@
             "type": "string",
             "nullable": true,
             "format": "uuid"
+          },
+          "textVersion": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [1]
+              },
+              {
+                "type": "number",
+                "enum": [2]
+              }
+            ]
           },
           "signedOn": {
             "type": "string",
@@ -28850,6 +28881,8 @@
                     "agreement_not_awaiting",
                     "agreement_changed",
                     "statement_not_awaiting",
+                    "statement_agreement_required",
+                    "agreement_withdrawn",
                     "statement_changed",
                     "missing_document_data",
                     "client_archived",
@@ -28897,6 +28930,8 @@
                     "agreement_not_awaiting",
                     "agreement_changed",
                     "statement_not_awaiting",
+                    "statement_agreement_required",
+                    "agreement_withdrawn",
                     "statement_changed",
                     "missing_document_data",
                     "client_archived",
@@ -28953,6 +28988,8 @@
                     "agreement_not_awaiting",
                     "agreement_changed",
                     "statement_not_awaiting",
+                    "statement_agreement_required",
+                    "agreement_withdrawn",
                     "statement_changed",
                     "missing_document_data",
                     "client_archived",
@@ -29296,6 +29333,18 @@
                         "signed_on_paper",
                         "withdrawn",
                         "in_contract"
+                      ]
+                    },
+                    "textVersion": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "enum": [1]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [2]
+                        }
                       ]
                     },
                     "generatedAt": {
@@ -31636,7 +31685,7 @@
                 },
                 "reach": {
                   "type": "string",
-                  "enum": ["participant", "invitable", "unreachable"]
+                  "enum": ["participant", "invitable", "unreachable", "withdrawn"]
                 }
               },
               "required": ["employeeId", "name", "jobTitle", "workplace", "victimId", "reach"]
@@ -31808,7 +31857,7 @@
                 },
                 "reach": {
                   "type": "string",
-                  "enum": ["participant", "invitable", "unreachable"]
+                  "enum": ["participant", "invitable", "unreachable", "withdrawn"]
                 }
               },
               "required": ["employeeId", "name", "jobTitle", "workplace", "victimId", "reach"]

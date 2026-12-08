@@ -40,6 +40,7 @@ export type PaperStatementDialogProps = {
   candidates: StatementCandidate[];
   // Only a scan is missing: the typed text is already recorded.
   original: StatementDetail | null;
+  initialEmployeeId?: string;
   open: boolean;
   onClose: () => void;
 };
@@ -61,6 +62,7 @@ function PaperForm({
   statements,
   candidates,
   original,
+  initialEmployeeId,
   onClose,
 }: PaperStatementDialogProps) {
   const { request } = useApi();
@@ -80,7 +82,12 @@ function PaperForm({
         victimId: candidate.victimId,
       })),
   ];
-  const [whoValue, setWhoValue] = useState(options[0] ? whoKey(options[0].who) : '');
+  const [whoValue, setWhoValue] = useState(() => {
+    const pending = requested.find((statement) => statement.employeeId === initialEmployeeId);
+    if (pending) return `s:${pending.id}`;
+    if (initialEmployeeId) return `e:${initialEmployeeId}`;
+    return options[0] ? whoKey(options[0].who) : '';
+  });
   const [role, setRole] = useState<PaperRole>('witness');
   const [text, setText] = useState('');
   const [pages, setPages] = useState('1');

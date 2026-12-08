@@ -345,7 +345,10 @@ describe('the documents of an accident case', () => {
         .asText();
       return [...xml.matchAll(/<w:alias w:val="([^"]+)"\/>/g)].map((match) => match[1]);
     };
-    expect(controls(workAccidentTypeKeys.statement, true)).toEqual(['statement_sig_declarant']);
+    expect(controls(workAccidentTypeKeys.statement, true)).toEqual([
+      'statement_sig_member',
+      'statement_sig_declarant',
+    ]);
     expect(controls(workAccidentTypeKeys.statementCopy, true)).toEqual(['copy_sig_member']);
     expect(controls(workAccidentTypeKeys.statement, false)).toEqual([]);
     expect(printed(workAccidentTypeKeys.statement, full)).toContain('semnătura');

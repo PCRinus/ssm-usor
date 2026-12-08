@@ -33,6 +33,7 @@ export type RequestStatementsDialogProps = {
   waitingEmployeeIds: ReadonlySet<string>;
   open: boolean;
   onClose: () => void;
+  onPaper: (employeeId: string) => void;
 };
 
 export function RequestStatementsDialog(props: RequestStatementsDialogProps) {
@@ -49,6 +50,7 @@ function RequestForm({
   candidates,
   waitingEmployeeIds,
   onClose,
+  onPaper,
 }: RequestStatementsDialogProps) {
   const { request } = useApi();
   const cache = useStatementsCache(clientId, caseId);
@@ -60,7 +62,11 @@ function RequestForm({
   useHoldOpen(busy);
 
   const askable = useMemo(
-    () => candidates.filter((candidate) => !waitingEmployeeIds.has(candidate.employeeId)),
+    () =>
+      candidates.filter(
+        (candidate) =>
+          candidate.reach === 'withdrawn' || !waitingEmployeeIds.has(candidate.employeeId)
+      ),
     [candidates, waitingEmployeeIds]
   );
   const shown = useMemo(() => {
@@ -174,6 +180,7 @@ function RequestForm({
             {shown.map((candidate) => {
               const role = chosen.get(candidate.employeeId);
               const id = `ask-${candidate.employeeId}`;
+              const withdrawn = candidate.reach === 'withdrawn';
               return (
                 <li
                   key={candidate.employeeId}
@@ -183,6 +190,7 @@ function RequestForm({
                   <Checkbox
                     id={id}
                     checked={role !== undefined}
+                    disabled={withdrawn}
                     onCheckedChange={(checked) => toggle(candidate, checked === true)}
                   />
                   <label htmlFor={id} className="min-w-0 flex-1 text-sm">
@@ -192,12 +200,27 @@ function RequestForm({
                     </span>
                     {candidate.reach !== 'participant' && (
                       <span className="block text-xs text-muted-foreground">
-                        {candidate.reach === 'invitable'
-                          ? 'Nu e încă în portal: primește invitația.'
-                          : 'Nu are e-mail sau telefon: declarația se ia pe hârtie.'}
+                        {withdrawn
+                          ? 'A retras acordul. Declarația se ia pe hârtie.'
+                          : candidate.reach === 'invitable'
+                            ? 'Nu e încă în portal: primește invitația.'
+                            : 'Nu are e-mail sau telefon: declarația se ia pe hârtie.'}
                       </span>
                     )}
                   </label>
+                  {withdrawn && (
+                    <div className="max-sm:basis-full max-sm:pl-7">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="max-sm:w-full"
+                        onClick={() => onPaper(candidate.employeeId)}
+                      >
+                        Declarație pe hârtie
+                      </Button>
+                    </div>
+                  )}
                   {role !== undefined && (
                     <div className="basis-full pl-7 sm:w-36 sm:shrink-0 sm:basis-auto sm:pl-0">
                       <NativeSelect

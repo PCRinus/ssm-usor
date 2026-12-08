@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 import {
   workAccidentCaseResponseSchema,
@@ -301,11 +303,45 @@ test('an owner issues the communication, names the commission, sends with the do
   await appointment.getByTestId('work-accident-document-generate').click();
   await expect(appointment).toHaveAttribute('data-state', 'draft');
 
+  async function captureStatementDialog(name: string) {
+    const folder = process.env.STATEMENT_SCREENSHOT_DIR;
+    if (!folder) return;
+    const viewport = page.viewportSize()!;
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await page.screenshot({ path: join(folder, `${name}-${width}.png`), animations: 'disabled' });
+    }
+    await page.setViewportSize(viewport);
+  }
+
   const signing = Boolean(process.env.SIGNER_URL && process.env.SIGNING_CA_KEY);
   if (signing) {
     const statements = step('statements');
+    const witness = await admin
+      .from('employees')
+      .select('id')
+      .eq('client_id', clientId)
+      .eq('first_name', 'Florin')
+      .eq('last_name', 'Stan')
+      .single();
+    if (witness.error) throw witness.error;
+    const agreement = await admin.from('employee_signing_agreements').insert({
+      employee_id: witness.data.id,
+      organization_id: organizationId,
+      client_id: clientId,
+      state: 'withdrawn',
+    });
+    if (agreement.error) throw agreement.error;
+    await page.reload();
     await statements.getByTestId('work-accident-step-toggle').click();
-    await statements.getByTestId('statements-paper').click();
+    await statements.getByTestId('statements-request').click();
+    const dialog = page.getByTestId('request-statements-dialog');
+    const withdrawn = dialog
+      .getByTestId('request-statements-candidate')
+      .filter({ hasText: 'Florin Stan' });
+    await expect(withdrawn).toContainText('A retras acordul. Declarația se ia pe hârtie.');
+    await captureStatementDialog('cerere-acord-retras');
+    await withdrawn.getByRole('button', { name: 'Declarație pe hârtie' }).click();
     const paper = page.getByTestId('paper-statement-dialog');
     await expect(paper.getByTestId('paper-statement-who')).toContainText('Florin Stan');
     await paper.getByTestId('paper-statement-text').fill('Am văzut cum a alunecat pe rampă.');
@@ -323,6 +359,8 @@ test('an owner issues the communication, names the commission, sends with the do
     await expect(row).toHaveAttribute('data-state', 'on_paper');
     await row.getByTestId('statement-file').click();
     const filing = page.getByTestId('file-statement-dialog');
+    await expect(filing.getByRole('button', { name: 'Vezi originalul' })).toBeVisible();
+    await captureStatementDialog('pune-in-dosar-hartie');
     await filing.getByTestId('file-statement-send').click();
     await expect(filing).toHaveAttribute('data-step', 'code');
     const [message] = (await emailsTo(owner.email, 'signing-code')).slice(-1);

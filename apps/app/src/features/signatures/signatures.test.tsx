@@ -1522,10 +1522,13 @@ describe("the employee's signing agreement", () => {
     const existing = within(dialog).getByTestId('signing-agreement-file-existing');
     await waitFor(() => expect(existing).toHaveProperty('disabled', false));
     await user.selectOptions(existing, fileId);
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: /Actul acoperă și declarațiile/ })
+    );
     await user.click(within(dialog).getByTestId('signing-agreement-paper-submit'));
     await waitFor(() =>
       expect(requests('PUT', `${agreementPath}/state`).map((call) => call.body)).toEqual([
-        { state: 'signed_on_paper', signedOn, clientFileId: fileId },
+        { state: 'signed_on_paper', textVersion: 2, signedOn, clientFileId: fileId },
       ])
     );
     expect(uploads()).toHaveLength(0);
@@ -1877,7 +1880,7 @@ describe("the employee's signing agreement", () => {
       'Clauza e în contractul de muncă, deci actul adițional nu mai e necesar.'
     );
     expect(requests('PUT', `${agreementPath}/state`).map((call) => call.body)).toEqual([
-      { state: 'in_contract' },
+      { state: 'in_contract', textVersion: 2 },
     ]);
     expect(within(card).queryByTestId('signing-agreement-download')).toBeNull();
     expect(within(card).getByTestId('signing-agreement-withdraw')).toBeTruthy();

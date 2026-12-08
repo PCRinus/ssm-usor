@@ -463,10 +463,17 @@ def statement_identity():
     return grid(lines)
 
 
-def attestation():
+def attestation(field=None):
+    caption = 'Membru comisie de cercetare/inspector de muncă'
+    member = box(caption, 5, '{{statement.takenBy}}')
+    if field:
+        member = rubric(caption, 5, lambda room: (
+            paper(cell_paragraph('{{statement.takenBy}}'))
+            + form(inline_paragraph(control(field, room, 4, 10), size=10, align='center'))
+        ))
     return grid([
         [box('Dată în fața mea/noastră, azi', 3, '{{statement.takenOn}}'),
-         box('Membru comisie de cercetare/inspector de muncă', 5, '{{statement.takenBy}}'),
+         member,
          inline_box('Posesor legitimație nr. ______/______', 4)],
         [box('Membrii comisiei de cercetare a evenimentului', 12, '{{commission.memberNames}}')],
     ])
@@ -476,7 +483,7 @@ def statement():
     return ''.join([
         corner('Anexa nr. 14 la Normele metodologice de aplicare a Legii 319/2006'),
         grid([[blank(8), inline_box('Conține {{statement.pageCount}} pagini', 4)]]),
-        attestation(),
+        attestation('statement_sig_member'),
         title('DECLARAȚIE', before=240, after=240),
         statement_identity(),
         paragraph('declar următoarele:', before=160, after=80, keep=True),

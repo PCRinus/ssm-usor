@@ -1,6 +1,7 @@
 import { type StatementSigningParty, workAccidentStatementFieldNames } from '@ssm-usor/contracts';
 import { type WorkAccidentDocumentContext, workAccidentTypeKeys } from '@ssm-usor/document-engine';
 import type { Context } from 'hono';
+import { PDFDocument } from 'pdf-lib';
 
 import type { Json } from '../../database.types';
 import { type AdminClient, createLastingAdminClient } from '../../lib/admin-db';
@@ -12,6 +13,7 @@ import { sha256 } from '../../lib/hash';
 import { arrayBufferOf, pdfSigningServices, signField } from '../../lib/pdf-signing';
 import { romanianDay } from '../../lib/romanian';
 import { checkToSign } from '../../lib/signed-attributes';
+import { getStatementAgreement } from '../signing/agreement-state';
 import { sessionEvidence } from '../signing/evidence';
 import type { createSigningIdentities } from '../signing/identities';
 import type { SigningSession } from '../signing/signing-sessions';
@@ -35,10 +37,15 @@ const statementChanged = () =>
 const unavailable = (reason: 'pdf_unavailable' | 'signer_unavailable') =>
   new ApiError('service_unavailable', undefined, undefined, reason);
 
-const fieldOf: Record<StatementSigningParty, string> = {
-  declarant: workAccidentStatementFieldNames.declarant,
-  commission_member: workAccidentStatementFieldNames.member,
-};
+export const statementAgreementRefusal = (
+  reason: 'agreement_withdrawn' | 'agreement_required' | 'agreement_pending'
+) =>
+  ApiError.conflict(
+    reason === 'agreement_withdrawn' ? reason : 'statement_agreement_required',
+    reason === 'agreement_withdrawn'
+      ? 'This worker withdrew their agreement. Take the statement on paper.'
+      : 'An active signing agreement that covers statements is required.'
+  );
 
 async function clientArchived(admin: AdminClient, clientId: string) {
   const { data, error } = await admin
@@ -50,20 +57,24 @@ async function clientArchived(admin: AdminClient, clientId: string) {
   return data.archived_at !== null;
 }
 
-/**
- * What the typed copy is drawn from: the declarant's signed statement as it was printed, or, for
- * one given on paper, the statement as the specialist transcribed it.
- */
-async function copySource(admin: AdminClient, row: LoadedStatement) {
-  if (row.state === 'on_paper') return { printed: statementContext(row), takenOn: null };
+async function declarantSignature(admin: AdminClient, statementId: string) {
   const { data, error } = await admin
     .from('work_accident_statement_signatures')
-    .select('printed_data, signed_at')
-    .eq('statement_id', row.id)
+    .select('printed_data, signed_at, digest_after, storage_path')
+    .eq('statement_id', statementId)
     .eq('document', 'statement')
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'statement printed data');
   if (!data) throw statementNotAwaiting();
+  return data;
+}
+
+const filingDigest = (copyDigest: string, originalDigest: string) =>
+  sha256(new TextEncoder().encode(copyDigest + originalDigest));
+
+async function copySource(admin: AdminClient, row: LoadedStatement) {
+  if (row.state === 'on_paper') return { printed: statementContext(row), takenOn: null };
+  const data = await declarantSignature(admin, row.id);
   return {
     printed: data.printed_data as unknown as WorkAccidentDocumentContext,
     takenOn: romanianDay(data.signed_at),
@@ -124,7 +135,10 @@ export async function statementDigest(
   const admin = createLastingAdminClient(c);
   const row = await loadStatement(admin, input.statementId);
   if (!awaits(row, input.party)) throw statementNotAwaiting();
-  return (await drawn(c, admin, row, input.party, input.signerName)).digest;
+  const { digest } = await drawn(c, admin, row, input.party, input.signerName);
+  return input.party === 'commission_member' && row.state === 'signed'
+    ? filingDigest(digest, (await declarantSignature(admin, row.id)).digest_after)
+    : digest;
 }
 
 export type StatementSigning = {
@@ -140,11 +154,6 @@ export type StatementSigning = {
   userAgent: string | null;
 };
 
-/**
- * The declarant signs the statement; a commission member signs its typed copy, whose top line
- * „Dată în fața mea/noastră” and „Conform cu originalul” (art. 123 g) and h)) one signature
- * covers. The evidence row, which the database checks, moves the statement on.
- */
 export async function signStatement(
   c: Context<ApiEnv>,
   identities: Awaited<ReturnType<typeof createSigningIdentities>>,
@@ -156,43 +165,106 @@ export async function signStatement(
   if (!awaits(row, party)) throw statementNotAwaiting();
   if (await clientArchived(admin, row.client_id)) throw archivedClientError();
 
-  const services = pdfSigningServices(c);
-  if (!services.signer) throw unavailable('signer_unavailable');
-  if (!services.pdf) throw unavailable('pdf_unavailable');
-  const document = await drawn(c, admin, row, party, input.signerName);
-  if (document.digest !== input.digest) throw statementChanged();
+  const isOriginal = party === 'declarant';
+  if (isOriginal) {
+    const blocked = await getStatementAgreement(admin, row.employee_id!);
+    if (blocked) throw statementAgreementRefusal(blocked);
+  }
 
-  const form = await services.pdf.convertForm(document.docx);
+  const services = pdfSigningServices(c);
+  const { signer, pdf } = services;
+  if (!signer) throw unavailable('signer_unavailable');
+  if (!pdf) throw unavailable('pdf_unavailable');
+  const document = await drawn(c, admin, row, party, input.signerName);
+  const original =
+    !isOriginal && row.state === 'signed' ? await declarantSignature(admin, row.id) : null;
+  const digest = original
+    ? await filingDigest(document.digest, original.digest_after)
+    : document.digest;
+  if (digest !== input.digest) throw statementChanged();
+
+  let form = await pdf.convertForm(document.docx);
+  if (isOriginal) {
+    const count = (await PDFDocument.load(form)).getPageCount();
+    document.printed.statement = { ...document.printed.statement!, pageCount: count };
+    const counted = await drawStatement(
+      admin,
+      services.files.readTemplate,
+      { ...document.printed, form: true },
+      workAccidentTypeKeys.statement
+    );
+    form = await pdf.convertForm(counted.docx);
+    if ((await PDFDocument.load(form)).getPageCount() !== count) {
+      throw new ApiError(
+        'internal_error',
+        'The statement pagination changed after counting its pages.'
+      );
+    }
+  }
+
+  const fields = workAccidentStatementFieldNames;
+  const field = isOriginal ? fields.declarant : fields.member;
   const before = new Uint8Array(
-    await services.signer.prepareSheet(arrayBufferOf(form), [fieldOf[party]])
+    await signer.prepareSheet(
+      arrayBufferOf(form),
+      isOriginal ? [field, fields.attestation] : [field]
+    )
   );
   const identity = await identities.identityFor(session.accountId, input.accountName);
   const signedAt = new Date();
-  const signed = await signField(
-    services.signer,
-    before,
-    {
-      field: fieldOf[party],
-      certificatePem: identity.certificatePem,
-      chainPem: identities.chainPem,
-      reason:
-        party === 'declarant'
-          ? 'Declarație privind un eveniment de muncă'
-          : 'Conform cu originalul: copia dactilografiată a declarației',
-      signedAt,
-      certify: true,
-      lockFields: [],
-      name: input.signerName,
-    },
-    async (toSign, prepared) => {
-      await checkToSign(prepared, toSign, identity.certificatePem);
-      return identities.signWithIdentity(identity, toSign);
+  const sign = (bytes: Uint8Array, field: string, reason: string, certify: boolean) =>
+    signField(
+      signer,
+      bytes,
+      {
+        field,
+        certificatePem: identity.certificatePem,
+        chainPem: identities.chainPem,
+        reason,
+        signedAt,
+        certify,
+        lockFields: [],
+        name: input.signerName,
+      },
+      async (toSign, prepared) => {
+        await checkToSign(prepared, toSign, identity.certificatePem);
+        return identities.signWithIdentity(identity, toSign);
+      }
+    );
+
+  const files = adminFileStore(c.env);
+  let attested: { bytes: Uint8Array; path: string; digest: string } | null = null;
+  if (original) {
+    const bytes = await files.readStatementObject(original.storage_path);
+    if ((await sha256(bytes)) !== original.digest_after) {
+      throw new ApiError('internal_error', 'The stored statement could not be verified.');
     }
+    const signedOriginal = await sign(bytes, fields.attestation, 'Dată în fața mea/noastră', false);
+    attested = {
+      bytes: signedOriginal,
+      path: `${row.storage_prefix}/attested-original.pdf`,
+      digest: await sha256(signedOriginal),
+    };
+  }
+  const signed = await sign(
+    before,
+    field,
+    isOriginal
+      ? 'Declarație privind un eveniment de muncă'
+      : 'Conform cu originalul: copia tehnoredactată a declarației',
+    true
   );
 
-  const path = `${row.storage_prefix}/${party === 'declarant' ? 'signed.pdf' : 'typed-copy.pdf'}`;
-  const files = adminFileStore(c.env);
+  const path = `${row.storage_prefix}/${isOriginal ? 'signed.pdf' : 'typed-copy.pdf'}`;
   await files.writeStatementObject(path, signed, 'application/pdf');
+  if (attested) {
+    try {
+      await files.writeStatementObject(attested.path, attested.bytes, 'application/pdf');
+    } catch (error) {
+      await files.removeStatementObjects([path]).catch(() => undefined);
+      throw error;
+    }
+  }
   const evidence = await admin.from('work_accident_statement_signatures').insert({
     organization_id: row.organization_id,
     client_id: row.client_id,
@@ -201,6 +273,8 @@ export async function signStatement(
     party,
     document: party === 'declarant' ? 'statement' : 'typed_copy',
     storage_path: path,
+    attested_original_path: attested?.path ?? null,
+    attested_original_digest: attested?.digest ?? null,
     printed_data: document.printed as unknown as NonNullable<Json>,
     ...sessionEvidence({
       session,
@@ -214,7 +288,11 @@ export async function signStatement(
     }),
   });
   if (evidence.error) {
-    await files.removeStatementObjects([path]).catch(() => undefined);
+    await files
+      .removeStatementObjects(attested ? [path, attested.path] : [path])
+      .catch(() => undefined);
+    if (evidence.error.code === 'WAS06') throw statementAgreementRefusal('agreement_required');
+    if (evidence.error.code === 'SIG05') throw statementAgreementRefusal('agreement_withdrawn');
     if (evidence.error.code === 'WAS03' || evidence.error.code === '23505') {
       throw statementNotAwaiting();
     }

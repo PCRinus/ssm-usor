@@ -240,9 +240,21 @@ msgstr "Ai cerut un cod acum mai puțin de un minut."
 msgid "Ai început testul; continui de unde ai rămas."
 msgstr "Ai început testul; continui de unde ai rămas."
 
+#: src/features/signing/signing-messages.ts
+msgid "Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator."
+msgstr "Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator."
+
 #: src/features/tests/test-result.tsx
 msgid "Ai promovat testul"
 msgstr "Ai promovat testul"
+
+#: src/features/signing/signing-messages.ts
+msgid "Ai retras acordul de semnare electronică. Dă declarația pe hârtie."
+msgstr "Ai retras acordul de semnare electronică. Dă declarația pe hârtie."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ai retras acordul de semnare electronică. Specialistul îți dă declarația pe hârtie."
+msgstr "Ai retras acordul de semnare electronică. Specialistul îți dă declarația pe hârtie."
 
 #: src/features/signing/agreement-section.tsx
 msgid "Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie."
@@ -356,6 +368,10 @@ msgstr "Angajatorul este obligat să țină aceste evidențe de Legea nr. 319/20
 msgid "Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație."
 msgstr "Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație."
 
+#: src/features/work-accidents/statement-page.tsx
+msgid "Angajatorul trebuie să contrasemneze actul adițional înainte să poți semna declarația."
+msgstr "Angajatorul trebuie să contrasemneze actul adițional înainte să poți semna declarația."
+
 #: src/lib/labels.ts
 msgid "Anual scadent"
 msgstr "Anual scadent"
@@ -406,6 +422,10 @@ msgstr "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal
 #: src/features/participation/privacy-notice.tsx
 msgid "Bun venit, {0}"
 msgstr "Bun venit, {0}"
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
+msgstr "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Calificare"
@@ -650,8 +670,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, datele de pe el sunt citite de un model de inteligență artificială, Gemini 3.1 Flash-Lite de la Google, prin AI Gateway de la Cloudflare, cu înregistrarea cererilor și a răspunsurilor oprită. Se păstrează doar date de facturare (modelul, volumul de text procesat și costul), nimic din imagine sau din datele citite. Poți completa datele și de mână."
-msgstr "Dacă fotografiezi buletinul ca să se completeze singur, datele de pe el sunt citite de un model de inteligență artificială, Gemini 3.1 Flash-Lite de la Google, prin AI Gateway de la Cloudflare, cu înregistrarea cererilor și a răspunsurilor oprită. Se păstrează doar date de facturare (modelul, volumul de text procesat și costul), nimic din imagine sau din datele citite. Poți completa datele și de mână."
+msgid "Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway, prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți completa datele și de mână."
+msgstr "Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway, prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți completa datele și de mână."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
@@ -1567,8 +1587,8 @@ msgid "Poza actului de identitate"
 msgstr "Poza actului de identitate"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără dosar sau la 30 de zile după ce declarația a fost anulată ori abandonată."
-msgstr "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără dosar sau la 30 de zile după ce declarația a fost anulată ori abandonată."
+msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
+msgstr "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Poza actului e păstrată cu declarația."
@@ -2148,6 +2168,10 @@ msgstr "verificator"
 #: src/app/commit-version.tsx
 msgid "Versiune <0>{version}</0>"
 msgstr "Versiune <0>{version}</0>"
+
+#: src/features/signing/agreement-section.tsx
+msgid "Versiunea actualizată așteaptă semnătura ta."
+msgstr "Versiunea actualizată așteaptă semnătura ta."
 
 #: src/app/commit-version.tsx
 msgid "Versiunea portalului: {version}, commit {commitSha}"

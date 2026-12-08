@@ -20,6 +20,7 @@ import { checkedClientFileType } from '../client-files/file-type';
 import { requireWritableClient } from '../clients/lookup';
 import { inviteEmployee } from '../participants/invitations';
 import { portalStandings } from '../participants/standings';
+import { getStatementAgreement } from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { contactOf, signerContact } from '../signing/signers';
 import { smsSenderOf } from '../sms-usage/sender';
@@ -132,7 +133,9 @@ async function candidatesOf(
   const [employees, victims, standings] = await Promise.all([
     db
       .from('employees')
-      .select(`${employeeColumns}, client_workplaces!employees_workplace_in_client(name)`)
+      .select(
+        `${employeeColumns}, client_workplaces!employees_workplace_in_client(name), employee_signing_agreements(state)`
+      )
       .eq('client_id', clientId)
       .eq('status', 'active')
       .is('archived_at', null)
@@ -149,16 +152,20 @@ async function candidatesOf(
   const victimOf = new Map(victims.data.map((row) => [row.employee_id!, row.id]));
   const rows = employees.data as unknown as (Employee & {
     client_workplaces: { name: string } | null;
+    employee_signing_agreements: { state: string }[];
   })[];
   return rows
     .map((row) => {
-      const reach: StatementDeclarantReach = standings.has(row.id)
-        ? standings.get(row.id) === 'participant'
-          ? 'participant'
-          : 'invitable'
-        : contactOf({ emails: [row.email], phones: [row.phone] })
-          ? 'invitable'
-          : 'unreachable';
+      const reach: StatementDeclarantReach =
+        row.employee_signing_agreements?.[0]?.state === 'withdrawn'
+          ? 'withdrawn'
+          : standings.has(row.id)
+            ? standings.get(row.id) === 'participant'
+              ? 'participant'
+              : 'invitable'
+            : contactOf({ emails: [row.email], phones: [row.phone] })
+              ? 'invitable'
+              : 'unreachable';
       return {
         employeeId: row.id,
         name: `${row.first_name} ${row.last_name}`,
@@ -214,6 +221,12 @@ async function organizationName(db: DataClient, organizationId: string) {
 
 type Reached = { channel: ParticipantChannel } | null;
 
+const withdrawnAgreement = () =>
+  ApiError.conflict(
+    'agreement_withdrawn',
+    'This worker withdrew their agreement. Take the statement on paper.'
+  );
+
 async function sendStatementRequest(
   c: Context<ApiEnv>,
   organization: { id: string; name: string },
@@ -258,6 +271,9 @@ async function reach(
   employee: Employee
 ): Promise<Reached> {
   const admin = createAdminClient(c);
+  if ((await getStatementAgreement(db, employee.id)) === 'agreement_withdrawn') {
+    return null;
+  }
   const [participant, invitation] = await Promise.all([
     db
       .from('client_participants')
@@ -411,6 +427,9 @@ export const resendWorkAccidentStatement: RouteHandler<
   await openCase(c, db, address);
   const row = await findStatement(db, address);
   if (row.state !== 'requested' || !row.employees) throw notAwaiting();
+  if ((await getStatementAgreement(db, row.employees.id)) === 'agreement_withdrawn') {
+    throw withdrawnAgreement();
+  }
   const organizationId = c.get('membership').organizationId;
   const reached = await reach(
     c,
@@ -439,22 +458,27 @@ export const voidWorkAccidentStatement: RouteHandler<
   await openCase(c, db, address);
   const row = await findStatement(db, address);
   if (row.state === 'voided') throw notAwaiting();
-  const { error } = await db
-    .from('work_accident_statements')
-    .update({
-      state: 'voided',
-      voided_at: new Date().toISOString(),
-      voided_by: c.get('user').id,
-      void_reason: reason,
-    })
-    .eq('id', row.id)
-    .eq('state', row.state);
-  if (error) throw workAccidentDatabaseError(error, 'void accident statement');
   if (requestAgain) {
-    if (!row.employee_id || row.role === 'medical_declaration') throw notAwaiting();
-    await insertRequests(c, db, address, [
-      { employeeId: row.employee_id, role: row.role, victimId: row.victim_id },
-    ]);
+    if (!row.employee_id || !row.employees || row.role === 'medical_declaration')
+      throw notAwaiting();
+    if ((await getStatementAgreement(db, row.employee_id)) === 'agreement_withdrawn') {
+      throw withdrawnAgreement();
+    }
+  }
+  const { data: replacement, error } = await db.rpc('void_work_accident_statement', {
+    p_client_id: address.clientId,
+    p_case_id: address.caseId,
+    p_statement_id: row.id,
+    p_expected_state: row.state,
+    p_reason: reason,
+    p_request_again: requestAgain,
+  });
+  if (error) throw workAccidentDatabaseError(error, 'void accident statement');
+  if (replacement && row.employees) {
+    const organizationId = c.get('membership').organizationId;
+    const organization = { id: organizationId, name: await organizationName(db, organizationId) };
+    const reached = await reach(c, db, organization, address.clientId, row.employees);
+    await markNotified(db, replacement, reached);
   }
   return c.json(await statementsResponse(c, db, address), 200);
 };
@@ -470,7 +494,7 @@ export const recordPaperWorkAccidentStatement: RouteHandler<
   if (input.statementId) {
     const row = await findStatement(db, { ...address, statementId: input.statementId });
     if (row.state !== 'requested') throw notAwaiting();
-    const { error } = await db
+    const { data, error } = await db
       .from('work_accident_statements')
       .update({
         state: 'on_paper',
@@ -478,8 +502,11 @@ export const recordPaperWorkAccidentStatement: RouteHandler<
         page_count: input.pageCount,
       })
       .eq('id', row.id)
-      .eq('state', 'requested');
+      .eq('state', 'requested')
+      .select('id')
+      .maybeSingle();
     if (error) throw workAccidentDatabaseError(error, 'statement given on paper');
+    if (!data) throw notAwaiting();
     return c.json(await statementsResponse(c, db, address), 201);
   }
   if (!input.declarant || !input.role) {
@@ -517,20 +544,24 @@ export const uploadPaperOriginal: RouteHandler<typeof uploadPaperOriginalRoute, 
   const path = `${row.storage_prefix}/paper-original`;
   const store = createFileStore(c);
   await store.writeStatementObject(path, bytes, type);
-  const { error } = await db
+  const { data, error } = await db
     .from('work_accident_statements')
     .update({ paper_original_path: path, paper_received_at: new Date().toISOString() })
-    .eq('id', row.id);
-  if (error) {
+    .eq('id', row.id)
+    .eq('state', 'on_paper')
+    .is('paper_original_path', null)
+    .select('id')
+    .maybeSingle();
+  if (error || !data) {
     await store.removeStatementObjects([path]).catch(() => undefined);
-    throw workAccidentDatabaseError(error, 'record paper original');
+    throw error ? workAccidentDatabaseError(error, 'record paper original') : notAwaiting();
   }
   return c.json(await statementsResponse(c, db, address), 200);
 };
 
 const fileNames: Record<WorkAccidentStatementFileKind, string> = {
   signed: 'declaratie-semnata.pdf',
-  typed_copy: 'declaratie-copie-dactilografiata.pdf',
+  typed_copy: 'declaratie-copie-tehnoredactata.pdf',
   paper_original: 'declaratie-original',
   id_photo: 'act-de-identitate',
 };

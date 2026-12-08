@@ -1583,6 +1583,9 @@ export type PortalStatementResponseStatementSigningBlocked =
 export const PortalStatementResponseStatementSigningBlocked = {
   sms_on_trial: 'sms_on_trial',
   no_address: 'no_address',
+  agreement_withdrawn: 'agreement_withdrawn',
+  agreement_required: 'agreement_required',
+  agreement_pending: 'agreement_pending',
 } as const;
 
 export type PortalStatementResponseStatementSigning = {
@@ -1917,6 +1920,10 @@ export const PortalSigningAgreementsResponseItemsItemAgreementState = {
   in_contract: 'in_contract',
 } as const;
 
+export const PortalSigningAgreementsResponseItemsItemAgreementTextVersion = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+} as const;
 /**
  * @nullable
  */
@@ -1943,6 +1950,7 @@ export type PortalSigningAgreementsResponseItemsItemAgreementWithdrawal = {
 
 export type PortalSigningAgreementsResponseItemsItemAgreement = {
   state: PortalSigningAgreementsResponseItemsItemAgreementState;
+  textVersion?: (typeof PortalSigningAgreementsResponseItemsItemAgreementTextVersion)[keyof typeof PortalSigningAgreementsResponseItemsItemAgreementTextVersion];
   generatedAt: string;
   /** @nullable */
   signedAt: string | null;
@@ -1979,6 +1987,7 @@ export const SigningAgreementResponseAgreementState = {
   in_contract: 'in_contract',
 } as const;
 
+export const SigningAgreementResponseAgreementTextVersion = { NUMBER_1: 1, NUMBER_2: 2 } as const;
 /**
  * @nullable
  */
@@ -2008,6 +2017,7 @@ export type SigningAgreementResponseAgreementWithdrawal = {
  */
 export type SigningAgreementResponseAgreement = {
   state: SigningAgreementResponseAgreementState;
+  textVersion?: (typeof SigningAgreementResponseAgreementTextVersion)[keyof typeof SigningAgreementResponseAgreementTextVersion];
   generatedAt: string;
   /** @nullable */
   signedAt: string | null;
@@ -2129,6 +2139,8 @@ export const SignSessionResponseFailedItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_agreement_required: 'statement_agreement_required',
+  agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
@@ -2173,6 +2185,8 @@ export const SignSessionResponseAgreementsItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_agreement_required: 'statement_agreement_required',
+  agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
@@ -2229,6 +2243,8 @@ export const SignSessionResponseStatementsItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_agreement_required: 'statement_agreement_required',
+  agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',

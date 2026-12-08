@@ -1165,7 +1165,12 @@ describe('the signing agreement state', () => {
       const response = await request(statePath, { method: 'PUT', body: { state } });
 
       expect(await response.json()).toMatchObject({
-        agreement: { state, signedAt: null, awaiting: null },
+        agreement: {
+          state,
+          signedAt: null,
+          awaiting: state === 'in_contract' ? 'employee' : null,
+          textVersion: 1,
+        },
       });
     }
   );
@@ -1203,6 +1208,7 @@ describe('the signing agreement state', () => {
       'client_file_id',
       'signed_at',
       'state',
+      'text_version',
       'withdrawal_file_id',
       'withdrawal_requested_on',
     ]);

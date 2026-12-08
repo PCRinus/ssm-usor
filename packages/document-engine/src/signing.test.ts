@@ -87,7 +87,7 @@ describe('the annex on the electronic signature', () => {
       'de la angajare până la data încetării raporturilor de muncă (art. 81 alin. (4) și (5) din H.G. 1425/2006)',
       'fără a le fi solicitată și în format letric (art. 16 alin. (1⁸) din Legea 53/2003)',
       'Fișa se arhivează potrivit Legii 16/1996 și Legii 135/2007 (art. 16 alin. (1³) din Legea 53/2003)',
-      'pe care salariatul nu poate fi obligat să îl semneze electronic (art. 16 alin. (1⁶) din Legea 53/2003)',
+      'Salariatul nu poate fi obligat să îl semneze electronic (art. 16 alin. (1⁶) din Legea 53/2003)',
       'poate reveni oricând la semnarea olografă, printr-o cerere scrisă',
       'cu consultarea sindicatului sau a reprezentanților salariaților, după caz (art. 241 din Legea 53/2003)',
       'de la luarea la cunoștință (art. 243 din Legea 53/2003)',

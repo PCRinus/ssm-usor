@@ -25,7 +25,7 @@ import { requirePdfConverter } from '../../lib/pdf';
 import { collator, romanianDay, romanianNoon } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { toIso, toIsoOrNull } from '../../lib/timestamps';
-import { awaitedParty, awaits } from './agreement-state';
+import { awaitedParty, awaits, statementAgreementVersion } from './agreement-state';
 import type {
   getPortalEmployeeSigningAgreementLinkRoute,
   getPortalEmployeeSigningAgreementRoute,
@@ -69,10 +69,11 @@ const representativeMissing = (client: RepresentativeColumns) =>
   missingRepresentative(client).length > 0;
 
 export const agreementColumns =
-  'state, generated_at, signed_at, client_file_id, storage_path, employee_signed_at, employer_signed_at, withdrawal_requested_on, withdrawal_file_id, withdrawn_at';
+  'state, text_version, generated_at, signed_at, client_file_id, storage_path, employee_signed_at, employer_signed_at, withdrawal_requested_on, withdrawal_file_id, withdrawn_at';
 
 export type AgreementRow = {
   state: string;
+  text_version: number;
   generated_at: string;
   signed_at: string | null;
   client_file_id: string | null;
@@ -84,8 +85,11 @@ export type AgreementRow = {
   withdrawn_at: string | null;
 };
 
-export const toAgreementState = (row: AgreementRow) => ({
+export const toAgreementState = (
+  row: AgreementRow
+): NonNullable<SigningAgreementResponse['agreement']> => ({
   state: row.state as SigningAgreementState,
+  textVersion: row.text_version === statementAgreementVersion ? 2 : 1,
   generatedAt: toIso(row.generated_at),
   signedAt: toIsoOrNull(row.signed_at),
   clientFileId: row.client_file_id,
@@ -240,7 +244,7 @@ export async function signingAgreementDocx(
     },
     channel: contact.channel,
   });
-  const { bytes, storagePath } = await mergeBuiltIn(
+  const { bytes, storagePath, snapshot } = await mergeBuiltIn(
     db,
     readTemplate,
     signingTypeKeys.agreement,
@@ -251,19 +255,25 @@ export async function signingAgreementDocx(
     docx: bytes,
     data,
     templatePath: storagePath,
+    textVersion:
+      snapshot.agreementTextVersion === statementAgreementVersion ? statementAgreementVersion : 1,
     fileName: agreementFileName({ lastName: row.last_name, firstName: row.first_name }),
   };
 }
 
-async function storedAgreement(db: DataClient, ids: { clientId: string; employeeId: string }) {
+async function storedAgreement(
+  db: DataClient,
+  ids: { clientId: string; employeeId: string },
+  forEmployee = false
+) {
   const stored = await db
     .from('employee_signing_agreements')
-    .select('storage_path')
+    .select('storage_path, state, text_version, employee_signed_at, employer_signed_at')
     .eq('employee_id', ids.employeeId)
     .eq('client_id', ids.clientId)
     .maybeSingle();
   if (stored.error) throw fromDatabaseError(stored.error, 'stored signing agreement');
-  if (!stored.data?.storage_path) return null;
+  if (!stored.data?.storage_path || (forEmployee && awaits(stored.data, 'employee'))) return null;
   const employee = await db
     .from('employees')
     .select('last_name, first_name')
@@ -289,9 +299,10 @@ export async function signingAgreementPdf(
   c: Context<ApiEnv>,
   db: DataClient,
   ids: { clientId: string; employeeId: string },
-  readTemplate: (storagePath: string) => Promise<Uint8Array>
+  readTemplate: (storagePath: string) => Promise<Uint8Array>,
+  forEmployee = false
 ) {
-  const stored = await storedAgreement(db, ids);
+  const stored = await storedAgreement(db, ids, forEmployee);
   if (stored) {
     return {
       pdf: await createAdminFileStore(c).readDocument(stored.storagePath),
@@ -406,6 +417,7 @@ function stateChange(body: SigningAgreementStateRequest, sources: AgreementSourc
     }
     return {
       state,
+      text_version: body.textVersion ?? 1,
       signed_at: romanianNoon(signedOn).toISOString(),
       client_file_id: clientFileId ?? null,
       withdrawal_requested_on: null,
@@ -414,6 +426,7 @@ function stateChange(body: SigningAgreementStateRequest, sources: AgreementSourc
   }
   return {
     state,
+    text_version: body.textVersion ?? 1,
     signed_at: null,
     client_file_id: clientFileId ?? null,
     withdrawal_requested_on: null,
@@ -479,7 +492,8 @@ export const getPortalSigningAgreement: RouteHandler<
     c,
     createPortalReadClient(c),
     participantEmployee(c, participantId),
-    createAdminFileStore(c).readTemplate
+    createAdminFileStore(c).readTemplate,
+    true
   );
   return c.body(new Uint8Array(drawn.pdf), 200, pdfHeaders(drawn.fileName));
 };

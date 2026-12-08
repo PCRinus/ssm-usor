@@ -56,7 +56,11 @@ async function drawn(c: Context<ApiEnv>, ids: { clientId: string; employeeId: st
     pdfSigningServices(c).files.readTemplate
   );
   const content = new TextEncoder().encode(
-    JSON.stringify({ template: agreement.templatePath, data: agreement.data })
+    JSON.stringify({
+      template: agreement.templatePath,
+      data: agreement.data,
+      textVersion: agreement.textVersion,
+    })
   );
   return { ...agreement, digest: await sha256(content) };
 }
@@ -132,7 +136,7 @@ export async function signAgreement(
   const read = await admin
     .from('employee_signing_agreements')
     .select(
-      'organization_id, state, storage_path, employee_signed_at, employer_signed_at, clients!employee_signing_agreements_client_id_fkey(archived_at)'
+      'organization_id, state, text_version, storage_path, employee_signed_at, employer_signed_at, clients!employee_signing_agreements_client_id_fkey(archived_at)'
     )
     .eq('employee_id', employeeId)
     .eq('client_id', clientId)
@@ -154,10 +158,12 @@ export async function signAgreement(
   if (!signerService) throw unavailable('signer_unavailable');
 
   let before: Uint8Array;
+  let textVersion = row?.text_version ?? 1;
   if (party === 'employee') {
     if (!ctx.pdf) throw unavailable('pdf_unavailable');
     const agreement = await drawn(c, { clientId, employeeId });
     if (agreement.digest !== input.digest) throw agreementChanged();
+    textVersion = agreement.textVersion;
     const form = await ctx.pdf.convertForm(agreement.docx);
     before = new Uint8Array(
       await signerService.prepareSheet(arrayBufferOf(form), Object.values(agreementSignatureFields))
@@ -169,6 +175,7 @@ export async function signAgreement(
       .select('digest_after')
       .eq('employee_id', employeeId)
       .eq('party', 'employee')
+      .eq('text_version', textVersion)
       .maybeSingle();
     if (employeeSignature.error) throw new ApiError('service_unavailable');
     const stored = await sha256(before);
@@ -228,6 +235,7 @@ export async function signAgreement(
     client_id: clientId,
     employee_id: employeeId,
     party,
+    text_version: textVersion,
     ...sessionEvidence({
       session,
       signer,

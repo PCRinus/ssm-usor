@@ -33,17 +33,18 @@ export function StatementPrivacyNoticeText({
         <Trans>
           Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea
           prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când
-          cercetarea se încheie fără dosar sau la 30 de zile după ce declarația a fost anulată ori
-          abandonată.
+          cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația
+          a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis.
         </Trans>
       </p>
       <p data-testid="statement-privacy-notice-ai">
         <Trans>
-          Dacă fotografiezi buletinul ca să se completeze singur, datele de pe el sunt citite de un
-          model de inteligență artificială, Gemini 3.1 Flash-Lite de la Google, prin AI Gateway de
-          la Cloudflare, cu înregistrarea cererilor și a răspunsurilor oprită. Se păstrează doar
-          date de facturare (modelul, volumul de text procesat și costul), nimic din imagine sau din
-          datele citite. Poți completa datele și de mână.
+          Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de
+          la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway,
+          prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează
+          doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra
+          fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți
+          completa datele și de mână.
         </Trans>
       </p>
       <p>

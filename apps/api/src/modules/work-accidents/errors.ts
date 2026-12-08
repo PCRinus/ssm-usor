@@ -57,6 +57,27 @@ export function workAccidentDatabaseError(
       return evidenceUnavailable();
     case 'WAC08':
       return documentRevisionUnavailable();
+    case 'WAS03':
+      return ApiError.conflict(
+        workAccidentStatementErrorReasons.notAwaiting,
+        'The statement is not in a state that allows this.'
+      );
+    case 'SIG05':
+      if (error.message === 'agreement_withdrawn') {
+        return ApiError.conflict(
+          'agreement_withdrawn',
+          'This worker withdrew their agreement. Take the statement on paper.'
+        );
+      }
+      break;
+    case '23505':
+      if (error.message?.includes('work_accident_statements_open_employee_key')) {
+        return ApiError.conflict(
+          workAccidentStatementErrorReasons.alreadyRequested,
+          'A statement is already asked of this worker in this case.'
+        );
+      }
+      break;
     case 'WAS05':
       return ApiError.conflict(
         workAccidentStatementErrorReasons.caseHasSigned,
@@ -73,7 +94,6 @@ export function workAccidentDatabaseError(
       );
     case '22023':
       return new ApiError('validation_error');
-    default:
-      return fromDatabaseError(error, context);
   }
+  return fromDatabaseError(error, context);
 }

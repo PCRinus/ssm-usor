@@ -240,9 +240,21 @@ msgstr "You asked for a code less than a minute ago."
 msgid "Ai început testul; continui de unde ai rămas."
 msgstr "You have started this test; pick up where you left off."
 
+#: src/features/signing/signing-messages.ts
+msgid "Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator."
+msgstr ""
+
 #: src/features/tests/test-result.tsx
 msgid "Ai promovat testul"
 msgstr "You passed the test"
+
+#: src/features/signing/signing-messages.ts
+msgid "Ai retras acordul de semnare electronică. Dă declarația pe hârtie."
+msgstr ""
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ai retras acordul de semnare electronică. Specialistul îți dă declarația pe hârtie."
+msgstr ""
 
 #: src/features/signing/agreement-section.tsx
 msgid "Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie."
@@ -356,6 +368,10 @@ msgstr "The employer must keep these records under Legea nr. 319/2006 (Law 319/2
 msgid "Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație."
 msgstr "The employer does not have these details. Fill them in; they stay on the statement only."
 
+#: src/features/work-accidents/statement-page.tsx
+msgid "Angajatorul trebuie să contrasemneze actul adițional înainte să poți semna declarația."
+msgstr ""
+
 #: src/lib/labels.ts
 msgid "Anual scadent"
 msgstr "Annual test due"
@@ -406,6 +422,10 @@ msgstr "The browser blocked the new window. Allow new windows for the portal."
 #: src/features/participation/privacy-notice.tsx
 msgid "Bun venit, {0}"
 msgstr "Welcome, {0}"
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
+msgstr ""
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Calificare"
@@ -650,8 +670,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "If the address is known, a code is on its way to <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, datele de pe el sunt citite de un model de inteligență artificială, Gemini 3.1 Flash-Lite de la Google, prin AI Gateway de la Cloudflare, cu înregistrarea cererilor și a răspunsurilor oprită. Se păstrează doar date de facturare (modelul, volumul de text procesat și costul), nimic din imagine sau din datele citite. Poți completa datele și de mână."
-msgstr "If you photograph your identity card so the fields fill in by themselves, its details are read by an artificial intelligence model, Google's Gemini 3.1 Flash-Lite, through Cloudflare's AI Gateway, with request and response logging turned off. Only billing data is kept (the model, the amount of text processed and the cost), nothing of the image or of the details read. You can also type the details yourself."
+msgid "Dacă fotografiezi buletinul ca să se completeze singur, modelul Gemini 3.1 Flash-Lite de la Google citește seria, numărul, emitentul și data eliberării. Cloudflare AI Gateway, prin Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile pentru depistarea abuzurilor. Poți completa datele și de mână."
+msgstr ""
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
@@ -1567,8 +1587,8 @@ msgid "Poza actului de identitate"
 msgstr "Photo of the identity document"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără dosar sau la 30 de zile după ce declarația a fost anulată ori abandonată."
-msgstr "The photo of the identity document is optional. Only the committee members from the provider see it. It is deleted when the territorial labour inspectorate endorses the file, when the investigation ends without a file, or 30 days after the statement was voided or abandoned."
+msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
+msgstr ""
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Poza actului e păstrată cu declarația."
@@ -2148,6 +2168,10 @@ msgstr "verifier"
 #: src/app/commit-version.tsx
 msgid "Versiune <0>{version}</0>"
 msgstr "Version <0>{version}</0>"
+
+#: src/features/signing/agreement-section.tsx
+msgid "Versiunea actualizată așteaptă semnătura ta."
+msgstr ""
 
 #: src/app/commit-version.tsx
 msgid "Versiunea portalului: {version}, commit {commitSha}"

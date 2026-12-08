@@ -23,6 +23,7 @@ import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 import { Masked } from '@/components/replay';
 import {
   attemptsLeftOf,
@@ -190,8 +191,8 @@ function FileFlow({
           <>
             <p className="text-sm leading-relaxed">
               {onPaper
-                ? 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și copia tehnoredactată, conformă cu originalul pe hârtie. Declarația intră apoi în dosar.'
-                : 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și copia conformă cu declarația semnată electronic. Declarația intră apoi în dosar.'}
+                ? 'Verifică rubrica „Dată în fața mea/noastră” de pe originalul pe hârtie. Cu codul primit, semnezi copia tehnoredactată și certifici că este conformă cu originalul. Declarația intră apoi în dosar.'
+                : 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și certifici copia tehnoredactată ca fiind conformă cu originalul. Declarația intră apoi în dosar.'}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -211,6 +212,11 @@ function FileFlow({
                 <FileText aria-hidden="true" />
                 {onPaper ? 'Vezi originalul' : 'Vezi declarația semnată'}
               </Button>
+              <HelpLink
+                topic="accidente.pune-in-dosar"
+                label="Ajutor pentru Pune în dosar"
+                className="self-center"
+              />
             </div>
           </>
         ) : renewal ? (

@@ -131,6 +131,7 @@ const selects = (call: UpstreamCall, column: string) =>
 
 function upstream(rows: () => unknown[], overrides: UpstreamRoutes = {}) {
   mockUpstream({
+    '/rest/v1/employee_signing_agreements': () => [],
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role: 'specialist' })],
     '/rest/v1/clients': () => [{ id: clientId, stage: 'client', archived_at: null }],
     '/rest/v1/work_accident_cases': () => [accident],
@@ -264,44 +265,59 @@ it('refuses a second open request to the same worker', async () => {
   expect(callsTo(statements, 'POST')).toHaveLength(0);
 });
 
-it('voids with the reason, keeps the row, and asks again when told to', async () => {
-  let voided = false;
-  upstream(() => [statement({ ...(voided ? { state: 'voided' } : {}) })], {
-    [`PATCH ${statements}`]: () => {
-      voided = true;
-      return [];
-    },
-    [`POST ${statements}`]: () => [{ id: newStatementId, employee_id: ioana }],
+it('voids with the reason and creates its replacement in the same write', async () => {
+  upstream(() => [statement()], {
+    '/rest/v1/rpc/void_work_accident_statement': () => newStatementId,
+    [`PATCH ${statements}`]: () => [],
   });
   const response = await request(`${base}/${statementId}/void`, 'POST', {
     reason: 'Declarația descrie alt eveniment.',
     requestAgain: true,
   });
   expect(response.status).toBe(200);
-  const [update] = callsTo(statements, 'PATCH');
-  expect(update!.body).toEqual({
-    state: 'voided',
-    voided_at: now,
-    voided_by: testUser.id,
-    void_reason: 'Declarația descrie alt eveniment.',
+  expect(callsTo('/rest/v1/rpc/void_work_accident_statement', 'POST')[0]!.body).toEqual({
+    p_case_id: caseId,
+    p_client_id: clientId,
+    p_statement_id: statementId,
+    p_expected_state: 'signed',
+    p_reason: 'Declarația descrie alt eveniment.',
+    p_request_again: true,
   });
-  expect(update!.url.searchParams.get('state')).toBe('eq.signed');
-  expect(callsTo(statements, 'DELETE')).toHaveLength(0);
-  expect(callsTo(statements, 'POST')[0]!.body).toEqual([
-    {
-      organization_id: organizationId,
-      client_id: clientId,
-      case_id: caseId,
-      employee_id: ioana,
-      role: 'witness',
-      victim_id: null,
-    },
-  ]);
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});
+
+it('refuses an electronic replacement for a withdrawn worker before voiding', async () => {
+  upstream(() => [statement()], {
+    '/rest/v1/employee_signing_agreements': () => [{ state: 'withdrawn', text_version: 2 }],
+  });
+  const response = await request(`${base}/${statementId}/void`, 'POST', {
+    reason: 'Declarația descrie alt eveniment.',
+    requestAgain: true,
+  });
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('agreement_withdrawn');
+  expect(callsTo('/rest/v1/rpc/void_work_accident_statement')).toHaveLength(0);
+});
+
+it('refuses a stale paper action when the request changed after reading it', async () => {
+  upstream(() => [statement({ state: 'requested', signed_at: null, signed_pdf_path: null })], {
+    [`PATCH ${statements}`]: () => [],
+  });
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId,
+    declarant: null,
+    role: null,
+    victimId: null,
+    statementText: 'Am văzut cum a alunecat.',
+    pageCount: 1,
+  });
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('statement_not_awaiting');
 });
 
 it('turns a request given on paper into a paper statement with its typed text', async () => {
   upstream(() => [statement({ state: 'requested', signed_at: null, signed_pdf_path: null })], {
-    [`PATCH ${statements}`]: () => [],
+    [`PATCH ${statements}`]: () => [{ id: statementId }],
   });
   const response = await request(`${base}/paper`, 'POST', {
     statementId,

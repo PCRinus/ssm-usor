@@ -1,3 +1,5 @@
+import { createHash, randomUUID } from 'node:crypto';
+
 import { expect, test } from '@playwright/test';
 import {
   workAccidentCaseDocumentResponseSchema,
@@ -157,28 +159,54 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
         .upload(storagePath, pdf, { contentType: 'application/pdf' });
       if (uploaded.error) throw uploaded.error;
     }
-    const receiptColumn = await admin
-      .from('work_accident_statements')
-      .select('paper_received_at')
-      .limit(0);
-    if (receiptColumn.error && receiptColumn.error.code !== '42703') throw receiptColumn.error;
+    const signedAt = new Date().toISOString();
     const savedPaper = await admin
       .from('work_accident_statements')
       .update({
         paper_original_path: paperOriginal,
-        ...(receiptColumn.error ? {} : { paper_received_at: new Date().toISOString() }),
+        paper_received_at: signedAt,
       })
       .eq('id', paper.data.id);
     if (savedPaper.error) throw savedPaper.error;
-    const filed = await admin
-      .from('work_accident_statements')
-      .update({
-        state: 'in_dossier',
-        typed_copy_path: typedCopy,
-        filed_at: new Date().toISOString(),
-        filed_by: member.id,
-      })
-      .eq('id', paper.data.id);
+    const sessionId = randomUUID();
+    const session = await admin.from('signing_sessions').insert({
+      id: sessionId,
+      account_id: member.id,
+      place: 'app',
+      channel: 'email',
+      address: member.email,
+      code_hash: 'test',
+      verified_at: signedAt,
+    });
+    if (session.error) throw session.error;
+    const item = await admin.from('signing_session_items').insert({
+      session_id: sessionId,
+      position: 0,
+      statement_id: paper.data.id,
+      statement_party: 'commission_member',
+      statement_digest: 'a'.repeat(64),
+    });
+    if (item.error) throw item.error;
+    const filed = await admin.from('work_accident_statement_signatures').insert({
+      organization_id: organizationId,
+      client_id: clientId,
+      case_id: accident.id,
+      statement_id: paper.data.id,
+      party: 'commission_member',
+      document: 'typed_copy',
+      storage_path: typedCopy,
+      printed_data: {},
+      signer_account_id: member.id,
+      signer_name: 'Cristina Dobre',
+      channel: 'email',
+      address: member.email,
+      code_sent_at: signedAt,
+      code_verified_at: signedAt,
+      digest_before: 'a'.repeat(64),
+      digest_after: createHash('sha256').update(pdf).digest('hex'),
+      certificate_serial: '01',
+      signing_session_id: sessionId,
+    });
     if (filed.error) throw filed.error;
 
     const preview = workAccidentCaseDocumentsResponseSchema.parse(
@@ -267,7 +295,6 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
     const file = await request.get((await download.json()).url);
     expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
   } finally {
-    const deleted = await call(casePath, 'DELETE');
-    expect(deleted.status(), await deleted.text()).toBe(204);
+    await cleanUp();
   }
 });

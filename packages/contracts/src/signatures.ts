@@ -233,6 +233,7 @@ export type SigningAgreementState = z.infer<typeof signingAgreementStateSchema>;
 export const signingAgreementSchema = z
   .object({
     state: signingAgreementStateSchema,
+    textVersion: z.union([z.literal(1), z.literal(2)]).optional(),
     generatedAt: z.iso.datetime({ offset: true }),
     signedAt: z.iso.datetime({ offset: true }).nullable(),
     // The scan of a paper agreement, a file of the client.
@@ -287,6 +288,7 @@ export const signingAgreementStateRequestSchema = z
   .object({
     state: z.enum(['generated', 'signed_on_paper', 'withdrawn', 'in_contract']),
     clientFileId: z.uuid().nullish(),
+    textVersion: z.union([z.literal(1), z.literal(2)]).optional(),
     signedOn: z.iso.date().optional(),
     requestedOn: z.iso.date().optional(),
     requestFileId: z.uuid().nullish(),
@@ -298,6 +300,13 @@ export const signingAgreementStateRequestSchema = z
         path: [path],
         message: `Only an agreement recorded as ${belongsTo} takes this field.`,
       });
+    if (
+      body.textVersion !== undefined &&
+      body.state !== 'signed_on_paper' &&
+      body.state !== 'in_contract'
+    ) {
+      outOfState('textVersion', 'signed_on_paper or in_contract');
+    }
     if (body.signedOn !== undefined && body.state !== 'signed_on_paper') {
       outOfState('signedOn', 'signed_on_paper');
     }
@@ -616,6 +625,8 @@ export const signingItemFailureReasons = [
   'agreement_not_awaiting',
   'agreement_changed',
   'statement_not_awaiting',
+  'statement_agreement_required',
+  'agreement_withdrawn',
   'statement_changed',
   'missing_document_data',
   'client_archived',

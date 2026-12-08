@@ -49,6 +49,7 @@ export type SigningAgreementData = {
     contractNumber: string | null;
   };
   codeChannel: string;
+  agreementTextVersion: number;
 };
 
 const codeChannels: Record<SigningCodeChannel, string> = {
@@ -106,6 +107,7 @@ export function buildSigningAgreementData(facts: SigningAgreementFacts): Signing
       contractNumber: text(employee.contractNumber) || null,
     },
     codeChannel: codeChannels[facts.channel],
+    agreementTextVersion: 2,
   };
 }
 
