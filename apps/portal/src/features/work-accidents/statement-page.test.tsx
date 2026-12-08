@@ -1,6 +1,6 @@
 import '@/test/api-mock';
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -107,6 +107,7 @@ const session = {
 const signedIn = () => fakeAuthClient(fakeSession());
 
 beforeEach(() => {
+  localStorage.clear();
   stubEmployeePortal();
   mockQuery(useGetPortalStatement, { statement: statement() });
   vi.mocked(savePortalStatementDraft).mockImplementation(async (_p, _s, draft) => ({
@@ -181,6 +182,26 @@ describe('Declarația', { timeout: 20_000 }, () => {
     expect(await screen.findByTestId('statement-form')).toBeTruthy();
   });
 
+  it('remembers that the privacy notice was read for this statement, not for another', async () => {
+    const user = userEvent.setup();
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-notice-continue'));
+    expect(await screen.findByTestId('statement-form')).toBeTruthy();
+    cleanup();
+    disposeRuntimes();
+
+    mountPortal(signedIn(), path);
+    expect(await screen.findByTestId('statement-form')).toBeTruthy();
+    expect(screen.queryByTestId('statement-privacy-notice')).toBeNull();
+    cleanup();
+    disposeRuntimes();
+
+    const otherId = '33333333-0000-4000-8000-000000000099';
+    mockQuery(useGetPortalStatement, { statement: statement({ id: otherId }) });
+    mountPortal(signedIn(), `/declaratii/${otherId}`);
+    expect(await screen.findByTestId('statement-privacy-notice')).toBeTruthy();
+  });
+
   it('offers the agreement before a statement when the old text did not cover it', async () => {
     const user = userEvent.setup();
     mockQuery(useGetPortalStatement, {
@@ -216,6 +237,9 @@ describe('Declarația', { timeout: 20_000 }, () => {
     mountPortal(signedIn(), path);
     await user.click(await screen.findByTestId('statement-notice-continue'));
     expect(await screen.findByText(/Angajatorul trebuie să contrasemneze/)).toBeTruthy();
+    const home = screen.getByTestId('statement-home');
+    expect(home.getAttribute('href')).toBe('/');
+    expect(home.textContent).toBe('Înapoi la pagina principală');
     expect(screen.queryByTestId('statement-sign')).toBeNull();
   });
 

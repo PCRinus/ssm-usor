@@ -98,7 +98,7 @@ test('a witness writes and signs an accident statement, and a commission member 
       .eq('employee_id', witnessId);
     if (updated.error) throw updated.error;
     await page.reload();
-    await page.getByTestId('statement-notice-continue').click();
+    await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
     await readIdentityCard(page);
     return;
   }
@@ -108,8 +108,9 @@ test('a witness writes and signs an accident statement, and a commission member 
   await enterAgreementCode(page, email);
   const nextStatementCode = Date.now() + 61_000;
   await page.goto(statementUrl);
-  await page.getByTestId('statement-notice-continue').click();
+  await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
   await expect(agreement).toContainText('Angajatorul trebuie să contrasemneze');
+  await expect(page.getByTestId('statement-home')).toBeVisible();
 
   const employer = await page.context().browser()!.newPage({ locale: 'ro-RO' });
   try {
@@ -122,7 +123,7 @@ test('a witness writes and signs an accident statement, and a commission member 
     await employer.close();
   }
   await page.goto(statementUrl);
-  await page.getByTestId('statement-notice-continue').click();
+  await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
   await page.getByTestId('statement-text').fill('Am văzut cum a alunecat pe rampă și l-am ajutat.');
   await expect(page.getByTestId('statement-domicile-locality')).toHaveValue('Cluj-Napoca');
   await expect(page.getByTestId('statement-domicile-county')).toHaveValue('Cluj');
