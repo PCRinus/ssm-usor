@@ -9,7 +9,7 @@ import type { WorkAccidentDocumentContext } from '@ssm-usor/document-engine';
 
 import type { Database } from '../../database.types';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
-import { romanianDay } from '../../lib/romanian';
+import { romanianDay, romanianTime } from '../../lib/romanian';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
 import type { CaseDetailRow } from './cases';
 
@@ -25,13 +25,6 @@ type Worker = NonNullable<Awaited<ReturnType<typeof workers>>['data']>[number];
 type Victim = CaseDetailRow['work_accident_victims'][number];
 export type Statement = Database['public']['Tables']['work_accident_statements']['Row'];
 type Employer = WorkAccidentDocumentContext['client'];
-
-const timeInRomania = new Intl.DateTimeFormat('ro-RO', {
-  timeZone: 'Europe/Bucharest',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 
 function countyName(code: string | null) {
   const parsed = countyCodeSchema.safeParse(code);
@@ -282,7 +275,7 @@ export async function loadWorkAccidentDocumentContext(
     event: {
       kind: accident.kind,
       date,
-      time: timeInRomania.format(new Date(accident.occurred_at)),
+      time: romanianTime(accident.occurred_at),
       county: eventWorkplace ? countyName(eventWorkplace.county_code) : null,
       locality: eventWorkplace?.locality ?? null,
       place: {

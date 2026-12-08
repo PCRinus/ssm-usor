@@ -288,7 +288,6 @@ export async function generateCaseDocument(
   options: CaseDocumentOwner & {
     sending?: WorkAccidentCoverLetterSending;
     dossier?: WorkAccidentDocumentContext['dossier'];
-    statementFacts?: WorkAccidentDocumentContext['statement'];
   } = {}
 ) {
   const { db, accident } = scope;
@@ -320,7 +319,6 @@ export async function generateCaseDocument(
   }
   const warnings: WorkAccidentDocumentWarning[] = [];
   const context = await loadWorkAccidentDocumentContext(db, accident, statement, warnings);
-  if (options.statementFacts) context.statement = options.statementFacts;
   if (options.dossier) context.dossier = options.dossier;
   if (options.sending)
     context.letter = coverLetter(accident, await readCaseDocuments(db, accident), options.sending);
