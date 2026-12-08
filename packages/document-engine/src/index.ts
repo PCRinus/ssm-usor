@@ -21,6 +21,13 @@ export {
 } from './citations';
 export { textWidth } from './content-widths';
 export {
+  emptyEventRegisters,
+  eventRegisterAnnexes,
+  eventRegisterData,
+  type EventRegisterRow,
+  type EventRegisterRows,
+} from './event-registers';
+export {
   buildFiamAnnexData,
   buildFiamData,
   type FiamAnnexContext,

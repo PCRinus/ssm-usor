@@ -140,8 +140,8 @@
       "title": "Tematica și programul de instruire",
       "file": "4.1_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Un tabel nu mai lasă un singur rând pe pagina următoare, sub capul de tabel repetat."
+        "kind": "correction",
+        "note": "Registrele se completează din dosarele de accidente, cu rânduri libere pentru înscrierile pe hârtie."
       }
     },
     {

@@ -52,6 +52,7 @@ from fonts import arial_part, in_arial_alone
 from signatures import fire_signing_space, signing_space
 from landscape_binding import landscape_bound_on_top
 from risk_assessment import NAME as RISK_ASSESSMENT, risk_assessment, sized_breaks
+from event_registers import register_rows
 from table_style import (P_PR_ORDER, R_PR_ORDER, draws_house_tables, edit_properties, house_tables_part, in_schema_order,
                          in_schema_values,
                          marked_for_content_widths, put)
@@ -2236,6 +2237,8 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
                 xml = re.sub(r'(<w:pgNumType\b[^>]*?) w:start="\d+"', r'\1', xml)
                 if item.filename == 'word/document.xml':
                     xml = hidden_bookmarks(xml)
+                    if file_name == '7.1_event_registers.docx':
+                        xml = register_rows(xml)
                     if ssm_style:
                         xml = marked_for_content_widths(signing_space(xml), file_name)
                     xml = cap_keep_chains(keep_lead_ins(xml, styles, typeset), styles)

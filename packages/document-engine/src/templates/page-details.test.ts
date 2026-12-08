@@ -53,7 +53,7 @@ describe('the details of the occupational safety set’s pages', () => {
     expect(tables).toHaveLength(4);
     for (const table of tables) {
       const rows = (table.match(/<w:tr\b[\s\S]*?<\/w:tr>/g) ?? []).filter((row) =>
-        /<w:t>\d+\.<\/w:t>/.test(row)
+        /\{\{\$index\}\}\./.test(row)
       );
       expect(new Set(rows.map((row) => /<w:trHeight w:val="(\d+)"/.exec(row)?.[1]))).toEqual(
         new Set(['616'])
