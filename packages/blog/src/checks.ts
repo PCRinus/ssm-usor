@@ -1,11 +1,5 @@
 import { type ActReading, plainNumber, superscriptDigits } from './law';
-import {
-  actCurrency,
-  extractLeiAmounts,
-  formatLei,
-  oldLeiMention,
-  redenominationFactor,
-} from './lei';
+import { extractLeiAmounts, formatLei, oldLeiMention, redenominationFactor } from './lei';
 
 export const limits = {
   title: 65,
@@ -159,15 +153,13 @@ const hasAmount = (values: number[], target: number) =>
   values.some((value) => Math.abs(value - target) < 1e-6);
 
 export function leiFindings(draft: Draft, readings: ActReading[]): Finding[] {
-  const oldReadings = readings.filter(
-    (reading) => actCurrency(reading.act, reading.title) === 'old'
-  );
+  const oldReadings = readings.filter((reading) => reading.lei === 'old');
   if (oldReadings.length === 0) return [];
   const oldLawValues = oldReadings.flatMap((reading) =>
     reading.passages.flatMap((passage) => extractLeiAmounts(passage.text).map((item) => item.value))
   );
   const newLawValues = readings
-    .filter((reading) => actCurrency(reading.act, reading.title) !== 'old')
+    .filter((reading) => reading.lei !== 'old')
     .flatMap((reading) =>
       reading.passages.flatMap((passage) =>
         extractLeiAmounts(passage.text).map((item) => item.value)
@@ -183,17 +175,17 @@ export function leiFindings(draft: Draft, readings: ActReading[]): Finding[] {
   for (const { raw, value } of extractLeiAmounts(combined)) {
     if (hasAmount(seen, value)) continue;
     seen.push(value);
+    if (hasAmount(oldLawValues, value * redenominationFactor) || hasAmount(newLawValues, value)) {
+      continue;
+    }
     const amount = value === 1 ? '1 leu' : `${raw} lei`;
-    if (hasAmount(oldLawValues, value) && !hasAmount(newLawValues, value)) {
+    if (hasAmount(oldLawValues, value)) {
       findings.push({
         kind: 'old_lei_amount',
         amount,
         converted: formatLei(value / redenominationFactor),
       });
-    } else if (
-      !hasAmount(oldLawValues, value * redenominationFactor) &&
-      !hasAmount(newLawValues, value)
-    ) {
+    } else {
       findings.push({ kind: 'unmatched_lei_amount', amount });
     }
   }
@@ -267,7 +259,7 @@ export function describeFinding(finding: Finding) {
     case 'old_lei_amount':
       return `The post states an old-lei amount (${finding.amount}); write only the converted amount (${finding.converted}).`;
     case 'unmatched_lei_amount':
-      return `The post states ${finding.amount}, which has no matching amount in the law text (neither an old-lei figure divided by 10.000 nor a post-2005 figure).`;
+      return `The post states ${finding.amount}, which has no matching amount in the law text (neither an old-lei figure divided by 10.000 nor a current-lei figure).`;
     case 'old_lei_mention':
       return `The post mentions old currency or redenomination („${finding.text}”); state only today's lei amount.`;
   }

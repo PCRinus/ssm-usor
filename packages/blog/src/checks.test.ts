@@ -215,6 +215,7 @@ describe('leiFindings', () => {
     portalId: 23101,
     url: 'https://legislatie.just.ro/Public/DetaliiDocument/23101',
     consolidatedOn: null,
+    lei: 'old',
     passages: [
       {
         act: 'oug-99-2000',
@@ -278,11 +279,52 @@ describe('leiFindings', () => {
     ]);
   });
 
-  it('fails when the post mentions old lei or redenomination', () => {
+  it('fails when the post mentions old lei or redenomination, without tripping on "rol"', () => {
     const findings = leiFindings(draft('După denominare, amenda este de 1.500 lei (art. 10).'), [
       oug99,
     ]);
     expect(findings).toEqual([{ kind: 'old_lei_mention', text: 'denominare' }]);
+    expect(
+      leiFindings(draft('Angajatorul are un rol important; amenda este de 1.500 lei.'), [oug99])
+    ).toEqual([]);
+  });
+
+  it('accepts a converted amount even when the same number also appears in the old act', () => {
+    const overlapping: ActReading = {
+      ...oug99,
+      passages: [
+        {
+          ...oug99.passages[0]!,
+          text: 'Amendă de la 1.000 lei la 10.000.000 lei.',
+        },
+      ],
+    };
+    expect(leiFindings(draft('Amenda ajunge la 1.000 lei (art. 10).'), [overlapping])).toEqual([]);
+    expect(leiFindings(draft('Amenda ajunge la 10.000.000 lei (art. 10).'), [overlapping])).toEqual(
+      [{ kind: 'old_lei_amount', amount: '10.000.000 lei', converted: '1.000 lei' }]
+    );
+  });
+
+  it('ignores pre-2005 acts marked lei: new', () => {
+    const codulMuncii: ActReading = {
+      act: 'lege-53-2003',
+      title: 'LEGE nr. 53 din 24 ianuarie 2003',
+      portalId: 41625,
+      url: 'https://legislatie.just.ro/Public/DetaliiDocument/41625',
+      consolidatedOn: '2026-01-01',
+      lei: 'new',
+      passages: [
+        {
+          act: 'lege-53-2003',
+          reference: 'art. 260',
+          label: '260',
+          kind: 'article',
+          where: null,
+          text: 'Se sancționează cu amendă de la 5.000 lei la 10.000 lei.',
+        },
+      ],
+    };
+    expect(leiFindings(draft('Amenda este de 5.000–10.000 lei.'), [codulMuncii])).toEqual([]);
   });
 
   it('allows post-2005 amounts alongside converted old-lei amounts when a post cites both', () => {

@@ -7,10 +7,14 @@ export const topics = ['servicii-externe', 'ssm', 'su-psi', 'noutati'] as const;
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+export const leiCurrencySchema = z.enum(['old', 'new']);
+export type LeiCurrency = z.infer<typeof leiCurrencySchema>;
+
 export const lawSourceSchema = z.object({
   act: z.string().regex(/^[a-z]+-[0-9a-z]+-\d{4}$/),
   portalId: z.number().int().positive(),
   articles: z.array(z.string().min(1)).min(1),
+  lei: leiCurrencySchema.optional(),
 });
 
 export const backlogEntrySchema = z.object({

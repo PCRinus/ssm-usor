@@ -1,56 +1,12 @@
-export type ActCurrency = 'old' | 'new' | 'uncertain';
+import type { LeiCurrency } from './backlog';
 
-export const redenominationDate = '2005-07-01';
+export const redenominationYear = 2005;
 export const redenominationFactor = 10_000;
 
-const romanianMonths: Record<string, string> = {
-  ianuarie: '01',
-  februarie: '02',
-  martie: '03',
-  aprilie: '04',
-  mai: '05',
-  iunie: '06',
-  iulie: '07',
-  august: '08',
-  septembrie: '09',
-  octombrie: '10',
-  noiembrie: '11',
-  decembrie: '12',
-};
-
-function isoDate(day: string, month: string, year: string): string | null {
-  const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso ? null : iso;
-}
-
-export function parseActDate(title: string, expectedYear?: number): string | null {
-  for (const match of title.matchAll(/\bdin\s+(\d{1,2})\s+(\p{L}+)\s+(\d{4})\b/giu)) {
-    const [, day, monthWord, year] = match;
-    if (expectedYear !== undefined && Number(year) !== expectedYear) continue;
-    const month = romanianMonths[monthWord!.toLowerCase()];
-    if (!month) continue;
-    const date = isoDate(day!, month, year!);
-    if (date) return date;
-  }
-  for (const match of title.matchAll(/\bdin\s+(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/gi)) {
-    const [, day, month, year] = match;
-    if (expectedYear !== undefined && Number(year) !== expectedYear) continue;
-    const date = isoDate(day!, month!, year!);
-    if (date) return date;
-  }
-  return null;
-}
-
-export function actCurrency(act: string, title: string): ActCurrency {
+export function actYear(act: string): number {
   const match = /^([a-z]+)-([0-9a-z]+)-(\d{4})$/.exec(act);
   if (!match) throw new Error(`${act} is not an act id like hg-1425-2006.`);
-  const year = Number(match[3]);
-  if (year < 2005) return 'old';
-  if (year > 2005) return 'new';
-  const date = parseActDate(title, 2005);
-  if (!date) return 'uncertain';
-  return date < redenominationDate ? 'old' : 'new';
+  return Number(match[3]);
 }
 
 export function formatRomanianNumber(value: number): string {
@@ -66,7 +22,8 @@ export function formatLei(value: number): string {
 
 export type LeiAmount = { raw: string; value: number };
 
-const romanianNumber = String.raw`(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[\u00a0 ]\d{3})+|\d+)(?:,\d{1,2})?(?:\s+(?:milioane|milion|mii|mie))?`;
+const scalePattern = /\s+(?:de\s+)?(milioane|milion|mii|mie)$/i;
+const romanianNumber = String.raw`(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[\u00a0 ]\d{3})+|\d+)(?:,\d{1,2})?(?:\s+(?:de\s+)?(?:milioane|milion|mii|mie)(?![\p{L}]))?`;
 const leiUnit = String.raw`\s+(?:de\s+)?(?:lei|leu|RON)(?![\p{L}])`;
 const rangeTail = String.raw`(?:(?:\s*[–-]\s*|\s+(?:la|și|si|sau)\s+)${romanianNumber})`;
 const listPrefix = String.raw`(?:${romanianNumber},\s+)*`;
@@ -77,18 +34,24 @@ const leiPhrase = new RegExp(
 const numberToken = new RegExp(romanianNumber, 'giu');
 const nonMoneyPrefix = /(?:art\.|articolul|alin\.|nr\.|pct\.|anexa|în|din)\s*$/iu;
 
+function scaleOf(raw: string): { factor: number; word: string; index: number } | null {
+  const match = scalePattern.exec(raw.trim());
+  if (!match) return null;
+  const word = match[1]!;
+  return {
+    factor: word.toLowerCase().startsWith('mili') ? 1_000_000 : 1_000,
+    word,
+    index: match.index,
+  };
+}
+
 export function parseRomanianNumber(raw: string): number {
   const trimmed = raw.trim();
-  const scaleMatch = /\s+(milioane|milion|mii|mie)$/i.exec(trimmed);
-  const scale = scaleMatch
-    ? scaleMatch[1]!.toLowerCase().startsWith('mili')
-      ? 1_000_000
-      : 1_000
-    : 1;
-  const digits = (scaleMatch ? trimmed.slice(0, scaleMatch.index) : trimmed)
+  const scale = scaleOf(trimmed);
+  const digits = (scale ? trimmed.slice(0, scale.index) : trimmed)
     .replace(/[.\u00a0 ]/g, '')
     .replace(',', '.');
-  return Number(digits) * scale;
+  return Number(digits) * (scale?.factor ?? 1);
 }
 
 // Markdown emphasis around amounts (e.g. **1.500**–**2.500 lei**) is removed before scanning.
@@ -101,9 +64,16 @@ export function extractLeiAmounts(text: string): LeiAmount[] {
     const tokens = [...match[1]!.matchAll(numberToken)].map((token) => token[0]);
     const before = clean.slice(Math.max(0, match.index - 20), match.index);
     const relevant = tokens.length > 1 && nonMoneyPrefix.test(before) ? tokens.slice(1) : tokens;
+    const trailingScale = relevant.length > 1 ? scaleOf(relevant.at(-1)!) : null;
     for (const raw of relevant) {
-      const value = parseRomanianNumber(raw);
-      if (Number.isFinite(value)) amounts.push({ raw, value });
+      const ownScale = scaleOf(raw);
+      let value = parseRomanianNumber(raw);
+      let display = raw;
+      if (trailingScale && !ownScale && value < 1_000) {
+        value *= trailingScale.factor;
+        display = `${raw} ${trailingScale.word}`;
+      }
+      if (Number.isFinite(value)) amounts.push({ raw: display, value });
     }
   }
   return amounts;
@@ -120,17 +90,35 @@ export function uniqueLeiValues(texts: string[]): number[] {
 }
 
 export function oldLeiMention(text: string): string | null {
-  return /\blei\s+vechi\b|\bdenominar\p{L}*|\bROL\b/iu.exec(plainText(text))?.[0] ?? null;
+  const clean = plainText(text);
+  return (
+    /\blei\s+vechi\b|\bdenominar\p{L}*/iu.exec(clean)?.[0] ?? /\bROL\b/.exec(clean)?.[0] ?? null
+  );
 }
 
-export function currencyNote(act: string, title: string, passageTexts: string[]): string | null {
-  const currency = actCurrency(act, title);
-  if (currency === 'new') return null;
-  if (currency === 'uncertain') {
-    return 'Notă monedă (act din 2005 fără dată clară în titlu): nu s-a putut determina dacă actul este anterior sau posterior denominării din 1 iulie 2005 (Legea nr. 348/2004). Nu ghici din mărimea sumelor; marchează orice sumă în lei din acest act ca `dated` și cere verificarea ei de către editor.';
-  }
+export function currencyNote(
+  act: string,
+  lei: LeiCurrency | undefined,
+  passageTexts: string[]
+): string | null {
+  const year = actYear(act);
+  if (lei === 'new') return null;
   const values = uniqueLeiValues(passageTexts);
   if (values.length === 0) return null;
+  if (lei === undefined) {
+    if (year > redenominationYear) return null;
+    throw new Error(
+      `${act} is dated ${year} and its fetched passages contain lei amounts (${values.map(formatLei).join(', ')}). Set \`lei: old\` or \`lei: new\` on this source in packages/blog/backlog.yaml after checking whether the text states pre-2005 or today's lei.`
+    );
+  }
+  for (const value of values) {
+    const converted = value / redenominationFactor;
+    if (converted < 1) {
+      throw new Error(
+        `${act} is marked \`lei: old\`, but dividing ${formatLei(value)} by ${formatRomanianNumber(redenominationFactor)} gives ${formatLei(converted)} (less than 1 leu); check whether the source already uses today's lei (\`lei: new\`).`
+      );
+    }
+  }
   return [
     'Notă monedă (lei vechi, act anterior denominării din 1 iulie 2005, Legea nr. 348/2004, 10.000 lei vechi = 1 leu): sumele din acest act sunt în lei vechi. Scrie în articol DOAR suma convertită în lei actuali din lista de mai jos; nu scrie niciodată suma veche și nu menționa „lei vechi” sau „denominare”.',
     ...values.map(

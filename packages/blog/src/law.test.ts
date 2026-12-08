@@ -138,6 +138,11 @@ describe('resolveSource', () => {
     expect(() => resolveSource(source(['art. 81¹']), fetched)).toThrow(/holds no text/);
   });
 
+  it('carries an explicit lei setting onto the reading', () => {
+    const reading = resolveSource({ ...source(['art. 34']), lei: 'new' }, fetched);
+    expect(reading.lei).toBe('new');
+  });
+
   it('stops at a range whose ends are missing', () => {
     expect(() => resolveSource(source(['art. 79–83']), fetched)).toThrow(/not found whole/);
   });
@@ -159,7 +164,7 @@ describe('lawText', () => {
     expect(law).toContain('### H.G. nr. 1425/2006, art. 1 (Anexa)\n');
   });
 
-  it('adds a deterministic conversion note for pre-2005 acts and keeps the original passage text', () => {
+  it('adds a deterministic conversion note for acts marked lei: old and keeps the original passage text', () => {
     const law = lawText(
       [
         {
@@ -168,6 +173,7 @@ describe('lawText', () => {
           portalId: 23101,
           url: 'https://legislatie.just.ro/Public/DetaliiDocument/23101',
           consolidatedOn: '2001-07-24',
+          lei: 'old',
           passages: [
             {
               act: 'oug-99-2000',
@@ -187,20 +193,48 @@ describe('lawText', () => {
     expect(law).toContain('amendă de la 15.000.000 lei la 25.000.000 lei.');
   });
 
-  it('flags a 2005 act whose date cannot be determined', () => {
+  it('stops when an act dated up to 2005 holds lei amounts without an explicit lei setting', () => {
+    expect(() =>
+      lawText(
+        [
+          {
+            act: 'lege-53-2003',
+            title: 'LEGE nr. 53/2003',
+            portalId: 1,
+            url: 'https://legislatie.just.ro/Public/DetaliiDocument/1',
+            consolidatedOn: null,
+            passages: [
+              {
+                act: 'lege-53-2003',
+                reference: 'art. 260',
+                label: '260',
+                kind: 'article',
+                where: null,
+                text: 'Se sancționează cu amendă de 5.000 lei.',
+              },
+            ],
+          },
+        ],
+        '2026-12-09'
+      )
+    ).toThrow(/lege-53-2003.*lei: old.*lei: new/);
+  });
+
+  it('omits the conversion note when a pre-2005 act is marked lei: new', () => {
     const law = lawText(
       [
         {
-          act: 'hg-500-2005',
-          title: 'HOTĂRÂRE nr. 500/2005',
+          act: 'lege-53-2003',
+          title: 'LEGE nr. 53/2003',
           portalId: 1,
           url: 'https://legislatie.just.ro/Public/DetaliiDocument/1',
           consolidatedOn: null,
+          lei: 'new',
           passages: [
             {
-              act: 'hg-500-2005',
-              reference: 'art. 1',
-              label: '1',
+              act: 'lege-53-2003',
+              reference: 'art. 260',
+              label: '260',
               kind: 'article',
               where: null,
               text: 'Se sancționează cu amendă de 5.000 lei.',
@@ -210,7 +244,7 @@ describe('lawText', () => {
       ],
       '2026-12-09'
     );
-    expect(law).toContain('act din 2005 fără dată clară în titlu');
+    expect(law).not.toContain('Notă monedă');
   });
 });
 

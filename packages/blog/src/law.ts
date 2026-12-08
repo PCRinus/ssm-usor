@@ -6,7 +6,7 @@ import {
   unitsOf,
 } from '@ssm-usor/legislation-check';
 
-import type { LawSource } from './backlog';
+import type { LawSource, LeiCurrency } from './backlog';
 import { currencyNote } from './lei';
 
 const actKinds: Record<string, string> = {
@@ -105,6 +105,7 @@ export type ActReading = {
   portalId: number;
   url: string;
   consolidatedOn: string | null;
+  lei?: LeiCurrency;
   passages: LawPassage[];
 };
 
@@ -203,6 +204,7 @@ export function resolveSource(source: LawSource, fetched: FetchedActText): ActRe
     portalId: source.portalId,
     url: fetched.url,
     consolidatedOn: fetched.consolidatedOn,
+    ...(source.lei ? { lei: source.lei } : {}),
     passages,
   };
 }
@@ -222,7 +224,7 @@ export function lawText(readings: ActReading[], readOn: string) {
     );
     const note = currencyNote(
       reading.act,
-      reading.title,
+      reading.lei,
       reading.passages.map((passage) => passage.text)
     );
     if (note) parts.push(note, '');

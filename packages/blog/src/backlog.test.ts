@@ -44,6 +44,13 @@ describe('parseBacklog', () => {
   it('refuses an unknown topic', () => {
     expect(() => parseBacklog(entry('a').replace('topic: ssm', 'topic: blog'))).toThrow();
   });
+
+  it('accepts lei: old or lei: new on a source and refuses any other value', () => {
+    const withLei = (value: string) => `${entry('a')}      lei: ${value}\n`;
+    expect(parseBacklog(withLei('old'))[0]!.sources[0]!.lei).toBe('old');
+    expect(parseBacklog(withLei('new'))[0]!.sources[0]!.lei).toBe('new');
+    expect(() => parseBacklog(withLei('uncertain'))).toThrow();
+  });
 });
 
 describe('pickEntry', () => {

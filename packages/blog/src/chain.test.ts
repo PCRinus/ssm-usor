@@ -232,6 +232,61 @@ describe('draftPost', () => {
     expect(result.revised).toBe(false);
     expect(result.review).toEqual(dated);
   });
+
+  it('stops before any model call when a pre-2005 act has lei amounts and no lei field', async () => {
+    const fake = fakeModels([supported]);
+    const { deps: chain } = deps(fake.models);
+    chain.readLaw = async () => [
+      {
+        act: 'lege-53-2003',
+        title: 'LEGE nr. 53/2003',
+        portalId: 41625,
+        url: 'https://legislatie.just.ro/Public/DetaliiDocument/41625',
+        consolidatedOn: '2026-01-01',
+        passages: [
+          {
+            act: 'lege-53-2003',
+            reference: 'art. 260',
+            label: '260',
+            kind: 'article',
+            where: null,
+            text: 'Amendă de 5.000 lei.',
+          },
+        ],
+      },
+    ];
+    await expect(draftPost(chain, entry)).rejects.toThrow(/lege-53-2003.*lei: old.*lei: new/);
+    expect(fake.texts).toEqual([]);
+    expect(fake.structured).toEqual([]);
+  });
+
+  it('stops before any model call when lei: old converts an amount below 1 leu', async () => {
+    const fake = fakeModels([supported]);
+    const { deps: chain } = deps(fake.models);
+    chain.readLaw = async () => [
+      {
+        act: 'lege-53-2003',
+        title: 'LEGE nr. 53/2003',
+        portalId: 41625,
+        url: 'https://legislatie.just.ro/Public/DetaliiDocument/41625',
+        consolidatedOn: '2026-01-01',
+        lei: 'old',
+        passages: [
+          {
+            act: 'lege-53-2003',
+            reference: 'art. 260',
+            label: '260',
+            kind: 'article',
+            where: null,
+            text: 'Amendă de 5.000 lei.',
+          },
+        ],
+      },
+    ];
+    await expect(draftPost(chain, entry)).rejects.toThrow(/lege-53-2003.*less than 1 leu/);
+    expect(fake.texts).toEqual([]);
+    expect(fake.structured).toEqual([]);
+  });
 });
 
 describe('bucharestDate', () => {

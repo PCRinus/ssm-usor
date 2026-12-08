@@ -2,7 +2,8 @@
 # post (apps/marketing/src/content/blog/<slug>.md) does not exist yet, or the one named by
 # --slug. Each source is an act by its legislation id and portal id, with the articles the post
 # rests on: "art. 34", "art. 76–100" (80¹ included), "art. 41 alin. (1)" (the whole article is
-# read) or "anexa nr. 10". The reader, outcome and outline are the writer's brief.
+# read) or "anexa nr. 10". Sources dated up to 2005 whose fetched articles state lei amounts also
+# set `lei: old` or `lei: new`. The reader, outcome and outline are the writer's brief.
 
 - slug: abilitarea-serviciului-extern-ssm
   topic: servicii-externe
@@ -208,3 +209,4 @@
     - act: oug-99-2000
       portalId: 23101
       articles: ['art. 1–11']
+      lei: old
