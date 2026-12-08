@@ -192,7 +192,6 @@ export async function invite(
   return deliver(c, admin, await createInvitation(createDataClient(c), args));
 }
 
-/** An employee invited to the portal as from the participants screen (ADR 022). */
 export const inviteEmployee = (
   c: Context<ApiEnv>,
   clientId: string,

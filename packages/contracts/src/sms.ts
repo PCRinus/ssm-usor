@@ -46,7 +46,6 @@ export const signatureRequestSmsSchema = z.object({
 
 export type SignatureRequestSms = z.infer<typeof signatureRequestSmsSchema>;
 
-/** Asks a worker for a statement about an accident (ADR 050). */
 export const statementRequestSmsSchema = z.object({
   to: recipientSchema,
   portalUrl: z.url(),
