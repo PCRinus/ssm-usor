@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { workAccidentKinds } from '@ssm-usor/contracts';
+import { type CountyCode, workAccidentKinds } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -14,6 +14,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { toast } from '@ssm-usor/ui/lib/toast';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -24,11 +25,12 @@ import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
+import { CountyCombobox } from '@/features/clients/county-combobox';
 import { dateToIso, isoToDate, todayIso } from '@/lib/dates';
 
 import { occurredAt, otherPlace } from './intake-schema';
 import type { AccidentCase } from './steps/step-parts';
-import { caseFailure, useCaseActions } from './use-case-actions';
+import { caseFormFailure, useCaseActions } from './use-case-actions';
 import { kindLabels } from './work-accident-labels';
 
 const required = (message: string) => z.string().trim().min(1, message);
@@ -51,6 +53,7 @@ const factsFormSchema = z
     place: required('Alege unde s-a întâmplat.'),
     otherAddress: z.string().max(500),
     otherCompany: z.string().max(300),
+    otherCounty: z.string(),
     exactPlace: z.string().max(500),
     description: required('Scrie pe scurt ce s-a întâmplat.').max(10000),
     itmOverride: z.boolean(),
@@ -103,6 +106,7 @@ function toFormValues(accident: AccidentCase): FactsFormValues {
     place: place.type === 'client_workplace' ? place.workplaceId : otherPlace,
     otherAddress: place.type === 'other' ? place.address : '',
     otherCompany: place.type === 'other' ? place.companyName : '',
+    otherCounty: place.type === 'other' ? (place.countyCode ?? '') : '',
     exactPlace: accident.exactPlace ?? '',
     description: accident.description,
     itmOverride: accident.routeOverride === 'itm',
@@ -135,6 +139,7 @@ export function CaseFactsDialog({
 function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose: () => void }) {
   const { request, key } = useApi();
   const actions = useCaseActions(accident);
+  const [expectedUpdatedAt] = useState(accident.updatedAt);
   const workplaces = useListWorkplaces(accident.clientId, {
     request,
     query: { queryKey: key(getListWorkplacesQueryKey(accident.clientId)) },
@@ -147,10 +152,15 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
   const { errors, isSubmitting: busy } = form.formState;
   useHoldOpen(busy);
   const place = useWatch({ control: form.control, name: 'place' });
+  const current = accident.place.type === 'client_workplace' ? accident.place : null;
+  const otherWorkplaces = (workplaces.data?.items ?? []).filter(
+    ({ id }) => id !== current?.workplaceId
+  );
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       await actions.update({
+        expectedUpdatedAt,
         kind: values.kind,
         occurredAt: occurredAt(values)!,
         place:
@@ -159,6 +169,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                 type: 'other',
                 companyName: values.otherCompany.trim(),
                 address: values.otherAddress.trim(),
+                countyCode: (values.otherCounty || null) as CountyCode | null,
               }
             : { type: 'client_workplace', workplaceId: values.place },
         exactPlace: textOrNull(values.exactPlace),
@@ -178,7 +189,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
       onClose();
     } catch (cause) {
       form.setError('root.server', {
-        message: caseFailure(cause, 'Nu am putut salva datele. Încearcă din nou.'),
+        message: caseFormFailure(cause, 'Nu am putut salva datele. Încearcă din nou.'),
       });
     }
   });
@@ -248,9 +259,16 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
               id="facts-place"
               data-testid="facts-place"
               disabled={busy}
+              aria-invalid={Boolean(errors.place)}
+              aria-describedby={describe('place', 'facts-place')}
               {...form.register('place')}
             >
-              {(workplaces.data?.items ?? []).map((workplace) => (
+              {current && (
+                <NativeSelectOption value={current.workplaceId}>
+                  {current.archived ? `${current.name} (arhivat)` : current.name}
+                </NativeSelectOption>
+              )}
+              {otherWorkplaces.map((workplace) => (
                 <NativeSelectOption key={workplace.id} value={workplace.id}>
                   {workplace.name}
                 </NativeSelectOption>
@@ -290,6 +308,22 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                   aria-invalid={Boolean(errors.otherCompany)}
                   aria-describedby={describe('otherCompany', 'facts-other-company')}
                   {...form.register('otherCompany')}
+                />
+              </Field>
+              <Field id="facts-other-county" label="Județul" mark="optional">
+                <Controller
+                  control={form.control}
+                  name="otherCounty"
+                  render={({ field }) => (
+                    <CountyCombobox
+                      id="facts-other-county"
+                      testId="facts-other-county"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      disabled={busy}
+                    />
+                  )}
                 />
               </Field>
             </>

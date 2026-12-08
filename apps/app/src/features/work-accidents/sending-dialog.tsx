@@ -1,5 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { workAccidentSendingAnswers, workAccidentSendingChannels } from '@ssm-usor/contracts';
+import {
+  printedDate,
+  workAccidentSendingAnswers,
+  workAccidentSendingChannels,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
@@ -19,6 +23,7 @@ import { toast } from '@ssm-usor/ui/lib/toast';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
+import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
@@ -26,23 +31,31 @@ import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { isoToDate, todayIso } from '@/lib/dates';
 
+import { currentEvidence } from './evidence-files';
 import type { AccidentCase, AccidentStep } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
-import { stepTitle } from './work-accident-format';
+import { eventDay, stepTitle } from './work-accident-format';
 import { answerLabels, channelLabels } from './work-accident-labels';
 
-const sendingFormSchema = z.object({
-  sentOn: z.string().refine((value) => isoToDate(value) !== undefined, 'Alege data trimiterii.'),
-  recipient: z.string().trim().min(1, 'Scrie cui ai trimis.').max(300),
-  channel: z.enum(workAccidentSendingChannels),
-  registrationNumber: z.string().max(150),
-  answer: z.union([z.enum(workAccidentSendingAnswers), z.literal('')]),
-  answerNote: z.string().max(4000),
-  evidenceFileIds: z.array(z.string()),
-  complete: z.boolean(),
-});
+const sendingFormSchema = (min: string) =>
+  z.object({
+    sentOn: z
+      .string()
+      .refine((value) => isoToDate(value) !== undefined, 'Alege data trimiterii.')
+      .refine(
+        (value) => value >= min,
+        `Alege o dată din ${printedDate(min)} încoace, ziua evenimentului.`
+      ),
+    recipient: z.string().trim().min(1, 'Scrie cui ai trimis.').max(300),
+    channel: z.enum(workAccidentSendingChannels),
+    registrationNumber: z.string().max(150),
+    answer: z.union([z.enum(workAccidentSendingAnswers), z.literal('')]),
+    answerNote: z.string().max(4000),
+    evidenceFileIds: z.array(z.string()),
+    complete: z.boolean(),
+  });
 
-type SendingFormValues = z.infer<typeof sendingFormSchema>;
+type SendingFormValues = z.infer<ReturnType<typeof sendingFormSchema>>;
 
 export function SendingDialog({
   open,
@@ -78,8 +91,10 @@ function SendingForm({
   onClose: () => void;
 }) {
   const actions = useCaseActions(accident);
+  const min = eventDay(accident);
+  const files = currentEvidence(accident.files);
   const form = useForm<SendingFormValues>({
-    resolver: zodResolver(sendingFormSchema),
+    resolver: zodResolver(sendingFormSchema(min)),
     defaultValues: {
       sentOn: todayIso(),
       recipient,
@@ -121,12 +136,9 @@ function SendingForm({
           completed: true,
           ...(step.victimId ? { victimId: step.victimId } : {}),
         });
-      } catch (cause) {
+      } catch {
         toast.error(
-          caseFailure(
-            cause,
-            'Trimiterea a fost salvată, dar pasul nu s-a putut marca ca făcut. Marchează-l din pagină.'
-          )
+          'Trimiterea a fost salvată, dar pasul nu s-a putut marca ca făcut. Marchează-l din pagină.'
         );
         onClose();
         return;
@@ -145,7 +157,7 @@ function SendingForm({
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
           <DialogTitle>Înregistrează trimiterea</DialogTitle>
-          <DialogDescription>{stepTitle(step, accident.victims)}</DialogDescription>
+          <DialogDescription {...replayMask}>{stepTitle(step, accident.victims)}</DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
           <Field id="sending-sent-on" label="Data trimiterii" mark="required" error={errors.sentOn}>
@@ -157,9 +169,11 @@ function SendingForm({
                   id="sending-sent-on"
                   testId="sending-sent-on"
                   value={field.value}
+                  min={min}
                   max={todayIso()}
                   disabled={busy}
                   invalid={Boolean(errors.sentOn)}
+                  describedBy={errors.sentOn ? 'sending-sent-on-error' : undefined}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   required
@@ -194,6 +208,7 @@ function SendingForm({
               autoComplete="off"
               disabled={busy}
               aria-invalid={Boolean(errors.recipient)}
+              aria-describedby={errors.recipient ? 'sending-recipient-error' : undefined}
               {...form.register('recipient')}
             />
           </Field>
@@ -234,10 +249,10 @@ function SendingForm({
               {...form.register('answerNote')}
             />
           </Field>
-          {accident.files.length > 0 && (
+          {files.length > 0 && (
             <fieldset className="grid gap-2 sm:col-span-2">
               <legend className="mb-1 text-sm font-medium">Probe trimise</legend>
-              {accident.files.map((file) => (
+              {files.map((file) => (
                 <div key={file.id} className="flex items-start gap-2 text-sm">
                   <Checkbox
                     id={`sending-file-${file.id}`}
@@ -253,7 +268,11 @@ function SendingForm({
                       )
                     }
                   />
-                  <Label htmlFor={`sending-file-${file.id}`} className="font-normal">
+                  <Label
+                    htmlFor={`sending-file-${file.id}`}
+                    className="font-normal"
+                    {...replayMask}
+                  >
                     {file.fileName}
                   </Label>
                 </div>

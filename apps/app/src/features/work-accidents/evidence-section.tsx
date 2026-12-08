@@ -38,6 +38,7 @@ import {
   uploadWorkAccidentEvidence,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CellNote } from '@/components/data-table/cell-note';
@@ -48,10 +49,32 @@ import { SectionCard } from '@/components/section-card';
 import { clientFileAccept } from '@/features/client-files/client-file-format';
 import { formatRoDateOf } from '@/lib/dates';
 
+import { replacedEvidenceIds } from './evidence-files';
 import type { AccidentCase } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
 
 type Evidence = AccidentCase['files'][number];
+
+function EvidenceState({ file, replaced }: { file: Evidence; replaced: boolean }) {
+  if (file.state === 'pending') {
+    return (
+      <>
+        Neterminat
+        <CellNote>Încărcarea nu s-a încheiat. Șterge-l și încarcă-l din nou.</CellNote>
+      </>
+    );
+  }
+  if (file.state === 'deleting') return <>Se șterge</>;
+  if (file.lockedAt) {
+    return (
+      <>
+        Trimis
+        <CellNote>Nu se mai poate șterge</CellNote>
+      </>
+    );
+  }
+  return <>{replaced ? 'Înlocuit' : 'Încărcat'}</>;
+}
 
 export function EvidenceDownload({ accident, file }: { accident: AccidentCase; file: Evidence }) {
   const { request, key } = useApi();
@@ -74,6 +97,7 @@ export function EvidenceDownload({ accident, file }: { accident: AccidentCase; f
       variant="secondary"
       data-testid="work-accident-evidence-download"
       aria-label={`Descarcă ${file.fileName}`}
+      {...replayMask}
     >
       <Download aria-hidden="true" />
       Descarcă
@@ -96,7 +120,7 @@ export function EvidenceSection({
   const { request } = useApi();
   const actions = useCaseActions(accident);
   const files = accident.files;
-  const replacedIds = new Set(files.map((file) => file.replacesId).filter(Boolean));
+  const replacedIds = replacedEvidenceIds(files);
 
   return (
     <SectionCard
@@ -118,8 +142,7 @@ export function EvidenceSection({
     >
       {files.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="work-accident-evidence-empty">
-          Fotografiile, schița, copiile actelor și certificatele medicale se încarcă aici, fiecare
-          cu explicația lui.
+          Fotografiile, schița, copiile actelor și certificatele medicale se încarcă aici.
         </p>
       ) : (
         <Table>
@@ -136,33 +159,35 @@ export function EvidenceSection({
           <TableBody>
             {files.map((file) => {
               const replaced = files.find(({ id }) => id === file.replacesId);
+              const replacedByNewer = replacedIds.has(file.id);
+              const canReplace = file.state === 'ready' && !replacedByNewer;
+              const canDelete = file.lockedAt === null;
               return (
-                <TableRow key={file.id} data-testid="work-accident-evidence-row">
+                <TableRow
+                  key={file.id}
+                  data-testid="work-accident-evidence-row"
+                  data-state={file.state}
+                >
                   <TableCell className="whitespace-normal">
-                    <span className="wrap-anywhere">{file.fileName}</span>
-                    <CellNote>{file.explanation}</CellNote>
-                    {replaced && <CellNote>Versiune nouă pentru {replaced.fileName}</CellNote>}
+                    <span {...replayMask}>
+                      <span className="wrap-anywhere">{file.fileName}</span>
+                      <CellNote>{file.explanation}</CellNote>
+                      {replaced && <CellNote>Versiune nouă pentru {replaced.fileName}</CellNote>}
+                    </span>
                   </TableCell>
                   <TableCell className="tabular-nums">{formatRoDateOf(file.createdAt)}</TableCell>
                   <TableCell
                     className="whitespace-normal"
                     data-testid="work-accident-evidence-state"
                   >
-                    {file.lockedAt ? (
-                      <>
-                        Trimis
-                        <CellNote>Nu se mai poate șterge</CellNote>
-                      </>
-                    ) : replacedIds.has(file.id) ? (
-                      'Înlocuit'
-                    ) : (
-                      'Încărcat'
-                    )}
+                    <EvidenceState file={file} replaced={replacedByNewer} />
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <EvidenceDownload accident={accident} file={file} />
-                      {!readOnly && (
+                      {file.state === 'ready' && (
+                        <EvidenceDownload accident={accident} file={file} />
+                      )}
+                      {!readOnly && (canReplace || canDelete) && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -170,28 +195,31 @@ export function EvidenceSection({
                               size="icon"
                               data-testid="work-accident-evidence-actions"
                               aria-label={`Acțiuni pentru ${file.fileName}`}
+                              {...replayMask}
                             >
                               <MoreHorizontal aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              data-testid="work-accident-evidence-replace"
-                              onSelect={() => setUploading({ replaces: file })}
-                            >
-                              Încarcă o versiune nouă
-                            </DropdownMenuItem>
+                            {canReplace && (
+                              <DropdownMenuItem
+                                data-testid="work-accident-evidence-replace"
+                                onSelect={() => setUploading({ replaces: file })}
+                              >
+                                Încarcă o versiune nouă
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem
                               data-testid="work-accident-evidence-delete"
                               variant="destructive"
-                              disabled={file.lockedAt !== null}
+                              disabled={!canDelete}
                               onSelect={() => {
                                 setDeleteError(null);
                                 setDeleting(file);
                               }}
                             >
                               Șterge
-                              {file.lockedAt && (
+                              {!canDelete && (
                                 <span className="text-xs text-muted-foreground">
                                   trimis, se păstrează
                                 </span>
@@ -207,12 +235,6 @@ export function EvidenceSection({
             })}
           </TableBody>
         </Table>
-      )}
-      {files.some((file) => file.lockedAt) && !readOnly && (
-        <p className="text-sm text-muted-foreground">
-          Un fișier trimis rămâne în dosar așa cum a plecat. Pentru o corectură, încarcă o versiune
-          nouă.
-        </p>
       )}
       <FormDialog open={uploading !== null} onClose={() => setUploading(null)}>
         {uploading && (
@@ -243,11 +265,16 @@ export function EvidenceSection({
           }
         }}
       >
-        {deleting?.fileName} dispare din dosar.
+        <span {...replayMask}>{deleting?.fileName}</span> dispare din dosar.
       </ConfirmDialog>
     </SectionCard>
   );
 }
+
+type UploadErrors = { file?: string; explanation?: string; server?: string };
+
+const fieldError = (message: string | undefined) =>
+  message ? { type: 'manual' as const, message } : undefined;
 
 function UploadForm({
   accident,
@@ -262,16 +289,26 @@ function UploadForm({
   const actions = useCaseActions(accident);
   const [file, setFile] = useState<File | null>(null);
   const [explanation, setExplanation] = useState(replaces?.explanation ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<UploadErrors>({});
   const [busy, setBusy] = useState(false);
   useHoldOpen(busy);
 
   async function submit() {
-    if (!file) return setError('Alege fișierul.');
-    if (file.size > maxWorkAccidentEvidenceBytes) return setError('Fișierul are peste 25 MB.');
-    if (!explanation.trim()) return setError('Scrie ce arată fișierul.');
+    const found: UploadErrors = {
+      file: !file
+        ? 'Alege fișierul.'
+        : file.size > maxWorkAccidentEvidenceBytes
+          ? 'Fișierul are peste 25 MB.'
+          : undefined,
+      explanation: explanation.trim() ? undefined : 'Scrie ce arată fișierul.',
+    };
+    if (!file || found.file || found.explanation) {
+      setErrors(found);
+      document.getElementById(found.file ? 'evidence-file' : 'evidence-explanation')?.focus();
+      return;
+    }
     setBusy(true);
-    setError(null);
+    setErrors({});
     const params = { fileName: file.name, explanation: explanation.trim() };
     try {
       if (replaces) {
@@ -290,7 +327,7 @@ function UploadForm({
       toast.success('Fișierul a fost încărcat.');
       onClose();
     } catch (cause) {
-      setError(caseFailure(cause, 'Nu am putut încărca fișierul. Încearcă din nou.'));
+      setErrors({ server: caseFailure(cause, 'Nu am putut încărca fișierul. Încearcă din nou.') });
     } finally {
       setBusy(false);
     }
@@ -312,33 +349,47 @@ function UploadForm({
       >
         <DialogHeader>
           <DialogTitle>{replaces ? 'Încarcă o versiune nouă' : 'Încarcă un fișier'}</DialogTitle>
-          {replaces && <DialogDescription>{replaces.fileName}</DialogDescription>}
+          {replaces && <DialogDescription {...replayMask}>{replaces.fileName}</DialogDescription>}
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5">
-          <Field id="evidence-file" label="Fișierul" mark="required">
+          <Field
+            id="evidence-file"
+            label="Fișierul"
+            mark="required"
+            error={fieldError(errors.file)}
+          >
             <Input
               id="evidence-file"
               data-testid="work-accident-evidence-file"
               type="file"
               accept={clientFileAccept}
               disabled={busy}
+              aria-invalid={Boolean(errors.file)}
+              aria-describedby={errors.file ? 'evidence-file-error' : undefined}
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
           </Field>
-          <Field id="evidence-explanation" label="Ce arată" mark="required">
+          <Field
+            id="evidence-explanation"
+            label="Ce arată"
+            mark="required"
+            error={fieldError(errors.explanation)}
+          >
             <Textarea
               id="evidence-explanation"
               data-testid="work-accident-evidence-explanation"
               rows={3}
               disabled={busy}
+              aria-invalid={Boolean(errors.explanation)}
+              aria-describedby={errors.explanation ? 'evidence-explanation-error' : undefined}
               value={explanation}
               onChange={(event) => setExplanation(event.target.value)}
             />
           </Field>
         </DialogBody>
-        {error && (
+        {errors.server && (
           <Notice variant="destructive" data-testid="work-accident-evidence-error" className="mt-4">
-            {error}
+            {errors.server}
           </Notice>
         )}
         <DialogFooter className="mt-6">

@@ -1,4 +1,5 @@
-import { printedDate } from '@ssm-usor/contracts';
+import { countyNames, printedDate } from '@ssm-usor/contracts';
+import { Button } from '@ssm-usor/ui/components/button';
 import {
   Table,
   TableBody,
@@ -7,17 +8,19 @@ import {
   TableHeader,
   TableRow,
 } from '@ssm-usor/ui/components/table';
+import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
-import { getListWorkplacesQueryKey, useListWorkplaces } from '@/api/generated/api';
-import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { CellEmpty, CellNote } from '@/components/data-table/cell-note';
 import { EditAction, SectionCard } from '@/components/section-card';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
 
+import { AddVictimDialog } from './add-victim-dialog';
 import { CaseFactsDialog } from './case-facts-dialog';
+import { currentEvidence } from './evidence-files';
 import { EvidenceDownload } from './evidence-section';
+import { SendingAnswerDialog } from './sending-answer-dialog';
 import type { AccidentCase } from './steps/step-parts';
 import { VictimDialog } from './victim-dialog';
 import type { Victim } from './victim-input';
@@ -41,17 +44,8 @@ export function CaseFactsSection({
   readOnly: boolean;
   itmName: string | null;
 }) {
-  const { request, key } = useApi();
   const [editing, setEditing] = useState(false);
-  const workplaces = useListWorkplaces(accident.clientId, {
-    request,
-    query: { queryKey: key(getListWorkplacesQueryKey(accident.clientId)) },
-  });
   const place = accident.place;
-  const workplace =
-    place.type === 'client_workplace'
-      ? workplaces.data?.items.find(({ id }) => id === place.workplaceId)
-      : undefined;
   return (
     <SectionCard
       title="Ce s-a întâmplat"
@@ -65,13 +59,19 @@ export function CaseFactsSection({
       <SummaryList>
         <SummaryRow label="Data și ora">{momentText(accident.occurredAt)}</SummaryRow>
         <SummaryRow label="Felul">{kindLabels[accident.kind]}</SummaryRow>
-        <SummaryRow label="Locul">
+        <SummaryRow label="Locul" testId="work-accident-place">
           {place.type === 'client_workplace' ? (
-            (workplace?.name ?? null)
+            <>
+              {place.name}
+              {place.archived && <SummaryNote>Punct de lucru arhivat</SummaryNote>}
+            </>
           ) : (
             <>
               {place.address}
-              <SummaryNote>{place.companyName}</SummaryNote>
+              <SummaryNote>
+                {place.companyName}
+                {place.countyCode && ` · județul ${countyNames[place.countyCode]}`}
+              </SummaryNote>
             </>
           )}
         </SummaryRow>
@@ -127,39 +127,63 @@ export function VictimsSection({
   readOnly: boolean;
 }) {
   const [editing, setEditing] = useState<Victim | null>(null);
-  if (accident.victims.length === 0) return null;
+  const [adding, setAdding] = useState(false);
+  if (accident.victims.length === 0 && readOnly) return null;
   return (
-    <SectionCard title="Persoanele implicate" data-testid="work-accident-victims-section">
-      <SummaryList {...replayMask}>
-        {accident.victims.map((victim) => (
-          <SummaryRow
-            key={victim.id}
-            label={victim.displayName}
-            testId="work-accident-victim"
-            action={
-              !readOnly && (
-                <EditAction
-                  data-testid="work-accident-victim-edit"
-                  aria-label={`Modifică urmările pentru ${victim.displayName}`}
-                  onClick={() => setEditing(victim)}
-                />
-              )
-            }
+    <SectionCard
+      title="Persoanele implicate"
+      data-testid="work-accident-victims-section"
+      action={
+        !readOnly && (
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="work-accident-victim-add"
+            onClick={() => setAdding(true)}
           >
-            {consequenceLabels[victim.consequence]}
-            <SummaryNote>
-              {victim.registration.type === 'client'
-                ? 'Înregistrează clientul'
-                : `Înregistrează ${victim.registration.employerName}`}
-              {victim.person.type === 'outside' && ` · lucrează la ${victim.person.employerName}`}
-            </SummaryNote>
-            {periodsText(victim).map((text) => (
-              <SummaryNote key={text}>Incapacitate {text}</SummaryNote>
-            ))}
-          </SummaryRow>
-        ))}
-      </SummaryList>
+            <UserPlus aria-hidden="true" />
+            Adaugă o persoană
+          </Button>
+        )
+      }
+    >
+      {accident.victims.length === 0 ? (
+        <p className="text-sm text-muted-foreground" data-testid="work-accident-victims-empty">
+          Nicio persoană trecută în dosar.
+        </p>
+      ) : (
+        <SummaryList {...replayMask}>
+          {accident.victims.map((victim) => (
+            <SummaryRow
+              key={victim.id}
+              label={victim.displayName}
+              testId="work-accident-victim"
+              action={
+                !readOnly && (
+                  <EditAction
+                    data-testid="work-accident-victim-edit"
+                    aria-label={`Modifică urmările pentru ${victim.displayName}`}
+                    onClick={() => setEditing(victim)}
+                  />
+                )
+              }
+            >
+              {consequenceLabels[victim.consequence]}
+              <SummaryNote>
+                {victim.registration.type === 'client'
+                  ? 'Înregistrează clientul'
+                  : `Înregistrează ${victim.registration.employerName}`}
+                {victim.person.type === 'outside' && ` · lucrează la ${victim.person.employerName}`}
+              </SummaryNote>
+              {periodsText(victim).map((text) => (
+                <SummaryNote key={text}>Incapacitate {text}</SummaryNote>
+              ))}
+            </SummaryRow>
+          ))}
+        </SummaryList>
+      )}
       <VictimDialog accident={accident} victim={editing} onClose={() => setEditing(null)} />
+      <AddVictimDialog accident={accident} open={adding} onClose={() => setAdding(false)} />
     </SectionCard>
   );
 }
@@ -184,7 +208,7 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
   ];
   const rows = [
     ...generated.map((name) => ({ name, file: null })),
-    ...accident.files.map((file) => ({ name: file.fileName, file })),
+    ...currentEvidence(accident.files).map((file) => ({ name: file.fileName, file })),
     ...after.map((name) => ({ name, file: null })),
   ];
   return (
@@ -206,8 +230,14 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
             <TableRow key={row.file?.id ?? row.name} data-testid="work-accident-opis-row">
               <TableCell className="tabular-nums">{index + 1}</TableCell>
               <TableCell className="whitespace-normal">
-                {row.name}
-                {row.file && <CellNote>{row.file.explanation}</CellNote>}
+                {row.file ? (
+                  <span {...replayMask}>
+                    {row.name}
+                    <CellNote>{row.file.explanation}</CellNote>
+                  </span>
+                ) : (
+                  row.name
+                )}
               </TableCell>
               <TableCell>
                 <CellEmpty />
@@ -224,7 +254,14 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
   );
 }
 
-export function SendingsSection({ accident }: { accident: AccidentCase }) {
+export function SendingsSection({
+  accident,
+  readOnly,
+}: {
+  accident: AccidentCase;
+  readOnly: boolean;
+}) {
+  const [answering, setAnswering] = useState<AccidentCase['sendings'][number] | null>(null);
   if (accident.sendings.length === 0) return null;
   return (
     <SectionCard title="Trimiteri" data-testid="work-accident-sendings">
@@ -236,16 +273,26 @@ export function SendingsSection({ accident }: { accident: AccidentCase }) {
             <TableHead className="min-w-56">Cui</TableHead>
             <TableHead className="min-w-32">Nr. înregistrare</TableHead>
             <TableHead className="min-w-32">Răspuns</TableHead>
+            {!readOnly && (
+              <TableHead className="text-right">
+                <span className="sr-only">Acțiuni</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody {...replayMask}>
           {accident.sendings.map((sending) => {
             const files = accident.files.filter(({ id }) => sending.evidenceFileIds.includes(id));
+            const title = stepTitle(sending, accident.victims);
+            const answered =
+              sending.answer !== null ||
+              sending.answerNote !== null ||
+              sending.registrationNumber !== null;
             return (
               <TableRow key={sending.id} data-testid="work-accident-sending-row">
                 <TableCell className="tabular-nums">{printedDate(sending.sentOn)}</TableCell>
                 <TableCell className="whitespace-normal">
-                  {stepTitle(sending, accident.victims)}
+                  {title}
                   {files.length > 0 && (
                     <CellNote>{files.map((file) => file.fileName).join(', ')}</CellNote>
                   )}
@@ -259,11 +306,29 @@ export function SendingsSection({ accident }: { accident: AccidentCase }) {
                   {sending.answer ? answerLabels[sending.answer] : <CellEmpty />}
                   {sending.answerNote && <CellNote>{sending.answerNote}</CellNote>}
                 </TableCell>
+                {!readOnly && (
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      data-testid="work-accident-sending-answer"
+                      aria-label={`${answered ? 'Modifică răspunsul' : 'Adaugă răspunsul'}: ${title}, trimis pe ${printedDate(sending.sentOn)}`}
+                      onClick={() => setAnswering(sending)}
+                    >
+                      {answered ? 'Modifică' : 'Adaugă răspunsul'}
+                    </Button>
+                  </TableCell>
+                )}
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
+      <SendingAnswerDialog
+        accident={accident}
+        sending={answering}
+        onClose={() => setAnswering(null)}
+      />
     </SectionCard>
   );
 }

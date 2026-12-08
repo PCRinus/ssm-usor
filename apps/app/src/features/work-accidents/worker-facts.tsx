@@ -18,7 +18,11 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { getEmployee, getGetEmployeeQueryKey, updateEmployee } from '@/api/generated/api';
+import {
+  getGetEmployeeQueryKey,
+  getListEmployeesQueryKey,
+  updateWorkerFacts,
+} from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
@@ -27,11 +31,10 @@ import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
-import { toEmployeeForm, toUpdateEmployeeRequest } from '@/features/employees/employee-form-schema';
 import { isOptionalIsoDate, todayIso } from '@/lib/dates';
 
 import type { AccidentCase } from './steps/step-parts';
-import { caseFailure, useCaseActions } from './use-case-actions';
+import { caseFormFailure, useCaseActions } from './use-case-actions';
 import { type Victim, victimsWith } from './victim-input';
 import { maritalStatusLabels } from './work-accident-labels';
 import {
@@ -62,7 +65,7 @@ export function WorkerFactsBlock({
         return (
           <section
             key={victim.id}
-            aria-label={`Datele lui ${victim.displayName}`}
+            aria-label={`Datele pentru ${victim.displayName}`}
             data-testid="work-accident-victim-facts"
             className="grid gap-2 rounded-lg border p-3 sm:p-4"
           >
@@ -185,6 +188,7 @@ function WorkerFactsForm({
   const { request, queryClient } = useApi();
   const actions = useCaseActions(accident);
   const employeeId = victim.person.type === 'employee' ? victim.person.employeeId : null;
+  const [expectedUpdatedAt] = useState(accident.updatedAt);
   const form = useForm<FactsFormValues>({
     resolver: zodResolver(factsFormSchema),
     defaultValues: toForm(effectiveFacts(victim)),
@@ -198,18 +202,26 @@ function WorkerFactsForm({
     const facts = toFacts(values);
     try {
       if (employeeId && target === 'worker') {
-        const { employee } = await getEmployee(accident.clientId, employeeId, request);
-        await updateEmployee(
-          accident.clientId,
-          employeeId,
-          { ...toUpdateEmployeeRequest(toEmployeeForm(employee), employee), workerFacts: facts },
-          request
-        );
-        await queryClient.invalidateQueries({
-          queryKey: getGetEmployeeQueryKey(accident.clientId, employeeId),
-        });
+        const changed = factKeys.filter((fact) => facts[fact] !== victim.workerFacts[fact]);
+        if (changed.length > 0) {
+          await updateWorkerFacts(
+            accident.clientId,
+            employeeId,
+            Object.fromEntries(changed.map((fact) => [fact, facts[fact]])),
+            request
+          );
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: getGetEmployeeQueryKey(accident.clientId, employeeId),
+            }),
+            queryClient.invalidateQueries({
+              queryKey: getListEmployeesQueryKey(accident.clientId),
+            }),
+          ]);
+        }
         if (Object.keys(victim.workerFactsOverride).length > 0) {
           await actions.update({
+            expectedUpdatedAt,
             victims: victimsWith(accident, victim.id, { workerFactsOverride: {} }),
           });
         } else {
@@ -225,6 +237,7 @@ function WorkerFactsForm({
             )
           : facts;
         await actions.update({
+          expectedUpdatedAt,
           victims: victimsWith(accident, victim.id, { workerFactsOverride: override }),
         });
         toast.success('Datele au fost salvate în dosar.');
@@ -232,7 +245,7 @@ function WorkerFactsForm({
       onClose();
     } catch (cause) {
       form.setError('root.server', {
-        message: caseFailure(cause, 'Nu am putut salva datele. Încearcă din nou.'),
+        message: caseFormFailure(cause, 'Nu am putut salva datele. Încearcă din nou.'),
       });
     }
   });
@@ -250,6 +263,7 @@ function WorkerFactsForm({
             max={todayIso()}
             disabled={busy}
             invalid={Boolean(errors[name])}
+            describedBy={errors[name] ? `facts-${name}-error` : undefined}
             onChange={field.onChange}
             onBlur={field.onBlur}
             personal
@@ -270,6 +284,7 @@ function WorkerFactsForm({
         inputMode={numeric ? 'numeric' : undefined}
         disabled={busy}
         aria-invalid={Boolean(errors[name])}
+        aria-describedby={errors[name] ? `facts-${name}-error` : undefined}
         {...replayMask}
         {...form.register(name)}
       />
@@ -284,7 +299,7 @@ function WorkerFactsForm({
     >
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <DialogTitle>Datele victimei</DialogTitle>
+          <DialogTitle>Datele persoanei</DialogTitle>
           <DialogDescription {...replayMask}>{victim.displayName}</DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">

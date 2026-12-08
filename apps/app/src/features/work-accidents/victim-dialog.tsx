@@ -1,5 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { workAccidentConsequences, workAccidentIncapacityOutcomes } from '@ssm-usor/contracts';
+import {
+  printedDate,
+  workAccidentConsequences,
+  workAccidentIncapacityOutcomes,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -14,6 +18,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -26,52 +31,66 @@ import { useRevealErrors } from '@/components/use-reveal-errors';
 import { isoToDate, todayIso } from '@/lib/dates';
 
 import type { AccidentCase } from './steps/step-parts';
-import { caseFailure, useCaseActions } from './use-case-actions';
+import { caseFormFailure, useCaseActions } from './use-case-actions';
 import { type Victim, victimsWith } from './victim-input';
+import { eventDay } from './work-accident-format';
 import { consequenceLabels, incapacityOutcomeLabels } from './work-accident-labels';
 
 const isDay = (value: string) => isoToDate(value) !== undefined;
 
-const periodSchema = z
-  .object({
-    startedOn: z.string().refine(isDay, 'Alege prima zi.'),
-    endedOn: z.string().refine((value) => value === '' || isDay(value), 'Alege ultima zi.'),
-    outcome: z.union([z.enum(workAccidentIncapacityOutcomes), z.literal('')]),
-  })
-  .superRefine((period, ctx) => {
-    if (period.endedOn && period.endedOn < period.startedOn) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['endedOn'],
-        message: 'Ultima zi nu poate fi înaintea primei zile.',
-      });
-    }
-    if (period.endedOn && !period.outcome) {
-      ctx.addIssue({ code: 'custom', path: ['outcome'], message: 'Alege cum s-a încheiat.' });
-    }
-    if (!period.endedOn && period.outcome) {
-      ctx.addIssue({ code: 'custom', path: ['endedOn'], message: 'Alege ultima zi.' });
-    }
-  });
+const periodSchema = (min: string) =>
+  z
+    .object({
+      startedOn: z
+        .string()
+        .refine(isDay, 'Alege prima zi.')
+        .refine(
+          (value) => value >= min,
+          `Alege o zi din ${printedDate(min)} încoace, ziua evenimentului.`
+        ),
+      endedOn: z.string().refine((value) => value === '' || isDay(value), 'Alege ultima zi.'),
+      outcome: z.union([z.enum(workAccidentIncapacityOutcomes), z.literal('')]),
+    })
+    .superRefine((period, ctx) => {
+      if (period.endedOn && period.endedOn < period.startedOn) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['endedOn'],
+          message: 'Ultima zi nu poate fi înaintea primei zile.',
+        });
+      }
+      if (period.endedOn && !period.outcome) {
+        ctx.addIssue({ code: 'custom', path: ['outcome'], message: 'Alege cum s-a încheiat.' });
+      }
+      if (!period.endedOn && period.outcome) {
+        ctx.addIssue({ code: 'custom', path: ['endedOn'], message: 'Alege ultima zi.' });
+      }
+    });
 
-const victimFormSchema = z
-  .object({
-    consequence: z.enum(workAccidentConsequences),
-    registration: z.enum(['client', 'other_employer']),
-    registeringEmployer: z.string().max(300),
-    periods: z.array(periodSchema).max(100),
-  })
-  .superRefine((values, ctx) => {
-    if (values.registration === 'other_employer' && !values.registeringEmployer.trim()) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['registeringEmployer'],
-        message: 'Scrie angajatorul care înregistrează accidentul.',
-      });
-    }
-  });
+const victimFormSchema = (min: string) =>
+  z
+    .object({
+      consequence: z.enum(workAccidentConsequences),
+      registration: z.enum(['client', 'other_employer']),
+      registeringEmployer: z.string().max(300),
+      periods: z.array(periodSchema(min)).max(100),
+    })
+    .superRefine((values, ctx) => {
+      if (values.registration === 'other_employer' && !values.registeringEmployer.trim()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['registeringEmployer'],
+          message: 'Scrie angajatorul care înregistrează accidentul.',
+        });
+      }
+    });
 
-type VictimFormValues = z.infer<typeof victimFormSchema>;
+const periodRemoveLabel = (startedOn: string | undefined, index: number) =>
+  startedOn && isDay(startedOn)
+    ? `Scoate perioada care începe pe ${printedDate(startedOn)}`
+    : `Scoate perioada ${index + 1}`;
+
+type VictimFormValues = z.infer<ReturnType<typeof victimFormSchema>>;
 
 export function VictimDialog({
   accident,
@@ -99,8 +118,10 @@ function VictimForm({
   onClose: () => void;
 }) {
   const actions = useCaseActions(accident);
+  const [expectedUpdatedAt] = useState(accident.updatedAt);
+  const min = eventDay(accident);
   const form = useForm<VictimFormValues>({
-    resolver: zodResolver(victimFormSchema),
+    resolver: zodResolver(victimFormSchema(min)),
     defaultValues: {
       consequence: victim.consequence,
       registration: victim.registration.type,
@@ -118,10 +139,12 @@ function VictimForm({
   useHoldOpen(busy);
   const periods = useFieldArray({ control: form.control, name: 'periods' });
   const registration = useWatch({ control: form.control, name: 'registration' });
+  const periodValues = useWatch({ control: form.control, name: 'periods' });
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       await actions.update({
+        expectedUpdatedAt,
         victims: victimsWith(accident, victim.id, {
           consequence: values.consequence,
           registration:
@@ -139,7 +162,7 @@ function VictimForm({
       onClose();
     } catch (cause) {
       form.setError('root.server', {
-        message: caseFailure(cause, 'Nu am putut salva datele persoanei. Încearcă din nou.'),
+        message: caseFormFailure(cause, 'Nu am putut salva datele persoanei. Încearcă din nou.'),
       });
     }
   });
@@ -194,6 +217,10 @@ function VictimForm({
                 data-testid="victim-registering"
                 autoComplete="off"
                 disabled={busy}
+                aria-invalid={Boolean(errors.registeringEmployer)}
+                aria-describedby={
+                  errors.registeringEmployer ? 'victim-registering-error' : undefined
+                }
                 {...form.register('registeringEmployer')}
               />
             </Field>
@@ -221,9 +248,15 @@ function VictimForm({
                           id={`victim-period-${index}-start`}
                           testId="victim-period-start"
                           value={field.value}
+                          min={min}
                           max={todayIso()}
                           disabled={busy}
                           invalid={Boolean(periodErrors?.startedOn)}
+                          describedBy={
+                            periodErrors?.startedOn
+                              ? `victim-period-${index}-start-error`
+                              : undefined
+                          }
                           onChange={field.onChange}
                           onBlur={field.onBlur}
                         />
@@ -244,8 +277,12 @@ function VictimForm({
                           id={`victim-period-${index}-end`}
                           testId="victim-period-end"
                           value={field.value}
+                          min={min}
                           disabled={busy}
                           invalid={Boolean(periodErrors?.endedOn)}
+                          describedBy={
+                            periodErrors?.endedOn ? `victim-period-${index}-end-error` : undefined
+                          }
                           onChange={field.onChange}
                           onBlur={field.onBlur}
                         />
@@ -262,6 +299,10 @@ function VictimForm({
                       id={`victim-period-${index}-outcome`}
                       data-testid="victim-period-outcome"
                       disabled={busy}
+                      aria-invalid={Boolean(periodErrors?.outcome)}
+                      aria-describedby={
+                        periodErrors?.outcome ? `victim-period-${index}-outcome-error` : undefined
+                      }
                       {...form.register(`periods.${index}.outcome`)}
                     >
                       <NativeSelectOption value="">Încă durează</NativeSelectOption>
@@ -278,6 +319,8 @@ function VictimForm({
                       variant="ghost"
                       size="sm"
                       disabled={busy}
+                      data-testid="victim-period-remove"
+                      aria-label={periodRemoveLabel(periodValues[index]?.startedOn, index)}
                       onClick={() => periods.remove(index)}
                     >
                       Scoate perioada

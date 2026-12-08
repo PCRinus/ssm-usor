@@ -1,4 +1,5 @@
 import {
+  nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
   suggestWorkAccidentRoute,
   type WorkAccidentCase,
@@ -58,7 +59,13 @@ export function workAccidentCaseRecord(
     kind,
     start: 'event' as const,
     occurredAt: '2026-12-07T08:40:00.000Z',
-    place: { type: 'client_workplace' as const, workplaceId },
+    place: {
+      type: 'client_workplace' as const,
+      workplaceId,
+      name: 'Sediu social',
+      countyCode: 'B' as const,
+      archived: false,
+    },
     exactPlace: 'Rampa de încărcare',
     description: 'A alunecat de pe rampa de încărcare în timp ce descărca un palet.',
     suggestedRoute,
@@ -95,5 +102,11 @@ export function workAccidentCaseRecord(
     victims,
   };
   const steps = workAccidentStepStates(base, records, now);
-  return { ...base, steps, nextStep: nextWorkAccidentStep(steps) };
+  const open = base.ending === 'none';
+  return {
+    ...base,
+    steps,
+    nextStep: nextWorkAccidentStep(steps),
+    nearestDeadline: open ? nearestWorkAccidentDeadline(steps) : null,
+  };
 }

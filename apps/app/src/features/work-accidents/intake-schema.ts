@@ -1,4 +1,5 @@
 import {
+  type CountyCode,
   type CreateWorkAccidentRequest,
   suggestWorkAccidentRoute,
   type WorkAccidentConsequence,
@@ -8,6 +9,7 @@ import {
   type WorkAccidentRoute,
   type WorkAccidentStep,
   workAccidentStepStates,
+  type WorkAccidentVictimInput,
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
@@ -17,7 +19,7 @@ export const otherPlace = 'other';
 
 const required = (message: string) => z.string().trim().min(1, message);
 
-const victimSchema = z
+export const victimSchema = z
   .object({
     key: z.string(),
     person: z.discriminatedUnion('type', [
@@ -56,6 +58,7 @@ export const intakeFormSchema = z
     place: required('Alege unde s-a întâmplat.'),
     otherAddress: z.string().max(500),
     otherCompany: z.string().max(300),
+    otherCounty: z.string(),
     exactPlace: z.string().max(500),
     kind: z.enum(workAccidentKinds, { error: 'Alege felul evenimentului.' }),
     victims: z.array(victimSchema).max(250),
@@ -100,6 +103,7 @@ export const emptyIntakeForm: IntakeFormValues = {
   place: '',
   otherAddress: '',
   otherCompany: '',
+  otherCounty: '',
   exactPlace: '',
   kind: '' as WorkAccidentKind,
   victims: [],
@@ -129,33 +133,38 @@ export function toCreateRequest(values: IntakeFormValues): CreateWorkAccidentReq
             type: 'other',
             companyName: values.otherCompany.trim(),
             address: values.otherAddress.trim(),
+            countyCode: (values.otherCounty || null) as CountyCode | null,
           }
         : { type: 'client_workplace', workplaceId: values.place },
     exactPlace: textOrNull(values.exactPlace),
     description: values.description.trim(),
     routeOverride: values.itmOverride ? 'itm' : null,
-    victims: values.victims.map((victim) => ({
-      person:
-        victim.person.type === 'employee'
-          ? { type: 'employee', employeeId: victim.person.employeeId }
-          : {
-              type: 'outside',
-              name: victim.person.name.trim(),
-              employerName: victim.person.employerName.trim(),
-            },
-      consequence: victim.consequence,
-      registration:
-        victim.registration === 'client'
-          ? { type: 'client' }
-          : {
-              type: 'other_employer',
-              employerName:
-                victim.registration === 'own_employer' && victim.person.type === 'outside'
-                  ? victim.person.employerName.trim()
-                  : victim.registeringEmployer.trim(),
-            },
-      incapacityPeriods: [],
-    })),
+    victims: values.victims.map(victimDraftInput),
+  };
+}
+
+export function victimDraftInput(victim: VictimDraft): WorkAccidentVictimInput {
+  return {
+    person:
+      victim.person.type === 'employee'
+        ? { type: 'employee', employeeId: victim.person.employeeId }
+        : {
+            type: 'outside',
+            name: victim.person.name.trim(),
+            employerName: victim.person.employerName.trim(),
+          },
+    consequence: victim.consequence,
+    registration:
+      victim.registration === 'client'
+        ? { type: 'client' }
+        : {
+            type: 'other_employer',
+            employerName:
+              victim.registration === 'own_employer' && victim.person.type === 'outside'
+                ? victim.person.employerName.trim()
+                : victim.registeringEmployer.trim(),
+          },
+    incapacityPeriods: [],
   };
 }
 

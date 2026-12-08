@@ -1,10 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  clientConflictReasons,
-  formatEmployeeName,
-  workAccidentConsequences,
-  workAccidentKinds,
-} from '@ssm-usor/contracts';
+import { clientConflictReasons, workAccidentKinds } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
@@ -22,17 +17,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { UserPlus } from 'lucide-react';
-import { useState } from 'react';
-import {
-  Controller,
-  type FieldError,
-  type FieldErrors,
-  useFieldArray,
-  useForm,
-  type UseFormReturn,
-  useWatch,
-} from 'react-hook-form';
+import { Controller, useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import {
   getListWorkplacesQueryKey,
@@ -47,7 +32,7 @@ import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
 import { Field, FieldMessage } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
-import { EmployeeCombobox } from '@/features/employees/employee-combobox';
+import { CountyCombobox } from '@/features/clients/county-combobox';
 import { commonFailure } from '@/lib/api-errors';
 import { todayIso } from '@/lib/dates';
 
@@ -57,12 +42,12 @@ import {
   intakeFormSchema,
   type IntakeFormValues,
   intakeOutlook,
-  newVictim,
   otherPlace,
   toCreateRequest,
 } from './intake-schema';
+import { VictimsField, type VictimsForm } from './victims-field';
 import { stepDeadline } from './work-accident-format';
-import { consequenceLabels, kindLabels, routeLabels } from './work-accident-labels';
+import { kindLabels, routeLabels } from './work-accident-labels';
 import { refreshWorkAccidents } from './work-accident-queries';
 
 export function IntakeDialog({
@@ -203,12 +188,16 @@ function IntakeForm({
               ))}
             </NativeSelect>
           </Field>
-          <fieldset className="grid gap-2 sm:col-span-2" aria-describedby="intake-place-error">
+          <fieldset
+            className="grid gap-2 sm:col-span-2"
+            aria-describedby={errors.place ? 'intake-place-error' : undefined}
+          >
             <legend className="mb-2 text-sm font-medium">
               Unde s-a întâmplat
               <span aria-hidden="true" className="ml-1 text-destructive">
                 *
               </span>
+              <span className="sr-only">(obligatoriu)</span>
             </legend>
             {(workplaces.data?.items ?? []).map((workplace) => (
               <PlaceOption
@@ -260,6 +249,22 @@ function IntakeForm({
                     {...form.register('otherCompany')}
                   />
                 </Field>
+                <Field id="intake-other-county" label="Județul" mark="optional">
+                  <Controller
+                    control={form.control}
+                    name="otherCounty"
+                    render={({ field }) => (
+                      <CountyCombobox
+                        id="intake-other-county"
+                        testId="intake-other-county"
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        disabled={busy}
+                      />
+                    )}
+                  />
+                </Field>
               </div>
             )}
           </fieldset>
@@ -278,7 +283,14 @@ function IntakeForm({
               {...form.register('exactPlace')}
             />
           </Field>
-          <VictimsField clientId={clientId} form={form} busy={busy} />
+          <VictimsField
+            clientId={clientId}
+            // It touches only `victims`; the form's other fields make `watch` unassignable.
+            form={form as unknown as UseFormReturn<VictimsForm>}
+            busy={busy}
+            legend="Cine a fost implicat"
+            required={kind !== 'dangerous_incident'}
+          />
           <Field
             id="intake-description"
             label="Ce s-a întâmplat"
@@ -397,207 +409,5 @@ function PlaceOption({
         {detail && <span className="text-muted-foreground">{detail}</span>}
       </span>
     </label>
-  );
-}
-
-function VictimsField({
-  clientId,
-  form,
-  busy,
-}: {
-  clientId: string;
-  form: UseFormReturn<IntakeFormValues>;
-  busy: boolean;
-}) {
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: 'victims',
-    keyName: 'fieldKey',
-  });
-  const [picked, setPicked] = useState('');
-  const errors = form.formState.errors;
-  const victimErrors = errors.victims as
-    (FieldErrors<IntakeFormValues>['victims'] & { message?: string }) | undefined;
-
-  return (
-    <fieldset className="grid gap-3 sm:col-span-2">
-      <legend className="mb-2 text-sm font-medium">Cine a fost implicat</legend>
-      {fields.map((victim, index) => (
-        <VictimRow
-          key={victim.fieldKey}
-          index={index}
-          form={form}
-          busy={busy}
-          onRemove={() => remove(index)}
-        />
-      ))}
-      <div className="grid gap-2 sm:flex sm:items-start">
-        <div className="min-w-0 flex-1">
-          <EmployeeCombobox
-            id="intake-employee"
-            testId="intake-employee"
-            clientId={clientId}
-            value={picked}
-            disabled={busy}
-            onSelect={(employee) => {
-              setPicked('');
-              if (!employee) return;
-              const current = form.getValues('victims');
-              if (
-                current.some(
-                  (victim) =>
-                    victim.person.type === 'employee' && victim.person.employeeId === employee.id
-                )
-              )
-                return;
-              append(
-                newVictim({
-                  type: 'employee',
-                  employeeId: employee.id,
-                  name: formatEmployeeName(employee),
-                  detail: employee.jobTitle,
-                })
-              );
-              form.clearErrors('victims');
-            }}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          data-testid="intake-add-outside"
-          disabled={busy}
-          onClick={() => {
-            append(newVictim({ type: 'outside', name: '', employerName: '' }));
-            form.clearErrors('victims');
-          }}
-        >
-          <UserPlus aria-hidden="true" />
-          Adaugă o persoană din afară
-        </Button>
-      </div>
-      <FieldMessage id="intake-victims-error" error={victimErrors?.root ?? victimErrors} />
-    </fieldset>
-  );
-}
-
-function VictimRow({
-  index,
-  form,
-  busy,
-  onRemove,
-}: {
-  index: number;
-  form: UseFormReturn<IntakeFormValues>;
-  busy: boolean;
-  onRemove: () => void;
-}) {
-  const victim = useWatch({ control: form.control, name: `victims.${index}` });
-  const errors = form.formState.errors.victims?.[index];
-  const id = `intake-victim-${index}`;
-  const personErrors = errors?.person as
-    { name?: FieldError; employerName?: FieldError } | undefined;
-  const outside = victim.person.type === 'outside';
-  return (
-    <div
-      data-testid="intake-victim"
-      className="grid gap-4 rounded-lg border p-3 sm:grid-cols-2"
-      {...replayMask}
-    >
-      {outside ? (
-        <>
-          <Field id={`${id}-name`} label="Numele" mark="required" error={personErrors?.name}>
-            <Input
-              id={`${id}-name`}
-              data-testid="intake-victim-name"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(personErrors?.name)}
-              {...form.register(`victims.${index}.person.name`)}
-            />
-          </Field>
-          <Field
-            id={`${id}-employer`}
-            label="Angajatorul lui"
-            mark="required"
-            error={personErrors?.employerName}
-          >
-            <Input
-              id={`${id}-employer`}
-              data-testid="intake-victim-employer"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(personErrors?.employerName)}
-              {...form.register(`victims.${index}.person.employerName`)}
-            />
-          </Field>
-        </>
-      ) : (
-        <p className="grid gap-0.5 text-sm sm:col-span-2">
-          <span className="font-medium" data-testid="intake-victim-label">
-            {victim.person.name}
-          </span>
-          <span className="text-muted-foreground">
-            {victim.person.type === 'employee' ? victim.person.detail : null}
-          </span>
-        </p>
-      )}
-      <Field id={`${id}-consequence`} label="Urmări cunoscute acum">
-        <NativeSelect
-          id={`${id}-consequence`}
-          data-testid="intake-victim-consequence"
-          disabled={busy}
-          {...form.register(`victims.${index}.consequence`)}
-        >
-          {workAccidentConsequences.map((value) => (
-            <NativeSelectOption key={value} value={value}>
-              {consequenceLabels[value]}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Field>
-      <Field id={`${id}-registration`} label="Înregistrează accidentul">
-        <NativeSelect
-          id={`${id}-registration`}
-          data-testid="intake-victim-registration"
-          disabled={busy}
-          {...form.register(`victims.${index}.registration`)}
-        >
-          <NativeSelectOption value="client">Clientul</NativeSelectOption>
-          {outside && <NativeSelectOption value="own_employer">Angajatorul lui</NativeSelectOption>}
-          <NativeSelectOption value="other_employer">Alt angajator</NativeSelectOption>
-        </NativeSelect>
-      </Field>
-      {victim.registration === 'other_employer' && (
-        <Field
-          id={`${id}-registering`}
-          label="Angajatorul care înregistrează"
-          mark="required"
-          error={errors?.registeringEmployer}
-          className="sm:col-span-2"
-        >
-          <Input
-            id={`${id}-registering`}
-            data-testid="intake-victim-registering"
-            autoComplete="off"
-            disabled={busy}
-            aria-invalid={Boolean(errors?.registeringEmployer)}
-            {...form.register(`victims.${index}.registeringEmployer`)}
-          />
-        </Field>
-      )}
-      <div className="sm:col-span-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          data-testid="intake-victim-remove"
-          disabled={busy}
-          onClick={onRemove}
-        >
-          Scoate
-        </Button>
-      </div>
-    </div>
   );
 }
