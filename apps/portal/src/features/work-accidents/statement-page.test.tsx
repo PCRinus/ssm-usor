@@ -1,11 +1,12 @@
 import '@/test/api-mock';
 
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createPortalSigningSession,
+  getPortalAccidentDocumentLink,
   type PortalStatementResponseStatement,
   readPortalStatementId,
   reportPortalStatementCorrection,
@@ -13,6 +14,7 @@ import {
   signPortalSigningSession,
   useGetPortalSigningAgreementState,
   useGetPortalStatement,
+  useListPortalAccidentDocuments,
   useListPortalStatements,
 } from '@/api/generated/api';
 import {
@@ -552,5 +554,136 @@ describe('Declarația', { timeout: 20_000 }, () => {
     mountPortal(signedIn(), path);
     expect((await screen.findByTestId('statement-done')).textContent).toContain('15.11.2026');
     expect(screen.queryByTestId('statement-form')).toBeNull();
+  });
+});
+
+const declaration = () =>
+  statement({
+    role: 'medical_declaration',
+    event: {
+      occurredAt: '2026-11-14T08:40:00Z',
+      place: 'Depozit Cluj',
+      involved: ['Andrei Mihăilescu'],
+    },
+    declarant: {
+      lastName: 'Mihăilescu',
+      firstName: 'Andrei',
+      cnp: null,
+      birthDate: null,
+      birthPlace: null,
+      homeAddress: null,
+      profession: null,
+      employer: 'Rapid Livrări S.R.L.',
+      employedSince: null,
+      jobTitle: 'șofer',
+      workplace: 'Depozit Cluj',
+    },
+  });
+
+describe('Declarația pentru certificatul medical', () => {
+  it('says why it is asked, with no identity data, photo or AI read', async () => {
+    mockQuery(useGetPortalStatement, { statement: declaration() });
+    mountPortal(signedIn(), path);
+    const notice = await screen.findByTestId('statement-privacy-notice');
+    expect(notice.textContent).toContain('art. 134 din HG nr. 1425/2006');
+    expect(notice.textContent).toContain('data, locul, modul și împrejurările');
+    expect(notice.textContent).not.toMatch(/comisi|CNP|Gemini|actul de identitate/);
+  });
+
+  it('asks only for the account and the confirmation before signing', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, { statement: declaration() });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-notice-continue'));
+    await screen.findByTestId('statement-form');
+    for (const absent of [
+      'statement-id-block',
+      'statement-birth',
+      'statement-domicile',
+      'statement-parent-one',
+      'statement-missing-fields',
+    ]) {
+      expect(screen.queryByTestId(absent)).toBeNull();
+    }
+    const declarant = screen.getByTestId('statement-declarant');
+    expect(declarant.textContent).toContain('Andrei Mihăilescu');
+    expect(declarant.textContent).toContain('Rapid Livrări S.R.L.');
+    expect(declarant.textContent).toContain('șofer');
+
+    await user.click(screen.getByTestId('statement-sign'));
+    expect(screen.getByTestId('statement-problems')).toBeTruthy();
+    await user.type(screen.getByTestId('statement-text'), 'M-am lovit la mână la rampă, pe 14.11.');
+    await user.click(screen.getByTestId('statement-confirm'));
+    await user.click(screen.getByTestId('statement-sign'));
+    await screen.findByTestId('statement-code');
+    expect(createPortalSigningSession).toHaveBeenCalled();
+  });
+
+  it('names the certificate, not the commission, on the home panel', async () => {
+    mockQuery(useListPortalStatements, {
+      items: [
+        {
+          id: statementId,
+          role: 'medical_declaration',
+          state: 'requested',
+          occurredAt: '2026-11-14T08:40:00Z',
+          requestedAt: '2026-11-15T07:00:00Z',
+          requestedByName: 'Daniela Popescu',
+          signedAt: null,
+        },
+      ],
+    });
+    mountPortal(signedIn());
+    const panel = await screen.findByTestId('home-statements');
+    expect(panel.textContent).toContain('Cerută de Daniela Popescu, pentru certificatul medical');
+    expect(panel.textContent).not.toContain('comisia');
+  });
+});
+
+describe('Documentele de la accidente', () => {
+  const caseId = '6f0c3e43-0c1b-4f4b-8a1e-0000000005f1';
+  const fiamId = '6f0c3e43-0c1b-4f4b-8a1e-0000000005f2';
+
+  it('lists the worker’s own documents per event, each on a real download link', async () => {
+    mockQuery(useListPortalAccidentDocuments, {
+      items: [
+        {
+          caseId,
+          occurredAt: '2026-11-14T08:40:00Z',
+          documents: [
+            { kind: 'statement', id: statementId },
+            { kind: 'fiam', id: fiamId },
+          ],
+        },
+      ],
+    });
+    vi.mocked(getPortalAccidentDocumentLink).mockImplementation(async (_participant, id) => ({
+      url: `https://files.example.test/signed/${id}`,
+      fileName: id === fiamId ? 'FIAM - evenimentul din 14.11.2026.pdf' : 'Declarația ta.pdf',
+      expiresInSeconds: 600,
+    }));
+    mountPortal(signedIn());
+    const section = await screen.findByTestId('home-accident-documents');
+    expect(within(section).getByTestId('home-accident-case').textContent).toContain(
+      'Evenimentul din 14.11.2026'
+    );
+    const rows = within(section).getAllByTestId('home-accident-document');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Declarația ta'),
+      expect.stringContaining('Formularul de înregistrare (FIAM)'),
+    ]);
+    const fiamLink = () => within(rows[1]!).getByTestId('home-accident-document-download');
+    await waitFor(() => expect(fiamLink().getAttribute('href')).toContain('/files/download?'));
+    const address = new URL(fiamLink().getAttribute('href')!);
+    expect(address.searchParams.get('source')).toBe(`https://files.example.test/signed/${fiamId}`);
+    expect(address.searchParams.get('name')).toBe('FIAM - evenimentul din 14.11.2026.pdf');
+    expect(address.searchParams.get('disposition')).toBe('attachment');
+  });
+
+  it('shows no section when there is nothing to give', async () => {
+    mockQuery(useListPortalAccidentDocuments, { items: [] });
+    mountPortal(signedIn());
+    await screen.findByTestId('home-todo');
+    expect(screen.queryByTestId('home-accident-documents')).toBeNull();
   });
 });

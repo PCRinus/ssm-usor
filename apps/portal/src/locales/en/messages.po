@@ -139,6 +139,10 @@ msgstr "Home"
 msgid "Accesul la portal nu este încă configurat. Revino puțin mai târziu."
 msgstr "Access to the portal is not set up yet. Please come back a little later."
 
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Accidente de muncă"
+msgstr "Work accidents"
+
 #: src/features/signing/signing-item-text.tsx
 msgid "act adițional nesemnat"
 msgstr "addendum not signed"
@@ -221,6 +225,10 @@ msgstr "Where you live"
 msgid "Ai acces la portal pentru <0>{clientName}</0>."
 msgstr "You have access to the portal for <0>{clientName}</0>."
 
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Ai adus un certificat medical cu codul de accident de muncă. De aceea <0>{clientName}</0> îți cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului din {eventDay}, cum cere art. 134 din HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, o ține în numele angajatorului."
+msgstr "You brought a medical certificate coded as a work accident. That is why <0>{clientName}</0> asks you for a written statement about the date, place, manner and circumstances of the event of {eventDay}, as art. 134 of Government Decision no. 1425/2006 requires. <1>{organizationName}</1>, the company's occupational safety provider, keeps it on the employer's behalf."
+
 #. placeholder {0}: selected.length
 #. placeholder {1}: items.length
 #: src/features/signing/signing-page.tsx
@@ -266,6 +274,10 @@ msgstr "You signed the addendum for the employer."
 #: src/features/signing/signing-page.tsx
 msgid "Ai semnat actul adițional. Specialistul îl vede semnat de tine."
 msgstr "You signed the addendum. Your specialist sees it signed by you."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ai semnat declarația pe {signedDay}. Angajatorul o primește acum; nu mai ai nimic de făcut."
+msgstr "You signed the statement on {signedDay}. Your employer receives it now; there is nothing more for you to do."
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Ai semnat declarația pe {signedDay}. Comisia de cercetare o primește acum; nu mai ai nimic de făcut."
@@ -509,9 +521,18 @@ msgstr "The request could not be sent. Check your internet connection and try ag
 msgid "Cerută de {0}, comisia de cercetare"
 msgstr "Requested by {0}, investigation committee"
 
+#. placeholder {0}: item.requestedByName
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută de {0}, pentru certificatul medical"
+msgstr "Requested by {0}, for the medical certificate"
+
 #: src/features/work-accidents/statements-panel.tsx
 msgid "Cerută de comisia de cercetare"
 msgstr "Requested by the investigation committee"
+
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută pentru certificatul medical"
+msgstr "Requested for the medical certificate"
 
 #: src/features/signing/signing-messages.ts
 msgid "Ceva din listă nu mai așteaptă semnătura ta. Am actualizat lista; verifică-o și cere din nou codul."
@@ -814,6 +835,10 @@ msgstr "The statement was taking another signature at that moment. Try again in 
 msgid "Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou."
 msgstr "The statement changed since you asked for the code. Ask for a new code and sign again."
 
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Declarația ta"
+msgstr "Your statement"
+
 #: src/features/work-accidents/statement-privacy-notice.tsx
 msgid "Declarația ta ajută comisia care cercetează evenimentul din {eventDay} de la <0>{clientName}</0>, cum cer Legea nr. 319/2006 a securității și sănătății în muncă și HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, ține dosarul cercetării în numele angajatorului."
 msgstr "Your statement helps the committee investigating the event of {eventDay} at <0>{clientName}</0>, as Law no. 319/2006 on occupational safety and health and Government Decision no. 1425/2006 require. <1>{organizationName}</1>, the company's occupational safety provider, keeps the investigation file on the employer's behalf."
@@ -835,8 +860,13 @@ msgid "Depășită"
 msgstr "Overdue"
 
 #: src/features/training/training-sheets.tsx
+#: src/features/work-accidents/accident-documents.tsx
 msgid "Descarcă"
 msgstr "Download"
+
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Descarcă {name}"
+msgstr "Download {name}"
 
 #: src/features/training/training-sheets.tsx
 msgid "Descarcă fișa {label}"
@@ -909,6 +939,7 @@ msgstr "Floor"
 msgid "Evenimentul"
 msgstr "The event"
 
+#: src/features/work-accidents/accident-documents.tsx
 #: src/features/work-accidents/statements-panel.tsx
 msgid "Evenimentul din {day}"
 msgstr "The event of {day}"
@@ -1054,6 +1085,10 @@ msgstr "Your sheets"
 #: src/features/auth/sign-in-page.tsx
 msgid "Folosește altă adresă"
 msgstr "Use another address"
+
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Formularul de înregistrare (FIAM)"
+msgstr "Registration form (FIAM)"
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Fotografia buletinului"
@@ -1574,6 +1609,10 @@ msgstr "The PDF above is a reading copy. The signatures are verified on the orig
 msgid "Pe declarație apar datele tale de identificare: numele, CNP-ul, data și locul nașterii, domiciliul, prenumele părinților și actul de identitate. Cele pe care angajatorul le are deja sunt completate. Pe celelalte le scrii tu și rămân doar pe declarație, nu în datele tale de lucrător."
 msgstr "The statement shows your identification details: name, personal numeric code, date and place of birth, home address, parents' first names and identity document. Those the employer already holds are filled in. You write the others, and they stay on the statement only, not in your worker details."
 
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Pe declarație apar numele tău, angajatorul și funcția ta, pe care angajatorul le are deja."
+msgstr "The statement shows your name, your employer and your job title, which your employer already holds."
+
 #: src/features/my-data/my-data-page.tsx
 msgid "Pe jos"
 msgstr "On foot"
@@ -1665,6 +1704,10 @@ msgstr "First aid"
 #: src/features/training/training-summary.tsx
 msgid "Prima instruire {label} nu a fost încă înregistrată."
 msgstr "Your first {label} training has not been recorded yet."
+
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Procesul-verbal de cercetare"
+msgstr "Investigation report"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Profesia"
@@ -1798,6 +1841,10 @@ msgstr "Type the code"
 #: src/features/auth/sign-in-page.tsx
 msgid "Scrie codul primit"
 msgstr "Enter the code you received"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie cu cuvintele tale când și unde te-ai accidentat, ce făceai și cum s-a întâmplat."
+msgstr "Write in your own words when and where you were injured, what you were doing and how it happened."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Scrie cu cuvintele tale ce ai văzut sau ce ai făcut: unde erai, ce s-a întâmplat și în ce ordine."
@@ -1973,6 +2020,10 @@ msgstr "you sign as the trainee"
 #: src/features/signing/signing-messages.ts
 msgid "semnezi ca verificator"
 msgstr "you sign as the verifier"
+
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Angajatorul păstrează declarația semnată în arhiva lui."
+msgstr "You sign the statement with a code sent by email or text message. Once signed, the statement no longer changes: if it needs correcting, the specialist voids it and asks you for a new one. Your employer keeps the signed statement in its archive."
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
 msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva lui."

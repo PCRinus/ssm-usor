@@ -73,3 +73,54 @@ export function StatementPrivacyNoticeText({
     </div>
   );
 }
+
+export function DeclarationPrivacyNoticeText({
+  clientName,
+  organizationName,
+  eventDay,
+}: {
+  clientName: string;
+  organizationName: string;
+  eventDay: string;
+}) {
+  return (
+    <div data-testid="statement-privacy-notice" className="grid gap-4 leading-relaxed">
+      <p>
+        <Trans>
+          Ai adus un certificat medical cu codul de accident de muncă. De aceea{' '}
+          <strong>{clientName}</strong> îți cere o declarație scrisă despre data, locul, modul și
+          împrejurările evenimentului din {eventDay}, cum cere art. 134 din HG nr. 1425/2006.{' '}
+          <strong>{organizationName}</strong>, prestatorul de servicii SSM al companiei, o ține în
+          numele angajatorului.
+        </Trans>
+      </p>
+      <p>
+        <Trans>
+          Pe declarație apar numele tău, angajatorul și funcția ta, pe care angajatorul le are deja.
+        </Trans>
+      </p>
+      <p>
+        <Trans>
+          Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se
+          mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă.
+          Angajatorul păstrează declarația semnată în arhiva lui.
+        </Trans>
+      </p>
+      <p>
+        <Trans>
+          Datele sunt prelucrate pentru obligațiile legale ale angajatorului, nu pe baza unui acord
+          pe care să ți-l cerem. Mai multe găsești în{' '}
+          <a
+            href={privacyPolicyUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium underline underline-offset-4"
+          >
+            politica de confidențialitate
+          </a>
+          .
+        </Trans>
+      </p>
+    </div>
+  );
+}

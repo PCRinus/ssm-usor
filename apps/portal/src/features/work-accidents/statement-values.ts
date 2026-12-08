@@ -238,6 +238,20 @@ export function problemsOf(
   return problems;
 }
 
+export const isDeclaration = (statement: Pick<PortalStatement, 'role'>) =>
+  statement.role === 'medical_declaration';
+
+// The art. 134 declaration has no prescribed form: the worker's own account is all it asks.
+export function declarationProblemsOf(
+  values: StatementValues,
+  confirmed: boolean
+): StatementProblem[] {
+  return [
+    ...(values.statementText.trim() === '' ? (['text'] as const) : []),
+    ...(confirmed ? [] : (['confirm'] as const)),
+  ];
+}
+
 export const isEmptyDraft = (statement: PortalStatement) => {
   const { draft } = statement;
   return (

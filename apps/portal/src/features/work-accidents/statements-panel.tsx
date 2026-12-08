@@ -54,9 +54,13 @@ export function StatementsPanel({ participation }: { participation: Participatio
                 <div className="grid gap-0.5">
                   <p className="font-medium">{t`Evenimentul din ${day}`}</p>
                   <p className="text-sm text-muted-foreground">
-                    {item.requestedByName
-                      ? t`Cerută de ${item.requestedByName}, comisia de cercetare`
-                      : t`Cerută de comisia de cercetare`}
+                    {item.role === 'medical_declaration'
+                      ? item.requestedByName
+                        ? t`Cerută de ${item.requestedByName}, pentru certificatul medical`
+                        : t`Cerută pentru certificatul medical`
+                      : item.requestedByName
+                        ? t`Cerută de ${item.requestedByName}, comisia de cercetare`
+                        : t`Cerută de comisia de cercetare`}
                   </p>
                 </div>
               </div>

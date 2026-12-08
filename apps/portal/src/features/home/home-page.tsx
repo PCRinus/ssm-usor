@@ -23,6 +23,7 @@ import { SignaturesPanel } from '@/features/signing/signatures-panel';
 import { AwaitingTestsPanel } from '@/features/tests/awaiting-tests-panel';
 import { useOwnSheetAccess } from '@/features/training/sheet-access';
 import { TrainingSummary } from '@/features/training/training-summary';
+import { AccidentDocuments } from '@/features/work-accidents/accident-documents';
 import { StatementsPanel } from '@/features/work-accidents/statements-panel';
 import { useFormatDate } from '@/lib/format';
 import { participationKindMessages } from '@/lib/labels';
@@ -57,6 +58,7 @@ function EmployeeHome({ participation }: { participation: Participation }) {
           <AwaitingTestsPanel participantId={participation.participantId} />
           <SignaturesPanel participation={participation} />
           <OwnTraining participantId={participation.participantId} />
+          <AccidentDocuments participation={participation} />
         </div>
         {data.data && (
           <aside className="grid items-start gap-4 max-sm:hidden md:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
@@ -102,6 +104,7 @@ function AdministratorHome({ participation }: { participation: Participation }) 
           <SignaturesPanel participation={participation} />
           <EmployeesCard participantId={participation.participantId} />
           {employee && <OwnTraining participantId={participation.participantId} />}
+          {employee && <AccidentDocuments participation={participation} />}
         </div>
         <aside className="grid gap-6 lg:col-span-5">
           {employee && <AdministratorOwnData participantId={participation.participantId} />}

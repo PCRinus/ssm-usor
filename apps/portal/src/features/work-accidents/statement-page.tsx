@@ -28,8 +28,11 @@ import { SmsRefusalNotice } from '@/features/signing/sms-refusal-notice';
 import { useApiRequest } from '@/lib/request';
 
 import { StatementForm } from './statement-form';
-import { StatementPrivacyNoticeText } from './statement-privacy-notice';
-import { eventDayOf, isEmptyDraft, type PortalStatement } from './statement-values';
+import {
+  DeclarationPrivacyNoticeText,
+  StatementPrivacyNoticeText,
+} from './statement-privacy-notice';
+import { eventDayOf, isDeclaration, isEmptyDraft, type PortalStatement } from './statement-values';
 
 type Step =
   | { kind: 'notice' }
@@ -147,11 +150,19 @@ function StatementSteps({
       />
       {step.kind === 'notice' && (
         <section className={cn(cardClass, 'grid max-w-3xl gap-6 p-5 sm:p-7')}>
-          <StatementPrivacyNoticeText
-            clientName={statement.clientName}
-            organizationName={participation.organizationName}
-            eventDay={day}
-          />
+          {isDeclaration(statement) ? (
+            <DeclarationPrivacyNoticeText
+              clientName={statement.clientName}
+              organizationName={participation.organizationName}
+              eventDay={day}
+            />
+          ) : (
+            <StatementPrivacyNoticeText
+              clientName={statement.clientName}
+              organizationName={participation.organizationName}
+              eventDay={day}
+            />
+          )}
           <Button
             type="button"
             data-testid="statement-notice-continue"
@@ -256,6 +267,11 @@ function DoneStep({ statement }: { statement: PortalStatement }) {
         <span>
           {statement.state === 'in_dossier' ? (
             <Trans>Declarația ta e semnată și a intrat în dosarul cercetării.</Trans>
+          ) : signedDay && isDeclaration(statement) ? (
+            <Trans>
+              Ai semnat declarația pe {signedDay}. Angajatorul o primește acum; nu mai ai nimic de
+              făcut.
+            </Trans>
           ) : signedDay ? (
             <Trans>
               Ai semnat declarația pe {signedDay}. Comisia de cercetare o primește acum; nu mai ai
