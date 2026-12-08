@@ -35,15 +35,17 @@ export const generateWorkAccidentDocumentRequestSchema = z.object({
     .optional(),
 });
 
-export const workAccidentCaseDocumentSchema = z.object({
-  id: z.uuid(),
-  typeKey: workAccidentDocumentTypeKeySchema,
-  title: z.string(),
-  victimId: z.uuid().nullable(),
-  statementId: z.uuid().nullable(),
-  editable: z.boolean(),
-  revisions: z.array(documentRevisionSchema),
-});
+export const workAccidentCaseDocumentSchema = z
+  .object({
+    id: z.uuid(),
+    typeKey: workAccidentDocumentTypeKeySchema,
+    title: z.string(),
+    victimId: z.uuid().nullable(),
+    statementId: z.uuid().nullable(),
+    editable: z.boolean(),
+    revisions: z.array(documentRevisionSchema),
+  })
+  .meta({ id: 'WorkAccidentCaseDocument' });
 
 const dossierMissingItemSchema = z.object({
   id: z.string(),

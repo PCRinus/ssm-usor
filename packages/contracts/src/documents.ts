@@ -628,32 +628,34 @@ export const templateVersionSchema = z.object({
 
 export type TemplateVersion = z.infer<typeof templateVersionSchema>;
 
-export const documentRevisionSchema = z.object({
-  id: z.uuid(),
-  revision: z.int().min(1),
-  status: documentRevisionStatusSchema,
-  // The date the document carries; null for a file that was uploaded instead of generated.
-  issueDate: z.iso.date().nullable(),
-  // Whether the stored facts differ from what a draft was generated from. Always false for
-  // an issued revision, which records what it was built from and does not follow the data.
-  dataChanged: z.boolean(),
-  // When the file was last saved from the editor or uploaded; null while it is as generated.
-  editedAt: z.iso.datetime({ offset: true }).nullable(),
-  issuedAt: z.iso.datetime({ offset: true }).nullable(),
-  // Whether a PDF was made when the revision was issued. Never for a draft.
-  hasPdf: z.boolean(),
-  // Whether the copy that came back signed was attached and confirmed by an owner (ADR 007).
-  // The app knows that a file was attached, not that it is signed. Never for a draft.
-  hasSignedCopy: z.boolean(),
-  // A copy that came through the return link and that no owner has confirmed yet; the
-  // contract is not signed by it. Null once confirmed, when `hasSignedCopy` takes over.
-  receivedCopy: z.object({ uploadedAt: z.iso.datetime({ offset: true }) }).nullable(),
-  // The template version it was generated from; null for a file that was uploaded instead.
-  templateVersion: templateVersionSchema.nullable(),
-  // Empty for every document but the own instructions.
-  annexes: z.array(documentAnnexSchema),
-  createdAt: z.iso.datetime({ offset: true }),
-});
+export const documentRevisionSchema = z
+  .object({
+    id: z.uuid(),
+    revision: z.int().min(1),
+    status: documentRevisionStatusSchema,
+    // The date the document carries; null for a file that was uploaded instead of generated.
+    issueDate: z.iso.date().nullable(),
+    // Whether the stored facts differ from what a draft was generated from. Always false for
+    // an issued revision, which records what it was built from and does not follow the data.
+    dataChanged: z.boolean(),
+    // When the file was last saved from the editor or uploaded; null while it is as generated.
+    editedAt: z.iso.datetime({ offset: true }).nullable(),
+    issuedAt: z.iso.datetime({ offset: true }).nullable(),
+    // Whether a PDF was made when the revision was issued. Never for a draft.
+    hasPdf: z.boolean(),
+    // Whether the copy that came back signed was attached and confirmed by an owner (ADR 007).
+    // The app knows that a file was attached, not that it is signed. Never for a draft.
+    hasSignedCopy: z.boolean(),
+    // A copy that came through the return link and that no owner has confirmed yet; the
+    // contract is not signed by it. Null once confirmed, when `hasSignedCopy` takes over.
+    receivedCopy: z.object({ uploadedAt: z.iso.datetime({ offset: true }) }).nullable(),
+    // The template version it was generated from; null for a file that was uploaded instead.
+    templateVersion: templateVersionSchema.nullable(),
+    // Empty for every document but the own instructions.
+    annexes: z.array(documentAnnexSchema),
+    createdAt: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: 'DocumentRevision' });
 
 export type DocumentRevision = z.infer<typeof documentRevisionSchema>;
 
@@ -677,8 +679,8 @@ export const clientDocumentSchema = z.object({
   decisionNumber: z.int().nullable(),
   // The half-year a dated document reports on (ADR 020); null for every other type.
   period: documentPeriodSchema.nullable(),
-  draft: documentRevisionSchema.nullable(),
-  issued: documentRevisionSchema.nullable(),
+  draft: z.union([documentRevisionSchema, z.null()]),
+  issued: z.union([documentRevisionSchema, z.null()]),
   // False for a document built from the data alone: no Word file is uploaded for it, its draft
   // is not edited in the app, and no draft is started from its issued revision; it is
   // regenerated instead.

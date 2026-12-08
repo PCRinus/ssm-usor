@@ -8796,26 +8796,19 @@ export interface DocumentReadinessResponse {
   workplacesWithoutExtinguisher: DocumentReadinessResponseWorkplacesWithoutExtinguisherItem[];
 }
 
-export type ClientDocumentListResponseItemsItemDraftStatus =
-  (typeof ClientDocumentListResponseItemsItemDraftStatus)[keyof typeof ClientDocumentListResponseItemsItemDraftStatus];
+export type DocumentRevisionStatus =
+  (typeof DocumentRevisionStatus)[keyof typeof DocumentRevisionStatus];
 
-export const ClientDocumentListResponseItemsItemDraftStatus = {
+export const DocumentRevisionStatus = {
   draft: 'draft',
   issued: 'issued',
   superseded: 'superseded',
 } as const;
 
-/**
- * @nullable
- */
-export type ClientDocumentListResponseItemsItemDraftReceivedCopy = {
-  uploadedAt: string;
-} | null;
+export type DocumentRevisionTemplateVersionKind =
+  (typeof DocumentRevisionTemplateVersionKind)[keyof typeof DocumentRevisionTemplateVersionKind];
 
-export type ClientDocumentListResponseItemsItemDraftTemplateVersionKind =
-  (typeof ClientDocumentListResponseItemsItemDraftTemplateVersionKind)[keyof typeof ClientDocumentListResponseItemsItemDraftTemplateVersionKind];
-
-export const ClientDocumentListResponseItemsItemDraftTemplateVersionKind = {
+export const DocumentRevisionTemplateVersionKind = {
   legal: 'legal',
   correction: 'correction',
   layout: 'layout',
@@ -8824,15 +8817,22 @@ export const ClientDocumentListResponseItemsItemDraftTemplateVersionKind = {
 /**
  * @nullable
  */
-export type ClientDocumentListResponseItemsItemDraftTemplateVersion = {
+export type DocumentRevisionReceivedCopy = {
+  uploadedAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type DocumentRevisionTemplateVersion = {
   /** @minimum 1 */
   version: number;
-  kind: ClientDocumentListResponseItemsItemDraftTemplateVersionKind;
+  kind: DocumentRevisionTemplateVersionKind;
   /** @nullable */
   note: string | null;
 } | null;
 
-export type ClientDocumentListResponseItemsItemDraftAnnexesItemVersion = {
+export type DocumentRevisionAnnexesItemVersion = {
   id: string;
   /** @minimum 1 */
   number: number;
@@ -8842,30 +8842,27 @@ export type ClientDocumentListResponseItemsItemDraftAnnexesItemVersion = {
 /**
  * @nullable
  */
-export type ClientDocumentListResponseItemsItemDraftAnnexesItemNewerVersion = {
+export type DocumentRevisionAnnexesItemNewerVersion = {
   /** @minimum 1 */
   number: number;
   createdAt: string;
 } | null;
 
-export type ClientDocumentListResponseItemsItemDraftAnnexesItem = {
+export type DocumentRevisionAnnexesItem = {
   /** @minimum 1 */
   number: number;
   title: string;
   moduleId: string;
-  version: ClientDocumentListResponseItemsItemDraftAnnexesItemVersion;
+  version: DocumentRevisionAnnexesItemVersion;
   /** @nullable */
-  newerVersion: ClientDocumentListResponseItemsItemDraftAnnexesItemNewerVersion;
+  newerVersion: DocumentRevisionAnnexesItemNewerVersion;
 };
 
-/**
- * @nullable
- */
-export type ClientDocumentListResponseItemsItemDraft = {
+export interface DocumentRevision {
   id: string;
   /** @minimum 1 */
   revision: number;
-  status: ClientDocumentListResponseItemsItemDraftStatus;
+  status: DocumentRevisionStatus;
   /** @nullable */
   issueDate: string | null;
   dataChanged: boolean;
@@ -8876,99 +8873,12 @@ export type ClientDocumentListResponseItemsItemDraft = {
   hasPdf: boolean;
   hasSignedCopy: boolean;
   /** @nullable */
-  receivedCopy: ClientDocumentListResponseItemsItemDraftReceivedCopy;
+  receivedCopy: DocumentRevisionReceivedCopy;
   /** @nullable */
-  templateVersion: ClientDocumentListResponseItemsItemDraftTemplateVersion;
-  annexes: ClientDocumentListResponseItemsItemDraftAnnexesItem[];
+  templateVersion: DocumentRevisionTemplateVersion;
+  annexes: DocumentRevisionAnnexesItem[];
   createdAt: string;
-} | null;
-
-export type ClientDocumentListResponseItemsItemIssuedStatus =
-  (typeof ClientDocumentListResponseItemsItemIssuedStatus)[keyof typeof ClientDocumentListResponseItemsItemIssuedStatus];
-
-export const ClientDocumentListResponseItemsItemIssuedStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type ClientDocumentListResponseItemsItemIssuedReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type ClientDocumentListResponseItemsItemIssuedTemplateVersionKind =
-  (typeof ClientDocumentListResponseItemsItemIssuedTemplateVersionKind)[keyof typeof ClientDocumentListResponseItemsItemIssuedTemplateVersionKind];
-
-export const ClientDocumentListResponseItemsItemIssuedTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type ClientDocumentListResponseItemsItemIssuedTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: ClientDocumentListResponseItemsItemIssuedTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type ClientDocumentListResponseItemsItemIssuedAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type ClientDocumentListResponseItemsItemIssuedAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type ClientDocumentListResponseItemsItemIssuedAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: ClientDocumentListResponseItemsItemIssuedAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: ClientDocumentListResponseItemsItemIssuedAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type ClientDocumentListResponseItemsItemIssued = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: ClientDocumentListResponseItemsItemIssuedStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: ClientDocumentListResponseItemsItemIssuedReceivedCopy;
-  /** @nullable */
-  templateVersion: ClientDocumentListResponseItemsItemIssuedTemplateVersion;
-  annexes: ClientDocumentListResponseItemsItemIssuedAnnexesItem[];
-  createdAt: string;
-} | null;
+}
 
 export type ClientDocumentListResponseItemsItem = {
   id: string;
@@ -8983,10 +8893,8 @@ export type ClientDocumentListResponseItemsItem = {
    * @nullable
    */
   period: number | null;
-  /** @nullable */
-  draft: ClientDocumentListResponseItemsItemDraft;
-  /** @nullable */
-  issued: ClientDocumentListResponseItemsItemIssued;
+  draft: DocumentRevision | null;
+  issued: DocumentRevision | null;
   editable: boolean;
 };
 
@@ -9076,180 +8984,6 @@ export interface ClientDocumentListResponse {
   currentEmployeeCount: number;
 }
 
-export type GenerateDocumentsResponseCreatedItemDraftStatus =
-  (typeof GenerateDocumentsResponseCreatedItemDraftStatus)[keyof typeof GenerateDocumentsResponseCreatedItemDraftStatus];
-
-export const GenerateDocumentsResponseCreatedItemDraftStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemDraftReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemDraftTemplateVersionKind =
-  (typeof GenerateDocumentsResponseCreatedItemDraftTemplateVersionKind)[keyof typeof GenerateDocumentsResponseCreatedItemDraftTemplateVersionKind];
-
-export const GenerateDocumentsResponseCreatedItemDraftTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemDraftTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: GenerateDocumentsResponseCreatedItemDraftTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemDraftAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemDraftAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemDraftAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: GenerateDocumentsResponseCreatedItemDraftAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: GenerateDocumentsResponseCreatedItemDraftAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemDraft = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: GenerateDocumentsResponseCreatedItemDraftStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: GenerateDocumentsResponseCreatedItemDraftReceivedCopy;
-  /** @nullable */
-  templateVersion: GenerateDocumentsResponseCreatedItemDraftTemplateVersion;
-  annexes: GenerateDocumentsResponseCreatedItemDraftAnnexesItem[];
-  createdAt: string;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemIssuedStatus =
-  (typeof GenerateDocumentsResponseCreatedItemIssuedStatus)[keyof typeof GenerateDocumentsResponseCreatedItemIssuedStatus];
-
-export const GenerateDocumentsResponseCreatedItemIssuedStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemIssuedReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemIssuedTemplateVersionKind =
-  (typeof GenerateDocumentsResponseCreatedItemIssuedTemplateVersionKind)[keyof typeof GenerateDocumentsResponseCreatedItemIssuedTemplateVersionKind];
-
-export const GenerateDocumentsResponseCreatedItemIssuedTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemIssuedTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: GenerateDocumentsResponseCreatedItemIssuedTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemIssuedAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemIssuedAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type GenerateDocumentsResponseCreatedItemIssuedAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: GenerateDocumentsResponseCreatedItemIssuedAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: GenerateDocumentsResponseCreatedItemIssuedAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type GenerateDocumentsResponseCreatedItemIssued = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: GenerateDocumentsResponseCreatedItemIssuedStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: GenerateDocumentsResponseCreatedItemIssuedReceivedCopy;
-  /** @nullable */
-  templateVersion: GenerateDocumentsResponseCreatedItemIssuedTemplateVersion;
-  annexes: GenerateDocumentsResponseCreatedItemIssuedAnnexesItem[];
-  createdAt: string;
-} | null;
-
 export type GenerateDocumentsResponseCreatedItem = {
   id: string;
   clientId: string;
@@ -9263,10 +8997,8 @@ export type GenerateDocumentsResponseCreatedItem = {
    * @nullable
    */
   period: number | null;
-  /** @nullable */
-  draft: GenerateDocumentsResponseCreatedItemDraft;
-  /** @nullable */
-  issued: GenerateDocumentsResponseCreatedItemIssued;
+  draft: DocumentRevision | null;
+  issued: DocumentRevision | null;
   editable: boolean;
 };
 
@@ -9295,180 +9027,6 @@ export interface DocumentDownloadResponse {
   expiresInSeconds: number;
 }
 
-export type ClientDocumentResponseDocumentDraftStatus =
-  (typeof ClientDocumentResponseDocumentDraftStatus)[keyof typeof ClientDocumentResponseDocumentDraftStatus];
-
-export const ClientDocumentResponseDocumentDraftStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentDraftReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type ClientDocumentResponseDocumentDraftTemplateVersionKind =
-  (typeof ClientDocumentResponseDocumentDraftTemplateVersionKind)[keyof typeof ClientDocumentResponseDocumentDraftTemplateVersionKind];
-
-export const ClientDocumentResponseDocumentDraftTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentDraftTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: ClientDocumentResponseDocumentDraftTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type ClientDocumentResponseDocumentDraftAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentDraftAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type ClientDocumentResponseDocumentDraftAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: ClientDocumentResponseDocumentDraftAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: ClientDocumentResponseDocumentDraftAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentDraft = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: ClientDocumentResponseDocumentDraftStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: ClientDocumentResponseDocumentDraftReceivedCopy;
-  /** @nullable */
-  templateVersion: ClientDocumentResponseDocumentDraftTemplateVersion;
-  annexes: ClientDocumentResponseDocumentDraftAnnexesItem[];
-  createdAt: string;
-} | null;
-
-export type ClientDocumentResponseDocumentIssuedStatus =
-  (typeof ClientDocumentResponseDocumentIssuedStatus)[keyof typeof ClientDocumentResponseDocumentIssuedStatus];
-
-export const ClientDocumentResponseDocumentIssuedStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentIssuedReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type ClientDocumentResponseDocumentIssuedTemplateVersionKind =
-  (typeof ClientDocumentResponseDocumentIssuedTemplateVersionKind)[keyof typeof ClientDocumentResponseDocumentIssuedTemplateVersionKind];
-
-export const ClientDocumentResponseDocumentIssuedTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentIssuedTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: ClientDocumentResponseDocumentIssuedTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type ClientDocumentResponseDocumentIssuedAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentIssuedAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type ClientDocumentResponseDocumentIssuedAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: ClientDocumentResponseDocumentIssuedAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: ClientDocumentResponseDocumentIssuedAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type ClientDocumentResponseDocumentIssued = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: ClientDocumentResponseDocumentIssuedStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: ClientDocumentResponseDocumentIssuedReceivedCopy;
-  /** @nullable */
-  templateVersion: ClientDocumentResponseDocumentIssuedTemplateVersion;
-  annexes: ClientDocumentResponseDocumentIssuedAnnexesItem[];
-  createdAt: string;
-} | null;
-
 export type ClientDocumentResponseDocument = {
   id: string;
   clientId: string;
@@ -9482,10 +9040,8 @@ export type ClientDocumentResponseDocument = {
    * @nullable
    */
   period: number | null;
-  /** @nullable */
-  draft: ClientDocumentResponseDocumentDraft;
-  /** @nullable */
-  issued: ClientDocumentResponseDocumentIssued;
+  draft: DocumentRevision | null;
+  issued: DocumentRevision | null;
   editable: boolean;
 };
 
@@ -14638,180 +14194,6 @@ export type ServiceContractResponseReadiness = {
   missing: ServiceContractResponseReadinessMissingItem[];
 };
 
-export type ServiceContractResponseDocumentDraftStatus =
-  (typeof ServiceContractResponseDocumentDraftStatus)[keyof typeof ServiceContractResponseDocumentDraftStatus];
-
-export const ServiceContractResponseDocumentDraftStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentDraftReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type ServiceContractResponseDocumentDraftTemplateVersionKind =
-  (typeof ServiceContractResponseDocumentDraftTemplateVersionKind)[keyof typeof ServiceContractResponseDocumentDraftTemplateVersionKind];
-
-export const ServiceContractResponseDocumentDraftTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentDraftTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: ServiceContractResponseDocumentDraftTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type ServiceContractResponseDocumentDraftAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentDraftAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type ServiceContractResponseDocumentDraftAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: ServiceContractResponseDocumentDraftAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: ServiceContractResponseDocumentDraftAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentDraft = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: ServiceContractResponseDocumentDraftStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: ServiceContractResponseDocumentDraftReceivedCopy;
-  /** @nullable */
-  templateVersion: ServiceContractResponseDocumentDraftTemplateVersion;
-  annexes: ServiceContractResponseDocumentDraftAnnexesItem[];
-  createdAt: string;
-} | null;
-
-export type ServiceContractResponseDocumentIssuedStatus =
-  (typeof ServiceContractResponseDocumentIssuedStatus)[keyof typeof ServiceContractResponseDocumentIssuedStatus];
-
-export const ServiceContractResponseDocumentIssuedStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentIssuedReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type ServiceContractResponseDocumentIssuedTemplateVersionKind =
-  (typeof ServiceContractResponseDocumentIssuedTemplateVersionKind)[keyof typeof ServiceContractResponseDocumentIssuedTemplateVersionKind];
-
-export const ServiceContractResponseDocumentIssuedTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentIssuedTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: ServiceContractResponseDocumentIssuedTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type ServiceContractResponseDocumentIssuedAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentIssuedAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type ServiceContractResponseDocumentIssuedAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: ServiceContractResponseDocumentIssuedAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: ServiceContractResponseDocumentIssuedAnnexesItemNewerVersion;
-};
-
-/**
- * @nullable
- */
-export type ServiceContractResponseDocumentIssued = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: ServiceContractResponseDocumentIssuedStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: ServiceContractResponseDocumentIssuedReceivedCopy;
-  /** @nullable */
-  templateVersion: ServiceContractResponseDocumentIssuedTemplateVersion;
-  annexes: ServiceContractResponseDocumentIssuedAnnexesItem[];
-  createdAt: string;
-} | null;
-
 /**
  * @nullable
  */
@@ -14828,10 +14210,8 @@ export type ServiceContractResponseDocument = {
    * @nullable
    */
   period: number | null;
-  /** @nullable */
-  draft: ServiceContractResponseDocumentDraft;
-  /** @nullable */
-  issued: ServiceContractResponseDocumentIssued;
+  draft: DocumentRevision | null;
+  issued: DocumentRevision | null;
   editable: boolean;
 } | null;
 
@@ -18293,120 +17673,6 @@ export interface WaitlistSubscribeRequest {
   turnstileToken: string;
 }
 
-export type WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey =
-  (typeof WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey)[keyof typeof WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey];
-
-export const WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey = {
-  accident_communication: 'accident_communication',
-  accident_commission_appointment: 'accident_commission_appointment',
-  accident_scene_note: 'accident_scene_note',
-  accident_scene_changes: 'accident_scene_changes',
-  accident_statement: 'accident_statement',
-  accident_statement_copy: 'accident_statement_copy',
-  accident_investigation_report: 'accident_investigation_report',
-  accident_dossier_index: 'accident_dossier_index',
-  accident_cover_letter: 'accident_cover_letter',
-  accident_dossier: 'accident_dossier',
-  work_accident_fiam: 'work_accident_fiam',
-  work_accident_fiam_annex: 'work_accident_fiam_annex',
-} as const;
-
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus =
-  (typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus)[keyof typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus];
-
-export const WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind =
-  (typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind)[keyof typeof WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind];
-
-export const WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemVersion = {
-  id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItemNewerVersion;
-};
-
-export type WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItem = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemReceivedCopy;
-  /** @nullable */
-  templateVersion: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemTemplateVersion;
-  annexes: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItemAnnexesItem[];
-  createdAt: string;
-};
-
-export type WorkAccidentCaseDocumentsResponseDocumentsItem = {
-  id: string;
-  typeKey: WorkAccidentCaseDocumentsResponseDocumentsItemTypeKey;
-  title: string;
-  /** @nullable */
-  victimId: string | null;
-  /** @nullable */
-  statementId: string | null;
-  editable: boolean;
-  revisions: WorkAccidentCaseDocumentsResponseDocumentsItemRevisionsItem[];
-};
-
 export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection =
   (typeof WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection)[keyof typeof WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection];
 
@@ -18436,15 +17702,10 @@ export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItem = {
   title: string;
 };
 
-export interface WorkAccidentCaseDocumentsResponse {
-  documents: WorkAccidentCaseDocumentsResponseDocumentsItem[];
-  missingDossierItems: WorkAccidentCaseDocumentsResponseMissingDossierItemsItem[];
-}
+export type WorkAccidentCaseDocumentTypeKey =
+  (typeof WorkAccidentCaseDocumentTypeKey)[keyof typeof WorkAccidentCaseDocumentTypeKey];
 
-export type WorkAccidentCaseDocumentResponseDocumentTypeKey =
-  (typeof WorkAccidentCaseDocumentResponseDocumentTypeKey)[keyof typeof WorkAccidentCaseDocumentResponseDocumentTypeKey];
-
-export const WorkAccidentCaseDocumentResponseDocumentTypeKey = {
+export const WorkAccidentCaseDocumentTypeKey = {
   accident_communication: 'accident_communication',
   accident_commission_appointment: 'accident_commission_appointment',
   accident_scene_note: 'accident_scene_note',
@@ -18459,101 +17720,22 @@ export const WorkAccidentCaseDocumentResponseDocumentTypeKey = {
   work_accident_fiam_annex: 'work_accident_fiam_annex',
 } as const;
 
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus =
-  (typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus)[keyof typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus];
-
-export const WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus = {
-  draft: 'draft',
-  issued: 'issued',
-  superseded: 'superseded',
-} as const;
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemReceivedCopy = {
-  uploadedAt: string;
-} | null;
-
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind =
-  (typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind)[keyof typeof WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind];
-
-export const WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind = {
-  legal: 'legal',
-  correction: 'correction',
-  layout: 'layout',
-} as const;
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersion = {
-  /** @minimum 1 */
-  version: number;
-  kind: WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersionKind;
-  /** @nullable */
-  note: string | null;
-} | null;
-
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemVersion = {
+export interface WorkAccidentCaseDocument {
   id: string;
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-};
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemNewerVersion = {
-  /** @minimum 1 */
-  number: number;
-  createdAt: string;
-} | null;
-
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItem = {
-  /** @minimum 1 */
-  number: number;
-  title: string;
-  moduleId: string;
-  version: WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemVersion;
-  /** @nullable */
-  newerVersion: WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItemNewerVersion;
-};
-
-export type WorkAccidentCaseDocumentResponseDocumentRevisionsItem = {
-  id: string;
-  /** @minimum 1 */
-  revision: number;
-  status: WorkAccidentCaseDocumentResponseDocumentRevisionsItemStatus;
-  /** @nullable */
-  issueDate: string | null;
-  dataChanged: boolean;
-  /** @nullable */
-  editedAt: string | null;
-  /** @nullable */
-  issuedAt: string | null;
-  hasPdf: boolean;
-  hasSignedCopy: boolean;
-  /** @nullable */
-  receivedCopy: WorkAccidentCaseDocumentResponseDocumentRevisionsItemReceivedCopy;
-  /** @nullable */
-  templateVersion: WorkAccidentCaseDocumentResponseDocumentRevisionsItemTemplateVersion;
-  annexes: WorkAccidentCaseDocumentResponseDocumentRevisionsItemAnnexesItem[];
-  createdAt: string;
-};
-
-export type WorkAccidentCaseDocumentResponseDocument = {
-  id: string;
-  typeKey: WorkAccidentCaseDocumentResponseDocumentTypeKey;
+  typeKey: WorkAccidentCaseDocumentTypeKey;
   title: string;
   /** @nullable */
   victimId: string | null;
   /** @nullable */
   statementId: string | null;
   editable: boolean;
-  revisions: WorkAccidentCaseDocumentResponseDocumentRevisionsItem[];
-};
+  revisions: DocumentRevision[];
+}
+
+export interface WorkAccidentCaseDocumentsResponse {
+  documents: WorkAccidentCaseDocument[];
+  missingDossierItems: WorkAccidentCaseDocumentsResponseMissingDossierItemsItem[];
+}
 
 export type WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection =
   (typeof WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection)[keyof typeof WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection];
@@ -18598,7 +17780,7 @@ export type WorkAccidentCaseDocumentResponseWarningsItem = {
 };
 
 export interface WorkAccidentCaseDocumentResponse {
-  document: WorkAccidentCaseDocumentResponseDocument;
+  document: WorkAccidentCaseDocument;
   missingDossierItems?: WorkAccidentCaseDocumentResponseMissingDossierItemsItem[];
   warnings?: WorkAccidentCaseDocumentResponseWarningsItem[];
 }

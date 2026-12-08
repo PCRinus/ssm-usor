@@ -12346,291 +12346,23 @@
                   "maximum": 21002
                 },
                 "draft": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DocumentRevision"
                     },
-                    "revision": {
-                      "type": "integer",
-                      "minimum": 1
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["draft", "issued", "superseded"]
-                    },
-                    "issueDate": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dataChanged": {
-                      "type": "boolean"
-                    },
-                    "editedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "issuedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "hasPdf": {
-                      "type": "boolean"
-                    },
-                    "hasSignedCopy": {
-                      "type": "boolean"
-                    },
-                    "receivedCopy": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "uploadedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": ["uploadedAt"]
-                    },
-                    "templateVersion": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": ["legal", "correction", "layout"]
-                        },
-                        "note": {
-                          "type": "string",
-                          "nullable": true
-                        }
-                      },
-                      "required": ["version", "kind", "note"]
-                    },
-                    "annexes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "number": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "moduleId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "version": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["id", "number", "createdAt"]
-                          },
-                          "newerVersion": {
-                            "type": "object",
-                            "nullable": true,
-                            "properties": {
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["number", "createdAt"]
-                          }
-                        },
-                        "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                      }
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
+                    {
+                      "nullable": true
                     }
-                  },
-                  "required": [
-                    "id",
-                    "revision",
-                    "status",
-                    "issueDate",
-                    "dataChanged",
-                    "editedAt",
-                    "issuedAt",
-                    "hasPdf",
-                    "hasSignedCopy",
-                    "receivedCopy",
-                    "templateVersion",
-                    "annexes",
-                    "createdAt"
                   ]
                 },
                 "issued": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DocumentRevision"
                     },
-                    "revision": {
-                      "type": "integer",
-                      "minimum": 1
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["draft", "issued", "superseded"]
-                    },
-                    "issueDate": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dataChanged": {
-                      "type": "boolean"
-                    },
-                    "editedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "issuedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "hasPdf": {
-                      "type": "boolean"
-                    },
-                    "hasSignedCopy": {
-                      "type": "boolean"
-                    },
-                    "receivedCopy": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "uploadedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": ["uploadedAt"]
-                    },
-                    "templateVersion": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": ["legal", "correction", "layout"]
-                        },
-                        "note": {
-                          "type": "string",
-                          "nullable": true
-                        }
-                      },
-                      "required": ["version", "kind", "note"]
-                    },
-                    "annexes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "number": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "moduleId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "version": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["id", "number", "createdAt"]
-                          },
-                          "newerVersion": {
-                            "type": "object",
-                            "nullable": true,
-                            "properties": {
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["number", "createdAt"]
-                          }
-                        },
-                        "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                      }
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
+                    {
+                      "nullable": true
                     }
-                  },
-                  "required": [
-                    "id",
-                    "revision",
-                    "status",
-                    "issueDate",
-                    "dataChanged",
-                    "editedAt",
-                    "issuedAt",
-                    "hasPdf",
-                    "hasSignedCopy",
-                    "receivedCopy",
-                    "templateVersion",
-                    "annexes",
-                    "createdAt"
                   ]
                 },
                 "editable": {
@@ -12740,6 +12472,149 @@
         },
         "required": ["items", "lastGeneration", "notApplicable", "currentEmployeeCount"]
       },
+      "DocumentRevision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "issued", "superseded"]
+          },
+          "issueDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dataChanged": {
+            "type": "boolean"
+          },
+          "editedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "issuedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "hasPdf": {
+            "type": "boolean"
+          },
+          "hasSignedCopy": {
+            "type": "boolean"
+          },
+          "receivedCopy": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "uploadedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["uploadedAt"]
+          },
+          "templateVersion": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["legal", "correction", "layout"]
+              },
+              "note": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": ["version", "kind", "note"]
+          },
+          "annexes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string"
+                },
+                "moduleId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "version": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": ["id", "number", "createdAt"]
+                },
+                "newerVersion": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": ["number", "createdAt"]
+                }
+              },
+              "required": ["number", "title", "moduleId", "version", "newerVersion"]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "issueDate",
+          "dataChanged",
+          "editedAt",
+          "issuedAt",
+          "hasPdf",
+          "hasSignedCopy",
+          "receivedCopy",
+          "templateVersion",
+          "annexes",
+          "createdAt"
+        ]
+      },
       "GenerateDocumentsResponse": {
         "type": "object",
         "properties": {
@@ -12773,291 +12648,23 @@
                   "maximum": 21002
                 },
                 "draft": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DocumentRevision"
                     },
-                    "revision": {
-                      "type": "integer",
-                      "minimum": 1
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["draft", "issued", "superseded"]
-                    },
-                    "issueDate": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dataChanged": {
-                      "type": "boolean"
-                    },
-                    "editedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "issuedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "hasPdf": {
-                      "type": "boolean"
-                    },
-                    "hasSignedCopy": {
-                      "type": "boolean"
-                    },
-                    "receivedCopy": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "uploadedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": ["uploadedAt"]
-                    },
-                    "templateVersion": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": ["legal", "correction", "layout"]
-                        },
-                        "note": {
-                          "type": "string",
-                          "nullable": true
-                        }
-                      },
-                      "required": ["version", "kind", "note"]
-                    },
-                    "annexes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "number": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "moduleId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "version": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["id", "number", "createdAt"]
-                          },
-                          "newerVersion": {
-                            "type": "object",
-                            "nullable": true,
-                            "properties": {
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["number", "createdAt"]
-                          }
-                        },
-                        "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                      }
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
+                    {
+                      "nullable": true
                     }
-                  },
-                  "required": [
-                    "id",
-                    "revision",
-                    "status",
-                    "issueDate",
-                    "dataChanged",
-                    "editedAt",
-                    "issuedAt",
-                    "hasPdf",
-                    "hasSignedCopy",
-                    "receivedCopy",
-                    "templateVersion",
-                    "annexes",
-                    "createdAt"
                   ]
                 },
                 "issued": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DocumentRevision"
                     },
-                    "revision": {
-                      "type": "integer",
-                      "minimum": 1
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["draft", "issued", "superseded"]
-                    },
-                    "issueDate": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dataChanged": {
-                      "type": "boolean"
-                    },
-                    "editedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "issuedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "hasPdf": {
-                      "type": "boolean"
-                    },
-                    "hasSignedCopy": {
-                      "type": "boolean"
-                    },
-                    "receivedCopy": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "uploadedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": ["uploadedAt"]
-                    },
-                    "templateVersion": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": ["legal", "correction", "layout"]
-                        },
-                        "note": {
-                          "type": "string",
-                          "nullable": true
-                        }
-                      },
-                      "required": ["version", "kind", "note"]
-                    },
-                    "annexes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "number": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "moduleId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "version": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["id", "number", "createdAt"]
-                          },
-                          "newerVersion": {
-                            "type": "object",
-                            "nullable": true,
-                            "properties": {
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["number", "createdAt"]
-                          }
-                        },
-                        "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                      }
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
+                    {
+                      "nullable": true
                     }
-                  },
-                  "required": [
-                    "id",
-                    "revision",
-                    "status",
-                    "issueDate",
-                    "dataChanged",
-                    "editedAt",
-                    "issuedAt",
-                    "hasPdf",
-                    "hasSignedCopy",
-                    "receivedCopy",
-                    "templateVersion",
-                    "annexes",
-                    "createdAt"
                   ]
                 },
                 "editable": {
@@ -13153,291 +12760,23 @@
                 "maximum": 21002
               },
               "draft": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DocumentRevision"
                   },
-                  "revision": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["draft", "issued", "superseded"]
-                  },
-                  "issueDate": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "dataChanged": {
-                    "type": "boolean"
-                  },
-                  "editedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "issuedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "hasPdf": {
-                    "type": "boolean"
-                  },
-                  "hasSignedCopy": {
-                    "type": "boolean"
-                  },
-                  "receivedCopy": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "uploadedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": ["uploadedAt"]
-                  },
-                  "templateVersion": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "version": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": ["legal", "correction", "layout"]
-                      },
-                      "note": {
-                        "type": "string",
-                        "nullable": true
-                      }
-                    },
-                    "required": ["version", "kind", "note"]
-                  },
-                  "annexes": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "number": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "moduleId": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "version": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["id", "number", "createdAt"]
-                        },
-                        "newerVersion": {
-                          "type": "object",
-                          "nullable": true,
-                          "properties": {
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["number", "createdAt"]
-                        }
-                      },
-                      "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                    }
-                  },
-                  "createdAt": {
-                    "type": "string",
-                    "format": "date-time"
+                  {
+                    "nullable": true
                   }
-                },
-                "required": [
-                  "id",
-                  "revision",
-                  "status",
-                  "issueDate",
-                  "dataChanged",
-                  "editedAt",
-                  "issuedAt",
-                  "hasPdf",
-                  "hasSignedCopy",
-                  "receivedCopy",
-                  "templateVersion",
-                  "annexes",
-                  "createdAt"
                 ]
               },
               "issued": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DocumentRevision"
                   },
-                  "revision": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["draft", "issued", "superseded"]
-                  },
-                  "issueDate": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "dataChanged": {
-                    "type": "boolean"
-                  },
-                  "editedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "issuedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "hasPdf": {
-                    "type": "boolean"
-                  },
-                  "hasSignedCopy": {
-                    "type": "boolean"
-                  },
-                  "receivedCopy": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "uploadedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": ["uploadedAt"]
-                  },
-                  "templateVersion": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "version": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": ["legal", "correction", "layout"]
-                      },
-                      "note": {
-                        "type": "string",
-                        "nullable": true
-                      }
-                    },
-                    "required": ["version", "kind", "note"]
-                  },
-                  "annexes": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "number": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "moduleId": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "version": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["id", "number", "createdAt"]
-                        },
-                        "newerVersion": {
-                          "type": "object",
-                          "nullable": true,
-                          "properties": {
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["number", "createdAt"]
-                        }
-                      },
-                      "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                    }
-                  },
-                  "createdAt": {
-                    "type": "string",
-                    "format": "date-time"
+                  {
+                    "nullable": true
                   }
-                },
-                "required": [
-                  "id",
-                  "revision",
-                  "status",
-                  "issueDate",
-                  "dataChanged",
-                  "editedAt",
-                  "issuedAt",
-                  "hasPdf",
-                  "hasSignedCopy",
-                  "receivedCopy",
-                  "templateVersion",
-                  "annexes",
-                  "createdAt"
                 ]
               },
               "editable": {
@@ -22957,291 +22296,23 @@
                 "maximum": 21002
               },
               "draft": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DocumentRevision"
                   },
-                  "revision": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["draft", "issued", "superseded"]
-                  },
-                  "issueDate": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "dataChanged": {
-                    "type": "boolean"
-                  },
-                  "editedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "issuedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "hasPdf": {
-                    "type": "boolean"
-                  },
-                  "hasSignedCopy": {
-                    "type": "boolean"
-                  },
-                  "receivedCopy": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "uploadedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": ["uploadedAt"]
-                  },
-                  "templateVersion": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "version": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": ["legal", "correction", "layout"]
-                      },
-                      "note": {
-                        "type": "string",
-                        "nullable": true
-                      }
-                    },
-                    "required": ["version", "kind", "note"]
-                  },
-                  "annexes": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "number": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "moduleId": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "version": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["id", "number", "createdAt"]
-                        },
-                        "newerVersion": {
-                          "type": "object",
-                          "nullable": true,
-                          "properties": {
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["number", "createdAt"]
-                        }
-                      },
-                      "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                    }
-                  },
-                  "createdAt": {
-                    "type": "string",
-                    "format": "date-time"
+                  {
+                    "nullable": true
                   }
-                },
-                "required": [
-                  "id",
-                  "revision",
-                  "status",
-                  "issueDate",
-                  "dataChanged",
-                  "editedAt",
-                  "issuedAt",
-                  "hasPdf",
-                  "hasSignedCopy",
-                  "receivedCopy",
-                  "templateVersion",
-                  "annexes",
-                  "createdAt"
                 ]
               },
               "issued": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DocumentRevision"
                   },
-                  "revision": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["draft", "issued", "superseded"]
-                  },
-                  "issueDate": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "dataChanged": {
-                    "type": "boolean"
-                  },
-                  "editedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "issuedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "hasPdf": {
-                    "type": "boolean"
-                  },
-                  "hasSignedCopy": {
-                    "type": "boolean"
-                  },
-                  "receivedCopy": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "uploadedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": ["uploadedAt"]
-                  },
-                  "templateVersion": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "version": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": ["legal", "correction", "layout"]
-                      },
-                      "note": {
-                        "type": "string",
-                        "nullable": true
-                      }
-                    },
-                    "required": ["version", "kind", "note"]
-                  },
-                  "annexes": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "number": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "moduleId": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "version": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["id", "number", "createdAt"]
-                        },
-                        "newerVersion": {
-                          "type": "object",
-                          "nullable": true,
-                          "properties": {
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "createdAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": ["number", "createdAt"]
-                        }
-                      },
-                      "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                    }
-                  },
-                  "createdAt": {
-                    "type": "string",
-                    "format": "date-time"
+                  {
+                    "nullable": true
                   }
-                },
-                "required": [
-                  "id",
-                  "revision",
-                  "status",
-                  "issueDate",
-                  "dataChanged",
-                  "editedAt",
-                  "issuedAt",
-                  "hasPdf",
-                  "hasSignedCopy",
-                  "receivedCopy",
-                  "templateVersion",
-                  "annexes",
-                  "createdAt"
                 ]
               },
               "editable": {
@@ -29758,201 +28829,7 @@
           "documents": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "typeKey": {
-                  "type": "string",
-                  "enum": [
-                    "accident_communication",
-                    "accident_commission_appointment",
-                    "accident_scene_note",
-                    "accident_scene_changes",
-                    "accident_statement",
-                    "accident_statement_copy",
-                    "accident_investigation_report",
-                    "accident_dossier_index",
-                    "accident_cover_letter",
-                    "accident_dossier",
-                    "work_accident_fiam",
-                    "work_accident_fiam_annex"
-                  ]
-                },
-                "title": {
-                  "type": "string"
-                },
-                "victimId": {
-                  "type": "string",
-                  "nullable": true,
-                  "format": "uuid"
-                },
-                "statementId": {
-                  "type": "string",
-                  "nullable": true,
-                  "format": "uuid"
-                },
-                "editable": {
-                  "type": "boolean"
-                },
-                "revisions": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "revision": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["draft", "issued", "superseded"]
-                      },
-                      "issueDate": {
-                        "type": "string",
-                        "nullable": true,
-                        "format": "date"
-                      },
-                      "dataChanged": {
-                        "type": "boolean"
-                      },
-                      "editedAt": {
-                        "type": "string",
-                        "nullable": true,
-                        "format": "date-time"
-                      },
-                      "issuedAt": {
-                        "type": "string",
-                        "nullable": true,
-                        "format": "date-time"
-                      },
-                      "hasPdf": {
-                        "type": "boolean"
-                      },
-                      "hasSignedCopy": {
-                        "type": "boolean"
-                      },
-                      "receivedCopy": {
-                        "type": "object",
-                        "nullable": true,
-                        "properties": {
-                          "uploadedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        },
-                        "required": ["uploadedAt"]
-                      },
-                      "templateVersion": {
-                        "type": "object",
-                        "nullable": true,
-                        "properties": {
-                          "version": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "kind": {
-                            "type": "string",
-                            "enum": ["legal", "correction", "layout"]
-                          },
-                          "note": {
-                            "type": "string",
-                            "nullable": true
-                          }
-                        },
-                        "required": ["version", "kind", "note"]
-                      },
-                      "annexes": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "moduleId": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "version": {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                "number": {
-                                  "type": "integer",
-                                  "minimum": 1
-                                },
-                                "createdAt": {
-                                  "type": "string",
-                                  "format": "date-time"
-                                }
-                              },
-                              "required": ["id", "number", "createdAt"]
-                            },
-                            "newerVersion": {
-                              "type": "object",
-                              "nullable": true,
-                              "properties": {
-                                "number": {
-                                  "type": "integer",
-                                  "minimum": 1
-                                },
-                                "createdAt": {
-                                  "type": "string",
-                                  "format": "date-time"
-                                }
-                              },
-                              "required": ["number", "createdAt"]
-                            }
-                          },
-                          "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                        }
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "revision",
-                      "status",
-                      "issueDate",
-                      "dataChanged",
-                      "editedAt",
-                      "issuedAt",
-                      "hasPdf",
-                      "hasSignedCopy",
-                      "receivedCopy",
-                      "templateVersion",
-                      "annexes",
-                      "createdAt"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "id",
-                "typeKey",
-                "title",
-                "victimId",
-                "statementId",
-                "editable",
-                "revisions"
-              ]
+              "$ref": "#/components/schemas/WorkAccidentCaseDocument"
             }
           },
           "missingDossierItems": {
@@ -29995,205 +28872,60 @@
         },
         "required": ["documents", "missingDossierItems"]
       },
+      "WorkAccidentCaseDocument": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeKey": {
+            "type": "string",
+            "enum": [
+              "accident_communication",
+              "accident_commission_appointment",
+              "accident_scene_note",
+              "accident_scene_changes",
+              "accident_statement",
+              "accident_statement_copy",
+              "accident_investigation_report",
+              "accident_dossier_index",
+              "accident_cover_letter",
+              "accident_dossier",
+              "work_accident_fiam",
+              "work_accident_fiam_annex"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "victimId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "statementId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentRevision"
+            }
+          }
+        },
+        "required": ["id", "typeKey", "title", "victimId", "statementId", "editable", "revisions"]
+      },
       "WorkAccidentCaseDocumentResponse": {
         "type": "object",
         "properties": {
           "document": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "typeKey": {
-                "type": "string",
-                "enum": [
-                  "accident_communication",
-                  "accident_commission_appointment",
-                  "accident_scene_note",
-                  "accident_scene_changes",
-                  "accident_statement",
-                  "accident_statement_copy",
-                  "accident_investigation_report",
-                  "accident_dossier_index",
-                  "accident_cover_letter",
-                  "accident_dossier",
-                  "work_accident_fiam",
-                  "work_accident_fiam_annex"
-                ]
-              },
-              "title": {
-                "type": "string"
-              },
-              "victimId": {
-                "type": "string",
-                "nullable": true,
-                "format": "uuid"
-              },
-              "statementId": {
-                "type": "string",
-                "nullable": true,
-                "format": "uuid"
-              },
-              "editable": {
-                "type": "boolean"
-              },
-              "revisions": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "revision": {
-                      "type": "integer",
-                      "minimum": 1
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": ["draft", "issued", "superseded"]
-                    },
-                    "issueDate": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dataChanged": {
-                      "type": "boolean"
-                    },
-                    "editedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "issuedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "hasPdf": {
-                      "type": "boolean"
-                    },
-                    "hasSignedCopy": {
-                      "type": "boolean"
-                    },
-                    "receivedCopy": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "uploadedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": ["uploadedAt"]
-                    },
-                    "templateVersion": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": ["legal", "correction", "layout"]
-                        },
-                        "note": {
-                          "type": "string",
-                          "nullable": true
-                        }
-                      },
-                      "required": ["version", "kind", "note"]
-                    },
-                    "annexes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "number": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "moduleId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "version": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["id", "number", "createdAt"]
-                          },
-                          "newerVersion": {
-                            "type": "object",
-                            "nullable": true,
-                            "properties": {
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1
-                              },
-                              "createdAt": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": ["number", "createdAt"]
-                          }
-                        },
-                        "required": ["number", "title", "moduleId", "version", "newerVersion"]
-                      }
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "revision",
-                    "status",
-                    "issueDate",
-                    "dataChanged",
-                    "editedAt",
-                    "issuedAt",
-                    "hasPdf",
-                    "hasSignedCopy",
-                    "receivedCopy",
-                    "templateVersion",
-                    "annexes",
-                    "createdAt"
-                  ]
-                }
-              }
-            },
-            "required": [
-              "id",
-              "typeKey",
-              "title",
-              "victimId",
-              "statementId",
-              "editable",
-              "revisions"
-            ]
+            "$ref": "#/components/schemas/WorkAccidentCaseDocument"
           },
           "missingDossierItems": {
             "type": "array",
