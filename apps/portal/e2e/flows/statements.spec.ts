@@ -184,11 +184,11 @@ test('a witness writes and signs an accident statement, and a commission member 
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   await page.getByTestId('statement-sign').click();
 
-  await expect(page.getByTestId('statement-address-hint')).toBeVisible();
+  await expect(page.getByTestId('signing-address-hint')).toBeVisible();
   await expect.poll(() => lastSigningCode(email)).not.toBe(previous);
 
-  await page.getByTestId('statement-code').fill(await lastSigningCode(email));
-  await page.getByTestId('statement-code-sign').click();
+  await page.getByTestId('signing-code').fill(await lastSigningCode(email));
+  await page.getByTestId('signing-sign').click();
   await expect(page.getByTestId('statement-done')).toBeVisible({ timeout: 60_000 });
 
   const signed = await api<Statements>(`${base}/statements`, provider.token, { method: 'GET' });

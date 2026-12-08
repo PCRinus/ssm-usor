@@ -280,7 +280,7 @@ describe('Declarația', () => {
     }
     expect(screen.getByTestId<HTMLInputElement>('statement-parent-one').disabled).toBe(true);
     await user.click(screen.getByTestId('statement-sign'));
-    await screen.findByTestId('statement-code');
+    await screen.findByTestId('signing-code');
     const saved = vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2];
     expect(saved.parentOneFirstName).toBeNull();
     expect(saved.declaredDetails.notApplicable).toEqual([
@@ -338,7 +338,7 @@ describe('Declarația', () => {
     await user.type(screen.getByTestId('statement-id-issuer'), 'SPCLEP Turda');
     await user.type(screen.getByTestId('statement-id-issued-on'), '2021-05-04');
     await user.click(screen.getByTestId('statement-sign'));
-    await screen.findByTestId('statement-code');
+    await screen.findByTestId('signing-code');
     expect(vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2]).toMatchObject({
       idDocumentSeries: 'CJ',
       idDocumentIssuer: 'SPCLEP Turda',
@@ -372,7 +372,7 @@ describe('Declarația', () => {
     await user.click(await screen.findByTestId('statement-notice-continue'));
     await fillAndSign(user);
 
-    await screen.findByTestId('statement-code');
+    await screen.findByTestId('signing-code');
     const saved = vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2];
     expect(saved).toMatchObject({
       statementText: 'Am văzut cum a alunecat pe rampă.',
@@ -394,10 +394,10 @@ describe('Declarația', () => {
       { requestIds: [], statementIds: [statementId] },
       expect.anything()
     );
-    expect(screen.getByTestId('statement-address-hint').textContent).toBe('0731 ••• 902');
+    expect(screen.getByTestId('signing-address-hint').textContent).toBe('0731 ••• 902');
 
-    await user.type(screen.getByTestId('statement-code'), '123456');
-    await user.click(screen.getByTestId('statement-code-sign'));
+    await user.type(screen.getByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
     expect(vi.mocked(signPortalSigningSession).mock.calls[0]![2]).toEqual({ code: '123456' });
     expect((await screen.findByTestId('statement-done')).dataset.state).toBe('signed');
   });
@@ -413,9 +413,9 @@ describe('Declarația', () => {
     mountPortal(signedIn(), path);
     await user.click(await screen.findByTestId('statement-notice-continue'));
     await fillAndSign(user);
-    await user.type(await screen.findByTestId('statement-code'), '123456');
-    await user.click(screen.getByTestId('statement-code-sign'));
-    expect((await screen.findByTestId('statement-sign-refused')).textContent).toContain(
+    await user.type(await screen.findByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
+    expect((await screen.findByTestId('signing-refused')).textContent).toContain(
       'a fost semnată sau anulată'
     );
   });

@@ -8,8 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #. placeholder {0}: error.attemptsLeft
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "{0, plural, one {Codul nu este corect. Mai ai o încercare.} few {Codul nu este corect. Mai ai # încercări.} other {Codul nu este corect. Mai ai # de încercări.}}"
 msgstr "{0, plural, one {The code is wrong. You have one attempt left.} other {The code is wrong. You have # attempts left.}}"
 
@@ -341,18 +340,15 @@ msgstr "Got it"
 msgid "Am înțeles, scriu declarația"
 msgstr "Understood, write the statement"
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod la <0>{hint}</0>."
 msgstr "We sent a code to <0>{hint}</0>."
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod nou. Folosește-l pe cel mai recent."
 msgstr "We sent a new code. Use the most recent one."
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod prin SMS la <0>{hint}</0>."
 msgstr "We sent a code by text message to <0>{hint}</0>."
 
@@ -492,12 +488,11 @@ msgstr "What needs correcting"
 msgid "Ce trebuie să știi"
 msgstr "What you need to know"
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Cere un cod nou"
 msgstr "Ask for a new code"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Cere un cod nou în {secondsLeft} s"
 msgstr "Ask for a new code in {secondsLeft} s"
 
@@ -564,8 +559,7 @@ msgstr "The code was typed wrong three times. Ask for a new code."
 msgid "Codul de intrare"
 msgstr "Sign-in code"
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Codul de semnare"
 msgstr "Signing code"
 
@@ -581,8 +575,7 @@ msgstr "The code is valid for 10 minutes and signs the statement."
 msgid "Codul nu este corect sau a expirat. Verifică-l sau cere un cod nou."
 msgstr "The code is not correct or has expired. Check it or ask for a new code."
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Codul nu este corect. Verifică-l și scrie-l din nou."
 msgstr "The code is wrong. Check it and type it again."
 
@@ -1545,8 +1538,7 @@ msgstr "Parents"
 msgid "Pașaport"
 msgstr "Passport"
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Pașii semnării"
 msgstr "Signing steps"
 
@@ -1610,10 +1602,6 @@ msgstr "Job position"
 #: src/features/tests/test-sitting.tsx
 msgid "Pot fi corecte unul sau mai multe răspunsuri."
 msgstr "One or more answers may be correct."
-
-#: src/features/work-accidents/statement-page.tsx
-msgid "Poți cere altul în {secondsLeft} s"
-msgstr "You can ask for another in {secondsLeft} s"
 
 #: src/features/signing/signing-page.tsx
 msgid "Poți cere altul în {secondsLeft} s."
@@ -1799,8 +1787,7 @@ msgstr "Write the number of the identity document."
 msgid "Scrie seria cărții de identitate."
 msgstr "Enter the series of your identity card."
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Scrie toate cele 6 cifre din cod."
 msgstr "Type all 6 digits of the code."
 
@@ -1833,8 +1820,7 @@ msgstr "Preparing the sheet…"
 msgid "Se salvează…"
 msgstr "Saving…"
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Se semnează…"
 msgstr "Signing…"
 
@@ -1917,10 +1903,9 @@ msgstr "Pending signatures"
 
 #: src/features/signing/agreement-section.tsx
 #: src/features/signing/client-signatures-page.tsx
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 #: src/features/tests/test-sheet-line.tsx
 #: src/features/training/training-records-list.tsx
-#: src/features/work-accidents/statement-page.tsx
 msgid "Semnează"
 msgstr "Sign"
 
