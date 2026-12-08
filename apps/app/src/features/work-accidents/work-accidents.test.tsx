@@ -88,6 +88,13 @@ function mockCase(
           { now }
         )
       ),
+      [`PATCH ${casePath}`]: (body) => {
+        current = workAccidentCaseRecord(
+          { ...current, ...(body as { missingPersonCourtRuled: boolean }) },
+          { now }
+        );
+        return Response.json({ case: current });
+      },
       [`POST ${casePath}/sendings`]: () =>
         Response.json({ sending: current.sendings[0] ?? null }, { status: 201 }),
       [`PATCH ${casePath}/steps/communication`]: () => {
@@ -336,6 +343,32 @@ it('archives a medical declaration, then reopens the case after confirmation', a
   expect(workAccidentStep('communication')).toBeTruthy();
   const reopen = requestsTo(`${casePath}/ending`, 'DELETE')[0]?.[0];
   expect(new URL(String(reopen)).searchParams.get('expectedUpdatedAt')).toBeTruthy();
+});
+
+it('records the final ruling for a missing person and shows the registration steps', async () => {
+  mockCase(
+    workAccidentCaseRecord(
+      { kind: 'missing_person', victims: [workAccidentVictimRecord({ consequence: 'death' })] },
+      { now }
+    )
+  );
+  const user = await openWorkAccidentPage();
+  await user.click(await screen.findByTestId('work-accident-facts-edit'));
+  expect(workAccidentStep('fiam')).toBeUndefined();
+  const label = 'Hotărârea judecătorească de declarare a decesului este definitivă';
+  const ruling = screen.getByRole('checkbox', { name: label });
+  expect(ruling.getAttribute('aria-checked')).toBe('false');
+  await user.click(ruling);
+  await user.click(screen.getByTestId('work-accident-facts-save'));
+  await waitFor(() => expect(workAccidentStep('fiam')).toBeTruthy());
+  expect(workAccidentStep('registers')).toBeTruthy();
+  expect(bodiesOf(casePath, 'PATCH')).toEqual([
+    expect.objectContaining({ missingPersonCourtRuled: true }),
+  ]);
+  await user.click(screen.getByTestId('work-accident-facts-edit'));
+  expect(screen.getByRole('checkbox', { name: label }).getAttribute('aria-checked')).toBe('true');
+  await user.selectOptions(screen.getByTestId('facts-kind'), 'accident');
+  expect(screen.queryByRole('checkbox', { name: label })).toBeNull();
 });
 
 it('names the only ending on its button and shows a conflict when the case changed', async () => {

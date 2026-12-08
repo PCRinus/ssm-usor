@@ -245,6 +245,53 @@ it('recomputes the suggestion with a victim change and keeps their case identity
   });
 });
 
+it('opens FIAM and registers on the ITM route after recording the final court ruling', async () => {
+  let ruled = false;
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        kind: 'missing_person',
+        suggested_route: 'itm',
+        missing_person_court_ruled: ruled,
+        work_accident_victims: [
+          {
+            ...row.work_accident_victims[0],
+            consequence: 'death',
+            registering_employer_name: null,
+          },
+        ],
+      },
+    ],
+    [saveCase]: ({ body }) => {
+      ruled = (body as { p_changes: { missing_person_court_ruled: boolean } }).p_changes
+        .missing_person_court_ruled;
+      return caseId;
+    },
+  });
+  const before = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
+  expect(before.steps.map(({ step }) => step)).not.toContain('fiam');
+
+  const response = await request(path, 'PATCH', {
+    expectedUpdatedAt: happened,
+    missingPersonCourtRuled: true,
+  });
+  expect(response.status).toBe(200);
+  const result = workAccidentCaseResponseSchema.parse(await response.json()).case;
+  expect(result).toMatchObject({
+    missingPersonCourtRuled: true,
+    route: 'itm',
+    occurredAt: happened,
+  });
+  expect(result.steps.map(({ step }) => step)).toEqual([
+    'communication',
+    'inspector_documents',
+    'itm_report',
+    'fiam',
+    'registers',
+  ]);
+});
+
 it('explains why a victim with existing records cannot be removed', async () => {
   upstream({ [saveCase]: () => dbError('WAC06') });
   const response = await request(path, 'PATCH', { expectedUpdatedAt: happened, victims: [] });

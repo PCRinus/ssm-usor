@@ -54,6 +54,7 @@ const factsFormSchema = eventDetailsSchema
     sceneChanged: z.boolean(),
     minorStatementsTaken: z.boolean(),
     minorDossierRequested: z.boolean(),
+    missingPersonCourtRuled: z.boolean(),
     hoursWorked: workTime(false),
     shiftsWorked: workTime(true),
     unitCaen: z.string().regex(/^(\d{4})?$/, 'Codul CAEN are 4 cifre.'),
@@ -85,6 +86,7 @@ function toFormValues(accident: AccidentCase): FactsFormValues {
     sceneChanged: accident.sceneChanged,
     minorStatementsTaken: accident.minorStatementsTaken,
     minorDossierRequested: accident.minorDossierRequested,
+    missingPersonCourtRuled: accident.missingPersonCourtRuled,
     hoursWorked: numberText(accident.hoursWorked),
     shiftsWorked: numberText(accident.shiftsWorked),
     unitCaen: accident.unitCaen ?? '',
@@ -124,6 +126,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
   const { errors, isSubmitting: busy } = form.formState;
   useHoldOpen(busy);
   const place = useWatch({ control: form.control, name: 'place' });
+  const kind = useWatch({ control: form.control, name: 'kind' });
   const current = accident.place.type === 'client_workplace' ? accident.place : null;
   const otherWorkplaces = (workplaces.data?.items ?? []).filter(
     ({ id }) => id !== current?.workplaceId
@@ -139,6 +142,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
         shiftsWorked: numberOrNull(values.shiftsWorked),
         unitCaen: textOrNull(values.unitCaen),
         ownershipForm: textOrNull(values.ownershipForm),
+        missingPersonCourtRuled: values.kind === 'missing_person' && values.missingPersonCourtRuled,
         ...(accident.route === 'minor' && {
           minorStatementsTaken: values.minorStatementsTaken,
           minorDossierRequested: values.minorDossierRequested,
@@ -201,6 +205,18 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                     <NativeSelectOption value={otherPlace}>Alt loc</NativeSelectOption>
                   </NativeSelect>
                 </Field>
+                {kind === 'missing_person' && (
+                  <div className="sm:col-span-2">
+                    <FactsCheck
+                      form={form}
+                      name="missingPersonCourtRuled"
+                      testId="facts-missing-person-ruling"
+                      busy={busy}
+                    >
+                      Hotărârea judecătorească de declarare a decesului este definitivă
+                    </FactsCheck>
+                  </div>
+                )}
                 {place === otherPlace && (
                   <OtherPlaceFields
                     form={form as unknown as UseFormReturn<EventDetailsValues>}
@@ -315,7 +331,11 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
 }
 
 type BooleanField =
-  'sceneChanged' | 'itmOverride' | 'minorStatementsTaken' | 'minorDossierRequested';
+  | 'sceneChanged'
+  | 'itmOverride'
+  | 'minorStatementsTaken'
+  | 'minorDossierRequested'
+  | 'missingPersonCourtRuled';
 
 function FactsCheck({
   form,
