@@ -15,7 +15,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { CircleCheck, LoaderCircle, PenLine } from 'lucide-react';
+import { CircleCheck, IdCard, LoaderCircle, PenLine } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { savePortalStatementDraft } from '@/api/generated/api';
@@ -25,6 +25,7 @@ import { cardClass } from '@/components/page';
 import { useApiRequest } from '@/lib/request';
 
 import { StatementCorrectionDialog } from './statement-correction-dialog';
+import { StatementIdPhoto, type StatementIdReadFields } from './statement-id-photo';
 import {
   type DomicilePart,
   draftOf,
@@ -91,6 +92,7 @@ export function StatementForm({
   const [confirmed, setConfirmed] = useState(false);
   const [problems, setProblems] = useState<StatementProblem[]>([]);
   const [save, setSave] = useState<SaveState>('idle');
+  const [photoKept, setPhotoKept] = useState(statement.idPhotoUploaded);
   const [correcting, setCorrecting] = useState(false);
   const pending = useRef<StatementValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -134,8 +136,11 @@ export function StatementForm({
     []
   );
 
-  function change(patch: Partial<StatementValues>) {
+  function change(
+    update: Partial<StatementValues> | ((current: StatementValues) => Partial<StatementValues>)
+  ) {
     setValues((current) => {
+      const patch = typeof update === 'function' ? update(current) : update;
       const idType = patch.idType ?? current.idType;
       const next = {
         ...current,
@@ -152,6 +157,34 @@ export function StatementForm({
     if (problems.length > 0) setProblems([]);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void persist(), saveDelayMs);
+  }
+
+  function read(fields: StatementIdReadFields) {
+    const fill = (current: string, previous: string, result: string | null) =>
+      current === previous ? (result ?? current) : current;
+    change((current) => {
+      if (current.idType !== fields.documentType) return {};
+      const filled = {
+        idSeries: fill(
+          current.idSeries,
+          values.idSeries,
+          fields.format === 'electronic' ? '' : fields.series
+        ),
+        idNumber: fill(current.idNumber, values.idNumber, fields.number),
+        idIssuer: fill(current.idIssuer, values.idIssuer, fields.issuer),
+        idIssuedOn: fill(current.idIssuedOn, values.idIssuedOn, fields.issuedOn),
+      };
+      const readFields = (['idIssuer', 'idIssuedOn'] as const).filter(
+        (field) => filled[field] !== '' && filled[field] !== current[field]
+      );
+      return {
+        ...filled,
+        notApplicable: current.notApplicable.filter(
+          (field) => !(readFields as readonly string[]).includes(field)
+        ),
+      };
+    });
+    setPhotoKept(true);
   }
 
   async function sign() {
@@ -389,10 +422,19 @@ export function StatementForm({
               ids={ids}
               values={values}
               change={change}
+              photoKept={photoKept}
               idSeriesError={problemOf('idSeries')}
               idNumberError={problemOf('idNumber')}
               declared={declared}
               onAbsent={toggleAbsent}
+              slot={
+                <StatementIdPhoto
+                  participantId={participantId}
+                  statementId={statement.id}
+                  beforeRead={persist}
+                  onRead={read}
+                />
+              }
             />
           </section>
         </div>
@@ -584,18 +626,22 @@ function IdBlock({
   ids,
   values,
   change,
+  photoKept,
   idSeriesError,
   idNumberError,
   declared,
   onAbsent,
+  slot,
 }: {
   ids: string;
   values: StatementValues;
   change: (patch: Partial<StatementValues>) => void;
+  photoKept: boolean;
   idSeriesError: string | null;
   idNumberError: string | null;
   declared: (field: StatementDeclaredField) => DeclaredState;
   onAbsent: (field: StatementDeclaredField, on: boolean) => void;
+  slot: ReactNode;
 }) {
   const { t } = useLingui();
   const ci = values.idType === 'ci';
@@ -619,6 +665,7 @@ function IdBlock({
             <NativeSelectOption value="residence_permit">{t`Permis de ședere`}</NativeSelectOption>
           </NativeSelect>
         </Field>
+        {ci && slot}
         <div className={cn('grid gap-3', ci ? 'grid-cols-[5.5rem_1fr]' : 'grid-cols-1')}>
           {ci && (
             <Field id={`${ids}-id-series`} label={t`Seria`}>
@@ -689,6 +736,15 @@ function IdBlock({
             />
           </Field>
         </div>
+        {ci && photoKept && (
+          <p
+            data-testid="statement-id-photo-kept"
+            className="flex items-center gap-2 text-sm text-foreground/80"
+          >
+            <IdCard aria-hidden="true" className="size-4 text-primary" />
+            <Trans>Poza actului e păstrată cu declarația.</Trans>
+          </p>
+        )}
       </div>
     </div>
   );

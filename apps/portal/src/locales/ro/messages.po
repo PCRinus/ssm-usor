@@ -522,6 +522,10 @@ msgstr "Ceva nu e corect?"
 msgid "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran."
 msgstr "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran."
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Citirea nu este disponibilă. Completează datele manual."
+msgstr "Citirea nu este disponibilă. Completează datele manual."
+
 #: src/features/signing/agreement-section.tsx
 msgid "Clauza este în contractul tău de muncă."
 msgstr "Clauza este în contractul tău de muncă."
@@ -1047,6 +1051,18 @@ msgstr "Fișele tale"
 msgid "Folosește altă adresă"
 msgstr "Folosește altă adresă"
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fotografia buletinului"
+msgstr "Fotografia buletinului"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fotografia este prea mare. Completează datele manual."
+msgstr "Fotografia este prea mare. Completează datele manual."
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fotografiază buletinul"
+msgstr "Fotografiază buletinul"
+
 #: src/features/work-accidents/statement-form.tsx
 msgid "Funcția"
 msgstr "Funcția"
@@ -1390,6 +1406,10 @@ msgstr "Nu ai bifat nimic."
 msgid "Nu ai promovat de data aceasta"
 msgstr "Nu ai promovat de data aceasta"
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Nu am putut citi buletinul. Completează datele manual."
+msgstr "Nu am putut citi buletinul. Completează datele manual."
+
 #: src/features/signing/agreement-pdf-button.tsx
 msgid "Nu am putut deschide documentul. Încearcă din nou."
 msgstr "Nu am putut deschide documentul. Încearcă din nou."
@@ -1615,6 +1635,10 @@ msgstr "Poți semna instruirile și fără actul adițional, dar specialistul le
 msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
 msgstr "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Poza actului e păstrată cu declarația."
+msgstr "Poza actului e păstrată cu declarația."
+
 #: src/features/auth/sign-in-page.tsx
 msgid "Prea multe încercări. Așteaptă puțin și încearcă din nou."
 msgstr "Prea multe încercări. Așteaptă puțin și încearcă din nou."
@@ -1794,6 +1818,10 @@ msgstr "Scrie toate cele 6 cifre din cod."
 #: src/features/auth/sign-in-page.tsx
 msgid "Scrie toate cifrele din cod."
 msgstr "Scrie toate cifrele din cod."
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Se citește buletinul…"
+msgstr "Se citește buletinul…"
 
 #: src/app/App.tsx
 #: src/components/page.tsx

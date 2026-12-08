@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createPortalSigningSession,
   type PortalStatementResponseStatement,
+  readPortalStatementId,
   reportPortalStatementCorrection,
   savePortalStatementDraft,
   signPortalSigningSession,
@@ -454,6 +455,93 @@ describe('Declarația', () => {
     });
     expect(await screen.findByTestId('statement-correction-reported')).toBeTruthy();
   });
+
+  it('fills editable identity fields from a photo kept with the statement', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
+    });
+    vi.mocked(readPortalStatementId).mockResolvedValueOnce({
+      documentType: 'ci',
+      format: 'old',
+      series: 'ZZ',
+      number: '000321',
+      issuer: 'SPCLEP Cluj-Napoca',
+      issuedOn: '2021-08-07',
+    });
+    mountPortal(signedIn(), path);
+    const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', {
+      type: 'image/jpeg',
+    });
+    await user.upload(await screen.findByLabelText('Fotografia buletinului'), photo);
+    expect(await screen.findByTestId('statement-id-photo-kept')).toBeTruthy();
+    expect(vi.mocked(readPortalStatementId).mock.calls[0]![2]).toBe(photo);
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-series').value).toBe('ZZ');
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-number').value).toBe('000321');
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-issuer').value).toBe(
+      'SPCLEP Cluj-Napoca'
+    );
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-issued-on').value).toBe('2021-08-07');
+    await user.clear(screen.getByTestId('statement-id-number'));
+    await user.type(screen.getByTestId('statement-id-number'), '000322');
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-number').value).toBe('000322');
+  });
+
+  it('fills the electronic card number and keeps the CI series required for signing', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({
+        draft: {
+          ...emptyDraft,
+          statementText: 'Început.',
+          parentOneFirstName: 'Gheorghe',
+          idDocumentSeries: 'ZZ',
+          declaredDetails: {
+            ...emptyDraft.declaredDetails,
+            birthCounty: 'Cluj',
+            notApplicable: ['parentTwo'],
+          },
+        },
+      }),
+    });
+    vi.mocked(readPortalStatementId).mockResolvedValueOnce({
+      documentType: 'ci',
+      format: 'electronic',
+      series: null,
+      number: 'ZZ0000123',
+      issuer: null,
+      issuedOn: '2025-03-04',
+    });
+    mountPortal(signedIn(), path);
+    await user.upload(
+      await screen.findByLabelText('Fotografia buletinului'),
+      new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', { type: 'image/jpeg' })
+    );
+    await screen.findByTestId('statement-id-photo-kept');
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-series').value).toBe('');
+    expect(screen.getByTestId<HTMLInputElement>('statement-id-number').value).toBe('ZZ0000123');
+    await user.type(screen.getByTestId('statement-id-issuer'), 'SPCLEP Turda');
+    await user.selectOptions(screen.getByTestId('statement-domicile-county'), 'Cluj');
+    await user.type(screen.getByTestId('statement-missing-cnp'), '2910622125784');
+    await user.click(screen.getByTestId('statement-confirm'));
+    await user.click(screen.getByTestId('statement-sign'));
+
+    expect(screen.getByText('Scrie seria cărții de identitate.')).toBeTruthy();
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+  });
+
+  it.each(['passport', 'residence_permit'])(
+    'allows typing a %s without offering the camera',
+    async (type) => {
+      const user = userEvent.setup();
+      mountPortal(signedIn(), path);
+      await user.click(await screen.findByTestId('statement-notice-continue'));
+      await user.selectOptions(await screen.findByTestId('statement-id-type'), type);
+      expect(screen.queryByLabelText('Fotografia buletinului')).toBeNull();
+      await user.type(screen.getByTestId('statement-id-number'), '12345');
+      expect(screen.getByTestId<HTMLInputElement>('statement-id-number').value).toBe('12345');
+    }
+  );
 
   it('shows a signed statement as done, without the form', async () => {
     mockQuery(useGetPortalStatement, {

@@ -116,7 +116,17 @@ test('a witness writes and signs an accident statement, and a commission member 
   const agreement = page.getByTestId('statement-agreement');
   await expect(agreement).toContainText('Semnează-l mai întâi.');
   await expect(page.getByTestId('statement-sign')).toHaveCount(0);
-  if (!signing) return;
+  if (!signing) {
+    const updated = await admin
+      .from('employee_signing_agreements')
+      .update({ text_version: 2 })
+      .eq('employee_id', witnessId);
+    if (updated.error) throw updated.error;
+    await page.reload();
+    await page.getByTestId('statement-notice-continue').click();
+    await readIdentityCard(page);
+    return;
+  }
   const statementUrl = page.url();
   await agreement.getByTestId('account-agreement-sign').click();
   await page.getByTestId('signing-send').click();
@@ -147,10 +157,7 @@ test('a witness writes and signs an accident statement, and a commission member 
   await expect(page.getByText('Scrie seria cărții de identitate.')).toBeVisible();
   await page.getByTestId('statement-parent-one').fill('Gheorghe');
   await page.getByTestId('statement-absent-parentTwo').click();
-  await page.getByTestId('statement-id-series').fill('CJ');
-  await page.getByTestId('statement-id-number').fill('482913');
-  await page.getByTestId('statement-id-issuer').fill('SPCLEP Turda');
-  await page.getByTestId('statement-id-issued-on').fill('2021-05-04');
+  await readIdentityCard(page);
   await page.getByTestId('statement-birth-county').selectOption('Cluj');
   await page.getByTestId('statement-missing-cnp').fill('2910622125784');
   await page.getByTestId('statement-absent-profession').click();
@@ -197,6 +204,54 @@ test('a witness writes and signs an accident statement, and a commission member 
   );
   expect(dossier.document.revisions[0]?.hasPdf).toBe(true);
 });
+
+async function readIdentityCard(page: Page) {
+  const block = page.getByTestId('statement-id-block');
+
+  await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toBeVisible();
+  const type = block.getByTestId('statement-id-type');
+  await type.selectOption('passport');
+  await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toHaveCount(0);
+  await type.selectOption('residence_permit');
+  await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toHaveCount(0);
+  await type.selectOption('ci');
+
+  // The model is never called here: the photo is kept as the read keeps it, and the answer is
+  // invented.
+  await page.route('**/work-accident-statements/*/read-id', async (route) => {
+    const upload = await route.fetch({
+      method: 'PUT',
+      url: route
+        .request()
+        .url()
+        .replace(/\/read-id$/, '/id-photo'),
+    });
+    expect(upload.ok()).toBe(true);
+    await route.fulfill({
+      response: upload,
+      json: {
+        documentType: 'ci',
+        format: 'old',
+        series: 'ZZ',
+        number: '000321',
+        issuer: 'SPCLEP Cluj-Napoca',
+        issuedOn: '2021-08-07',
+      },
+    });
+  });
+  await block.getByLabel('Fotografia buletinului').setInputFiles({
+    name: 'exemplu.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+  });
+  await expect(block.getByTestId('statement-id-series')).toHaveValue('ZZ');
+  await expect(block.getByTestId('statement-id-number')).toHaveValue('000321');
+  await expect(block.getByTestId('statement-id-issuer')).toHaveValue('SPCLEP Cluj-Napoca');
+  await expect(block.getByTestId('statement-id-issued-on')).toHaveValue('2021-08-07');
+  await expect(block.getByTestId('statement-id-photo-kept')).toBeVisible();
+  await block.getByTestId('statement-id-number').fill('000322');
+  await expect(block.getByTestId('statement-id-number')).toHaveValue('000322');
+}
 
 async function enterAgreementCode(page: Page, email: string) {
   await expect(page.getByTestId('signing-address-hint')).toBeVisible();
