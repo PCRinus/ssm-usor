@@ -9,11 +9,11 @@ import { createDataTableColumns } from '@/components/data-table/columns';
 
 import { deadlineToneText } from './deadline-tone';
 import {
+  caseDeadline,
   caseTitle,
   consequenceSummary,
   investigatorLabel,
   momentText,
-  stepDeadline,
   stepTitle,
 } from './work-accident-format';
 import { endingLabels, kindLabels } from './work-accident-labels';
@@ -75,7 +75,7 @@ export function workAccidentColumns({ clientId }: { clientId: string }) {
       header: 'Pasul următor',
       meta: { cellClassName: 'min-w-52 whitespace-normal', skeletonClassName: 'w-40' },
       cell: ({ row }) => {
-        const { ending, nextStep, route } = row.original;
+        const { ending, nextStep } = row.original;
         if (ending !== 'none') {
           return (
             <>
@@ -85,17 +85,18 @@ export function workAccidentColumns({ clientId }: { clientId: string }) {
           );
         }
         if (!nextStep) return <CellEmpty />;
-        const deadline = stepDeadline(nextStep, route);
+        const deadline = caseDeadline(row.original, new Date());
         return (
           <>
-            <span data-testid="work-accident-next-step">
+            <span data-testid="work-accident-next-step" {...replayMask}>
               {stepTitle(nextStep, row.original.victims)}
             </span>
-            {deadline.text && (
+            {deadline && (
               <span
                 data-testid="work-accident-next-deadline"
                 data-tone={deadline.tone}
                 className={cn('mt-1.5 block text-xs', deadlineToneText[deadline.tone])}
+                {...replayMask}
               >
                 {deadline.text}
               </span>

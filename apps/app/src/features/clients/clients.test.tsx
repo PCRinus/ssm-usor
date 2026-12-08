@@ -1000,7 +1000,7 @@ describe('client home', () => {
       documents: 'Emisă',
       company: 'Complet',
       files: 'niciun fișier',
-      workAccidents: 'niciun termen deschis',
+      workAccidents: 'niciun eveniment în lucru',
     });
     const workplaces = screen
       .getAllByTestId('client-section')

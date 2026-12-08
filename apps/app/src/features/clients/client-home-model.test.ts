@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ClientOverviewResponseOverview as ClientOverview } from '@/api/generated/api';
 import { clientOverviewRecord } from '@/test/records';
@@ -179,17 +179,32 @@ describe('the counts on a client home', () => {
 });
 
 describe('the work accidents row on a client home', () => {
-  it('is quiet with nothing open, amber with a deadline ahead and red past it', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts the open cases and colours the nearest deadline by how close it is', () => {
+    // Friday 27 November 2026; 30 November and 1 December are public holidays.
+    vi.useFakeTimers({ now: new Date('2026-11-27T10:00:00+02:00'), toFake: ['Date'] });
     const state = (workAccidents: ClientOverview['workAccidents']) =>
       rowStates(clientOverviewRecord({ workAccidents })).workAccidents;
-    expect(state(null)).toEqual({ tone: 'fact', text: 'niciun termen deschis' });
-    expect(state({ dueOn: '2026-12-10', dueAt: null, overdue: false })).toEqual({
-      tone: 'todo',
-      text: 'termen până pe 10.12.2026',
+    const nearest = (dueOn: string, overdue = false) => ({
+      openCount: 2,
+      nearest: { step: 'investigation' as const, dueOn, dueAt: null, overdue },
     });
-    expect(state({ dueOn: '2026-12-01', dueAt: null, overdue: true })).toEqual({
+    expect(state(null)).toEqual({ tone: 'fact', text: 'niciun eveniment în lucru' });
+    expect(state({ openCount: 1, nearest: null })).toEqual({ tone: 'fact', text: '1 în lucru' });
+    expect(state(nearest('2026-12-10'))).toEqual({
+      tone: 'fact',
+      text: '2 în lucru · cercetarea comisiei până pe 10.12.2026',
+    });
+    expect(state(nearest('2026-12-03'))).toEqual({
+      tone: 'todo',
+      text: '2 în lucru · cercetarea comisiei până pe 03.12.2026',
+    });
+    expect(state(nearest('2026-11-26', true))).toEqual({
       tone: 'late',
-      text: 'termen depășit: 01.12.2026',
+      text: '2 în lucru · cercetarea comisiei, termen depășit: 26.11.2026',
     });
   });
 
@@ -199,7 +214,7 @@ describe('the work accidents row on a client home', () => {
         clientOverviewRecord({
           currentEmployeeCount: 0,
           lastTrainingHeldOn: null,
-          workAccidents: { dueOn: '2026-12-10', dueAt: null, overdue: false },
+          workAccidents: { openCount: 1, nearest: null },
         })
       )
     ).toBe(false);

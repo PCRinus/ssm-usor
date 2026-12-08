@@ -92,7 +92,7 @@ export function WorkAccidentsPage() {
             actions={!readOnly && announce}
           >
             Când se întâmplă un accident sau un incident periculos la acest client, anunță-l de
-            aici. Fiecare eveniment apare apoi cu pașii și termenele lui.
+            aici.
           </EmptyState>
         }
       />
