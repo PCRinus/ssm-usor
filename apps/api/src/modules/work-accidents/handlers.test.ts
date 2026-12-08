@@ -145,6 +145,7 @@ function upstream(overrides: UpstreamRoutes = {}) {
   mockUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role: 'owner' })],
     '/rest/v1/clients': () => [client],
+    '/rest/v1/profiles': () => [],
     [getRows]: () => [row],
     [saveCase]: () => caseId,
     [saveStep]: () => null,
@@ -609,14 +610,18 @@ const named = {
   sort_order: 1,
 } as const;
 
-it('returns the commission in order and warns while it has fewer than three people', async () => {
-  upstream({ [getRows]: () => [{ ...row, work_accident_commission_members: [named, chair] }] });
+it('returns the saved names of team appointees and warns while the commission is small', async () => {
+  upstream({
+    [getRows]: () => [{ ...row, work_accident_commission_members: [named, chair] }],
+    '/rest/v1/profiles': () => [{ user_id: testUser.id, full_name: 'Cristina Dobre' }],
+  });
   const small = workAccidentCaseResponseSchema.parse(await (await request(path)).json()).case;
   expect(small.commission).toEqual([
     {
       id: chair.id,
       role: 'chair',
       sortOrder: 0,
+      displayName: 'Cristina Dobre',
       person: { type: 'organization_member', userId: testUser.id },
     },
     {
@@ -626,6 +631,8 @@ it('returns the commission in order and warns while it has fewer than three peop
       person: { type: 'named', name: named.name, jobTitle: named.job_title },
     },
   ]);
+  const profileRead = callsTo('/rest/v1/profiles')[0];
+  expect(profileRead?.url.searchParams.get('user_id')).toBe(`in.(${testUser.id})`);
   expect(small.commissionWarnings).toEqual(['commission_too_small']);
 
   const third = { ...named, id: '9a800000-0000-4000-8000-000000000003', sort_order: 2 };
@@ -643,6 +650,7 @@ it('returns the commission in order and warns while it has fewer than three peop
 it('replaces the commission in the given order and saves a small one with a warning', async () => {
   upstream({ [replaceCommission]: () => null });
   const response = await request(`${path}/commission`, 'PUT', {
+    expectedUpdatedAt: happened,
     members: [
       { role: 'member', person: { type: 'named', name: named.name, jobTitle: named.job_title } },
       { role: 'chair', person: { type: 'organization_member', userId: testUser.id } },
@@ -667,6 +675,7 @@ it('refuses a second chair or a repeated member before calling the database', as
   upstream();
   const member = { type: 'organization_member', userId: testUser.id } as const;
   const twoChairs = await request(`${path}/commission`, 'PUT', {
+    expectedUpdatedAt: happened,
     members: [
       { role: 'chair', person: member },
       { role: 'chair', person: { type: 'named', name: named.name, jobTitle: named.job_title } },
@@ -674,6 +683,7 @@ it('refuses a second chair or a repeated member before calling the database', as
   });
   expect(twoChairs.status).toBe(400);
   const repeated = await request(`${path}/commission`, 'PUT', {
+    expectedUpdatedAt: happened,
     members: [
       { role: 'chair', person: member },
       { role: 'member', person: { ...member, userId: testUser.id.toUpperCase() } },
@@ -685,6 +695,7 @@ it('refuses a second chair or a repeated member before calling the database', as
 
 it('maps commission refusals from the database', async () => {
   const body = {
+    expectedUpdatedAt: happened,
     members: [{ role: 'member', person: { type: 'organization_member', userId: testUser.id } }],
   };
   upstream({ [replaceCommission]: () => dbError('22023') });
@@ -693,6 +704,10 @@ it('maps commission refusals from the database', async () => {
   const closed = await request(`${path}/commission`, 'PUT', body);
   expect(closed.status).toBe(409);
   expect(await reasonOf(closed)).toBe('work_accident_closed');
+  upstream({ [replaceCommission]: () => dbError('WAC05') });
+  const changed = await request(`${path}/commission`, 'PUT', body);
+  expect(changed.status).toBe(409);
+  expect(await reasonOf(changed)).toBe('work_accident_changed');
   upstream({ [replaceCommission]: () => dbError('P0002') });
   expect((await request(`${path}/commission`, 'PUT', body)).status).toBe(404);
   upstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });

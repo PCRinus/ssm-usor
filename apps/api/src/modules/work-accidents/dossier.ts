@@ -545,7 +545,10 @@ function previousAnnexNumbers(documents: Awaited<ReturnType<typeof readCaseDocum
 const pageCount = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
 
-export function presentDossierIndex(documents: Awaited<ReturnType<typeof readCaseDocuments>>) {
+export function presentDossierIndex(
+  documents: Awaited<ReturnType<typeof readCaseDocuments>>,
+  currentSourceState?: string
+) {
   const dossier = documents.find(({ type_key }) => type_key === 'accident_dossier');
   const revision = dossier && (draftOf(dossier) ?? issuedOf(dossier));
   const snapshot = revision?.data_snapshot;
@@ -571,7 +574,19 @@ export function presentDossierIndex(documents: Awaited<ReturnType<typeof readCas
     });
     lastPage += pages;
   }
-  return { revisionId: revision.id, status: revision.status, indexPages, entries };
+  const stale =
+    currentSourceState !== undefined &&
+    typeof snapshot.sourceState === 'string' &&
+    snapshot.sourceState !== currentSourceState;
+  return { revisionId: revision.id, status: revision.status, indexPages, entries, stale };
+}
+
+export async function inspectDossierIndex(
+  scope: CaseDocumentScope,
+  documents: Awaited<ReturnType<typeof readCaseDocuments>>
+) {
+  if (!documents.some(({ type_key }) => type_key === 'accident_dossier')) return null;
+  return presentDossierIndex(documents, await dossierSourceState(scope));
 }
 
 export async function generateNumberedDossier(

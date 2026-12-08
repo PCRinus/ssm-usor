@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { workAccidentCaseResponseSchema } from '@ssm-usor/contracts';
+import {
+  workAccidentCaseResponseSchema,
+  workAccidentSendingResponseSchema,
+} from '@ssm-usor/contracts';
 import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
 
 import {
@@ -237,9 +240,35 @@ test('an owner issues the communication, names the commission, sends with the do
   const sending = page.getByTestId('work-accident-sending');
   await expect(sending.getByTestId('sending-document')).toHaveAttribute('data-state', 'checked');
   await sending.getByTestId('sending-cover-letter-generate').click();
-  await expect(sending.getByTestId('sending-cover-letter-issue')).toBeVisible();
+  const issueLetter = sending.getByTestId('sending-cover-letter-issue');
+  await expect(issueLetter).toBeVisible();
+  await sending.getByRole('button', { name: 'Renunță' }).click();
+  await step('communication').getByTestId('work-accident-step-send').click();
+  await expect(
+    sending.getByText('Bifele s-au schimbat; generează scrisoarea din nou.')
+  ).toBeVisible();
+  await expect(issueLetter).toHaveCount(0);
+  await sending.getByTestId('sending-cover-letter-generate').click();
+  await issueLetter.click();
+  const issueAnyway = sending.getByTestId('sending-cover-letter-issue-anyway');
+  const letter = sending.getByRole('checkbox', { name: /Adresa de înaintare/i });
+  await expect(issueAnyway.or(letter)).toBeVisible({ timeout: 30_000 });
+  if (await issueAnyway.isVisible()) await issueAnyway.click();
+  await expect(letter).toBeChecked({ timeout: 30_000 });
+  await expect(sending.getByTestId('sending-document')).toHaveCount(2);
+  const letterRevisionId = (await letter.getAttribute('id'))?.replace('sending-document-', '');
   await sending.getByTestId('sending-number').fill('4512');
+  const sentResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === `/clients/${clientId}/work-accidents/${caseId}/sendings`
+  );
   await sending.getByTestId('sending-save').click();
+  const { sending: saved } = workAccidentSendingResponseSchema.parse(
+    await (await sentResponse).json()
+  );
+  expect(saved.documentRevisionIds).toHaveLength(2);
+  expect(saved.documentRevisionIds).toContain(letterRevisionId);
   await expect(sending).toBeHidden();
   await expect(step('communication')).toHaveAttribute('data-state', 'done');
 

@@ -89,6 +89,15 @@ export async function readCaseDocument(
   return data;
 }
 
+export function coverLetterDraftVersion(document: CaseDocumentRow) {
+  if (document.type_key !== 'accident_cover_letter') return undefined;
+  const snapshot = draftOf(document)?.data_snapshot;
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return undefined;
+  return typeof snapshot.coverLetterDraftVersion === 'string'
+    ? snapshot.coverLetterDraftVersion
+    : undefined;
+}
+
 export function presentCaseDocument(
   document: CaseDocumentRow,
   editable: boolean
@@ -100,6 +109,7 @@ export function presentCaseDocument(
     victimId: document.work_accident_victim_id,
     statementId: document.work_accident_statement_id,
     editable: editable && document.type_key !== 'accident_dossier',
+    coverLetterDraftVersion: coverLetterDraftVersion(document),
     revisions: presentRevisions(document),
   };
 }
@@ -332,7 +342,10 @@ export async function generateCaseDocument(
     },
     {
       ...generated,
-      snapshot: generated.snapshot as Json,
+      snapshot: {
+        ...generated.snapshot,
+        ...(type === 'accident_cover_letter' && { coverLetterDraftVersion: crypto.randomUUID() }),
+      } as Json,
     }
   );
   return { ...saved, warnings };

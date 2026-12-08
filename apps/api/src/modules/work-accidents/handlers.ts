@@ -7,9 +7,11 @@ import {
   type WorkAccidentStepKey,
   type WorkAccidentVictimInput,
 } from '@ssm-usor/contracts';
+import type { Context } from 'hono';
 
 import type { Database, Json } from '../../database.types';
-import { createDataClient, type DataClient } from '../../lib/db';
+import { createAdminClient } from '../../lib/admin-db';
+import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { sentColumns } from '../../lib/partial-update';
@@ -113,11 +115,30 @@ async function requireOpenCase(db: DataClient, clientId: string, caseId: string)
   return current;
 }
 
-async function readCase(db: DataClient, clientId: string, caseId: string) {
-  return { case: toWorkAccident(await findWorkAccident(db, clientId, caseId), new Date()) };
+async function readCase(c: Context<ApiEnv>, db: DataClient, clientId: string, caseId: string) {
+  const accident = toWorkAccident(await findWorkAccident(db, clientId, caseId), new Date());
+  const teamIds = accident.commission.flatMap(({ person }) =>
+    person.type === 'organization_member' ? [person.userId] : []
+  );
+  if (teamIds.length === 0) return { case: accident };
+  // Former team members' profiles are outside the roster's RLS scope. Only look up names for
+  // seats of the case already read under the caller's RLS.
+  const { data, error } = await createAdminClient(c)
+    .from('profiles')
+    .select('user_id, full_name')
+    .in('user_id', teamIds);
+  if (error) throw fromDatabaseError(error, 'read accident commission names');
+  const names = new Map(data.map(({ user_id, full_name }) => [user_id, full_name]));
+  const commission = accident.commission.map((member) => ({
+    ...member,
+    displayName:
+      member.person.type === 'organization_member' ? names.get(member.person.userId) : undefined,
+  }));
+  return { case: { ...accident, commission } };
 }
 
 async function saveCase(
+  c: Context<ApiEnv>,
   db: DataClient,
   clientId: string,
   current: CaseDetailRow | null,
@@ -135,7 +156,7 @@ async function saveCase(
   } as Database['public']['Functions']['save_work_accident']['Args'];
   const { data, error } = await db.rpc('save_work_accident', args);
   if (error) throw workAccidentDatabaseError(error, 'save accident case');
-  return readCase(db, clientId, data);
+  return readCase(c, db, clientId, data);
 }
 
 function requireStep(
@@ -163,7 +184,7 @@ export const listWorkAccidents: RouteHandler<typeof listWorkAccidentsRoute, ApiE
 
 export const getWorkAccident: RouteHandler<typeof getWorkAccidentRoute, ApiEnv> = async (c) => {
   const { clientId, caseId } = c.req.valid('param');
-  return c.json(await readCase(createDataClient(c), clientId, caseId), 200);
+  return c.json(await readCase(c, createDataClient(c), clientId, caseId), 200);
 };
 
 export const createWorkAccident: RouteHandler<typeof createWorkAccidentRoute, ApiEnv> = async (
@@ -174,6 +195,7 @@ export const createWorkAccident: RouteHandler<typeof createWorkAccidentRoute, Ap
   const db = createDataClient(c);
   await requireWritableClient(db, clientId, { lead: 'refused' });
   const result = await saveCase(
+    c,
     db,
     clientId,
     null,
@@ -196,6 +218,7 @@ export const updateWorkAccident: RouteHandler<typeof updateWorkAccidentRoute, Ap
   const current = await requireOpenCase(db, clientId, caseId);
   const victimsById = new Map(current.work_accident_victims.map((victim) => [victim.id, victim]));
   const result = await saveCase(
+    c,
     db,
     clientId,
     current,
@@ -219,13 +242,13 @@ export const replaceWorkAccidentCommission: RouteHandler<
   ApiEnv
 > = async (c) => {
   const { clientId, caseId } = c.req.valid('param');
-  const { members } = c.req.valid('json');
+  const { members, expectedUpdatedAt } = c.req.valid('json');
   const db = createDataClient(c);
-  const current = await requireOpenCase(db, clientId, caseId);
+  await requireWritableClient(db, clientId, { lead: 'refused' });
   const { error } = await db.rpc('replace_work_accident_commission', {
     p_client_id: clientId,
     p_case_id: caseId,
-    p_expected_updated_at: current.updated_at,
+    p_expected_updated_at: expectedUpdatedAt,
     p_members: members.map(({ person, role }) =>
       person.type === 'organization_member'
         ? { role, user_id: person.userId }
@@ -233,7 +256,7 @@ export const replaceWorkAccidentCommission: RouteHandler<
     ),
   });
   if (error) throw workAccidentDatabaseError(error, 'replace accident commission');
-  return c.json(await readCase(db, clientId, caseId), 200);
+  return c.json(await readCase(c, db, clientId, caseId), 200);
 };
 
 export const updateWorkAccidentStep: RouteHandler<
@@ -272,7 +295,7 @@ export const updateWorkAccidentStep: RouteHandler<
     p_extended_due_on: extendedDueOn,
   } as Database['public']['Functions']['save_work_accident_step']['Args']);
   if (error) throw workAccidentDatabaseError(error, 'save accident step');
-  return c.json(await readCase(db, clientId, caseId), 200);
+  return c.json(await readCase(c, db, clientId, caseId), 200);
 };
 
 export const createWorkAccidentSending: RouteHandler<
@@ -329,6 +352,7 @@ export const updateWorkAccidentSending: RouteHandler<
 };
 
 async function saveEnding(
+  c: Context<ApiEnv>,
   db: DataClient,
   clientId: string,
   row: CaseDetailRow,
@@ -346,7 +370,7 @@ async function saveEnding(
     .maybeSingle();
   if (error) throw workAccidentDatabaseError(error, 'set accident ending');
   if (!data) throw workAccidentChanged();
-  return readCase(db, clientId, row.id);
+  return readCase(c, db, clientId, row.id);
 }
 
 export const closeWorkAccident: RouteHandler<typeof closeWorkAccidentRoute, ApiEnv> = async (c) => {
@@ -369,7 +393,7 @@ export const closeWorkAccident: RouteHandler<typeof closeWorkAccidentRoute, ApiE
     )
   )
     throw evidenceUnavailable();
-  return c.json(await saveEnding(db, clientId, current, ending, now), 200);
+  return c.json(await saveEnding(c, db, clientId, current, ending, now), 200);
 };
 
 export const reopenWorkAccident: RouteHandler<typeof reopenWorkAccidentRoute, ApiEnv> = async (
@@ -379,6 +403,6 @@ export const reopenWorkAccident: RouteHandler<typeof reopenWorkAccidentRoute, Ap
   const db = createDataClient(c);
   await requireWritableClient(db, clientId, { lead: 'refused' });
   const current = await findWorkAccident(db, clientId, caseId);
-  if (current.ending === 'none') return c.json({ case: toWorkAccident(current, new Date()) }, 200);
-  return c.json(await saveEnding(db, clientId, current, 'none', new Date()), 200);
+  if (current.ending === 'none') return c.json(await readCase(c, db, clientId, caseId), 200);
+  return c.json(await saveEnding(c, db, clientId, current, 'none', new Date()), 200);
 };

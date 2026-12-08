@@ -17840,6 +17840,7 @@ export type WorkAccidentCaseDocumentsResponseDossierIndex = {
   status: WorkAccidentCaseDocumentsResponseDossierIndexStatus;
   /** @exclusiveMinimum 0 */
   indexPages: number;
+  stale?: boolean;
   entries: WorkAccidentCaseDocumentsResponseDossierIndexEntriesItem[];
 } | null;
 
@@ -17870,6 +17871,7 @@ export interface WorkAccidentCaseDocument {
   /** @nullable */
   statementId: string | null;
   editable: boolean;
+  coverLetterDraftVersion?: string;
   revisions: DocumentRevision[];
 }
 
@@ -18555,6 +18557,7 @@ export type WorkAccidentCommissionMemberPerson =
 export interface WorkAccidentCommissionMember {
   role: WorkAccidentCommissionMemberRole;
   person: WorkAccidentCommissionMemberPerson;
+  displayName?: string;
   id: string;
   /** @minimum 0 */
   sortOrder: number;
@@ -19071,6 +19074,7 @@ export interface WorkAccidentCommissionMemberInput {
 }
 
 export interface ReplaceWorkAccidentCommissionRequest {
+  expectedUpdatedAt: string;
   members: WorkAccidentCommissionMemberInput[];
 }
 
@@ -20442,6 +20446,7 @@ export type DownloadWorkAccidentDocument200 = {
 
 export type IssueWorkAccidentDocumentBody = {
   acceptUnfilled?: boolean;
+  coverLetterDraftVersion?: string;
 };
 
 export type UploadWorkAccidentEvidenceParams = {

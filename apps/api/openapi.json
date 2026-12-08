@@ -28969,6 +28969,9 @@
                 "minimum": 0,
                 "exclusiveMinimum": true
               },
+              "stale": {
+                "type": "boolean"
+              },
               "entries": {
                 "type": "array",
                 "items": {
@@ -29065,6 +29068,10 @@
           },
           "editable": {
             "type": "boolean"
+          },
+          "coverLetterDraftVersion": {
+            "type": "string",
+            "format": "uuid"
           },
           "revisions": {
             "type": "array",
@@ -30171,6 +30178,9 @@
               }
             ]
           },
+          "displayName": {
+            "type": "string"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -30742,6 +30752,10 @@
       "ReplaceWorkAccidentCommissionRequest": {
         "type": "object",
         "properties": {
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "members": {
             "type": "array",
             "items": {
@@ -30749,7 +30763,7 @@
             }
           }
         },
-        "required": ["members"]
+        "required": ["expectedUpdatedAt", "members"]
       },
       "WorkAccidentCommissionMemberInput": {
         "type": "object",
@@ -65243,6 +65257,10 @@
                 "properties": {
                   "acceptUnfilled": {
                     "type": "boolean"
+                  },
+                  "coverLetterDraftVersion": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }

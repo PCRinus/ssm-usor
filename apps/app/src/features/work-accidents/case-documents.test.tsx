@@ -18,14 +18,20 @@ import {
   workAccidentId,
 } from '@/test/work-accident-fixture';
 
+import { dossierFailures } from './case-documents';
+
+const saveEditor = vi.hoisted(() => vi.fn(async () => null));
+
 vi.mock('@/features/documents/document-editor', async () => {
-  const { useEffect } = await import('react');
+  const { useEffect, useImperativeHandle } = await import('react');
   return {
     default: function FakeEditor(props: {
       editable: boolean;
+      handle: React.Ref<{ save: typeof saveEditor }>;
       actions: React.ReactNode;
       onReady: () => void;
     }) {
+      useImperativeHandle(props.handle, () => ({ save: saveEditor }), []);
       useEffect(() => props.onReady(), [props]);
       return (
         <div data-testid="fake-editor" data-editable={props.editable}>
@@ -235,17 +241,110 @@ describe('a case document on its step', () => {
   it('offers only reading and downloading on a closed case', async () => {
     const documents = {
       ...noCaseDocuments(),
-      documents: [caseDocumentRecord('accident_communication', [caseRevisionRecord()])],
+      documents: [
+        {
+          ...caseDocumentRecord('accident_communication', [caseRevisionRecord()]),
+          editable: false,
+        },
+      ],
     };
+    const downloadPath = `${documentsPath}/${documentId}/revisions/${draftId}/download`;
     mockCase(
       workAccidentCaseRecord({ ending: 'registered', closedAt: now.toISOString() }, { now }),
-      documents
+      documents,
+      {
+        [`GET ${downloadPath}`]: () =>
+          Response.json({ url: 'https://files.example.test/comunicare.docx', fileName: 'c.docx' }),
+        'GET /comunicare.docx': () => new Response('PK'),
+      }
     );
     const user = await openPage();
     await openStep(user, 'communication');
     const line = documentLine(step('communication'), 'accident_communication');
     expect(within(line).queryByTestId('work-accident-document-issue')).toBeNull();
     expect(within(line).getByTestId('work-accident-document-open').textContent).toBe('Deschide');
+    await user.click(within(line).getByTestId('work-accident-document-menu'));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Descarcă Word (ciornă)']);
+    await user.keyboard('{Escape}');
+    await user.click(within(line).getByTestId('work-accident-document-open'));
+    expect((await screen.findByTestId('fake-editor')).dataset.editable).toBe('false');
+    expect(screen.queryByTestId('editor-built-from-data')).toBeNull();
+    expect(screen.queryByTestId('editor-start-draft')).toBeNull();
+    expect(screen.queryByTestId('editor-save')).toBeNull();
+    const downloaded = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
+    );
+    saveEditor.mockClear();
+    await user.click(screen.getByTestId('editor-download'));
+    expect(downloaded).toHaveBeenCalledOnce();
+    expect(saveEditor).not.toHaveBeenCalled();
+    downloaded.mockRestore();
+  });
+
+  it('opens the draft already started by another editor', async () => {
+    const issued = caseRevisionRecord({ id: issuedId, status: 'issued' });
+    const communication = caseDocumentRecord('accident_communication', [issued]);
+    const documents = { ...noCaseDocuments(), documents: [communication] };
+    const draftPath = `${documentsPath}/${documentId}/revisions/${issuedId}/draft`;
+    mockCase(workAccidentCaseRecord({}, { now }), documents, {
+      [`POST ${draftPath}`]: () => {
+        communication.revisions.push(caseRevisionRecord());
+        return refusal('draft_exists');
+      },
+      [`GET ${documentsPath}/${documentId}/revisions/${draftId}/download`]: () =>
+        Response.json({ url: 'https://files.example.test/comunicare.docx', fileName: 'c.docx' }),
+      'GET /comunicare.docx': () => new Response('PK'),
+    });
+    const user = await openPage();
+    const line = documentLine(step('communication'), 'accident_communication');
+    await user.click(within(line).getByTestId('work-accident-document-menu'));
+    await user.click(await screen.findByTestId('work-accident-document-edit-issued'));
+    expect((await screen.findByTestId('fake-editor')).dataset.editable).toBe('true');
+  });
+
+  it('offers a retry instead of generation when the documents failed to load', async () => {
+    const edited = caseRevisionRecord({ editedAt: now.toISOString() });
+    const communication = caseDocumentRecord('accident_communication', [edited]);
+    let unavailable = true;
+    mockCase(workAccidentCaseRecord({}, { now }), noCaseDocuments(), {
+      [`GET ${documentsPath}`]: () =>
+        unavailable
+          ? Response.json({ error: 'service_unavailable', message: 'Unavailable' }, { status: 503 })
+          : Response.json({ ...noCaseDocuments(), documents: [communication] }),
+    });
+    const user = await openPage();
+    const line = documentLine(step('communication'), 'accident_communication');
+    expect(line.dataset.state).toBe('error');
+    expect(within(line).queryByTestId('work-accident-document-generate')).toBeNull();
+    expect(within(line).queryByText('Negenerat')).toBeNull();
+    expect(within(screen.getByTestId('work-accident-opis')).queryByRole('table')).toBeNull();
+
+    const dossier = within(await openStep(user, 'dossier_to_itm')).getByTestId(
+      'work-accident-dossier'
+    );
+    expect(await within(dossier).findByTestId('work-accident-documents-load-error')).toBeTruthy();
+    expect(within(dossier).queryByTestId('work-accident-dossier-generate')).toBeNull();
+
+    await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+    const dialog = await screen.findByTestId('work-accident-sending');
+    expect(await within(dialog).findByTestId('work-accident-documents-load-error')).toBeTruthy();
+    expect(within(dialog).queryByTestId('sending-cover-letter-generate')).toBeNull();
+    expect(within(dialog).getByTestId<HTMLButtonElement>('sending-save').disabled).toBe(true);
+    await user.click(within(dialog).getByText('Renunță'));
+
+    unavailable = false;
+    await user.click(within(line).getByRole('button', { name: 'Încearcă din nou' }));
+    await user.click(await within(line).findByTestId('work-accident-document-menu'));
+    await user.click(await screen.findByTestId('work-accident-document-regenerate'));
+    expect(await screen.findByText('Generezi documentul din nou?')).toBeTruthy();
+    expect(requestsTo(`${documentsPath}/accident_communication/generate`, 'POST')).toHaveLength(0);
   });
 });
 
@@ -278,6 +377,7 @@ describe('the commission', () => {
     await waitFor(() => expect(screen.queryByTestId('work-accident-commission-dialog')).toBeNull());
     expect(bodiesOf(`${casePath}/commission`, 'PUT')).toEqual([
       {
+        expectedUpdatedAt: accident.updatedAt,
         members: [
           { role: 'chair', person: { type: 'organization_member', userId: memberUserId } },
           {
@@ -323,47 +423,165 @@ describe('the commission', () => {
     );
     expect(documentLine(item, 'accident_commission_appointment').dataset.state).toBe('none');
   });
+
+  it('links incomplete, duplicate and blank chair errors to their rows', async () => {
+    mockCase(accident);
+    const user = await openPage();
+    const item = await openStep(user, 'commission_decision');
+    await user.click(within(item).getByTestId('work-accident-commission-edit'));
+    const dialog = await screen.findByTestId('work-accident-commission-dialog');
+    const [named, teammate, repeated] = within(dialog).getAllByTestId('commission-row');
+    expect(within(dialog).getByTestId('commission-too-small').textContent).toContain('Art. 116');
+    await user.selectOptions(within(named!).getByTestId('commission-kind'), 'named');
+    await user.click(within(named!).getByTestId('commission-chair'));
+    await user.selectOptions(within(teammate!).getByTestId('commission-user'), memberUserId);
+    await user.selectOptions(within(repeated!).getByTestId('commission-user'), memberUserId);
+    await user.click(within(dialog).getByTestId('commission-save'));
+
+    const rowError = (row: HTMLElement) =>
+      document.getElementById(row.getAttribute('aria-describedby') ?? '')?.textContent;
+    expect(rowError(named!)).toBe('Completează rândul ales pentru președinte.');
+    expect(rowError(repeated!)).toBe('Acest membru al echipei este deja ales.');
+    await user.type(within(named!).getByTestId('commission-name'), 'Ioana Petrescu');
+    expect(rowError(named!)).toBe('Scrie numele și funcția.');
+    expect(requestsTo(`${casePath}/commission`, 'PUT')).toHaveLength(0);
+  });
+
+  it('keeps the saved name of a team member absent from the roster', async () => {
+    mockCase({
+      ...accident,
+      commission: [
+        {
+          id: documentId,
+          sortOrder: 0,
+          role: 'chair',
+          displayName: 'Ioana Petrescu',
+          person: { type: 'organization_member', userId: issuedId },
+        },
+      ],
+    });
+    const user = await openPage();
+    const item = await openStep(user, 'commission_decision');
+    await user.click(within(item).getByTestId('work-accident-commission-edit'));
+    const dialog = await screen.findByTestId('work-accident-commission-dialog');
+    expect(
+      within(dialog).getByRole<HTMLOptionElement>('option', { name: 'Ioana Petrescu' }).selected
+    ).toBe(true);
+  });
+
+  it('asks the user to reopen the commission dialog after a version conflict', async () => {
+    mockCase(accident, noCaseDocuments(), {
+      [`PUT ${casePath}/commission`]: () => refusal('work_accident_changed'),
+    });
+    const user = await openPage();
+    const item = await openStep(user, 'commission_decision');
+    await user.click(within(item).getByTestId('work-accident-commission-edit'));
+    const dialog = await screen.findByTestId('work-accident-commission-dialog');
+    await user.click(within(dialog).getByTestId('commission-save'));
+    expect((await within(dialog).findByTestId('commission-error')).textContent).toContain(
+      'Închide fereastra și deschide-o din nou'
+    );
+    expect(bodiesOf(`${casePath}/commission`, 'PUT')).toEqual([
+      { expectedUpdatedAt: accident.updatedAt, members: [] },
+    ]);
+  });
 });
 
 describe('a sending with documents', () => {
-  it('carries the issued communication and generates its cover letter first', async () => {
+  const communication = caseDocumentRecord('accident_communication', [
+    caseRevisionRecord({ id: issuedId, status: 'issued', issuedAt: now.toISOString() }),
+  ]);
+  const letterId = 'c0d0e0f0-0a1b-4c2d-9e3f-4a5b6c7d8e9f';
+  const letterDraft = caseRevisionRecord();
+  const letterIssued = caseRevisionRecord({ status: 'issued', issuedAt: now.toISOString() });
+  const oldLetter = caseRevisionRecord({
+    id: 'a0b0c0d0-0a1b-4c2d-9e3f-4a5b6c7d8e9f',
+    status: 'issued',
+  });
+  const letter = (revisions: (typeof letterDraft)[]) => ({
+    ...caseDocumentRecord('accident_cover_letter', revisions),
+    id: letterId,
+    coverLetterDraftVersion: revisions.some(({ status }) => status === 'draft')
+      ? letterId
+      : undefined,
+  });
+  const generatePath = `${documentsPath}/accident_cover_letter/generate`;
+  const sendPath = `${casePath}/sendings`;
+
+  async function sendingWith(initial = [oldLetter]) {
     const accident = workAccidentCaseRecord({}, { now });
-    const communication = caseDocumentRecord('accident_communication', [
-      caseRevisionRecord({ id: issuedId, status: 'issued', issuedAt: now.toISOString() }),
-    ]);
-    mockCase(
-      accident,
-      { ...noCaseDocuments(), documents: [communication] },
-      {
-        [`POST ${documentsPath}/accident_cover_letter/generate`]:
-          generated('accident_cover_letter'),
-        [`POST ${casePath}/sendings`]: () => Response.json({ sending: null }, { status: 201 }),
-        [`PATCH ${casePath}/steps/communication`]: () => Response.json({ case: accident }),
-      }
-    );
+    const documents = { ...noCaseDocuments(), documents: [communication, letter(initial)] };
+    mockCase(accident, documents, {
+      [`POST ${generatePath}`]: () => {
+        const draft = letter([letterDraft, oldLetter]);
+        documents.documents[1] = draft;
+        return Response.json({ document: draft });
+      },
+      [`POST ${documentsPath}/${letterId}/revisions/${draftId}/issue`]: () => {
+        const issued = letter([letterIssued]);
+        documents.documents[1] = issued;
+        return Response.json({ document: issued });
+      },
+      [`POST ${sendPath}`]: () => Response.json({ sending: null }, { status: 201 }),
+      [`PATCH ${casePath}/steps/communication`]: () => Response.json({ case: accident }),
+    });
     const user = await openPage();
-    await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
-    const dialog = await screen.findByTestId('work-accident-sending');
-    const document = within(dialog).getByTestId('sending-document');
-    expect(document.getAttribute('aria-checked') ?? document.dataset.state).toMatch(/true|checked/);
-    await user.click(within(dialog).getByTestId('sending-cover-letter-generate'));
-    await waitFor(() =>
-      expect(bodiesOf(`${documentsPath}/accident_cover_letter/generate`, 'POST')).toEqual([
-        {
-          sending: {
-            type: 'planned',
-            step: 'communication',
-            recipient: expect.any(String),
-            documentRevisionIds: [issuedId],
-            evidenceFileIds: [],
-          },
+    const openSending = async () => {
+      await user.click(within(step('communication')).getByTestId('work-accident-step-send'));
+      return within(await screen.findByTestId('work-accident-sending'));
+    };
+    return { user, openSending };
+  }
+
+  it('issues a cover letter in the dialog and links it along with the checked communication', async () => {
+    const { user, openSending } = await sendingWith();
+    const dialog = await openSending();
+    const document = dialog.getByTestId('sending-document');
+    expect(document.getAttribute('aria-checked')).toBe('true');
+    await user.click(dialog.getByTestId('sending-cover-letter-generate'));
+    await user.click(await dialog.findByTestId('sending-cover-letter-issue'));
+    await waitFor(() => expect(dialog.getAllByTestId('sending-document')).toHaveLength(2));
+    expect(dialog.getAllByTestId('sending-document')[1]!.getAttribute('aria-checked')).toBe('true');
+    expect(bodiesOf(generatePath, 'POST')).toEqual([
+      {
+        sending: {
+          type: 'planned',
+          step: 'communication',
+          recipient: expect.any(String),
+          documentRevisionIds: [issuedId],
+          evidenceFileIds: [],
         },
+      },
+    ]);
+    await user.click(dialog.getByTestId('sending-save'));
+    await waitFor(() =>
+      expect(bodiesOf(sendPath, 'POST')).toEqual([
+        expect.objectContaining({ documentRevisionIds: [issuedId, draftId], evidenceFileIds: [] }),
       ])
     );
-    await user.click(within(dialog).getByTestId('sending-save'));
+  });
+
+  it('refuses to issue an abandoned draft or one generated for another selection', async () => {
+    const { user, openSending } = await sendingWith([letterDraft, oldLetter]);
+    const stale = 'Bifele s-au schimbat; generează scrisoarea din nou.';
+    const dialog = await openSending();
+    expect(dialog.getByText(stale)).toBeTruthy();
+    expect(dialog.queryByTestId('sending-cover-letter-issue')).toBeNull();
+    await user.click(dialog.getByTestId('sending-cover-letter-generate'));
+    await dialog.findByTestId('sending-cover-letter-issue');
+    await user.click(dialog.getByTestId('sending-document'));
+    expect(dialog.getByText(stale)).toBeTruthy();
+    expect(dialog.queryByTestId('sending-cover-letter-issue')).toBeNull();
+    await user.click(dialog.getByTestId('sending-document'));
+    await user.click(dialog.getByTestId('sending-cover-letter-issue'));
+    await waitFor(() => expect(dialog.getAllByTestId('sending-document')).toHaveLength(2));
+    await user.type(dialog.getByTestId('sending-recipient'), ' – registratură');
+    expect(dialog.getByText(stale)).toBeTruthy();
+    expect(dialog.getAllByTestId('sending-document')).toHaveLength(1);
+    await user.click(dialog.getByTestId('sending-save'));
     await waitFor(() =>
-      expect(bodiesOf(`${casePath}/sendings`, 'POST')).toEqual([
-        expect.objectContaining({ documentRevisionIds: [issuedId], evidenceFileIds: [] }),
+      expect(bodiesOf(sendPath, 'POST')).toEqual([
+        expect.objectContaining({ documentRevisionIds: [issuedId] }),
       ])
     );
   });
@@ -435,19 +653,36 @@ describe('the numbered dossier', () => {
     );
   });
 
-  it.each([
-    ['dossier_too_large', 'cel mult 100 de piese, 180 de pagini și 8 MB'],
-    ['dossier_commission_too_large', 'nu încap în subsolul paginilor'],
-  ])('says why generating was refused: %s', async (reason, text) => {
-    mockCase(ended, missing, {
-      [`POST ${documentsPath}/accident_dossier/generate`]: () => refusal(reason),
+  describe.each(Object.entries(dossierFailures))('dossier refusal %s', (reason, message) => {
+    it('says why generating was refused', async () => {
+      mockCase(ended, missing, {
+        [`POST ${documentsPath}/accident_dossier/generate`]: () => refusal(reason),
+      });
+      const user = await openPage();
+      const item = await openStep(user, 'dossier_to_itm');
+      await user.click(within(item).getByTestId('work-accident-dossier-generate'));
+      const error = await within(item).findByTestId('work-accident-dossier-error');
+      expect(error.textContent).toContain(message);
+      expect(Boolean(within(error).queryByTestId('work-accident-dossier-regenerate'))).toBe(
+        reason === 'dossier_stale'
+      );
+    });
+  });
+
+  it('disables issuing after changing an evidence section', async () => {
+    mockCase(ended, {
+      ...noCaseDocuments(),
+      documents: [caseDocumentRecord('accident_dossier', [caseRevisionRecord({ hasPdf: true })])],
     });
     const user = await openPage();
     const item = await openStep(user, 'dossier_to_itm');
-    await user.click(within(item).getByTestId('work-accident-dossier-generate'));
-    const error = await within(item).findByTestId('work-accident-dossier-error');
-    expect(error.textContent).toContain(text);
-    expect(within(error).queryByTestId('work-accident-dossier-regenerate')).toBeNull();
+    const issue = within(item).getByTestId<HTMLButtonElement>('work-accident-dossier-issue');
+    expect(issue.disabled).toBe(false);
+    await user.selectOptions(within(item).getByTestId('work-accident-dossier-section'), 'r');
+    expect(issue.disabled).toBe(true);
+    expect(within(item).getByText('Ai schimbat secțiunile; regenerează dosarul.')).toBeTruthy();
+    await user.selectOptions(within(item).getByTestId('work-accident-dossier-section'), 'd');
+    expect(issue.disabled).toBe(false);
   });
 
   it('offers to regenerate a draft that went stale before issuing', async () => {
@@ -480,6 +715,7 @@ describe('the numbered dossier', () => {
         revisionId: draftId,
         status: 'issued',
         indexPages: 1,
+        stale: true,
         entries: [
           {
             id: 'report',
@@ -495,6 +731,9 @@ describe('the numbered dossier', () => {
     });
     await openPage();
     const opis = screen.getByTestId('work-accident-opis');
+    expect(
+      within(opis).getByText('Opisul afișat este cel din ultimul dosar generat.')
+    ).toBeTruthy();
     const rows = within(opis).getAllByTestId('work-accident-opis-row');
     expect(
       rows.map((row) => [

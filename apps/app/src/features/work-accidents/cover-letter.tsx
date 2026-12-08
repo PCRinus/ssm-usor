@@ -1,4 +1,4 @@
-import { unfilledMark } from '@ssm-usor/contracts';
+import { unfilledMark, type WorkAccidentCoverLetterSending } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
@@ -6,40 +6,44 @@ import { Download, FilePlus2, Stamp } from 'lucide-react';
 import { useState } from 'react';
 
 import {
+  type CaseDocument,
   caseDocumentFailure,
-  findCaseDocument,
   isUnfilled,
   revisionsOf,
   useCaseDocumentActions,
-  useCaseDocuments,
 } from './case-documents';
-import type { AccidentCase, AccidentStep } from './steps/step-parts';
+import type { AccidentCase } from './steps/step-parts';
+
+type PlannedSending = Extract<WorkAccidentCoverLetterSending, { type: 'planned' }>;
 
 export function CoverLetter({
   accident,
-  step,
-  busy: saving,
+  letter,
   planned,
+  currentDraft,
+  stale,
+  busy,
+  onBusyChange,
+  onGenerated,
   onIssued,
 }: {
   accident: AccidentCase;
-  step: AccidentStep;
+  letter: CaseDocument | undefined;
+  planned: PlannedSending;
+  currentDraft: boolean;
+  stale: boolean;
   busy: boolean;
-  planned: { recipient: string; documentRevisionIds: string[]; evidenceFileIds: string[] };
+  onBusyChange: (busy: boolean) => void;
+  onGenerated: (revisionId: string, version: string) => void;
   onIssued: (revisionId: string) => void;
 }) {
-  const documents = useCaseDocuments(accident);
-  const letter = findCaseDocument(documents.data, 'accident_cover_letter');
   const { draft } = revisionsOf(letter);
   const actions = useCaseDocumentActions(accident);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unfilled, setUnfilled] = useState(false);
-  const disabled = busy || saving;
-  const letterIds = new Set(letter?.revisions.map(({ id }) => id));
 
   async function attempt(action: () => Promise<void>, fallback: string) {
-    setBusy(true);
+    onBusyChange(true);
     setError(null);
     try {
       await action();
@@ -47,30 +51,30 @@ export function CoverLetter({
       if (isUnfilled(cause)) setUnfilled(true);
       else setError(caseDocumentFailure(cause, fallback));
     } finally {
-      setBusy(false);
+      onBusyChange(false);
     }
   }
 
   const generate = () =>
     attempt(async () => {
       setUnfilled(false);
-      await actions.generate('accident_cover_letter', {
-        sending: {
-          type: 'planned',
-          step: step.step,
-          recipient: planned.recipient,
-          ...(step.victimId ? { victimId: step.victimId } : {}),
-          documentRevisionIds: planned.documentRevisionIds.filter((id) => !letterIds.has(id)),
-          evidenceFileIds: planned.evidenceFileIds,
-        },
-      });
+      const { document } = await actions.generate('accident_cover_letter', { sending: planned });
+      const generated = revisionsOf(document).draft;
+      if (generated && document.coverLetterDraftVersion) {
+        onGenerated(generated.id, document.coverLetterDraftVersion);
+      }
       toast.success('Scrisoarea de însoțire a fost generată.');
     }, 'Nu am putut genera scrisoarea de însoțire. Încearcă din nou.');
 
   const issue = (acceptUnfilled: boolean) =>
     attempt(async () => {
-      if (!letter || !draft) return;
-      const { document } = await actions.issue(letter, draft.id, acceptUnfilled);
+      if (!letter?.coverLetterDraftVersion || !draft || !currentDraft) return;
+      const { document } = await actions.issue(
+        letter,
+        draft.id,
+        acceptUnfilled,
+        letter.coverLetterDraftVersion
+      );
       setUnfilled(false);
       const issued = revisionsOf(document).issued;
       if (issued) onIssued(issued.id);
@@ -81,9 +85,11 @@ export function CoverLetter({
     <div data-testid="sending-cover-letter" className="grid gap-2 text-sm sm:col-span-2">
       <p className="font-medium">Scrisoarea de însoțire</p>
       <p className="text-muted-foreground">
-        {draft
-          ? 'Ciorna e gata. Emite-o ca să o trimiți cu celelalte documente.'
-          : 'Se completează cu documentele și probele bifate mai sus și jos.'}
+        {stale
+          ? 'Bifele s-au schimbat; generează scrisoarea din nou.'
+          : currentDraft
+            ? 'Ciorna e gata. Emite-o ca să o trimiți cu celelalte documente.'
+            : 'Se completează cu documentele și probele bifate mai sus și jos.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -91,22 +97,22 @@ export function CoverLetter({
           size="sm"
           variant="secondary"
           data-testid="sending-cover-letter-generate"
-          className="max-sm:w-full"
-          disabled={disabled}
+          className="max-sm:h-11 max-sm:w-full"
+          disabled={busy || planned.recipient.length === 0 || planned.recipient.length > 300}
           onClick={() => void generate()}
         >
           <FilePlus2 aria-hidden="true" />
-          {draft ? 'Generează din nou' : 'Generează scrisoarea'}
+          {draft || stale ? 'Generează din nou' : 'Generează scrisoarea'}
         </Button>
-        {letter && draft && (
+        {letter && draft && currentDraft && (
           <>
             <Button
               type="button"
               size="sm"
               variant="secondary"
               data-testid="sending-cover-letter-download"
-              className="max-sm:flex-1"
-              disabled={disabled}
+              className="max-sm:h-11 max-sm:flex-1"
+              disabled={busy}
               onClick={() =>
                 void attempt(
                   () => actions.download(letter, draft, 'docx'),
@@ -122,8 +128,8 @@ export function CoverLetter({
               size="sm"
               variant="secondary"
               data-testid="sending-cover-letter-issue"
-              className="max-sm:flex-1"
-              disabled={disabled}
+              className="max-sm:h-11 max-sm:flex-1"
+              disabled={busy}
               onClick={() => void issue(false)}
             >
               <Stamp aria-hidden="true" />
@@ -132,7 +138,7 @@ export function CoverLetter({
           </>
         )}
       </div>
-      {unfilled && (
+      {unfilled && currentDraft && (
         <Notice
           variant="warning"
           data-testid="sending-cover-letter-unfilled"
@@ -142,15 +148,16 @@ export function CoverLetter({
               size="sm"
               variant="secondary"
               data-testid="sending-cover-letter-issue-anyway"
-              disabled={disabled}
+              className="max-sm:h-11"
+              disabled={busy}
               onClick={() => void issue(true)}
             >
               Emite oricum
             </Button>
           }
         >
-          Scrisoarea mai are locuri marcate „{unfilledMark}”, de completat de mână. Emite-o așa, sau
-          descarc-o și completeaz-o întâi.
+          Scrisoarea mai are locuri marcate „{unfilledMark}”. După emitere, o poți tipări și
+          completa de mână.
         </Notice>
       )}
       {error && (

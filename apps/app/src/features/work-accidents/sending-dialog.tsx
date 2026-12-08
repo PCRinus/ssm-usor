@@ -22,6 +22,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { toast } from '@ssm-usor/ui/lib/toast';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -33,11 +34,17 @@ import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { formatRoDateOf, isoToDate, todayIso } from '@/lib/dates';
 
-import { findCaseDocument, revisionsOf, useCaseDocuments } from './case-documents';
+import {
+  caseDocumentFailure,
+  findCaseDocument,
+  revisionsOf,
+  useCaseDocuments,
+} from './case-documents';
 import { CoverLetter } from './cover-letter';
+import { DocumentsLoadError } from './documents-load-error';
 import { currentEvidence } from './evidence-files';
 import type { AccidentCase, AccidentStep } from './steps/step-parts';
-import { caseFailure, useCaseActions } from './use-case-actions';
+import { useCaseActions } from './use-case-actions';
 import { eventDay, stepTitle } from './work-accident-format';
 import { answerLabels, channelLabels } from './work-accident-labels';
 
@@ -61,6 +68,13 @@ const sendingFormSchema = (min: string) =>
   });
 
 type SendingFormValues = z.infer<ReturnType<typeof sendingFormSchema>>;
+type GeneratedLetter = {
+  selection: string;
+  draftId: string;
+  version: string;
+  issuedId?: string;
+  checked: boolean;
+};
 
 const stepDocumentTypes: Partial<Record<WorkAccidentStepKey, WorkAccidentDocumentTypeKey>> = {
   communication: 'accident_communication',
@@ -105,14 +119,16 @@ function SendingForm({
   const min = eventDay(accident);
   const files = currentEvidence(accident.files);
   const caseDocuments = useCaseDocuments(accident);
+  const [generated, setGenerated] = useState<GeneratedLetter | null>(null);
+  const [letterBusy, setLetterBusy] = useState(false);
+  const letter = findCaseDocument(caseDocuments.data, 'accident_cover_letter');
+  const letterRevisions = revisionsOf(letter);
   const issuedDocuments = (caseDocuments.data?.documents ?? []).flatMap((document) => {
+    if (document.typeKey === 'accident_cover_letter') return [];
     const { issued } = revisionsOf(document);
     return issued ? [{ document, revision: issued }] : [];
   });
   const stepDocument = stepDocumentTypes[step.step];
-  const letterRevisionIds = new Set(
-    findCaseDocument(caseDocuments.data, 'accident_cover_letter')?.revisions.map(({ id }) => id)
-  );
   const form = useForm<SendingFormValues>({
     resolver: zodResolver(sendingFormSchema(min)),
     defaultValues: {
@@ -130,13 +146,47 @@ function SendingForm({
     },
   });
   const formRef = useRevealErrors(form);
-  const { errors, isSubmitting: busy } = form.formState;
+  const { errors, isSubmitting } = form.formState;
+  const busy = isSubmitting || letterBusy;
   useHoldOpen(busy);
   const chosen = useWatch({ control: form.control, name: 'evidenceFileIds' });
   const chosenDocuments = useWatch({ control: form.control, name: 'documentRevisionIds' });
   const recipientValue = useWatch({ control: form.control, name: 'recipient' });
+  const planned = {
+    type: 'planned' as const,
+    step: step.step,
+    victimId: step.victimId ?? undefined,
+    recipient: recipientValue.trim(),
+    documentRevisionIds: chosenDocuments,
+    evidenceFileIds: chosen,
+  };
+  const selection = JSON.stringify({
+    ...planned,
+    documentRevisionIds: [...planned.documentRevisionIds].sort(),
+    evidenceFileIds: [...planned.evidenceFileIds].sort(),
+  });
+  const matchingSelection = generated?.selection === selection;
+  const currentDraft =
+    matchingSelection &&
+    letterRevisions.draft?.id === generated.draftId &&
+    letter?.coverLetterDraftVersion === generated.version;
+  const currentLetter =
+    matchingSelection && letterRevisions.issued?.id === generated.issuedId
+      ? letterRevisions.issued
+      : null;
+  if (generated?.checked && !currentLetter) {
+    setGenerated({ ...generated, checked: false });
+  }
+  const staleLetter = Boolean(
+    (letterRevisions.draft && !currentDraft) || (generated?.issuedId && !currentLetter)
+  );
+  const tickableDocuments =
+    letter && currentLetter
+      ? [...issuedDocuments, { document: letter, revision: currentLetter }]
+      : issuedDocuments;
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!caseDocuments.isSuccess || letterBusy) return;
     try {
       await actions.send({
         step: step.step,
@@ -148,11 +198,14 @@ function SendingForm({
         answer: values.answer || null,
         answerNote: values.answerNote.trim() || null,
         evidenceFileIds: values.evidenceFileIds,
-        documentRevisionIds: values.documentRevisionIds,
+        documentRevisionIds:
+          currentLetter && generated?.checked
+            ? [...values.documentRevisionIds, currentLetter.id]
+            : values.documentRevisionIds,
       });
     } catch (cause) {
       form.setError('root.server', {
-        message: caseFailure(cause, 'Nu am putut salva trimiterea. Încearcă din nou.'),
+        message: caseDocumentFailure(cause, 'Nu am putut salva trimiterea. Încearcă din nou.'),
       });
       return;
     }
@@ -275,24 +328,40 @@ function SendingForm({
               {...form.register('answerNote')}
             />
           </Field>
-          {issuedDocuments.length > 0 && (
+          {caseDocuments.isError && (
+            <div className="sm:col-span-2">
+              <DocumentsLoadError retry={() => void caseDocuments.refetch()} />
+            </div>
+          )}
+          {caseDocuments.isPending && (
+            <p className="text-sm text-muted-foreground sm:col-span-2">Se încarcă documentele…</p>
+          )}
+          {caseDocuments.isSuccess && tickableDocuments.length > 0 && (
             <fieldset className="grid gap-2 sm:col-span-2" data-testid="sending-documents">
               <legend className="mb-1 text-sm font-medium">Documente trimise</legend>
-              {issuedDocuments.map(({ document, revision }) => (
+              {tickableDocuments.map(({ document, revision }) => (
                 <div key={revision.id} className="flex items-start gap-2 text-sm">
                   <Checkbox
                     id={`sending-document-${revision.id}`}
                     data-testid="sending-document"
-                    checked={chosenDocuments.includes(revision.id)}
+                    checked={
+                      revision.id === currentLetter?.id
+                        ? Boolean(generated?.checked)
+                        : chosenDocuments.includes(revision.id)
+                    }
                     disabled={busy}
-                    onCheckedChange={(checked) =>
+                    onCheckedChange={(checked) => {
+                      if (revision.id === currentLetter?.id && generated) {
+                        setGenerated({ ...generated, checked: checked === true });
+                        return;
+                      }
                       form.setValue(
                         'documentRevisionIds',
                         checked === true
                           ? [...chosenDocuments, revision.id]
                           : chosenDocuments.filter((id) => id !== revision.id)
-                      )
-                    }
+                      );
+                    }}
                   />
                   <Label
                     htmlFor={`sending-document-${revision.id}`}
@@ -310,22 +379,23 @@ function SendingForm({
               ))}
             </fieldset>
           )}
-          <CoverLetter
-            accident={accident}
-            step={step}
-            busy={busy}
-            planned={{
-              recipient: recipientValue.trim() || recipient,
-              documentRevisionIds: chosenDocuments,
-              evidenceFileIds: chosen,
-            }}
-            onIssued={(revisionId) =>
-              form.setValue('documentRevisionIds', [
-                ...chosenDocuments.filter((id) => !letterRevisionIds.has(id)),
-                revisionId,
-              ])
-            }
-          />
+          {caseDocuments.isSuccess && (
+            <CoverLetter
+              accident={accident}
+              letter={letter}
+              planned={planned}
+              currentDraft={currentDraft}
+              stale={staleLetter}
+              busy={busy}
+              onBusyChange={setLetterBusy}
+              onGenerated={(draftId, version) =>
+                setGenerated({ selection, draftId, version, checked: false })
+              }
+              onIssued={(issuedId) =>
+                setGenerated((previous) => previous && { ...previous, issuedId, checked: true })
+              }
+            />
+          )}
           {files.length > 0 && (
             <fieldset className="grid gap-2 sm:col-span-2">
               <legend className="mb-1 text-sm font-medium">Probe trimise</legend>
@@ -389,8 +459,12 @@ function SendingForm({
           <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
             Renunță
           </Button>
-          <Button type="submit" data-testid="sending-save" disabled={busy}>
-            {busy ? 'Se salvează…' : 'Salvează trimiterea'}
+          <Button
+            type="submit"
+            data-testid="sending-save"
+            disabled={busy || !caseDocuments.isSuccess}
+          >
+            {isSubmitting ? 'Se salvează…' : 'Salvează trimiterea'}
           </Button>
         </DialogFooter>
       </form>

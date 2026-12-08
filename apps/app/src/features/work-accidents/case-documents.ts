@@ -78,11 +78,11 @@ export function findCaseDocument(
 export const refreshCaseDocuments = (queryClient: QueryClient, { clientId, id }: CaseIds) =>
   refreshWorkAccidents(queryClient, clientId, id);
 
-const dossierFailures: Record<string, string> = {
+export const dossierFailures: Record<string, string> = {
   dossier_stale:
     'Piesele dosarului s-au schimbat de când a fost generat. Generează dosarul din nou, apoi emite-l.',
   dossier_too_large:
-    'Dosarul are voie la cel mult 100 de piese, 180 de pagini și 8 MB. Înlocuiește fișierele foarte mari cu copii mai mici sau scoate ce nu ține de dosar.',
+    'Dosarul are voie la cel mult 100 de piese, 180 de pagini și 8 MB. Redu numărul sau mărimea probelor care nu au fost încă trimise. Dacă tot nu încape, cere ajutor.',
   dossier_commission_too_large:
     'Numele membrilor comisiei nu încap în subsolul paginilor, unde semnează. Verifică lista comisiei.',
   dossier_invalid_pdf: 'Un PDF din probe nu poate fi citit. Încarcă o copie nouă a lui.',
@@ -141,14 +141,19 @@ export function useCaseDocumentActions(accident: CaseIds) {
   return {
     generate: (typeKey: GeneratedType, body: GenerateWorkAccidentDocumentRequest = {}) =>
       after(() => generateWorkAccidentDocument(clientId, caseId, typeKey, body, request)),
-    issue: (document: CaseDocument, revisionId: string, acceptUnfilled = false) =>
+    issue: (
+      document: CaseDocument,
+      revisionId: string,
+      acceptUnfilled = false,
+      coverLetterDraftVersion?: string
+    ) =>
       after(() =>
         issueWorkAccidentDocument(
           clientId,
           caseId,
           document.id,
           revisionId,
-          { acceptUnfilled },
+          { acceptUnfilled, coverLetterDraftVersion },
           request
         )
       ),

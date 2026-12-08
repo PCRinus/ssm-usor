@@ -390,11 +390,13 @@ it('reads the page ranges and annexes of the newest dossier revision', () => {
         {
           id: '22222222-2222-4222-8222-222222222222',
           status: 'draft',
-          data_snapshot: { indexPages: 2, sources },
+          data_snapshot: { indexPages: 2, sources, sourceState: 'generated' },
         },
-      ])
+      ]),
+      'changed'
     )
   ).toEqual({
+    stale: true,
     revisionId: '22222222-2222-4222-8222-222222222222',
     status: 'draft',
     indexPages: 2,

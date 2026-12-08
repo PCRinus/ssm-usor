@@ -25,10 +25,18 @@ import { FormDialog } from '@/components/form-dialog';
 
 import type { OrganizationMember } from './commission-members';
 import type { AccidentCase } from './steps/step-parts';
-import { caseFailure, useCaseActions } from './use-case-actions';
+import { caseFormFailure, useCaseActions } from './use-case-actions';
 
 type Kind = 'organization_member' | 'named';
-type Row = { key: string; kind: Kind; userId: string; name: string; jobTitle: string };
+type Row = {
+  key: string;
+  kind: Kind;
+  userId: string;
+  savedUserId?: string;
+  savedName?: string;
+  name: string;
+  jobTitle: string;
+};
 type Members = ReplaceWorkAccidentCommissionRequest['members'];
 
 const emptyRow = (kind: Kind): Row => ({
@@ -52,6 +60,8 @@ function rowsOf(accident: AccidentCase, people: readonly OrganizationMember[]) {
     key: member.id,
     kind: member.person.type,
     userId: member.person.type === 'organization_member' ? member.person.userId : '',
+    savedUserId: member.person.type === 'organization_member' ? member.person.userId : undefined,
+    savedName: member.displayName,
     name: member.person.type === 'named' ? member.person.name : '',
     jobTitle: member.person.type === 'named' ? member.person.jobTitle : '',
   }));
@@ -61,12 +71,26 @@ function rowsOf(accident: AccidentCase, people: readonly OrganizationMember[]) {
 const isBlank = (row: Row) =>
   row.kind === 'organization_member' ? !row.userId : !row.name.trim() && !row.jobTitle.trim();
 
-function membersOf(rows: Row[], chair: string | null): Members | string {
+function rowErrors(rows: Row[], chair: string | null) {
+  const errors: Record<string, string> = {};
+  const users = new Set<string>();
+  for (const row of rows) {
+    if (isBlank(row)) {
+      if (row.key === chair) errors[row.key] = 'Completează rândul ales pentru președinte.';
+    } else if (row.kind === 'named') {
+      if (!row.name.trim() || !row.jobTitle.trim()) {
+        errors[row.key] = 'Scrie numele și funcția.';
+      }
+    } else {
+      if (users.has(row.userId)) errors[row.key] = 'Acest membru al echipei este deja ales.';
+      users.add(row.userId);
+    }
+  }
+  return errors;
+}
+
+function membersOf(rows: Row[], chair: string | null): Members {
   const filled = rows.filter((row) => !isBlank(row));
-  if (filled.some((row) => row.kind === 'named' && (!row.name.trim() || !row.jobTitle.trim())))
-    return 'Scrie numele și funcția fiecărei persoane din afara echipei.';
-  const users = filled.flatMap((row) => (row.kind === 'organization_member' ? [row.userId] : []));
-  if (new Set(users).size !== users.length) return 'Un membru al echipei apare de două ori.';
   return filled.map((row) => ({
     role: row.key === chair ? 'chair' : 'member',
     person:
@@ -104,11 +128,16 @@ function CommissionForm({
   onClose: () => void;
 }) {
   const actions = useCaseActions(accident);
-  const [initial] = useState(() => rowsOf(accident, people));
+  const [initial] = useState(() => ({
+    ...rowsOf(accident, people),
+    version: accident.updatedAt,
+  }));
   const [rows, setRows] = useState(initial.rows);
   const [chair, setChair] = useState(initial.chair);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const errors = submitted ? rowErrors(rows, chair) : {};
   useHoldOpen(busy);
   const filled = rows.filter((row) => !isBlank(row)).length;
 
@@ -117,19 +146,19 @@ function CommissionForm({
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const members = membersOf(rows, chair);
-    if (typeof members === 'string') {
-      setError(members);
-      return;
-    }
-    setBusy(true);
+    setSubmitted(true);
     setError(null);
+    if (Object.keys(rowErrors(rows, chair)).length > 0) return;
+    setBusy(true);
     try {
-      await actions.commission({ members });
+      await actions.commission({
+        expectedUpdatedAt: initial.version,
+        members: membersOf(rows, chair),
+      });
       toast.success('Comisia a fost salvată.');
       onClose();
     } catch (cause) {
-      setError(caseFailure(cause, 'Nu am putut salva comisia. Încearcă din nou.'));
+      setError(caseFormFailure(cause, 'Nu am putut salva comisia. Încearcă din nou.'));
     } finally {
       setBusy(false);
     }
@@ -145,8 +174,7 @@ function CommissionForm({
         <DialogHeader>
           <DialogTitle>Comisia de cercetare</DialogTitle>
           <DialogDescription>
-            Alege oameni din echipă sau scrie numele și funcția celor din afara ei. Președintele
-            semnează primul.
+            Alege oameni din echipă sau scrie numele și funcția celor din afara ei.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-3" {...replayMask}>
@@ -154,6 +182,7 @@ function CommissionForm({
             <fieldset
               key={row.key}
               data-testid="commission-row"
+              aria-describedby={errors[row.key] ? `commission-error-${row.key}` : undefined}
               className="grid gap-2 border-t border-row-rule pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
             >
               <legend className="sr-only">Membrul {index + 1}</legend>
@@ -181,6 +210,11 @@ function CommissionForm({
                     onChange={(event) => change(row.key, { userId: event.target.value })}
                   >
                     <NativeSelectOption value="">Alege din echipă</NativeSelectOption>
+                    {row.userId && !people.some(({ userId }) => userId === row.userId) && (
+                      <NativeSelectOption value={row.userId}>
+                        {(row.userId === row.savedUserId && row.savedName) || 'Membru al echipei'}
+                      </NativeSelectOption>
+                    )}
                     {people.map((person) => (
                       <NativeSelectOption key={person.userId} value={person.userId}>
                         {person.fullName ?? person.email ?? person.userId}
@@ -216,7 +250,7 @@ function CommissionForm({
                 </>
               )}
               <div className="flex items-center gap-3 sm:h-9">
-                <span className="flex items-center gap-2">
+                <Label className="flex cursor-pointer items-center gap-2 font-normal max-sm:min-h-11">
                   <input
                     type="radio"
                     name="commission-chair"
@@ -227,15 +261,14 @@ function CommissionForm({
                     disabled={busy}
                     onChange={() => setChair(row.key)}
                   />
-                  <Label htmlFor={`commission-chair-${row.key}`} className="font-normal">
-                    Președinte
-                  </Label>
-                </span>
+                  Președinte
+                </Label>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   data-testid="commission-remove"
+                  className="max-sm:size-11"
                   aria-label={`Scoate membrul ${index + 1}`}
                   disabled={busy}
                   onClick={() => {
@@ -246,6 +279,14 @@ function CommissionForm({
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>
+              {errors[row.key] && (
+                <p
+                  id={`commission-error-${row.key}`}
+                  className="text-sm text-destructive sm:col-span-4"
+                >
+                  {errors[row.key]}
+                </p>
+              )}
             </fieldset>
           ))}
           <div>

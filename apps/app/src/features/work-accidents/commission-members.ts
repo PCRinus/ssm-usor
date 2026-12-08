@@ -22,7 +22,7 @@ export function memberName(member: Member, people: readonly OrganizationMember[]
   if (member.person.type === 'named') return member.person.name;
   const userId = member.person.userId;
   const person = people.find((each) => each.userId === userId);
-  return person?.fullName ?? person?.email ?? 'Membru al echipei';
+  return person?.fullName ?? person?.email ?? member.displayName ?? 'Membru al echipei';
 }
 
 export function memberTitle(member: Member, people: readonly OrganizationMember[]) {

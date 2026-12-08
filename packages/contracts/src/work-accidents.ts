@@ -313,12 +313,14 @@ export const workAccidentCommissionMemberInputSchema = z
   .meta({ id: 'WorkAccidentCommissionMemberInput' });
 export const workAccidentCommissionMemberSchema = workAccidentCommissionMemberInputSchema
   .extend({
+    displayName: z.string().optional(),
     id: z.uuid(),
     sortOrder: z.int().nonnegative(),
   })
   .meta({ id: 'WorkAccidentCommissionMember' });
 export const minimumWorkAccidentCommissionSize = 3;
 export const replaceWorkAccidentCommissionRequestSchema = z.object({
+  expectedUpdatedAt: timestamp,
   members: z.array(workAccidentCommissionMemberInputSchema).superRefine((members, ctx) => {
     if (members.filter(({ role }) => role === 'chair').length > 1) {
       ctx.addIssue({ code: 'custom', message: 'A commission can have at most one chair.' });

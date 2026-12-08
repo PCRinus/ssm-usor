@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import { documentRevisionSchema, documentRevisionStatusSchema } from './documents';
+import {
+  documentRevisionSchema,
+  documentRevisionStatusSchema,
+  issueDocumentRequestSchema,
+} from './documents';
 import {
   workAccidentDocumentTypeKeySchema,
   workAccidentDossierEvidenceSectionSchema,
@@ -35,6 +39,10 @@ export const generateWorkAccidentDocumentRequestSchema = z.object({
     .optional(),
 });
 
+export const issueWorkAccidentDocumentRequestSchema = issueDocumentRequestSchema.extend({
+  coverLetterDraftVersion: z.uuid().optional(),
+});
+
 export const workAccidentCaseDocumentSchema = z
   .object({
     id: z.uuid(),
@@ -43,6 +51,7 @@ export const workAccidentCaseDocumentSchema = z
     victimId: z.uuid().nullable(),
     statementId: z.uuid().nullable(),
     editable: z.boolean(),
+    coverLetterDraftVersion: z.uuid().optional(),
     revisions: z.array(documentRevisionSchema),
   })
   .meta({ id: 'WorkAccidentCaseDocument' });
@@ -78,6 +87,7 @@ const dossierIndexSchema = z.object({
   revisionId: z.uuid(),
   status: documentRevisionStatusSchema,
   indexPages: z.int().positive(),
+  stale: z.boolean().optional(),
   entries: z.array(
     z.object({
       id: z.string(),

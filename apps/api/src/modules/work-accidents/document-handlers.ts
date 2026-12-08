@@ -31,17 +31,19 @@ import {
 import {
   assertCaseDocumentsWritable,
   type CaseDocumentScope,
+  coverLetterDraftVersion,
   generateCaseDocument,
   presentCaseDocument,
   readCaseDocument,
 } from './documents';
 import {
   generateNumberedDossier,
+  inspectDossierIndex,
   loadDossierEntries,
-  presentDossierIndex,
   saveDossierEvidenceSections,
   unnumberedDossierIndex,
 } from './dossier';
+import { workAccidentChanged } from './errors';
 
 const historicalRead = (c: Context<ApiEnv>) => (path: string, limit?: number) =>
   createAdminFileStore(c).readDocument(path, limit);
@@ -88,7 +90,7 @@ export const listWorkAccidentDocuments: RouteHandler<
   return c.json(
     {
       missingDossierItems: missingItems,
-      dossierIndex: presentDossierIndex(documents),
+      dossierIndex: await inspectDossierIndex(scope, documents),
       documents: documents.map((document) =>
         presentCaseDocument(document, !client.archived_at && accident.ending === 'none')
       ),
@@ -208,6 +210,12 @@ export const issueWorkAccidentDocument: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const input = c.req.valid('json') ?? {};
+  if (input.coverLetterDraftVersion) {
+    const currentDocument = await readCaseDocument(db, accident, document.id);
+    if (coverLetterDraftVersion(currentDocument) !== input.coverLetterDraftVersion) {
+      throw workAccidentChanged();
+    }
+  }
   await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id);
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },

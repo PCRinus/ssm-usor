@@ -96,6 +96,7 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
 
   try {
     const commission = await call(`${casePath}/commission`, 'PUT', {
+      expectedUpdatedAt: accident.updatedAt,
       members: [
         { role: 'chair', person: { type: 'organization_member', userId: member.id } },
         {
@@ -198,6 +199,10 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
       'image/png'
     );
     expect(addEvidence.status(), await addEvidence.text()).toBe(201);
+    const outdated = workAccidentCaseDocumentsResponseSchema.parse(
+      await (await call(documents, 'GET')).json()
+    );
+    expect(outdated.dossierIndex?.stale).toBe(true);
     const stale = await call(`${documents}/${dossier.id}/revisions/${first.id}/issue`, 'POST', {});
     expect(stale.status(), await stale.text()).toBe(409);
     expect(await stale.json()).toMatchObject({ reason: 'dossier_stale' });
@@ -219,7 +224,24 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
     const letter = await generate('accident_cover_letter', {
       sending: { type: 'recorded', sendingId: sending.id },
     });
-    await issue(letter.id, letter.revisions[0]!.id);
+    const replaced = await generate('accident_cover_letter', {
+      sending: { type: 'recorded', sendingId: sending.id },
+    });
+    const letterRevisionId = letter.revisions[0]!.id;
+    const letterIssuePath = `${documents}/${letter.id}/revisions/${letterRevisionId}/issue`;
+    expect(replaced.revisions[0]!.id).toBe(letterRevisionId);
+    expect(letter.coverLetterDraftVersion).toBeTruthy();
+    expect(replaced.coverLetterDraftVersion).not.toBe(letter.coverLetterDraftVersion);
+    const staleLetter = await call(letterIssuePath, 'POST', {
+      coverLetterDraftVersion: letter.coverLetterDraftVersion,
+    });
+    expect(staleLetter.status(), await staleLetter.text()).toBe(409);
+    expect(await staleLetter.json()).toMatchObject({ reason: 'work_accident_changed' });
+    const issuedLetter = await call(letterIssuePath, 'POST', {
+      acceptUnfilled: true,
+      coverLetterDraftVersion: replaced.coverLetterDraftVersion,
+    });
+    expect(issuedLetter.status(), await issuedLetter.text()).toBe(200);
 
     const draft = await call(`${documents}/${dossier.id}/revisions/${first.id}/draft`, 'POST');
     expect(draft.status(), await draft.text()).toBe(200);

@@ -3,7 +3,7 @@ import {
   documentDownloadResponseSchema,
   generateWorkAccidentDocumentRequestSchema,
   generateWorkAccidentDocumentTypeSchema,
-  issueDocumentRequestSchema,
+  issueWorkAccidentDocumentRequestSchema,
   workAccidentCaseDocumentResponseSchema,
   workAccidentCaseDocumentsResponseSchema,
 } from '@ssm-usor/contracts';
@@ -144,7 +144,7 @@ export const issueWorkAccidentDocumentRoute = createRoute({
   summary: 'Issue the case draft and retain the earlier issued revision',
   request: {
     params: revisionParams,
-    body: { required: false, content: json(issueDocumentRequestSchema) },
+    body: { required: false, content: json(issueWorkAccidentDocumentRequestSchema) },
   },
   responses: { ...errors, 200: documentResponse },
 });

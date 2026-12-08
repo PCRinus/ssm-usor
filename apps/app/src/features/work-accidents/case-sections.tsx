@@ -20,6 +20,7 @@ import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details
 import { AddVictimDialog } from './add-victim-dialog';
 import { type CaseDocument, revisionState, useCaseDocuments } from './case-documents';
 import { CaseFactsDialog } from './case-facts-dialog';
+import { DocumentsLoadError } from './documents-load-error';
 import { currentEvidence } from './evidence-files';
 import { EvidenceDownload } from './evidence-section';
 import { SendingAnswerDialog } from './sending-answer-dialog';
@@ -276,43 +277,58 @@ export function OpisSection({ accident }: { accident: AccidentCase }) {
     : expectedRows(accident, documents.data?.documents ?? []);
   return (
     <SectionCard title="Opisul dosarului" data-testid="work-accident-opis">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-14">Nr.</TableHead>
-            <TableHead className="w-full min-w-56">Piesa</TableHead>
-            <TableHead>Anexa</TableHead>
-            <TableHead>Pagini</TableHead>
-            <TableHead className="min-w-36">Stare</TableHead>
-            <TableHead className="text-right">
-              <span className="sr-only">Acțiuni</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody {...replayMask}>
-          {rows.map((row, position) => (
-            <TableRow key={row.key} data-testid="work-accident-opis-row">
-              <TableCell className="tabular-nums">{position + 1}</TableCell>
-              <TableCell className="whitespace-normal">
-                {row.name}
-                {row.file && <CellNote>{row.file.explanation}</CellNote>}
-              </TableCell>
-              <TableCell className="tabular-nums" data-testid="work-accident-opis-annex">
-                {row.annex ?? <CellEmpty />}
-              </TableCell>
-              <TableCell className="tabular-nums" data-testid="work-accident-opis-pages">
-                {row.pages ?? <CellEmpty />}
-              </TableCell>
-              <TableCell className="whitespace-normal" data-testid="work-accident-opis-state">
-                {row.state}
-              </TableCell>
-              <TableCell className="text-right">
-                {row.file && <EvidenceDownload accident={accident} file={row.file} />}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      {documents.isError ? (
+        <div className="p-3">
+          <DocumentsLoadError retry={() => void documents.refetch()} />
+        </div>
+      ) : documents.isPending ? (
+        <p className="p-3 text-sm text-muted-foreground">Se încarcă…</p>
+      ) : (
+        <>
+          {index?.stale && (
+            <p className="px-4 pt-3 text-sm text-warning-foreground">
+              Opisul afișat este cel din ultimul dosar generat.
+            </p>
+          )}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-14">Nr.</TableHead>
+                <TableHead className="w-full min-w-56">Piesa</TableHead>
+                <TableHead>Anexa</TableHead>
+                <TableHead>Pagini</TableHead>
+                <TableHead className="min-w-36">Stare</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">Acțiuni</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody {...replayMask}>
+              {rows.map((row, position) => (
+                <TableRow key={row.key} data-testid="work-accident-opis-row">
+                  <TableCell className="tabular-nums">{position + 1}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {row.name}
+                    {row.file && <CellNote>{row.file.explanation}</CellNote>}
+                  </TableCell>
+                  <TableCell className="tabular-nums" data-testid="work-accident-opis-annex">
+                    {row.annex ?? <CellEmpty />}
+                  </TableCell>
+                  <TableCell className="tabular-nums" data-testid="work-accident-opis-pages">
+                    {row.pages ?? <CellEmpty />}
+                  </TableCell>
+                  <TableCell className="whitespace-normal" data-testid="work-accident-opis-state">
+                    {row.state}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {row.file && <EvidenceDownload accident={accident} file={row.file} />}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </>
+      )}
     </SectionCard>
   );
 }
