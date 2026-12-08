@@ -106,7 +106,7 @@ Clarifică din timp cum poate fi acordat primul ajutor și cum poate fi asigurat
 
 ## Amenda și cine aplică sancțiunea
 
-În forma publicată a ordonanței, **încălcarea art. 8**, privind măsurile medicale, se sancționează cu amendă de la **15.000.000 lei la 25.000.000 lei**, dacă faptele nu sunt săvârșite în condiții în care să fie considerate infracțiuni (art. 10 alin. (1)).
+În forma publicată a ordonanței, **încălcarea art. 8**, privind măsurile medicale, se sancționează cu amendă de la **15.000.000 lei la 25.000.000 lei**, sumă exprimată în lei vechi, adică **1.500–2.500 lei** după denominarea din 2005, dacă faptele nu sunt săvârșite în condiții în care să fie considerate infracțiuni (art. 10 alin. (1)).
 
 Organele de control ale Inspecției Muncii constată aceste contravenții și aplică sancțiunile (art. 10 alin. (2)).
 
