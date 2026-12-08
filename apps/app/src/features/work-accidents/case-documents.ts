@@ -31,10 +31,7 @@ export type CaseDocument = WorkAccidentCaseDocumentsResponse['documents'][number
 export type CaseRevision = CaseDocument['revisions'][number];
 export type GeneratedType = Exclude<
   WorkAccidentDocumentTypeKey,
-  | 'accident_statement'
-  | 'accident_statement_copy'
-  | 'work_accident_fiam'
-  | 'work_accident_fiam_annex'
+  'accident_statement' | 'accident_statement_copy'
 >;
 type CaseIds = Pick<WorkAccidentCase, 'clientId' | 'id'>;
 
@@ -71,9 +68,12 @@ export function useCaseDocuments({ clientId, id: caseId }: CaseIds) {
 
 export function findCaseDocument(
   documents: WorkAccidentCaseDocumentsResponse | undefined,
-  typeKey: WorkAccidentDocumentTypeKey
+  typeKey: WorkAccidentDocumentTypeKey,
+  victimId: string | null = null
 ) {
-  return documents?.documents.find((document) => document.typeKey === typeKey);
+  return documents?.documents.find(
+    (document) => document.typeKey === typeKey && document.victimId === victimId
+  );
 }
 
 export const refreshCaseDocuments = (queryClient: QueryClient, { clientId, id }: CaseIds) =>

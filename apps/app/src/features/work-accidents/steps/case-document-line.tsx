@@ -55,18 +55,25 @@ export function CaseDocumentLine({
   typeKey,
   name,
   readOnly,
+  victimId,
   request,
+  unfilledNote,
+  fillAction,
   children,
 }: {
   accident: AccidentCase;
   typeKey: Exclude<GeneratedType, 'accident_cover_letter' | 'accident_dossier'>;
   name: string;
   readOnly: boolean;
+  // A FIAM and its annex are one per person; every other case document is one per case.
+  victimId?: string;
   request?: () => GenerateWorkAccidentDocumentRequest;
+  unfilledNote?: string;
+  fillAction?: ReactNode;
   children?: ReactNode;
 }) {
   const documents = useCaseDocuments(accident);
-  const document = findCaseDocument(documents.data, typeKey);
+  const document = findCaseDocument(documents.data, typeKey, victimId ?? null);
   const { draft, issued, superseded } = revisionsOf(document);
   const { actions, attempt, busy, error } = useCaseDocumentRun(accident);
   const navigate = useNavigate();
@@ -79,7 +86,10 @@ export function CaseDocumentLine({
 
   const generate = () =>
     attempt(async () => {
-      const response = await actions.generate(typeKey, request?.() ?? {});
+      const response = await actions.generate(typeKey, {
+        ...request?.(),
+        ...(victimId ? { victimId } : {}),
+      });
       for (const warning of response.warnings ?? []) toast.warning(warning.message);
       toast.success(`„${name}” a fost generat.`);
     }, `Nu am putut genera „${name}”. Încearcă din nou.`);
@@ -128,6 +138,7 @@ export function CaseDocumentLine({
     <div
       data-testid="work-accident-document"
       data-type={typeKey}
+      data-victim={victimId}
       data-state={state}
       className="grid gap-2"
     >
@@ -162,6 +173,7 @@ export function CaseDocumentLine({
       {children}
       {(document || !readOnly) && documents.isSuccess && (
         <div className="flex flex-wrap gap-2">
+          {fillAction}
           {!document && !readOnly && (
             <Button
               size="sm"
@@ -281,6 +293,7 @@ export function CaseDocumentLine({
           busy={busy}
           testId="work-accident-document"
           dataOf="dosarului"
+          unfilledNote={unfilledNote}
           onConfirm={async () => {
             if (confirming === 'regenerate') {
               setConfirming(null);

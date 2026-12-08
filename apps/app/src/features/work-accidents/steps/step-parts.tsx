@@ -4,7 +4,7 @@ import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
-import { Check, FileText, RotateCcw, Send } from 'lucide-react';
+import { Check, RotateCcw, Send } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import type {
@@ -39,19 +39,6 @@ export type StepBodyProps = {
 
 export function StepText({ children }: { children: ReactNode }) {
   return <p className="max-w-[68ch] text-sm text-muted-foreground">{children}</p>;
-}
-
-export function StepDocument({ name }: { name: string }) {
-  return (
-    <div
-      data-testid="work-accident-step-document"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
-    >
-      <FileText aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1">{name}</span>
-      <span className="text-muted-foreground">în curând</span>
-    </div>
-  );
 }
 
 export function ComingSoon({ children }: { children?: ReactNode }) {

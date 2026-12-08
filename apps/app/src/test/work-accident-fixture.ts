@@ -9,7 +9,10 @@ import {
   type WorkAccidentVictim,
 } from '@ssm-usor/contracts';
 
-import type { WorkAccidentCaseDocumentsResponse } from '@/api/generated/api';
+import type {
+  WorkAccidentCaseDocumentsResponse,
+  WorkAccidentFiamResponse,
+} from '@/api/generated/api';
 
 import { clientId, employeeId, workplaceId } from './records';
 
@@ -158,6 +161,30 @@ export const noCaseDocuments = (): CaseDocumentsRecord => ({
   dossierIndex: null,
 });
 
+export function workAccidentFiamRecord(
+  overrides: Partial<WorkAccidentFiamResponse> = {}
+): WorkAccidentFiamResponse {
+  return {
+    answers: {},
+    derived: { legalForm: 'SRL', ownership: null, citizenship: '1', shiftLength: null },
+    route: 'commission',
+    incapacityOutcome: null,
+    gaps: {
+      form: [
+        { field: 'C1', label: 'tipul angajatorului', source: 'fiam' },
+        { field: 'J1', label: 'tipul leziunii', source: 'fiam' },
+        { field: 'G1', label: 'ocupația și codul COR', source: 'worker' },
+      ],
+      annex: [{ field: 'FIAM', label: 'numărul FIAM dat de ITM', source: 'fiam' }],
+    },
+    ...overrides,
+  };
+}
+
+const fiamPath = new RegExp(
+  `^/clients/${clientId}/work-accidents/${workAccidentId}/victims/[^/]+/fiam$`
+);
+
 export function caseSideRequest(
   url: URL,
   method: string,
@@ -170,6 +197,7 @@ export function caseSideRequest(
   if (url.pathname === `/clients/${clientId}/work-accidents/${workAccidentId}/statements`) {
     return Response.json({ statements: [], canFile: true, candidates: [] });
   }
+  if (fiamPath.test(url.pathname)) return Response.json(workAccidentFiamRecord());
   if (url.pathname === '/organization/members') {
     return Response.json({ items: [organizationMemberRecord()] });
   }

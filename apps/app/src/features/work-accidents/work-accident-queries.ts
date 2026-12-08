@@ -17,6 +17,11 @@ export function refreshWorkAccidents(queryClient: QueryClient, clientId: string,
           queryClient.invalidateQueries({
             queryKey: getListWorkAccidentDocumentsQueryKey(clientId, caseId),
           }),
+          queryClient.invalidateQueries({
+            predicate: ({ queryKey: [path] }) =>
+              typeof path === 'string' &&
+              path.startsWith(`/clients/${clientId}/work-accidents/${caseId}/victims/`),
+          }),
         ]
       : []),
   ]);

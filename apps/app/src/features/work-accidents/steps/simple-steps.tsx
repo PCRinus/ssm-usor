@@ -2,18 +2,12 @@ import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
 
 import type { GeneratedType } from '../case-documents';
 import { CommissionBlock } from '../commission-block';
+import { FiamDocument } from '../fiam/fiam-document';
 import { StatementsStepBody } from '../statements/statements-step';
 import { caseDocumentTitles } from '../work-accident-labels';
 import { CaseDocumentLine } from './case-document-line';
 import { DossierPanel } from './dossier-panel';
-import {
-  ComingSoon,
-  StepActions,
-  type StepBodyProps,
-  StepDocument,
-  StepSendings,
-  StepText,
-} from './step-parts';
+import { ComingSoon, StepActions, type StepBodyProps, StepSendings, StepText } from './step-parts';
 
 const stepDocuments = {
   commission_decision: {
@@ -97,9 +91,17 @@ export function StatementsStep(props: StepBodyProps) {
 }
 
 export function FiamStep(props: StepBodyProps) {
+  const victim = props.accident.victims.find(({ id }) => id === props.step.victimId);
   return (
     <>
-      <StepDocument name="FIAM" />
+      {victim && (
+        <FiamDocument
+          kind="form"
+          accident={props.accident}
+          victim={victim}
+          readOnly={props.readOnly}
+        />
+      )}
       <StepSendings {...props} />
       <StepActions {...props} recipient={props.itm?.name ?? 'ITM'} />
     </>

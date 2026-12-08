@@ -44,9 +44,16 @@ const confirmations = {
   },
 } as const;
 
-function confirmationText({ action, document }: Confirmed, dataOf: string) {
+function confirmationText(
+  { action, document }: Confirmed,
+  dataOf: string,
+  unfilledNote: string | undefined
+) {
   if (action === 'issueUnfilled') {
-    return `În fișier scrie încă „${unfilledMark}”, acolo unde aplicația nu a avut ce completa. Deschide documentul: butonul „locuri de completat” din bara editorului te duce la fiecare. Dacă îl emiți așa, nu mai poate fi modificat decât printr-o ciornă nouă.`;
+    return (
+      unfilledNote ??
+      `În fișier scrie încă „${unfilledMark}”, acolo unde aplicația nu a avut ce completa. Deschide documentul: butonul „locuri de completat” din bara editorului te duce la fiecare. Dacă îl emiți așa, nu mai poate fi modificat decât printr-o ciornă nouă.`
+    );
   }
   if (action === 'upload') {
     return 'Fișierul Word pe care îl alegi ia locul ciornei. Ce conține ciorna acum se pierde; dacă vrei să o păstrezi, descarc-o înainte.';
@@ -81,6 +88,7 @@ export function DocumentConfirmDialog({
   busy,
   testId = 'document',
   dataOf = 'clientului',
+  unfilledNote,
   onConfirm,
   onClose,
 }: {
@@ -88,6 +96,7 @@ export function DocumentConfirmDialog({
   busy: boolean;
   testId?: string;
   dataOf?: string;
+  unfilledNote?: string;
   onConfirm: () => unknown;
   onClose: () => void;
 }) {
@@ -108,7 +117,7 @@ export function DocumentConfirmDialog({
         {numberedTitle(confirming.document.typeKey, confirming.document.title)}
       </span>
       {'. '}
-      {confirmationText(confirming, dataOf)}
+      {confirmationText(confirming, dataOf, unfilledNote)}
     </ConfirmDialog>
   );
 }

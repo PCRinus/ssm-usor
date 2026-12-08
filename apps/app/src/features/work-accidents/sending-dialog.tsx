@@ -85,7 +85,17 @@ const stepDocumentTypes: Partial<Record<WorkAccidentStepKey, WorkAccidentDocumen
   communication: 'accident_communication',
   dossier_to_itm: 'accident_dossier',
   dossier_rework: 'accident_dossier',
+  fiam: 'work_accident_fiam',
+  fiam_annex: 'work_accident_fiam_annex',
 };
+
+const fiamTypes = new Set<WorkAccidentDocumentTypeKey>([
+  'work_accident_fiam',
+  'work_accident_fiam_annex',
+]);
+
+const personName = (accident: AccidentCase, victimId: string) =>
+  accident.victims.find(({ id }) => id === victimId)?.displayName ?? '';
 
 export function SendingDialog({
   open,
@@ -145,7 +155,10 @@ function SendingForm({
       answerNote: '',
       evidenceFileIds: [],
       documentRevisionIds: issuedDocuments
-        .filter(({ document }) => document.typeKey === stepDocument)
+        .filter(
+          ({ document }) =>
+            document.typeKey === stepDocument && document.victimId === (step.victimId ?? null)
+        )
         .map(({ revision }) => revision.id),
       complete: step.state !== 'done',
     },
@@ -351,6 +364,9 @@ function SendingForm({
                   >
                     <span>
                       {document.title}
+                      {document.victimId &&
+                        fiamTypes.has(document.typeKey) &&
+                        ` – ${personName(accident, document.victimId)}`}
                       <span className="text-muted-foreground">
                         , emis pe {formatRoDateOf(revision.issuedAt ?? revision.createdAt)}
                       </span>

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { replayMask } from '@/app/observability/replay-masking';
 
 import { DateDialog, type DateDialogRequest } from '../date-dialog';
+import { FiamDocument } from '../fiam/fiam-document';
 import { caseFailure, useCaseActions } from '../use-case-actions';
 import { VictimDialog } from '../victim-dialog';
 import { eventDay } from '../work-accident-format';
@@ -16,7 +17,6 @@ import {
   type ReopenDate,
   StepActions,
   type StepBodyProps,
-  StepDocument,
   StepSendings,
   StepText,
   type Trigger,
@@ -331,7 +331,7 @@ export function FiamAnnexStep(props: StepBodyProps) {
   const periods = victim.incapacityPeriods;
   return (
     <>
-      <StepDocument name="Anexa FIAM" />
+      <FiamDocument kind="annex" accident={accident} victim={victim} readOnly={readOnly} />
       {periods.length > 0 && (
         <ul className="grid gap-1 text-sm" data-testid="work-accident-incapacity" {...replayMask}>
           {periods.map((period) => (
