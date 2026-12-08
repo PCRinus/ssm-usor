@@ -1641,20 +1641,54 @@
                 "type": "object",
                 "nullable": true,
                 "properties": {
-                  "dueOn": {
-                    "type": "string",
-                    "format": "date"
+                  "openCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
                   },
-                  "dueAt": {
-                    "type": "string",
+                  "nearest": {
+                    "type": "object",
                     "nullable": true,
-                    "format": "date-time"
-                  },
-                  "overdue": {
-                    "type": "boolean"
+                    "properties": {
+                      "step": {
+                        "type": "string",
+                        "enum": [
+                          "medical_declaration",
+                          "communication",
+                          "commission_decision",
+                          "scene_note",
+                          "scene_changes",
+                          "statements",
+                          "evidence",
+                          "investigation",
+                          "dossier_to_itm",
+                          "dossier_rework",
+                          "itm_approval",
+                          "inspector_documents",
+                          "itm_report",
+                          "minor_report",
+                          "fiam",
+                          "fiam_annex",
+                          "registers"
+                        ]
+                      },
+                      "dueOn": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "dueAt": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "date-time"
+                      },
+                      "overdue": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": ["step", "dueOn", "dueAt", "overdue"]
                   }
                 },
-                "required": ["dueOn", "dueAt", "overdue"]
+                "required": ["openCount", "nearest"]
               },
               "pendingSignatureCount": {
                 "type": "integer",
@@ -3347,6 +3381,55 @@
           }
         },
         "required": ["jobPositionId"]
+      },
+      "UpdateWorkerFactsRequest": {
+        "type": "object",
+        "properties": {
+          "corCode": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{6}$"
+          },
+          "citizenship": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "firstEmploymentOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "occupationStartedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["married", "single", "divorced", "widowed", null]
+          },
+          "childrenInCare": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "minorChildrenInCare": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "otherDependants": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          }
+        }
       },
       "OrganizationEmployeeListResponse": {
         "type": "object",
@@ -29149,6 +29232,16 @@
               }
             ]
           },
+          "nearestDeadline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkAccidentStep"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
           "victims": {
             "type": "array",
             "items": {
@@ -29188,6 +29281,7 @@
           "ending",
           "deletingAt",
           "nextStep",
+          "nearestDeadline",
           "victims"
         ]
       },
@@ -29322,6 +29416,16 @@
               }
             ]
           },
+          "nearestDeadline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkAccidentStep"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
           "victims": {
             "type": "array",
             "items": {
@@ -29329,7 +29433,7 @@
             }
           },
           "place": {
-            "$ref": "#/components/schemas/WorkAccidentPlace"
+            "$ref": "#/components/schemas/WorkAccidentCasePlace"
           },
           "exactPlace": {
             "type": "string",
@@ -29457,6 +29561,7 @@
           "ending",
           "deletingAt",
           "nextStep",
+          "nearestDeadline",
           "victims",
           "place",
           "exactPlace",
@@ -29621,7 +29726,7 @@
         },
         "required": ["startedOn", "endedOn", "outcome"]
       },
-      "WorkAccidentPlace": {
+      "WorkAccidentCasePlace": {
         "oneOf": [
           {
             "type": "object",
@@ -29633,9 +29738,64 @@
               "workplaceId": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "countyCode": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "AB",
+                  "AR",
+                  "AG",
+                  "BC",
+                  "BH",
+                  "BN",
+                  "BT",
+                  "BV",
+                  "BR",
+                  "B",
+                  "BZ",
+                  "CS",
+                  "CL",
+                  "CJ",
+                  "CT",
+                  "CV",
+                  "DB",
+                  "DJ",
+                  "GL",
+                  "GR",
+                  "GJ",
+                  "HR",
+                  "HD",
+                  "IL",
+                  "IS",
+                  "IF",
+                  "MM",
+                  "MH",
+                  "MS",
+                  "NT",
+                  "OT",
+                  "PH",
+                  "SM",
+                  "SJ",
+                  "SB",
+                  "SV",
+                  "TR",
+                  "TM",
+                  "TL",
+                  "VS",
+                  "VL",
+                  "VN",
+                  null
+                ]
+              },
+              "archived": {
+                "type": "boolean"
               }
             },
-            "required": ["type", "workplaceId"]
+            "required": ["type", "workplaceId", "name", "countyCode", "archived"]
           },
           {
             "type": "object",
@@ -29645,17 +29805,62 @@
                 "enum": ["other"]
               },
               "companyName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
+                "type": "string"
               },
               "address": {
+                "type": "string"
+              },
+              "countyCode": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 500
+                "nullable": true,
+                "enum": [
+                  "AB",
+                  "AR",
+                  "AG",
+                  "BC",
+                  "BH",
+                  "BN",
+                  "BT",
+                  "BV",
+                  "BR",
+                  "B",
+                  "BZ",
+                  "CS",
+                  "CL",
+                  "CJ",
+                  "CT",
+                  "CV",
+                  "DB",
+                  "DJ",
+                  "GL",
+                  "GR",
+                  "GJ",
+                  "HR",
+                  "HD",
+                  "IL",
+                  "IS",
+                  "IF",
+                  "MM",
+                  "MH",
+                  "MS",
+                  "NT",
+                  "OT",
+                  "PH",
+                  "SM",
+                  "SJ",
+                  "SB",
+                  "SV",
+                  "TR",
+                  "TM",
+                  "TL",
+                  "VS",
+                  "VL",
+                  "VN",
+                  null
+                ]
               }
             },
-            "required": ["type", "companyName", "address"]
+            "required": ["type", "companyName", "address", "countyCode"]
           }
         ]
       },
@@ -30174,6 +30379,93 @@
         },
         "required": ["kind", "occurredAt", "place", "description", "start", "victims"]
       },
+      "WorkAccidentPlace": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["client_workplace"]
+              },
+              "workplaceId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": ["type", "workplaceId"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["other"]
+              },
+              "companyName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "countyCode": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "AB",
+                  "AR",
+                  "AG",
+                  "BC",
+                  "BH",
+                  "BN",
+                  "BT",
+                  "BV",
+                  "BR",
+                  "B",
+                  "BZ",
+                  "CS",
+                  "CL",
+                  "CJ",
+                  "CT",
+                  "CV",
+                  "DB",
+                  "DJ",
+                  "GL",
+                  "GR",
+                  "GJ",
+                  "HR",
+                  "HD",
+                  "IL",
+                  "IS",
+                  "IF",
+                  "MM",
+                  "MH",
+                  "MS",
+                  "NT",
+                  "OT",
+                  "PH",
+                  "SM",
+                  "SJ",
+                  "SB",
+                  "SV",
+                  "TR",
+                  "TM",
+                  "TL",
+                  "VS",
+                  "VL",
+                  "VN",
+                  null
+                ]
+              }
+            },
+            "required": ["type", "companyName", "address"]
+          }
+        ]
+      },
       "UpdateWorkAccidentRequest": {
         "type": "object",
         "properties": {
@@ -30265,8 +30557,13 @@
               "$ref": "#/components/schemas/WorkAccidentVictimInput"
             },
             "maxItems": 250
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
-        }
+        },
+        "required": ["expectedUpdatedAt"]
       },
       "WorkAccidentVictimInput": {
         "type": "object",
@@ -34155,6 +34452,130 @@
           },
           "409": {
             "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/employees/{employeeId}/worker-facts": {
+      "patch": {
+        "operationId": "updateWorkerFacts",
+        "summary": "Update the facts an accident's documents print about an employee",
+        "description": "Only the worker facts of ADR 050: the COR code, citizenship, first employment, start in the occupation, marital status and dependants. A field left out stays as it is.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "employeeId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkerFactsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The employee after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The employee does not exist under this client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The client is archived (reason `client_archived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

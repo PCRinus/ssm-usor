@@ -1,5 +1,6 @@
 import {
   availableWorkAccidentEndings,
+  type CountyCode,
   minimumWorkAccidentCommissionSize,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
@@ -9,6 +10,7 @@ import {
   workAccidentDossierEvidenceSectionSchema,
   type WorkAccidentEvidence,
   type WorkAccidentOverview,
+  type WorkAccidentPlace,
   type WorkAccidentSending,
   type WorkAccidentStatementSummary,
   workAccidentStepStates,
@@ -41,6 +43,7 @@ function caseListQuery(db: DataClient) {
 
 function caseDetailQuery(db: DataClient) {
   return db.from('work_accident_cases').select(`*, ${steps},
+    client_workplaces!work_accident_cases_workplace_in_client(name, county_code, archived_at),
     work_accident_victims(${victimState}, employee_id, outside_name, outside_cnp, outside_employer_name, worker_facts_override, employees(first_name, last_name, ${workerFactColumns})),
     work_accident_sendings(${sendingColumns}), work_accident_evidence_files(*),
     work_accident_commission_members(id, user_id, name, job_title, role, sort_order),
@@ -165,6 +168,7 @@ function caseSummary(
   row: CaseListRow,
   stepList: WorkAccidentCase['steps']
 ): WorkAccidentCaseSummary {
+  const open = row.ending === 'none' && row.deleting_at === null;
   return {
     id: row.id,
     kind: row.kind,
@@ -175,8 +179,8 @@ function caseSummary(
     routeOverride: row.route_override === 'itm' ? row.route_override : null,
     ending: row.ending,
     deletingAt: row.deleting_at,
-    nextStep:
-      row.ending === 'none' && row.deleting_at === null ? nextWorkAccidentStep(stepList) : null,
+    nextStep: open ? nextWorkAccidentStep(stepList) : null,
+    nearestDeadline: open ? nearestWorkAccidentDeadline(stepList) : null,
     victims: row.work_accident_victims.map((victim) => ({
       id: victim.id,
       displayName: victimDisplayName(victim),
@@ -195,9 +199,38 @@ export async function loadWorkAccidentOverview(
   now: Date
 ): Promise<WorkAccidentOverview> {
   const rows = await listWorkAccidentRows(db, clientId, { openOnly: true });
+  if (rows.length === 0) return null;
   const nearest = nearestWorkAccidentDeadline(rows.flatMap((row) => caseState(row, now).steps));
-  if (!nearest?.dueOn) return null;
-  return { dueOn: nearest.dueOn, dueAt: nearest.dueAt, overdue: nearest.state === 'overdue' };
+  return {
+    openCount: rows.length,
+    nearest: nearest?.dueOn
+      ? {
+          step: nearest.step,
+          dueOn: nearest.dueOn,
+          dueAt: nearest.dueAt,
+          overdue: nearest.state === 'overdue',
+        }
+      : null,
+  };
+}
+
+function toPlace(row: CaseDetailRow): WorkAccidentPlace {
+  const workplace = row.client_workplaces;
+  if (row.workplace_id) {
+    return {
+      type: 'client_workplace',
+      workplaceId: row.workplace_id,
+      name: workplace?.name ?? '',
+      countyCode: (workplace?.county_code ?? null) as CountyCode | null,
+      archived: workplace?.archived_at != null,
+    };
+  }
+  return {
+    type: 'other',
+    companyName: row.outside_company_name!,
+    address: row.outside_address!,
+    countyCode: row.outside_county_code as CountyCode | null,
+  };
 }
 
 export function toEvidence(row: EvidenceRow): WorkAccidentEvidence {
@@ -288,9 +321,7 @@ export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase 
     ...caseSummary(row, stepList),
     ...facts,
     clientId: row.client_id,
-    place: row.workplace_id
-      ? { type: 'client_workplace', workplaceId: row.workplace_id }
-      : { type: 'other', companyName: row.outside_company_name!, address: row.outside_address! },
+    place: toPlace(row),
     exactPlace: row.exact_place,
     hoursWorked: row.hours_worked,
     shiftsWorked: row.shifts_worked,

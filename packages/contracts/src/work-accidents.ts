@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { maxClientFileBytes } from './client-files';
+import { countyCodeSchema } from './counties';
 import { workerFactsPatchSchema, workerFactsSchema } from './worker-facts';
 
 export const workAccidentKinds = [
@@ -67,9 +68,33 @@ export type WorkAccidentStepKey = z.infer<typeof workAccidentStepKeySchema>;
 const workplace = z
   .discriminatedUnion('type', [
     z.object({ type: z.literal('client_workplace'), workplaceId: z.uuid() }),
-    z.object({ type: z.literal('other'), companyName: text(300), address: text(500) }),
+    z.object({
+      type: z.literal('other'),
+      companyName: text(300),
+      address: text(500),
+      // Left out on an update, the stored county stays.
+      countyCode: countyCodeSchema.nullable().optional(),
+    }),
   ])
   .meta({ id: 'WorkAccidentPlace' });
+// The workplace's name and county come with it, so a workplace archived since still shows.
+const casePlace = z
+  .discriminatedUnion('type', [
+    z.object({
+      type: z.literal('client_workplace'),
+      workplaceId: z.uuid(),
+      name: z.string(),
+      countyCode: countyCodeSchema.nullable(),
+      archived: z.boolean(),
+    }),
+    z.object({
+      type: z.literal('other'),
+      companyName: z.string(),
+      address: z.string(),
+      countyCode: countyCodeSchema.nullable(),
+    }),
+  ])
+  .meta({ id: 'WorkAccidentCasePlace' });
 
 const incapacityPeriod = z
   .object({
@@ -170,6 +195,8 @@ export const updateWorkAccidentRequestSchema = optionalCaseFacts
   .extend(triggers.partial().shape)
   .extend({
     victims: z.array(workAccidentVictimInputSchema).max(250).optional(),
+    // The case's `updatedAt` as the change was started on, sent back verbatim.
+    expectedUpdatedAt: timestamp,
   });
 
 export const workAccidentStepSchema = z
@@ -365,6 +392,7 @@ const caseSummary = caseFacts
     ending: workAccidentEndingSchema,
     deletingAt: timestamp.nullable(),
     nextStep: z.union([workAccidentStepSchema, z.null()]),
+    nearestDeadline: z.union([workAccidentStepSchema, z.null()]),
     victims: z.array(
       workAccidentVictimSchema.pick({ id: true, displayName: true, consequence: true })
     ),
@@ -373,6 +401,7 @@ const caseSummary = caseFacts
 export const workAccidentCaseSchema = caseSummary
   .extend(caseFacts.shape)
   .extend({
+    place: casePlace,
     clientId: z.uuid(),
     start: workAccidentStartSchema,
     closedAt: timestamp.nullable(),
@@ -398,11 +427,18 @@ export const workAccidentEvidenceLinkResponseSchema = z.object({
   url: z.url(),
   expiresInSeconds: z.int(),
 });
+// Null while the client has no open case.
 export const workAccidentOverviewSchema = z
   .object({
-    dueOn: day,
-    dueAt: timestamp.nullable(),
-    overdue: z.boolean(),
+    openCount: z.int().positive(),
+    nearest: z
+      .object({
+        step: workAccidentStepKeySchema,
+        dueOn: day,
+        dueAt: timestamp.nullable(),
+        overdue: z.boolean(),
+      })
+      .nullable(),
   })
   .nullable();
 
@@ -427,6 +463,7 @@ export type WorkAccidentStatementSummary = z.infer<typeof workAccidentStatementS
 export type WorkAccidentDocumentTypeKey = z.infer<typeof workAccidentDocumentTypeKeySchema>;
 export type WorkAccidentCase = z.infer<typeof workAccidentCaseSchema>;
 export type WorkAccidentCaseSummary = z.infer<typeof caseSummary>;
+export type WorkAccidentPlace = z.infer<typeof casePlace>;
 export type WorkAccidentOverview = z.infer<typeof workAccidentOverviewSchema>;
 export type WorkAccidentListResponse = z.infer<typeof workAccidentListResponseSchema>;
 export type WorkAccidentCaseResponse = z.infer<typeof workAccidentCaseResponseSchema>;

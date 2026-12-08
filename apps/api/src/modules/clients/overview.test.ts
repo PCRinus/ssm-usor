@@ -208,7 +208,15 @@ describe('GET /clients/{clientId}/overview', () => {
           nextDueOn: '2027-01-20',
         },
         lastTrainingHeldOn: '2026-11-12',
-        workAccidents: { dueOn: '2026-12-06', dueAt: '2026-12-06T09:00:00.000Z', overdue: true },
+        workAccidents: {
+          openCount: 1,
+          nearest: {
+            step: 'communication',
+            dueOn: '2026-12-06',
+            dueAt: '2026-12-06T09:00:00.000Z',
+            overdue: true,
+          },
+        },
         pendingSignatureCount: 4,
         documentation: {
           occupationalSafety: {

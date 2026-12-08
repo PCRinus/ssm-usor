@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   availableWorkAccidentEndings,
+  isWorkAccidentDeadlineSoon,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
   suggestWorkAccidentRoute,
@@ -330,5 +331,15 @@ describe('case endings', () => {
     expect(
       stepsFor({ ...medical, ending: 'declaration_archived' }).map(({ step }) => step)
     ).toEqual(['medical_declaration']);
+  });
+});
+
+describe('a deadline due soon', () => {
+  it('counts today and the next two working days, skipping the weekend and public holidays', () => {
+    const friday = new Date('2026-11-27T10:00:00+02:00');
+    expect(isWorkAccidentDeadlineSoon('2026-11-27', friday)).toBe(true);
+    expect(isWorkAccidentDeadlineSoon('2026-12-03', friday)).toBe(true);
+    expect(isWorkAccidentDeadlineSoon('2026-12-04', friday)).toBe(false);
+    expect(isWorkAccidentDeadlineSoon('2026-11-20', friday)).toBe(true);
   });
 });

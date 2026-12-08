@@ -61,6 +61,7 @@ const row: CaseDetailRow = {
   outside_company_name: place.companyName,
   outside_address: place.address,
   outside_county_code: null,
+  client_workplaces: null,
   exact_place: 'Rampa de încărcare',
   description: 'O cădere la rampă.',
   suggested_route: 'commission',
@@ -169,6 +170,7 @@ it('lists case names and the next step without victim personal records', async (
     route: 'commission',
     victims: [{ displayName: person.name, consequence: 'unknown' }],
     nextStep: { step: 'communication', dueAt: '2026-12-04T08:00:00.000Z', state: 'overdue' },
+    nearestDeadline: { step: 'communication', state: 'overdue' },
   });
   expect(callsTo(getRows)[0]!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
 });
@@ -218,6 +220,7 @@ it('sends the intake and defaults the outside employer in one request', async ()
 it('recomputes the suggestion with a victim change and keeps their case identity', async () => {
   upstream();
   const response = await request(path, 'PATCH', {
+    expectedUpdatedAt: happened,
     routeOverride: 'itm',
     victims: [{ id: victimId, person, consequence: 'minor', registration: { type: 'client' } }],
   });
@@ -231,9 +234,71 @@ it('recomputes the suggestion with a victim change and keeps their case identity
 
 it('explains why a victim with existing records cannot be removed', async () => {
   upstream({ [saveCase]: () => dbError('WAC06') });
-  const response = await request(path, 'PATCH', { victims: [] });
+  const response = await request(path, 'PATCH', { expectedUpdatedAt: happened, victims: [] });
   expect(response.status).toBe(409);
   expect(await reasonOf(response)).toBe('work_accident_victim_in_use');
+});
+
+it('saves a change against the version the member started from, and refuses one without it', async () => {
+  const opened = '2026-12-03T07:59:58.123456+00:00';
+  upstream({ [saveCase]: () => dbError('WAC05') });
+  const stale = await request(path, 'PATCH', { expectedUpdatedAt: opened, description: 'Alta.' });
+  expect(stale.status).toBe(409);
+  expect(await reasonOf(stale)).toBe('work_accident_changed');
+  expect(callsTo(saveCase)[0]?.body).toMatchObject({ p_expected_updated_at: opened });
+
+  expect((await request(path, 'PATCH', { description: 'Alta.' })).status).toBe(400);
+  expect(callsTo(saveCase)).toHaveLength(1);
+});
+
+it('keeps the county of another place and returns a workplace with its name and county', async () => {
+  upstream();
+  const created = await request(base, 'POST', {
+    kind: 'accident',
+    occurredAt: happened,
+    place: { ...place, countyCode: 'CJ' },
+    description: row.description,
+    start: 'event',
+    victims: [{ person, consequence: 'unknown' }],
+  });
+  expect(created.status).toBe(201);
+  expect(callsTo(saveCase)[0]?.body).toMatchObject({
+    p_changes: { workplace_id: null, outside_county_code: 'CJ' },
+  });
+
+  const workplaceId = '9a800000-0000-4000-8000-000000000001';
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        workplace_id: workplaceId,
+        outside_company_name: null,
+        outside_address: null,
+        client_workplaces: { name: 'Depozit Brașov', county_code: 'BV', archived_at: now },
+      },
+    ],
+  });
+  const read = await request(path);
+  expect(workAccidentCaseResponseSchema.parse(await read.json()).case.place).toEqual({
+    type: 'client_workplace',
+    workplaceId,
+    name: 'Depozit Brașov',
+    countyCode: 'BV',
+    archived: true,
+  });
+  expect(callsTo(getRows)[0]!.url.searchParams.get('select')).toContain(
+    'client_workplaces!work_accident_cases_workplace_in_client(name,county_code,archived_at)'
+  );
+
+  upstream();
+  const moved = await request(path, 'PATCH', {
+    expectedUpdatedAt: happened,
+    place: { type: 'client_workplace', workplaceId },
+  });
+  expect(moved.status).toBe(200);
+  expect(callsTo(saveCase).at(-1)?.body).toMatchObject({
+    p_changes: { workplace_id: workplaceId, outside_county_code: null },
+  });
 });
 
 it('returns 404 for a case outside the client and scopes lookup using both ids', async () => {

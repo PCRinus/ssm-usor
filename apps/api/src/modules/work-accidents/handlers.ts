@@ -44,7 +44,7 @@ import type {
   updateWorkAccidentStepRoute,
 } from './routes';
 
-function caseChanges(body: UpdateWorkAccidentRequest) {
+function caseChanges(body: Omit<UpdateWorkAccidentRequest, 'expectedUpdatedAt'>) {
   const place = body.place;
   return sentColumns({
     kind: body.kind,
@@ -52,6 +52,7 @@ function caseChanges(body: UpdateWorkAccidentRequest) {
     workplace_id: place && (place.type === 'client_workplace' ? place.workplaceId : null),
     outside_company_name: place && (place.type === 'other' ? place.companyName : null),
     outside_address: place && (place.type === 'other' ? place.address : null),
+    outside_county_code: place && (place.type === 'other' ? place.countyCode : null),
     exact_place: body.exactPlace,
     description: body.description,
     route_override: body.routeOverride,
@@ -121,13 +122,14 @@ async function saveCase(
   clientId: string,
   current: CaseDetailRow | null,
   changes: Json,
-  victims: Json
+  victims: Json,
+  expectedUpdatedAt = current?.updated_at ?? null
 ) {
   // Supabase's generated RPC types omit nullability even when the SQL deliberately accepts nulls.
   const args = {
     p_client_id: clientId,
     p_case_id: current?.id ?? null,
-    p_expected_updated_at: current?.updated_at ?? null,
+    p_expected_updated_at: expectedUpdatedAt,
     p_changes: changes,
     p_victims: victims,
   } as Database['public']['Functions']['save_work_accident']['Args'];
@@ -206,7 +208,8 @@ export const updateWorkAccident: RouteHandler<typeof updateWorkAccidentRoute, Ap
     },
     body.victims?.map((victim) =>
       victimChanges(victim, victim.id ? victimsById.get(victim.id) : undefined)
-    ) ?? null
+    ) ?? null,
+    body.expectedUpdatedAt
   );
   return c.json(result, 200);
 };

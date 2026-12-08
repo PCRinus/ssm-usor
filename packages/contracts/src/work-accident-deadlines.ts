@@ -54,6 +54,16 @@ type StepRecord = Pick<
 
 const millisecondsPerDay = 86_400_000;
 
+// Norme art. 120, 125 and 140, in working days from each deadline's trigger.
+export const workAccidentWorkingDays = {
+  investigation: 10,
+  dossierToItm: 5,
+  dossierRework: 5,
+  fiam: 3,
+  fiamAnnex: 5,
+} as const;
+const soonWorkingDays = 2;
+
 function planSteps(accident: CaseFacts): { step: WorkAccidentStepKey; victimId: string | null }[] {
   const steps: { step: WorkAccidentStepKey; victimId: string | null }[] = [];
   const add = (...keys: WorkAccidentStepKey[]) =>
@@ -140,25 +150,28 @@ export function workAccidentStepStates(
         dueOn = romanianCalendarDay(dueAt);
         break;
       case 'investigation':
-        dueOn = extendedDueOn ?? workingDeadline(eventDay, 10);
+        dueOn = extendedDueOn ?? workingDeadline(eventDay, workAccidentWorkingDays.investigation);
         break;
       case 'dossier_to_itm':
         if (accident.route === 'commission')
-          dueOn = workingDeadline(triggers.investigationEndedOn, 5);
+          dueOn = workingDeadline(
+            triggers.investigationEndedOn,
+            workAccidentWorkingDays.dossierToItm
+          );
         break;
       case 'dossier_rework':
-        dueOn = workingDeadline(triggers.dossierReturnedOn, 5);
+        dueOn = workingDeadline(triggers.dossierReturnedOn, workAccidentWorkingDays.dossierRework);
         break;
       case 'fiam':
         dueOn = workingDeadline(
           accident.route === 'itm' ? triggers.itmReportReceivedOn : triggers.itmApprovalReceivedOn,
-          3
+          workAccidentWorkingDays.fiam
         );
         break;
       case 'fiam_annex':
         dueOn = workingDeadline(
           incapacityEndedOn(accident.victims.find((victim) => victim.id === victimId)),
-          5
+          workAccidentWorkingDays.fiamAnnex
         );
         break;
     }
@@ -190,6 +203,10 @@ function compareDeadlinesOnSameDay(a: WorkAccidentStep, b: WorkAccidentStep) {
   if (!a.dueAt) return b.dueAt ? 1 : 0;
   if (!b.dueAt) return -1;
   return a.dueAt.localeCompare(b.dueAt);
+}
+
+export function isWorkAccidentDeadlineSoon(dueOn: string, now: Date) {
+  return dueOn <= addRomanianWorkingDays(romanianCalendarDay(now), soonWorkingDays);
 }
 
 export function nextWorkAccidentStep(steps: readonly WorkAccidentStep[]) {

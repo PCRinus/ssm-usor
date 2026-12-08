@@ -1139,14 +1139,48 @@ export type ClientOverviewResponseOverviewTraining = {
   nextDueOn: string | null;
 };
 
+export type ClientOverviewResponseOverviewWorkAccidentsNearestStep =
+  (typeof ClientOverviewResponseOverviewWorkAccidentsNearestStep)[keyof typeof ClientOverviewResponseOverviewWorkAccidentsNearestStep];
+
+export const ClientOverviewResponseOverviewWorkAccidentsNearestStep = {
+  medical_declaration: 'medical_declaration',
+  communication: 'communication',
+  commission_decision: 'commission_decision',
+  scene_note: 'scene_note',
+  scene_changes: 'scene_changes',
+  statements: 'statements',
+  evidence: 'evidence',
+  investigation: 'investigation',
+  dossier_to_itm: 'dossier_to_itm',
+  dossier_rework: 'dossier_rework',
+  itm_approval: 'itm_approval',
+  inspector_documents: 'inspector_documents',
+  itm_report: 'itm_report',
+  minor_report: 'minor_report',
+  fiam: 'fiam',
+  fiam_annex: 'fiam_annex',
+  registers: 'registers',
+} as const;
+
 /**
  * @nullable
  */
-export type ClientOverviewResponseOverviewWorkAccidents = {
+export type ClientOverviewResponseOverviewWorkAccidentsNearest = {
+  step: ClientOverviewResponseOverviewWorkAccidentsNearestStep;
   dueOn: string;
   /** @nullable */
   dueAt: string | null;
   overdue: boolean;
+} | null;
+
+/**
+ * @nullable
+ */
+export type ClientOverviewResponseOverviewWorkAccidents = {
+  /** @exclusiveMinimum 0 */
+  openCount: number;
+  /** @nullable */
+  nearest: ClientOverviewResponseOverviewWorkAccidentsNearest;
 } | null;
 
 export type ClientOverviewResponseOverviewDocumentationOccupationalSafetyState =
@@ -2571,6 +2605,58 @@ export interface UpdateEmployeeJobPositionRequest {
    * @maxLength 160
    */
   jobTitle?: string;
+}
+
+/**
+ * @nullable
+ */
+export type UpdateWorkerFactsRequestMaritalStatus =
+  | (typeof UpdateWorkerFactsRequestMaritalStatus)[keyof typeof UpdateWorkerFactsRequestMaritalStatus]
+  | null;
+
+export const UpdateWorkerFactsRequestMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export interface UpdateWorkerFactsRequest {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship?: string | null;
+  /** @nullable */
+  firstEmploymentOn?: string | null;
+  /** @nullable */
+  occupationStartedOn?: string | null;
+  /** @nullable */
+  maritalStatus?: UpdateWorkerFactsRequestMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants?: number | null;
 }
 
 export type OrganizationEmployeeListResponseItemsItemStatus =
@@ -17987,6 +18073,7 @@ export interface WorkAccidentCaseSummary {
   /** @nullable */
   deletingAt: string | null;
   nextStep: WorkAccidentStep | null;
+  nearestDeadline: WorkAccidentStep | null;
   victims: WorkAccidentCaseSummaryVictimsItem[];
 }
 
@@ -18123,23 +18210,107 @@ export interface WorkAccidentVictim {
   workerFactsOverride: WorkerFactsPatch;
 }
 
-export type WorkAccidentPlace =
+export type WorkAccidentCasePlace =
   | {
       type: 'client_workplace';
       workplaceId: string;
+      name: string;
+      /** @nullable */
+      countyCode:
+        | 'AB'
+        | 'AR'
+        | 'AG'
+        | 'BC'
+        | 'BH'
+        | 'BN'
+        | 'BT'
+        | 'BV'
+        | 'BR'
+        | 'B'
+        | 'BZ'
+        | 'CS'
+        | 'CL'
+        | 'CJ'
+        | 'CT'
+        | 'CV'
+        | 'DB'
+        | 'DJ'
+        | 'GL'
+        | 'GR'
+        | 'GJ'
+        | 'HR'
+        | 'HD'
+        | 'IL'
+        | 'IS'
+        | 'IF'
+        | 'MM'
+        | 'MH'
+        | 'MS'
+        | 'NT'
+        | 'OT'
+        | 'PH'
+        | 'SM'
+        | 'SJ'
+        | 'SB'
+        | 'SV'
+        | 'TR'
+        | 'TM'
+        | 'TL'
+        | 'VS'
+        | 'VL'
+        | 'VN'
+        | null;
+      archived: boolean;
     }
   | {
       type: 'other';
-      /**
-       * @minLength 1
-       * @maxLength 300
-       */
       companyName: string;
-      /**
-       * @minLength 1
-       * @maxLength 500
-       */
       address: string;
+      /** @nullable */
+      countyCode:
+        | 'AB'
+        | 'AR'
+        | 'AG'
+        | 'BC'
+        | 'BH'
+        | 'BN'
+        | 'BT'
+        | 'BV'
+        | 'BR'
+        | 'B'
+        | 'BZ'
+        | 'CS'
+        | 'CL'
+        | 'CJ'
+        | 'CT'
+        | 'CV'
+        | 'DB'
+        | 'DJ'
+        | 'GL'
+        | 'GR'
+        | 'GJ'
+        | 'HR'
+        | 'HD'
+        | 'IL'
+        | 'IS'
+        | 'IF'
+        | 'MM'
+        | 'MH'
+        | 'MS'
+        | 'NT'
+        | 'OT'
+        | 'PH'
+        | 'SM'
+        | 'SJ'
+        | 'SB'
+        | 'SV'
+        | 'TR'
+        | 'TM'
+        | 'TL'
+        | 'VS'
+        | 'VL'
+        | 'VN'
+        | null;
     };
 
 export type WorkAccidentCaseStart =
@@ -18413,8 +18584,9 @@ export interface WorkAccidentCase {
   /** @nullable */
   deletingAt: string | null;
   nextStep: WorkAccidentStep | null;
+  nearestDeadline: WorkAccidentStep | null;
   victims: WorkAccidentVictim[];
-  place: WorkAccidentPlace;
+  place: WorkAccidentCasePlace;
   /**
    * @minLength 1
    * @maxLength 500
@@ -18557,6 +18729,70 @@ export type CreateWorkAccidentRequestVictimsItem = {
   registration?: CreateWorkAccidentRequestVictimsItemRegistration;
   workerFactsOverride?: WorkerFactsPatch;
 };
+
+export type WorkAccidentPlace =
+  | {
+      type: 'client_workplace';
+      workplaceId: string;
+    }
+  | {
+      type: 'other';
+      /**
+       * @minLength 1
+       * @maxLength 300
+       */
+      companyName: string;
+      /**
+       * @minLength 1
+       * @maxLength 500
+       */
+      address: string;
+      /** @nullable */
+      countyCode?:
+        | 'AB'
+        | 'AR'
+        | 'AG'
+        | 'BC'
+        | 'BH'
+        | 'BN'
+        | 'BT'
+        | 'BV'
+        | 'BR'
+        | 'B'
+        | 'BZ'
+        | 'CS'
+        | 'CL'
+        | 'CJ'
+        | 'CT'
+        | 'CV'
+        | 'DB'
+        | 'DJ'
+        | 'GL'
+        | 'GR'
+        | 'GJ'
+        | 'HR'
+        | 'HD'
+        | 'IL'
+        | 'IS'
+        | 'IF'
+        | 'MM'
+        | 'MH'
+        | 'MS'
+        | 'NT'
+        | 'OT'
+        | 'PH'
+        | 'SM'
+        | 'SJ'
+        | 'SB'
+        | 'SV'
+        | 'TR'
+        | 'TM'
+        | 'TL'
+        | 'VS'
+        | 'VL'
+        | 'VN'
+        | null;
+    };
 
 export interface CreateWorkAccidentRequest {
   kind: CreateWorkAccidentRequestKind;
@@ -18742,6 +18978,7 @@ export interface UpdateWorkAccidentRequest {
   itmReportReceivedOn?: string | null;
   /** @maxItems 250 */
   victims?: WorkAccidentVictimInput[];
+  expectedUpdatedAt: string;
 }
 
 export type WorkAccidentCommissionMemberInputRole =
@@ -24046,6 +24283,101 @@ export const useUpdateEmployeeJobPosition = <
   TContext
 > => {
   return useMutation(getUpdateEmployeeJobPositionMutationOptions(options), queryClient);
+};
+
+export const getUpdateWorkerFactsUrl = (clientId: string, employeeId: string) => {
+  return `/clients/${clientId}/employees/${employeeId}/worker-facts`;
+};
+
+/**
+ * Only the worker facts of ADR 050: the COR code, citizenship, first employment, start in the occupation, marital status and dependants. A field left out stays as it is.
+ * @summary Update the facts an accident's documents print about an employee
+ */
+export const updateWorkerFacts = async (
+  clientId: string,
+  employeeId: string,
+  updateWorkerFactsRequest: UpdateWorkerFactsRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<EmployeeResponse> => {
+  return apiFetch<EmployeeResponse>(getUpdateWorkerFactsUrl(clientId, employeeId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateWorkerFactsRequest),
+  });
+};
+
+export const getUpdateWorkerFactsMutationKey = () => ['updateWorkerFacts'] as const;
+
+export const getUpdateWorkerFactsMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorkerFacts>>,
+    TError,
+    UpdateWorkerFactsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorkerFacts>>,
+  TError,
+  UpdateWorkerFactsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateWorkerFactsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorkerFacts>>,
+    UpdateWorkerFactsMutationVariables
+  > = (props) => {
+    const { clientId, employeeId, data } = props ?? {};
+
+    return updateWorkerFacts(clientId, employeeId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWorkerFactsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorkerFacts>>
+>;
+export type UpdateWorkerFactsMutationBody = UpdateWorkerFactsRequest;
+export type UpdateWorkerFactsMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateWorkerFactsMutationVariables = {
+  clientId: string;
+  employeeId: string;
+  data: UpdateWorkerFactsRequest;
+};
+
+/**
+ * Only the worker facts of ADR 050: the COR code, citizenship, first employment, start in the occupation, marital status and dependants. A field left out stays as it is.
+ * @summary Update the facts an accident's documents print about an employee
+ */
+export const useUpdateWorkerFacts = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateWorkerFacts>>,
+      TError,
+      UpdateWorkerFactsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorkerFacts>>,
+  TError,
+  UpdateWorkerFactsMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateWorkerFactsMutationOptions(options), queryClient);
 };
 
 export const getListOrganizationEmployeesUrl = (params?: ListOrganizationEmployeesParams) => {
