@@ -1,5 +1,5 @@
 begin;
-select plan(54);
+select plan(53);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('9a100000-0000-4000-8000-000000000001', 'accident-owner@example.test', '{"provider":"email"}'),
@@ -233,10 +233,10 @@ select lives_ok($$
   'a stranded pending upload can be discarded after closing');
 select lives_ok($$
   update public.work_accident_cases set ending = 'none', closed_at = null where id = pg_temp.edit_case() $$,
-  'a reopenable closed case can reopen');
+  'a closed case can reopen');
 reset role;
 select set_config('request.jwt.claims', '', true);
-update public.work_accident_cases set start = 'medical_certificate', reopenable = false where id = pg_temp.case_id();
+update public.work_accident_cases set start = 'medical_certificate' where id = pg_temp.case_id();
 
 select pg_temp.act_as('9a100000-0000-4000-8000-000000000001');
 select throws_ok($$
@@ -245,9 +245,6 @@ select throws_ok($$
 update public.work_accident_cases set ending = 'registered', closed_at = now() where id = pg_temp.case_id();
 select throws_ok($$ update public.work_accident_sendings set answer = 'returned' where case_id = pg_temp.case_id() $$,
   'WAC01', null, 'a closed case freezes an existing sending answer');
-select throws_ok($$
-  update public.work_accident_cases set ending = 'none', closed_at = null where id = pg_temp.case_id() $$,
-  'WAC01', null, 'a non-reopenable closed case cannot reopen');
 
 reset role;
 select ok((select count(*) > 0 and bool_and(details is null) from audit.events

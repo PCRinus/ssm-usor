@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(42);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1b00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -39,9 +39,13 @@ insert into public.work_accident_victims (id, organization_id, client_id, case_i
 values (pg_temp.key(50), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(30), 'unknown'),
   (pg_temp.key(51), pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), pg_temp.key(31), 'unknown');
 
+create function pg_temp.case_version(n integer) returns timestamptz language sql stable as $$
+  select updated_at from public.work_accident_cases where id = pg_temp.key(n);
+$$;
+
 select pg_temp.act_as(1);
 select lives_ok(
-  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(40), jsonb_build_array(
+  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(40), pg_temp.case_version(40), jsonb_build_array(
      jsonb_build_object('user_id', pg_temp.key(1), 'role', 'chair'),
      jsonb_build_object('name', 'Maria Pop', 'job_title', 'Specialist', 'role', 'member'))) $$,
   'a member can save a commission of fewer than three people');
@@ -52,7 +56,7 @@ select ok(public.is_work_accident_commission_member(pg_temp.key(40), pg_temp.key
 select ok(not public.is_work_accident_commission_member(pg_temp.key(40), pg_temp.key(2)),
   'another member of the organization is outside the commission');
 select throws_ok(
-  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(40), jsonb_build_array(
+  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(40), pg_temp.case_version(40), jsonb_build_array(
      jsonb_build_object('user_id', pg_temp.key(3), 'role', 'member'))) $$,
   '22023', null, 'a user of another organization cannot be appointed');
 select throws_ok(
@@ -60,6 +64,10 @@ select throws_ok(
        (organization_id, client_id, case_id, name, job_title, role, sort_order)
      values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'Ana Popa', 'Specialist', 'chair', 2) $$,
   '23505', null, 'the schema prevents a second chair');
+select throws_ok(
+  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(40),
+       pg_temp.case_version(40) - interval '1 second', '[]') $$,
+  'WAC05', 'work_accident_changed', 'a stale replacement cannot overwrite the commission');
 select is((select count(*) from public.work_accident_commission_members), 2::bigint,
   'failed writes preserve the commission');
 
@@ -188,7 +196,7 @@ select throws_ok(
   $$ update public.work_accident_statements set statement_text = 'Alt text' where id = pg_temp.key(62) $$,
   'CLA01', null, 'an archived client freezes its statements');
 select throws_ok(
-  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(41), '[]') $$,
+  $$ select public.replace_work_accident_commission(pg_temp.key(20), pg_temp.key(41), pg_temp.case_version(41), '[]') $$,
   'CLA01', null, 'an archived client freezes commission replacement even for an empty list');
 select pg_temp.act_as(5);
 select throws_ok(

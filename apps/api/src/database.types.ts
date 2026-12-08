@@ -8202,8 +8202,8 @@ export type Database = {
           organization_id: string;
           outside_address: string | null;
           outside_company_name: string | null;
+          outside_county_code: string | null;
           ownership_form: string | null;
-          reopenable: boolean;
           route_override: Database['public']['Enums']['work_accident_route'] | null;
           scene_changed: boolean;
           shifts_worked: number | null;
@@ -8238,8 +8238,8 @@ export type Database = {
           organization_id: string;
           outside_address?: string | null;
           outside_company_name?: string | null;
+          outside_county_code?: string | null;
           ownership_form?: string | null;
-          reopenable?: boolean;
           route_override?: Database['public']['Enums']['work_accident_route'] | null;
           scene_changed?: boolean;
           shifts_worked?: number | null;
@@ -8273,8 +8273,8 @@ export type Database = {
           organization_id?: string;
           outside_address?: string | null;
           outside_company_name?: string | null;
+          outside_county_code?: string | null;
           ownership_form?: string | null;
-          reopenable?: boolean;
           route_override?: Database['public']['Enums']['work_accident_route'] | null;
           scene_changed?: boolean;
           shifts_worked?: number | null;
@@ -11111,7 +11111,12 @@ export type Database = {
         Returns: boolean;
       };
       replace_work_accident_commission: {
-        Args: { p_case_id: string; p_client_id: string; p_members: Json };
+        Args: {
+          p_case_id: string;
+          p_client_id: string;
+          p_expected_updated_at: string;
+          p_members: Json;
+        };
         Returns: undefined;
       };
       resend_participant_invitation: {
