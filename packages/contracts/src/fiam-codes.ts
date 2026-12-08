@@ -80,20 +80,21 @@ function codeCharacters(value: string) {
   return value.toUpperCase().replace(/[.\s]/g, '');
 }
 
-function matches(option: FiamOption, text: string, code: string) {
+function matches(option: FiamOption, words: readonly string[], code: string) {
   if (code && option.code !== null && codeCharacters(option.code).startsWith(code)) return true;
-  return text !== '' && foldText(option.label).includes(text);
+  const label = foldText(option.label);
+  return words.length > 0 && words.every((word) => label.includes(word));
 }
 
 export function searchFiamCodes<Option extends FiamOption>(
   options: readonly Option[],
   query: string
 ) {
-  const text = foldText(query);
+  const words = foldText(query).split(' ').filter(Boolean);
   const code = codeCharacters(query);
-  if (!text && !code) return options;
+  if (words.length === 0 && !code) return options;
 
-  return options.filter((option) => matches(option, text, code));
+  return options.filter((option) => matches(option, words, code));
 }
 
 export function searchFiamMaterialAgents(query: string) {

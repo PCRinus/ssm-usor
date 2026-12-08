@@ -119,6 +119,9 @@ describe('FIAM classifications', () => {
       expect.objectContaining({ code: '42', geographicCode: '842' }),
     ]);
     expect(searchFiamMaterialAgents('03.01.02')).toEqual(searchFiamMaterialAgents('030102'));
+    expect(searchFiamMaterialAgents('masini racire')).toContainEqual(
+      expect.objectContaining({ code: '10.05.01.03', label: 'Mașini de răcire' })
+    );
     expect(searchFiamMaterialAgents('fantani, canale')).toContainEqual(
       expect.objectContaining({
         code: '03.01.02.00',
