@@ -87,7 +87,8 @@ const factsFormSchema = z
 
 type FactsFormValues = z.infer<typeof factsFormSchema>;
 
-const numberText = (value: number | null) => (value === null ? '' : String(value));
+const numberText = (value: number | null) =>
+  value === null ? '' : String(value).replace('.', ',');
 const numberOrNull = (value: string) => (value.trim() === '' ? null : decimal(value));
 const textOrNull = (value: string) => value.trim() || null;
 const twoDigits = (value: number) => String(value).padStart(2, '0');

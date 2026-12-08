@@ -97,7 +97,7 @@ export function CaseFactsSection({
           </>
         )}
         <SummaryRow label="Ore lucrate în ziua respectivă">
-          {accident.hoursWorked?.toString()}
+          {accident.hoursWorked?.toLocaleString('ro-RO')}
         </SummaryRow>
         <SummaryRow label="Schimburi lucrate">{accident.shiftsWorked?.toString()}</SummaryRow>
         <SummaryRow label="CAEN-ul unității">{accident.unitCaen}</SummaryRow>

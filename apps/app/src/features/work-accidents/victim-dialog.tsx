@@ -147,7 +147,7 @@ function VictimForm({
   return (
     <DialogContent
       showCloseButton={!busy}
-      data-testid="work-accident-victim"
+      data-testid="work-accident-victim-dialog"
       className="sm:max-w-xl"
     >
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
