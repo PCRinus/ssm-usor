@@ -9137,9 +9137,8 @@ export type Database = {
           void_reason: string | null;
           voided_at: string | null;
           voided_by: string | null;
-          paper_original_uploaded_at: string | null;
         };
-        ComputedFields: 'paper_original_uploaded_at';
+        ComputedFields: never;
         Insert: {
           case_id: string;
           client_id: string;
@@ -11525,12 +11524,6 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
-      };
-      paper_original_uploaded_at: {
-        Args: { '': Database['public']['Tables']['work_accident_statements']['Row'] };
-        Returns: {
-          error: true;
-        } & 'the function public.paper_original_uploaded_at with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
       };
       portal_material: {
         Args: {

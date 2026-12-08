@@ -1577,7 +1577,7 @@ it('dates a paper medical declaration by the day its original came back', async 
             requested_at: '2026-12-03T09:00:00Z',
             signed_pdf_path: null,
             paper_original_path: 'invented/paper-original',
-            paper_original_uploaded_at: '2026-12-04T15:00:00Z',
+            paper_received_at: '2026-12-04T15:00:00Z',
           },
         ],
       },
@@ -1634,7 +1634,7 @@ it('archives a received medical declaration and certificate before communication
         requested_at: now,
         signed_pdf_path: 'invented/signed.pdf',
         paper_original_path: null,
-        paper_original_uploaded_at: null,
+        paper_received_at: null,
       },
     ],
   };

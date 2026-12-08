@@ -69,14 +69,11 @@ values ('9b600000-0000-4000-8000-000000000001', '9b200000-0000-4000-8000-0000000
 select throws_ok($$
   update public.work_accident_cases set ending = 'declaration_archived', closed_at = now() where id = pg_temp.the('declaration') $$,
   'WAC04', null, 'a paper declaration that has not come back does not count');
-reset role;
-insert into storage.objects (bucket_id, name, created_at)
-select 'work-accident-statements', storage_prefix || '/paper-original', '2026-12-08 09:30:00+02'
-from public.work_accident_statements where id = '9b600000-0000-4000-8000-000000000001';
 select pg_temp.act_as('9b100000-0000-4000-8000-000000000002');
-update public.work_accident_statements set paper_original_path = storage_prefix || '/paper-original'
+update public.work_accident_statements set paper_original_path = storage_prefix || '/paper-original',
+  paper_received_at = '2026-12-08 09:30:00+02'
 where id = '9b600000-0000-4000-8000-000000000001';
-select is((select public.paper_original_uploaded_at(s) from public.work_accident_statements s
+select is((select paper_received_at from public.work_accident_statements
     where id = '9b600000-0000-4000-8000-000000000001'),
   '2026-12-08 09:30:00+02'::timestamptz, 'a member reads the date the paper declaration came back');
 update public.work_accident_evidence_files set deleting_at = now() where id = '9b500000-0000-4000-8000-000000000001';

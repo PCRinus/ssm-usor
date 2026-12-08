@@ -81,13 +81,3 @@ create trigger require_itm_followup after update of consequence on public.work_a
     and new.consequence in ('confirmed_invalidity', 'death')
   )
   execute function private.require_work_accident_followup();
-
-create function public.paper_original_uploaded_at(public.work_accident_statements)
-returns timestamptz
-language sql stable set search_path = '' as $$
-  select created_at from storage.objects
-  where bucket_id = 'work-accident-statements' and name = $1.paper_original_path;
-$$;
-
-revoke all on function public.paper_original_uploaded_at(public.work_accident_statements) from public, anon;
-grant execute on function public.paper_original_uploaded_at(public.work_accident_statements) to authenticated, service_role;

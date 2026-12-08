@@ -35,7 +35,7 @@ export const sendingColumns =
   'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id), work_accident_sending_documents(revision_id)';
 const caseStateRelations = `${steps},
   route_files:work_accident_evidence_files(id, replaces_id, purpose, ready_at, deleting_at, report_number, report_received_on, created_at),
-  declarations:work_accident_statements(role, state, signed_at, requested_at, signed_pdf_path, paper_original_path, paper_original_uploaded_at)` as const;
+  declarations:work_accident_statements(role, state, signed_at, requested_at, signed_pdf_path, paper_original_path, paper_received_at)` as const;
 const caseStateColumns = `id, kind, occurred_at, suggested_route, route_override,
   start, ending, deleting_at, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
   investigation_ended_on, dossier_returned_on, itm_approval_received_on, itm_report_received_on, itm_followup_at, ${caseStateRelations}` as const;
@@ -255,7 +255,7 @@ function caseState(row: CaseStateRow, now: Date) {
     itm_report: itmReport?.ready_at ?? null,
     minor_report: minorReport?.ready_at ?? null,
     medical_declaration: declaration
-      ? ((signedDeclaration ? declaration.signed_at : declaration.paper_original_uploaded_at) ??
+      ? ((signedDeclaration ? declaration.signed_at : declaration.paper_received_at) ??
         declaration.requested_at)
       : null,
   };
