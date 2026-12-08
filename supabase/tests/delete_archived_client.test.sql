@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(34);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -101,12 +101,17 @@ returns void language sql as $$
   )
   select '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001',
     party, s.account_id, signer_name, s.channel, s.address, now(), now(), repeat('a', 64), repeat('b', 64), serial, s.id,
-    '11111111-0000-4000-8000-000000000001/signing-agreements/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/v1-d.pdf', 2
+    '11111111-0000-4000-8000-000000000001/signing-agreements/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/'
+      || case party when 'employee' then 'v1-d.pdf' else 'v2-d.pdf' end, 2
   from public.signing_sessions s where s.id = session::uuid;
 $$;
 
 select pg_temp.agreement_signature('employee', 'Popescu Ion', '02AB', '5e5e5e5e-0000-4000-8000-000000000001');
 select pg_temp.agreement_signature('employer', 'Radu Elena', '03AB', '5e5e5e5e-0000-4000-8000-000000000002');
+insert into public.employee_signing_agreement_versions
+  (employee_id, organization_id, client_id, text_version, state, generated_at, signed_at)
+values ('e1e1e1e1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001',
+  'c1c1c1c1-0000-4000-8000-000000000001', 1, 'signed_on_paper', now() - interval '1 year', now() - interval '1 year');
 
 insert into public.signed_sheets (id, organization_id, client_id, employee_id, domain, storage_path, digest, version, row_capacity) values
   ('5d5d5d5d-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', 'ssm',
@@ -350,6 +355,7 @@ select is((select count(*) from public.import_page_images where import_file_id =
 select is((select count(*) from public.signing_sessions where id = '5e5e5e5e-0000-4000-8000-000000000001'), 0::bigint, 'its participants'' signing sessions are gone');
 select is((select count(*) from public.agreement_signatures where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'its agreement signatures are gone');
 select is((select count(*) from public.employee_signing_agreements where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'its agreements signed electronically are gone');
+select is((select count(*) from public.employee_signing_agreement_versions where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'with the agreements they replaced');
 select is((select count(*) from public.signed_sheets where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'its signed sheets are gone');
 select is((select count(*) from public.signed_sheet_rows where client_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'with their rows');
 

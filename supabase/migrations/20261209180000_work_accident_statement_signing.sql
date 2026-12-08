@@ -45,8 +45,8 @@ create table public.work_accident_statement_signatures (
   statement_id uuid not null,
   party text not null
     constraint work_accident_statement_signatures_party_valid check (party in ('declarant', 'commission_member')),
-  -- The declarant signs the statement; the member signs its typed copy, which prints the line
-  -- „Dată în fața mea/noastră” and „Conform cu originalul” (art. 123 g) and h)).
+  -- The declarant signs the statement; the member signs the typed copy „Conform cu originalul”
+  -- (art. 123 h)) and, on the evidence of the same row, the original's „Dată în fața mea/noastră”.
   document text not null
     constraint work_accident_statement_signatures_document_valid check (document in ('statement', 'typed_copy')),
   storage_path text not null,
@@ -206,9 +206,6 @@ grant all on table public.work_accident_statement_signatures to service_role;
 create policy members_read on public.work_accident_statement_signatures for select to authenticated
   using (organization_id = (select public.current_organization_id()));
 
--- When an ID photo has served (ADR 050): the ITM approved the dossier; the case ended with no
--- dossier sent; 30 days after its statement was voided; or 30 days after the case ended while the
--- statement was still requested, which is a statement abandoned.
 create function public.work_accident_id_photos_due(p_now timestamptz default now())
 returns table (statement_id uuid, id_photo_path text)
 language sql

@@ -1998,6 +1998,287 @@ export type Database = {
           },
         ];
       };
+      employee_signing_agreement_renewals: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          employee_id: string;
+          employee_signed_at: string;
+          organization_id: string;
+          storage_path: string;
+          text_version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          employee_id: string;
+          employee_signed_at: string;
+          organization_id: string;
+          storage_path: string;
+          text_version: number;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          employee_id?: string;
+          employee_signed_at?: string;
+          organization_id?: string;
+          storage_path?: string;
+          text_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'lead_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_employee_id_fkey';
+            columns: ['employee_id'];
+            isOneToOne: true;
+            referencedRelation: 'employee_signing_agreements';
+            referencedColumns: ['employee_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_list';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_test_status';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_training_status';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_renewals_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      employee_signing_agreement_versions: {
+        Row: {
+          client_file_id: string | null;
+          client_id: string;
+          employee_id: string;
+          employee_signed_at: string | null;
+          employer_signed_at: string | null;
+          generated_at: string;
+          id: string;
+          marked_by: string | null;
+          organization_id: string;
+          signed_at: string | null;
+          state: string;
+          storage_path: string | null;
+          superseded_at: string;
+          text_version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_file_id?: string | null;
+          client_id: string;
+          employee_id: string;
+          employee_signed_at?: string | null;
+          employer_signed_at?: string | null;
+          generated_at: string;
+          id?: string;
+          marked_by?: string | null;
+          organization_id: string;
+          signed_at?: string | null;
+          state: string;
+          storage_path?: string | null;
+          superseded_at?: string;
+          text_version: number;
+        };
+        Update: {
+          client_file_id?: string | null;
+          client_id?: string;
+          employee_id?: string;
+          employee_signed_at?: string | null;
+          employer_signed_at?: string | null;
+          generated_at?: string;
+          id?: string;
+          marked_by?: string | null;
+          organization_id?: string;
+          signed_at?: string | null;
+          state?: string;
+          storage_path?: string | null;
+          superseded_at?: string;
+          text_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'lead_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_list';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_test_status';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_training_status';
+            referencedColumns: ['employee_id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_employee_of_client';
+            columns: ['employee_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_signing_agreement_versions_scan_of_client';
+            columns: ['client_file_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_files';
+            referencedColumns: ['id', 'client_id'];
+          },
+        ];
+      };
       employee_signing_agreements: {
         Row: {
           client_file_id: string | null;
@@ -8791,6 +9072,7 @@ export type Database = {
           client_id: string;
           correction_note: string | null;
           correction_reported_at: string | null;
+          declared_details: NonNullable<Json>;
           employee_id: string | null;
           filed_at: string | null;
           filed_by: string | null;
@@ -8834,6 +9116,7 @@ export type Database = {
           client_id: string;
           correction_note?: string | null;
           correction_reported_at?: string | null;
+          declared_details?: NonNullable<Json>;
           employee_id?: string | null;
           filed_at?: string | null;
           filed_by?: string | null;
@@ -8876,6 +9159,7 @@ export type Database = {
           client_id?: string;
           correction_note?: string | null;
           correction_reported_at?: string | null;
+          declared_details?: NonNullable<Json>;
           employee_id?: string | null;
           filed_at?: string | null;
           filed_by?: string | null;
@@ -10805,6 +11089,10 @@ export type Database = {
       is_uploadable_import_path: { Args: { p_path: string }; Returns: boolean };
       is_work_accident_commission_member: {
         Args: { p_case_id: string; p_user_id: string };
+        Returns: boolean;
+      };
+      is_work_accident_statement_file: {
+        Args: { p_kind: string; p_path: string; p_prefix: string };
         Returns: boolean;
       };
       is_writable_client_file_path: { Args: { p_path: string }; Returns: boolean };

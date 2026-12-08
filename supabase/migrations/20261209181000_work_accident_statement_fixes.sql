@@ -335,6 +335,9 @@ begin
 end;
 $$;
 
+-- When an ID photo has served (ADR 050): the ITM approved the dossier; the case ended with no
+-- dossier sent; 30 days after its statement was voided; or 30 days after a sent case ended
+-- without an approval.
 create or replace function public.work_accident_id_photos_due(p_now timestamptz default now())
 returns table (statement_id uuid, id_photo_path text)
 language sql

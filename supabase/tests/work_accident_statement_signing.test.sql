@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(37);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1c00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -109,10 +109,13 @@ where employee_id = pg_temp.key(31);
 select throws_ok(
   $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'other.pdf') $$,
   '22023', null, 'the signed statement is stored at its own path');
+select throws_ok(
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-attempt.pdf') $$,
+  '22023', null, 'an attempt''s file is named by its own hexadecimal suffix');
 select lives_ok(
-  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
-  'the declarant signs their requested statement');
-select is((select state::text || ' ' || (signed_pdf_path = storage_prefix || '/signed.pdf')::text
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed-0a1b2c3d.pdf') $$,
+  'the declarant signs their requested statement, in a file of the attempt''s own');
+select is((select state::text || ' ' || (signed_pdf_path = storage_prefix || '/signed-0a1b2c3d.pdf')::text
   from public.work_accident_statements where id = pg_temp.key(60)), 'signed true',
   'the signature moves the statement to signed, with its file');
 select throws_ok(
