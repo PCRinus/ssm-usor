@@ -8816,6 +8816,45 @@ export type Database = {
           },
         ];
       };
+      work_accident_register_followups: {
+        Row: {
+          case_id: string;
+          previous_consequence: Database['public']['Enums']['work_accident_consequence'];
+          previous_fiam_answers: NonNullable<Json>;
+          previous_periods: NonNullable<Json>;
+          previous_worker_facts_override: NonNullable<Json>;
+          started_at: string;
+          victim_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          case_id: string;
+          previous_consequence: Database['public']['Enums']['work_accident_consequence'];
+          previous_fiam_answers: NonNullable<Json>;
+          previous_periods: NonNullable<Json>;
+          previous_worker_facts_override: NonNullable<Json>;
+          started_at: string;
+          victim_id: string;
+        };
+        Update: {
+          case_id?: string;
+          previous_consequence?: Database['public']['Enums']['work_accident_consequence'];
+          previous_fiam_answers?: NonNullable<Json>;
+          previous_periods?: NonNullable<Json>;
+          previous_worker_facts_override?: NonNullable<Json>;
+          started_at?: string;
+          victim_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'work_accident_register_followups_victim';
+            columns: ['victim_id', 'case_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_victims';
+            referencedColumns: ['id', 'case_id'];
+          },
+        ];
+      };
       work_accident_sending_documents: {
         Row: {
           case_id: string;

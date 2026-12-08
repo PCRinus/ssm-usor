@@ -77,9 +77,8 @@ function dataChanged(
   if (
     document.type_key === 'event_registers' &&
     !('eventRegisters' in printed) &&
-    eventRegisterAnnexes.some(
-      (annex) => facts.set === 'occupational_safety' && facts.eventRegisters?.[annex].length
-    )
+    facts.set === 'occupational_safety' &&
+    eventRegisterAnnexes.some((annex) => facts.eventRegisters?.[annex].length)
   )
     return true;
   const missing = rules.missing(document.type_key);

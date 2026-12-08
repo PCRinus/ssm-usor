@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(37);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('9b100000-0000-4000-8000-000000000001', 'routes-owner@example.test', '{"provider":"email"}'),
@@ -151,6 +151,7 @@ select is((select itm_followup_at from public.work_accident_cases where id = pg_
 select is(array_to_string(pg_temp.completed_steps(pg_temp.the('itm')), ','), current_setting('routes.all_done'),
   'a death while the case is still open keeps every step');
 update public.work_accident_victims set consequence = 'temporary_incapacity' where id = pg_temp.victim(pg_temp.the('itm'), 'Andrei Mihăilescu');
+update public.work_accident_victims set fiam_answers = '{"injuryType":"021"}' where id = pg_temp.victim(pg_temp.the('itm'), 'Andrei Mihăilescu');
 
 update public.work_accident_cases set ending = 'registered', closed_at = now() where id = pg_temp.the('itm');
 update public.work_accident_cases set ending = 'none', closed_at = null where id = pg_temp.the('itm');
@@ -169,6 +170,17 @@ select ok((select itm_followup_at is not null and itm_report_received_on is null
   'a death after incapacity on a reopened case starts the follow-up and clears the report date');
 select is(pg_temp.completed_steps(pg_temp.the('itm')), array['fiam:Ana Dumitrescu', 'investigation'],
   'the follow-up reopens the victim''s FIAM steps, the inspector''s documents, the ITM report and the registers');
+select results_eq($$
+  select victim_id, previous_consequence::text, previous_fiam_answers, previous_periods
+  from public.work_accident_register_followups where case_id = pg_temp.the('itm') $$, $$
+  select pg_temp.victim(pg_temp.the('itm'), 'Andrei Mihăilescu'), 'temporary_incapacity'::text,
+    '{"injuryType":"021"}'::jsonb, '[{"started_on":"2026-12-07","ended_on":null,"outcome":null}]'::jsonb $$,
+  'the follow-up preserves only the affected victim''s previous consequence, FIAM and periods');
+select throws_ok($$ delete from public.work_accident_register_followups where case_id = pg_temp.the('itm') $$,
+  '42501', null, 'a member cannot erase register follow-up history');
+select pg_temp.act_as('9b100000-0000-4000-8000-000000000099');
+select is((select count(*) from public.work_accident_register_followups), 0::bigint,
+  'a person outside the organization cannot read register follow-up history');
 
 reset role;
 select set_config('request.jwt.claims', '', true);

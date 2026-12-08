@@ -12,6 +12,7 @@ export const approvedFiam: Sending = {
   created_at: '2026-12-17T09:00:00Z',
   answer: 'approved',
   recipient: 'ITM Cluj',
+  registration_number: null,
 };
 
 export function registerVictimFixture(overrides: Partial<Victim> = {}): Victim {
@@ -44,6 +45,7 @@ export function registerVictimFixture(overrides: Partial<Victim> = {}): Victim {
     work_accident_incapacity_periods: [
       { started_on: '2026-11-27', ended_on: '2026-12-17', outcome: 'return_to_work' },
     ],
+    work_accident_register_followups: [],
     ...overrides,
   };
 }
@@ -57,14 +59,15 @@ export function registerCaseFixture(overrides: Partial<RegisterCase> = {}): Regi
     exact_place: 'Rampa de încărcare',
     outside_company_name: null,
     outside_address: null,
+    outside_county_code: null,
     unit_caen: '4941',
     suggested_route: 'commission',
     route_override: null,
     ending: 'none',
     itm_followup_at: null,
-    last_closed_at: null,
     missing_person_court_ruled: false,
-    client_workplaces: { name: 'Depozit Cluj' },
+    clients: { county_code: 'CJ' },
+    client_workplaces: { name: 'Depozit Cluj', county_code: 'CJ' },
     route_files: [],
     work_accident_sendings: [
       approvedFiam,
