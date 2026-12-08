@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { workAccidentCaseResponseSchema } from '@ssm-usor/contracts';
+import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
 
 import {
+  accessTokenOf,
   cleanUp,
   createAccount,
   createClientCompany,
@@ -154,4 +157,124 @@ test('an owner announces an accident, sees it listed and on the client home, and
   await expect(page.getByTestId('work-accident-place')).toContainText('județul București');
   await expect(communication.getByTestId('work-accident-itm')).toContainText('București');
   await expect(communication.getByTestId('work-accident-seat-itm')).toHaveCount(0);
+});
+
+test('an owner issues the communication, names the commission, sends with the documents and builds the dossier', async ({
+  page,
+  request,
+}) => {
+  test.skip(!process.env.GOTENBERG_URL, 'Issuing and the numbered dossier need the PDF converter.');
+  const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
+  const templates = await admin
+    .from('document_templates')
+    .select('id')
+    .in('type_key', [
+      'accident_communication',
+      'accident_commission_appointment',
+      'accident_cover_letter',
+      'accident_dossier_index',
+    ])
+    .is('organization_id', null);
+  if (templates.error) throw templates.error;
+  test.skip(templates.data.length !== 4, 'Register the built-in accident templates locally.');
+
+  const owner = await createAccount('work-accident-documents', 'Cristina Dobre');
+  const organizationId = await createOrganization('Prevenire Plus E2E', owner.id);
+  const clientId = await createClientCompany(organizationId, 'RAPID LIVRĂRI E2E S.R.L.');
+  await updateClient(clientId, { county_code: 'CJ', locality: 'Cluj-Napoca' });
+  const created = await request.post(
+    new URL(`/clients/${clientId}/work-accidents`, process.env.E2E_API_URL!).href,
+    {
+      headers: { Authorization: `Bearer ${await accessTokenOf(owner.email)}` },
+      data: {
+        kind: 'accident',
+        start: 'event',
+        occurredAt: new Date(Date.now() - 86_400_000).toISOString(),
+        place: {
+          type: 'other',
+          address: 'Str. Fabricii nr. 12, Cluj-Napoca',
+          companyName: 'Imobiliara Nord S.R.L.',
+          countyCode: 'CJ',
+        },
+        exactPlace: 'Rampa de încărcare',
+        description: 'A alunecat de pe rampa de încărcare în timp ce descărca un palet.',
+        victims: [
+          {
+            person: {
+              type: 'outside',
+              name: 'Andrei Mihăilescu',
+              employerName: 'Imobiliara Nord S.R.L.',
+            },
+            consequence: 'temporary_incapacity',
+          },
+        ],
+      },
+    }
+  );
+  expect(created.status(), await created.text()).toBe(201);
+  const caseId = workAccidentCaseResponseSchema.parse(await created.json()).case.id;
+
+  await signIn(page, owner.email, `/clienti/${clientId}/accidente-de-munca/${caseId}`);
+  const step = (key: string) =>
+    page.locator(`[data-testid="work-accident-step"][data-step="${key}"]`);
+  const line = (type: string) =>
+    page.locator(`[data-testid="work-accident-document"][data-type="${type}"]`);
+
+  const communication = line('accident_communication');
+  await communication.getByTestId('work-accident-document-generate').click();
+  await expect(communication).toHaveAttribute('data-state', 'draft');
+  await communication.getByTestId('work-accident-document-issue').click();
+  const confirm = page.getByTestId('work-accident-document-dialog');
+  await confirm.getByTestId('work-accident-document-confirm').click();
+  const unfilled = confirm.getByText('Documentul mai are text de completat');
+  await expect(unfilled.or(page.getByText('a fost emis.'))).toBeVisible({ timeout: 30_000 });
+  if (await unfilled.isVisible())
+    await confirm.getByTestId('work-accident-document-confirm').click();
+  await expect(communication).toHaveAttribute('data-state', 'issued', { timeout: 30_000 });
+  await expect(communication.getByTestId('work-accident-document-state')).toHaveText(/^Emis pe /);
+
+  await step('communication').getByTestId('work-accident-step-send').click();
+  const sending = page.getByTestId('work-accident-sending');
+  await expect(sending.getByTestId('sending-document')).toHaveAttribute('data-state', 'checked');
+  await sending.getByTestId('sending-cover-letter-generate').click();
+  await expect(sending.getByTestId('sending-cover-letter-issue')).toBeVisible();
+  await sending.getByTestId('sending-number').fill('4512');
+  await sending.getByTestId('sending-save').click();
+  await expect(sending).toBeHidden();
+  await expect(step('communication')).toHaveAttribute('data-state', 'done');
+
+  const decision = step('commission_decision');
+  await expect(decision).toHaveAttribute('data-current', 'true');
+  await decision.getByTestId('work-accident-commission-edit').click();
+  const commission = page.getByTestId('work-accident-commission-dialog');
+  const rows = commission.getByTestId('commission-row');
+  await rows.nth(0).getByTestId('commission-user').selectOption(owner.id);
+  await rows.nth(0).getByTestId('commission-chair').check();
+  for (const [index, name, title] of [
+    [1, 'Ioana Petrescu', 'Șef depozit'],
+    [2, 'Radu Tănase', 'Coordonator transport'],
+  ] as const) {
+    await rows.nth(index).getByTestId('commission-kind').selectOption('named');
+    await rows.nth(index).getByTestId('commission-name').fill(name);
+    await rows.nth(index).getByTestId('commission-title').fill(title);
+  }
+  await commission.getByTestId('commission-save').click();
+  await expect(commission).toBeHidden();
+  await expect(decision.getByTestId('work-accident-commission-member')).toHaveCount(3);
+  await expect(decision.getByTestId('work-accident-commission-too-small')).toHaveCount(0);
+  const appointment = line('accident_commission_appointment');
+  await appointment.getByTestId('work-accident-document-generate').click();
+  await expect(appointment).toHaveAttribute('data-state', 'draft');
+
+  const dossierStep = step('dossier_to_itm');
+  await dossierStep.getByTestId('work-accident-step-toggle').click();
+  const dossier = dossierStep.getByTestId('work-accident-dossier');
+  await expect(dossier.getByTestId('work-accident-dossier-missing-item').first()).toBeVisible();
+  await dossier.getByTestId('work-accident-dossier-generate').click();
+  await expect(dossier).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
+  const download = page.waitForEvent('download');
+  await dossier.getByTestId('work-accident-dossier-download').click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  const opis = page.getByTestId('work-accident-opis');
+  await expect(opis.getByTestId('work-accident-opis-pages').first()).toHaveText(/^\d/);
 });
