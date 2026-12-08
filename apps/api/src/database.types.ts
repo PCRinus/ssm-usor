@@ -11339,11 +11339,7 @@ export type Database = {
         Returns: string;
       };
       save_work_accident_dossier_sections: {
-        Args: {
-          p_case_id: string;
-          p_expected_updated_at: string;
-          p_sections: Json;
-        };
+        Args: { p_case_id: string; p_expected_updated_at: string; p_sections: Json };
         Returns: undefined;
       };
       save_work_accident_step: {
@@ -11591,10 +11587,7 @@ export type Database = {
         Args: { p_reason: string; p_record_id: string };
         Returns: number;
       };
-      work_accident_dossier_source_state: {
-        Args: { p_case_id: string };
-        Returns: string;
-      };
+      work_accident_dossier_source_state: { Args: { p_case_id: string }; Returns: string };
       work_accident_training_sheet_copies: {
         Args: { p_case_id: string };
         Returns: {
