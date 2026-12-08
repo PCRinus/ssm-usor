@@ -75,6 +75,7 @@ export function workAccidentCaseRecord(
     missingPersonCourtRuled: false,
     closedAt: null,
     reopenable: false,
+    deletingAt: null,
     availableEndings: [],
     triggers: {
       investigationEndedOn: null,
@@ -84,6 +85,9 @@ export function workAccidentCaseRecord(
     },
     sendings: [],
     files: [],
+    commission: [],
+    commissionWarnings: [],
+    statements: [],
     createdBy: null,
     createdAt: '2026-12-07T09:00:00.000Z',
     updatedAt: '2026-12-07T09:00:00.000Z',
