@@ -214,7 +214,7 @@ const joined = (parts: (string | null | undefined)[], separator = ', ') =>
 const personName = (person: { lastName: string; firstName: string }) =>
   `${text(person.lastName).toLocaleUpperCase('ro')} ${text(person.firstName)}`;
 
-function monthsBetween(from: Day, to: Day) {
+export function monthsBetween(from: Day, to: Day) {
   const [fromYear, fromMonth, fromDay] = from.split('-').map(Number) as [number, number, number];
   const [toYear, toMonth, toDay] = to.split('-').map(Number) as [number, number, number];
   return (toYear - fromYear) * 12 + (toMonth - fromMonth) - (toDay < fromDay ? 1 : 0);

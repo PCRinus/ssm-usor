@@ -27,12 +27,13 @@ import {
   buildFiamData,
   type FiamAnnexContext,
   type FiamContext,
+  monthsBetween,
 } from '@ssm-usor/document-engine';
 
 import type { Json } from '../../database.types';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
-import { romanianDay } from '../../lib/romanian';
+import { romanianDay, romanianTime } from '../../lib/romanian';
 import { builtInTemplates, merge } from '../../lib/templates';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
 import { type CaseDetailRow, toWorkAccident } from './cases';
@@ -149,18 +150,9 @@ const maritalKeys: Record<NonNullable<WorkerFacts['maritalStatus']>, string> = {
 };
 const outcomeCodes = { return_to_work: 'R', death: 'D', invalidity: 'I' } as const;
 
-const romanianTime = new Intl.DateTimeFormat('en', {
-  timeZone: 'Europe/Bucharest',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
 function eventTime(occurredAt: string) {
-  const parts = Object.fromEntries(
-    romanianTime.formatToParts(new Date(occurredAt)).map((part) => [part.type, part.value])
-  );
-  return { hour: Number(parts.hour), minute: Number(parts.minute) };
+  const [hour, minute] = romanianTime(occurredAt).split(':').map(Number);
+  return { hour: hour!, minute: minute! };
 }
 
 function weekdayOf(day: string) {
@@ -180,9 +172,7 @@ function shiftHour(occurredAt: string, startedAt: string | undefined) {
 }
 
 function ageAt(birthDate: string | null, day: string) {
-  if (!birthDate) return '';
-  const years = Number(day.slice(0, 4)) - Number(birthDate.slice(0, 4));
-  return String(day.slice(5) < birthDate.slice(5) ? years - 1 : years);
+  return birthDate ? String(Math.floor(monthsBetween(birthDate, day) / 12)) : '';
 }
 
 const daysBetween = (from: string, to: string) =>
