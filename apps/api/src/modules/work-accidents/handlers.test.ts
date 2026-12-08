@@ -11,6 +11,7 @@ import { documentText } from '@ssm-usor/document-engine';
 import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { sha256 } from '../../lib/hash';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -958,6 +959,50 @@ it('lists all case revisions by number and leaves a closed case readable', async
   });
 });
 
+it('lists each statement the dossier still awaits, leaving out voided ones and declarations', async () => {
+  const statement = (id: string, state: string, role = 'witness') => ({
+    id,
+    state,
+    role,
+    outside_name: 'Ioana Pătrașcu',
+    paper_original_path: null,
+    signed_pdf_path: null,
+    signature_evidence_path: null,
+    typed_copy_path: null,
+  });
+  documentUpstream({
+    '/rest/v1/work_accident_statements': () => [
+      statement('5a000000-0000-4000-8000-000000000001', 'requested', 'victim'),
+      statement('5a000000-0000-4000-8000-000000000002', 'signed'),
+      statement('5a000000-0000-4000-8000-000000000003', 'on_paper'),
+      statement('5a000000-0000-4000-8000-000000000004', 'voided'),
+      statement('5a000000-0000-4000-8000-000000000005', 'requested', 'medical_declaration'),
+    ],
+  });
+  const response = await request(caseDocumentsPath);
+  expect(response.status).toBe(200);
+  const { missingDossierItems } = (await response.json()) as {
+    missingDossierItems: { id: string; section: string; title: string }[];
+  };
+  expect(missingDossierItems.filter(({ id }) => id.startsWith('5a000000'))).toEqual([
+    {
+      id: '5a000000-0000-4000-8000-000000000001',
+      section: 'e',
+      title: 'Declarație – Ioana Pătrașcu (cerută, nesemnată încă)',
+    },
+    {
+      id: '5a000000-0000-4000-8000-000000000002',
+      section: 'f',
+      title: 'Declarație – Ioana Pătrașcu (semnată, de pus în dosar)',
+    },
+    {
+      id: '5a000000-0000-4000-8000-000000000003',
+      section: 'f',
+      title: 'Declarație – Ioana Pătrașcu (pe hârtie, de pus în dosar)',
+    },
+  ]);
+});
+
 it('generates a new draft and preserves its fact snapshot when the worker changes', async () => {
   const worker = {
     id: employeeId,
@@ -1204,7 +1249,24 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
       pdf_path: dossierPdfPath,
     };
     let phase: 'absent' | 'reserved' | 'draft' = 'absent';
+    const digest = await sha256(bytes);
+    const signature = (party: 'declarant' | 'commission_member', storage_path: string) => ({
+      party,
+      signer_name: party === 'declarant' ? 'Ioana Petrescu' : 'Florin Stan',
+      channel: party === 'declarant' ? 'sms' : 'email',
+      signed_at: '2026-12-09T08:30:00Z',
+      certificate_serial: `${party}-serial`,
+      storage_path,
+      digest_after: digest,
+    });
+    const signatures = [
+      ...(digital ? [signature('declarant', `${statementPrefix}/signed.pdf`)] : []),
+      ...(mode === 'paper'
+        ? []
+        : [signature('commission_member', `${statementPrefix}/typed-copy.pdf`)]),
+    ];
     documentUpstream({
+      '/rest/v1/work_accident_statement_signatures': () => signatures,
       '/rest/v1/work_accident_statements': () => [
         {
           id: statementId,
@@ -1275,13 +1337,26 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
       pdf_path: dossierPdfPath,
       data_snapshot: {
         sources: expect.arrayContaining([
-          expect.objectContaining({ id: statementId, section: 'f', pages: 2 }),
+          expect.objectContaining({
+            id: statementId,
+            section: 'f',
+            pages: signatures.length ? 3 : 2,
+          }),
           expect.objectContaining({ id: revisionId, section: 'g', pages: 1 }),
         ]),
       },
     });
     const details = convertedDocs.find((text) => text.includes('Detaliile semnăturii electronice'));
-    expect(details).toBeUndefined();
+    if (!signatures.length) expect(details).toBeUndefined();
+    else {
+      expect(details).toContain('Copia tehnoredactată, certificată conform cu originalul');
+      expect(details).toContain('Semnatar: Florin Stan');
+      expect(details).toContain(`SHA-256 al copiei certificate: ${digest}`);
+      expect(details).toContain('Seria certificatului: commission_member-serial');
+      if (digital) expect(details).toContain(`SHA-256 al declarației semnate: ${digest}`);
+      else expect(details).not.toContain('declarației semnate');
+      expect(details).toContain('09.12.2026, 10:30:00');
+    }
     expect(flattened).toEqual([1, 1]);
     const dossierRevision = `${caseDocumentsPath}/${dossierId}/revisions/${dossierRevisionId}`;
     expect((await request(`${dossierRevision}/word`)).status).toBe(404);

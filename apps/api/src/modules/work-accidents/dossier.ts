@@ -200,12 +200,33 @@ type SignatureDetails = {
   channel: 'sms' | 'email';
   signedAt: string;
   certificateSerial: string;
+  storagePath: string;
+  digestAfter: string;
 };
 
-export const loadStatementSignatureDetails: (
+export async function loadStatementSignatureDetails(
   db: DataClient,
   statementId: string
-) => Promise<SignatureDetails[] | null> = async () => null;
+): Promise<SignatureDetails[]> {
+  const { data, error } = await db
+    .from('work_accident_statement_signatures')
+    .select(
+      'party, signer_name, channel, signed_at, certificate_serial, storage_path, digest_after'
+    )
+    .eq('statement_id', statementId)
+    .order('signed_at')
+    .order('id');
+  if (error) throw workAccidentDatabaseError(error, 'read statement signatures');
+  return data.map((row) => ({
+    party: row.party === 'declarant' ? 'declarant' : 'commission_member',
+    signerName: row.signer_name,
+    channel: row.channel === 'sms' ? 'sms' : 'email',
+    signedAt: row.signed_at,
+    certificateSerial: row.certificate_serial,
+    storagePath: row.storage_path,
+    digestAfter: row.digest_after,
+  }));
+}
 
 const signatureTime = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'Europe/Bucharest',
@@ -213,34 +234,52 @@ const signatureTime = new Intl.DateTimeFormat('ro-RO', {
   timeStyle: 'medium',
 });
 
+const filedStatement = (statement: Statement) =>
+  statement.state !== 'voided' && statement.role !== 'medical_declaration';
+
+const statementSection = (statement: Statement): Section =>
+  statement.role === 'victim' ? 'e' : 'f';
+
+const statementTitle = (accident: CaseDetailRow, statement: Statement) =>
+  ['Declarație', statementName(accident, statement)].filter(Boolean).join(' – ');
+
+const statementIncomplete = () =>
+  ApiError.conflict(
+    'dossier_statement_incomplete',
+    'A filed statement lacks its original or certified copy.'
+  );
+
 function statementEntries(scope: CaseDocumentScope, statements: Statement[]): DossierEntry[] {
   return statements
-    .filter(
-      (statement) => statement.state === 'in_dossier' && statement.role !== 'medical_declaration'
-    )
+    .filter((statement) => filedStatement(statement) && statement.state === 'in_dossier')
     .map((statement) => {
-      const name = statementName(scope.accident, statement);
-      const title = ['Declarație', name].filter(Boolean).join(' – ');
+      const title = statementTitle(scope.accident, statement);
       const original = statement.signed_pdf_path ?? statement.paper_original_path;
       return {
         id: statement.id,
-        section: statement.role === 'victim' ? 'e' : 'f',
+        section: statementSection(statement),
         title,
         async *read(budget) {
           const read = (path: string) =>
             budget.read((limit) => scope.files.readWorkAccidentStatement(path, limit));
-          if (!original || !statement.typed_copy_path) {
-            throw ApiError.conflict(
-              'dossier_statement_incomplete',
-              'A filed statement lacks its original or certified copy.'
-            );
-          }
+          if (!original || !statement.typed_copy_path) throw statementIncomplete();
           const signatures = await loadStatementSignatureDetails(scope.db, statement.id);
-          const hashes = [];
+          const signed = new Map(signatures.map((signature) => [signature.storagePath, signature]));
+          const hashes: string[] = [];
+          const digestOf = async (path: string, bytes: Uint8Array, label: string) => {
+            const signature = signed.get(path);
+            if (!signature) return;
+            const digest = await sha256(bytes);
+            if (digest !== signature.digestAfter)
+              throw new ApiError(
+                'internal_error',
+                'A signed statement file differs from its evidence.'
+              );
+            hashes.push(`SHA-256 al ${label}: ${digest}`);
+          };
           {
             const bytes = await read(original);
-            if (signatures?.length)
-              hashes.push(`SHA-256 al declarației semnate: ${await sha256(bytes)}`);
+            await digestOf(original, bytes, 'declarației semnate');
             yield isPdf(bytes)
               ? await budget.flatten(bytes)
               : await budget.docx(
@@ -249,11 +288,10 @@ function statementEntries(scope: CaseDocumentScope, statements: Statement[]): Do
           }
           {
             const copy = await read(statement.typed_copy_path);
-            if (signatures?.length)
-              hashes.push(`SHA-256 al copiei certificate: ${await sha256(copy)}`);
+            await digestOf(statement.typed_copy_path, copy, 'copiei certificate');
             yield await budget.flatten(copy);
           }
-          if (!signatures?.length) return;
+          if (!signatures.length) return;
           if (statement.signature_evidence_path) {
             const evidenceDigest = await sha256(await read(statement.signature_evidence_path));
             hashes.push(`SHA-256 al dovezii semnăturii: ${evidenceDigest}`);
@@ -261,18 +299,40 @@ function statementEntries(scope: CaseDocumentScope, statements: Statement[]): Do
           yield await budget.note('Detaliile semnăturii electronice', [
             title,
             ...signatures.flatMap((signature) => [
-              signature.party === 'declarant' ? 'Declarația' : 'Copia tehnoredactată',
+              signature.party === 'declarant'
+                ? 'Declarația, semnată de declarant'
+                : 'Copia tehnoredactată, certificată conform cu originalul',
               `Semnatar: ${signature.signerName}`,
               `Data și ora: ${signatureTime.format(new Date(signature.signedAt))}`,
-              `Confirmare prin ${signature.channel === 'sms' ? 'SMS' : 'e-mail'}`,
+              `Confirmare prin cod trimis prin ${signature.channel === 'sms' ? 'SMS' : 'e-mail'}`,
               `Seria certificatului: ${signature.certificateSerial}`,
             ]),
             ...hashes,
-            'Originalul semnat electronic se păstrează în dosarul accidentului.',
+            'Documentele semnate electronic se păstrează în dosarul accidentului din aplicație.',
           ]);
         },
       };
     });
+}
+
+const awaitedStatementLabels: Partial<Record<Statement['state'], string>> = {
+  requested: 'cerută, nesemnată încă',
+  signed: 'semnată, de pus în dosar',
+  on_paper: 'pe hârtie, de pus în dosar',
+};
+
+function awaitedStatements(accident: CaseDetailRow, statements: Statement[]) {
+  return statements.flatMap((statement) => {
+    const label = filedStatement(statement) ? awaitedStatementLabels[statement.state] : undefined;
+    if (!label) return [];
+    return [
+      {
+        id: statement.id,
+        section: statementSection(statement),
+        title: `${statementTitle(accident, statement)} (${label})`,
+      },
+    ];
+  });
 }
 
 async function trainingEntries(
@@ -376,6 +436,7 @@ export async function loadDossierEntries(
     ...(!evidence.some(({ section }) => section === 'k')
       ? training.filter((entry) => !entry.read)
       : []),
+    ...awaitedStatements(accident, statements),
   ]);
   return {
     documents,
