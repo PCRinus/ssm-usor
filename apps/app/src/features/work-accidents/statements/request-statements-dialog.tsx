@@ -214,9 +214,14 @@ function RequestForm({
                     <span className="text-muted-foreground">
                       , {[candidate.jobTitle, candidate.workplace].filter(Boolean).join(', ')}
                     </span>
-                    {candidate.reach === 'invitable' && (
-                      <span className="block text-xs text-muted-foreground">
-                        Nu e încă în portal: primește invitația.
+                    {(candidate.reach === 'invited' || candidate.reach === 'invitable') && (
+                      <span
+                        className="block text-xs text-muted-foreground"
+                        data-testid="request-statements-portal"
+                      >
+                        {candidate.reach === 'invited'
+                          ? 'A primit invitația în portal; nu s-a conectat încă.'
+                          : 'Nu e încă în portal: primește invitația.'}
                       </span>
                     )}
                     {candidate.reach === 'unreachable' ? (

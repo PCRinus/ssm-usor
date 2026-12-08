@@ -20,6 +20,7 @@ import {
   type Participation,
   participationOf,
 } from '../../lib/participant';
+import { creditsStore } from '../credits/store';
 import { getStatementAgreement } from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { signerContact } from '../signing/signers';
@@ -180,14 +181,17 @@ async function toStatement(
   participation: Participation,
   row: OwnStatement
 ): Promise<PortalStatement> {
-  const [names, worker, signing] = await Promise.all([
+  const declaration = isDeclaration(row);
+  const [names, worker, signing, idReadsRemaining] = await Promise.all([
     requesterNames(c, [row]),
     workerOf(c, participation),
     signingOf(c, participation),
+    declaration || !editable(row)
+      ? Promise.resolve(0)
+      : creditsStore(createAdminClient(c)).statementIdReadsRemaining(row.id),
   ]);
   const accident = row.work_accident_cases;
   const missing = (row.missing_worker_fields ?? {}) as Missing;
-  const declaration = isDeclaration(row);
   return {
     ...toSummary(row, names),
     clientName: participation.clientName,
@@ -226,6 +230,7 @@ async function toStatement(
       statementText: row.statement_text,
     },
     idPhotoUploaded: row.id_photo_path !== null,
+    idReadsRemaining,
     correctionReportedAt: row.correction_reported_at,
     signing,
   };

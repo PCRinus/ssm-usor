@@ -98,7 +98,7 @@ test('a witness writes and signs an accident statement, and a commission member 
       .eq('employee_id', witnessId);
     if (updated.error) throw updated.error;
     await page.reload();
-    await page.getByTestId('statement-notice-continue').click();
+    await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
     await readIdentityCard(page);
     return;
   }
@@ -108,8 +108,9 @@ test('a witness writes and signs an accident statement, and a commission member 
   await enterAgreementCode(page, email);
   const nextStatementCode = Date.now() + 61_000;
   await page.goto(statementUrl);
-  await page.getByTestId('statement-notice-continue').click();
+  await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
   await expect(agreement).toContainText('Angajatorul trebuie să contrasemneze');
+  await expect(page.getByTestId('statement-home')).toBeVisible();
 
   const employer = await page.context().browser()!.newPage({ locale: 'ro-RO' });
   try {
@@ -122,7 +123,7 @@ test('a witness writes and signs an accident statement, and a commission member 
     await employer.close();
   }
   await page.goto(statementUrl);
-  await page.getByTestId('statement-notice-continue').click();
+  await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
   await page.getByTestId('statement-text').fill('Am văzut cum a alunecat pe rampă și l-am ajutat.');
   await expect(page.getByTestId('statement-domicile-locality')).toHaveValue('Cluj-Napoca');
   await expect(page.getByTestId('statement-domicile-county')).toHaveValue('Cluj');
@@ -197,16 +198,21 @@ async function readIdentityCard(page: Page) {
     buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
   };
   const picker = block.getByLabel('Fotografia buletinului');
-  const takePhoto = async () => {
+  const photoButton = block.getByRole('button', { name: 'Fotografiază buletinul' });
+  await expect(block.getByTestId('statement-id-reads-remaining')).toHaveText('Mai ai 5 încercări.');
+  const takePhoto = async (expectEnabled: boolean) => {
     const response = page.waitForResponse('**/work-accident-statements/*/read-id');
     await picker.setInputFiles(photo);
     const result = await response;
-    await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toBeEnabled();
+    if (expectEnabled) await expect(photoButton).toBeEnabled();
+    else await expect(photoButton).toBeDisabled();
     return result;
   };
-  expect((await takePhoto()).ok()).toBe(true);
+  expect((await takePhoto(true)).ok()).toBe(true);
+  await expect(block.getByTestId('statement-id-reads-remaining')).toHaveText('Mai ai 4 încercări.');
   await expect(block.getByTestId('statement-id-series')).toHaveValue('ZZ');
-  expect((await takePhoto()).ok()).toBe(true);
+  expect((await takePhoto(true)).ok()).toBe(true);
+  await expect(block.getByTestId('statement-id-reads-remaining')).toHaveText('Mai ai 3 încercări.');
   await expect(block.getByTestId('statement-id-series')).toHaveAttribute('aria-required', 'true');
   await expect(block.getByTestId('statement-id-number')).toHaveValue('000321');
   await expect(block.getByTestId('statement-id-issuer')).toHaveValue('SPCLEP Cluj-Napoca');
@@ -219,11 +225,9 @@ async function readIdentityCard(page: Page) {
   await type.selectOption('ci');
 
   for (let readNumber = 3; readNumber <= 5; readNumber += 1) {
-    expect((await takePhoto()).ok()).toBe(true);
+    expect((await takePhoto(readNumber < 5)).ok()).toBe(true);
   }
-  const denied = await takePhoto();
-  expect(denied.status()).toBe(409);
-  expect(await denied.json()).toMatchObject({ reason: 'statement_id_read_limit_reached' });
+  await expect(photoButton).toBeDisabled();
   await expect(block.getByRole('status')).toHaveText(
     'Ai folosit toate încercările. Completează datele de mână.'
   );

@@ -214,7 +214,7 @@ async function candidatesOf(
           : standings.has(row.id)
             ? standings.get(row.id) === 'participant'
               ? 'participant'
-              : 'invitable'
+              : 'invited'
             : contactOf({ emails: [row.email], phones: [row.phone] })
               ? 'invitable'
               : 'unreachable';
@@ -641,6 +641,21 @@ const fileNames: Record<WorkAccidentStatementFileKind, string> = {
   id_photo: 'act-de-identitate',
 };
 
+const storedTypeExtensions: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'application/vnd.ms-excel': '.xls',
+};
+
+const extensionOf = (contentType: string | null) =>
+  (contentType && storedTypeExtensions[contentType.split(';')[0]!.trim().toLowerCase()]) ?? '';
+
 export const getWorkAccidentStatementFileLink: RouteHandler<
   typeof getWorkAccidentStatementFileRoute,
   ApiEnv
@@ -673,7 +688,12 @@ export const getWorkAccidentStatementFileLink: RouteHandler<
       workAccidentStatementErrorReasons.notCommissionMember
     );
   }
+  const store = createFileStore(c);
+  const fileName =
+    kind === 'paper_original' || kind === 'id_photo'
+      ? fileNames[kind] + extensionOf(await store.statementObjectContentType(path))
+      : fileNames[kind];
   const expiresInSeconds = 600;
-  const url = await createFileStore(c).statementObjectLink(path, fileNames[kind], expiresInSeconds);
+  const url = await store.statementObjectLink(path, fileName, expiresInSeconds);
   return c.json({ url, expiresInSeconds }, 200);
 };

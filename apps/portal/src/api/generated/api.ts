@@ -1698,6 +1698,11 @@ export type PortalStatementResponseStatement = {
   declarant: PortalStatementResponseStatementDeclarant;
   draft: PortalStatementResponseStatementDraft;
   idPhotoUploaded: boolean;
+  /**
+   * @minimum 0
+   * @maximum 5
+   */
+  idReadsRemaining: number;
   /** @nullable */
   correctionReportedAt: string | null;
   signing: PortalStatementResponseStatementSigning;
@@ -1905,6 +1910,11 @@ export interface PortalStatementIdRead {
   issuer: string | null;
   /** @nullable */
   issuedOn: string | null;
+  /**
+   * @minimum 0
+   * @maximum 5
+   */
+  remainingReads: number;
 }
 
 export type PortalAccidentDocumentListItemsItemDocumentsItemKind =

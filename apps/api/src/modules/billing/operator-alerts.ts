@@ -5,6 +5,7 @@ import { type AlertMessage, alertSender } from '../../lib/alerts';
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
+import { romanianDay } from '../../lib/romanian';
 
 export type StripeObjectRef = { id: string; accountId: string; livemode: boolean };
 export type StripeInvoiceRef = StripeObjectRef & { number: string | null };
@@ -124,7 +125,7 @@ const invoiceLines = (invoice: StripeInvoiceRef) => [
   stripeLink(invoice, 'invoices'),
 ];
 
-const day = (iso: string) => iso.slice(0, 10);
+const day = (iso: string) => romanianDay(iso);
 
 export function billingAlertMessage(alert: BillingAlert): AlertMessage {
   const organization = `Organizația: ${alert.organizationId}`;

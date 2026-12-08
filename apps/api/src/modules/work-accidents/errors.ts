@@ -36,6 +36,11 @@ export const invalidStep = () =>
     undefined,
     workAccidentErrorReasons.invalidStep
   );
+export const minorStatementsInUse = () =>
+  ApiError.conflict(
+    workAccidentErrorReasons.minorStatementsInUse,
+    'Void the live statements before unticking statements taken.'
+  );
 
 export function workAccidentDatabaseError(
   error: { code?: string | null; message?: string },
@@ -57,6 +62,8 @@ export function workAccidentDatabaseError(
       return evidenceUnavailable();
     case 'WAC08':
       return documentRevisionUnavailable();
+    case 'WAC09':
+      return minorStatementsInUse();
     case 'WAS03':
       return ApiError.conflict(
         workAccidentStatementErrorReasons.notAwaiting,

@@ -71,6 +71,7 @@ function mockUpstream(routes: UpstreamRoutes = {}) {
     [statementPath]: () => [statement],
     [storagePath]: () => ({ Key: `work-accident-statements/${photoPath}` }),
     '/rest/v1/subscriptions': () => [],
+    '/rest/v1/credit_entries': () => [],
     [chargePath]: () => 'charged',
     [refundPath]: () => 1,
     [modelPath]: () => ok(),
@@ -209,6 +210,7 @@ describe('readPortalStatementId', () => {
       number: '000321',
       issuer: 'SPCLEP Cluj-Napoca',
       issuedOn: '2021-08-07',
+      remainingReads: 4,
     });
     expect(callsTo(chargePath)).toHaveLength(1);
     expect(callsTo(chargePath)[0]?.body).toMatchObject({
@@ -271,6 +273,7 @@ describe('readPortalStatementId', () => {
       number: 'RO0000123',
       issuer: null,
       issuedOn: null,
+      remainingReads: 4,
     });
     expect(JSON.stringify(callsTo(modelPath)[0]?.body)).toContain('data:image/heic;base64,');
   });

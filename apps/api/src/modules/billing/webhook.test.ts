@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app';
+import { romanianDay } from '../../lib/romanian';
 import { stubFetch } from '../../test/upstream';
 import {
   accountId,
@@ -1545,7 +1546,7 @@ describe('POST /billing/stripe-webhook', () => {
         await deliver(failed('evt_fail1'), alerting);
         await deliver(failed('evt_fail2'), alerting);
 
-        const until = (row(fake).access_until as string).slice(0, 10);
+        const until = romanianDay(row(fake).access_until as string);
         expect(discordPosts(fake)).toEqual([
           [
             '🟡 **Plata unei reînnoiri sau modificări a eșuat** · production',
@@ -1586,7 +1587,7 @@ describe('POST /billing/stripe-webhook', () => {
           alerting
         );
 
-        const until = (row(fake).access_until as string).slice(0, 10);
+        const until = romanianDay(row(fake).access_until as string);
         expect(discordPosts(fake)).toEqual([
           expect.stringContaining(
             [
@@ -1739,7 +1740,7 @@ describe('POST /billing/stripe-webhook', () => {
             `Organizația: ${organizationId}`,
             'Abonament Stripe: sub_1Test',
             `<https://dashboard.stripe.com/${accountId}/test/subscriptions/sub_1Test>`,
-            `Organizația trece pe doar citire la ${until.slice(0, 10)}.`,
+            `Organizația trece pe doar citire la ${romanianDay(until)}.`,
             'Ce faci: ia legătura cu clientul, dacă vrei să-l păstrezi.',
           ].join('\n'),
         ]);

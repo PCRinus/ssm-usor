@@ -47,6 +47,8 @@ export function caseFailure(cause: unknown, fallback: string) {
       return 'Unul dintre fișierele alese nu mai este disponibil.';
     case workAccidentErrorReasons.invalidStep:
       return 'Pasul nu se mai aplică acestui dosar.';
+    case workAccidentErrorReasons.minorStatementsInUse:
+      return 'Dosarul are declarații care nu sunt anulate. Anulează-le mai întâi, apoi debifează „S-au luat declarațiile”.';
     case workAccidentStatementErrorReasons.caseHasSigned:
       return 'Dosarul are declarații semnate și nu se poate șterge. Se șterge doar odată cu clientul arhivat.';
     case workAccidentErrorReasons.endingUnavailable:

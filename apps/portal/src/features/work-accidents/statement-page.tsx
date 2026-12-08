@@ -40,6 +40,26 @@ type Step =
   | { kind: 'code'; session: SigningSessionResponse; sentAt: number; resent: boolean }
   | { kind: 'done' };
 
+const noticeSeenKey = (statementId: string) => `ssm-usor.portal.statement-notice.${statementId}`;
+
+// The notice informs and asks for nothing, so the browser remembers it was read: a new device or
+// a private window shows it once more, and nothing has to be stored about the worker.
+function hasSeenNotice(statementId: string) {
+  try {
+    return localStorage.getItem(noticeSeenKey(statementId)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberNoticeSeen(statementId: string) {
+  try {
+    localStorage.setItem(noticeSeenKey(statementId), '1');
+  } catch {
+    return;
+  }
+}
+
 export function StatementPage({ statementId }: { statementId: string }) {
   const participation = useParticipation();
   const apiRequest = useApiRequest();
@@ -78,7 +98,7 @@ function StatementSteps({
   const [step, setStep] = useState<Step>(() =>
     initial.state !== 'requested'
       ? { kind: 'done' }
-      : isEmptyDraft(initial)
+      : isEmptyDraft(initial) && !hasSeenNotice(initial.id)
         ? { kind: 'notice' }
         : { kind: 'form' }
   );
@@ -90,11 +110,14 @@ function StatementSteps({
     statement.signing.blocked === 'agreement_required' ||
     statement.signing.blocked === 'agreement_pending';
 
-  function keep(next: PortalStatement) {
-    setStatement(next);
-    queryClient.setQueryData(getGetPortalStatementQueryKey(participantId, next.id), {
-      statement: next,
-    });
+  function keep(update: PortalStatement | ((current: PortalStatement) => PortalStatement)) {
+    const apply = (current: PortalStatement) =>
+      typeof update === 'function' ? update(current) : update;
+    setStatement(apply);
+    queryClient.setQueryData<{ statement: PortalStatement }>(
+      getGetPortalStatementQueryKey(participantId, statement.id),
+      (data) => data && { statement: apply(data.statement) }
+    );
   }
 
   async function startSigning() {
@@ -167,7 +190,10 @@ function StatementSteps({
             type="button"
             data-testid="statement-notice-continue"
             className="h-12 w-full text-base sm:w-fit sm:px-8"
-            onClick={() => setStep({ kind: 'form' })}
+            onClick={() => {
+              rememberNoticeSeen(statement.id);
+              setStep({ kind: 'form' });
+            }}
           >
             <Trans>Am înțeles, scriu declarația</Trans>
           </Button>
@@ -189,6 +215,13 @@ function StatementSteps({
             )}
           </Notice>
           <AgreementSection participation={participation} />
+          {statement.signing.blocked === 'agreement_pending' && (
+            <Button asChild variant="outline" className="h-12 w-full sm:w-fit sm:px-6">
+              <Link to="/" data-testid="statement-home">
+                <Trans>Înapoi la pagina principală</Trans>
+              </Link>
+            </Button>
+          )}
         </div>
       )}
       {step.kind === 'form' && !agreementBlock && (

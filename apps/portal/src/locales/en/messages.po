@@ -24,10 +24,21 @@ msgid "{0}, din {1}"
 msgstr "{0}, since {1}"
 
 #. placeholder {0}: item.employeeName
-#. placeholder {1}: formatDate(item.employeeSignedAt.slice(0, 10), 'short')
+#. placeholder {1}: formatDate(romanianDayOf(item.employeeSignedAt), 'short')
+#: src/features/signing/signing-item-text.tsx
+msgid "{0}, semnat de lucrător pe {1}; ai semnat ca angajator."
+msgstr "{0}, signed by the employee on {1}; you signed as the employer."
+
+#. placeholder {0}: item.employeeName
+#. placeholder {1}: formatDate(romanianDayOf(item.employeeSignedAt), 'short')
 #: src/features/signing/signing-item-text.tsx
 msgid "{0}, semnat de lucrător pe {1}; semnezi ca angajator."
 msgstr "{0}, signed by the employee on {1}; you sign as the employer."
+
+#. placeholder {0}: item.employeeName
+#: src/features/signing/signing-item-text.tsx
+msgid "{0}; ai semnat ca angajator."
+msgstr "{0}; you signed as the employer."
 
 #. placeholder {0}: item.employeeName
 #: src/features/signing/signing-item-text.tsx
@@ -106,6 +117,10 @@ msgstr "{phase}, cleared to work"
 #: src/features/tests/test-sitting.tsx
 msgid "{position} din {total}"
 msgstr "{position} of {total}"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "{remaining, plural, one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}"
+msgstr "{remaining, plural, one {1 attempt left.} other {# attempts left.}}"
 
 #: src/lib/format.ts
 msgid "{rest, plural, one {# minut} few {# minute} other {# de minute}}"
@@ -241,7 +256,7 @@ msgstr "You asked for a code less than a minute ago."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Ai folosit toate încercările. Completează datele de mână."
-msgstr "You’ve used all your attempts. Enter the details by hand."
+msgstr "You’ve used all your attempts. Enter the details manually."
 
 #: src/features/tests/awaiting-tests-panel.tsx
 msgid "Ai început testul; continui de unde ai rămas."
@@ -548,7 +563,7 @@ msgid "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una p
 msgstr "Read what you need to know, then answer the questions, one per screen."
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Citirea nu este disponibilă. Completează datele manual."
+msgid "Citirea nu este disponibilă. Completează datele de mână."
 msgstr "ID card reading is unavailable. Enter the details manually."
 
 #: src/features/signing/agreement-section.tsx
@@ -1095,7 +1110,7 @@ msgid "Fotografia buletinului"
 msgstr "ID card photo"
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Fotografia este prea mare. Completează datele manual."
+msgid "Fotografia este prea mare. Completează datele de mână."
 msgstr "The photo is too large. Enter the details manually."
 
 #: src/features/work-accidents/statement-id-photo.tsx
@@ -1446,7 +1461,7 @@ msgid "Nu ai promovat de data aceasta"
 msgstr "You did not pass this time"
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Nu am putut citi buletinul. Completează datele manual."
+msgid "Nu am putut citi buletinul. Completează datele de mână."
 msgstr "We could not read the ID card. Enter the details manually."
 
 #: src/features/signing/agreement-pdf-button.tsx

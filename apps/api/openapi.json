@@ -28038,6 +28038,11 @@
               "idPhotoUploaded": {
                 "type": "boolean"
               },
+              "idReadsRemaining": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
               "correctionReportedAt": {
                 "type": "string",
                 "nullable": true,
@@ -28084,6 +28089,7 @@
               "declarant",
               "draft",
               "idPhotoUploaded",
+              "idReadsRemaining",
               "correctionReportedAt",
               "signing"
             ]
@@ -28321,9 +28327,22 @@
             "type": "string",
             "nullable": true,
             "format": "date"
+          },
+          "remainingReads": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
           }
         },
-        "required": ["documentType", "format", "series", "number", "issuer", "issuedOn"]
+        "required": [
+          "documentType",
+          "format",
+          "series",
+          "number",
+          "issuer",
+          "issuedOn",
+          "remainingReads"
+        ]
       },
       "PortalAccidentDocumentList": {
         "type": "object",
@@ -32862,7 +32881,7 @@
                 },
                 "reach": {
                   "type": "string",
-                  "enum": ["participant", "invitable", "unreachable", "withdrawn"]
+                  "enum": ["participant", "invited", "invitable", "unreachable", "withdrawn"]
                 },
                 "agreement": {
                   "type": "string",
@@ -33053,7 +33072,7 @@
                 },
                 "reach": {
                   "type": "string",
-                  "enum": ["participant", "invitable", "unreachable", "withdrawn"]
+                  "enum": ["participant", "invited", "invitable", "unreachable", "withdrawn"]
                 },
                 "agreement": {
                   "type": "string",

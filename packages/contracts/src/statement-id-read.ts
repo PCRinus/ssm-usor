@@ -4,6 +4,8 @@ export const statementIdReadLimits = {
   maxBytes: 10 * 1024 * 1024,
   mimeTypes: ['image/jpeg', 'image/png', 'image/heic', 'image/heif'],
   credits: 1,
+  // charge_statement_id_read refuses the sixth unrefunded read; the two must agree.
+  maxReads: 5,
 } as const;
 
 export const statementIdReadErrorReasons = {
@@ -22,6 +24,7 @@ export const portalStatementIdReadSchema = z.object({
   number: z.string().nullable(),
   issuer: z.string().nullable(),
   issuedOn: z.iso.date().nullable(),
+  remainingReads: z.int().min(0).max(statementIdReadLimits.maxReads),
 });
 
 export type PortalStatementIdRead = z.infer<typeof portalStatementIdReadSchema>;

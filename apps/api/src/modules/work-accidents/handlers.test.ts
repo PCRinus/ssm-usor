@@ -2012,3 +2012,45 @@ it('shows a new ITM report and FIAM due after earlier report evidence stays in a
     ])
   );
 });
+
+it('refuses unticking minorStatementsTaken while the case has live statements', async () => {
+  upstream({
+    [getRows]: () => [
+      {
+        ...row,
+        suggested_route: 'minor',
+        minor_statements_taken: true,
+        work_accident_statements: [
+          {
+            id: '9b700000-0000-4000-8000-000000000001',
+            employee_id: null,
+            outside_name: 'Ioana Pătrașcu',
+            outside_employer_name: 'Rapid Livrări S.R.L.',
+            victim_id: null,
+            role: 'witness',
+            state: 'voided',
+            requested_at: now,
+            signed_at: null,
+            filed_at: null,
+            voided_at: now,
+            employees: null,
+          },
+        ],
+      },
+    ],
+    '/rest/v1/rpc/save_work_accident': () =>
+      new Response(
+        JSON.stringify({ code: 'WAC09', message: 'work_accident_minor_statements_in_use' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      ),
+  });
+  const response = await request(path, 'PATCH', {
+    expectedUpdatedAt: now,
+    minorStatementsTaken: false,
+  });
+  expect(response.status).toBe(409);
+  expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+    'work_accident_minor_statements_in_use'
+  );
+  expect(callsTo('/rest/v1/rpc/save_work_accident')).toHaveLength(1);
+});

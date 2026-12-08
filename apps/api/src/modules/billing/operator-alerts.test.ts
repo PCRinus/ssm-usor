@@ -25,6 +25,17 @@ describe('billingAlertMessage', () => {
       'Ce faci: nimic deocamdată; dacă plata nu trece, ia legătura cu clientul.',
     ]);
   });
+
+  it('formats accessUntil using the Romanian calendar day, not UTC', () => {
+    const message = billingAlertMessage({
+      kind: 'canceled_unpaid',
+      organizationId: 'org-1',
+      subscription: { id: 'sub_1Live', accountId: 'acct_1Live', livemode: true },
+      accessUntil: '2026-12-08T22:30:00Z',
+    });
+
+    expect(message.lines).toContain('Organizația trece pe doar citire la 2026-12-09.');
+  });
 });
 
 describe('failureCause', () => {

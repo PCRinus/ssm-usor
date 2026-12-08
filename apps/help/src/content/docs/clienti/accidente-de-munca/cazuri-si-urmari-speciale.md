@@ -65,6 +65,8 @@ Pe traseul **Fără comisie (accident ușor)** nu există pasul **FIAM**. Într-
 
 În datele evenimentului, bifează **S-au luat declarațiile** dacă ai declarații și **ITM a cerut dosarul de cercetare** dacă ai primit această cerere. Fiecare bifă adaugă pasul corespunzător în dosar. Când **ITM a cerut dosarul de cercetare** este bifat, în **Dosarul cerut de ITM** poți genera, emite și descărca dosarul numerotat cu procesul-verbal al accidentului ușor, comunicarea, declarațiile, probele și fișele de instruire, fără semnături de comisie pe pagini.
 
+Bifează **S-au luat declarațiile** ca să apară pasul **Declarații**, de unde ceri sau încarci declarațiile. Când un dosar care are deja declarații trece pe traseul **Fără comisie (accident ușor)**, bifa se pune singură. Cât timp dosarul are declarații neanulate, bifa nu se poate scoate: anulează mai întâi declarațiile.
+
 ## Declarația lucrătorului
 
 Dacă lucrătorul îți prezintă un certificat medical cu cod **accident de muncă**, alege **De la un certificat medical** în **Cum începe dosarul** și încarcă certificatul. Cere lucrătorului o declarație scrisă despre data, locul, modul și împrejurările evenimentului (H.G. nr. 1425/2006, art. 134 alin. (1)).

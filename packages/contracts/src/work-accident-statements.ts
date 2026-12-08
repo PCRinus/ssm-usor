@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { maxClientFileBytes } from './client-files';
 import { participantChannelSchema } from './participant-channels';
+import { statementIdReadLimits } from './statement-id-read';
 import {
   workAccidentIdDocumentTypeSchema,
   workAccidentStatementRoleSchema,
@@ -88,6 +89,7 @@ export const workAccidentStatementLinkSchema = z.object({
 
 export const statementDeclarantReachSchema = z.enum([
   'participant',
+  'invited',
   'invitable',
   'unreachable',
   'withdrawn',
@@ -299,6 +301,7 @@ export const portalStatementSchema = portalStatementSummarySchema.extend({
   }),
   draft: statementDraftSchema,
   idPhotoUploaded: z.boolean(),
+  idReadsRemaining: z.int().min(0).max(statementIdReadLimits.maxReads),
   correctionReportedAt: timestamp.nullable(),
   signing: z.object({
     channel: participantChannelSchema.nullable(),

@@ -1,3 +1,5 @@
+import { romanianCalendarDay } from '@ssm-usor/contracts';
+
 // Calendar dates travel as ISO strings (YYYY-MM-DD) and are shown as Romanian dd.mm.yyyy.
 // Conversions use local date components, never UTC, so a picked day stays that day.
 
@@ -26,6 +28,9 @@ export function formatRoDate(value: string) {
 
 // The day a moment falls on where the reader is, not in UTC.
 export const formatRoDateOf = (timestamp: string) => formatRoDate(dateToIso(new Date(timestamp)));
+
+export const formatRomanianDay = (timestamp: string) =>
+  formatRoDate(romanianCalendarDay(timestamp));
 
 export const todayIso = () => dateToIso(new Date());
 

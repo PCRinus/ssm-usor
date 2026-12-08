@@ -19,7 +19,7 @@ import type { PhoneBar } from '@/features/documents/editor-bar';
 import { editorFrameClassName, saveAs } from '@/features/documents/editor-frame';
 import { EditorPlaceholder } from '@/features/documents/editor-placeholder';
 import { warningBadge } from '@/features/documents/pack-styles';
-import { formatRoDate } from '@/lib/dates';
+import { formatRomanianDay } from '@/lib/dates';
 
 import { articleCountLabel, domainLabels, groupLabels } from './instruction-schema';
 
@@ -140,7 +140,7 @@ export function InstructionEditorPage({
   const archivedNote =
     'Instrucțiunea e arhivată, așa că o poți doar citi, așa cum se tipărește. Reactiveaz-o din bibliotecă ca să o modifici.';
   const pinnedNote = libraryIsNewer
-    ? `Versiunea pe care o anexează documentul. Biblioteca are acum versiunea ${module.version.number}, din ${formatRoDate(module.version.createdAt.slice(0, 10))}.`
+    ? `Versiunea pe care o anexează documentul. Biblioteca are acum versiunea ${module.version.number}, din ${formatRomanianDay(module.version.createdAt)}.`
     : 'Versiunea pe care o anexează documentul. Este și versiunea curentă din bibliotecă.';
   const openCurrentLabel = libraryIsNewer ? 'Deschide versiunea curentă' : 'Deschide în bibliotecă';
   const phoneBar: PhoneBar = {

@@ -339,6 +339,12 @@ function fileStore(
       await removeObjects(workAccidentStatementsBucket, paths);
     },
 
+    async statementObjectContentType(path: string) {
+      const { data, error } = await storage.from(workAccidentStatementsBucket).info(path);
+      if (error || !data) throw fileError('read accident statement file info', error);
+      return data.contentType ?? null;
+    },
+
     async statementObjectLink(path: string, fileName: string, expiresInSeconds: number) {
       const { data, error } = await storage
         .from(workAccidentStatementsBucket)

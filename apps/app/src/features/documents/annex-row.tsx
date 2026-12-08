@@ -13,11 +13,11 @@ import { Link } from '@tanstack/react-router';
 import { Download, Eye, MoreHorizontal } from 'lucide-react';
 
 import { openedHere } from '@/app/opener';
-import { formatRoDate } from '@/lib/dates';
+import { formatRomanianDay } from '@/lib/dates';
 
 import { packCells, warningBadge } from './pack-styles';
 
-const day = (timestamp: string) => formatRoDate(timestamp.slice(0, 10));
+const day = formatRomanianDay;
 
 // Named as the annex chapter of either set's own instructions lists it, and opened at the
 // version the revision cites: what it prints and what the employer approved by name (ADR 012).

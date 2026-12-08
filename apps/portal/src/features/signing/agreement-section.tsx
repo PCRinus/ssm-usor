@@ -7,7 +7,7 @@ import { PenLine } from 'lucide-react';
 import { useGetPortalSigningAgreementState } from '@/api/generated/api';
 import { cardClass } from '@/components/page';
 import type { Participation } from '@/features/participation/participation-context';
-import { useFormatDate } from '@/lib/format';
+import { romanianDayOf, useFormatDate } from '@/lib/format';
 import { useApiRequest } from '@/lib/request';
 
 import { AgreementPdfButton } from './agreement-pdf-button';
@@ -76,7 +76,7 @@ export function AgreementSection({ participation }: { participation: Participati
 function AgreementState({ agreement, unavailable }: OwnAgreementState) {
   const { t } = useLingui();
   const formatDate = useFormatDate();
-  const day = (iso: string | null) => (iso ? formatDate(iso.slice(0, 10)) : '');
+  const day = (iso: string | null) => (iso ? formatDate(romanianDayOf(iso)) : '');
   const text = unavailable
     ? unavailable.reason === 'employee_has_no_address'
       ? t`Specialistul trebuie să-ți adauge mai întâi un email sau un telefon, unde primești codurile de semnare.`

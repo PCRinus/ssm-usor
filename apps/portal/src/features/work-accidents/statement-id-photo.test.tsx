@@ -22,23 +22,24 @@ const reading: PortalStatementIdRead = {
   number: '000321',
   issuer: 'SPCLEP Cluj-Napoca',
   issuedOn: null,
+  remainingReads: 4,
 };
 const photo = new File(['mock'], 'invented.jpg', { type: 'image/jpeg' });
 const read = vi.mocked(readPortalStatementId);
 
-function holdRead() {
+function holdRead(result: PortalStatementIdRead = reading) {
   let resolve!: (value: PortalStatementIdRead) => void;
   const promise = new Promise<PortalStatementIdRead>((done) => {
     resolve = done;
   });
   read.mockReturnValueOnce(promise);
   return async () => {
-    resolve(reading);
+    resolve(result);
     await promise;
   };
 }
 
-function mountReader() {
+function mountReader(remainingReads = 5, onLimitReached = vi.fn()) {
   const onRead = vi.fn();
   const view = render(
     <I18nProvider i18n={i18n}>
@@ -47,24 +48,36 @@ function mountReader() {
           throw new Error('The photo action submitted the statement');
         }}
       >
-        <StatementIdPhoto participantId="participant" statementId="statement" onRead={onRead} />
+        <StatementIdPhoto
+          participantId="participant"
+          statementId="statement"
+          remainingReads={remainingReads}
+          onRead={onRead}
+          onLimitReached={onLimitReached}
+        />
         <input aria-label="Serie" defaultValue="AA" />
       </form>
     </I18nProvider>
   );
   const picker = screen.getByLabelText<HTMLInputElement>('Fotografia buletinului');
-  return { onRead, picker, unmount: view.unmount };
+  return { onRead, onLimitReached, picker, unmount: view.unmount };
 }
 
 describe(StatementIdPhoto, () => {
-  beforeEach(() => read.mockReset());
+  beforeEach(() => {
+    activateLocale('ro');
+    read.mockReset();
+  });
 
-  it('opens the camera or picker, shows progress, and returns the fields and photo', async () => {
+  it('opens the camera or picker, shows progress, and updates remaining reads', async () => {
     const complete = holdRead();
     const user = userEvent.setup();
-    const { onRead, picker } = mountReader();
+    const { onRead, picker } = mountReader(5);
     const open = vi.spyOn(picker, 'click');
 
+    expect(screen.getByTestId('statement-id-reads-remaining').textContent).toBe(
+      'Mai ai 5 încercări.'
+    );
     await user.click(screen.getByRole('button', { name: 'Fotografiază buletinul' }));
     expect(open).toHaveBeenCalledOnce();
     expect(picker.getAttribute('capture')).toBe('environment');
@@ -84,43 +97,96 @@ describe(StatementIdPhoto, () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
     ).toBe(false);
+    expect(screen.getByTestId('statement-id-reads-remaining').textContent).toBe(
+      'Mai ai 4 încercări.'
+    );
+  });
+
+  it('disables the button when the last read brings remainingReads to zero', async () => {
+    const complete = holdRead({ ...reading, remainingReads: 0 });
+    const { picker } = mountReader(1);
+    expect(screen.getByTestId('statement-id-reads-remaining').textContent).toBe(
+      'Mai ai o încercare.'
+    );
+    await userEvent.upload(picker, photo);
+    await complete();
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
+      ).toBe(true)
+    );
+    expect(screen.getByRole('status').textContent).toBe(
+      'Ai folosit toate încercările. Completează datele de mână.'
+    );
+    expect(screen.queryByTestId('statement-id-reads-remaining')).toBeNull();
+  });
+
+  it('loads disabled with the limit message when no reads are left', () => {
+    mountReader(0);
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
+    ).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Ai folosit toate încercările. Completează datele de mână.'
+    );
+    expect(screen.queryByTestId('statement-id-reads-remaining')).toBeNull();
   });
 
   it.each([
     [new ApiHttpError(409, { reason: 'credits_insufficient' }), 'Citirea nu este disponibilă.'],
     [new ApiHttpError(422, { reason: 'statement_id_unreadable' }), 'Nu am putut citi buletinul.'],
     [new Error('Network failed'), 'Nu am putut citi buletinul.'],
-  ])('keeps entered fields when reading fails with %s', async (failure, message) => {
-    read.mockRejectedValueOnce(failure);
-    const { onRead, picker } = mountReader();
-    await userEvent.upload(picker, photo);
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(`${message} Completează datele manual.`)
-    );
-    expect(onRead).not.toHaveBeenCalled();
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Serie' }).value).toBe('AA');
-  });
+  ])(
+    'keeps entered fields and remaining count when reading fails with %s',
+    async (failure, message) => {
+      read.mockRejectedValueOnce(failure);
+      const { onRead, picker } = mountReader(3);
+      await userEvent.upload(picker, photo);
+      await waitFor(() =>
+        expect(screen.getByRole('status').textContent).toBe(
+          `${message} Completează datele de mână.`
+        )
+      );
+      expect(screen.getByTestId('statement-id-reads-remaining').textContent).toBe(
+        'Mai ai 3 încercări.'
+      );
+      expect(onRead).not.toHaveBeenCalled();
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Serie' }).value).toBe('AA');
+    }
+  );
 
-  it('asks the worker to type after five successful reads', async () => {
+  it('disables the button and asks the worker to type after a limit-reached response', async () => {
     read.mockRejectedValueOnce(
       new ApiHttpError(409, { reason: 'statement_id_read_limit_reached' })
     );
-    const { onRead, picker } = mountReader();
+    const { onRead, onLimitReached, picker } = mountReader(1);
     await userEvent.upload(picker, photo);
-    expect(screen.getByRole('status').textContent).toBe(
-      'Ai folosit toate încercările. Completează datele de mână.'
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(
+        'Ai folosit toate încercările. Completează datele de mână.'
+      )
     );
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
+    ).toBe(true);
+    expect(onLimitReached).toHaveBeenCalledOnce();
     expect(onRead).not.toHaveBeenCalled();
   });
 
-  it('uses the English label in the English portal', () => {
+  it('uses the English labels and remaining-attempt copy in the English portal', () => {
     activateLocale('en');
     render(
       <I18nProvider i18n={i18n}>
-        <StatementIdPhoto participantId="participant" statementId="statement" onRead={vi.fn()} />
+        <StatementIdPhoto
+          participantId="participant"
+          statementId="statement"
+          remainingReads={3}
+          onRead={vi.fn()}
+        />
       </I18nProvider>
     );
     expect(screen.getByRole('button', { name: 'Photograph your ID card' })).toBeTruthy();
+    expect(screen.getByTestId('statement-id-reads-remaining').textContent).toBe('3 attempts left.');
   });
 
   it('aborts a pending read and ignores its result when the photo reader unmounts', async () => {
