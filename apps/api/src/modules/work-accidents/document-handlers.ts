@@ -34,10 +34,8 @@ import {
   generateCaseDocument,
   presentCaseDocument,
   readCaseDocument,
-  withCaseDocumentWrite,
 } from './documents';
 import {
-  assertDossierSourcesCurrent,
   generateNumberedDossier,
   loadDossierEntries,
   saveDossierEvidenceSections,
@@ -171,9 +169,7 @@ export const saveWorkAccidentDocumentWord: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  await withCaseDocumentWrite(db, document.id, () =>
-    saveDraftFile(db, files, actor, document.id, bytes, revision.id)
-  );
+  await saveDraftFile(db, files, actor, document.id, bytes, revision.id);
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
     200
@@ -210,21 +206,7 @@ export const issueWorkAccidentDocument: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const input = c.req.valid('json') ?? {};
-  await withCaseDocumentWrite(db, document.id, async () => {
-    if (document.type_key === 'accident_dossier') {
-      const current = await findWorkAccident(db, accident.client_id, accident.id);
-      const currentDocument = await readCaseDocument(db, current, document.id);
-      const draft = currentDocument.document_revisions.find(({ id }) => id === revision.id);
-      if (draft?.status === 'draft') {
-        await assertDossierSourcesCurrent(
-          { db, files, actor, accident: current },
-          draft.data_snapshot,
-          historicalRead(c)
-        );
-      }
-    }
-    await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id);
-  });
+  await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id);
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
     200
@@ -237,9 +219,7 @@ export const discardWorkAccidentDocumentDraft: RouteHandler<
 > = async (c) => {
   const { db, files, accident, document, revision } = await caseRevision(c, c.req.valid('param'));
   await assertCaseDocumentsWritable(db, accident);
-  await withCaseDocumentWrite(db, document.id, () =>
-    deleteDraft(db, files, document.id, revision.id)
-  );
+  await deleteDraft(db, files, document.id, revision.id);
   return c.body(null, 204);
 };
 
@@ -252,9 +232,7 @@ export const startWorkAccidentDocumentDraft: RouteHandler<
     c.req.valid('param')
   );
   await assertCaseDocumentsWritable(db, accident);
-  await withCaseDocumentWrite(db, document.id, () =>
-    startDraftFromIssued(db, files, actor, document.id, revision.id)
-  );
+  await startDraftFromIssued(db, files, actor, document.id, revision.id);
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
     200

@@ -525,44 +525,6 @@ const staleDossier = () =>
     'Documentele din dosar s-au schimbat. Regenerează dosarul înainte de emitere.'
   );
 
-const sourceKey = ({ id, section, title, version }: DossierEntry) =>
-  JSON.stringify([id, section, title, version]);
-
-export async function assertDossierSourcesCurrent(
-  scope: CaseDocumentScope,
-  snapshot: Json,
-  authorizedRead: FileStore['readDocument']
-) {
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw staleDossier();
-  const { sources, selectedEvidence } = snapshot;
-  if (!Array.isArray(sources) || !Array.isArray(selectedEvidence)) throw staleDossier();
-  const evidenceSections = selectedEvidence.flatMap((selection) => {
-    if (
-      !selection ||
-      typeof selection !== 'object' ||
-      Array.isArray(selection) ||
-      typeof selection.fileId !== 'string'
-    )
-      return [];
-    const file = scope.accident.work_accident_evidence_files.find(
-      ({ id }) => id === selection.fileId
-    );
-    const section = workAccidentDossierEvidenceSectionSchema.safeParse(file?.dossier_section).data;
-    if (!section || !file?.ready_at || file.deleting_at) return [];
-    return [{ fileId: file.id, section }];
-  });
-  const { entries } = await loadDossierEntries(scope, authorizedRead, evidenceSections);
-  const keys = sources.map((source) => {
-    if (!source || typeof source !== 'object' || Array.isArray(source)) throw staleDossier();
-    return JSON.stringify([source.id, source.section, source.title, source.version]);
-  });
-  if (
-    entries.length !== keys.length ||
-    entries.some((entry, index) => sourceKey(entry) !== keys[index])
-  )
-    throw staleDossier();
-}
-
 async function dossierSourceState(scope: CaseDocumentScope) {
   const { data, error } = await scope.db.rpc('work_accident_dossier_source_state', {
     p_case_id: scope.accident.id,
@@ -617,7 +579,6 @@ export async function generateNumberedDossier(
     previousAnnexNumbers(documents)
   );
   if (sourceState !== (await dossierSourceState(scope))) throw staleDossier();
-  const selectedEvidence = evidenceSections?.map(({ fileId }) => ({ fileId })) ?? [];
   const saved = await saveGeneratedCaseRevision(
     scope,
     'accident_dossier',
@@ -625,7 +586,7 @@ export async function generateNumberedDossier(
     {
       title: 'Dosarul de cercetare a evenimentului',
       bytes,
-      snapshot: { ...snapshot, sourceState, selectedEvidence } as Json,
+      snapshot: { ...snapshot, sourceState } as Json,
       format: 'pdf',
     }
   );

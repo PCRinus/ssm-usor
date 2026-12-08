@@ -10812,10 +10812,6 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      lock_work_accident_document: {
-        Args: { p_document_id: string; p_token: string };
-        Returns: boolean;
-      };
       mark_found_sheets_uploaded: {
         Args: { p_file_ids: string[]; p_import_id: string };
         Returns: undefined;
@@ -11575,10 +11571,6 @@ export type Database = {
         };
       };
       unaccent_immutable: { Args: { '': string }; Returns: string };
-      unlock_work_accident_document: {
-        Args: { p_document_id: string; p_token: string };
-        Returns: undefined;
-      };
       void_requests_without_standing: {
         Args: { p_account_id: string; p_client_id: string; p_organization_id: string };
         Returns: undefined;

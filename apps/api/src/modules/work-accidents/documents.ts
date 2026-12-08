@@ -53,24 +53,6 @@ export async function assertCaseDocumentsWritable(db: DataClient, accident: Case
   if (accident.ending !== 'none') throw workAccidentClosed();
 }
 
-export async function withCaseDocumentWrite<Result>(
-  db: DataClient,
-  documentId: string,
-  write: () => Promise<Result>
-) {
-  const token = crypto.randomUUID();
-  const args = { p_document_id: documentId, p_token: token };
-  const { data, error } = await db.rpc('lock_work_accident_document', args);
-  if (error) throw workAccidentDatabaseError(error, 'lock accident document');
-  if (!data) throw workAccidentChanged();
-  try {
-    return await write();
-  } finally {
-    const unlocked = await db.rpc('unlock_work_accident_document', args);
-    if (unlocked.error) console.warn('Accident document write lease could not be released');
-  }
-}
-
 export type CaseDocumentRow = DocumentRow & {
   work_accident_victim_id: string | null;
   work_accident_statement_id: string | null;
@@ -259,45 +241,42 @@ export async function saveGeneratedCaseRevision(
   }
 
   const documentId = document.id;
-  return withCaseDocumentWrite(db, documentId, async () => {
-    const fields = {
-      template_version_id: generated.templateVersionId ?? null,
-      data_snapshot: generated.snapshot,
-    };
-    const latest = await readCaseDocument(db, accident, documentId);
-    const draft = draftOf(latest);
-    let revisionId: string;
-    if (draft) {
-      const path = draft.docx_path ?? draft.pdf_path;
-      if (!path) throw new ApiError('internal_error', 'The case draft has no source path.');
-      await files.writeDocument(path, generated.bytes, { replace: true });
-      const { data, error } = await db
-        .from('document_revisions')
-        .update({ ...fields, edited_at: null, edited_by: null })
-        .eq('id', draft.id)
-        .eq('status', 'draft')
-        .select('id')
-        .maybeSingle();
-      if (error) throw workAccidentDatabaseError(error, 'refresh case document draft');
-      if (!data) throw workAccidentChanged();
-      revisionId = draft.id;
-    } else {
-      revisionId = await addRevision(
-        db,
-        files,
-        actor,
-        { documentId, clientId: accident.client_id, revision: nextRevision(latest) },
-        fields,
-        generated.bytes,
-        generated.format
-      );
-    }
-    return {
-      document: await readCaseDocument(db, accident, documentId),
-      revisionId,
-      bytes: generated.bytes,
-    };
-  });
+  const fields = {
+    template_version_id: generated.templateVersionId ?? null,
+    data_snapshot: generated.snapshot,
+  };
+  const draft = draftOf(document);
+  let revisionId: string;
+  if (draft) {
+    const path = draft.docx_path ?? draft.pdf_path;
+    if (!path) throw new ApiError('internal_error', 'The case draft has no source path.');
+    await files.writeDocument(path, generated.bytes, { replace: true });
+    const { data, error } = await db
+      .from('document_revisions')
+      .update({ ...fields, edited_at: null, edited_by: null })
+      .eq('id', draft.id)
+      .eq('status', 'draft')
+      .select('id')
+      .maybeSingle();
+    if (error) throw workAccidentDatabaseError(error, 'refresh case document draft');
+    if (!data) throw workAccidentChanged();
+    revisionId = draft.id;
+  } else {
+    revisionId = await addRevision(
+      db,
+      files,
+      actor,
+      { documentId, clientId: accident.client_id, revision: nextRevision(document) },
+      fields,
+      generated.bytes,
+      generated.format
+    );
+  }
+  return {
+    document: await readCaseDocument(db, accident, documentId),
+    revisionId,
+    bytes: generated.bytes,
+  };
 }
 
 export async function generateCaseDocument(

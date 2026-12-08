@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(27);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('b2000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -95,11 +95,6 @@ select throws_ok($$ select pg_temp.send(array[pg_temp.key(61)]) $$,
 select is((select count(*) from public.work_accident_sendings), 0::bigint, 'a rejected selection rolls back the sending');
 select lives_ok($$ insert into storage.objects (bucket_id, name) values ('documents', pg_temp.dossier_path(1)) $$,
   'a member can write the draft PDF at its revision path');
-select ok(public.lock_work_accident_document(pg_temp.key(50), pg_temp.key(80)), 'a case document write takes the lease');
-select ok(not public.lock_work_accident_document(pg_temp.key(50), pg_temp.key(81)), 'a competing write cannot take the lease');
-select public.unlock_work_accident_document(pg_temp.key(50), pg_temp.key(80));
-select ok(public.lock_work_accident_document(pg_temp.key(50), pg_temp.key(81)), 'a retry takes the released lease');
-select public.unlock_work_accident_document(pg_temp.key(50), pg_temp.key(81));
 select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
   'WAC07', null, 'a draft without a current source snapshot cannot issue through the RPC');
 update public.document_revisions
@@ -155,8 +150,6 @@ select throws_ok($$ insert into public.document_revisions (organization_id, docu
   'WAC01', null, 'a closed case refuses new dossier revisions');
 select ok(not public.is_draft_document_path(pg_temp.dossier_path(3)), 'the closed case freezes its draft PDF');
 select pg_temp.act_as(2);
-select throws_ok($$ select public.lock_work_accident_document(pg_temp.key(50), pg_temp.key(80)) $$,
-  'P0002', null, 'another organization cannot lock a case document');
 select is((select count(*) from public.work_accident_sending_documents), 0::bigint, 'another organization cannot see sending links');
 select is((select count(*) from public.work_accident_training_sheet_copies(pg_temp.key(40))), 0::bigint,
   'another organization cannot see historical training-sheet paths');

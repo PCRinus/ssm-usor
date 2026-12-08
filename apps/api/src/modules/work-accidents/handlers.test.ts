@@ -788,8 +788,6 @@ const pdfBindings = {
 function documentUpstream(overrides: UpstreamRoutes = {}) {
   upstream({
     [caseDocumentRows]: () => [storedCaseDocument],
-    '/rest/v1/rpc/lock_work_accident_document': () => true,
-    '/rest/v1/rpc/unlock_work_accident_document': () => null,
     '/rest/v1/rpc/work_accident_training_sheet_copies': () => [],
     '/rest/v1/rpc/work_accident_dossier_source_state': () => 'current-source-state',
     '/rest/v1/work_accident_statements': () => [],
@@ -1050,6 +1048,33 @@ it('issues the addressed revision with its own rendered PDF', async () => {
     p_revision_id: revisionId,
     p_pdf_path: storedDraft.docx_path.replace('.docx', '.pdf'),
   });
+});
+
+it('refuses to issue a dossier whose sources changed after it was assembled', async () => {
+  const dossierDraft = {
+    ...storedDraft,
+    docx_path: null,
+    pdf_path: `${organizationId}/${clientId}/${documentId}/1.pdf`,
+    data_snapshot: { sourceState: 'assembled-source-state' },
+  };
+  const dossier = {
+    ...storedCaseDocument,
+    type_key: 'accident_dossier',
+    work_accident_case_id: caseId,
+    document_revisions: [dossierDraft],
+  };
+  documentUpstream({
+    [caseDocumentRows]: () => [dossier],
+    [caseRevisionRows]: () => [
+      { ...dossierDraft, client_documents: dossier, document_signed_copies: null },
+    ],
+    'GET /storage/v1/object/sign/documents/*': () => new Response(pdfBody),
+    '/rest/v1/rpc/issue_work_accident_dossier': () => dbError('WAC07'),
+  });
+  const response = await apiRequest(`${revisionPath}/issue`, { method: 'POST', body: {} }, env);
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ error: 'conflict', reason: 'dossier_stale' });
+  expect(callsTo('/rest/v1/rpc/issue_work_accident_dossier')).toHaveLength(1);
 });
 
 it('blocks edits to an archived case and hides documents outside the requested case', async () => {
