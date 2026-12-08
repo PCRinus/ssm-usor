@@ -571,12 +571,13 @@ folder instead. A run costs about $0.15 a drawing.
 
 `.github/workflows/blog-date.yml` (**Blog date**) runs shortly after midnight in `Europe/Bucharest`
 (at 21:05 and 22:05 UTC to cover both EEST and EET) and when started by hand from `main`. For each
-open `blog` pull request whose newly added post has a `published` date different from today
-(Bucharest time), it rewrites `published` with `pnpm --filter @ssm-usor/blog date <post.md>` and
-pushes one commit as the legislation App so that the post goes live dated the day it is merged.
-Launch posts already on `main` are never touched. By hand, `pnpm --filter @ssm-usor/blog date
-<post.md> [--date YYYY-MM-DD]` updates `published` in place while keeping every other byte of the
-front matter.
+open `blog` pull request opened by the legislation App whose newly added post has a `published`
+date different from today (Bucharest time), it rewrites `published` with
+`pnpm --filter @ssm-usor/blog date <post.md>` and pushes one commit as the legislation App so that
+the post goes live dated the day it is merged. Human pull requests with the `blog` label keep their
+chosen date, and launch posts already on `main` are never touched. By hand,
+`pnpm --filter @ssm-usor/blog date <post.md> [--date YYYY-MM-DD]` updates `published` in place while
+keeping every other byte of the front matter.
 
 The Pixabay key is free with a Pixabay account, on <https://pixabay.com/api/docs/>; the API
 allows 100 requests a minute, and a post makes about four. Photos are downloaded and served from

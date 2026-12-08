@@ -1,7 +1,8 @@
 name: Blog date
 
-# Shortly after midnight in Europe/Bucharest, and by hand: keeps each open `blog` pull request's
-# newly added post dated today (Bucharest time), so a post goes live dated the day it is merged
+# Shortly after midnight in Europe/Bucharest, and by hand: for each open `blog` pull request
+# opened by the legislation App whose newly added post has a `published` date different from today
+# (Bucharest time), sets `published` to today, so a post goes live dated the day it is merged
 # without an extra commit on main or touching backdated posts already on main (ADR 047).
 on:
   schedule:
@@ -37,26 +38,28 @@ jobs:
             exit 1
           fi
 
-      - name: List open blog pull requests
+      - name: List open bot blog pull requests
         id: open
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          set -euo pipefail
           owner="${GITHUB_REPOSITORY%%/*}"
-          prs=$(gh pr list \
+          raw=$(gh pr list \
             --repo "$GITHUB_REPOSITORY" \
             --label blog \
             --state open \
-            --json number,headRefName,isCrossRepository,headRepositoryOwner \
-            --jq "[.[] | select(.isCrossRepository == false and .headRepositoryOwner.login == \"$owner\") | {number, branch: .headRefName}]" \
-            | jq -c .)
+            --json number,headRefName,isCrossRepository,headRepositoryOwner,author)
+          prs=$(jq -c --arg owner "$owner" \
+            '[.[] | select(.isCrossRepository == false and .headRepositoryOwner.login == $owner and .author.is_bot == true) | {number, branch: .headRefName, author: .author.login}]' \
+            <<< "$raw")
           count=$(jq length <<< "$prs")
           if [[ "$count" == 0 ]]; then
-            echo "No open blog pull requests."
+            echo "No open bot blog pull requests."
             echo "empty=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Found $count open blog pull request(s)."
+            echo "Found $count open bot blog pull request(s)."
             echo "prs=$prs" >> "$GITHUB_OUTPUT"
           fi
 
@@ -71,22 +74,46 @@ jobs:
           permission-contents: write
           permission-pull-requests: read
 
+      - name: Filter to the legislation App's pull requests
+        id: target
+        if: steps.open.outputs.empty != 'true'
+        env:
+          PRS: ${{ steps.open.outputs.prs }}
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prs=$(jq -c --arg author "app/${SLUG}" \
+            '[.[] | select(.author == $author) | {number, branch}]' \
+            <<< "$PRS")
+          count=$(jq length <<< "$prs")
+          if [[ "$count" == 0 ]]; then
+            echo "No open blog pull requests authored by app/${SLUG}."
+            echo "empty=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Found $count open blog pull request(s) authored by app/${SLUG}."
+            echo "prs=$prs" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Find the App's user
         id: app-user
-        if: steps.open.outputs.empty != 'true'
+        if: steps.open.outputs.empty != 'true' && steps.target.outputs.empty != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           SLUG: ${{ steps.app-token.outputs.app-slug }}
         shell: bash
-        run: echo "id=$(gh api "/users/${SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
-        if: steps.open.outputs.empty != 'true'
+        if: steps.open.outputs.empty != 'true' && steps.target.outputs.empty != 'true'
         with:
           persist-credentials: false
 
       - name: Commit as the App
-        if: steps.open.outputs.empty != 'true'
+        if: steps.open.outputs.empty != 'true' && steps.target.outputs.empty != 'true'
         env:
           SLUG: ${{ steps.app-token.outputs.app-slug }}
           USER_ID: ${{ steps.app-user.outputs.id }}
@@ -96,19 +123,19 @@ jobs:
           git config user.email "${USER_ID}+${SLUG}[bot]@users.noreply.github.com"
 
       - uses: ./.github/actions/setup
-        if: steps.open.outputs.empty != 'true'
+        if: steps.open.outputs.empty != 'true' && steps.target.outputs.empty != 'true'
 
       - name: Build the blog's workspace packages
-        if: steps.open.outputs.empty != 'true'
+        if: steps.open.outputs.empty != 'true' && steps.target.outputs.empty != 'true'
         run: pnpm --filter "@ssm-usor/blog^..." build
 
       - name: Update published dates
-        if: steps.open.outputs.empty != 'true'
+        if: steps.open.outputs.empty != 'true' && steps.target.outputs.empty != 'true'
         env:
           LEFTHOOK: '0'
           GH_TOKEN: ${{ github.token }}
           BLOG_PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PRS: ${{ steps.open.outputs.prs }}
+          PRS: ${{ steps.target.outputs.prs }}
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
@@ -117,39 +144,78 @@ jobs:
           echo "Bucharest date: $today"
           helper='!f() { test "$1" = get && echo username=x-access-token && echo "password=$BLOG_PUSH_TOKEN"; }; f'
 
-          while IFS=$'\t' read -r number branch; do
-            mapfile -t files < <(
+          update_pr() {
+            local number="$1" branch="$2"
+            local dir="$RUNNER_TEMP/blog-date-$number"
+            local added_output changed file
+            if ! added_output=$(
               gh api "/repos/$GITHUB_REPOSITORY/pulls/$number/files" --paginate \
                 --jq '.[] | select(.status == "added" and (.filename | startswith("apps/marketing/src/content/blog/") and endswith(".md"))) | .filename'
-            )
-            if [[ "${#files[@]}" -eq 0 ]]; then
-              echo "PR #$number ($branch): no newly added blog post."
-              continue
+            ); then
+              echo "::error::PR #$number ($branch): failed to list pull request files."
+              return 1
             fi
 
-            dir="$RUNNER_TEMP/blog-date-$number"
-            rm -rf "$dir"
-            git -c credential.helper= -c "credential.helper=$helper" \
-              fetch --depth=1 origin "refs/heads/$branch"
-            git worktree add --detach "$dir" FETCH_HEAD
+            local -a files=()
+            while IFS= read -r file; do
+              [[ -n "$file" ]] && files+=("$file")
+            done <<< "$added_output"
+            if [[ "${#files[@]}" -eq 0 ]]; then
+              echo "PR #$number ($branch): no newly added blog post."
+              return 0
+            fi
 
-            paths=()
+            rm -rf "$dir"
+            if ! git -c credential.helper= -c "credential.helper=$helper" \
+              fetch --depth=1 origin "refs/heads/$branch"; then
+              echo "::error::PR #$number ($branch): failed to fetch branch."
+              return 1
+            fi
+            if ! git worktree add --detach "$dir" FETCH_HEAD; then
+              echo "::error::PR #$number ($branch): failed to create worktree."
+              return 1
+            fi
+
+            local status=0
+            local -a paths=()
             for file in "${files[@]}"; do
               paths+=("$dir/$file")
             done
-            pnpm --filter @ssm-usor/blog date --date "$today" "${paths[@]}"
 
-            if [[ -n "$(git -C "$dir" status --porcelain -- "${files[@]}")" ]]; then
+            if ! pnpm --filter @ssm-usor/blog date --date "$today" "${paths[@]}"; then
+              echo "::error::PR #$number ($branch): failed to update published date."
+              status=1
+            elif ! changed=$(git -C "$dir" status --porcelain -- "${files[@]}"); then
+              echo "::error::PR #$number ($branch): failed to inspect worktree status."
+              status=1
+            elif [[ -n "$changed" ]]; then
               if [[ "$DRY_RUN" == true ]]; then
                 echo "PR #$number ($branch): would set published to $today for ${files[*]}."
+              elif ! git -C "$dir" add -- "${files[@]}" \
+                || ! git -C "$dir" commit --quiet -m "chore(blog): set published date to $today" \
+                || ! git -C "$dir" -c credential.helper= -c "credential.helper=$helper" \
+                  push origin "HEAD:refs/heads/$branch"; then
+                echo "::error::PR #$number ($branch): failed to commit or push published date."
+                status=1
               else
-                git -C "$dir" add -- "${files[@]}"
-                git -C "$dir" commit --quiet -m "chore(blog): set published date to $today"
-                git -C "$dir" -c credential.helper= -c "credential.helper=$helper" \
-                  push origin "HEAD:refs/heads/$branch"
                 echo "PR #$number ($branch): updated published to $today."
               fi
             fi
 
-            git worktree remove --force "$dir"
-          done < <(jq -r '.[] | [.number, .branch] | @tsv' <<< "$PRS")
+            git worktree remove --force "$dir" || rm -rf "$dir"
+            return "$status"
+          }
+
+          rows=$(jq -r '.[] | [.number, .branch] | @tsv' <<< "$PRS")
+          failed=0
+          while IFS=$'\t' read -r number branch; do
+            [[ -z "$number" ]] && continue
+            if ! update_pr "$number" "$branch"; then
+              failed=$((failed + 1))
+            fi
+          done <<< "$rows"
+
+          if [[ "$failed" -gt 0 ]]; then
+            echo "::error::$failed pull request(s) failed."
+            exit 1
+          fi
