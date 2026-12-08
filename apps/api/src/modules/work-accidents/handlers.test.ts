@@ -84,6 +84,7 @@ const row: CaseDetailRow = {
   itm_approval_received_on: null,
   itm_report_received_on: null,
   itm_followup_at: null,
+  last_closed_at: null,
   deleting_at: null,
   communication_completed_at: null,
   created_by: testUser.id,
@@ -1521,6 +1522,7 @@ it('archives a received medical declaration and certificate before communication
         requested_at: now,
         signed_pdf_path: 'invented/signed.pdf',
         paper_original_path: null,
+        paper_original_uploaded_at: null,
       },
     ],
   };

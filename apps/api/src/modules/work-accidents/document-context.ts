@@ -29,7 +29,10 @@ function workers(db: DataClient, clientId: string, ids: string[]) {
 
 type Worker = NonNullable<Awaited<ReturnType<typeof workers>>['data']>[number];
 type Victim = CaseDetailRow['work_accident_victims'][number];
-export type Statement = Database['public']['Tables']['work_accident_statements']['Row'];
+export type Statement = Omit<
+  Database['public']['Tables']['work_accident_statements']['Row'],
+  'paper_original_uploaded_at'
+>;
 type Employer = WorkAccidentDocumentContext['client'];
 
 export function countyName(code: string | null) {
