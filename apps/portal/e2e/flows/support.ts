@@ -1,3 +1,4 @@
+import { expect, type Page } from '@playwright/test';
 import {
   captchaToken,
   e2ePassword as password,
@@ -190,6 +191,17 @@ export async function answerKey(organizationId: string, domain: 'ssm' | 'su', te
         .map((option) => option.text),
     ])
   );
+}
+
+export async function signIn(page: Page, email: string) {
+  await page.goto('/sign-in');
+  await page.getByTestId('sign-in-address').fill(email);
+  await page.getByTestId('sign-in-request').click();
+  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
+  await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
+  await page.getByTestId('sign-in-code').press('Enter');
+  await page.getByTestId('privacy-notice-accept').click();
+  await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
 export async function cleanUp() {

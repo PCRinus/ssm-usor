@@ -1,6 +1,3 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
 import { expect, type Page, test } from '@playwright/test';
 import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
 
@@ -13,8 +10,8 @@ import {
   createProvider,
   inviteAdministratorByEmail,
   inviteByEmail,
-  lastSignInCode,
   lastSigningCode,
+  signIn,
 } from './support';
 
 // Without Gotenberg, the signer and the signing authority, as in CI, the flow stops at signing:
@@ -24,17 +21,6 @@ const signing = Boolean(
 );
 
 test.afterAll(cleanUp);
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/sign-in');
-  await page.getByTestId('sign-in-address').fill(email);
-  await page.getByTestId('sign-in-request').click();
-  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
-  await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
-  await page.getByTestId('sign-in-code').press('Enter');
-  await page.getByTestId('privacy-notice-accept').click();
-  await expect(page.getByTestId('portal-home')).toBeVisible();
-}
 
 type Statements = { statements: { id: string; state: string; files: string[] }[] };
 
@@ -126,18 +112,10 @@ test('a witness writes and signs an accident statement, and a commission member 
   await page.reload();
   await expect(page.getByTestId('home-statement')).toHaveCount(1);
   await page.getByTestId('home-statement-write').click();
-  const folder = process.env.STATEMENT_SCREENSHOT_DIR;
-  if (folder) await screenshots(page, folder, 'portal-informare', true);
   await page.getByTestId('statement-notice-continue').click();
   const agreement = page.getByTestId('statement-agreement');
   await expect(agreement).toContainText('Semnează-l mai întâi.');
   await expect(page.getByTestId('statement-sign')).toHaveCount(0);
-  if (folder) {
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-      await page.screenshot({ path: join(folder, `portal-acord-${width}.png`) });
-    }
-  }
   if (!signing) return;
   const statementUrl = page.url();
   await agreement.getByTestId('account-agreement-sign').click();
@@ -167,7 +145,6 @@ test('a witness writes and signs an accident statement, and a commission member 
   await expect(page.getByText('Completează sau bifează „nu e cazul”.')).toHaveCount(4);
   await expect(page.getByText('Completează această rubrică.')).toHaveCount(2);
   await expect(page.getByText('Scrie seria cărții de identitate.')).toBeVisible();
-  if (folder) await screenshots(page, folder, 'portal-rubrici-lipsa', true);
   await page.getByTestId('statement-parent-one').fill('Gheorghe');
   await page.getByTestId('statement-absent-parentTwo').click();
   await page.getByTestId('statement-id-series').fill('CJ');
@@ -178,7 +155,6 @@ test('a witness writes and signs an accident statement, and a commission member 
   await page.getByTestId('statement-missing-cnp').fill('2910622125784');
   await page.getByTestId('statement-absent-profession').click();
   await page.getByTestId('statement-confirm').click();
-  if (folder) await screenshots(page, folder, 'portal-rubrici-completate', true);
   const previous = await lastSigningCode(email);
   const wait = nextStatementCode - Date.now();
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
@@ -220,32 +196,7 @@ test('a witness writes and signs an accident statement, and a commission member 
     { method: 'POST', body: {} }
   );
   expect(dossier.document.revisions[0]?.hasPdf).toBe(true);
-  if (folder) {
-    const { url } = await api<{ url: string }>(
-      `${base}/statements/${statementId}/files/signed`,
-      provider.token,
-      { method: 'GET' }
-    );
-    const original = await fetch(new URL(url, process.env.E2E_API_URL));
-    expect(original.ok).toBe(true);
-    await writeFile(
-      join(folder, 'declaratie-originala-semnata.pdf'),
-      Buffer.from(await original.arrayBuffer())
-    );
-  }
 });
-
-async function screenshots(page: Page, folder: string, name: string, fullPage = false) {
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-    await page.screenshot({
-      path: join(folder, `${name}-${width}.png`),
-      fullPage,
-      // A full-page capture otherwise paints the sticky header and the phone's bottom bar over the form.
-      style: fullPage ? 'header, header * { position: static !important; }' : undefined,
-    });
-  }
-}
 
 async function enterAgreementCode(page: Page, email: string) {
   await expect(page.getByTestId('signing-address-hint')).toBeVisible();
