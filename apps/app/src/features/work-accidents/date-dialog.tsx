@@ -60,8 +60,12 @@ function DateForm({ request, onClose }: { request: DateDialogRequest; onClose: (
         `Alege o dată din ${printedDate(request.min)} încoace, ziua evenimentului.`
       ),
     note: request.note
-      ? z.string().trim().min(1, 'Scrie motivul.').max(4000)
-      : z.string().max(4000),
+      ? z
+          .string()
+          .trim()
+          .min(1, 'Scrie motivul.')
+          .max(4000, 'Textul are cel mult 4000 de caractere.')
+      : z.string().max(4000, 'Textul are cel mult 4000 de caractere.'),
   });
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),

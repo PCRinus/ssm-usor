@@ -57,7 +57,7 @@ const factsFormSchema = eventDetailsSchema
     hoursWorked: workTime(false),
     shiftsWorked: workTime(true),
     unitCaen: z.string().regex(/^(\d{4})?$/, 'Codul CAEN are 4 cifre.'),
-    ownershipForm: z.string().max(150),
+    ownershipForm: z.string().max(150, 'Forma de proprietate are cel mult 150 de caractere.'),
   })
   .superRefine(refineEventDetails);
 

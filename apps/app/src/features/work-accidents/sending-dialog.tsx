@@ -61,7 +61,11 @@ const sendingFormSchema = (min: string) =>
         (value) => value >= min,
         `Alege o dată din ${printedDate(min)} încoace, ziua evenimentului.`
       ),
-    recipient: z.string().trim().min(1, 'Scrie cui ai trimis.').max(300),
+    recipient: z
+      .string()
+      .trim()
+      .min(1, 'Scrie cui ai trimis.')
+      .max(300, 'Destinatarul are cel mult 300 de caractere.'),
     channel: z.enum(workAccidentSendingChannels),
     evidenceFileIds: z.array(z.string()),
     documentRevisionIds: z.array(z.string()),

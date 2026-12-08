@@ -72,8 +72,8 @@ const victimFormSchema = (min: string) =>
     .object({
       consequence: z.enum(workAccidentConsequences),
       registration: z.enum(['client', 'other_employer']),
-      registeringEmployer: z.string().max(300),
-      periods: z.array(periodSchema(min)).max(100),
+      registeringEmployer: z.string().max(300, 'Angajatorul are cel mult 300 de caractere.'),
+      periods: z.array(periodSchema(min)).max(100, 'Poți trece cel mult 100 de perioade.'),
     })
     .superRefine((values, ctx) => {
       if (values.registration === 'other_employer' && !values.registeringEmployer.trim()) {

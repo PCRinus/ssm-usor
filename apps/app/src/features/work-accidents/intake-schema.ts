@@ -31,13 +31,16 @@ export const victimSchema = z
       }),
       z.object({
         type: z.literal('outside'),
-        name: required('Scrie numele persoanei.').max(300),
-        employerName: required('Scrie angajatorul persoanei.').max(300),
+        name: required('Scrie numele persoanei.').max(300, 'Numele are cel mult 300 de caractere.'),
+        employerName: required('Scrie angajatorul persoanei.').max(
+          300,
+          'Angajatorul are cel mult 300 de caractere.'
+        ),
       }),
     ]),
     consequence: z.enum(workAccidentConsequences),
     registration: z.enum(['client', 'own_employer', 'other_employer']),
-    registeringEmployer: z.string().max(300),
+    registeringEmployer: z.string().max(300, 'Angajatorul are cel mult 300 de caractere.'),
   })
   .superRefine((victim, ctx) => {
     if (victim.registration === 'other_employer' && !victim.registeringEmployer.trim()) {
@@ -55,12 +58,15 @@ export const eventDetailsSchema = z.object({
   date: z.string().refine((value) => isoToDate(value) !== undefined, 'Alege data evenimentului.'),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Scrie ora, de exemplu 10:40.'),
   place: required('Alege unde s-a întâmplat.'),
-  otherAddress: z.string().max(500),
-  otherCompany: z.string().max(300),
+  otherAddress: z.string().max(500, 'Adresa are cel mult 500 de caractere.'),
+  otherCompany: z.string().max(300, 'Firma are cel mult 300 de caractere.'),
   otherCounty: z.string(),
-  exactPlace: z.string().max(500),
+  exactPlace: z.string().max(500, 'Locul exact are cel mult 500 de caractere.'),
   kind: z.enum(workAccidentKinds, { error: 'Alege felul evenimentului.' }),
-  description: required('Scrie pe scurt ce s-a întâmplat.').max(10000),
+  description: required('Scrie pe scurt ce s-a întâmplat.').max(
+    10000,
+    'Descrierea are cel mult 10.000 de caractere.'
+  ),
   itmOverride: z.boolean(),
 });
 
@@ -90,7 +96,7 @@ export function refineEventDetails(values: EventDetailsValues, ctx: z.Refinement
 }
 
 export const intakeFormSchema = eventDetailsSchema
-  .extend({ victims: z.array(victimSchema).max(250) })
+  .extend({ victims: z.array(victimSchema).max(250, 'Poți trece cel mult 250 de persoane.') })
   .superRefine((values, ctx) => {
     refineEventDetails(values, ctx);
     if (values.kind !== 'dangerous_incident' && values.victims.length === 0) {

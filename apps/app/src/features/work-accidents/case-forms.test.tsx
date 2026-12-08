@@ -99,6 +99,23 @@ describe('the worker facts of a case', () => {
       'Altcineva a schimbat dosarul'
     );
   });
+
+  it('says in Romanian when the citizenship is too long', async () => {
+    mockCase(workAccidentCaseRecord({}, { now }));
+    const user = await openWorkAccidentPage();
+    await user.click(screen.getByTestId('worker-facts-edit'));
+    const dialog = await screen.findByTestId('worker-facts-dialog');
+    await user.click(within(dialog).getByTestId('facts-citizenship'));
+    await user.paste('a'.repeat(101));
+    await user.click(within(dialog).getByTestId('worker-facts-save'));
+
+    expect((await within(dialog).findByText('Cetățenia are cel mult 100 de caractere.')).id).toBe(
+      'facts-citizenship-error'
+    );
+    expect(
+      requestsTo(`/clients/${clientId}/employees/${employeeId}/worker-facts`, 'PATCH')
+    ).toEqual([]);
+  });
 });
 
 describe('a date step', () => {

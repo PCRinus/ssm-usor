@@ -128,7 +128,7 @@ const factsFormSchema = z
       .string()
       .trim()
       .refine((value) => value === '' || /^\d{6}$/.test(value), 'Codul COR are 6 cifre.'),
-    citizenship: z.string().trim().max(100),
+    citizenship: z.string().trim().max(100, 'Cetățenia are cel mult 100 de caractere.'),
     firstEmploymentOn: z.string().refine(isOptionalIsoDate, 'Alege o dată.'),
     occupationStartedOn: z.string().refine(isOptionalIsoDate, 'Alege o dată.'),
     maritalStatus: z.union([z.enum(maritalStatuses), z.literal('')]),

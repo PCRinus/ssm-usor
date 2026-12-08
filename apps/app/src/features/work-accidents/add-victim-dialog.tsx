@@ -24,7 +24,10 @@ import { toVictimInput } from './victim-input';
 import { VictimsField, type VictimsForm } from './victims-field';
 
 const addVictimsSchema = z.object({
-  victims: z.array(victimSchema).min(1, 'Adaugă persoana implicată.').max(250),
+  victims: z
+    .array(victimSchema)
+    .min(1, 'Adaugă persoana implicată.')
+    .max(250, 'Poți trece cel mult 250 de persoane.'),
 });
 
 export function AddVictimDialog({
