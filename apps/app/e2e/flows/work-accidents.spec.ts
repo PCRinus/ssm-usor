@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import {
@@ -794,10 +795,7 @@ test('opens from a certificate, lists its overdue communication and archives a m
   page,
   request,
 }) => {
-  const { owner, organizationId, clientId, employeeId } = await routeFixture(
-    request,
-    'medical-start'
-  );
+  const { owner, clientId } = await routeFixture(request, 'medical-start');
   await signIn(page, owner.email, `/clienti/${clientId}/accidente-de-munca`);
   await page.getByTestId('work-accidents-announce').click();
   const intake = page.getByTestId('work-accident-intake');
@@ -816,9 +814,7 @@ test('opens from a certificate, lists its overdue communication and archives a m
   await expect(intake.getByTestId('intake-communication')).toContainText('termen depășit');
   await intake.getByTestId('intake-save').click();
   await expect(page.getByTestId('work-accident-page')).toBeVisible();
-  await expect(caseStep(page, 'medical_declaration')).toContainText('În curând');
   await expect(caseStep(page, 'medical_declaration')).toContainText('Certificat medical.pdf');
-  const caseId = new URL(page.url()).pathname.split('/').at(-1)!;
   await page.goto('/dashboard');
   const tile = page
     .getByTestId('dashboard-todo-work-accident')
@@ -826,26 +822,21 @@ test('opens from a certificate, lists its overdue communication and archives a m
   await expect(tile).toContainText('termen depășit');
   await tile.click();
 
-  const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
-  const id = randomUUID();
-  const storagePath = `${organizationId}/${clientId}/work-accidents/${caseId}/statements/${id}/paper-original`;
-  const paper = await admin.from('work_accident_statements').insert({
-    id,
-    organization_id: organizationId,
-    client_id: clientId,
-    case_id: caseId,
-    employee_id: employeeId,
-    role: 'medical_declaration',
-    state: 'on_paper',
-    paper_original_path: storagePath,
-    paper_received_at: new Date().toISOString(),
-  });
-  expect(paper.error).toBeNull();
-  const upload = await admin.storage
-    .from('work-accident-statements')
-    .upload(storagePath, examplePdf('Declarație.pdf').buffer, { contentType: 'application/pdf' });
-  expect(upload.error).toBeNull();
-  await page.reload();
+  const declaration = caseStep(page, 'medical_declaration');
+  await expect(declaration.getByTestId('medical-declaration-ask')).toBeVisible();
+  await captureCase(page, 'declaration-ask');
+  await declaration.getByTestId('medical-declaration-paper').click();
+  const paper = page.getByTestId('medical-declaration-paper-dialog');
+  await paper.getByTestId('medical-declaration-file').setInputFiles(examplePdf('Declarație.pdf'));
+  await paper.getByTestId('medical-declaration-paper-save').click();
+  await expect(paper).toHaveCount(0);
+  await expect(declaration.getByTestId('medical-declaration-row')).toHaveAttribute(
+    'data-state',
+    'on_paper'
+  );
+  await expect(declaration.getByTestId('medical-declaration-download')).toBeVisible();
+  await expect(declaration).toHaveAttribute('data-state', 'done');
+  await captureCase(page, 'declaration-received');
   await expect(page.getByTestId('work-accident-case-close')).toHaveText('Arhivează declarația…');
   await page.getByTestId('work-accident-case-close').click();
   await page.getByTestId('work-accident-ending-confirm').click();
