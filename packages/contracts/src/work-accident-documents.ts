@@ -14,8 +14,6 @@ import {
 export const generateWorkAccidentDocumentTypeSchema = workAccidentDocumentTypeKeySchema.exclude([
   'accident_statement',
   'accident_statement_copy',
-  'work_accident_fiam',
-  'work_accident_fiam_annex',
 ]);
 
 export const workAccidentCoverLetterSendingSchema = z.discriminatedUnion('type', [
@@ -31,6 +29,8 @@ export const workAccidentCoverLetterSendingSchema = z.discriminatedUnion('type',
 ]);
 
 export const generateWorkAccidentDocumentRequestSchema = z.object({
+  // The person a FIAM or its annex is for; no other document takes one.
+  victimId: z.uuid().optional(),
   sending: workAccidentCoverLetterSendingSchema.optional(),
   dossierEvidence: z
     .array(z.object({ fileId: z.uuid(), section: workAccidentDossierEvidenceSectionSchema }))

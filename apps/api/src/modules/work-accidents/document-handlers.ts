@@ -44,6 +44,7 @@ import {
   unnumberedDossierIndex,
 } from './dossier';
 import { workAccidentChanged } from './errors';
+import { fiamGapsOf, generateFiamDocument } from './fiam';
 
 const historicalRead = (c: Context<ApiEnv>) => (path: string, limit?: number) =>
   createAdminFileStore(c).readDocument(path, limit);
@@ -143,6 +144,13 @@ export const generateWorkAccidentDocument: RouteHandler<
       200
     );
   }
+  if (typeKey === 'work_accident_fiam' || typeKey === 'work_accident_fiam_annex') {
+    const { document } = await generateFiamDocument(scope, typeKey, request.victimId);
+    return c.json({ document: presentCaseDocument(document, true) }, 200);
+  }
+  if (request.victimId) {
+    throw new ApiError('validation_error', 'This document belongs to the case as a whole.');
+  }
   const { document, warnings } = await generateCaseDocument(scope, typeKey, {
     sending: request.sending,
   });
@@ -210,6 +218,19 @@ export const issueWorkAccidentDocument: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const input = c.req.valid('json') ?? {};
+  if (
+    !input.acceptUnfilled &&
+    (document.type_key === 'work_accident_fiam' ||
+      document.type_key === 'work_accident_fiam_annex') &&
+    revision.status === 'draft' &&
+    !revision.edited_at &&
+    fiamGapsOf(revision.data_snapshot).length
+  ) {
+    throw ApiError.conflict(
+      'unfilled_text',
+      'The form still has blank fields. Fill them in, or issue it as it is with acceptUnfilled.'
+    );
+  }
   if (
     input.coverLetterDraftVersion &&
     coverLetterDraftVersion(document) !== input.coverLetterDraftVersion

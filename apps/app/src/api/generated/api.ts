@@ -18195,9 +18195,249 @@ export type GenerateWorkAccidentDocumentRequestDossierEvidenceItem = {
 };
 
 export interface GenerateWorkAccidentDocumentRequest {
+  victimId?: string;
   sending?: GenerateWorkAccidentDocumentRequestSending;
   /** @maxItems 250 */
   dossierEvidence?: GenerateWorkAccidentDocumentRequestDossierEvidenceItem[];
+}
+
+export type WorkAccidentFiamResponseAnswers = {
+  /**
+   * @minimum 1
+   * @maximum 9999
+   */
+  registerSequence?: number;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  itmReportNumber?: string;
+  itmReportDate?: string;
+  employerType?: string;
+  legalForm?: string;
+  ownership?: string;
+  /** @maxItems 5 */
+  safetyOrganization?: string[];
+  employmentStatus?: string;
+  citizenship?: string;
+  disability?: boolean;
+  shiftLength?: string;
+  /**
+   * @minimum 1
+   * @maximum 7
+   */
+  workDaysPerWeek?: number;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  shiftStartedAt?: string;
+  /**
+   * @minimum 0
+   * @maximum 36500
+   */
+  hospitalDays?: number;
+  invalidityGrade?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  invalidityDecisionNumber?: string;
+  invalidityDecisionDate?: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  fiamNumber?: string;
+  injuryType?: string;
+  bodyPart?: string;
+  activityFrequency?: string;
+  activityParticipation?: string;
+  activityTraining?: string;
+  ppeRequired?: boolean;
+  ppeUsed?: boolean;
+  /** @maxItems 2 */
+  rescue?: string[];
+  preventedDanger?: boolean;
+  workAbroad?: boolean;
+  sports?: boolean;
+  organisedVisit?: boolean;
+  employmentTest?: boolean;
+  assault?: boolean;
+  workstation?: string;
+  workEnvironment?: string;
+  workingProcess?: string;
+  physicalActivity?: string;
+  physicalAgent?: string;
+  deviation?: string;
+  deviationAgent?: string;
+  contact?: string;
+  contactAgent?: string;
+  /** @maxItems 30 */
+  workerCauses?: string[];
+  /** @maxItems 63 */
+  equipmentCauses?: string[];
+  /** @maxItems 17 */
+  taskCauses?: string[];
+  /** @maxItems 57 */
+  environmentCauses?: string[];
+};
+
+export type WorkAccidentFiamResponseDerived = {
+  /** @nullable */
+  legalForm: string | null;
+  /** @nullable */
+  ownership: string | null;
+  /** @nullable */
+  citizenship: string | null;
+  /** @nullable */
+  shiftLength: string | null;
+};
+
+export type WorkAccidentFiamResponseRoute =
+  (typeof WorkAccidentFiamResponseRoute)[keyof typeof WorkAccidentFiamResponseRoute];
+
+export const WorkAccidentFiamResponseRoute = {
+  commission: 'commission',
+  itm: 'itm',
+  minor: 'minor',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkAccidentFiamResponseIncapacityOutcome =
+  | (typeof WorkAccidentFiamResponseIncapacityOutcome)[keyof typeof WorkAccidentFiamResponseIncapacityOutcome]
+  | null;
+
+export const WorkAccidentFiamResponseIncapacityOutcome = {
+  return_to_work: 'return_to_work',
+  invalidity: 'invalidity',
+  death: 'death',
+} as const;
+
+export type WorkAccidentFiamResponseGapsFormItemSource =
+  (typeof WorkAccidentFiamResponseGapsFormItemSource)[keyof typeof WorkAccidentFiamResponseGapsFormItemSource];
+
+export const WorkAccidentFiamResponseGapsFormItemSource = {
+  fiam: 'fiam',
+  case: 'case',
+  client: 'client',
+  worker: 'worker',
+  organization: 'organization',
+} as const;
+
+export type WorkAccidentFiamResponseGapsFormItem = {
+  field: string;
+  label: string;
+  source: WorkAccidentFiamResponseGapsFormItemSource;
+};
+
+export type WorkAccidentFiamResponseGapsAnnexItemSource =
+  (typeof WorkAccidentFiamResponseGapsAnnexItemSource)[keyof typeof WorkAccidentFiamResponseGapsAnnexItemSource];
+
+export const WorkAccidentFiamResponseGapsAnnexItemSource = {
+  fiam: 'fiam',
+  case: 'case',
+  client: 'client',
+  worker: 'worker',
+  organization: 'organization',
+} as const;
+
+export type WorkAccidentFiamResponseGapsAnnexItem = {
+  field: string;
+  label: string;
+  source: WorkAccidentFiamResponseGapsAnnexItemSource;
+};
+
+export type WorkAccidentFiamResponseGaps = {
+  form: WorkAccidentFiamResponseGapsFormItem[];
+  annex: WorkAccidentFiamResponseGapsAnnexItem[];
+};
+
+export interface WorkAccidentFiamResponse {
+  answers: WorkAccidentFiamResponseAnswers;
+  derived: WorkAccidentFiamResponseDerived;
+  route: WorkAccidentFiamResponseRoute;
+  /** @nullable */
+  incapacityOutcome: WorkAccidentFiamResponseIncapacityOutcome;
+  gaps: WorkAccidentFiamResponseGaps;
+}
+
+export interface WorkAccidentFiamAnswers {
+  /**
+   * @minimum 1
+   * @maximum 9999
+   */
+  registerSequence?: number;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  itmReportNumber?: string;
+  itmReportDate?: string;
+  employerType?: string;
+  legalForm?: string;
+  ownership?: string;
+  /** @maxItems 5 */
+  safetyOrganization?: string[];
+  employmentStatus?: string;
+  citizenship?: string;
+  disability?: boolean;
+  shiftLength?: string;
+  /**
+   * @minimum 1
+   * @maximum 7
+   */
+  workDaysPerWeek?: number;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  shiftStartedAt?: string;
+  /**
+   * @minimum 0
+   * @maximum 36500
+   */
+  hospitalDays?: number;
+  invalidityGrade?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  invalidityDecisionNumber?: string;
+  invalidityDecisionDate?: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  fiamNumber?: string;
+  injuryType?: string;
+  bodyPart?: string;
+  activityFrequency?: string;
+  activityParticipation?: string;
+  activityTraining?: string;
+  ppeRequired?: boolean;
+  ppeUsed?: boolean;
+  /** @maxItems 2 */
+  rescue?: string[];
+  preventedDanger?: boolean;
+  workAbroad?: boolean;
+  sports?: boolean;
+  organisedVisit?: boolean;
+  employmentTest?: boolean;
+  assault?: boolean;
+  workstation?: string;
+  workEnvironment?: string;
+  workingProcess?: string;
+  physicalActivity?: string;
+  physicalAgent?: string;
+  deviation?: string;
+  deviationAgent?: string;
+  contact?: string;
+  contactAgent?: string;
+  /** @maxItems 30 */
+  workerCauses?: string[];
+  /** @maxItems 63 */
+  equipmentCauses?: string[];
+  /** @maxItems 17 */
+  taskCauses?: string[];
+  /** @maxItems 57 */
+  environmentCauses?: string[];
 }
 
 export type WorkAccidentCaseSummaryKind =
@@ -52305,6 +52545,8 @@ export const getGenerateWorkAccidentDocumentUrl = (
     | 'accident_dossier_index'
     | 'accident_cover_letter'
     | 'accident_dossier'
+    | 'work_accident_fiam'
+    | 'work_accident_fiam_annex'
 ) => {
   return `/clients/${clientId}/work-accidents/${caseId}/documents/${typeKey}/generate`;
 };
@@ -52323,7 +52565,9 @@ export const generateWorkAccidentDocument = async (
     | 'accident_investigation_report'
     | 'accident_dossier_index'
     | 'accident_cover_letter'
-    | 'accident_dossier',
+    | 'accident_dossier'
+    | 'work_accident_fiam'
+    | 'work_accident_fiam_annex',
   generateWorkAccidentDocumentRequest: GenerateWorkAccidentDocumentRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WorkAccidentCaseDocumentResponse> => {
@@ -52393,7 +52637,9 @@ export type GenerateWorkAccidentDocumentMutationVariables = {
     | 'accident_investigation_report'
     | 'accident_dossier_index'
     | 'accident_cover_letter'
-    | 'accident_dossier';
+    | 'accident_dossier'
+    | 'work_accident_fiam'
+    | 'work_accident_fiam_annex';
   data: GenerateWorkAccidentDocumentRequest;
 };
 
@@ -53378,6 +53624,265 @@ export const useStartWorkAccidentDocumentDraft = <
   TContext
 > => {
   return useMutation(getStartWorkAccidentDocumentDraftMutationOptions(options), queryClient);
+};
+
+export const getGetWorkAccidentFiamUrl = (clientId: string, caseId: string, victimId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/victims/${victimId}/fiam`;
+};
+
+/**
+ * @summary Read a person's FIAM answers and the gaps of the FIAM and its annex
+ */
+export const getWorkAccidentFiam = async (
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentFiamResponse> => {
+  return apiFetch<WorkAccidentFiamResponse>(getGetWorkAccidentFiamUrl(clientId, caseId, victimId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetWorkAccidentFiamQueryKey = (
+  clientId: string,
+  caseId: string,
+  victimId: string
+) => {
+  return [`/clients/${clientId}/work-accidents/${caseId}/victims/${victimId}/fiam`] as const;
+};
+
+export const getGetWorkAccidentFiamQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentFiam>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetWorkAccidentFiamQueryKey(clientId, caseId, victimId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkAccidentFiam>>> = ({ signal }) =>
+    getWorkAccidentFiam(clientId, caseId, victimId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      caseId !== null &&
+      caseId !== undefined &&
+      victimId !== null &&
+      victimId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentFiam>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetWorkAccidentFiamQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkAccidentFiam>>
+>;
+export type GetWorkAccidentFiamQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Read a person's FIAM answers and the gaps of the FIAM and its annex */
+export function useGetWorkAccidentFiam<
+  TData = Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentFiam>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkAccidentFiam>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read a person's FIAM answers and the gaps of the FIAM and its annex */
+export function useGetWorkAccidentFiam<
+  TData = Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentFiam>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkAccidentFiam>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read a person's FIAM answers and the gaps of the FIAM and its annex */
+export function useGetWorkAccidentFiam<
+  TData = Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentFiam>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read a person's FIAM answers and the gaps of the FIAM and its annex */
+export function useGetWorkAccidentFiam<
+  TData = Awaited<ReturnType<typeof getWorkAccidentFiam>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWorkAccidentFiam>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetWorkAccidentFiamQueryOptions(clientId, caseId, victimId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveWorkAccidentFiamUrl = (clientId: string, caseId: string, victimId: string) => {
+  return `/clients/${clientId}/work-accidents/${caseId}/victims/${victimId}/fiam`;
+};
+
+/**
+ * Every code is checked against its list of Ordinul 3/2007 annex 3. Only a person the client registers, with a FIAM step, has answers.
+ * @summary Replace a person's FIAM answers
+ */
+export const saveWorkAccidentFiam = async (
+  clientId: string,
+  caseId: string,
+  victimId: string,
+  workAccidentFiamAnswers: WorkAccidentFiamAnswers,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<WorkAccidentFiamResponse> => {
+  return apiFetch<WorkAccidentFiamResponse>(
+    getSaveWorkAccidentFiamUrl(clientId, caseId, victimId),
+    {
+      ...options,
+      method: 'PUT',
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+      body: JSON.stringify(workAccidentFiamAnswers),
+    }
+  );
+};
+
+export const getSaveWorkAccidentFiamMutationKey = () => ['saveWorkAccidentFiam'] as const;
+
+export const getSaveWorkAccidentFiamMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveWorkAccidentFiam>>,
+    TError,
+    SaveWorkAccidentFiamMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveWorkAccidentFiam>>,
+  TError,
+  SaveWorkAccidentFiamMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveWorkAccidentFiamMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveWorkAccidentFiam>>,
+    SaveWorkAccidentFiamMutationVariables
+  > = (props) => {
+    const { clientId, caseId, victimId, data } = props ?? {};
+
+    return saveWorkAccidentFiam(clientId, caseId, victimId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveWorkAccidentFiamMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveWorkAccidentFiam>>
+>;
+export type SaveWorkAccidentFiamMutationBody = WorkAccidentFiamAnswers;
+export type SaveWorkAccidentFiamMutationError = ErrorType<ApiErrorResponse>;
+export type SaveWorkAccidentFiamMutationVariables = {
+  clientId: string;
+  caseId: string;
+  victimId: string;
+  data: WorkAccidentFiamAnswers;
+};
+
+/**
+ * Every code is checked against its list of Ordinul 3/2007 annex 3. Only a person the client registers, with a FIAM step, has answers.
+ * @summary Replace a person's FIAM answers
+ */
+export const useSaveWorkAccidentFiam = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveWorkAccidentFiam>>,
+      TError,
+      SaveWorkAccidentFiamMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveWorkAccidentFiam>>,
+  TError,
+  SaveWorkAccidentFiamMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveWorkAccidentFiamMutationOptions(options), queryClient);
 };
 
 export const getListWorkAccidentsUrl = (clientId: string) => {

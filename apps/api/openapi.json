@@ -30105,6 +30105,10 @@
       "GenerateWorkAccidentDocumentRequest": {
         "type": "object",
         "properties": {
+          "victimId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "sending": {
             "oneOf": [
               {
@@ -30199,6 +30203,447 @@
             "maxItems": 250
           }
         }
+      },
+      "WorkAccidentFiamResponse": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "properties": {
+              "registerSequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "itmReportNumber": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "itmReportDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "employerType": {
+                "type": "string"
+              },
+              "legalForm": {
+                "type": "string"
+              },
+              "ownership": {
+                "type": "string"
+              },
+              "safetyOrganization": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 5
+              },
+              "employmentStatus": {
+                "type": "string"
+              },
+              "citizenship": {
+                "type": "string"
+              },
+              "disability": {
+                "type": "boolean"
+              },
+              "shiftLength": {
+                "type": "string"
+              },
+              "workDaysPerWeek": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "shiftStartedAt": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "hospitalDays": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 36500
+              },
+              "invalidityGrade": {
+                "type": "string"
+              },
+              "invalidityDecisionNumber": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "invalidityDecisionDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "fiamNumber": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              },
+              "injuryType": {
+                "type": "string"
+              },
+              "bodyPart": {
+                "type": "string"
+              },
+              "activityFrequency": {
+                "type": "string"
+              },
+              "activityParticipation": {
+                "type": "string"
+              },
+              "activityTraining": {
+                "type": "string"
+              },
+              "ppeRequired": {
+                "type": "boolean"
+              },
+              "ppeUsed": {
+                "type": "boolean"
+              },
+              "rescue": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2
+              },
+              "preventedDanger": {
+                "type": "boolean"
+              },
+              "workAbroad": {
+                "type": "boolean"
+              },
+              "sports": {
+                "type": "boolean"
+              },
+              "organisedVisit": {
+                "type": "boolean"
+              },
+              "employmentTest": {
+                "type": "boolean"
+              },
+              "assault": {
+                "type": "boolean"
+              },
+              "workstation": {
+                "type": "string"
+              },
+              "workEnvironment": {
+                "type": "string"
+              },
+              "workingProcess": {
+                "type": "string"
+              },
+              "physicalActivity": {
+                "type": "string"
+              },
+              "physicalAgent": {
+                "type": "string"
+              },
+              "deviation": {
+                "type": "string"
+              },
+              "deviationAgent": {
+                "type": "string"
+              },
+              "contact": {
+                "type": "string"
+              },
+              "contactAgent": {
+                "type": "string"
+              },
+              "workerCauses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30
+              },
+              "equipmentCauses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 63
+              },
+              "taskCauses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 17
+              },
+              "environmentCauses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 57
+              }
+            },
+            "additionalProperties": false
+          },
+          "derived": {
+            "type": "object",
+            "properties": {
+              "legalForm": {
+                "type": "string",
+                "nullable": true
+              },
+              "ownership": {
+                "type": "string",
+                "nullable": true
+              },
+              "citizenship": {
+                "type": "string",
+                "nullable": true
+              },
+              "shiftLength": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": ["legalForm", "ownership", "citizenship", "shiftLength"]
+          },
+          "route": {
+            "type": "string",
+            "enum": ["commission", "itm", "minor"]
+          },
+          "incapacityOutcome": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["return_to_work", "invalidity", "death", null]
+          },
+          "gaps": {
+            "type": "object",
+            "properties": {
+              "form": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": ["fiam", "case", "client", "worker", "organization"]
+                    }
+                  },
+                  "required": ["field", "label", "source"]
+                }
+              },
+              "annex": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": ["fiam", "case", "client", "worker", "organization"]
+                    }
+                  },
+                  "required": ["field", "label", "source"]
+                }
+              }
+            },
+            "required": ["form", "annex"]
+          }
+        },
+        "required": ["answers", "derived", "route", "incapacityOutcome", "gaps"]
+      },
+      "WorkAccidentFiamAnswers": {
+        "type": "object",
+        "properties": {
+          "registerSequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "itmReportNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "itmReportDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "employerType": {
+            "type": "string"
+          },
+          "legalForm": {
+            "type": "string"
+          },
+          "ownership": {
+            "type": "string"
+          },
+          "safetyOrganization": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5
+          },
+          "employmentStatus": {
+            "type": "string"
+          },
+          "citizenship": {
+            "type": "string"
+          },
+          "disability": {
+            "type": "boolean"
+          },
+          "shiftLength": {
+            "type": "string"
+          },
+          "workDaysPerWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "shiftStartedAt": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "hospitalDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 36500
+          },
+          "invalidityGrade": {
+            "type": "string"
+          },
+          "invalidityDecisionNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "invalidityDecisionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fiamNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "injuryType": {
+            "type": "string"
+          },
+          "bodyPart": {
+            "type": "string"
+          },
+          "activityFrequency": {
+            "type": "string"
+          },
+          "activityParticipation": {
+            "type": "string"
+          },
+          "activityTraining": {
+            "type": "string"
+          },
+          "ppeRequired": {
+            "type": "boolean"
+          },
+          "ppeUsed": {
+            "type": "boolean"
+          },
+          "rescue": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2
+          },
+          "preventedDanger": {
+            "type": "boolean"
+          },
+          "workAbroad": {
+            "type": "boolean"
+          },
+          "sports": {
+            "type": "boolean"
+          },
+          "organisedVisit": {
+            "type": "boolean"
+          },
+          "employmentTest": {
+            "type": "boolean"
+          },
+          "assault": {
+            "type": "boolean"
+          },
+          "workstation": {
+            "type": "string"
+          },
+          "workEnvironment": {
+            "type": "string"
+          },
+          "workingProcess": {
+            "type": "string"
+          },
+          "physicalActivity": {
+            "type": "string"
+          },
+          "physicalAgent": {
+            "type": "string"
+          },
+          "deviation": {
+            "type": "string"
+          },
+          "deviationAgent": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "contactAgent": {
+            "type": "string"
+          },
+          "workerCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30
+          },
+          "equipmentCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 63
+          },
+          "taskCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 17
+          },
+          "environmentCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 57
+          }
+        },
+        "additionalProperties": false
       },
       "WorkAccidentListResponse": {
         "type": "object",
@@ -66728,7 +67173,9 @@
                 "accident_investigation_report",
                 "accident_dossier_index",
                 "accident_cover_letter",
-                "accident_dossier"
+                "accident_dossier",
+                "work_accident_fiam",
+                "work_accident_fiam_annex"
               ]
             },
             "required": true,
@@ -67773,6 +68220,259 @@
           },
           "409": {
             "description": "The case or document state prevents the action; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/victims/{victimId}/fiam": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getWorkAccidentFiam",
+        "summary": "Read a person's FIAM answers and the gaps of the FIAM and its annex",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "victimId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The FIAM answers, what the app reads elsewhere, and what the forms still lack",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentFiamResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An answer is not a code of its list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The case or the person does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case or the client is read-only; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "saveWorkAccidentFiam",
+        "summary": "Replace a person's FIAM answers",
+        "description": "Every code is checked against its list of Ordinul 3/2007 annex 3. Only a person the client registers, with a FIAM step, has answers.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "victimId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkAccidentFiamAnswers"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The FIAM answers, what the app reads elsewhere, and what the forms still lack",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentFiamResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An answer is not a code of its list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The case or the person does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case or the client is read-only; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

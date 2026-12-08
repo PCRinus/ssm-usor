@@ -28,6 +28,8 @@ import {
   replaceWorkAccidentEvidence,
   uploadWorkAccidentEvidence,
 } from './evidence';
+import { getWorkAccidentFiam, saveWorkAccidentFiam } from './fiam-handlers';
+import { getWorkAccidentFiamRoute, saveWorkAccidentFiamRoute } from './fiam-routes';
 import {
   closeWorkAccident,
   createWorkAccident,
@@ -86,6 +88,8 @@ export const workAccidentsRouter = createRouter()
   .openapi(issueWorkAccidentDocumentRoute, issueWorkAccidentDocument)
   .openapi(discardWorkAccidentDocumentDraftRoute, discardWorkAccidentDocumentDraft)
   .openapi(startWorkAccidentDocumentDraftRoute, startWorkAccidentDocumentDraft)
+  .openapi(getWorkAccidentFiamRoute, getWorkAccidentFiam)
+  .openapi(saveWorkAccidentFiamRoute, saveWorkAccidentFiam)
   .openapi(listWorkAccidentsRoute, listWorkAccidents)
   .openapi(createWorkAccidentRoute, createWorkAccident)
   .openapi(getWorkAccidentRoute, getWorkAccident)
