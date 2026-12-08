@@ -182,7 +182,7 @@ export function CaseDocumentLine({
               size="sm"
               variant="secondary"
               data-testid="work-accident-document-issue"
-              className="max-sm:w-full"
+              className="max-sm:flex-1"
               disabled={busy}
               onClick={() => setConfirming('issue')}
             >

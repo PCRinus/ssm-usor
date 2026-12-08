@@ -299,9 +299,11 @@ function SendingForm({
                     className="font-normal"
                     {...replayMask}
                   >
-                    {document.title}
-                    <span className="text-muted-foreground">
-                      , emis pe {formatRoDateOf(revision.issuedAt ?? revision.createdAt)}
+                    <span>
+                      {document.title}
+                      <span className="text-muted-foreground">
+                        , emis pe {formatRoDateOf(revision.issuedAt ?? revision.createdAt)}
+                      </span>
                     </span>
                   </Label>
                 </div>
