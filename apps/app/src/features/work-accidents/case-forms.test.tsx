@@ -187,6 +187,108 @@ describe('a date step', () => {
   });
 });
 
+describe('the steps that follow the report', () => {
+  it('gives the FIAM, its annex and the registers their actions', async () => {
+    mockCase(
+      workAccidentCaseRecord(
+        {
+          routeOverride: 'itm',
+          triggers: {
+            investigationEndedOn: null,
+            dossierReturnedOn: null,
+            itmApprovalReceivedOn: null,
+            itmReportReceivedOn: '2026-12-08',
+          },
+        },
+        { now }
+      )
+    );
+    const user = await openPage();
+    for (const key of ['fiam', 'fiam_annex']) {
+      await user.click(within(step(key)).getByTestId('work-accident-step-toggle'));
+      expect(within(step(key)).getByTestId('work-accident-step-send')).toBeTruthy();
+      expect(within(step(key)).getByTestId('work-accident-step-done')).toBeTruthy();
+    }
+    await user.click(within(step('registers')).getByTestId('work-accident-step-toggle'));
+    await user.click(within(step('registers')).getByTestId('work-accident-step-done'));
+    await waitFor(() =>
+      expect(bodiesOf(`${casePath}/steps/registers`, 'PATCH')).toEqual([{ completed: true }])
+    );
+  });
+});
+
+describe('reopening a step done with a date', () => {
+  it('clears the date when asked, then reopens the step', async () => {
+    mockCase(
+      workAccidentCaseRecord(
+        {
+          triggers: {
+            investigationEndedOn: '2026-12-08',
+            dossierReturnedOn: null,
+            itmApprovalReceivedOn: null,
+            itmReportReceivedOn: null,
+          },
+        },
+        {
+          now,
+          records: [
+            {
+              step: 'investigation',
+              victimId: null,
+              completedAt: '2026-12-08T08:00:00.000Z',
+              note: null,
+              extendedDueOn: null,
+            },
+          ],
+        }
+      )
+    );
+    const user = await openPage();
+    const investigation = step('investigation');
+    await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
+    await user.click(within(investigation).getByTestId('work-accident-step-reopen'));
+    const dialog = await screen.findByTestId('work-accident-reopen-dialog');
+    await user.click(within(dialog).getByTestId('work-accident-reopen-clear'));
+    await user.click(within(dialog).getByTestId('work-accident-reopen-confirm'));
+
+    await waitFor(() =>
+      expect(bodiesOf(`${casePath}/steps/investigation`, 'PATCH')).toEqual([{ completed: false }])
+    );
+    expect(bodiesOf(`${casePath}/triggers`, 'PATCH')).toEqual([{ investigationEndedOn: null }]);
+  });
+
+  it('changes a recorded date without touching the step', async () => {
+    mockCase(
+      workAccidentCaseRecord(
+        {
+          triggers: {
+            investigationEndedOn: '2026-12-08',
+            dossierReturnedOn: null,
+            itmApprovalReceivedOn: null,
+            itmReportReceivedOn: null,
+          },
+        },
+        { now }
+      )
+    );
+    const user = await openPage();
+    const investigation = step('investigation');
+    await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
+    await user.click(within(investigation).getByTestId('work-accident-date-change'));
+    const dialog = await screen.findByTestId('work-accident-investigation-dialog');
+    const date = within(dialog).getByTestId('date-dialog-date');
+    await user.clear(date);
+    await user.type(date, '07.12.2026');
+    await user.click(within(dialog).getByTestId('date-dialog-save'));
+    await waitFor(() =>
+      expect(bodiesOf(`${casePath}/triggers`, 'PATCH')).toEqual([
+        { investigationEndedOn: '2026-12-07' },
+      ])
+    );
+    expect(requestsTo(`${casePath}/steps/investigation`, 'PATCH')).toEqual([]);
+  });
+});
+
 describe('recording a sending', () => {
   it('keeps the sending and says so when marking the step fails', async () => {
     mockCase(workAccidentCaseRecord({}, { now }), {
@@ -319,6 +421,17 @@ describe('the evidence of a case', () => {
     expect(
       screen.getByTestId('work-accident-evidence-delete').getAttribute('aria-disabled')
     ).not.toBe('true');
+  });
+
+  it('keeps a sent file from deletion but offers a new version of it', async () => {
+    mockCase(workAccidentCaseRecord({ files: [sent] }, { now }));
+    const user = await openPage();
+    const row = screen.getByTestId('work-accident-evidence-row');
+    await user.click(within(row).getByTestId('work-accident-evidence-actions'));
+    expect(await screen.findByTestId('work-accident-evidence-replace')).toBeTruthy();
+    expect(screen.getByTestId('work-accident-evidence-delete').getAttribute('aria-disabled')).toBe(
+      'true'
+    );
   });
 
   it('ties the upload errors to their fields', async () => {

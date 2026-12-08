@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { stepDeadline, stepTitle } from './work-accident-format';
+import { caseDeadline, stepDeadline, stepTitle } from './work-accident-format';
 
 const step = {
   step: 'investigation' as const,
@@ -40,5 +40,35 @@ describe('the deadline of a step', () => {
     expect(stepTitle({ step: 'investigation', victimId: null }, victims)).toBe(
       'Cercetarea comisiei'
     );
+  });
+});
+
+describe('the deadline a case shows in the list', () => {
+  const now = new Date('2026-11-27T10:00:00+02:00');
+  const victims = [{ id: 'v1', displayName: 'Andrei Mihăilescu' }];
+
+  it('names the step when the nearest deadline is not the next step', () => {
+    const nextStep = {
+      ...step,
+      step: 'commission_decision' as const,
+      victimId: null,
+      dueOn: null,
+      note: null,
+    };
+    const nearestDeadline = { ...step, victimId: null, dueOn: '2026-12-03', note: null };
+    expect(caseDeadline({ nextStep, nearestDeadline, route: 'commission', victims }, now)).toEqual({
+      tone: 'todo',
+      text: 'Cercetarea comisiei până pe 03.12.2026',
+    });
+  });
+
+  it('keeps the next step’s own text when it holds the nearest deadline', () => {
+    const nearestDeadline = { ...step, victimId: null, dueOn: '2026-12-10', note: null };
+    expect(
+      caseDeadline(
+        { nextStep: nearestDeadline, nearestDeadline, route: 'commission', victims },
+        now
+      )
+    ).toEqual({ tone: 'plain', text: 'până pe 10.12.2026' });
   });
 });
