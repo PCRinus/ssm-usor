@@ -159,7 +159,6 @@ export const noCaseDocuments = (): CaseDocumentsRecord => ({
   dossierIndex: null,
 });
 
-// The requests every case page makes besides the case itself.
 export function caseSideRequest(
   url: URL,
   method: string,

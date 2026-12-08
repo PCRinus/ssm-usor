@@ -28,8 +28,6 @@ function printPdf(pdf: Blob) {
   frame = printed;
 }
 
-// Where a document's files are read from and printed through. A case document has routes of
-// its own (ADR 050).
 export interface DocumentFiles {
   link: (revisionId: string, format: 'docx' | 'pdf') => Promise<{ url: string; fileName: string }>;
   print: (revisionId: string, docx: Blob) => Promise<Blob>;

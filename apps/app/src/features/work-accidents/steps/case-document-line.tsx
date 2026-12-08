@@ -62,7 +62,6 @@ export function CaseDocumentLine({
   typeKey: Exclude<GeneratedType, 'accident_cover_letter' | 'accident_dossier'>;
   name: string;
   readOnly: boolean;
-  // What generating sends beyond the type, read when the button is pressed.
   request?: () => GenerateWorkAccidentDocumentRequest;
   children?: ReactNode;
 }) {

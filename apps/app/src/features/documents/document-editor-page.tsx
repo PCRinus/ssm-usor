@@ -51,7 +51,6 @@ export interface DocumentSource {
   arrow?: ReactNode;
   // Every contract has the same title, so a phone's bar names the company instead.
   company?: string;
-  // Where the files are read and written; a client document's own routes when left out.
   files?: EditorFiles;
 }
 
