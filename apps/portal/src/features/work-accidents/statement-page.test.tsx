@@ -615,7 +615,7 @@ describe('Declarația pentru certificatul medical', () => {
     await user.type(screen.getByTestId('statement-text'), 'M-am lovit la mână la rampă, pe 14.11.');
     await user.click(screen.getByTestId('statement-confirm'));
     await user.click(screen.getByTestId('statement-sign'));
-    await screen.findByTestId('statement-code');
+    await screen.findByTestId('signing-code');
     expect(createPortalSigningSession).toHaveBeenCalled();
   });
 

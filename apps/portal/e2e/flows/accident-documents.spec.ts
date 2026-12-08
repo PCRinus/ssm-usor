@@ -146,10 +146,10 @@ test('a worker with a medical certificate writes and signs the art. 134 declarat
   await page.getByTestId('statement-confirm').click();
   await screenshots(page, 'portal-declaratie-formular', true);
   await page.getByTestId('statement-sign').click();
-  await expect(page.getByTestId('statement-address-hint')).toBeVisible();
+  await expect(page.getByTestId('signing-address-hint')).toBeVisible();
   await expect.poll(() => lastSigningCode(worker.email).catch(() => null)).not.toBeNull();
-  await page.getByTestId('statement-code').fill(await lastSigningCode(worker.email));
-  await page.getByTestId('statement-code-sign').click();
+  await page.getByTestId('signing-code').fill(await lastSigningCode(worker.email));
+  await page.getByTestId('signing-sign').click();
   await expect(page.getByTestId('statement-done')).toContainText('Angajatorul o primește acum', {
     timeout: 60_000,
   });
