@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
 
-import { type APIRequestContext, expect, type Locator, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import {
   addCalendarDays,
   addRomanianWorkingDays,
@@ -652,37 +651,6 @@ const examplePdf = (name: string) => ({
   buffer: Buffer.from('%PDF-1.7\n'),
 });
 
-async function captureCase(
-  page: Page,
-  name: string,
-  destination = process.env.WORK_ACCIDENT_C2_SCREENSHOTS,
-  focus?: Locator
-) {
-  if (!destination) return;
-  const previous = page.viewportSize()!;
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: width === 1440 || focus ? 1050 : 844 });
-    await page.evaluate(() => {
-      for (const element of document.querySelectorAll<HTMLElement>('*')) {
-        if (element.scrollTop) element.scrollTop = 0;
-      }
-      window.scrollTo(0, 0);
-    });
-    await focus?.evaluate((element) => {
-      const previousMargin = element.style.scrollMarginTop;
-      element.style.scrollMarginTop = '4.5rem';
-      element.scrollIntoView({ block: 'start' });
-      element.style.scrollMarginTop = previousMargin;
-    });
-    await page.screenshot({
-      path: join(destination, `${name}-${width}.png`),
-      animations: 'disabled',
-      style: '[data-sonner-toaster] { visibility: hidden }',
-    });
-  }
-  await page.setViewportSize(previous);
-}
-
 test('moves a case to ITM and back, and generates the FIAM from the uploaded report', async ({
   page,
   request,
@@ -780,10 +748,6 @@ test('moves a case to ITM and back, and generates the FIAM from the uploaded rep
     case: { reportNumber: 'CJ-492', reportDate: printedDate(receipt) },
   });
   await inspector.getByTestId('work-accident-step-toggle').click();
-  await captureCase(page, 'itm');
-  if (process.env.WORK_ACCIDENT_S1_SCREENSHOTS) {
-    await captureCase(page, 'itm-fiam', process.env.WORK_ACCIDENT_S1_SCREENSHOTS, report);
-  }
 
   await page.goto(`/clienti/${clientId}`);
   const homeRow = page
@@ -821,7 +785,6 @@ test('records an uploaded minor accident report and shows its annex 17 register'
   await expect(caseStep(page, 'fiam')).toHaveCount(0);
   await expect(caseStep(page, 'fiam_annex')).toHaveCount(0);
   await caseStep(page, 'communication').getByTestId('work-accident-step-toggle').click();
-  await captureCase(page, 'minor');
 });
 
 test('opens from a certificate, lists its overdue communication and archives a medical declaration', async ({
@@ -842,7 +805,6 @@ test('opens from a certificate, lists its overdue communication and archives a m
   await intake.getByTestId('intake-date').fill(printed(new Date(Date.now() - 3 * 86_400_000)));
   await intake.getByTestId('intake-time').fill('08:40');
   await intake.getByTestId('intake-kind').selectOption('accident');
-  await captureCase(page, 'certificate-start');
   await intake.getByTestId('intake-place').filter({ hasText: 'Depozit Cluj' }).click();
   await intake.getByTestId('intake-employee').click();
   await page.getByTestId('intake-employee-search').fill('mihăilescu');
@@ -859,7 +821,6 @@ test('opens from a certificate, lists its overdue communication and archives a m
     .getByTestId('dashboard-todo-work-accident')
     .filter({ hasText: 'Comunicarea evenimentului' });
   await expect(tile).toContainText('termen depășit');
-  await captureCase(page, 'dashboard');
   await tile.click();
 
   const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
@@ -889,7 +850,6 @@ test('opens from a certificate, lists its overdue communication and archives a m
   await expect(caseStep(page, 'communication')).toHaveCount(0);
   await expect(page.getByTestId('work-accident-facts-edit')).toHaveCount(0);
   await expect(caseStep(page, 'medical_declaration')).toContainText('Certificat medical.pdf');
-  await captureCase(page, 'archived');
 });
 
 test('uses the follow-up ITM report for the new FIAM and annex while keeping the issued revision', async ({
@@ -953,7 +913,6 @@ test('uses the follow-up ITM report for the new FIAM and annex while keeping the
   const waiting = workAccidentFiamResponseSchema.parse(await api(fiamPath));
   expect(waiting.itmReport).toBeNull();
   expect(waiting.gaps.form).toContainEqual(expect.objectContaining({ source: 'itm_report' }));
-  await captureCase(page, 'reopened');
 
   const receipt = romanianCalendarDay(new Date());
   const followup = new URLSearchParams({
