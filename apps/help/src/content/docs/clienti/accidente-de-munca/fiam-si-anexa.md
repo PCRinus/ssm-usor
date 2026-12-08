@@ -37,7 +37,7 @@ Caută în liste după denumire sau cod. În secțiunile J și K alegi tipul lez
 
 ## Ce verifici înainte de semnare
 
-Deschide formularul generat și compară-l cu procesul-verbal și actele medicale. Verifică persoana accidentată, angajatorul care înregistrează, inspectoratul care ia în evidență accidentul, numărul și data procesului-verbal acolo unde se cer, urmările, codurile și descrierea accidentului. Dacă ai corectat datele, generează din nou formularul și verifică-l înainte de a-l da angajatorului la semnat.
+Deschide formularul generat și compară-l cu procesul-verbal și actele medicale. Verifică persoana accidentată, angajatorul care înregistrează, inspectoratul care ia în evidență accidentul, numărul și data procesului-verbal acolo unde se cer, urmările, codurile și descrierea accidentului. Dacă ai completat sau corectat datele după ce ai generat ciorna, alege **Generează din nou** din meniul documentului și verifică formularul înainte de a-l da angajatorului la semnat.
 
 Formularul SSM Ușor urmează rubricile A–L ale modelului din anexa nr. 1, într-o punere în pagină proprie. Inspectoratele publică și variante proprii. Verifică varianta și cerințele de depunere ale ITM care va aviza formularul.
 
@@ -46,6 +46,8 @@ Formularul SSM Ușor urmează rubricile A–L ale modelului din anexa nr. 1, în
 Trimite **patru exemplare** pentru fiecare persoană accidentată, în cel mult **trei zile lucrătoare**. Pe traseul comisiei, termenul curge de la primirea avizului pe dosar și trimiți la ITM care a avizat. Pe traseul ITM, termenul curge de la primirea procesului-verbal și trimiți la ITM care a cercetat. Acesta verifică și avizează FIAM în cinci zile lucrătoare de la primire (H.G. nr. 1425/2006, art. 140 alin. (2)–(3)). În dosar, folosește **Înregistrează trimiterea** după expediere.
 
 După avizare, angajatorul care înregistrează păstrează un exemplar la dosarul sau la procesul-verbal de cercetare și le distribuie pe celelalte persoanei accidentate, ITM și asigurătorului pe raza căruia își are sediul social, domiciliul ori reședința (H.G. nr. 1425/2006, art. 140 alin. (4)). Dacă ITM care a avizat și ITM care ia în evidență accidentul diferă, confirmă circuitul exemplarelor cu inspectoratul care avizează.
+
+Dacă victima a fost propusă pentru pensionare odată cu emiterea deciziei de încadrare în grad de invaliditate, completează un exemplar și pentru dosarul de pensionare înaintat unității de expertiză medicală și recuperare a capacității de muncă (H.G. nr. 1425/2006, art. 140 alin. (5)).
 
 ## Anexa FIAM
 

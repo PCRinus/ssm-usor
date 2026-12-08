@@ -31,7 +31,7 @@ Angajatorul comunică evenimentul de îndată, în cel mult **24 de ore de la pr
 
 În **Comunicarea evenimentului** pregătești formularul din anexa nr. 13. Verifică datele cerute la art. 109 din H.G. nr. 1425/2006, inclusiv împrejurările cunoscute, ocupația și vechimea fiecărei victime, starea civilă, copiii și celelalte persoane în întreținere. Poți actualiza datele lucrătorilor din acest pas. Pentru o valoare care era alta la data evenimentului, folosește valoarea din dosar. Verifică și completează în document câmpurile care au rămas goale.
 
-Deschide **Formularul online** al ITM din pasul de comunicare. După depunere, folosește **Înregistrează trimiterea** și trece data, destinatarul și numărul de înregistrare primit. Dacă sunt victime ale altor angajatori, vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
+În pasul de comunicare, folosește linkul **Comunicare eveniment** din **Formularul online**, dacă este afișat. Dacă aplicația arată ITM-ul sediului fiindcă lipsește județul locului, completează județul în datele evenimentului și verifică destinatarul. După depunere, folosește **Înregistrează trimiterea** și trece data, destinatarul și numărul de înregistrare primit. Dacă sunt victime ale altor angajatori, vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
 
 ## Ce urmează după comunicare
 

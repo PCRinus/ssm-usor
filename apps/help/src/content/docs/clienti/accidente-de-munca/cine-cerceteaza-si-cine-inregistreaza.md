@@ -26,7 +26,7 @@ sources:
 
 ## Cum alegi cine cercetează
 
-La **Anunță un eveniment**, verifică propunerea de la **Cercetează**. Aplicația propune **ITM** pentru invaliditate evidentă sau confirmată, deces, accident colectiv, incident periculos ori persoană dispărută. Un accident este colectiv când cel puțin trei persoane sunt accidentate în același timp și din aceeași cauză (Legea nr. 319/2006, art. 29 alin. (1) lit. b) și art. 31 lit. d)).
+La **Anunță un eveniment**, verifică propunerea de la **Cercetează**. Aplicația propune **ITM** pentru invaliditate evidentă sau confirmată, deces, incident periculos, persoană dispărută ori când adaugi cel puțin trei victime. Verifică dacă sunt îndeplinite condițiile pentru accident colectiv. Cel puțin trei persoane trebuie să fi fost accidentate în același timp și din aceeași cauză (Legea nr. 319/2006, art. 29 alin. (1) lit. b) și art. 31 lit. d)).
 
 Dacă toate victimele au urmarea **Accident ușor**, aplicația propune **Fără comisie (accident ușor)**. În celelalte situații propune **Comisia angajatorului**. Propunerea urmează datele cunoscute în acel moment. Pentru o excepție, bifează **Cercetează ITM** la deschidere sau când modifici datele evenimentului.
 
@@ -42,7 +42,7 @@ Completează comisia în pasul **Decizia de numire a comisiei**, verifică docum
 
 ## Cine înregistrează fiecare victimă
 
-Verifică rubrica **Înregistrează accidentul** pentru fiecare victimă. Aplicația propune clientul pentru lucrătorii lui și angajatorul propriu pentru persoanele din afară. Dacă înregistrează alt angajator, trece-i denumirea. Pe pagina clientului păstrezi cazul și actele lui. FIAM și rândul din registrele clientului se pregătesc numai pentru victimele pe care le înregistrează clientul.
+Verifică rubrica **Înregistrează accidentul** pentru fiecare victimă. Aplicația propune **Clientul** pentru lucrătorii lui și **Angajatorul persoanei** pentru persoanele din afară. Dacă alegi **Alt angajator**, trece-i denumirea. Pe pagina clientului păstrezi cazul și actele lui. FIAM și rândul din registrele clientului se pregătesc numai pentru victimele pe care le înregistrează clientul.
 
 Regula este că accidentul îl înregistrează angajatorul victimei, pe baza procesului-verbal de cercetare (H.G. nr. 1425/2006, art. 135 alin. (1)–(2)). Pentru servicii prestate în baza unui contract, a unei comenzi sau a altui document legal în unitatea altui angajator, verifică ce prevăd clauzele despre înregistrare. Dacă lipsesc, sunt insuficiente ori contravin normelor, înregistrează angajatorul găsit răspunzător prin cercetare. Pentru un accident în timpul stagiului de practică profesională, înregistrează angajatorul la care se face practica (H.G. nr. 1425/2006, art. 136 alin. (1), (2) și (5)).
 

@@ -21,6 +21,7 @@ topics:
 sources:
   - docs/architecture/adr-050-work-accidents.md
   - apps/app/src/features/work-accidents/intake-dialog.tsx
+  - apps/app/src/features/work-accidents/case-facts-dialog.tsx
   - apps/app/src/features/work-accidents/evidence-section.tsx
   - apps/app/src/features/work-accidents/steps/simple-steps.tsx
   - apps/app/src/features/work-accidents/steps/date-steps.tsx
@@ -52,6 +53,8 @@ Un accident ușor înseamnă **leziuni superficiale care necesită numai primele
 ## Procesul-verbal al accidentului ușor
 
 În **Procesul-verbal al accidentului ușor**, folosește **Încarcă procesul-verbal** dacă ai întocmit unul. Verifică practica inspectoratului competent. De exemplu, ITM Argeș cere cercetarea în comisie și depunerea dosarului pentru avizare. [Îndrumarea ITM Argeș](https://www.inspectiamuncii.ro/web/itm-arges/mass-media/-/asset_publisher/6RY3p6MRCQCs/content/respectarea-prevederilor-legale-privind-cercetarea-accidentelor-usoa-1)
+
+În datele evenimentului, bifează **S-au luat declarațiile** dacă ai declarații și **ITM a cerut dosarul de cercetare** dacă ai primit această cerere. Fiecare bifă adaugă pasul corespunzător în dosar.
 
 ## Declarația lucrătorului
 
