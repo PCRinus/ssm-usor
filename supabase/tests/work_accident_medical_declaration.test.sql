@@ -72,7 +72,7 @@ select throws_ok($$
      signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, digest_before,
      digest_after, certificate_serial, signing_session_id)
   select pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), s.id, 'commission_member', 'typed_copy',
-    s.storage_prefix || '/typed-copy.pdf', '{}', pg_temp.key(1), 'Membru', 'email',
+    s.storage_prefix || '/typed-copy-0a1b2c3d.pdf', '{}', pg_temp.key(1), 'Membru', 'email',
     'medical-declaration-1@example.test', now(), now(), repeat('0', 64), repeat('1', 64), '01', pg_temp.key(70)
   from public.work_accident_statements s where s.id = pg_temp.key(62) $$,
   'WAS03', null, 'no commission member files a declaration or certifies a copy of it');
