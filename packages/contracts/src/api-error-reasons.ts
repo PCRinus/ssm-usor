@@ -28,6 +28,7 @@ import {
 } from './service-contracts';
 import { setupErrorReasons } from './setup';
 import { signatureErrorReasons } from './signatures';
+import { statementIdReadErrorReasons } from './statement-id-read';
 import { readOnlyReason } from './subscriptions';
 import { testErrorReasons } from './tests';
 import { workAccidentStatementErrorReasons } from './work-accident-statements';
@@ -134,6 +135,7 @@ export const apiErrorReasons = [
   confirmSignedCopyConflictReason,
   ...setupErrorReasons,
   ...valuesOf(signatureErrorReasons),
+  ...valuesOf(statementIdReadErrorReasons),
   readOnlyReason,
   ...valuesOf(testErrorReasons),
   ...valuesOf(workAccidentErrorReasons),

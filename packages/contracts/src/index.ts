@@ -80,6 +80,7 @@ export * from './signed-sheet';
 export * from './signer';
 export * from './signer-http';
 export * from './sms';
+export * from './statement-id-read';
 export * from './subscriptions';
 export * from './tests';
 export * from './training-categories';

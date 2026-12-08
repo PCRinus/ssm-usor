@@ -293,6 +293,47 @@ describe('createModelClient', () => {
   });
 });
 
+describe('a request that keeps no logs', () => {
+  const unlogged = { ...request, omitPayloadLogs: true } as const;
+
+  it('turns the gateway logs and cache off and sends no metadata', async () => {
+    const { client, requests } = fakeGateway(() => completion(answer));
+    await client.complete(unlogged);
+    const headers = new Headers(requests[0]!.init.headers);
+    expect(headers.get('cf-aig-collect-log')).toBe('false');
+    expect(headers.get('cf-aig-collect-log-payload')).toBe('false');
+    expect(headers.get('cf-aig-skip-cache')).toBe('true');
+    expect(headers.get('cf-aig-metadata')).toBeNull();
+  });
+
+  it('is tried once and quotes nothing of the answer in its errors', async () => {
+    const failed = fakeGateway(() => new Response('private mock payload', { status: 503 }));
+    const error = await failed.client.complete(unlogged).catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(GatewayError);
+    expect((error as Error).message).not.toContain('private mock payload');
+    expect(failed.requests).toHaveLength(1);
+    expect(failed.delays).toEqual([]);
+
+    const refused = fakeGateway(() =>
+      Response.json({
+        choices: [
+          { finish_reason: 'stop', message: { content: null, refusal: 'private refusal' } },
+        ],
+      })
+    );
+    const refusal = await refused.client.complete(unlogged).catch((cause: unknown) => cause);
+    expect(refusal).toBeInstanceOf(ModelAnswerError);
+    expect((refusal as Error).message).not.toContain('private refusal');
+
+    const outside = fakeGateway(
+      () => completion({ files: 'private value' }),
+      () => completion({ files: 'private value' })
+    );
+    const invalid = await outside.client.complete(unlogged).catch((cause: unknown) => cause);
+    expect((invalid as Error).message).not.toContain('private value');
+  });
+});
+
 describe('costOf', () => {
   it('prices a prompt up to 272,000 tokens at the standard rates', () => {
     expect(
