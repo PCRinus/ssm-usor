@@ -179,7 +179,6 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                   label="Unde s-a întâmplat"
                   mark="required"
                   error={errors.place}
-                  className="sm:col-span-2"
                 >
                   <NativeSelect
                     id="facts-place"
