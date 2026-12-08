@@ -169,7 +169,9 @@ describe('GET /dashboard/summary', () => {
 
 it('includes only open-case steps due today or overdue using the case deadlines', async () => {
   vi.useFakeTimers({ now: new Date('2026-12-05T07:00:00Z'), toFake: ['Date'] });
-  onTestFinished(() => vi.useRealTimers());
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
   const yesterday = '2026-12-04T09:00:00Z';
   const older = '2026-12-03T09:00:00Z';
   const baseCase = {
