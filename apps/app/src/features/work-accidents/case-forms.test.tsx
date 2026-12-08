@@ -311,6 +311,7 @@ describe('recording a sending', () => {
     const file = {
       replacesId: null,
       explanation: 'Fotografia rampei',
+      dossierSection: null,
       mimeType: 'image/jpeg',
       sizeBytes: 1000,
       uploadedBy: null,
@@ -360,6 +361,7 @@ describe('recording a sending', () => {
 describe('the evidence of a case', () => {
   const file = {
     explanation: 'Fotografia rampei',
+    dossierSection: null,
     mimeType: 'image/jpeg',
     sizeBytes: 1000,
     uploadedBy: null,

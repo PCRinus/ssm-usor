@@ -38,6 +38,7 @@ const communicated = workAccidentCaseRecord(
         answer: null,
         answerNote: null,
         evidenceFileIds: [],
+        documentRevisionIds: [],
         createdAt: '2026-12-07T10:00:00.000Z',
       },
     ],
