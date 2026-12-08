@@ -28,7 +28,9 @@ import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { isoToDate } from '@/lib/dates';
 
+import type { AccidentCase } from '../steps/step-parts';
 import { caseFormFailure } from '../use-case-actions';
+import type { Victim } from '../victim-input';
 import { FiamCodePicker, FiamCodesPicker } from './fiam-code-picker';
 import {
   type FiamAnswers,
@@ -37,8 +39,6 @@ import {
   mergedAnswers,
   useSaveFiamAnswers,
 } from './fiam-data';
-import type { FiamDialogProps } from './fiam-dialog-props';
-import { InvalidityFields } from './invalidity-fields';
 
 type ListName = keyof typeof fiamCodeLists;
 
@@ -55,6 +55,7 @@ const optionalDay = z
   .refine((value) => value === '' || isoToDate(value) !== undefined, 'Alege o zi.');
 
 const fiamFormSchema = z.object({
+  fiamNumber: z.string().trim().max(50),
   registerSequence: wholeNumber(1, 9999, 'Scrie un număr de la 1 în sus.'),
   itmReportNumber: z.string().trim().max(100),
   itmReportDate: optionalDay,
@@ -124,67 +125,68 @@ type Flag =
   | 'employmentTest'
   | 'assault';
 
-const numberText = (value: number | undefined) => (value === undefined ? '' : String(value));
+const caseFields = [
+  'registerSequence',
+  'itmReportNumber',
+  'itmReportDate',
+  'employerType',
+  'legalForm',
+  'ownership',
+  'safetyOrganization',
+] as const;
+const numberFields = ['registerSequence', 'shifts', 'workDaysPerWeek', 'hospitalDays'] as const;
+const isOneOf = <Name extends string>(names: readonly Name[], name: string): name is Name =>
+  (names as readonly string[]).includes(name);
 
 function formValues(answers: FiamAnswers, caseAnswers: FiamCaseAnswers): FiamFormValues {
+  const values = Object.entries(fiamFormSchema.shape).map(([name, schema]) => {
+    const saved: unknown = isOneOf(caseFields, name)
+      ? caseAnswers[name]
+      : answers[name as keyof FiamAnswers];
+    if (isOneOf(numberFields, name)) return [name, saved === undefined ? '' : String(saved)];
+    const empty = schema instanceof z.ZodArray ? [] : schema instanceof z.ZodBoolean ? false : '';
+    return [name, saved ?? empty];
+  });
   return {
-    registerSequence: numberText(caseAnswers.registerSequence),
-    itmReportNumber: caseAnswers.itmReportNumber ?? '',
-    itmReportDate: caseAnswers.itmReportDate ?? '',
-    employerType: caseAnswers.employerType ?? '',
-    legalForm: caseAnswers.legalForm ?? '',
-    ownership: caseAnswers.ownership ?? '',
+    ...(Object.fromEntries(values) as FiamFormValues),
     safetyOrganization: caseAnswers.safetyOrganization ?? ['servicii_externe'],
-    outsideSurname: answers.outsideSurname ?? '',
-    outsideGivenName: answers.outsideGivenName ?? '',
-    outsideDomicile: answers.outsideDomicile ?? '',
-    outsideOccupation: answers.outsideOccupation ?? '',
-    workplaceStartedOn: answers.workplaceStartedOn ?? '',
-    shifts: numberText(answers.shifts),
-    employmentStatus: answers.employmentStatus ?? '',
-    citizenship: answers.citizenship ?? '',
-    disability: answers.disability ?? false,
-    shiftLength: answers.shiftLength ?? '',
-    workDaysPerWeek: numberText(answers.workDaysPerWeek),
-    shiftStartedAt: answers.shiftStartedAt ?? '',
-    hospitalDays: numberText(answers.hospitalDays),
-    invalidityGrade: answers.invalidityGrade ?? '',
-    invalidityDecisionNumber: answers.invalidityDecisionNumber ?? '',
-    invalidityDecisionDate: answers.invalidityDecisionDate ?? '',
-    injuryType: answers.injuryType ?? '',
-    bodyPart: answers.bodyPart ?? '',
-    activityFrequency: answers.activityFrequency ?? '',
-    activityParticipation: answers.activityParticipation ?? '',
-    activityTraining: answers.activityTraining ?? '',
-    ppeRequired: answers.ppeRequired ?? false,
-    ppeUsed: answers.ppeUsed ?? false,
-    rescue: answers.rescue ?? [],
-    preventedDanger: answers.preventedDanger ?? false,
-    workAbroad: answers.workAbroad ?? false,
-    sports: answers.sports ?? false,
-    organisedVisit: answers.organisedVisit ?? false,
-    employmentTest: answers.employmentTest ?? false,
-    assault: answers.assault ?? false,
-    workstation: answers.workstation ?? '',
-    workEnvironment: answers.workEnvironment ?? '',
-    workingProcess: answers.workingProcess ?? '',
-    physicalActivity: answers.physicalActivity ?? '',
-    physicalAgent: answers.physicalAgent ?? '',
-    deviation: answers.deviation ?? '',
-    deviationAgent: answers.deviationAgent ?? '',
-    contact: answers.contact ?? '',
-    contactAgent: answers.contactAgent ?? '',
-    workerCauses: answers.workerCauses ?? [],
-    equipmentCauses: answers.equipmentCauses ?? [],
-    taskCauses: answers.taskCauses ?? [],
-    environmentCauses: answers.environmentCauses ?? [],
   };
 }
 
 const toNumber = (value: string) => (value.trim() === '' ? undefined : Number(value));
 
-function submittedAnswers(values: FiamFormValues, data: FiamData, caseOnly: boolean) {
+type Kind = 'form' | 'case' | 'annex';
+
+const kinds = {
+  form: {
+    testId: 'fiam-dialog',
+    title: 'Datele FIAM',
+    width: 'sm:max-w-3xl',
+    saved: 'Datele FIAM au fost salvate.',
+    regenerate: 'Generează din nou ciorna ca să le cuprindă.',
+    failure: 'Nu am putut salva datele FIAM. Încearcă din nou.',
+  },
+  case: {
+    testId: 'fiam-case-dialog',
+    title: 'Datele comune FIAM',
+    width: 'sm:max-w-3xl',
+    saved: 'Datele comune FIAM au fost salvate.',
+    regenerate: 'Generează din nou ciornele ca să le cuprindă.',
+    failure: 'Nu am putut salva datele FIAM. Încearcă din nou.',
+  },
+  annex: {
+    testId: 'fiam-annex-dialog',
+    title: 'Datele anexei FIAM',
+    width: 'sm:max-w-xl',
+    saved: 'Datele anexei au fost salvate.',
+    regenerate: 'Generează din nou ciorna ca să le cuprindă.',
+    failure: 'Nu am putut salva datele anexei. Încearcă din nou.',
+  },
+} satisfies Record<Kind, Record<string, string>>;
+
+function submittedAnswers(values: FiamFormValues, data: FiamData, kind: Kind) {
   const {
+    fiamNumber,
     registerSequence,
     itmReportNumber,
     itmReportDate,
@@ -195,7 +197,7 @@ function submittedAnswers(values: FiamFormValues, data: FiamData, caseOnly: bool
     ...person
   } = values;
 
-  if (caseOnly) {
+  if (kind === 'case') {
     return {
       expectedUpdatedAt: data.updatedAt,
       caseAnswers: {
@@ -212,15 +214,27 @@ function submittedAnswers(values: FiamFormValues, data: FiamData, caseOnly: bool
     };
   }
 
+  const hospitalDays = toNumber(person.hospitalDays);
   return {
     expectedUpdatedAt: data.updatedAt,
-    answers: mergedAnswers(data.answers, {
-      ...person,
-      shifts: toNumber(person.shifts),
-      workDaysPerWeek: toNumber(person.workDaysPerWeek),
-      hospitalDays: toNumber(person.hospitalDays),
-      ppeUsed: person.ppeRequired && person.ppeUsed,
-    }),
+    answers: mergedAnswers(
+      data.answers,
+      kind === 'annex'
+        ? {
+            fiamNumber,
+            hospitalDays,
+            invalidityGrade: person.invalidityGrade,
+            invalidityDecisionNumber: person.invalidityDecisionNumber,
+            invalidityDecisionDate: person.invalidityDecisionDate,
+          }
+        : {
+            ...person,
+            shifts: toNumber(person.shifts),
+            workDaysPerWeek: toNumber(person.workDaysPerWeek),
+            hospitalDays,
+            ppeUsed: person.ppeRequired && person.ppeUsed,
+          }
+    ),
   };
 }
 
@@ -271,13 +285,22 @@ function DerivedRow({
 }
 
 export default function FiamForm({
+  kind,
   accident,
   victim,
   data: latestData,
-  caseOnly = false,
   draftExists,
   onClose,
-}: FiamDialogProps & { data: FiamData; caseOnly?: boolean }) {
+}: {
+  kind: Kind;
+  accident: AccidentCase;
+  victim: Victim;
+  data: FiamData;
+  // A draft generated earlier keeps the data it was generated with.
+  draftExists: boolean;
+  onClose: () => void;
+}) {
+  const text = kinds[kind];
   const [data] = useState(latestData);
   const save = useSaveFiamAnswers(accident, victim.id);
   const form = useForm<FiamFormValues>({
@@ -288,23 +311,14 @@ export default function FiamForm({
   const { errors, isSubmitting: busy } = form.formState;
   useHoldOpen(busy);
   const ppeRequired = useWatch({ control: form.control, name: 'ppeRequired' });
-  const invalidity = data.incapacityOutcome === 'invalidity';
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      await save(submittedAnswers(values, data, caseOnly));
-      const success = caseOnly
-        ? 'Datele comune FIAM au fost salvate.'
-        : 'Datele FIAM au fost salvate.';
-      const regenerate = caseOnly
-        ? 'Generează din nou ciornele ca să le cuprindă.'
-        : 'Generează din nou ciorna ca să le cuprindă.';
-      toast.success(draftExists ? `${success} ${regenerate}` : success);
+      await save(submittedAnswers(values, data, kind));
+      toast.success(draftExists ? `${text.saved} ${text.regenerate}` : text.saved);
       onClose();
     } catch (cause) {
-      form.setError('root.server', {
-        message: caseFormFailure(cause, 'Nu am putut salva datele FIAM. Încearcă din nou.'),
-      });
+      form.setError('root.server', { message: caseFormFailure(cause, text.failure) });
     }
   });
 
@@ -359,7 +373,10 @@ export default function FiamForm({
     );
   }
 
-  function date(name: 'itmReportDate' | 'workplaceStartedOn', label: string) {
+  function date(
+    name: 'itmReportDate' | 'workplaceStartedOn' | 'invalidityDecisionDate',
+    label: string
+  ) {
     const id = `fiam-${name}`;
     return (
       <Field id={id} label={label} error={errors[name]}>
@@ -532,21 +549,67 @@ export default function FiamForm({
     );
   }
 
+  const incapacity = (
+    <>
+      <Field
+        id="fiam-hospitalDays"
+        label="Zile de spitalizare"
+        mark={kind === 'form' ? 'optional' : undefined}
+        error={errors.hospitalDays}
+      >
+        <Input
+          id="fiam-hospitalDays"
+          data-testid="fiam-hospitalDays"
+          inputMode="numeric"
+          autoComplete="off"
+          disabled={busy}
+          aria-invalid={Boolean(errors.hospitalDays)}
+          aria-describedby={describe('hospitalDays', 'fiam-hospitalDays')}
+          {...form.register('hospitalDays')}
+        />
+      </Field>
+      {data.incapacityOutcome === 'invalidity' && (
+        <>
+          <Field id="fiam-invalidityGrade" label="Gradul de invaliditate">
+            <NativeSelect
+              id="fiam-invalidityGrade"
+              data-testid="fiam-invalidityGrade"
+              disabled={busy}
+              {...form.register('invalidityGrade')}
+            >
+              <NativeSelectOption value="">Alege</NativeSelectOption>
+              {fiamCodeLists.invalidityGrade.map((option) => (
+                <NativeSelectOption key={option.code} value={option.code}>
+                  {option.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          {input('invalidityDecisionNumber', 'Numărul deciziei de invaliditate')}
+          {date('invalidityDecisionDate', 'Data deciziei de invaliditate')}
+        </>
+      )}
+    </>
+  );
+
   return (
-    <DialogContent
-      showCloseButton={!busy}
-      data-testid={caseOnly ? 'fiam-case-dialog' : 'fiam-dialog'}
-      className="sm:max-w-3xl"
-    >
+    <DialogContent showCloseButton={!busy} data-testid={text.testId} className={text.width}>
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <DialogTitle>{caseOnly ? 'Datele comune FIAM' : 'Datele FIAM'}</DialogTitle>
+          <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription {...replayMask}>
-            {caseOnly ? 'Se folosesc în toate formularele FIAM din dosar.' : victim.displayName}
+            {kind === 'case'
+              ? 'Se folosesc în toate formularele FIAM din dosar.'
+              : victim.displayName}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-6 sm:grid-cols-2" {...replayMask}>
-          {caseOnly ? (
+          {kind === 'annex' ? (
+            <>
+              {input('fiamNumber', 'Numărul FIAM dat de ITM')}
+              {incapacity}
+            </>
+          ) : kind === 'case' ? (
             <Section title="Evenimentul și angajatorul">
               {input(
                 'registerSequence',
@@ -669,26 +732,7 @@ export default function FiamForm({
                 </Field>
                 {flag('disability', 'Persoană cu handicap')}
               </Section>
-              <Section title="Incapacitatea">
-                <Field
-                  id="fiam-hospitalDays"
-                  label="Zile de spitalizare"
-                  mark="optional"
-                  error={errors.hospitalDays}
-                >
-                  <Input
-                    id="fiam-hospitalDays"
-                    data-testid="fiam-hospitalDays"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    disabled={busy}
-                    aria-invalid={Boolean(errors.hospitalDays)}
-                    aria-describedby={describe('hospitalDays', 'fiam-hospitalDays')}
-                    {...form.register('hospitalDays')}
-                  />
-                </Field>
-                {invalidity && <InvalidityFields form={form} busy={busy} />}
-              </Section>
+              <Section title="Incapacitatea">{incapacity}</Section>
               <Section title="Leziunea">
                 {picker('injuryType', 'injuryType', 'Tipul leziunii')}
                 {picker('bodyPart', 'bodyPart', 'Partea de corp rănită')}

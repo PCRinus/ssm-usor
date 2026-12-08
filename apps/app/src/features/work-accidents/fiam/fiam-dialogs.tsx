@@ -9,7 +9,6 @@ import type { Victim } from '../victim-input';
 import { useFiamData } from './fiam-data';
 
 const FiamForm = lazy(() => import('./fiam-dialog'));
-const FiamAnnexForm = lazy(() => import('./fiam-annex-dialog'));
 
 function Loading() {
   return (
@@ -48,14 +47,13 @@ function FiamContent({
     );
   }
   if (!data.data) return <Loading />;
-  const Form = kind === 'annex' ? FiamAnnexForm : FiamForm;
   return (
     <Suspense fallback={<Loading />}>
-      <Form
+      <FiamForm
+        kind={kind}
         accident={accident}
         victim={victim}
         data={data.data}
-        caseOnly={kind === 'case'}
         draftExists={draftExists}
         onClose={onClose}
       />
