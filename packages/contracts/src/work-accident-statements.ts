@@ -167,6 +167,7 @@ export const workAccidentStatementErrorReasons = {
   fieldsMissing: 'statement_fields_missing',
   // The case was not started from a medical certificate, or already holds a live declaration.
   declarationRefused: 'statement_declaration_refused',
+  declarationRequiresInjuredWorker: 'statement_declaration_requires_injured_worker',
   caseHasSigned: 'work_accident_statements_signed',
 } as const;
 
@@ -326,6 +327,7 @@ export const portalAccidentCaseSchema = z.object({
       kind: portalAccidentDocumentKindSchema,
       // The statement, the issued revision or the uploaded file, as the link asks for it.
       id: z.uuid(),
+      statementNumber: z.int().positive().optional(),
     })
   ),
 });

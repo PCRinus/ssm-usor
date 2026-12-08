@@ -167,6 +167,8 @@ it('reads only the worker’s own filed statements and victim rows, under their 
     employee_id: `eq.${employeeId}`,
     state: 'eq.in_dossier',
     role: 'neq.medical_declaration',
+    'work_accident_cases.deleting_at': 'is.null',
+    order: 'created_at.asc,id.asc',
   });
   const [casesCall] = callsTo('/rest/v1/work_accident_cases');
   expect(Object.fromEntries(casesCall!.url.searchParams)).toMatchObject({
@@ -174,6 +176,8 @@ it('reads only the worker’s own filed statements and victim rows, under their 
     client_id: `eq.${clientId}`,
     'mine.employee_id': `eq.${employeeId}`,
     deleting_at: 'is.null',
+    'route_files.purpose': 'eq.itm_report',
+    'client_documents.type_key': 'in.(work_accident_fiam,accident_investigation_report)',
   });
 });
 
@@ -201,6 +205,18 @@ it('falls back to the FIAM issued before the approved sending when it carried no
     }),
   ]);
   expect((await list())[0]!.documents).toContainEqual({ kind: 'fiam', id: fiamApproved });
+});
+
+it('skips a draft revision even if it has a PDF and falls before the ITM approval', async () => {
+  const accident = commission();
+  accident.client_documents[1]!.document_revisions.push(
+    revision('a1a1a1a1-0000-4000-8000-000000000004', '2026-12-02T09:00:00Z', 'draft')
+  );
+  upstream([accident]);
+  expect((await list())[0]!.documents).toContainEqual({
+    kind: 'investigation_report',
+    id: reportRevision,
+  });
 });
 
 it.each([
@@ -285,6 +301,41 @@ it('links a document under a readable name, from its own bucket', async () => {
   const report = fileLinkResponseSchema.parse(await (await link(itmReport)).json());
   expect(report.fileName).toBe('Procesul-verbal de cercetare - evenimentul din 10.10.2026.pdf');
   expect(report.url).toContain('/object/sign/client-files/');
+});
+
+it('uses pdf for an ITM report whose upload name has no extension', async () => {
+  const accident = itm();
+  accident.route_files[0]!.original_file_name = 'Proces-verbal ITM';
+  upstream([accident]);
+  const report = fileLinkResponseSchema.parse(await (await link(itmReport)).json());
+  expect(report.fileName).toBe('Procesul-verbal de cercetare - evenimentul din 10.10.2026.pdf');
+});
+
+it('numbers repeated statements within a case and uses those numbers in downloads', async () => {
+  const secondId = 'd4d4d4d4-0000-4000-8000-000000000002';
+  const thirdId = 'd4d4d4d4-0000-4000-8000-000000000003';
+  upstream(
+    [],
+    [
+      filedStatement,
+      {
+        ...filedStatement,
+        id: thirdId,
+        work_accident_cases: { ...filedStatement.work_accident_cases, id: itmCase },
+      },
+      { ...filedStatement, id: secondId },
+    ]
+  );
+  const items = await list();
+  expect(items.find(({ caseId }) => caseId === commissionCase)?.documents).toEqual([
+    { kind: 'statement', id: statementId, statementNumber: 1 },
+    { kind: 'statement', id: secondId, statementNumber: 2 },
+  ]);
+  expect(items.find(({ caseId }) => caseId === itmCase)?.documents).toEqual([
+    { kind: 'statement', id: thirdId },
+  ]);
+  const second = fileLinkResponseSchema.parse(await (await link(secondId)).json());
+  expect(second.fileName).toBe('Declarația ta 2 - evenimentul din 20.11.2026.pdf');
 });
 
 it('refuses a link to a document that is not the worker’s to see', async () => {

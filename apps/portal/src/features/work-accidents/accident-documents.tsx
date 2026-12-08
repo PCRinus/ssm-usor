@@ -81,7 +81,8 @@ function DocumentRow({
 }) {
   const { t, i18n } = useLingui();
   const apiRequest = useApiRequest();
-  const name = i18n._(documentNames[document.kind]);
+  const title = i18n._(documentNames[document.kind]);
+  const name = document.statementNumber ? `${title} ${document.statementNumber}` : title;
   const link = useFileLink({
     queryKey: ['accident-document-link', participantId, document.id],
     load: (signal) =>

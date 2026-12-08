@@ -93,7 +93,12 @@ function checkDeclaration(
       ? victim.employee_id === declarant.employeeId
       : victim.employee_id === null
   );
-  if (!victim) throw declarationRefused('The declaration is given by the injured worker.');
+  if (!victim) {
+    throw ApiError.conflict(
+      workAccidentStatementErrorReasons.declarationRequiresInjuredWorker,
+      'The declaration is given by the injured worker.'
+    );
+  }
 }
 
 const typedTextMissing = () =>

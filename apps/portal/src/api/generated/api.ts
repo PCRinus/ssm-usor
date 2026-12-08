@@ -1919,6 +1919,8 @@ export const PortalAccidentDocumentListItemsItemDocumentsItemKind = {
 export type PortalAccidentDocumentListItemsItemDocumentsItem = {
   kind: PortalAccidentDocumentListItemsItemDocumentsItemKind;
   id: string;
+  /** @exclusiveMinimum 0 */
+  statementNumber?: number;
 };
 
 export type PortalAccidentDocumentListItemsItem = {

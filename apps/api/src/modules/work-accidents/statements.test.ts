@@ -432,8 +432,18 @@ it('asks the injured worker for the art. 134 declaration on a certificate case',
 });
 
 it.each([
-  ['a case that did not start from a certificate', accident, andrei],
-  ['a worker who is not the injured one', certificateCase, ioana],
+  [
+    'a case that did not start from a certificate',
+    accident,
+    andrei,
+    'statement_declaration_refused',
+  ],
+  [
+    'a worker who is not the injured one',
+    certificateCase,
+    ioana,
+    'statement_declaration_requires_injured_worker',
+  ],
   [
     'a case that already holds a live declaration',
     {
@@ -441,12 +451,13 @@ it.each([
       work_accident_statements: [{ role: 'medical_declaration', state: 'on_paper' }],
     },
     andrei,
+    'statement_declaration_refused',
   ],
-])('refuses a declaration on %s', async (_, accidentCase, employeeId) => {
+])('refuses a declaration on %s', async (_, accidentCase, employeeId, reason) => {
   upstream(() => [], { '/rest/v1/work_accident_cases': () => [accidentCase] });
   const response = await request(base, 'POST', declarationRequest(employeeId));
   expect(response.status).toBe(409);
-  expect(await reasonOf(response)).toBe('statement_declaration_refused');
+  expect(await reasonOf(response)).toBe(reason);
   expect(callsTo(statements, 'POST')).toHaveLength(0);
 });
 

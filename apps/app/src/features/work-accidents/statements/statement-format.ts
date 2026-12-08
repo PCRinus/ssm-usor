@@ -104,6 +104,8 @@ const statementMessages: Partial<Record<string, string>> = {
     'Declarația nu mai așteaptă să fie pusă în dosar, sau nu ești în comisia de cercetare.',
   [workAccidentStatementErrorReasons.declarationRefused]:
     'Cazul are deja o declarație a lucrătorului, sau nu a pornit de la un certificat medical.',
+  [workAccidentStatementErrorReasons.declarationRequiresInjuredWorker]:
+    'Doar lucrătorul accidentat poate da această declarație.',
   [workAccidentErrorReasons.closed]: 'Cazul este închis; redeschide-l ca să schimbi declarațiile.',
 };
 

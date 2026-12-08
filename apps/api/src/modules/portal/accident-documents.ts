@@ -31,6 +31,7 @@ type Found = {
   occurredAt: string;
   file: Stored;
   extension: string;
+  statementNumber?: number;
 };
 
 type Revision = {
@@ -144,7 +145,7 @@ function soleVictimReport(accident: VictimCase): Omit<Found, 'caseId' | 'occurre
       kind: 'investigation_report',
       id: file.id,
       file: { bucket: 'client-files', path: file.storage_path },
-      extension: file.original_file_name.split('.').pop()?.toLowerCase() ?? 'pdf',
+      extension: /\.([^.]+)$/.exec(file.original_file_name)?.[1]?.toLowerCase() ?? 'pdf',
     };
   }
   return null;
@@ -170,7 +171,9 @@ async function ownAccidentDocuments(
       .eq('employee_id', employeeId)
       .eq('state', 'in_dossier')
       .neq('role', 'medical_declaration')
-      .is('work_accident_cases.deleting_at', null),
+      .is('work_accident_cases.deleting_at', null)
+      .order('created_at')
+      .order('id'),
     db
       .from('work_accident_cases')
       .select(
@@ -195,18 +198,29 @@ async function ownAccidentDocuments(
   if (cases.error) throw fromDatabaseError(cases.error, 'portal accident cases');
 
   const found: Found[] = [];
+  const statementsByCase = new Map<string, Found[]>();
   for (const row of statements.data) {
     // A paper statement's original is a scan; its certified typed copy is the PDF of it.
     const path = row.signed_pdf_path ?? row.typed_copy_path;
     if (!path) continue;
-    found.push({
+    const statement: Found = {
       kind: 'statement',
       id: row.id,
       caseId: row.work_accident_cases.id,
       occurredAt: row.work_accident_cases.occurred_at,
       file: { bucket: 'statements', path },
       extension: 'pdf',
-    });
+    };
+    const caseStatements = statementsByCase.get(statement.caseId) ?? [];
+    caseStatements.push(statement);
+    statementsByCase.set(statement.caseId, caseStatements);
+  }
+  for (const caseStatements of statementsByCase.values()) {
+    found.push(
+      ...caseStatements.map((statement, index) =>
+        caseStatements.length > 1 ? { ...statement, statementNumber: index + 1 } : statement
+      )
+    );
   }
   for (const accident of cases.data as unknown as VictimCase[]) {
     const victim = accident.mine[0];
@@ -248,7 +262,8 @@ export const listPortalAccidentDocuments: RouteHandler<
       occurredAt: document.occurredAt,
       documents: [],
     };
-    accident.documents.push({ kind: document.kind, id: document.id });
+    const { kind, id, statementNumber } = document;
+    accident.documents.push({ kind, id, statementNumber });
     byCase.set(document.caseId, accident);
   }
   const items = [...byCase.values()]
@@ -277,7 +292,9 @@ export const getPortalAccidentDocumentLink: RouteHandler<
     : undefined;
   if (!document) throw new ApiError('not_found', 'This document is not yours to download.');
   const day = printedDate(romanianCalendarDay(new Date(document.occurredAt)));
-  const fileName = `${fileTitles[document.kind]} - evenimentul din ${day}.${document.extension}`;
+  const title = fileTitles[document.kind];
+  const numberedTitle = document.statementNumber ? `${title} ${document.statementNumber}` : title;
+  const fileName = `${numberedTitle} - evenimentul din ${day}.${document.extension}`;
   const expiresInSeconds = 600;
   const files = createAdminFileStore(c);
   const { bucket, path } = document.file;
