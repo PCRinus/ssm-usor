@@ -8,10 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
-import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { FileText } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import {
   createMySigningSession,
@@ -22,18 +21,13 @@ import { apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
-import { Masked } from '@/components/replay';
+import { wordingRefusalHere } from '@/features/impersonation/refusal';
 import {
-  attemptsLeftOf,
-  codeNeedsRenewal,
-  renewalMessages,
   signingSessionFailure,
   statementItemFailures,
-  wrongCodeMessage,
 } from '@/features/signatures/signature-format';
-import { timeFormat } from '@/lib/dates';
+import { SigningCodeStep } from '@/features/signatures/signing-code-step';
 
 import { openStatementFile } from './statement-files';
 import {
@@ -43,8 +37,6 @@ import {
   statementFailure,
 } from './statement-format';
 import { useStatementsCache } from './statements-cache';
-
-const codeLength = 6;
 
 export type FileStatementDialogProps = {
   clientId: string;
@@ -61,7 +53,7 @@ export function FileStatementDialog(props: FileStatementDialogProps) {
   );
 }
 
-type Step = { kind: 'review' } | { kind: 'code'; session: SigningSessionResponse };
+type Step = { kind: 'review' } | { kind: 'code'; session: SigningSessionResponse; sent: number };
 
 function FileFlow({
   clientId,
@@ -73,32 +65,21 @@ function FileFlow({
   const cache = useStatementsCache(clientId, caseId);
   const onPaper = statement.state === 'on_paper';
   const [step, setStep] = useState<Step>({ kind: 'review' });
-  const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [renewal, setRenewal] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [signing, setSigning] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const codeInput = useRef<HTMLInputElement>(null);
+  const busy = sending || signing;
   useHoldOpen(busy);
 
-  useEffect(() => {
-    if (step.kind === 'code') codeInput.current?.focus();
-  }, [step]);
-
-  const refresh = cache.refresh;
-
   async function sendCode() {
-    setBusy(true);
+    setSending(true);
     setFailure(null);
     try {
       const session = await createMySigningSession(
         { requestIds: [], statementIds: [statement.id] },
-        request
+        wordingRefusalHere(request)
       );
-      setStep({ kind: 'code', session });
-      setCode('');
-      setCodeError(null);
-      setRenewal(null);
+      setStep({ kind: 'code', session, sent: step.kind === 'code' ? step.sent + 1 : 0 });
     } catch (cause) {
       const reason = apiErrorReason(cause);
       setFailure(
@@ -107,51 +88,25 @@ function FileFlow({
           : signingSessionFailure(cause)
       );
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   }
 
-  async function submit(sessionId: string) {
-    if (!new RegExp(`^\\d{${codeLength}}$`).test(code)) {
-      setCodeError(`Scrie codul de ${codeLength} cifre primit.`);
-      codeInput.current?.focus();
-      return;
-    }
-    setBusy(true);
-    setCodeError(null);
+  async function sign(sessionId: string, code: string) {
+    setSigning(true);
     setFailure(null);
     try {
-      const result = await signMySigningSession(sessionId, { code }, request);
+      const result = await signMySigningSession(sessionId, { code }, wordingRefusalHere(request));
       const answer = result.statements.find((each) => each.statementId === statement.id);
-      await refresh();
+      await cache.refresh();
       if (answer?.signed) return onClose();
       setFailure(
         answer?.reason
           ? statementItemFailures[answer.reason]
           : 'Declarația nu a fost pusă în dosar. Încearcă din nou.'
       );
-    } catch (cause) {
-      const reason = apiErrorReason(cause);
-      if (reason === signatureErrorReasons.codeInvalid) {
-        const left = attemptsLeftOf(cause);
-        if (left === 0) setRenewal(renewalMessages[signatureErrorReasons.codeAttemptsExceeded]!);
-        else {
-          setCodeError(
-            left === null
-              ? 'Codul nu este corect. Verifică-l și scrie-l din nou.'
-              : wrongCodeMessage(left)
-          );
-          setCode('');
-        }
-      } else if (reason && codeNeedsRenewal.has(reason)) {
-        setRenewal(renewalMessages[reason]!);
-      } else {
-        setFailure(
-          statementFailure(cause, 'Nu am putut semna. Verifică conexiunea și încearcă din nou.')
-        );
-      }
     } finally {
-      setBusy(false);
+      setSigning(false);
     }
   }
 
@@ -162,34 +117,33 @@ function FileFlow({
       className="sm:max-w-lg"
       showCloseButton={!busy}
     >
-      <DialogHeader>
-        <DialogTitle>
-          {step.kind === 'review' ? `Declarație: ${statement.declarantName}` : 'Scrie codul'}
-        </DialogTitle>
-        <DialogDescription>
-          {step.kind === 'review' ? (
-            <>
+      {step.kind === 'code' ? (
+        <SigningCodeStep
+          key={step.sent}
+          session={step.session}
+          busy={busy}
+          sending={sending}
+          signing={signing}
+          error={failure}
+          failureOf={(cause) =>
+            statementFailure(cause, 'Nu am putut semna. Verifică conexiunea și încearcă din nou.')
+          }
+          onResend={() => void sendCode()}
+          onSign={(code) => sign(step.session.sessionId, code)}
+          onClose={onClose}
+        />
+      ) : (
+        <>
+          <DialogHeader>
+            <DialogTitle>Declarație: {statement.declarantName}</DialogTitle>
+            <DialogDescription>
               {declarantLine(statement)}
               {onPaper
                 ? ' · dată pe hârtie'
                 : statement.signedAt && ` · semnată în portal pe ${momentOf(statement.signedAt)}`}
-            </>
-          ) : (
-            <span data-testid="file-statement-address">
-              Am trimis un cod {step.session.channel === 'sms' ? 'prin SMS ' : ''}la{' '}
-              <Masked className="font-medium text-foreground">{step.session.addressHint}</Masked>.
-              Este valabil până la{' '}
-              <span className="tabular-nums">
-                {timeFormat.format(new Date(step.session.expiresAt))}
-              </span>
-              .
-            </span>
-          )}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody className="grid gap-4">
-        {step.kind === 'review' ? (
-          <>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="grid gap-4">
             <p className="text-sm leading-relaxed">
               {onPaper
                 ? 'Verifică rubrica „Dată în fața mea/noastră” de pe originalul pe hârtie. Cu codul primit, semnezi copia tehnoredactată și certifici că este conformă cu originalul. Declarația intră apoi în dosar.'
@@ -219,87 +173,27 @@ function FileFlow({
                 className="self-center"
               />
             </div>
-          </>
-        ) : renewal ? (
-          <Notice
-            variant="warning"
-            data-testid="file-statement-renewal"
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void sendCode()}
-              >
-                Cere un cod nou
-              </Button>
-            }
-          >
-            {renewal}
-          </Notice>
-        ) : (
-          <form
-            id="file-statement-code"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit(step.session.sessionId);
-            }}
-          >
-            <Field
-              id="file-statement-code-input"
-              label="Codul de semnare"
-              error={codeError ? { type: 'manual', message: codeError } : undefined}
-            >
-              <Input
-                ref={codeInput}
-                id="file-statement-code-input"
-                data-testid="file-statement-code"
-                className="h-14 text-center font-mono text-2xl tracking-[0.5em] tabular-nums"
-                value={code}
-                onChange={(event) =>
-                  setCode(event.target.value.replace(/\D/g, '').slice(0, codeLength))
-                }
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                readOnly={busy}
-                aria-invalid={Boolean(codeError)}
-              />
-            </Field>
-          </form>
-        )}
-        {failure && (
-          <Notice variant="destructive" data-testid="file-statement-error">
-            {failure}
-          </Notice>
-        )}
-      </DialogBody>
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          {step.kind === 'review' ? 'Închide' : 'Renunță'}
-        </Button>
-        {step.kind === 'review' ? (
-          <Button
-            type="button"
-            data-testid="file-statement-send"
-            disabled={busy}
-            onClick={() => void sendCode()}
-          >
-            {busy ? 'Se trimite…' : 'Pune în dosar'}
-          </Button>
-        ) : (
-          !renewal && (
-            <Button
-              type="submit"
-              form="file-statement-code"
-              data-testid="file-statement-submit"
-              disabled={busy}
-            >
-              {busy ? 'Se semnează…' : 'Semnează'}
+            {failure && (
+              <Notice variant="destructive" data-testid="file-statement-error">
+                {failure}
+              </Notice>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+              Închide
             </Button>
-          )
-        )}
-      </DialogFooter>
+            <Button
+              type="button"
+              data-testid="file-statement-send"
+              disabled={busy}
+              onClick={() => void sendCode()}
+            >
+              {busy ? 'Se trimite…' : 'Pune în dosar'}
+            </Button>
+          </DialogFooter>
+        </>
+      )}
     </DialogContent>
   );
 }

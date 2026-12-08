@@ -13,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
-import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -28,16 +27,11 @@ import { apiErrorBody, apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import { wordingRefusalHere } from '@/features/impersonation/refusal';
-import { timeFormat } from '@/lib/dates';
 
 import { AgreementWarning } from './agreement-warning';
 import {
-  attemptsLeftOf,
-  codeNeedsRenewal,
-  renewalMessages,
   requestDocument,
   signAsLabel,
   signingFailure,
@@ -45,13 +39,11 @@ import {
   type SigningRequest,
   signingSessionFailure,
   trainingCount,
-  wrongCodeMessage,
 } from './signature-format';
 import { invalidateSignatures } from './signature-queries';
+import { SigningCodeStep } from './signing-code-step';
 
 type SignatureRequest = SigningRequest;
-
-const codeLength = 6;
 
 // The refusal names the request that no longer waits by its place in the list sent.
 function namedRequests(cause: unknown, requests: readonly SignatureRequest[]) {
@@ -64,7 +56,7 @@ function namedRequests(cause: unknown, requests: readonly SignatureRequest[]) {
 
 type Step =
   | { kind: 'review' }
-  | { kind: 'code'; session: SigningSessionResponse }
+  | { kind: 'code'; session: SigningSessionResponse; sent: number }
   | { kind: 'result'; result: SignSessionResponse };
 
 export function SigningDialog({
@@ -103,22 +95,9 @@ function SigningFlow({
   const [requests] = useState(chosen);
   const [step, setStep] = useState<Step>({ kind: 'review' });
   const [sendError, setSendError] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [renewal, setRenewal] = useState<string | null>(null);
-  const [signError, setSignError] = useState<string | null>(null);
   const touched = useRef(false);
-  const codeInput = useRef<HTMLInputElement>(null);
-  const wantsFocus = useRef(false);
   const busy = create.isPending || sign.isPending;
   useHoldOpen(busy);
-
-  // The field exists, and is no longer busy, only in the render that follows the request.
-  useEffect(() => {
-    if (busy || !wantsFocus.current) return;
-    wantsFocus.current = false;
-    codeInput.current?.focus();
-  });
 
   // On unmount, so that the close button and Escape refresh the lists as well.
   useEffect(
@@ -137,12 +116,7 @@ function SigningFlow({
       const session = await create.mutateAsync({
         data: { requestIds: requests.map((request) => request.id) },
       });
-      setStep({ kind: 'code', session });
-      setCode('');
-      setCodeError(null);
-      setRenewal(null);
-      setSignError(null);
-      wantsFocus.current = true;
+      setStep({ kind: 'code', session, sent: step.kind === 'code' ? step.sent + 1 : 0 });
     } catch (cause) {
       if (apiErrorReason(cause) === signatureErrorReasons.signingItemNotFound) {
         touched.current = true;
@@ -152,47 +126,17 @@ function SigningFlow({
     }
   }
 
-  async function submitCode(sessionId: string) {
-    if (!new RegExp(`^\\d{${codeLength}}$`).test(code)) {
-      setCodeError(`Scrie codul de ${codeLength} cifre primit.`);
-      codeInput.current?.focus();
-      return;
-    }
-    setCodeError(null);
-    setSignError(null);
+  async function signCode(sessionId: string, code: string) {
+    setSendError(null);
     touched.current = true;
-    try {
-      const result = await sign.mutateAsync({ sessionId, data: { code } });
-      setStep({ kind: 'result', result });
-      onGone?.([
-        ...result.signed.map((item) => item.requestId),
-        ...result.failed
-          .filter((item) => item.reason === 'request_not_pending')
-          .map((item) => item.requestId),
-      ]);
-    } catch (cause) {
-      const reason = apiErrorReason(cause);
-      if (reason === signatureErrorReasons.codeInvalid) {
-        const left = attemptsLeftOf(cause);
-        if (left === 0) {
-          setRenewal(renewalMessages[signatureErrorReasons.codeAttemptsExceeded]!);
-        } else {
-          setCodeError(
-            left === null
-              ? 'Codul nu este corect. Verifică-l și scrie-l din nou.'
-              : wrongCodeMessage(left)
-          );
-          setCode('');
-          wantsFocus.current = true;
-        }
-      } else if (reason && codeNeedsRenewal.has(reason)) {
-        setRenewal(renewalMessages[reason]!);
-      } else {
-        setSignError(
-          signingFailure(cause, 'Nu am putut semna. Verifică conexiunea și încearcă din nou.')
-        );
-      }
-    }
+    const result = await sign.mutateAsync({ sessionId, data: { code } });
+    setStep({ kind: 'result', result });
+    onGone?.([
+      ...result.signed.map((item) => item.requestId),
+      ...result.failed
+        .filter((item) => item.reason === 'request_not_pending')
+        .map((item) => item.requestId),
+    ]);
   }
 
   const count = trainingCount(requests.length);
@@ -238,27 +182,21 @@ function SigningFlow({
       )}
 
       {step.kind === 'code' && (
-        <form
-          className="grid gap-4"
-          noValidate
-          aria-busy={busy}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submitCode(step.session.sessionId);
-          }}
+        <SigningCodeStep
+          key={step.sent}
+          session={step.session}
+          summary={`Cu el semnezi ${count}.`}
+          busy={busy}
+          sending={create.isPending}
+          signing={sign.isPending}
+          error={sendError}
+          failureOf={(cause) =>
+            signingFailure(cause, 'Nu am putut semna. Verifică conexiunea și încearcă din nou.')
+          }
+          onResend={() => void sendCode()}
+          onSign={(code) => signCode(step.session.sessionId, code)}
+          onClose={onClose}
         >
-          <DialogHeader>
-            <DialogTitle>Scrie codul</DialogTitle>
-            <DialogDescription data-testid="signing-address">
-              Am trimis un cod {step.session.channel === 'sms' ? 'prin SMS ' : ''}la{' '}
-              <Masked className="font-medium text-foreground">{step.session.addressHint}</Masked>.
-              Cu el semnezi {count}. Este valabil până la{' '}
-              <span className="tabular-nums">
-                {timeFormat.format(new Date(step.session.expiresAt))}
-              </span>
-              .
-            </DialogDescription>
-          </DialogHeader>
           <details data-testid="signing-code-items" className="group text-sm">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
               Ce semnează codul
@@ -267,82 +205,7 @@ function SigningFlow({
               <RequestList requests={requests} />
             </div>
           </details>
-          {renewal ? (
-            <Notice
-              variant="warning"
-              data-testid="signing-renewal"
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  data-testid="signing-renew"
-                  disabled={busy}
-                  onClick={() => void sendCode()}
-                >
-                  {create.isPending ? 'Se trimite…' : 'Cere un cod nou'}
-                </Button>
-              }
-            >
-              {renewal}
-            </Notice>
-          ) : (
-            <Field
-              id="signing-code"
-              label="Codul de semnare"
-              error={codeError ? { type: 'manual', message: codeError } : undefined}
-            >
-              <Input
-                ref={codeInput}
-                id="signing-code"
-                data-testid="signing-code"
-                className="h-14 text-center font-mono text-2xl tracking-[0.5em] tabular-nums"
-                value={code}
-                onChange={(event) =>
-                  setCode(event.target.value.replace(/\D/g, '').slice(0, codeLength))
-                }
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern={`[0-9]{${codeLength}}`}
-                readOnly={busy}
-                aria-busy={busy}
-                aria-invalid={Boolean(codeError)}
-                aria-describedby={codeError ? 'signing-code-error' : undefined}
-              />
-            </Field>
-          )}
-          {(sendError ?? signError) && (
-            <Notice variant="destructive" data-testid="signing-error">
-              {sendError ?? signError}
-            </Notice>
-          )}
-          <DialogFooter className="items-center sm:justify-between">
-            {renewal ? (
-              <span />
-            ) : (
-              <Button
-                type="button"
-                variant="link"
-                className="px-0"
-                data-testid="signing-resend"
-                disabled={busy}
-                onClick={() => void sendCode()}
-              >
-                N-a ajuns? Cere un cod nou
-              </Button>
-            )}
-            <div className="flex flex-col-reverse gap-2 self-stretch sm:flex-row sm:self-auto">
-              <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-                Renunță
-              </Button>
-              {!renewal && (
-                <Button type="submit" data-testid="signing-submit" disabled={busy}>
-                  {sign.isPending ? 'Se semnează…' : 'Semnează'}
-                </Button>
-              )}
-            </div>
-          </DialogFooter>
-        </form>
+        </SigningCodeStep>
       )}
 
       {step.kind === 'result' && (

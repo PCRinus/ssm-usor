@@ -417,8 +417,8 @@ describe('the statements step', () => {
       requestIds: [],
       statementIds: [statementIds.ioana],
     });
-    await user.type(await screen.findByTestId('file-statement-code'), '123456');
-    await user.click(screen.getByTestId('file-statement-submit'));
+    await user.type(await screen.findByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-submit'));
     await waitFor(() => expect(screen.queryByTestId('file-statement-dialog')).toBeNull());
     expect(bodyOf(`/me/signing-sessions/${sessionId}/sign`, 'POST')).toEqual({ code: '123456' });
   });

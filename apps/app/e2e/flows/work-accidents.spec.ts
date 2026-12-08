@@ -394,8 +394,8 @@ test('an owner issues the communication, names the commission, sends with the do
     const [message] = (await emailsTo(owner.email, 'signing-code')).slice(-1);
     const code = message?.url.match(/code=(\d{6})/)?.[1];
     expect(code).toBeDefined();
-    await filing.getByTestId('file-statement-code').fill(code!);
-    await filing.getByTestId('file-statement-submit').click();
+    await filing.getByTestId('signing-code').fill(code!);
+    await filing.getByTestId('signing-submit').click();
     await expect(filing).toBeHidden({ timeout: 60_000 });
     await expect(row).toHaveAttribute('data-state', 'in_dossier');
   }
