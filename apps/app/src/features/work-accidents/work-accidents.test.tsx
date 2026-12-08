@@ -141,6 +141,28 @@ describe('a work accident case', () => {
     expect(within(statements).getByTestId('work-accident-step-done')).toBeTruthy();
   });
 
+  it.each([
+    ['pending', 'Rândurile devin disponibile după ce înregistrezi avizarea FIAM de către ITM.'],
+    ['ready', 'Rândurile dosarului vor apărea la următoarea generare a documentului 7.1.'],
+    ['included', 'Documentul 7.1 include rândurile dosarului.'],
+    [
+      'outdated',
+      'Documentul 7.1 are date anterioare. Regenerează-l pentru a actualiza registrele.',
+    ],
+  ] as const)(
+    'shows the %s state and links to the register row in the set',
+    async (registerState, text) => {
+      mockCase(workAccidentCaseRecord({ registerState }, { now }));
+      const user = await openWorkAccidentPage();
+      const registers = within(workAccidentStep('registers'));
+      await user.click(registers.getByTestId('work-accident-step-toggle'));
+      expect(registers.getByText(text)).toBeTruthy();
+      expect(
+        registers.getByRole('link', { name: 'Deschide documentul 7.1' }).getAttribute('href')
+      ).toBe(`/clienti/${clientId}/documente-ssm?section=event-registers&focus=event_registers`);
+    }
+  );
+
   it('records the sending of the communication and moves on to the commission', async () => {
     mockCase();
     const user = await openWorkAccidentPage();

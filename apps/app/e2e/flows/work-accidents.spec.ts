@@ -4,7 +4,9 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
 import {
   addCalendarDays,
   addRomanianWorkingDays,
+  clientDocumentListResponseSchema,
   type CreateWorkAccidentRequest,
+  generateDocumentsResponseSchema,
   printedDate,
   romanianCalendarDay,
   workAccidentCaseDocumentResponseSchema,
@@ -18,6 +20,7 @@ import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
 import {
   accessTokenOf,
   cleanUp,
+  completeDocumentData,
   createAccount,
   createClientCompany,
   createEmployee,
@@ -946,4 +949,101 @@ test('uses the follow-up ITM report for the new FIAM and annex while keeping the
   expect(documents.documents.find(({ id }) => id === generated.id)?.revisions).toMatchObject([
     { id: revision.id, revision: 1, status: 'issued', hasPdf: true },
   ]);
+});
+
+test('adds a final case to 7.1 on regeneration and updates the register step', async ({
+  page,
+  request,
+}) => {
+  const { owner, organizationId, clientId, employeeId, api, create, admin } = await routeFixture(
+    request,
+    'registers'
+  );
+  const position = await admin
+    .from('job_positions')
+    .select('id')
+    .eq('client_id', clientId)
+    .single();
+  if (position.error) throw position.error;
+  await completeDocumentData(organizationId, owner.id, clientId);
+  const module = await admin
+    .from('instruction_modules')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .single();
+  if (module.error) throw module.error;
+  const applied = await admin.from('job_position_instructions').insert({
+    organization_id: organizationId,
+    client_id: clientId,
+    job_position_id: position.data.id,
+    module_id: module.data.id,
+  });
+  if (applied.error) throw applied.error;
+  const equipment = await admin
+    .from('job_positions')
+    .update({ needs_protective_equipment: false })
+    .eq('id', position.data.id);
+  if (equipment.error) throw equipment.error;
+  const accident = await create({
+    occurredAt: '2026-10-12T06:40:00Z',
+    unitCaen: '4941',
+    victims: [
+      {
+        person: { type: 'employee', employeeId },
+        consequence: 'temporary_incapacity',
+        incapacityPeriods: [
+          { startedOn: '2026-10-12', endedOn: '2026-10-28', outcome: 'return_to_work' },
+        ],
+      },
+    ],
+  });
+  const path = `/${accident.id}`;
+  const token = await accessTokenOf(owner.email);
+  const headers = { Authorization: `Bearer ${token}` };
+  const url = (entry: string) => new URL(entry, process.env.E2E_API_URL!).href;
+  const listPath = `/clients/${clientId}/documents`;
+  const generated = await request.post(url(`${listPath}/generate`), {
+    headers,
+    data: { issueDate: '2026-11-02' },
+  });
+  expect(generated.status(), await generated.text()).toBe(201);
+  const register = generateDocumentsResponseSchema
+    .parse(await generated.json())
+    .created.find(({ typeKey }) => typeKey === 'event_registers')!;
+  expect(register.draft?.dataChanged).toBe(false);
+  expect(workAccidentCaseResponseSchema.parse(await api(path)).case.registerState).toBe('pending');
+
+  await api(
+    `${path}/sendings`,
+    'POST',
+    {
+      step: 'fiam',
+      victimId: accident.victims[0]!.id,
+      sentOn: '2026-11-02',
+      recipient: 'ITM Cluj',
+      channel: 'in_person',
+      answer: 'approved',
+    },
+    201
+  );
+  expect(workAccidentCaseResponseSchema.parse(await api(path)).case.registerState).toBe('ready');
+  const list = clientDocumentListResponseSchema.parse(
+    await (await request.get(url(listPath), { headers })).json()
+  );
+  expect(list.items.find(({ id }) => id === register.id)?.draft?.dataChanged).toBe(true);
+
+  const regenerated = await request.post(url(`/documents/${register.id}/regenerate`), {
+    headers,
+    data: {},
+  });
+  expect(regenerated.status(), await regenerated.text()).toBe(200);
+  expect(workAccidentCaseResponseSchema.parse(await api(path)).case.registerState).toBe('included');
+
+  await signIn(page, owner.email, casePage(clientId, accident.id));
+  const step = caseStep(page, 'registers');
+  await step.getByTestId('work-accident-step-toggle').click();
+  await expect(step).toContainText('Documentul 7.1 include rândurile dosarului.');
+  await captureCase(page, 'registre-incluse', process.env.WORK_ACCIDENT_C3_SCREENSHOTS, step);
+  await step.getByRole('link', { name: 'Deschide documentul 7.1' }).click();
+  await expect(page.locator('#document-event_registers')).toBeVisible();
 });

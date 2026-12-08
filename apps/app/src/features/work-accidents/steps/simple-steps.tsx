@@ -1,4 +1,7 @@
 import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
+import { Link } from '@tanstack/react-router';
+
+import { documentRowLink } from '@/features/documents/document-sets';
 
 import type { GeneratedType } from '../case-documents';
 import { CommissionBlock } from '../commission-block';
@@ -116,11 +119,30 @@ export function FiamStep(props: StepBodyProps) {
   );
 }
 
+const registerStateText = {
+  ready: 'Rândurile dosarului vor apărea la următoarea generare a documentului 7.1.',
+  included: 'Documentul 7.1 include rândurile dosarului.',
+  outdated: 'Documentul 7.1 are date anterioare. Regenerează-l pentru a actualiza registrele.',
+};
+
 export function RegistersStep(props: StepBodyProps) {
-  const manual = props.accident.route === 'minor' || props.accident.kind === 'dangerous_incident';
+  const { accident } = props;
+  const state = accident.registerState ?? 'pending';
+  const waitsForClosing = accident.route === 'minor' || accident.kind === 'dangerous_incident';
+  const pending = waitsForClosing
+    ? 'Rândul va fi disponibil după închiderea dosarului ca înregistrat.'
+    : 'Rândurile devin disponibile după ce înregistrezi avizarea FIAM de către ITM.';
   return (
     <>
-      {!manual && <ComingSoon>Registrele se completează în curând din dosare.</ComingSoon>}
+      <StepText>{state === 'pending' ? pending : registerStateText[state]}</StepText>
+      <p className="text-sm">
+        <Link
+          {...documentRowLink(accident.clientId, 'event_registers')}
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Deschide documentul 7.1
+        </Link>
+      </p>
       <StepActions {...props} />
     </>
   );
