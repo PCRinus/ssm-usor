@@ -55,7 +55,6 @@ const unnamedEmployer = (name: string): Employer => ({
   caen: null,
   representativeName: null,
   representativeRole: null,
-  ssmAuthorization: null,
 });
 
 function birthDate(worker: Worker | undefined, outsideCnp: string | null) {
@@ -96,16 +95,11 @@ export function mapWorkAccidentVictim(
     corCode: facts.corCode,
     firstEmployedOn: facts.firstEmploymentOn,
     occupationSince: facts.occupationStartedOn,
-    workplaceSince: null,
     workplace: worker?.client_workplaces?.name ?? null,
     domicile: worker?.home_address ?? null,
     lastTrainingOn,
     authorization: worker?.authorizations ?? null,
     consequence: victim.consequence,
-    injury: null,
-    hospital: null,
-    diedAt: null,
-    invalidityDecision: null,
   };
 }
 
@@ -132,10 +126,7 @@ function statementFacts(
     pageCount: null,
     takenOn: statement.filed_at ? romanianDay(statement.filed_at) : null,
     takenBy: certifier,
-    badge: worker?.employee_number ?? null,
     workplace: worker?.client_workplaces?.name ?? null,
-    workplaceAddress: null,
-    involved: null,
     text: statement.statement_text,
     certifiedBy: certifier,
     declarant: {
@@ -261,7 +252,6 @@ export async function loadWorkAccidentDocumentContext(
     caen: client.data.caen_code,
     representativeName: client.data.legal_representative_name,
     representativeRole: client.data.legal_representative_role,
-    ssmAuthorization: null,
   };
   const placeOwner =
     accident.outside_company_name && accident.outside_company_name !== clientName
@@ -314,8 +304,6 @@ export async function loadWorkAccidentDocumentContext(
       );
     }),
     commission: {
-      decisionNumber: null,
-      decisionDate: null,
       members: [...accident.work_accident_commission_members]
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((member) => {
@@ -329,41 +317,18 @@ export async function loadWorkAccidentDocumentContext(
         }),
     },
     communication: {
-      number: null,
       date: communication?.sent_on ?? null,
-      communicatorName: null,
-      communicatorRole: null,
     },
     report: {
-      number: null,
-      date: null,
-      firstInvestigators: null,
-      from: null,
       to: accident.investigation_ended_on,
-      where: null,
-      extensionReasons: null,
       place: [accident.exact_place, eventPlace].filter(Boolean).join(', ') || null,
-      equipment: null,
-      circumstances: null,
       howItHappened: accident.description,
-      consequences: null,
-      cause: null,
-      otherCauses: null,
-      otherFindings: null,
-      responsible: null,
-      sanctionProposals: null,
-      criminalProposals: null,
       workAccident:
         accident.ending === 'not_work_accident'
           ? false
           : accident.ending === 'registered'
             ? true
             : null,
-      character: null,
-      registration: null,
-      measures: [],
-      reportingDeadline: null,
-      copies: null,
     },
     ...(statement
       ? {

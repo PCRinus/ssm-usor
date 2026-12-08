@@ -170,23 +170,16 @@ function coverLetter(
       .map((file) => [file.id, file])
   );
   return {
-    number: null,
     date: recorded?.sent_on ?? null,
     recipient: sending.type === 'planned' ? sending.recipient : recorded!.recipient,
-    recipientAddress: null,
-    attention: null,
-    subject: null,
-    purpose: null,
-    preparedBy: null,
     items: [
       ...selectedIssuedRevisions(documents, documentIds).map(({ document }) => ({
         title: document.title,
-        pages: null,
       })),
       ...[...new Set(fileIds)].map((id) => {
         const file = evidence.get(id);
         if (!file) throw evidenceUnavailable();
-        return { title: file.original_file_name, pages: null };
+        return { title: file.original_file_name };
       }),
     ],
   };
