@@ -321,10 +321,15 @@ function fileStore(
       read(workAccidentStatementsBucket, path, 'read accident statement file'),
 
     /** The row must exist first; the policy follows its state. */
-    async writeStatementObject(path: string, bytes: Uint8Array, contentType: string) {
+    async writeStatementObject(
+      path: string,
+      bytes: Uint8Array,
+      contentType: string,
+      upsert = false
+    ) {
       const { error } = await storage
         .from(workAccidentStatementsBucket)
-        .upload(path, bytes, { contentType, upsert: false });
+        .upload(path, bytes, { contentType, upsert });
       if (error) throw fileError('write accident statement file', error);
     },
 

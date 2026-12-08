@@ -1878,6 +1878,34 @@ export interface ReportPortalStatementCorrection {
   note: string;
 }
 
+export type PortalStatementIdReadDocumentType =
+  (typeof PortalStatementIdReadDocumentType)[keyof typeof PortalStatementIdReadDocumentType];
+
+export const PortalStatementIdReadDocumentType = {
+  ci: 'ci',
+} as const;
+
+export type PortalStatementIdReadFormat =
+  (typeof PortalStatementIdReadFormat)[keyof typeof PortalStatementIdReadFormat];
+
+export const PortalStatementIdReadFormat = {
+  old: 'old',
+  electronic: 'electronic',
+} as const;
+
+export interface PortalStatementIdRead {
+  documentType: PortalStatementIdReadDocumentType;
+  format: PortalStatementIdReadFormat;
+  /** @nullable */
+  series: string | null;
+  /** @nullable */
+  number: string | null;
+  /** @nullable */
+  issuer: string | null;
+  /** @nullable */
+  issuedOn: string | null;
+}
+
 export type PortalSignatureRequestsResponseItemsItemKind =
   (typeof PortalSignatureRequestsResponseItemsItemKind)[keyof typeof PortalSignatureRequestsResponseItemsItemKind];
 
@@ -6479,6 +6507,101 @@ export const useReportPortalStatementCorrection = <
   TContext
 > => {
   return useMutation(getReportPortalStatementCorrectionMutationOptions(options), queryClient);
+};
+
+export const getReadPortalStatementIdUrl = (participantId: string, statementId: string) => {
+  return `/portal/participants/${participantId}/work-accident-statements/${statementId}/read-id`;
+};
+
+/**
+ * Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.
+ * @summary Read a Romanian identity card for a work accident statement
+ */
+export const readPortalStatementId = async (
+  participantId: string,
+  statementId: string,
+  readPortalStatementIdBody: Blob,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalStatementIdRead> => {
+  return apiFetch<PortalStatementIdRead>(getReadPortalStatementIdUrl(participantId, statementId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+    body: readPortalStatementIdBody,
+  });
+};
+
+export const getReadPortalStatementIdMutationKey = () => ['readPortalStatementId'] as const;
+
+export const getReadPortalStatementIdMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof readPortalStatementId>>,
+    TError,
+    ReadPortalStatementIdMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof readPortalStatementId>>,
+  TError,
+  ReadPortalStatementIdMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReadPortalStatementIdMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof readPortalStatementId>>,
+    ReadPortalStatementIdMutationVariables
+  > = (props) => {
+    const { participantId, statementId, data } = props ?? {};
+
+    return readPortalStatementId(participantId, statementId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReadPortalStatementIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof readPortalStatementId>>
+>;
+export type ReadPortalStatementIdMutationBody = Blob;
+export type ReadPortalStatementIdMutationError = ErrorType<ApiErrorResponse>;
+export type ReadPortalStatementIdMutationVariables = {
+  participantId: string;
+  statementId: string;
+  data: Blob;
+};
+
+/**
+ * Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.
+ * @summary Read a Romanian identity card for a work accident statement
+ */
+export const useReadPortalStatementId = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof readPortalStatementId>>,
+      TError,
+      ReadPortalStatementIdMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof readPortalStatementId>>,
+  TError,
+  ReadPortalStatementIdMutationVariables,
+  TContext
+> => {
+  return useMutation(getReadPortalStatementIdMutationOptions(options), queryClient);
 };
 
 export const getListPortalSignatureRequestsUrl = (participantId: string) => {

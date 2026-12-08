@@ -31,6 +31,8 @@ import {
   recordPortalNoticeRoute,
   setPortalLanguageRoute,
 } from './routes';
+import { readPortalStatementId } from './statement-id-read';
+import { readPortalStatementIdRoute } from './statement-id-read-routes';
 import {
   getPortalStatementRoute,
   listPortalStatementsRoute,
@@ -93,4 +95,5 @@ export const portalRouter = createRouter()
   .openapi(listPortalStatementsRoute, listPortalStatements)
   .openapi(getPortalStatementRoute, getPortalStatement)
   .openapi(savePortalStatementDraftRoute, savePortalStatementDraft)
-  .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection);
+  .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection)
+  .openapi(readPortalStatementIdRoute, readPortalStatementId);
