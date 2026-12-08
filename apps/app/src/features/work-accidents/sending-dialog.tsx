@@ -293,6 +293,13 @@ function SendingForm({
           <Field
             id="sending-recipient"
             label="Cui"
+            help={
+              step.step === 'fiam'
+                ? 'accidente.trimitere-fiam'
+                : step.step === 'communication' || step.step === 'dossier_to_itm'
+                  ? 'accidente.exemplare'
+                  : undefined
+            }
             mark="required"
             error={errors.recipient}
             className="sm:col-span-2"

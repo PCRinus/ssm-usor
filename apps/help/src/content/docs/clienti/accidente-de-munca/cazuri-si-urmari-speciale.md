@@ -29,7 +29,10 @@ sources:
   - apps/app/src/features/work-accidents/statements/medical-declaration.tsx
   - apps/portal/src/features/work-accidents/statement-form.tsx
   - apps/api/src/modules/work-accidents/cases.ts
+  - apps/api/src/modules/work-accidents/registers.ts
   - packages/contracts/src/work-accidents.ts
+  - supabase/migrations/20261209200000_work_accident_routes_endings.sql
+  - supabase/migrations/20261209210000_work_accident_registers.sql
 ---
 
 ## Actele cerute de inspector
@@ -48,9 +51,13 @@ Păstrează cazul deschis. Când împrejurările îndreptățesc presupunerea de
 
 După ce hotărârea care declară decesul rămâne definitivă, angajatorul persoanei dispărute comunică imediat ITM numărul și data hotărârii. Accidentul se înregistrează ca mortal, cu data decesului din hotărâre (H.G. nr. 1425/2006, art. 138 alin. (1)–(3)).
 
+În **Ce s-a întâmplat**, alege **Modifică**, bifează **Hotărârea judecătorească de declarare a decesului este definitivă** și salvează. La **Persoanele implicate**, actualizează urmarea la **Deces**. Pentru victima pe care o înregistrează clientul, continuă cu **FIAM** și **Registrele clientului** pe traseul **ITM**. Verifică data decesului din hotărâre când pregătești FIAM și registrele.
+
 ## Accident ușor
 
-Un accident ușor înseamnă **leziuni superficiale care necesită numai primele îngrijiri medicale** și **incapacitate de muncă mai scurtă de trei zile** (Legea nr. 319/2006, art. 5 lit. q)). Comunică evenimentul și încheie traseul cu înregistrarea în registrul din anexa nr. 17 (H.G. nr. 1425/2006, art. 108 alin. (1) și art. 141 alin. (1) lit. c)). Aplicația afișează pasul **FIAM** pentru accidentele de muncă pe care le înregistrează clientul.
+Un accident ușor înseamnă **leziuni superficiale care necesită numai primele îngrijiri medicale** și **incapacitate de muncă mai scurtă de trei zile** (Legea nr. 319/2006, art. 5 lit. q)). Comunică evenimentul și încheie traseul cu înregistrarea în registrul din anexa nr. 17 (H.G. nr. 1425/2006, art. 108 alin. (1) și art. 141 alin. (1) lit. c)).
+
+Pe traseul **Fără comisie (accident ușor)** nu există pasul **FIAM**. Într-un dosar pe traseul **Comisia angajatorului** sau **ITM**, FIAM se pregătește doar pentru victimele înregistrate de client care nu au urmarea **Accident ușor**.
 
 ## Procesul-verbal al accidentului ușor
 
@@ -72,5 +79,7 @@ După ce primești declarația, verifică împrejurările. Dacă evenimentul s-a
 ## Redeschiderea dosarului
 
 Dacă după încheiere se schimbă urmările pentru o victimă, alege **Redeschide dosarul** și actualizează datele victimei. Actele deja emise rămân în istoric. Dacă după incapacitatea temporară survine invaliditatea confirmată sau decesul, ITM de la locul evenimentului completează dosarul și întocmește un nou proces-verbal de cercetare (H.G. nr. 1425/2006, art. 121 alin. (1)).
+
+Când actualizezi urmarea de la **Incapacitate temporară de muncă** sau **Invaliditate evidentă** la **Invaliditate confirmată** ori **Deces**, dosarul trece pe traseul **ITM**. Se reiau **Actele cerute de inspector**, **Procesul-verbal de cercetare de la ITM**, **FIAM**, **Anexa FIAM**, după caz, și **Registrele clientului**. Rândul bazat pe FIAM anterior rămâne în registru până la avizarea noului FIAM, trimis după ce ai înregistrat noul proces-verbal. Data primirii procesului-verbal trebuie să fie cel târziu data trimiterii FIAM. La alte redeschideri, rândul reflectă datele curente la următoarea generare a registrelor.
 
 Folosește **Nu este accident de muncă** la încheiere când aceasta este concluzia cercetării consemnată în procesul-verbal. Acesta consemnează și măsurile de prevenire a unor cazuri asemănătoare (H.G. nr. 1425/2006, art. 130).

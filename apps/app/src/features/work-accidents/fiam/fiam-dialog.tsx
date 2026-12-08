@@ -25,6 +25,7 @@ import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
 import { Field } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { isoToDate } from '@/lib/dates';
 
@@ -589,7 +590,12 @@ export default function FiamForm({
     <DialogContent showCloseButton={!busy} data-testid={text.testId} className={text.width}>
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <DialogTitle>{text.title}</DialogTitle>
+          <div className="flex items-center gap-1">
+            <DialogTitle>{text.title}</DialogTitle>
+            {kind === 'form' && (
+              <HelpLink topic="accidente.coduri-fiam" label="Ajutor: Codurile din FIAM" />
+            )}
+          </div>
           <DialogDescription {...replayMask}>
             {kind === 'case'
               ? 'Se folosesc în toate formularele FIAM din dosar.'

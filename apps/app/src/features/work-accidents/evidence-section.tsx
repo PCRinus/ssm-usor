@@ -217,6 +217,7 @@ export function EvidenceSection({
   return (
     <SectionCard
       title="Probe"
+      help="accidente.probe"
       data-testid="work-accident-evidence"
       action={
         !readOnly && (

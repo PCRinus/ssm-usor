@@ -186,6 +186,7 @@ export function InvestigationStep(props: StepBodyProps) {
                 dates.setRequest({
                   title: 'Prelungește cercetarea',
                   label: 'Noul termen',
+                  help: 'accidente.prelungire',
                   value: step.extendedDueOn,
                   min: eventDay(accident),
                   future: true,

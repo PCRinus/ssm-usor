@@ -38,8 +38,6 @@ topics:
     heading: Anexa 14 la regulamentul intern
   - id: accidente.pune-in-dosar
     heading: Pune în dosar o declarație
-  - id: accidente.documente-in-portal
-    heading: Documentele lucrătorului după un accident
 sources:
   - docs/architecture/adr-022-participants-and-the-portal.md
   - docs/architecture/adr-023-advanced-electronic-signature.md

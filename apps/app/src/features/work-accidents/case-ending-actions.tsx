@@ -10,6 +10,7 @@ import { Check, ChevronDown, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { HelpLink } from '@/components/help-link';
 
 import type { AccidentCase } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
@@ -125,6 +126,13 @@ export function CaseEndingActions({ accident }: { accident: AccidentCase }) {
           (accident.ending === 'declaration_archived'
             ? 'Dosarul devine din nou editabil.'
             : 'Poți actualiza urmările. Actele emise rămân în dosar.')}
+        {reopening && (
+          <HelpLink
+            topic="accidente.redeschidere"
+            label="Ajutor: Redeschiderea dosarului"
+            className="ml-1"
+          />
+        )}
       </ConfirmDialog>
     </>
   );

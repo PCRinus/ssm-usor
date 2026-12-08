@@ -134,6 +134,13 @@ describe('a work accident case', () => {
     const itm = within(communication).getByTestId('work-accident-itm');
     expect(itm.textContent).toContain(itmDirectory.B.name);
     expect(within(communication).getByTestId('work-accident-step-send')).toBeTruthy();
+    const help = within(communication).getByRole('link', {
+      name: 'Ajutor: Comunicarea evenimentului',
+    });
+    expect(help.getAttribute('href')).toMatch(
+      /\/clienti\/accidente-de-munca\/#comunicarea-evenimentului$/
+    );
+    expect(help.closest('button')).toBeNull();
 
     expect(await screen.findByTestId('work-accident-delete')).toBeTruthy();
   });

@@ -23,6 +23,7 @@ import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { dateToIso } from '@/lib/dates';
 
@@ -206,7 +207,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                   </NativeSelect>
                 </Field>
                 {kind === 'missing_person' && (
-                  <div className="sm:col-span-2">
+                  <div className="flex items-start gap-1 sm:col-span-2">
                     <FactsCheck
                       form={form}
                       name="missingPersonCourtRuled"
@@ -215,6 +216,10 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                     >
                       Hotărârea judecătorească de declarare a decesului este definitivă
                     </FactsCheck>
+                    <HelpLink
+                      topic="accidente.persoana-disparuta"
+                      label="Ajutor: Persoană dispărută"
+                    />
                   </div>
                 )}
                 {place === otherPlace && (

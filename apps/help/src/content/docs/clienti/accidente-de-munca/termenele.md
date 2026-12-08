@@ -31,7 +31,7 @@ sources:
 | Trimiți FIAM pentru avizare                                                      | **3 zile lucrătoare**             | De la primirea avizului pe dosar sau a procesului-verbal de cercetare de la ITM | H.G. nr. 1425/2006, art. 140 alin. (2)                                          |
 | Trimiți anexa FIAM                                                               | **5 zile lucrătoare**             | De la încheierea incapacității temporare de muncă                               | H.G. nr. 1425/2006, art. 140 alin. (6), și Ordinul nr. 3/2007, art. 3 alin. (1) |
 
-La termenele în zile lucrătoare, aplicația sare peste sâmbete, duminici și sărbători legale. Cele 24 de ore curg și în zilele nelucrătoare. Dacă deschizi dosarul mai târziu, termenul poate apărea deja depășit. Pagina dosarului arată termenul fiecărui pas pe baza datei consemnate. Pașii scadenți azi sau depășiți apar și în **Ce ai de făcut**.
+La termenele în zile lucrătoare, aplicația sare peste sâmbete, duminici și sărbători legale. Cele 24 de ore curg și în zilele nelucrătoare. Dacă deschizi dosarul mai târziu, termenul poate apărea deja depășit. Pagina dosarului arată termenul fiecărui pas pe baza datei consemnate. Pașii scadenți azi sau depășiți apar și pe **Dashboard**, la **Ce ai de făcut**.
 
 ## Cum ceri prelungirea cercetării
 
@@ -43,7 +43,7 @@ După ce ai noul termen, folosește **Prelungește termenul** în **Cercetarea c
 
 În pasul **Avizul ITM**, alege **Avizul a venit** și trece data primirii.
 
-Urmărește separat termenele autorităților. De exemplu, ITM analizează, avizează și restituie dosarul comisiei în cel mult șapte zile lucrătoare de la primire (H.G. nr. 1425/2006, art. 125 alin. (2)–(4)).
+Urmărește separat termenele autorităților. ITM analizează, avizează și restituie dosarul comisiei în cel mult șapte zile lucrătoare de la primire (H.G. nr. 1425/2006, art. 125 alin. (2)).
 
 ## Dosarul refăcut după returnare
 

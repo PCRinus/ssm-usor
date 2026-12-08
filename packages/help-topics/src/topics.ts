@@ -30,10 +30,6 @@ export const helpTopics = {
     path: '/clienti/accidente-de-munca/cine-cerceteaza-si-cine-inregistreaza/',
     anchor: 'cine-înregistrează-fiecare-victimă',
   },
-  'accidente.citirea-buletinului': {
-    path: '/clienti/accidente-de-munca/dosarul-de-cercetare/',
-    anchor: 'datele-cărții-de-identitate',
-  },
   'accidente.coduri-fiam': {
     path: '/clienti/accidente-de-munca/fiam-si-anexa/',
     anchor: 'codurile-din-fiam',
@@ -49,10 +45,6 @@ export const helpTopics = {
   'accidente.declaratii': {
     path: '/clienti/accidente-de-munca/dosarul-de-cercetare/',
     anchor: 'declarații',
-  },
-  'accidente.documente-in-portal': {
-    path: '/clienti/angajati/portal-si-act-aditional/',
-    anchor: 'documentele-lucrătorului-după-un-accident',
   },
   'accidente.dosarul-refacut': {
     path: '/clienti/accidente-de-munca/termenele/',

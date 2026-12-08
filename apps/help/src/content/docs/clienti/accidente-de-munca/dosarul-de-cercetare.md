@@ -10,8 +10,6 @@ topics:
     heading: Procesul-verbal al modificărilor la locul evenimentului
   - id: accidente.declaratii
     heading: Declarații
-  - id: accidente.citirea-buletinului
-    heading: Datele cărții de identitate
   - id: accidente.probe
     heading: Probe și ordinea documentelor
   - id: accidente.cercetarea-comisiei
@@ -39,11 +37,11 @@ sources:
 
 ## Nota de constatare la fața locului
 
-Pentru cercetarea comisiei, pregătește **Nota de constatare la fața locului** imediat după eveniment și dă-o angajatorului la semnat. Consemnează ce s-a constatat despre poziția victimei, echipamentul individual de protecție, starea echipamentului de muncă și alte indicii (H.G. nr. 1425/2006, art. 122 alin. (1) lit. c)).
+Pentru cercetarea comisiei, pregătește **Nota de constatare la fața locului** imediat după eveniment și dă-o angajatorului la semnat. Consemnează ce s-a constatat despre poziția victimei, echipamentul individual de protecție, starea echipamentului de muncă și alte indicii. Dacă fișa individuală de instruire este pe hârtie, consemnează în notă că a fost închisă prin barare și semnătură (H.G. nr. 1425/2006, art. 122 alin. (1) lit. c)).
 
 ## Procesul-verbal al modificărilor la locul evenimentului
 
-Păstrează locul în starea rezultată din eveniment până la acordul celor care cercetează. H.G. nr. 1425/2006, art. 111, permite intervenția dacă păstrarea stării ar provoca alte evenimente, ar agrava starea accidentaților sau ar pune vieți în pericol. Dacă locul a fost modificat, anexează schițe ori fotografii, după posibilități, și pregătește **Procesul-verbal al modificărilor la locul evenimentului** pentru semnătura angajatorului sau a reprezentantului său legal.
+Păstrează locul în starea rezultată din eveniment până la acordul celor care cercetează. Intervenția este permisă dacă păstrarea stării ar provoca alte evenimente, ar agrava starea accidentaților sau ar pune vieți în pericol (H.G. nr. 1425/2006, art. 111 alin. (1)). Dacă trebuie să modifici locul, fă schițe ori fotografii, după posibilități. Identifică și ridică obiectele care poartă urme ale evenimentului și predă-le celor care cercetează (art. 111 alin. (2)). Consemnează schimbările în **Procesul-verbal al modificărilor la locul evenimentului** pentru semnătura angajatorului sau a reprezentantului său legal (art. 111 alin. (3)).
 
 ## Declarații
 
@@ -76,7 +74,7 @@ Adaugă explicații la schițe și la fotografii și verifică dacă fotografiil
 
 ## Dosarul trimis la ITM pentru avizare
 
-În pasul **Dosarul trimis la ITM pentru avizare**, urmează lista **Lipsesc încă din dosar** și alege **Generează dosarul**. Înainte de **Emite dosarul**, verifică ordinea, numerotarea și faptul că opisul arată numărul de file pentru fiecare document și totalul. Actele în afara procesului-verbal sunt identificate ca anexe. Pe exemplarul de depus, membrii comisiei semnează filele, iar paginile și spațiile albe se barează (H.G. nr. 1425/2006, art. 123 lit. a)–d)).
+În pasul **Dosarul trimis la ITM pentru avizare**, urmează lista **Lipsesc încă din dosar** și alege **Generează dosarul**. Înainte de **Emite dosarul**, verifică ordinea și faptul că opisul arată numărul de file pentru fiecare document și totalul. Actele în afara procesului-verbal sunt identificate ca anexe, iar paginile și spațiile albe se barează (H.G. nr. 1425/2006, art. 123 lit. b)–d)). Pentru dosarul comisiei, art. 123 lit. a) descrie filele numerotate, semnate de membrii comisiei și ștampilate cu ștampila angajatorului.
 
 Trimite dosarul comisiei la ITM pe raza căruia s-a produs evenimentul, pentru verificare și avizare (H.G. nr. 1425/2006, art. 125 alin. (1)). Apoi folosește **Înregistrează trimiterea**. Dacă primești documentele înapoi cu observații, vezi [Dosarul refăcut după returnare](/clienti/accidente-de-munca/termenele/#dosarul-refăcut-după-returnare).
 

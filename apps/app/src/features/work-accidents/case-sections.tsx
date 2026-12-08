@@ -86,7 +86,12 @@ export function CaseFactsSection({
             {accident.description}
           </span>
         </SummaryRow>
-        <SummaryRow label="Cercetează">
+        <SummaryRow
+          label="Cercetează"
+          help={
+            accident.route === 'minor' ? 'accidente.accident-usor' : 'accidente.cine-cerceteaza'
+          }
+        >
           {investigatorLabel(accident.route, itmName)}
           {accident.routeOverride && accident.suggestedRoute !== 'itm' && (
             <SummaryNote>Ales de tine</SummaryNote>

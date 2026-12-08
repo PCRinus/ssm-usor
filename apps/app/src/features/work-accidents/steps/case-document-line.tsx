@@ -23,6 +23,7 @@ import { type ReactNode, useState } from 'react';
 
 import { apiErrorReason } from '@/api/http';
 import { openedHere } from '@/app/opener';
+import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { DocumentConfirmDialog } from '@/features/documents/document-confirm-dialog';
 import { formatRoDateOf } from '@/lib/dates';
@@ -143,7 +144,16 @@ export function CaseDocumentLine({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <FileText aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 font-medium">{name}</span>
+        <span className="min-w-0 flex-1 font-medium">
+          {name}
+          {typeKey === 'work_accident_fiam' && draft && (
+            <HelpLink
+              topic="accidente.verificare-fiam"
+              label="Ajutor: Verifică FIAM înainte de semnare"
+              className="ml-1"
+            />
+          )}
+        </span>
         {!documents.isError && (
           <span data-testid="work-accident-document-state" className="text-muted-foreground">
             {documents.isPending ? 'Se încarcă…' : revisionState(document)}

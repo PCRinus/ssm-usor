@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { printedDate } from '@ssm-usor/contracts';
+import type { HelpTopic } from '@ssm-usor/help-topics/topics';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -25,6 +26,7 @@ export type DateDialogRequest = {
   title: string;
   description?: string;
   label: string;
+  help?: HelpTopic;
   value: string | null;
   // The event's day: nothing in the case happens before it.
   min: string;
@@ -95,7 +97,13 @@ function DateForm({ request, onClose }: { request: DateDialogRequest; onClose: (
           {request.description && <DialogDescription>{request.description}</DialogDescription>}
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5">
-          <Field id="date-dialog-date" label={request.label} mark="required" error={errors.date}>
+          <Field
+            id="date-dialog-date"
+            label={request.label}
+            help={request.help}
+            mark="required"
+            error={errors.date}
+          >
             <Controller
               control={form.control}
               name="date"

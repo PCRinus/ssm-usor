@@ -31,6 +31,7 @@ import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field, FieldMessage } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { clientFileAccept } from '@/features/client-files/client-file-format';
 import { commonFailure } from '@/lib/api-errors';
@@ -176,7 +177,10 @@ function IntakeForm({
     >
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <DialogTitle>Anunță un eveniment</DialogTitle>
+          <div className="flex items-center gap-1">
+            <DialogTitle>Anunță un eveniment</DialogTitle>
+            <HelpLink topic="accidente.prezentare" label="Ajutor: Anunță un eveniment" />
+          </div>
           <DialogDescription>
             Completezi acum ce se știe; restul adaugi pe parcurs.
           </DialogDescription>
@@ -284,6 +288,11 @@ function IntakeForm({
                     <span className="font-semibold" data-testid="intake-route">
                       {routeLabels[outlook.route]}
                     </span>
+                    <HelpLink
+                      topic="accidente.cine-cerceteaza"
+                      label="Ajutor: Cine cercetează"
+                      className="ml-1"
+                    />
                   </p>
                   {outlook.communication && (
                     <CommunicationDeadline step={outlook.communication} route={outlook.route} />
@@ -348,6 +357,11 @@ function CommunicationDeadline({
     <p data-testid="intake-communication">
       Comunicarea evenimentului:{' '}
       <span className={cn('font-semibold', deadlineToneText[deadline.tone])}>{deadline.text}</span>
+      <HelpLink
+        topic="accidente.termene"
+        label="Ajutor: Termenele angajatorului"
+        className="ml-1"
+      />
     </p>
   );
 }

@@ -24,6 +24,8 @@ sources:
   - apps/api/src/modules/work-accidents/registers.ts
   - packages/contracts/src/work-accidents.ts
   - packages/document-engine/src/event-registers.ts
+  - supabase/migrations/20261209200000_work_accident_routes_endings.sql
+  - supabase/migrations/20261209210000_work_accident_registers.sql
 ---
 
 ## Cum alegi cine cercetează
@@ -55,8 +57,8 @@ Regula este că accidentul îl înregistrează angajatorul victimei, pe baza pro
 H.G. nr. 1425/2006, art. 141 alin. (1)–(2), prevede patru registre. Aplicația adaugă rândurile astfel.
 
 - **Anexele nr. 15 și 18.** După ce înregistrezi avizarea FIAM de către ITM, anexa nr. 15 cuprinde câte un rând pentru fiecare persoană accidentată pe care o înregistrează clientul. În anexa nr. 18 intră și persoanele cu cel puțin patru zile lucrătoare de incapacitate temporară. Aplicația numără zilele lucrătoare din perioadele de incapacitate consemnate în dosar și lasă deoparte ziua accidentului. Pentru o perioadă încă deschisă, numără până în ziua curentă.
-- **Anexele nr. 16 și 17.** Rândul pentru incidentul periculos sau pentru accidentul ușor apare după ce închizi dosarul ca înregistrat. Anexa nr. 17 preia și accidentele ușoare din dosarele cercetate de comisie sau de ITM.
+- **Anexele nr. 16 și 17.** Rândul pentru incidentul periculos sau pentru accidentul ușor apare după ce închizi dosarul cu starea **Înregistrat**. Aceeași stare este necesară pentru rândurile din anexa nr. 17 din dosarele cercetate de comisie sau de ITM.
 
-Dacă redeschizi un dosar, registrul păstrează pentru persoana respectivă rândul bazat pe FIAM deja avizat. Îl actualizează după ce înregistrezi avizarea noului FIAM.
+După redeschidere, rândul din registru reflectă datele curente la următoarea generare. Dacă schimbi urmarea din **Incapacitate temporară de muncă** sau **Invaliditate evidentă** în **Invaliditate confirmată** ori **Deces**, registrul păstrează rândul bazat pe FIAM anterior. Îl actualizează când consemnezi avizarea noului FIAM, dacă ai înregistrat noul proces-verbal de cercetare de la ITM înainte de trimitere și data primirii lui este cel târziu data trimiterii FIAM. Vezi [Redeschiderea dosarului](/clienti/accidente-de-munca/cazuri-si-urmari-speciale/#redeschiderea-dosarului).
 
 Registrele preiau datele disponibile despre eveniment, loc, persoana accidentată, trimiterea comunicării către ITM și, după caz, leziunile și cauzele consemnate în FIAM. Rubricile pentru care lipsesc date rămân goale, ca să le completezi de mână. După rândurile din aplicație găsești rânduri libere pentru evidența ținută pe hârtie. La un client fără cazuri înregistrate, toate rândurile rămân libere.

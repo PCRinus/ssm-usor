@@ -121,7 +121,7 @@ Dedesubt, **Ce e de făcut** strânge ce așteaptă acum la client, cel mai urge
 
 Sub el sunt toate secțiunile clientului, în trei grupe. Fiecare rând arată pe scurt în ce stare e secțiunea, de exemplu **Complet**, „3 date de completat” sau „termen depășit”:
 
-- **Lucrători și instruiri**: **Lucrători** (vezi [Lucrători](/clienti/angajati/)), **Program de instruire și responsabili**, **Instruiri ținute** și **Portal și semnături**;
+- **Lucrători și instruiri** include **Lucrători** (vezi [Lucrători](/clienti/angajati/)), **Program de instruire și responsabili**, **Instruiri ținute**, **Portal și semnături** și [**Accidente de muncă**](/clienti/accidente-de-munca/).
 - **Documentație**: **Documentație SSM** și **Documentație SU** (vezi [Documentația SSM](/clienti/documente-ssm/) și [Documentația SU](/clienti/documente-su/)), **Contract**, contractul de prestări servicii cu clientul, pe care îl văd doar adminii, și **Alte documente**;
 - **Datele clientului**: **Firmă, reprezentant și contacte** și **Puncte de lucru**, amândouă pe pagina **Firmă și puncte de lucru** (vezi [Firmă și puncte de lucru](/clienti/detalii/)), **Mijloace de apărare** și **Posturi și riscuri**.
 

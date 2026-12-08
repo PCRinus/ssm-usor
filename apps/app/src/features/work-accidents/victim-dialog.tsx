@@ -193,7 +193,11 @@ function VictimForm({
               ))}
             </NativeSelect>
           </Field>
-          <Field id="victim-registration" label="Înregistrează accidentul">
+          <Field
+            id="victim-registration"
+            label="Înregistrează accidentul"
+            help="accidente.cine-inregistreaza"
+          >
             <NativeSelect
               id="victim-registration"
               data-testid="victim-registration"
