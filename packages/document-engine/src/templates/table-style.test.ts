@@ -1,6 +1,8 @@
 import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
+import { setSamples } from '../../tools/set-samples';
+import { renderDocument } from '../render';
 import { signingTypeKeys } from '../signing';
 import { keepTablesTogether } from '../table-keep';
 import { documentTextOf, entries, fireFiles, read } from './read';
@@ -150,7 +152,12 @@ describe('the table house style of the occupational safety set', () => {
   });
 
   it.each(ssmFiles)('%s keeps its tables together as the merge does', (name) => {
-    const body = bodyOf(name);
+    const body =
+      name === '7.1_event_registers.docx'
+        ? new PizZip(renderDocument(read(name), setSamples[0]!.data))
+            .file('word/document.xml')!
+            .asText()
+        : bodyOf(name);
     expect(keepTablesTogether(body) === body).toBe(true);
   });
 

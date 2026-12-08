@@ -23,7 +23,9 @@ export function eventRegisterData(rows: EventRegisterRows) {
     eventRegisterAnnexes.map((annex) => {
       const entries = rows[annex];
       const { columns, rows: pageRows } = registers[annex];
-      const blanks = Array.from({ length: Math.max(3, pageRows - entries.length) }, () => ({
+      const blankRows =
+        entries.length === 0 ? pageRows : Math.max(3, pageRows - entries.length - 2);
+      const blanks = Array.from({ length: blankRows }, () => ({
         cells: Array.from({ length: columns - 1 }, () => ''),
       }));
       return [annex, [...entries, ...blanks]];
