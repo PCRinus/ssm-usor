@@ -1111,11 +1111,90 @@ the four fields by name, the examiner left to the fields, and an error without `
 typesetting checks of every template apply to it. `preview` renders a hiring pass of seven of ten
 with an examiner and an annual pass without one.
 
+## The documents of an accident case
+
+The documents a commission drafts for an accident or a dangerous incident
+([ADR 050](architecture/adr-050-work-accidents.md)) belong to the case, not to a client's set:
+their manifest entries are marked `perCase`, have no number, and `belongsToSet` in
+`src/template-store.ts` keeps them, with the per-employee sheets, out of every set and its
+checks. They are ours, after the models and chapters of H.G. 1425/2006, drawn as plain OOXML on
+the sheets' package (`build_sheets.write`, its running header naming the document on every page
+with "Pag. X din Y") by `tools/import/build_work_accidents.py`, and then swept:
+
+```bash
+pnpm --filter @ssm-usor/document-engine build-work-accidents
+cd packages/document-engine && docker run --rm --entrypoint python3 -v "$PWD:/work" \
+  gotenberg/gotenberg:8 /work/tools/import/import_templates.py --sweep accident_communication \
+  accident_commission_appointment accident_scene_note accident_scene_changes accident_statement \
+  accident_statement_copy accident_investigation_report accident_dossier_index accident_cover_letter
+```
+
+| Type key                          | Document                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| `accident_communication`          | Annex 13, the communication (art. 108–109): three victims a block, a fourth opens another  |
+| `accident_commission_appointment` | The employer's decision naming the commission (art. 29 (1) a) of Legea 319/2006, art. 116) |
+| `accident_scene_note`             | The note made on the scene (art. 122 (1) c)), signed by its author and the employer        |
+| `accident_scene_changes`          | The employer's record of the scene's changes before the investigation (art. 111 (3))       |
+| `accident_statement`              | Annex 14, the statement, with its attestation block (art. 123 g))                          |
+| `accident_statement_copy`         | Its typed copy, „Conform cu originalul” signed by a commission member (art. 123 h))        |
+| `accident_investigation_report`   | The investigation report, chapters a) to w) of art. 128 as art. 129 sets them              |
+| `accident_dossier_index`          | The opis: each document, its annex number, its pages and their range, the total (art. 123) |
+| `accident_cover_letter`           | The letter that sends the case's documents: to whom, what, from the client                 |
+
+A fact the case lacks never stops a document: a form's rubric stays an empty box, a section
+without its text prints ruled rows, an empty list a few blank rows, and a fact named in a
+sentence a line of underscores (`FILLED` in the script), all to fill in by hand. The employer
+signs in the house signing space, captioned „semnătura și ștampila”; neither annex nor the ITM
+Iași models print „L.S.”. Signing spaces side by side keep their captions on one line. The
+scene note ends with a table where the witnesses sign, as the Iași model has them sign, and a
+statement without its text, a paper one, ends with a continuation page the declarant signs, as
+annex 14's note asks. A statement given in the portal is drawn with `form.on`: the declarant's
+signing space on the statement, and the member's „Conform cu originalul” on its typed copy,
+become content controls, `statement_sig_declarant` and `copy_sig_member`, which the signer turns
+into signature fields as on the test sheet; drawn without it, both keep the grey caption to sign
+by hand. The forms keep their double forms ("a fost accidentat/au fost accidentați"), and the
+last field before a signature is kept on its page.
+
+`buildWorkAccidentDocumentData(context)` in `src/work-accidents.ts` builds the merge data from a
+`WorkAccidentDocumentContext`, which knows nothing of the database: the client, the event, the
+victims, the commission, and each document's own part, every one optional. It prints a victim
+"MIHĂILESCU Andrei", counts age and seniorities on the day of the event, ticks an individual or
+collective accident from the number of victims, says who registers each accident (chapter r))
+and, for a temporary incapacity of one or two victims, the only accident an employer's commission
+investigates, lists the copies of art. 132 (1) a) and b) (chapter u)) unless the case says otherwise;
+it numbers the dossier's pages on from one document to the next, the range and total left blank
+from the first document whose pages are not counted. `src/work-accidents.test.ts` holds every
+template to that data with a full and a sparse case (`tools/work-accident-samples.ts`, which
+`preview` renders too): every placeholder known, every sample printed whole, the blanks, the
+second block of victims, the statement's attestation and copy, and the report's chapters in order.
+
+## FIAM and its annex
+
+`build-fiam` builds the two boxed forms in `templates/case` on `build_sheets.py` using Python's
+standard library, reading the checkbox labels from the contracts' FIAM classifications.
+The approved main form uses 10 pt Arial with 9 pt for the dense tables. K18, K20 and K22
+print the code and label of the material-agent row the context names by its row id. A
+published code can carry several meanings, one printed row each, so the row id, not the
+code, is the selection. An unknown choice key or row id is an error.
+
+The engine's `FiamContext` and `FiamAnnexContext` take values formatted for the forms and
+selections keyed by rubric. Use empty strings for blank fields. The builders expand the
+selections to checkbox conditions and reserve at least five rows for additional CAEN
+activities. FIAM A2 and Annex A1 default to the ITM of the employer's seat. The annex
+context allows an explicit registering ITM. The ITM the annex is sent to (Norme art. 140
+(6)) is a recipient, not a field of the annex.
+
+```bash
+pnpm --filter @ssm-usor/document-engine build-fiam
+pnpm --filter @ssm-usor/document-engine citations
+pnpm --filter @ssm-usor/document-engine preview
+```
+
 ## Registering the templates
 
 Three manifests are registered: the pack's, `templates/other/manifest.json`, and the
-fire-safety set's, `templates/fire/manifest.json`. A per-employee entry is registered like
-any other.
+fire-safety set's, `templates/fire/manifest.json`. Per-employee and per-case entries in the
+pack's manifest are registered alongside the numbered entries.
 
 The API does not read the repository: it takes a template from Storage, by the version the
 registry gives it. One script brings the two in line with `templates/`:
@@ -1167,7 +1246,8 @@ the `art. N … din` just before it. A range names each of its articles, since t
 articles one by one, but not those the portal lists as repealed (`repealedInRanges`: H.G.
 1425/2006 art. 155 and 156), which the monitor would hold for review on every check; `17¹` stays one article, and a number without `art.` counts only inside a
 list. Each citation records its template, paragraph and the innermost `{{#…}}` or `{{^…}}` section
-it sits in: for a reference after the act, the section its article stands in.
+it sits in: for a reference after the act, the section its article stands in. A reference
+written `Ordinul 3/2007 – anexa 1` names the annex for monitoring.
 
 ```bash
 pnpm --filter @ssm-usor/document-engine citations   # rewrites templates/citations.json

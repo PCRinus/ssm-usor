@@ -15,6 +15,7 @@ import {
   employeeTrainingStateFilterSchema,
   minutesRange,
 } from './trainings';
+import { workerFactsPatchSchema, workerFactsSchema } from './worker-facts';
 
 const text = ([min, max]: readonly [number, number]) => z.string().trim().min(min).max(max);
 const optionalText = (min: number, max: number) => text([min, max]).nullish();
@@ -99,6 +100,7 @@ export const createEmployeeRequestSchema = z
     commuteMeans: z.array(commuteMeanSchema).max(20).nullish(),
     commuteMeansOther: optionalText(1, commuteMeansOtherMaxLength),
     commuteMinutes: z.number().int().min(minutesRange.min).max(minutesRange.max).nullish(),
+    workerFacts: workerFactsPatchSchema.optional(),
   })
   .superRefine((body, ctx) => {
     if (body.birthDate && body.birthDate >= body.hiredAt) {
@@ -237,6 +239,7 @@ export const employeeSchema = z.object({
   commuteMeans: z.array(commuteMeanSchema),
   commuteMeansOther: z.string().nullable(),
   commuteMinutes: z.number().int().nullable(),
+  workerFacts: workerFactsSchema,
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
   archivedAt: z.iso.datetime({ offset: true }).nullable(),

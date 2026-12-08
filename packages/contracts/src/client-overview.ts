@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { clientTrainingSchema, documentationStates, serviceContractStates } from './clients';
 import type { JobPositionDecision, MissingDocumentData, RiskEvaluationGap } from './documents';
 import type { RiskEvaluationKind } from './risk-evaluations';
+import { workAccidentOverviewSchema } from './work-accidents';
 
 /**
  * Where each piece of missing document data is filled in. The client's details are split in two:
@@ -146,6 +147,7 @@ export const clientOverviewSchema = z.object({
   // As the list of clients counts it.
   training: clientTrainingSchema,
   lastTrainingHeldOn: z.iso.date().nullable(),
+  workAccidents: workAccidentOverviewSchema,
   // Every slot still to sign, as the client's Portal tab lists them.
   pendingSignatureCount: countSchema,
   documentation: z.object({

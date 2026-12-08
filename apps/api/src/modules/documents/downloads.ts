@@ -7,7 +7,7 @@ import type { FileStore } from '../../lib/files';
 import type { PdfConverter } from '../../lib/pdf';
 import { fileNameOf } from '../../lib/text';
 import { renderSnapshotAnnexes, withAnnexes } from './annexes';
-import { newest, readDocument } from './rows';
+import { newest, readDocument, wordPathOf } from './rows';
 import { annexDomainOf, snapshotAnnexes } from './snapshot';
 
 /**
@@ -97,7 +97,7 @@ export async function documentWordFile(
   revisionId: string
 ) {
   const revision = await readRevision(db, documentId, revisionId);
-  const common = await files.readDocument(revision.docx_path);
+  const common = await files.readDocument(wordPathOf(revision));
   return {
     fileName: `${documentFileName(revision.document)} - rev. ${revision.revision}.docx`,
     bytes: await withAnnexes(db, revision.document.type_key, revision.data_snapshot, common),

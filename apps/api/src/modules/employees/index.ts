@@ -8,6 +8,7 @@ import {
   updateEmployee,
   updateEmployeeJobPosition,
   updateEmployeeStatus,
+  updateWorkerFacts,
 } from './handlers';
 import {
   createEmployeeRoute,
@@ -18,6 +19,7 @@ import {
   updateEmployeeJobPositionRoute,
   updateEmployeeRoute,
   updateEmployeeStatusRoute,
+  updateWorkerFactsRoute,
 } from './routes';
 
 export const employeesRouter = createRouter()
@@ -28,4 +30,5 @@ export const employeesRouter = createRouter()
   .openapi(updateEmployeeRoute, updateEmployee)
   .openapi(updateEmployeeStatusRoute, updateEmployeeStatus)
   .openapi(updateEmployeeJobPositionRoute, updateEmployeeJobPosition)
+  .openapi(updateWorkerFactsRoute, updateWorkerFacts)
   .openapi(listOrganizationEmployeesRoute, listOrganizationEmployees);

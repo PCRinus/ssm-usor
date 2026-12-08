@@ -26,6 +26,7 @@ import {
   type UpstreamCall,
   upstreamCalls,
 } from '../../test/upstream';
+import { registerCaseFixture } from '../work-accidents/registers.fixture';
 import { buildDocumentContext } from './context';
 import { bankQuestions, facts as contextFacts } from './context.fixture';
 import { buildFireSafetyContext, fireSafetyDocumentData } from './fire-safety';
@@ -38,7 +39,8 @@ import { sensitiveGroupsEvaluation, workshopEvaluation } from './risk-evaluation
 // that the data lacks is refused, as the engine does. A file's text is its bytes read as text. A
 // rendered annex is its data as JSON, with its set and its text; a Word file with annexes is
 // the common part's text and the annexes, as JSON.
-vi.mock('@ssm-usor/document-engine', () => {
+vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
+  const engine = await importOriginal<typeof import('@ssm-usor/document-engine')>();
   const printedBy: Record<string, string[]> = {
     cover_decisions: ['branding', 'provider', 'workersRepresentativeDecision'],
     decision_training: ['training', 'workplaceManagers'],
@@ -58,7 +60,7 @@ vi.mock('@ssm-usor/document-engine', () => {
     fire_annual_report: ['fire'],
     fire_own_instructions: ['annexes', 'noAnnexes'],
     fire_training_themes: ['fire', 'fireThemes'],
-    event_registers: ['branding'],
+    event_registers: ['branding', 'eventRegisters'],
   };
   class TemplateError extends Error {
     constructor(
@@ -69,6 +71,7 @@ vi.mock('@ssm-usor/document-engine', () => {
     }
   }
   return {
+    ...engine,
     TemplateError,
     SigningAgreementDataError: class SigningAgreementDataError extends Error {},
     renderAnnex: (
@@ -406,6 +409,7 @@ type Upstream =
   | 'workplaces'
   | 'riskEvaluations'
   | 'riskZones'
+  | 'eventRegisters'
   | 'fireSafety'
   | 'fireEquipment'
   | 'fireInstallations'
@@ -462,6 +466,7 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
     '/rest/v1/client_workplaces': () => handlers.workplaces?.() ?? Response.json([workplaceRow]),
     '/rest/v1/risk_evaluations': () =>
       handlers.riskEvaluations?.() ?? Response.json(evaluationRows),
+    '/rest/v1/work_accident_cases': () => handlers.eventRegisters?.() ?? Response.json([]),
     '/rest/v1/risk_zones': () => handlers.riskZones?.() ?? Response.json([]),
     '/rest/v1/client_fire_safety': () => handlers.fireSafety?.() ?? Response.json(fireSafetyRow),
     '/rest/v1/fire_equipment': () =>
@@ -894,6 +899,18 @@ describe('GET /clients/{clientId}/documents', () => {
     expect(calls('/rest/v1/client_documents')[0]!.url.searchParams.get('document_group')).toBe(
       'eq.documentation_set'
     );
+    const documentReads = upstreamCalls().filter(
+      ({ method, url }) => method === 'GET' && url.pathname === '/rest/v1/client_documents'
+    );
+    expect(documentReads.some(({ url }) => isConditionalDocumentsRead(url))).toBe(true);
+    for (const { url } of documentReads) {
+      expect(url.searchParams.get('work_accident_case_id')).toBe('is.null');
+    }
+    const ownInstructions = calls('/rest/v1/document_revisions');
+    expect(ownInstructions.length).toBeGreaterThan(0);
+    for (const { url } of ownInstructions) {
+      expect(url.searchParams.get('client_documents.work_accident_case_id')).toBe('is.null');
+    }
     expect(body.items[0]).toMatchObject({
       typeKey: 'decision_first_aid',
       decisionNumber: 3,
@@ -1353,7 +1370,8 @@ describe('POST /clients/{clientId}/documents/generate', () => {
   it('makes the annex on the electronic signature only for a client with participants', async () => {
     const annexTemplate = {
       type_key: 'signing_regulation_annex',
-      title: 'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire',
+      title:
+        'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor',
       document_template_versions: [
         { id: 'v5', version: 1, storage_path: 'built-in/signing_regulation_annex/one.docx' },
       ],
@@ -2247,6 +2265,22 @@ describe('"Date modificate"', () => {
       risk_assessment: true,
       prevention_plan: true,
     });
+  });
+
+  it('marks generated 7.1 drafts as out of date when a case first enters the registers', async () => {
+    const eventRegisters = () => Response.json([registerCaseFixture()]);
+    expect(
+      await dataChanged(['cover_event_registers', 'event_registers'], { eventRegisters })
+    ).toEqual({ cover_event_registers: false, event_registers: true });
+    mockUpstream({
+      eventRegisters,
+      documents: () =>
+        Response.json([draftOf('event_registers', { client: printedClient, branding: true })]),
+    });
+    const list = clientDocumentListResponseSchema.parse(
+      await (await request(`/clients/${clientId}/documents`)).json()
+    );
+    expect(list.items[0]?.draft?.dataChanged).toBe(true);
   });
 
   it('marks a draft for a gap in a name it printed, and not one that printed none of it', async () => {

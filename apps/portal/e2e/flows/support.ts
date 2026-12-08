@@ -1,3 +1,4 @@
+import { expect, type Page } from '@playwright/test';
 import {
   captchaToken,
   e2ePassword as password,
@@ -29,6 +30,7 @@ export async function api<T>(
   if (!response.ok) {
     throw new Error(`${init.method} ${path}: ${response.status} ${await response.text()}`);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -87,6 +89,7 @@ export async function createProvider(
     clientId: client.data.id as string,
     organizationId: organization.data.id as string,
     userId: user.data.user.id,
+    email,
   };
 }
 
@@ -188,6 +191,69 @@ export async function answerKey(organizationId: string, domain: 'ssm' | 'su', te
         .map((option) => option.text),
     ])
   );
+}
+
+type Provider = Awaited<ReturnType<typeof createProvider>>;
+
+export async function createAccidentCase(
+  provider: Provider,
+  {
+    workplaceId,
+    employeeId,
+    consequence,
+    start = 'event',
+  }: {
+    workplaceId: string;
+    employeeId: string;
+    consequence: 'minor' | 'temporary_incapacity';
+    start?: 'event' | 'medical_certificate';
+  }
+) {
+  const created = await api<{
+    case: { id: string; updatedAt: string; victims: { id: string }[] };
+  }>(`/clients/${provider.clientId}/work-accidents`, provider.token, {
+    method: 'POST',
+    body: {
+      start,
+      kind: 'accident',
+      occurredAt: '2026-11-14T08:40:00Z',
+      place: { type: 'client_workplace', workplaceId },
+      description: 'A alunecat pe rampa de descărcare.',
+      victims: [{ person: { type: 'employee', employeeId }, consequence, incapacityPeriods: [] }],
+    },
+  });
+  return {
+    ...created.case,
+    base: `/clients/${provider.clientId}/work-accidents/${created.case.id}`,
+  };
+}
+
+export async function appointCommission(
+  provider: Provider,
+  accident: { base: string; updatedAt: string }
+) {
+  await api(`${accident.base}/commission`, provider.token, {
+    method: 'PUT',
+    body: {
+      expectedUpdatedAt: accident.updatedAt,
+      members: [
+        { role: 'chair', person: { type: 'organization_member', userId: provider.userId } },
+        { role: 'member', person: { type: 'named', name: 'Florin Stan', jobTitle: 'Șef de tură' } },
+        { role: 'member', person: { type: 'named', name: 'Elena Dobre', jobTitle: 'Gestionar' } },
+      ],
+    },
+  });
+}
+
+export async function signIn(page: Page, email: string) {
+  await page.goto('/sign-in');
+  await page.getByTestId('sign-in-address').fill(email);
+  await page.getByTestId('sign-in-request').click();
+  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
+  await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
+  await page.getByTestId('sign-in-code').press('Enter');
+  await page.getByTestId('privacy-notice-accept').click();
+  await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
 export async function cleanUp() {

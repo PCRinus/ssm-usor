@@ -1,0 +1,200 @@
+import type { RouteHandler } from '@hono/zod-openapi';
+import {
+  importErrorReasons,
+  statementIdReadErrorReasons,
+  statementIdReadLimits,
+  workAccidentStatementErrorReasons,
+} from '@ssm-usor/contracts';
+import {
+  GatewayError,
+  ModelAnswerError,
+  statementIdFields,
+  statementIdReadRequest,
+} from '@ssm-usor/import';
+import { StorageApiError } from '@supabase/supabase-js';
+import type { Context } from 'hono';
+
+import { createLastingAdminClient } from '../../lib/admin-db';
+import { fromDatabaseError } from '../../lib/db';
+import type { ApiEnv } from '../../lib/env';
+import { ApiError, errorStatus } from '../../lib/errors';
+import { adminFileStore } from '../../lib/files';
+import { later } from '../../lib/later';
+import {
+  createPortalReadClient,
+  employeeOfParticipation,
+  participationOf,
+} from '../../lib/participant';
+import { contentMatches } from '../client-files/file-type';
+import { creditPolicy } from '../credits/policy';
+import { creditsStore } from '../credits/store';
+import { dataUrl } from '../imports/pipeline-files';
+import { importModel } from '../imports/settings';
+import {
+  type readPortalStatementIdRoute,
+  statementPhotoTooLarge,
+} from './statement-id-read-routes';
+
+async function requireOwnOpenStatement(
+  c: Context<ApiEnv>,
+  participantId: string,
+  statementId: string
+) {
+  const participation = participationOf(c, participantId);
+  const { clientId, employeeId } = employeeOfParticipation(participation);
+  const { organizationId } = participation;
+  const { data, error } = await createPortalReadClient(c)
+    .from('work_accident_statements')
+    .select(
+      'storage_prefix, id_document_type, work_accident_cases!work_accident_statements_case!inner(clients!work_accident_cases_client_in_organization!inner(id))'
+    )
+    .eq('id', statementId)
+    .eq('employee_id', employeeId)
+    .eq('client_id', clientId)
+    .eq('organization_id', organizationId)
+    .eq('state', 'requested')
+    .neq('role', 'medical_declaration')
+    .is('id_photo_deleted_at', null)
+    .eq('work_accident_cases.ending', 'none')
+    .is('work_accident_cases.deleting_at', null)
+    .is('work_accident_cases.itm_approval_received_on', null)
+    .is('work_accident_cases.clients.archived_at', null)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'open work accident statement');
+  if (!data) throw new ApiError('not_found', 'No open statement for this participant.');
+  if (data.id_document_type !== null && data.id_document_type !== 'ci') {
+    throw new ApiError(
+      'unprocessable',
+      'Only Romanian identity cards can be read.',
+      undefined,
+      statementIdReadErrorReasons.unsupportedDocument
+    );
+  }
+  return { organizationId, storagePrefix: data.storage_prefix };
+}
+
+const heicBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'];
+
+function statementPhotoType(bytes: Uint8Array) {
+  if (contentMatches('image/jpeg', bytes)) return 'image/jpeg';
+  if (contentMatches('image/png', bytes)) return 'image/png';
+  if (bytes.length < 16 || String.fromCharCode(...bytes.subarray(4, 8)) !== 'ftyp') return null;
+
+  const firstBoxSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+  if (firstBoxSize < 16 || firstBoxSize > bytes.length) return null;
+  const brand = String.fromCharCode(...bytes.subarray(8, 12));
+  if (heicBrands.includes(brand)) return 'image/heic';
+  if (['mif1', 'msf1', 'heif'].includes(brand)) return 'image/heif';
+  return null;
+}
+
+const unavailable = () =>
+  new ApiError(
+    'service_unavailable',
+    'Identity card reading is unavailable.',
+    undefined,
+    statementIdReadErrorReasons.unavailable
+  );
+
+export const readPortalStatementId: RouteHandler<
+  typeof readPortalStatementIdRoute,
+  ApiEnv
+> = async (c) => {
+  const { participantId, statementId } = c.req.valid('param');
+  const { organizationId } = await requireOwnOpenStatement(c, participantId, statementId);
+  const model = importModel(c.env);
+  if (!model) throw unavailable();
+
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength > statementIdReadLimits.maxBytes) throw statementPhotoTooLarge();
+  const type = statementPhotoType(bytes);
+  if (!type) {
+    throw new ApiError(
+      'unprocessable',
+      'Send one JPEG, PNG, HEIC or HEIF identity card photo.',
+      undefined,
+      statementIdReadErrorReasons.invalidPhoto
+    );
+  }
+
+  const store = creditsStore(createLastingAdminClient(c));
+  const key = `id-read:${crypto.randomUUID()}`;
+  const policy = creditPolicy(await store.subscription(organizationId), new Date());
+  const signal = c.req.raw.signal;
+
+  const work = (async () => {
+    signal.throwIfAborted();
+    const charge = await store.chargeStatementIdRead(organizationId, statementId, key, policy);
+    if (charge === 'limit_reached') {
+      throw ApiError.conflict(
+        statementIdReadErrorReasons.limitReached,
+        'This statement has already used all five identity card reads.'
+      );
+    }
+    if (charge === 'insufficient_credits') {
+      throw ApiError.conflict(
+        importErrorReasons.creditsInsufficient,
+        'Identity card reading requires one AI credit.'
+      );
+    }
+    if (charge === 'statement_not_awaiting') {
+      throw ApiError.conflict(
+        workAccidentStatementErrorReasons.notAwaiting,
+        'The statement is no longer awaiting a response.'
+      );
+    }
+    if (charge !== 'charged') throw unavailable();
+
+    try {
+      const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
+      const { value } = await model.complete(
+        statementIdReadRequest(dataUrl(bytes, type), modelSignal)
+      );
+      const fields = statementIdFields(value);
+      if (!fields) {
+        throw new ApiError(
+          'unprocessable',
+          'No Romanian identity card fields could be read from this photo.',
+          undefined,
+          statementIdReadErrorReasons.unreadable
+        );
+      }
+      signal.throwIfAborted();
+      const { storagePrefix } = await requireOwnOpenStatement(c, participantId, statementId);
+      signal.throwIfAborted();
+      await adminFileStore(c.env).writeStatementIdPhoto(`${storagePrefix}/id-photo`, bytes, type);
+      return fields;
+    } catch (error) {
+      const refusal =
+        error instanceof ApiError && error.reason === statementIdReadErrorReasons.unreadable
+          ? error
+          : unavailable();
+      const reason =
+        error instanceof ModelAnswerError || error instanceof ApiError ? error.reason : undefined;
+      const status =
+        error instanceof GatewayError || error instanceof StorageApiError
+          ? error.status
+          : error instanceof ApiError
+            ? errorStatus[error.code]
+            : undefined;
+      console.error('Statement ID read failed', {
+        key,
+        name: error instanceof Error ? error.name : 'unknown',
+        reason,
+        status: status ?? errorStatus[refusal.code],
+      });
+      const refundFailure = await store.refundIdRead(key);
+      if (refundFailure)
+        console.error('Statement ID read refund failed', { key, ...refundFailure });
+      throw new ApiError(refusal.code, refusal.message, undefined, refusal.reason, undefined, {
+        creditsRefunded: !refundFailure,
+      });
+    }
+  })();
+  // Workers can cancel an awaited request when the caller disconnects, including its refund.
+  later(
+    c,
+    work.catch(() => undefined)
+  );
+  return c.json(await work, 200);
+};

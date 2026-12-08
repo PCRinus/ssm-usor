@@ -23,6 +23,7 @@ import {
 } from '../../test/upstream';
 import { applySignature, placeRecord } from '../signed-sheets/signed-sheets';
 import { applyTestSheetSignature } from '../test-sheets/test-sheets';
+import { signStatement, statementDigest } from '../work-accidents/statement-signing';
 import { agreementDigest } from './agreement-signing';
 import { addressHint, clientIpOf } from './session-signing';
 import { clientId, env, mockUpstream } from './upstream.fixture';
@@ -68,6 +69,12 @@ vi.mock('../signed-sheets/signed-sheets', () => ({
 vi.mock('../test-sheets/test-sheets', () => ({
   testSheetDeps: () => ({ deps: 'test sheets' }),
   applyTestSheetSignature: vi.fn(),
+}));
+
+vi.mock(import('../work-accidents/statement-signing'), async (original) => ({
+  ...(await original()),
+  statementDigest: vi.fn(),
+  signStatement: vi.fn(),
 }));
 
 vi.mock('../../lib/signed-attributes', () => ({ checkToSign: vi.fn(async () => undefined) }));
@@ -310,6 +317,9 @@ describe('POST /me/signing-sessions', () => {
         agreement_employee_id: null,
         agreement_party: null,
         agreement_digest: null,
+        statement_id: null,
+        statement_party: null,
+        statement_digest: null,
       },
       {
         session_id: body.sessionId,
@@ -318,6 +328,9 @@ describe('POST /me/signing-sessions', () => {
         agreement_employee_id: null,
         agreement_party: null,
         agreement_digest: null,
+        statement_id: null,
+        statement_party: null,
+        statement_digest: null,
       },
     ]);
     expect(sendSigningCodeEmail).toHaveBeenCalledWith({
@@ -822,6 +835,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       ],
       failed: [],
       agreements: [],
+      statements: [],
     });
     expect(identityFor).toHaveBeenCalledWith(user.id, 'Ana Specialist');
     expect(vi.mocked(placeRecord).mock.calls.map(([, id]) => id)).toEqual([recordA, recordB]);
@@ -903,6 +917,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       ],
       failed: [],
       agreements: [],
+      statements: [],
     });
     expect(vi.mocked(placeRecord).mock.calls.map(([, id]) => id)).toEqual([recordA]);
     expect(vi.mocked(applyTestSheetSignature).mock.calls[0]!.slice(0, 4)).toEqual([
@@ -1155,6 +1170,7 @@ describe('the signing agreement signed in a portal session', () => {
           ? [{ employee_id: employeeId, state: agreement.state ?? 'generated' }]
           : [agreementRow(agreement)],
       'POST /rest/v1/agreement_signatures': () => [],
+      '/rest/v1/work_accident_statements': () => [],
       ...overrides,
     });
     readAgreementTemplate();
@@ -1364,5 +1380,216 @@ describe('the signing agreement signed in a portal session', () => {
       agreementState: 'signed_on_paper',
     });
     expect(sheetSigner.beginSignature).not.toHaveBeenCalled();
+  });
+});
+
+describe('accident statements in a signing session', () => {
+  const statementId = 'd4d4d4d4-0000-4000-8000-000000000001';
+  const caseId = 'c3c3c3c3-0000-4000-8000-000000000001';
+  const digest = 'f'.repeat(64);
+
+  beforeEach(() => {
+    vi.mocked(statementDigest).mockReset().mockResolvedValue(digest);
+    vi.mocked(signStatement).mockReset().mockResolvedValue(undefined);
+  });
+
+  it('pins what the declarant was shown when the code is asked for their own statement', async () => {
+    const codeSentAt = '2026-12-08T21:58:00Z';
+    mockUpstream({
+      ...portal('employee'),
+      '/rest/v1/work_accident_statements': () => [{ id: statementId }],
+      '/rest/v1/employee_signing_agreements': () => [{ state: 'signed_on_paper', text_version: 2 }],
+      '/rest/v1/client_participants': () => [participantRow('employee')],
+      '/rest/v1/rpc/create_signing_session': () => ({
+        retry_after_seconds: 0,
+        code_sent_at: codeSentAt,
+        expires_at: '2026-12-08T22:08:00Z',
+      }),
+      '/rest/v1/signing_sessions': sessions(null),
+      '/rest/v1/signing_session_items': () => [],
+    });
+
+    const response = await send(`/portal/participants/${participantId}/signing-sessions`, {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+
+    expect(response.status).toBe(201);
+    expect(signingSessionResponseSchema.parse(await response.json()).items).toEqual([
+      { kind: 'statement', statementId, party: 'declarant' },
+    ]);
+    const lookup = callsTo('/rest/v1/work_accident_statements')[0]!.url.searchParams;
+    expect(lookup.get('employee_id')).toBe(`eq.${employeeId}`);
+    expect(lookup.get('state')).toBe('eq.requested');
+    expect(statementDigest).toHaveBeenCalledWith(
+      expect.anything(),
+      { statementId, party: 'declarant', signerName: 'Popescu Ion' },
+      new Date(codeSentAt)
+    );
+    const [items] = callsTo('/rest/v1/signing_session_items', 'POST');
+    expect((items!.body as unknown[])[0]).toMatchObject({
+      request_id: null,
+      statement_id: statementId,
+      statement_party: 'declarant',
+      statement_digest: digest,
+    });
+  });
+
+  it.each([
+    [null, 'statement_agreement_required'],
+    [{ state: 'signed_on_paper', text_version: 1 }, 'statement_agreement_required'],
+    [
+      { state: 'generated', text_version: 2, employee_signed_at: '2026-12-05T10:00:00Z' },
+      'statement_agreement_required',
+    ],
+    [{ state: 'withdrawn', text_version: 2 }, 'agreement_withdrawn'],
+  ])(
+    'refuses to create a statement signing session without an active agreement (%j)',
+    async (agreement, reason) => {
+      mockUpstream({
+        ...portal('employee'),
+        '/rest/v1/work_accident_statements': () => [{ id: statementId }],
+        '/rest/v1/employee_signing_agreements': () => (agreement ? [agreement] : []),
+      });
+      const answer = await send(`/portal/participants/${participantId}/signing-sessions`, {
+        requestIds: [],
+        statementIds: [statementId],
+      });
+      expect(answer.status).toBe(409);
+      expect(await answer.json()).toMatchObject({ reason });
+      expect(statementDigest).not.toHaveBeenCalled();
+      expect(sendSigningCodeSms).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses to file a paper statement before its original arrives', async () => {
+    mockUpstream({
+      '/rest/v1/work_accident_statements': () => [
+        { id: statementId, case_id: caseId, state: 'on_paper', paper_original_path: null },
+      ],
+      '/rest/v1/rpc/is_work_accident_commission_member': () => true,
+      '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
+    });
+    const answer = await send('/me/signing-sessions', {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+    expect(answer.status).toBe(404);
+    expect(statementDigest).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for a statement asked of someone else, sending no code', async () => {
+    mockUpstream({
+      ...portal('employee'),
+      '/rest/v1/work_accident_statements': () => [],
+    });
+
+    const response = await send(`/portal/participants/${participantId}/signing-sessions`, {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+
+    expect(response.status).toBe(404);
+    expect(callsTo('/rest/v1/rpc/create_signing_session')).toHaveLength(0);
+    expect(sendSigningCodeSms).not.toHaveBeenCalled();
+  });
+
+  it('lets only a member on the case commission put a statement in the dossier', async () => {
+    mockUpstream({
+      '/rest/v1/work_accident_statements': () => [
+        { id: statementId, case_id: caseId, state: 'signed' },
+      ],
+      '/rest/v1/rpc/is_work_accident_commission_member': () => false,
+      '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
+    });
+
+    const response = await send('/me/signing-sessions', {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+
+    expect(response.status).toBe(404);
+    expect(statementDigest).not.toHaveBeenCalled();
+    expect(callsTo('/rest/v1/rpc/create_signing_session')).toHaveLength(0);
+  });
+
+  it('signs the statement with the digest pinned in the session and reports it', async () => {
+    const row = await sessionRow({
+      channel: 'sms',
+      address: '+40722000101',
+      place: 'portal',
+      participant_id: participantId,
+    });
+    mockUpstream({
+      ...portal('employee'),
+      '/rest/v1/signing_sessions': sessions(row),
+      '/rest/v1/signing_session_items': () => [
+        {
+          request_id: null,
+          agreement_employee_id: null,
+          agreement_party: null,
+          agreement_digest: null,
+          statement_id: statementId,
+          statement_party: 'declarant',
+          statement_digest: digest,
+        },
+      ],
+    });
+
+    const response = await send(
+      `/portal/participants/${participantId}/signing-sessions/${sessionId}/sign`,
+      { code: '123456' }
+    );
+
+    expect(response.status).toBe(200);
+    expect(signSessionResponseSchema.parse(await response.json()).statements).toEqual([
+      { statementId, signed: true, reason: null },
+    ]);
+    expect(signStatement).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        statementId,
+        party: 'declarant',
+        signerName: 'Popescu Ion',
+        digest,
+      })
+    );
+  });
+
+  it('reports a statement that changed since the code was asked for', async () => {
+    vi.mocked(signStatement).mockRejectedValue(
+      new ApiError('conflict', undefined, undefined, 'statement_changed')
+    );
+    const row = await sessionRow({
+      channel: 'sms',
+      address: '+40722000101',
+      place: 'portal',
+      participant_id: participantId,
+    });
+    mockUpstream({
+      ...portal('employee'),
+      '/rest/v1/signing_sessions': sessions(row),
+      '/rest/v1/signing_session_items': () => [
+        {
+          request_id: null,
+          agreement_employee_id: null,
+          agreement_party: null,
+          agreement_digest: null,
+          statement_id: statementId,
+          statement_party: 'declarant',
+          statement_digest: digest,
+        },
+      ],
+    });
+
+    const response = await send(
+      `/portal/participants/${participantId}/signing-sessions/${sessionId}/sign`,
+      { code: '123456' }
+    );
+
+    expect(signSessionResponseSchema.parse(await response.json()).statements).toEqual([
+      { statementId, signed: false, reason: 'statement_changed' },
+    ]);
   });
 });

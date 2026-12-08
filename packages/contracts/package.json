@@ -8,6 +8,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./fiam-codes": {
+      "types": "./dist/fiam-codes.d.ts",
+      "import": "./dist/fiam-codes.js"
+    },
+    "./work-accident-fiam": {
+      "types": "./dist/work-accident-fiam.d.ts",
+      "import": "./dist/work-accident-fiam.js"
+    },
     "./mail": {
       "types": "./dist/mail.d.ts",
       "import": "./dist/mail.js"
@@ -23,15 +31,18 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
-    "test": "vitest run"
+    "test": "vitest run",
+    "itm:check": "node --import tsx scripts/check-itm-directory.ts"
   },
   "dependencies": {
     "libphonenumber-js": "catalog:",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }

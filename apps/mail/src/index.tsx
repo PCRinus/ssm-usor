@@ -27,6 +27,10 @@ import {
   signupConfirmationEmailSchema,
   type SmsUsageNoticeEmail,
   smsUsageNoticeEmailSchema,
+  type StatementCorrectionEmail,
+  statementCorrectionEmailSchema,
+  type StatementRequestEmail,
+  statementRequestEmailSchema,
   type WaitlistConfirmationEmail,
   waitlistConfirmationEmailSchema,
 } from '@ssm-usor/contracts/mail';
@@ -55,6 +59,10 @@ import SignupConfirmation, {
   subject as signupConfirmationSubject,
 } from './emails/signup-confirmation';
 import SmsUsageNotice, { subject as smsUsageNoticeSubject } from './emails/sms-usage-notice';
+import StatementCorrection, {
+  subject as statementCorrectionSubject,
+} from './emails/statement-correction';
+import StatementRequest, { subject as statementRequestSubject } from './emails/statement-request';
 import WaitlistConfirmation, { subject as waitlistSubject } from './emails/waitlist-confirmation';
 import type { MailEnv } from './env';
 import { sendEmail } from './send';
@@ -170,6 +178,26 @@ export class Mail extends WorkerEntrypoint<MailEnv> implements MailService {
       to,
       subject: signatureRequestSubject(request.count),
       body: <SignatureRequest {...request} />,
+    });
+  }
+
+  async sendStatementRequest(input: StatementRequestEmail): Promise<MailReceipt> {
+    const { to, ...request } = statementRequestEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: statementRequestSubject,
+      body: <StatementRequest {...request} />,
+    });
+  }
+
+  async sendStatementCorrection(input: StatementCorrectionEmail): Promise<MailReceipt> {
+    const { to, ...correction } = statementCorrectionEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: statementCorrectionSubject(correction.clientName),
+      body: <StatementCorrection {...correction} />,
     });
   }
 

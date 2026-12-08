@@ -3,18 +3,18 @@ import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
+import { useMutation } from '@tanstack/react-query';
 import { useBlocker } from '@tanstack/react-router';
 import { Download, Pencil, Printer, Save } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  getDocumentDownload,
   getListClientDocumentsQueryKey,
+  saveDocumentDraftFile,
+  startDocumentDraft,
   useListClientDocuments,
-  useSaveDocumentDraftFile,
-  useStartDocumentDraft,
 } from '@/api/generated/api';
-import { ApiHttpError } from '@/api/http';
+import { ApiHttpError, type ApiRequestOptions } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { BackLink, TitleWithBack } from '@/components/back-link';
@@ -27,7 +27,7 @@ import { builtFromDataNote, documentSetCopy, documentsLink, setParams } from './
 import type { PhoneBar } from './editor-bar';
 import { editorFrameClassName, saveAs } from './editor-frame';
 import { EditorPlaceholder } from './editor-placeholder';
-import { pdfOf, pdfOfRevision, usePrint } from './print';
+import { clientDocumentFiles, type DocumentFiles, pdfOfFiles, usePrint } from './print';
 
 const DocumentEditor = lazy(() => import('./document-editor'));
 const issuedNote =
@@ -51,7 +51,19 @@ export interface DocumentSource {
   arrow?: ReactNode;
   // Every contract has the same title, so a phone's bar names the company instead.
   company?: string;
+  files?: EditorFiles;
 }
+
+export interface EditorFiles extends DocumentFiles {
+  save: (revisionId: string, docx: Blob) => Promise<unknown>;
+  startDraft: (revisionId: string) => Promise<unknown>;
+}
+
+const clientEditorFiles = (apiRequest: ApiRequestOptions, documentId: string): EditorFiles => ({
+  ...clientDocumentFiles(apiRequest, documentId),
+  save: (_revisionId, docx) => saveDocumentDraftFile(documentId, docx, apiRequest),
+  startDraft: () => startDocumentDraft(documentId, apiRequest),
+});
 
 // `readOnly` is an archived client.
 export function DocumentEditorPage({
@@ -114,8 +126,14 @@ export function DocumentEditorView({
   const { document, back } = source;
   const arrow = source.arrow ?? back;
   const documentId = document?.id ?? '';
-  const saveDraft = useSaveDocumentDraftFile({ request });
-  const startDraft = useStartDocumentDraft({ request });
+  const files = source.files ?? clientEditorFiles(request, documentId);
+  const saveDraft = useMutation({
+    mutationFn: ({ revisionId, data }: { revisionId: string; data: Blob }) =>
+      files.save(revisionId, data),
+  });
+  const startDraft = useMutation({
+    mutationFn: ({ revisionId }: { revisionId: string }) => files.startDraft(revisionId),
+  });
   const editor = useRef<DocumentEditorHandle>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   // The revision whose file could not be fetched, so that another revision starts clean.
@@ -143,7 +161,7 @@ export function DocumentEditorView({
     let cancelled = false;
     void (async () => {
       try {
-        const link = await getDocumentDownload(documentId, revisionId, undefined, request);
+        const link = await files.link(revisionId, 'docx');
         const response = await fetch(link.url);
         if (!response.ok) throw new Error(`Download failed (${response.status}).`);
         const bytes = new Uint8Array(await response.arrayBuffer());
@@ -155,7 +173,8 @@ export function DocumentEditorView({
     return () => {
       cancelled = true;
     };
-  }, [request, documentId, revisionId, loaded?.revisionId, failedRevisionId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `files` is rebuilt each render; the revision decides what loads.
+  }, [documentId, revisionId, loaded?.revisionId, failedRevisionId]);
 
   useBlocker({
     shouldBlockFn: () =>
@@ -170,7 +189,7 @@ export function DocumentEditorView({
       const bytes = await editor.current?.save();
       if (!bytes) throw new Error('The editor returned no document.');
       await saveDraft.mutateAsync({
-        documentId,
+        revisionId: revisionId!,
         data: new Blob([new Uint8Array(bytes)], { type: docxType }),
       });
       setDirty(false);
@@ -186,12 +205,12 @@ export function DocumentEditorView({
               'Nu am putut salva documentul. Verifică conexiunea și încearcă din nou.')
       );
     }
-  }, [dirty, documentId, editable, saveDraft, source]);
+  }, [dirty, revisionId, editable, saveDraft, source]);
 
   async function startDraftFromIssued() {
     setStartError(false);
     try {
-      await startDraft.mutateAsync({ documentId });
+      await startDraft.mutateAsync({ revisionId: revisionId! });
       toast.success('Ai o ciornă nouă, pornită din documentul emis.');
     } catch (cause) {
       // A 409 is a draft someone else has just started: the list brings it.
@@ -203,7 +222,7 @@ export function DocumentEditorView({
   // What is on screen, edits included, so that a failed save never costs the work.
   async function download() {
     if (!loaded) return;
-    const current = ready ? await editor.current?.save() : null;
+    const current = ready && editable ? await editor.current?.save() : null;
     saveAs(current ?? loaded.bytes, loaded.fileName);
   }
 
@@ -212,9 +231,12 @@ export function DocumentEditorView({
     setPrintError(null);
     setPrintError(
       await print(title, async () => {
-        if (!editable && revision.hasPdf) return pdfOfRevision(request, documentId, revision);
+        if (!editable && revision.hasPdf) return pdfOfFiles(files, revision);
         const current = ready ? await editor.current?.copy() : null;
-        return pdfOf(request, documentId, current ?? loaded.bytes);
+        return files.print(
+          revision.id,
+          new Blob([new Uint8Array(current ?? loaded.bytes)], { type: docxType })
+        );
       })
     );
   }

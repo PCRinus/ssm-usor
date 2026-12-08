@@ -20,6 +20,20 @@ export {
   type TemplateSource,
 } from './citations';
 export { textWidth } from './content-widths';
+export {
+  emptyEventRegisters,
+  eventRegisterAnnexes,
+  eventRegisterData,
+  type EventRegisterRow,
+  type EventRegisterRows,
+} from './event-registers';
+export {
+  buildFiamAnnexData,
+  buildFiamData,
+  type FiamAnnexContext,
+  type FiamContext,
+  fiamTypeKeys,
+} from './fiam';
 export { printableDocx } from './printable';
 export * from './render';
 export {
@@ -38,3 +52,22 @@ export {
   testSheetTypeKey,
 } from './test-sheet';
 export { documentText, paragraphsOf } from './text';
+export {
+  age,
+  buildWorkAccidentDocumentData,
+  type CommissionMember,
+  type DeclarantFacts,
+  type IdentityDocumentType,
+  type MaritalStatus,
+  monthsBetween,
+  notApplicableMark,
+  seniority,
+  type VictimConsequence,
+  type WorkAccidentDocumentContext,
+  type WorkAccidentDocumentData,
+  type WorkAccidentEmployer,
+  type WorkAccidentKind,
+  type WorkAccidentTypeKey,
+  workAccidentTypeKeys,
+  type WorkAccidentVictim,
+} from './work-accidents';

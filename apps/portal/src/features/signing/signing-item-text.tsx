@@ -33,7 +33,7 @@ export function SigningItemText({
         </span>
         <span className="text-sm leading-snug text-muted-foreground">
           {item.party === 'employee'
-            ? t`Actul adițional prin care accepți să semnezi fișele de instruire în portal.`
+            ? t`Actul adițional prin care accepți să semnezi în portal fișele de instruire și declarațiile.`
             : item.employeeSignedAt
               ? t`${item.employeeName}, semnat de lucrător pe ${formatDate(item.employeeSignedAt.slice(0, 10), 'short')}; semnezi ca angajator.`
               : t`${item.employeeName}; semnezi ca angajator.`}

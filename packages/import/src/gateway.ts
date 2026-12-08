@@ -29,6 +29,8 @@ export interface CompletionRequest<T> {
   reasoningEffort?: ReasoningEffort;
   // Reasoning tokens count toward it.
   maxCompletionTokens: number;
+  signal?: AbortSignal;
+  omitPayloadLogs?: boolean;
   // `part` names the library part a request reads for (ADR 034), as `instructions_ssm`;
   // `purpose` marks a test run's requests in the gateway's logs (docs/import-test-runs.md). A
   // reading outside an import has no `importId` and names what it reads and for which client
@@ -141,49 +143,60 @@ export function createModelClient(options: GatewayOptions) {
   async function post(
     url: string,
     body: unknown,
-    metadata: CompletionRequest<unknown>['metadata'],
+    request: CompletionRequest<unknown>,
     spent: { usage: Usage; cost: number }
   ) {
     for (let retry = 0; ; retry++) {
       let response: Response;
       try {
+        request.signal?.throwIfAborted();
+        const timeout = AbortSignal.timeout(options.timeoutMilliseconds ?? 600_000);
         response = await fetchImpl(url, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
             'cf-aig-authorization': `Bearer ${options.token}`,
-            'cf-aig-metadata': JSON.stringify(metadata),
+            ...(request.omitPayloadLogs
+              ? {
+                  'cf-aig-collect-log': 'false',
+                  'cf-aig-collect-log-payload': 'false',
+                  'cf-aig-skip-cache': 'true',
+                }
+              : { 'cf-aig-metadata': JSON.stringify(request.metadata) }),
           },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(options.timeoutMilliseconds ?? 600_000),
+          signal: request.signal ? AbortSignal.any([request.signal, timeout]) : timeout,
+          ...(request.omitPayloadLogs ? { redirect: 'error' } : {}),
         });
       } catch (error) {
         const timedOut =
           error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         // A request that ran out its whole timeout is not tried again: three more would outlast
         // the queue consumer's own limit.
-        if (!timedOut && retry < transientRetries) {
+        if (!timedOut && !request.omitPayloadLogs && retry < transientRetries) {
           await sleep(backoff(retry, null));
           continue;
         }
-        const reason = error instanceof Error ? error.message : String(error);
+        const detail = request.omitPayloadLogs
+          ? '.'
+          : `: ${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`;
         throw new GatewayError(
           timedOut
             ? 'The gateway did not answer in time.'
-            : `The gateway could not be reached: ${reason.slice(0, 300)}`,
+            : `The gateway could not be reached${detail}`,
           null,
           spent.usage,
           spent.cost
         );
       }
       if (response.ok) return (await response.json()) as ChatCompletion;
-      const text = await response.text();
-      if (retryable(response.status) && retry < transientRetries) {
+      const text = request.omitPayloadLogs ? '' : await response.text();
+      if (retryable(response.status) && !request.omitPayloadLogs && retry < transientRetries) {
         await sleep(backoff(retry, response.headers.get('retry-after')));
         continue;
       }
       throw new GatewayError(
-        `The gateway answered ${response.status}: ${text.slice(0, 300)}`,
+        `The gateway answered ${response.status}${request.omitPayloadLogs ? '.' : `: ${text.slice(0, 300)}`}`,
         response.status,
         spent.usage,
         spent.cost
@@ -214,30 +227,44 @@ export function createModelClient(options: GatewayOptions) {
       let cost = 0;
       let problem = '';
       for (let attempt = 1; attempt <= answerAttempts; attempt++) {
-        const completion = await post(url, body, request.metadata, { usage, cost });
+        const completion = await post(url, body, request, { usage, cost });
         const attemptUsage = usageOf(completion);
         usage = addUsage(usage, attemptUsage);
         cost += costOf(request.model, attemptUsage);
         const choice = completion.choices?.[0];
         const fail = (reason: ModelAnswerError['reason'], message: string) =>
           new ModelAnswerError(message, reason, usage, cost);
-        if (choice?.message?.refusal)
-          throw fail('refused', `The model refused: ${choice.message.refusal}`);
+        if (choice?.message?.refusal) {
+          throw fail(
+            'refused',
+            request.omitPayloadLogs
+              ? 'The model refused.'
+              : `The model refused: ${choice.message.refusal}`
+          );
+        }
         if (choice?.finish_reason !== 'stop') {
           throw fail(
             'incomplete',
-            `The answer stopped early (${choice?.finish_reason ?? 'no choice'}).`
+            request.omitPayloadLogs
+              ? 'The answer stopped early.'
+              : `The answer stopped early (${choice?.finish_reason ?? 'no choice'}).`
           );
         }
         try {
           const value = request.answer.parse(JSON.parse(unfenced(choice.message?.content ?? '')));
           return { value, usage, cost, attempts: attempt };
         } catch (error) {
-          problem = error instanceof Error ? error.message.slice(0, 500) : String(error);
+          problem = request.omitPayloadLogs
+            ? ''
+            : error instanceof Error
+              ? error.message.slice(0, 500)
+              : String(error);
         }
       }
       throw new ModelAnswerError(
-        `The answer was outside the schema twice: ${problem}`,
+        request.omitPayloadLogs
+          ? 'The answer was outside the schema twice.'
+          : `The answer was outside the schema twice: ${problem}`,
         'outside_schema',
         usage,
         cost

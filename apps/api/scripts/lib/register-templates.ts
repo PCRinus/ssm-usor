@@ -18,9 +18,11 @@ const resolvedChangeSchema = z.object({
 });
 
 export const manifestEntrySchema = z.object({
-  // Absent on a per-employee sheet (ADR 021), which is registered but never part of a set.
+  // Absent on a per-employee sheet (ADR 021) and on a document of an accident case (ADR 050),
+  // which are registered but never part of a set.
   number: z.string().optional(),
   perEmployee: z.literal(true).optional(),
+  perCase: z.literal(true).optional(),
   typeKey: z.string().regex(/^[a-z][a-z0-9_]{1,59}$/),
   title: z.string().min(2).max(200),
   file: z.string().endsWith('.docx'),

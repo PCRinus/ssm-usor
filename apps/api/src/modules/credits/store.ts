@@ -170,6 +170,25 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
       const { error } = await db.rpc('refund_safety_sheet_credits', { p_key: key });
       if (error) throw fromDatabaseError(error, 'refund safety sheet credits');
     },
+    async chargeStatementIdRead(
+      organizationId: string,
+      statementId: string,
+      key: string,
+      policy: CreditPolicy
+    ) {
+      const { data, error } = await db.rpc('charge_statement_id_read', {
+        p_organization_id: organizationId,
+        p_statement_id: statementId,
+        p_key: key,
+        ...periodArgs(policy),
+      });
+      if (error) throw fromDatabaseError(error, 'charge statement ID read');
+      return data;
+    },
+    async refundIdRead(key: string) {
+      const { error, status } = await db.rpc('refund_id_read_credits', { p_key: key });
+      return error ? { name: error.name ?? 'PostgrestError', reason: error.code, status } : null;
+    },
     async grant(input: {
       organizationId: string;
       policy: CreditPolicy;

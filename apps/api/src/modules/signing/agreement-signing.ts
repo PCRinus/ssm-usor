@@ -10,7 +10,14 @@ import { arrayBufferOf, pdfSigningServices, signField } from '../../lib/pdf-sign
 import { printedDay } from '../../lib/romanian';
 import { checkToSign } from '../../lib/signed-attributes';
 import { signingAgreementDocx } from './agreement';
-import { type AgreementStateRow, awaits } from './agreement-state';
+import {
+  type AgreementStateRow,
+  awaitedFile,
+  awaits,
+  offersRenewal,
+  renewalColumns,
+  renewalOf,
+} from './agreement-state';
 import { sessionEvidence } from './evidence';
 import type { createSigningIdentities } from './identities';
 import type { SigningSession } from './signing-sessions';
@@ -56,7 +63,11 @@ async function drawn(c: Context<ApiEnv>, ids: { clientId: string; employeeId: st
     pdfSigningServices(c).files.readTemplate
   );
   const content = new TextEncoder().encode(
-    JSON.stringify({ template: agreement.templatePath, data: agreement.data })
+    JSON.stringify({
+      template: agreement.templatePath,
+      data: agreement.data,
+      textVersion: agreement.textVersion,
+    })
   );
   return { ...agreement, digest: await sha256(content) };
 }
@@ -132,7 +143,7 @@ export async function signAgreement(
   const read = await admin
     .from('employee_signing_agreements')
     .select(
-      'organization_id, state, storage_path, employee_signed_at, employer_signed_at, clients!employee_signing_agreements_client_id_fkey(archived_at)'
+      `organization_id, state, text_version, storage_path, employee_signed_at, employer_signed_at, ${renewalColumns}, clients!employee_signing_agreements_client_id_fkey(archived_at)`
     )
     .eq('employee_id', employeeId)
     .eq('client_id', clientId)
@@ -141,7 +152,8 @@ export async function signAgreement(
   const row = read.data as
     | (AgreementStateRow & { organization_id: string; clients: { archived_at: string | null } })
     | null;
-  if (!awaits(row, party)) throw agreementNotAwaiting();
+  const offerRenewal = party === 'employee' && (await offersRenewal(admin, row, employeeId));
+  if (!awaits(row, party, offerRenewal)) throw agreementNotAwaiting();
   const client: ClientOfAgreement = row
     ? { organization_id: row.organization_id, archived_at: row.clients.archived_at }
     : await clientOfEmployee(admin, clientId, employeeId);
@@ -154,21 +166,25 @@ export async function signAgreement(
   if (!signerService) throw unavailable('signer_unavailable');
 
   let before: Uint8Array;
+  let textVersion = renewalOf(row)?.text_version ?? row?.text_version ?? 1;
   if (party === 'employee') {
     if (!ctx.pdf) throw unavailable('pdf_unavailable');
     const agreement = await drawn(c, { clientId, employeeId });
     if (agreement.digest !== input.digest) throw agreementChanged();
+    textVersion = agreement.textVersion;
     const form = await ctx.pdf.convertForm(agreement.docx);
     before = new Uint8Array(
       await signerService.prepareSheet(arrayBufferOf(form), Object.values(agreementSignatureFields))
     );
   } else {
-    before = await ctx.files.readDocument(row!.storage_path!);
+    const signedByEmployee = awaitedFile(row)!;
+    before = await ctx.files.readDocument(signedByEmployee);
     const employeeSignature = await admin
       .from('agreement_signatures')
       .select('digest_after')
       .eq('employee_id', employeeId)
       .eq('party', 'employee')
+      .eq('storage_path', signedByEmployee)
       .maybeSingle();
     if (employeeSignature.error) throw new ApiError('service_unavailable');
     const stored = await sha256(before);
@@ -228,6 +244,7 @@ export async function signAgreement(
     client_id: clientId,
     employee_id: employeeId,
     party,
+    text_version: textVersion,
     ...sessionEvidence({
       session,
       signer,

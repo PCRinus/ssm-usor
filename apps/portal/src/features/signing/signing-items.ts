@@ -109,7 +109,7 @@ function employerItem({ employee, agreement }: AwaitedAgreement): SigningItem {
     employeeId: employee.id,
     party: 'employer',
     employeeName: employeeNameOf(employee),
-    employeeSignedAt: agreement.employeeSignedAt,
+    employeeSignedAt: agreement.renewal?.employeeSignedAt ?? agreement.employeeSignedAt,
   };
 }
 

@@ -81,9 +81,14 @@ const quote = (locator: string, text: string): CitedPassage => ({
   locator,
   text,
 });
-const assess = (verified: string, current: string, citations: CitedPassage[]) =>
+const assess = (
+  verified: string,
+  current: string,
+  citations: CitedPassage[],
+  actId = 'hg-1-2000'
+) =>
   assessImpact({
-    actId: 'hg-1-2000',
+    actId,
     citations,
     verified: form(parseActText(page(verified), 1), '2026-01-01'),
     current: form(parseActText(page(current), 2), '2026-02-01'),
@@ -210,6 +215,17 @@ describe('assessing what a new consolidated form means for the templates', () =>
       ['Anexa, Art. 2', 'changed'],
       ['Art. 2', 'unchanged'],
     ]);
+  });
+
+  it('holds a referenced FIAM annex for review when the portal has only scans', () => {
+    const impact = assess(
+      annex('Anexa 1', '<img src="a.png">'),
+      annex('Anexa 1', '<img src="b.png">'),
+      [{ ...reference('ordin-3-2007', null), locator: 'Anexa 1' }],
+      'ordin-3-2007'
+    );
+    expect(impact.outcome).toBe('needs_review');
+    expect(impact.units.map(({ unit }) => unit.label)).toEqual(['Anexa 1']);
   });
 
   it('sends a cited unit with no words to read for review', () => {

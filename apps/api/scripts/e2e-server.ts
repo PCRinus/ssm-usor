@@ -63,6 +63,8 @@ const mail: MailService = {
     record('employees-over-step-notice', to, `${subscriptionUrl} kind=${kind} lastDay=${lastDay}`),
   sendExtrasNotice: ({ to, kind, level, subscriptionUrl }) =>
     record('extras-notice', to, `${subscriptionUrl} kind=${kind} level=${level}`),
+  sendStatementRequest: ({ to, portalUrl }) => record('statement-request', to, portalUrl),
+  sendStatementCorrection: ({ to, caseUrl }) => record('statement-correction', to, caseUrl),
 };
 const sms: SmsService = {
   sendParticipantInvitation: ({ to, portalUrl }) =>
@@ -71,6 +73,7 @@ const sms: SmsService = {
   sendSigningCode: ({ to, code }) => record('signing-code-sms', to, `code=${code}`),
   sendSignatureRequest: ({ to, signUrl, count }) =>
     record('signature-request-sms', to, `${signUrl} count=${count}`),
+  sendStatementRequest: ({ to, portalUrl }) => record('statement-request-sms', to, portalUrl),
 };
 
 // Every message arrives as its last delivery: an error fails its item instead of waiting for a
@@ -90,6 +93,9 @@ const regenerationQueue: RegenerationQueue = {
   },
 };
 
+const port = Number(process.env.PORT ?? 8797);
+const stubStatementIdModel = process.env.E2E_STUB_STATEMENT_ID_MODEL === '1';
+
 const env: ApiEnv['Bindings'] = {
   SUPABASE_URL: supabaseUrl,
   SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
@@ -101,6 +107,8 @@ const env: ApiEnv['Bindings'] = {
   PORTAL_ORIGIN: process.env.PORTAL_ORIGIN,
   API_ORIGIN: process.env.API_ORIGIN,
   MARKETING_ORIGIN: process.env.MARKETING_ORIGIN,
+  AI_GATEWAY_URL: stubStatementIdModel ? `http://127.0.0.1:${port}/__e2e/model` : undefined,
+  AI_GATEWAY_TOKEN: stubStatementIdModel ? 'e2e-statement-id-model' : undefined,
   GOTENBERG_URL: process.env.GOTENBERG_URL || undefined,
   SIGNER_URL: process.env.SIGNER_URL || undefined,
   SIGNING_CA_KEY: process.env.SIGNING_CA_KEY || undefined,
@@ -112,10 +120,27 @@ const env: ApiEnv['Bindings'] = {
 };
 
 const app = createApp();
-const port = Number(process.env.PORT ?? 8797);
 
 createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url ?? '/', `http://localhost:${port}`);
+
+  if (stubStatementIdModel && url.pathname === '/__e2e/model/compat/chat/completions') {
+    incoming.resume();
+    const answer = {
+      format: 'old',
+      series: 'ZZ',
+      number: '000321',
+      issuer: 'SPCLEP Cluj-Napoca',
+      issuedOn: '2021-08-07',
+    };
+    outgoing.setHeader('Content-Type', 'application/json');
+    outgoing.end(
+      JSON.stringify({
+        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer) } }],
+      })
+    );
+    return;
+  }
 
   if (url.pathname === '/__e2e/emails') {
     const to = url.searchParams.get('to');

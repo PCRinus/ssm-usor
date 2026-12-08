@@ -9,8 +9,8 @@ import {
   createProvider,
   inviteAdministratorByEmail,
   inviteByEmail,
-  lastSignInCode,
   lastSigningCode,
+  signIn,
 } from './support';
 
 // Signing needs Gotenberg, the signer container and the signing authority, which CI's flow job
@@ -22,17 +22,6 @@ const signing = Boolean(
 );
 
 test.afterAll(cleanUp);
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/sign-in');
-  await page.getByTestId('sign-in-address').fill(email);
-  await page.getByTestId('sign-in-request').click();
-  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
-  await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
-  await page.getByTestId('sign-in-code').press('Enter');
-  await page.getByTestId('privacy-notice-accept').click();
-  await expect(page.getByTestId('portal-home')).toBeVisible();
-}
 
 async function typeSigningCode(page: Page, email: string) {
   await expect(page.getByTestId('signing-address-hint')).toBeVisible();

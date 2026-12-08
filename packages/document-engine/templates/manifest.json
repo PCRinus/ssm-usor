@@ -200,8 +200,8 @@
       "title": "Registrele de evidență a evenimentelor",
       "file": "7.1_event_registers.docx",
       "change": {
-        "kind": "layout",
-        "note": "Un tabel nu mai lasă un singur rând pe pagina următoare, sub capul de tabel repetat."
+        "kind": "correction",
+        "note": "Registrele se completează din dosarele de accidente, cu rânduri libere pentru înscrierile pe hârtie."
       }
     },
     {
@@ -302,11 +302,11 @@
       "number": "14",
       "stage": 1,
       "typeKey": "signing_regulation_annex",
-      "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire",
+      "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor",
       "file": "14_signing_regulation_annex.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "legal",
+        "note": "Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează electronic cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei. O declarație semnată nu se mai modifică: o greșeală se corectează prin anularea ei și cererea uneia noi."
       }
     },
     {
@@ -325,8 +325,8 @@
       "title": "Act adițional privind semnarea electronică",
       "file": "act_aditional_semnare_electronica.docx",
       "change": {
-        "kind": "layout",
-        "note": "Numele părților apar îngroșat, numărul contractului se completează când este cunoscut, blocurile de semnătură sunt aliniate, cu numele reprezentantului și câmpuri de dată completate la semnarea electronică."
+        "kind": "legal",
+        "note": "Actul adițional acoperă și declarațiile pe care salariatul le dă în cercetarea unui eveniment, pe lângă fișele de instruire."
       }
     },
     {
@@ -347,6 +347,126 @@
       "change": {
         "kind": "legal",
         "note": "Fișă nouă: fiecare lucrător semnează atribuțiile SSM ale postului său, din anexa documentului 13, și pe cele ale rolurilor pe care le deține (art. 13 lit. d) din Legea 319/2006, art. 15 alin. (1) pct. 4 și 5 din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_communication",
+      "title": "Comunicarea evenimentului",
+      "file": "accident_communication.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Formular nou: comunicarea evenimentului după modelul din anexa 13 la H.G. 1425/2006, cu datele victimelor câte trei într-un tabel; ce nu se cunoaște încă rămâne necompletat, de scris de mână."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_commission_appointment",
+      "title": "Decizia de numire a comisiei de cercetare",
+      "file": "accident_commission_appointment.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: decizia angajatorului de numire a comisiei de cercetare a evenimentului (art. 29 alin. (1) lit. a) din Legea 319/2006, art. 116 din H.G. 1425/2006), cu membrii comisiei și loc de semnătură pentru luare la cunoștință."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_scene_note",
+      "title": "Nota de constatare la fața locului",
+      "file": "accident_scene_note.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: nota de constatare la fața locului din dosarul de cercetare (art. 122 alin. (1) lit. c) din H.G. 1425/2006), cu rânduri de completat de mână pentru ce nu s-a consemnat încă."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_scene_changes",
+      "title": "Procesul-verbal privind modificarea stării de fapt",
+      "file": "accident_scene_changes.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: modificările aduse locului evenimentului înainte de cercetare, consemnate pe propria răspundere de angajator (art. 111 alin. (3) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_statement",
+      "title": "Declarația",
+      "file": "accident_statement.docx",
+      "change": {
+        "kind": "correction",
+        "note": "În adresa declarantului, rubrica „strada” începe cu literă mică."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_statement_copy",
+      "title": "Declarația, forma tehnoredactată",
+      "file": "accident_statement_copy.docx",
+      "change": {
+        "kind": "correction",
+        "note": "În adresa declarantului, rubrica „strada” începe cu literă mică."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_medical_declaration",
+      "title": "Declarația lucrătorului cu certificat medical",
+      "file": "accident_medical_declaration.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: declarația scrisă a lucrătorului care prezintă un certificat medical cu cod „accident de muncă”, despre data, locul, modul și împrejurările evenimentului (art. 134 alin. (1) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_investigation_report",
+      "title": "Procesul-verbal de cercetare",
+      "file": "accident_investigation_report.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: procesul-verbal de cercetare a evenimentului, pe capitolele art. 128, așa cum le prevede art. 129 din H.G. 1425/2006 pentru comisia numită de angajator."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_dossier_index",
+      "title": "Opisul dosarului de cercetare",
+      "file": "accident_dossier_index.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: opisul actelor din dosarul de cercetare, cu numărul de file al fiecărui act și numărul total de file (art. 123 lit. b) și c) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "accident_cover_letter",
+      "title": "Adresa de înaintare",
+      "file": "accident_cover_letter.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: adresa cu care angajatorul înaintează actele cazului, cu destinatarul și lista actelor trimise."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "work_accident_fiam",
+      "title": "Formular pentru înregistrarea accidentului de muncă",
+      "file": "case/work_accident_fiam.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Formular pentru înregistrarea accidentului de muncă, cu toate opțiunile de bifat din model și codurile selectate pentru fiecare persoană accidentată."
+      }
+    },
+    {
+      "perCase": true,
+      "typeKey": "work_accident_fiam_annex",
+      "title": "Anexa la FIAM",
+      "file": "case/work_accident_fiam_annex.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Anexa la FIAM pentru înregistrarea finalizării incapacității temporare de muncă, cu datele și modalitatea de terminare."
       }
     }
   ]

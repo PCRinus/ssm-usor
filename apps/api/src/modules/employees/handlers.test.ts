@@ -1195,6 +1195,38 @@ describe('PUT /clients/{clientId}/employees/{employeeId}', () => {
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('client_archived');
   });
 
+  it('updates submitted worker facts and reads the stored facts back', async () => {
+    mockUpstream({
+      employees: () =>
+        Response.json({
+          ...employeeRow,
+          cor_code: '721201',
+          citizenship: 'română',
+          children_in_care: 2,
+          minor_children_in_care: 1,
+          marital_status: 'married',
+        }),
+    });
+    const response = await put({
+      ...body,
+      workerFacts: { corCode: '721201', childrenInCare: 2, minorChildrenInCare: 1 },
+    });
+    expect(response.status).toBe(200);
+    expect(patched()).toMatchObject({
+      cor_code: '721201',
+      children_in_care: 2,
+      minor_children_in_care: 1,
+    });
+    expect(patched()).not.toHaveProperty('citizenship');
+    expect(employeeResponseSchema.parse(await response.json()).employee.workerFacts).toMatchObject({
+      corCode: '721201',
+      citizenship: 'română',
+      maritalStatus: 'married',
+      childrenInCare: 2,
+      minorChildrenInCare: 1,
+    });
+  });
+
   it('replaces the fields with the same rules as adding, and leaves the position alone', async () => {
     mockUpstream({ employees: () => Response.json(employeeRow) });
     const response = await put(body);
@@ -1331,6 +1363,65 @@ describe('job positions on employees (ADR 006)', () => {
     mockUpstream({ positions: () => Response.json(null) });
     expect((await move({ jobPositionId: positionId })).status).toBe(400);
     expect((await move({})).status).toBe(400);
+  });
+});
+
+describe('PATCH /clients/{clientId}/employees/{employeeId}/worker-facts', () => {
+  const factsPath = `${employeesPath}/${employeeRow.id}/worker-facts`;
+  const patch = (payload: unknown) =>
+    request(factsPath, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  const patched = () =>
+    callsTo('/rest/v1/employees').find((call) => call.method === 'PATCH')!.body as Record<
+      string,
+      unknown
+    >;
+
+  it('writes only the facts it is sent, under the client, and reads the employee back', async () => {
+    mockUpstream({
+      employees: () => Response.json({ ...employeeRow, cor_code: '721201', citizenship: null }),
+    });
+    const response = await patch({
+      corCode: '721201',
+      citizenship: null,
+      lastName: 'Altul',
+      hiredAt: '2021-01-01',
+    });
+    expect(response.status).toBe(200);
+    expect(patched()).toEqual({ cor_code: '721201', citizenship: null });
+    const update = callsTo('/rest/v1/employees').find((call) => call.method === 'PATCH')!;
+    expect(update.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
+    expect(update.url.searchParams.get('id')).toBe(`eq.${employeeRow.id}`);
+    expect(employeeResponseSchema.parse(await response.json()).employee.workerFacts).toMatchObject({
+      corCode: '721201',
+      citizenship: null,
+    });
+  });
+
+  it('refuses an empty change, more minors than children and a malformed COR code', async () => {
+    mockUpstream({ employees: () => Response.json(employeeRow) });
+    expect((await patch({})).status).toBe(400);
+    expect((await patch({ childrenInCare: 1, minorChildrenInCare: 2 })).status).toBe(400);
+    expect((await patch({ corCode: '72120' })).status).toBe(400);
+    expect(callsTo('/rest/v1/employees').filter((call) => call.method === 'PATCH')).toHaveLength(0);
+  });
+
+  it('answers 404 for an employee of another client and 409 for an archived client', async () => {
+    mockUpstream({ employees: () => Response.json(null) });
+    expect((await patch({ corCode: '721201' })).status).toBe(404);
+    mockUpstream({
+      employees: () =>
+        Response.json(
+          { code: 'CLA01', message: 'An archived client is not changed.' },
+          { status: 400 }
+        ),
+    });
+    const archived = await patch({ corCode: '721201' });
+    expect(archived.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await archived.json()).reason).toBe('client_archived');
   });
 });
 

@@ -233,6 +233,7 @@ export type SigningAgreementState = z.infer<typeof signingAgreementStateSchema>;
 export const signingAgreementSchema = z
   .object({
     state: signingAgreementStateSchema,
+    textVersion: z.union([z.literal(1), z.literal(2)]).optional(),
     generatedAt: z.iso.datetime({ offset: true }),
     signedAt: z.iso.datetime({ offset: true }).nullable(),
     // The scan of a paper agreement, a file of the client.
@@ -243,6 +244,11 @@ export const signingAgreementSchema = z
     // Whose electronic signature the agreement waits for: the employee's first, then the
     // employer's; null once settled or recorded otherwise.
     awaiting: z.enum(['employee', 'employer']).nullable(),
+    // A newer text the employee signed, awaiting the employer; the agreement above stays in force
+    // until the employer signs it too.
+    renewal: z
+      .object({ textVersion: z.literal(2), employeeSignedAt: z.iso.datetime({ offset: true }) })
+      .nullable(),
     // Null outside `withdrawn`. The withdrawal took effect at `recordedAt`, whatever the day of the
     // employee's written request; both are null on an agreement withdrawn before they were kept.
     withdrawal: z
@@ -278,6 +284,17 @@ export const signingAgreementResponseSchema = z.object({
 
 export type SigningAgreementResponse = z.infer<typeof signingAgreementResponseSchema>;
 
+export const signingAgreementVersionSchema = z.object({
+  id: z.uuid(),
+  date: z.iso.datetime({ offset: true }),
+  hasStoredPdf: z.boolean(),
+  clientFileId: z.uuid().nullable(),
+});
+
+export const memberSigningAgreementResponseSchema = signingAgreementResponseSchema.extend({
+  previousVersions: z.array(signingAgreementVersionSchema),
+});
+
 /**
  * `signed_electronically` is set by the signing flow only. `signedOn` is the day a paper agreement
  * was signed, `requestedOn` and `requestFileId` the day and the scan of a withdrawal request; each
@@ -287,6 +304,7 @@ export const signingAgreementStateRequestSchema = z
   .object({
     state: z.enum(['generated', 'signed_on_paper', 'withdrawn', 'in_contract']),
     clientFileId: z.uuid().nullish(),
+    textVersion: z.union([z.literal(1), z.literal(2)]).optional(),
     signedOn: z.iso.date().optional(),
     requestedOn: z.iso.date().optional(),
     requestFileId: z.uuid().nullish(),
@@ -298,6 +316,13 @@ export const signingAgreementStateRequestSchema = z
         path: [path],
         message: `Only an agreement recorded as ${belongsTo} takes this field.`,
       });
+    if (
+      body.textVersion !== undefined &&
+      body.state !== 'signed_on_paper' &&
+      body.state !== 'in_contract'
+    ) {
+      outOfState('textVersion', 'signed_on_paper or in_contract');
+    }
     if (body.signedOn !== undefined && body.state !== 'signed_on_paper') {
       outOfState('signedOn', 'signed_on_paper');
     }
@@ -517,9 +542,13 @@ export const signingSessionRequestSchema = z
     // Only in the portal: an employee's own agreement, or for the client administrator the
     // agreements of the client's employees that await the employer.
     agreementEmployeeIds: idList.optional(),
+    statementIds: idList.optional(),
   })
   .superRefine((body, ctx) => {
-    const total = body.requestIds.length + (body.agreementEmployeeIds?.length ?? 0);
+    const total =
+      body.requestIds.length +
+      (body.agreementEmployeeIds?.length ?? 0) +
+      (body.statementIds?.length ?? 0);
     if (total === 0) {
       ctx.addIssue({ code: 'custom', path: ['requestIds'], message: 'Nothing to sign.' });
     }
@@ -541,9 +570,16 @@ export const signingSessionRequestSchema = z
         message: 'Each agreement once.',
       });
     }
+    const statements = body.statementIds ?? [];
+    if (new Set(statements).size !== statements.length) {
+      ctx.addIssue({ code: 'custom', path: ['statementIds'], message: 'Each statement once.' });
+    }
   });
 
 export type SigningSessionRequest = z.infer<typeof signingSessionRequestSchema>;
+
+export const statementSigningPartySchema = z.enum(['declarant', 'commission_member']);
+export type StatementSigningParty = z.infer<typeof statementSigningPartySchema>;
 
 export const signingSessionItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('request'), requestId: z.uuid() }),
@@ -551,6 +587,11 @@ export const signingSessionItemSchema = z.discriminatedUnion('kind', [
     kind: z.literal('agreement'),
     employeeId: z.uuid(),
     party: signingAgreementPartySchema,
+  }),
+  z.object({
+    kind: z.literal('statement'),
+    statementId: z.uuid(),
+    party: statementSigningPartySchema,
   }),
 ]);
 
@@ -580,7 +621,8 @@ export type SignCodeRequest = z.infer<typeof signCodeRequestSchema>;
 /**
  * Why one item of a session was not signed while the others were: `request_not_pending` and
  * `agreement_not_awaiting` when it was signed, voided or changed since the code was asked for,
- * `agreement_changed` when the agreement no longer says what it said then,
+ * `agreement_changed` when the agreement no longer says what it said then, and likewise
+ * `statement_not_awaiting` and `statement_changed` for an accident statement,
  * `missing_document_data` for an agreement of a client without its legal representative's name
  * or role,
  * `client_archived`, `signer_not_of_client` when the signer left the organization or the client,
@@ -596,6 +638,10 @@ export const signingItemFailureReasons = [
   'request_not_pending',
   'agreement_not_awaiting',
   'agreement_changed',
+  'statement_not_awaiting',
+  'statement_agreement_required',
+  'agreement_withdrawn',
+  'statement_changed',
   'missing_document_data',
   'client_archived',
   'signer_not_of_client',
@@ -631,9 +677,15 @@ export const signSessionResponseSchema = z.object({
       employeeId: z.uuid(),
       party: signingAgreementPartySchema,
       signed: z.boolean(),
-      // Null when signed.
       reason: signingItemFailureReasonSchema.nullable(),
       agreementState: signingAgreementStateSchema.nullable(),
+    })
+  ),
+  statements: z.array(
+    z.object({
+      statementId: z.uuid(),
+      signed: z.boolean(),
+      reason: signingItemFailureReasonSchema.nullable(),
     })
   ),
 });

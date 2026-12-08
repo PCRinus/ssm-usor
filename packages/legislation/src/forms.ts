@@ -91,6 +91,8 @@ function alineateIn(forms: Forms, annex: string | null, article: string, wanted:
 }
 
 export function citedUnits(forms: Forms, citation: CitedPassage): CitedUnit[] {
+  const locator = citation.locator ? parseLocator(citation.locator) : null;
+  if (locator?.annex) return [cited({ ...blank, annex: locator.annex })];
   if (citation.form === 'reference' || !citation.text?.trim()) {
     if (citation.article === null) return [];
     const article = plainLabel(citation.article);
@@ -99,9 +101,7 @@ export function citedUnits(forms: Forms, citation: CitedPassage): CitedUnit[] {
       cited({ ...blank, annex, article })
     );
   }
-  const locator = citation.locator ? parseLocator(citation.locator) : null;
   if (!locator) return [];
-  if (locator.annex) return [cited({ ...blank, annex: locator.annex })];
   if (locator.articles.length === 0) {
     return locator.point ? [cited({ ...blank, point: locator.point })] : [];
   }

@@ -56,6 +56,15 @@ export function romanianDay(moment: Date | string) {
 
 export const printedDay = (moment: Date | string) => printedDate(romanianDay(moment));
 
+const romanianTimeFormat = new Intl.DateTimeFormat('en', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Europe/Bucharest',
+});
+
+export const romanianTime = (moment: Date | string) => romanianTimeFormat.format(new Date(moment));
+
 const romanianHourFormat = new Intl.DateTimeFormat('en', {
   hour: '2-digit',
   hourCycle: 'h23',

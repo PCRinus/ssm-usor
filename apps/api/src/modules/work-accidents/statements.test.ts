@@ -1,0 +1,543 @@
+import {
+  apiErrorResponseSchema,
+  type MailService,
+  requestWorkAccidentStatementsResponseSchema,
+  type SmsService,
+  workAccidentStatementsResponseSchema,
+} from '@ssm-usor/contracts';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import type { Database } from '../../database.types';
+import { apiRequest } from '../../test/request';
+import { plainTrial } from '../../test/sms';
+import {
+  callsTo,
+  membershipRow,
+  mockUpstream,
+  stubFetch,
+  testEnv,
+  testOrganizationId as organizationId,
+  testSecretKey,
+  testUser,
+  type UpstreamCall,
+  type UpstreamRoutes,
+} from '../../test/upstream';
+
+const clientId = '9b300000-0000-4000-8000-000000000001';
+const caseId = '9b400000-0000-4000-8000-000000000001';
+const victimId = '9b400000-0000-4000-8000-000000000002';
+const statementId = '9b700000-0000-4000-8000-000000000001';
+const newStatementId = '9b700000-0000-4000-8000-000000000009';
+const andrei = '9b800000-0000-4000-8000-000000000001';
+const ioana = '9b800000-0000-4000-8000-000000000002';
+const florin = '9b800000-0000-4000-8000-000000000003';
+const ioanaAccount = '9b900000-0000-4000-8000-000000000002';
+const now = '2026-12-05T10:00:00.000Z';
+const base = `/clients/${clientId}/work-accidents/${caseId}/statements`;
+const prefix = `${organizationId}/${clientId}/work-accidents/${caseId}/statements/${statementId}`;
+
+const sendStatementRequest = vi.fn<MailService['sendStatementRequest']>(async () => ({
+  id: 'mail-1',
+}));
+const sendStatementSms = vi.fn<SmsService['sendStatementRequest']>();
+const env = testEnv({
+  SUPABASE_SECRET_KEY: testSecretKey,
+  PORTAL_ORIGIN: 'https://portal.ssmusor.test',
+  MAIL: { sendStatementRequest } as unknown as MailService,
+  SMS: { sendStatementRequest: sendStatementSms } as unknown as SmsService,
+});
+
+const employees = {
+  [andrei]: {
+    first_name: 'Andrei',
+    last_name: 'Mihăilescu',
+    job_title: 'Șofer',
+    email: null,
+    phone: null,
+  },
+  [ioana]: {
+    first_name: 'Ioana',
+    last_name: 'Pătrașcu',
+    job_title: 'Gestionar',
+    email: 'ioana.patrascu@example.test',
+    phone: null,
+  },
+  [florin]: {
+    first_name: 'Florin',
+    last_name: 'Stan',
+    job_title: 'Stivuitorist',
+    email: null,
+    phone: null,
+  },
+};
+const employee = (id: keyof typeof employees) => ({ id, ...employees[id] });
+
+type Statement = Database['public']['Tables']['work_accident_statements']['Row'];
+const statement = (overrides: Partial<Statement> & { employees?: unknown } = {}) => ({
+  id: statementId,
+  organization_id: organizationId,
+  client_id: clientId,
+  case_id: caseId,
+  employee_id: ioana,
+  outside_name: null,
+  outside_employer_name: null,
+  victim_id: null,
+  role: 'witness',
+  state: 'signed',
+  requested_by: testUser.id,
+  requested_at: '2026-12-04T08:00:00Z',
+  signed_at: '2026-12-04T09:00:00Z',
+  filed_at: null,
+  filed_by: null,
+  voided_at: null,
+  voided_by: null,
+  void_reason: null,
+  notified_at: '2026-12-04T08:00:01Z',
+  notified_channel: 'email',
+  correction_reported_at: null,
+  correction_note: null,
+  paper_received_at: null,
+  page_count: null,
+  statement_text: 'Am văzut cum a alunecat pe rampă.',
+  id_photo_path: `${prefix}/id-photo`,
+  id_photo_deleted_at: null,
+  signed_pdf_path: `${prefix}/signed.pdf`,
+  typed_copy_path: null,
+  paper_original_path: null,
+  storage_prefix: prefix,
+  employees: employee(ioana),
+  ...overrides,
+});
+
+const accident = {
+  id: caseId,
+  organization_id: organizationId,
+  client_id: clientId,
+  ending: 'none',
+  deleting_at: null,
+  work_accident_steps: [],
+  work_accident_victims: [],
+  work_accident_sendings: [],
+  work_accident_evidence_files: [],
+  work_accident_commission_members: [],
+  work_accident_statements: [],
+};
+
+const statements = '/rest/v1/work_accident_statements';
+const commissionCheck = '/rest/v1/rpc/is_work_accident_commission_member';
+const request = (url: string, method = 'GET', body?: unknown) =>
+  apiRequest(url, { method, body }, env);
+const reasonOf = async (response: Response) =>
+  apiErrorResponseSchema.parse(await response.json()).reason;
+
+const selects = (call: UpstreamCall, column: string) =>
+  call.url.searchParams.get('select')?.startsWith(column) ?? false;
+
+function upstream(rows: () => unknown[], overrides: UpstreamRoutes = {}) {
+  mockUpstream({
+    '/rest/v1/employee_signing_agreements': () => [],
+    '/rest/v1/rpc/current_membership': () => [membershipRow({ role: 'specialist' })],
+    '/rest/v1/clients': () => [{ id: clientId, stage: 'client', archived_at: null }],
+    '/rest/v1/work_accident_cases': () => [accident],
+    [`GET ${statements}`]: () => rows(),
+    '/rest/v1/rpc/organization_member_list': () => [
+      { user_id: testUser.id, full_name: 'Elena Dobre', email: testUser.email },
+    ],
+    [commissionCheck]: () => false,
+    '/rest/v1/employees': () => [
+      { ...employee(andrei), client_workplaces: { name: 'Depozit Cluj' } },
+      { ...employee(ioana), client_workplaces: { name: 'Depozit Cluj' } },
+      { ...employee(florin), client_workplaces: null },
+    ],
+    '/rest/v1/work_accident_victims': () => [{ id: victimId, employee_id: andrei }],
+    '/rest/v1/client_participants': (call) =>
+      selects(call, 'employee_id')
+        ? [{ employee_id: ioana }]
+        : call.url.searchParams.get('employee_id') === `eq.${florin}`
+          ? []
+          : [
+              {
+                user_id: ioanaAccount,
+                kind: 'employee',
+                employee_id: ioana,
+                full_name: null,
+                employees: employees[ioana],
+                participant_invitations: [],
+              },
+            ],
+    '/rest/v1/participant_invitations': () => [],
+    '/rest/v1/organizations': () => [{ name: 'Siguranța Muncii Consult' }],
+    ...overrides,
+  });
+}
+
+stubFetch();
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+  sendStatementRequest.mockClear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it('lists the statements with the workers who can be asked, the victim first', async () => {
+  upstream(() => [statement()]);
+  const response = await request(base);
+  expect(response.status).toBe(200);
+  const body = workAccidentStatementsResponseSchema.parse(await response.json());
+  expect(body.statements[0]).toMatchObject({
+    declarantName: 'Ioana Pătrașcu',
+    state: 'signed',
+    notifiedAddressHint: 'i***@example.test',
+    files: ['signed'],
+  });
+  expect(body.canFile).toBe(false);
+  expect(body.candidates.map(({ name, reach }) => [name, reach])).toEqual([
+    ['Andrei Mihăilescu', 'unreachable'],
+    ['Florin Stan', 'unreachable'],
+    ['Ioana Pătrașcu', 'participant'],
+  ]);
+  expect(body.candidates[0]!.victimId).toBe(victimId);
+});
+
+it.each([
+  {
+    state: 'generated',
+    storage_path: 'previous-text.pdf',
+    employee_signed_at: '2026-12-04T08:30:00Z',
+  },
+  {
+    employee_signing_agreement_renewals: {
+      text_version: 2,
+      storage_path: 'renewal.pdf',
+      employee_signed_at: '2026-12-04T08:30:00Z',
+    },
+  },
+])('tells the specialist which workers still await the employer and why', async (pending) => {
+  const agreement = (overrides: Record<string, unknown>) => ({
+    state: 'signed_on_paper',
+    text_version: 1,
+    storage_path: null,
+    employee_signed_at: null,
+    employer_signed_at: null,
+    employee_signing_agreement_renewals: null,
+    ...overrides,
+  });
+  upstream(
+    () => [
+      statement({
+        state: 'requested',
+        signed_at: null,
+        signed_pdf_path: null,
+        employees: {
+          ...employee(ioana),
+          employee_signing_agreements: agreement(pending),
+        },
+      }),
+    ],
+    {
+      '/rest/v1/employees': () => [
+        { ...employee(andrei), client_workplaces: null, employee_signing_agreements: [] },
+        {
+          ...employee(ioana),
+          client_workplaces: null,
+          employee_signing_agreements: agreement({}),
+        },
+        {
+          ...employee(florin),
+          client_workplaces: null,
+          employee_signing_agreements: agreement({ state: 'withdrawn' }),
+        },
+      ],
+    }
+  );
+  const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
+  expect(body.statements[0]!.agreement).toBe('awaiting_employer');
+  expect(body.candidates.map(({ name, reach, agreement }) => [name, reach, agreement])).toEqual([
+    ['Andrei Mihăilescu', 'unreachable', 'none'],
+    ['Florin Stan', 'withdrawn', 'withdrawn'],
+    ['Ioana Pătrașcu', 'participant', 'old_text'],
+  ]);
+  const [listed] = callsTo('/rest/v1/employees');
+  expect(listed!.url.searchParams.get('select')).toContain('employee_signing_agreement_renewals');
+});
+
+it('shows the ID photo only to a member on the case commission', async () => {
+  upstream(() => [statement()], { [commissionCheck]: () => true });
+  const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
+  expect(body.canFile).toBe(true);
+  expect(body.statements[0]!.files).toEqual(['signed', 'id_photo']);
+});
+
+it('refuses the ID photo link to a member outside the commission', async () => {
+  upstream(() => [statement()]);
+  const response = await request(`${base}/${statementId}/files/id_photo`);
+  expect(response.status).toBe(403);
+  expect(await reasonOf(response)).toBe('statement_not_commission_member');
+  expect(callsTo('/storage/v1/object/sign/work-accident-statements/*')).toHaveLength(0);
+});
+
+it('asks a worker in the portal by email and keeps who could not be reached', async () => {
+  let saved: unknown[] = [];
+  upstream(() => saved, {
+    [`POST ${statements}`]: (call) => {
+      const rows = call.body as { employee_id: string }[];
+      saved = rows.map((row, index) =>
+        statement({
+          ...(row as Partial<Statement>),
+          id: index === 0 ? newStatementId : statementId,
+          state: 'requested',
+          signed_at: null,
+          signed_pdf_path: null,
+          id_photo_path: null,
+          notified_at: null,
+          notified_channel: null,
+          employees: employee(row.employee_id as keyof typeof employees),
+        })
+      );
+      return saved.map((row) => ({
+        id: (row as Statement).id,
+        employee_id: (row as Statement).employee_id,
+      }));
+    },
+    [`PATCH ${statements}`]: () => [],
+  });
+  const response = await request(base, 'POST', {
+    requests: [
+      { employeeId: ioana, role: 'witness', victimId: null },
+      { employeeId: florin, role: 'witness', victimId: null },
+    ],
+  });
+  expect(response.status).toBe(201);
+  const body = requestWorkAccidentStatementsResponseSchema.parse(await response.json());
+  expect(body.unreached).toEqual([statementId]);
+  expect(sendStatementRequest).toHaveBeenCalledWith({
+    to: 'ioana.patrascu@example.test',
+    organizationName: 'Siguranța Muncii Consult',
+    portalUrl: 'https://portal.ssmusor.test',
+  });
+  const [notified] = callsTo(statements, 'PATCH');
+  expect(notified!.url.searchParams.get('id')).toBe(`eq.${newStatementId}`);
+  expect(notified!.body).toEqual({ notified_at: now, notified_channel: 'email' });
+});
+
+it.each([false, true])(
+  'reports a trial SMS refusal with an open invitation: %s',
+  async (invited) => {
+    const phone = '+40721000002';
+    const worker = { ...employee(florin), phone };
+    let saved: unknown[] = [];
+    upstream(() => saved, {
+      '/rest/v1/employees': () => [worker],
+      '/rest/v1/participant_invitations': (call) =>
+        invited && selects(call, 'channel') ? [{ channel: 'sms', address: phone }] : [],
+      '/rest/v1/subscriptions': () => [plainTrial(organizationId)],
+      [`POST ${statements}`]: () => {
+        saved = [
+          statement({
+            employee_id: florin,
+            employees: worker,
+            state: 'requested',
+            notified_at: null,
+            notified_channel: null,
+          }),
+        ];
+        return [{ id: statementId, employee_id: florin }];
+      },
+    });
+    const response = await request(base, 'POST', {
+      requests: [{ employeeId: florin, role: 'witness', victimId: null }],
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      unreached: [statementId],
+      smsTrialRefused: [statementId],
+    });
+    const resend = await request(`${base}/${statementId}/resend`, 'POST');
+    expect(await reasonOf(resend)).toBe('sms_trial');
+    expect(sendStatementSms).not.toHaveBeenCalled();
+    expect(callsTo('/rest/v1/rpc/create_participant_invitation')).toEqual([]);
+    expect(callsTo(statements, 'PATCH')).toEqual([]);
+  }
+);
+
+it('refuses a second open request to the same worker', async () => {
+  upstream(() => [statement({ state: 'requested', signed_at: null })]);
+  const response = await request(base, 'POST', {
+    requests: [{ employeeId: ioana, role: 'witness', victimId: null }],
+  });
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('statement_already_requested');
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});
+
+it('voids with the reason and creates its replacement in the same write', async () => {
+  upstream(() => [statement()], {
+    '/rest/v1/rpc/void_work_accident_statement': () => newStatementId,
+    [`PATCH ${statements}`]: () => [],
+  });
+  const response = await request(`${base}/${statementId}/void`, 'POST', {
+    reason: 'Declarația descrie alt eveniment.',
+    requestAgain: true,
+  });
+  expect(response.status).toBe(200);
+  expect(callsTo('/rest/v1/rpc/void_work_accident_statement', 'POST')[0]!.body).toEqual({
+    p_case_id: caseId,
+    p_client_id: clientId,
+    p_statement_id: statementId,
+    p_expected_state: 'signed',
+    p_reason: 'Declarația descrie alt eveniment.',
+    p_request_again: true,
+  });
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});
+
+it('refuses an electronic replacement for a withdrawn worker before voiding', async () => {
+  upstream(() => [statement()], {
+    '/rest/v1/employee_signing_agreements': () => [{ state: 'withdrawn', text_version: 2 }],
+  });
+  const response = await request(`${base}/${statementId}/void`, 'POST', {
+    reason: 'Declarația descrie alt eveniment.',
+    requestAgain: true,
+  });
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('agreement_withdrawn');
+  expect(callsTo('/rest/v1/rpc/void_work_accident_statement')).toHaveLength(0);
+});
+
+it('refuses a stale paper action when the request changed after reading it', async () => {
+  upstream(() => [statement({ state: 'requested', signed_at: null, signed_pdf_path: null })], {
+    [`PATCH ${statements}`]: () => [],
+  });
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId,
+    declarant: null,
+    role: null,
+    victimId: null,
+    statementText: 'Am văzut cum a alunecat.',
+    pageCount: 1,
+  });
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe('statement_not_awaiting');
+});
+
+it('turns a request given on paper into a paper statement with its typed text', async () => {
+  upstream(() => [statement({ state: 'requested', signed_at: null, signed_pdf_path: null })], {
+    [`PATCH ${statements}`]: () => [{ id: statementId }],
+  });
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId,
+    declarant: null,
+    role: null,
+    victimId: null,
+    statementText: 'Am văzut cum a alunecat pe rampă.',
+    pageCount: 2,
+  });
+  expect(response.status).toBe(201);
+  expect(callsTo(statements, 'PATCH')[0]!.body).toEqual({
+    state: 'on_paper',
+    statement_text: 'Am văzut cum a alunecat pe rampă.',
+    page_count: 2,
+  });
+});
+
+it('refuses to change a statement of a closed case', async () => {
+  upstream(() => [statement()], {
+    '/rest/v1/work_accident_cases': () => [{ ...accident, ending: 'not_work_accident' }],
+  });
+  const response = await request(`${base}/${statementId}/void`, 'POST', {
+    reason: 'Greșit.',
+    requestAgain: false,
+  });
+  expect(response.status).toBe(409);
+  expect(callsTo(statements, 'PATCH')).toHaveLength(0);
+});
+
+const certificateCase = {
+  ...accident,
+  start: 'medical_certificate',
+  work_accident_victims: [{ id: victimId, employee_id: andrei }],
+};
+const declarationRequest = (employeeId: string) => ({
+  requests: [{ employeeId, role: 'medical_declaration', victimId: null }],
+});
+
+it('asks the injured worker for the art. 134 declaration on a certificate case', async () => {
+  upstream(() => [], {
+    '/rest/v1/work_accident_cases': () => [certificateCase],
+    '/rest/v1/client_participants': () => [],
+    [`POST ${statements}`]: () => [{ id: newStatementId, employee_id: andrei }],
+  });
+  const response = await request(base, 'POST', declarationRequest(andrei));
+  expect(response.status).toBe(201);
+  expect(callsTo(statements, 'POST')[0]!.body).toEqual([
+    expect.objectContaining({ employee_id: andrei, role: 'medical_declaration', victim_id: null }),
+  ]);
+});
+
+it.each([
+  [
+    'a case that did not start from a certificate',
+    accident,
+    andrei,
+    'statement_declaration_refused',
+  ],
+  [
+    'a worker who is not the injured one',
+    certificateCase,
+    ioana,
+    'statement_declaration_requires_injured_worker',
+  ],
+  [
+    'a case that already holds a live declaration',
+    {
+      ...certificateCase,
+      work_accident_statements: [{ role: 'medical_declaration', state: 'on_paper' }],
+    },
+    andrei,
+    'statement_declaration_refused',
+  ],
+])('refuses a declaration on %s', async (_, accidentCase, employeeId, reason) => {
+  upstream(() => [], { '/rest/v1/work_accident_cases': () => [accidentCase] });
+  const response = await request(base, 'POST', declarationRequest(employeeId));
+  expect(response.status).toBe(409);
+  expect(await reasonOf(response)).toBe(reason);
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});
+
+it('keeps a declaration given on paper with no typed text or page count', async () => {
+  upstream(() => [], {
+    '/rest/v1/work_accident_cases': () => [certificateCase],
+    [`POST ${statements}`]: () => [],
+  });
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId: null,
+    declarant: { type: 'employee', employeeId: andrei },
+    role: 'medical_declaration',
+    victimId: null,
+    statementText: null,
+    pageCount: null,
+  });
+  expect(response.status).toBe(201);
+  expect(callsTo(statements, 'POST')[0]!.body).toMatchObject({
+    employee_id: andrei,
+    role: 'medical_declaration',
+    state: 'on_paper',
+    statement_text: null,
+    page_count: null,
+  });
+});
+
+it('still asks a paper statement for its typed text', async () => {
+  upstream(() => []);
+  const response = await request(`${base}/paper`, 'POST', {
+    statementId: null,
+    declarant: { type: 'employee', employeeId: ioana },
+    role: 'witness',
+    victimId: null,
+    statementText: null,
+    pageCount: null,
+  });
+  expect(response.status).toBe(400);
+  expect(callsTo(statements, 'POST')).toHaveLength(0);
+});

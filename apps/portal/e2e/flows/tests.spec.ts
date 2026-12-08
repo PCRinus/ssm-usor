@@ -8,7 +8,7 @@ import {
   cleanUp,
   createProvider,
   inviteByEmail,
-  lastSignInCode,
+  signIn,
 } from './support';
 
 // The test sheet is drawn up at the pass with the PDF converter, the signer container and the
@@ -20,17 +20,6 @@ const sheets = Boolean(
 );
 
 test.afterAll(cleanUp);
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/sign-in');
-  await page.getByTestId('sign-in-address').fill(email);
-  await page.getByTestId('sign-in-request').click();
-  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
-  await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
-  await page.getByTestId('sign-in-code').press('Enter');
-  await page.getByTestId('privacy-notice-accept').click();
-  await expect(page.getByTestId('portal-home')).toBeVisible();
-}
 
 async function answer(page: Page, key: Map<string, string[]>, position: number) {
   await expect(page.getByTestId('test-counter')).toHaveText(`${position} din 10`);

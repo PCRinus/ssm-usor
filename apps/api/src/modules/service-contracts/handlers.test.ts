@@ -261,6 +261,7 @@ describe('GET /clients/{clientId}/service-contract', () => {
     });
     const { url: documents } = callsTo('/rest/v1/client_documents', 'GET')[0]!;
     expect(documents.searchParams.get('type_key')).toBe('eq.service_contract');
+    expect(documents.searchParams.get('work_accident_case_id')).toBe('is.null');
   });
 
   it('takes a contract whose only draft was deleted for one that was never generated', async () => {

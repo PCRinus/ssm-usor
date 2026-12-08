@@ -8,7 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #. placeholder {0}: error.attemptsLeft
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "{0, plural, one {Codul nu este corect. Mai ai o încercare.} few {Codul nu este corect. Mai ai # încercări.} other {Codul nu este corect. Mai ai # de încercări.}}"
 msgstr "{0, plural, one {The code is wrong. You have one attempt left.} other {The code is wrong. You have # attempts left.}}"
 
@@ -16,6 +16,12 @@ msgstr "{0, plural, one {The code is wrong. You have one attempt left.} other {T
 #: src/features/signing/client-signatures-page.tsx
 msgid "{0, plural, one {Un act adițional semnat electronic de ambele părți} few {# acte adiționale semnate electronic de ambele părți} other {# de acte adiționale semnate electronic de ambele părți}}"
 msgstr "{0, plural, one {One addendum signed electronically by both parties} other {# addenda signed electronically by both parties}}"
+
+#. placeholder {0}: declarant.employer
+#. placeholder {1}: romanianDayString(declarant.employedSince, i18n.locale)
+#: src/features/work-accidents/statement-form.tsx
+msgid "{0}, din {1}"
+msgstr "{0}, since {1}"
 
 #. placeholder {0}: item.employeeName
 #. placeholder {1}: formatDate(item.employeeSignedAt.slice(0, 10), 'short')
@@ -133,6 +139,10 @@ msgstr "Home"
 msgid "Accesul la portal nu este încă configurat. Revino puțin mai târziu."
 msgstr "Access to the portal is not set up yet. Please come back a little later."
 
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Accidente de muncă"
+msgstr "Work accidents"
+
 #: src/features/signing/signing-item-text.tsx
 msgid "act adițional nesemnat"
 msgstr "addendum not signed"
@@ -154,8 +164,8 @@ msgid "Actualizarea nu s-a încheiat încă"
 msgstr "The update is not finished yet"
 
 #: src/features/signing/agreement-section.tsx
-msgid "Actul adițional la contractul de muncă prin care accepți să semnezi fișele de instruire în portal."
-msgstr "The addendum to your employment contract by which you agree to sign your training sheets in the portal."
+msgid "Actul adițional la contractul de muncă prin care accepți să semnezi în portal fișele de instruire și declarațiile date în cercetarea unui eveniment."
+msgstr "The addendum to your employment contract by which you agree to sign in the portal your training records and the statements you give in an event investigation."
 
 #: src/features/signing/signing-messages.ts
 msgid "Actul adițional nu mai așteaptă semnătura ta: a fost semnat sau schimbat între timp."
@@ -166,8 +176,8 @@ msgid "Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe
 msgstr "The addendum cannot be drawn up yet: some company details the specialist fills in are missing."
 
 #: src/features/signing/signing-item-text.tsx
-msgid "Actul adițional prin care accepți să semnezi fișele de instruire în portal."
-msgstr "The addendum by which you agree to sign your training sheets in the portal."
+msgid "Actul adițional prin care accepți să semnezi în portal fișele de instruire și declarațiile."
+msgstr "The addendum by which you agree to sign your training records and statements in the portal."
 
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/agreement-section.tsx
@@ -178,6 +188,10 @@ msgstr "Electronic signing addendum"
 #: src/features/signing/signing-messages.ts
 msgid "Actul adițional s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou."
 msgstr "The addendum changed since you asked for the code. Ask for a new code and sign again."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Actul de identitate"
+msgstr "Identity document"
 
 #: src/lib/labels.ts
 msgid "Administratorul clientului"
@@ -211,6 +225,10 @@ msgstr "Where you live"
 msgid "Ai acces la portal pentru <0>{clientName}</0>."
 msgstr "You have access to the portal for <0>{clientName}</0>."
 
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Ai adus un certificat medical cu codul de accident de muncă. De aceea <0>{clientName}</0> îți cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului din {eventDay}, cum cere art. 134 din HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, o ține în numele angajatorului."
+msgstr "You brought a medical certificate coded as a work accident. That is why <0>{clientName}</0> asks you for a written statement about the date, place, manner and circumstances of the event of {eventDay}, as art. 134 of Government Decision no. 1425/2006 requires. <1>{organizationName}</1>, the company's occupational safety provider, keeps it on the employer's behalf."
+
 #. placeholder {0}: selected.length
 #. placeholder {1}: items.length
 #: src/features/signing/signing-page.tsx
@@ -221,13 +239,29 @@ msgstr "You ticked {0} of {1}."
 msgid "Ai cerut un cod acum mai puțin de un minut."
 msgstr "You asked for a code less than a minute ago."
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Ai folosit toate încercările. Completează datele de mână."
+msgstr "You’ve used all your attempts. Enter the details by hand."
+
 #: src/features/tests/awaiting-tests-panel.tsx
 msgid "Ai început testul; continui de unde ai rămas."
 msgstr "You have started this test; pick up where you left off."
 
+#: src/features/signing/signing-messages.ts
+msgid "Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator."
+msgstr "You need the addendum that covers statements, signed by the employer too."
+
 #: src/features/tests/test-result.tsx
 msgid "Ai promovat testul"
 msgstr "You passed the test"
+
+#: src/features/signing/signing-messages.ts
+msgid "Ai retras acordul de semnare electronică. Dă declarația pe hârtie."
+msgstr "You withdrew your agreement to sign electronically. Give the statement on paper."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ai retras acordul de semnare electronică. Specialistul îți dă declarația pe hârtie."
+msgstr "You withdrew your agreement to sign electronically. The specialist will give you the statement on paper."
 
 #: src/features/signing/agreement-section.tsx
 msgid "Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie."
@@ -240,6 +274,18 @@ msgstr "You signed the addendum for the employer."
 #: src/features/signing/signing-page.tsx
 msgid "Ai semnat actul adițional. Specialistul îl vede semnat de tine."
 msgstr "You signed the addendum. Your specialist sees it signed by you."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ai semnat declarația pe {signedDay}. Angajatorul o primește acum; nu mai ai nimic de făcut."
+msgstr "You signed the statement on {signedDay}. Your employer receives it now; there is nothing more for you to do."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ai semnat declarația pe {signedDay}. Comisia de cercetare o primește acum; nu mai ai nimic de făcut."
+msgstr "You signed the statement on {signedDay}. The investigation committee receives it now; there is nothing more for you to do."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ai semnat declarația. Nu mai ai nimic de făcut."
+msgstr "You signed the statement. There is nothing more for you to do."
 
 #: src/features/signing/signing-page.tsx
 msgid "Ai semnat fișa de test a lucrătorului."
@@ -257,6 +303,11 @@ msgstr "You signed the training. The signature is on the employee's sheet."
 msgid "Ai semnat instruirea. Semnătura e pe fișa ta."
 msgstr "You signed the training. The signature is on your sheet."
 
+#. placeholder {0}: day(agreement.renewal.employeeSignedAt)
+#: src/features/signing/agreement-section.tsx
+msgid "Ai semnat versiunea actualizată pe {0}. Așteaptă semnătura angajatorului."
+msgstr "You signed the updated version on {0}. It awaits the employer’s signature."
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Aici vezi instruirile tale, fișele tale individuale de instruire și datele tale de identificare, așa cum sunt trecute pe fișe."
 msgstr "Here you see your training sessions, your individual training sheets and your identification details, as they appear on the sheets."
@@ -268,6 +319,10 @@ msgstr "Here you see, on the employer's behalf, the company's employees with the
 #: src/features/participation/participation-picker.tsx
 msgid "Alege clientul"
 msgstr "Choose the client"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Alege județul"
+msgstr "Choose the county"
 
 #: src/features/signing/signing-page.tsx
 msgid "Alegi"
@@ -285,6 +340,10 @@ msgstr "We have updated the portal in the meantime. Reload the page to continue.
 msgid "Am actualizat portalul între timp. Reîncarcă pagina ca să semnezi."
 msgstr "We have updated the portal in the meantime. Reload the page to sign."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Am anunțat specialistul. Când corectează datele, le vezi aici."
+msgstr "We told the specialist. Once they correct the data, you will see it here."
+
 #: src/features/auth/sign-in-page.tsx
 msgid "Am cerut un cod nou. Folosește-l pe cel mai recent."
 msgstr "We asked for a new code. Use the most recent one."
@@ -293,15 +352,19 @@ msgstr "We asked for a new code. Use the most recent one."
 msgid "Am înțeles"
 msgstr "Got it"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/work-accidents/statement-page.tsx
+msgid "Am înțeles, scriu declarația"
+msgstr "Understood, write the statement"
+
+#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod la <0>{hint}</0>."
 msgstr "We sent a code to <0>{hint}</0>."
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod nou. Folosește-l pe cel mai recent."
 msgstr "We sent a new code. Use the most recent one."
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod prin SMS la <0>{hint}</0>."
 msgstr "We sent a code by text message to <0>{hint}</0>."
 
@@ -310,9 +373,21 @@ msgstr "We sent a code by text message to <0>{hint}</0>."
 msgid "Angajat din"
 msgstr "Employed since"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Angajator"
+msgstr "Employer"
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Angajatorul este obligat să țină aceste evidențe de Legea nr. 319/2006 a securității și sănătății în muncă, de HG nr. 1425/2006 și de OMAI nr. 712/2005. Datele sunt prelucrate pentru aceste obligații legale, nu pe baza unui acord pe care să ți-l cerem, iar portalul doar ți le arată. Dacă ceva nu este corect, spune-i specialistului {organizationName}."
 msgstr "The employer must keep these records under Legea nr. 319/2006 (Law 319/2006 on occupational safety and health), HG nr. 1425/2006 (the Government Decision implementing it) and OMAI nr. 712/2005 (the Order of the Minister of Administration and Interior on fire safety training). The data is processed to meet these legal obligations, not on the basis of a consent we would ask you for, and the portal only shows it to you. If something is not right, tell the {organizationName} specialist."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație."
+msgstr "The employer does not have these details. Fill them in; they stay on the statement only."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Angajatorul trebuie să contrasemneze actul adițional înainte să poți semna declarația."
+msgstr "The employer must countersign the addendum before you can sign the statement."
 
 #: src/lib/labels.ts
 msgid "Anual scadent"
@@ -321,6 +396,10 @@ msgstr "Annual test due"
 #: src/features/tests/test-sheet-line.tsx
 msgid "anulată"
 msgstr "voided"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ap."
+msgstr "Apt."
 
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura ta ({roles})."
@@ -343,9 +422,17 @@ msgstr "Authorizations"
 msgid "Bicicletă sau trotinetă"
 msgstr "Bicycle or scooter"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Bifează că datele tale sunt corecte sau spune ce nu e corect."
+msgstr "Tick that your details are correct, or say what is wrong."
+
 #: src/features/signing/signing-page.tsx
 msgid "Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat."
 msgstr "Tick what you want to sign. We send you a code, and the code signs only what you ticked."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Bl."
+msgstr "Bldg."
 
 #: src/features/training/use-sheet-actions.ts
 msgid "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal sau descarcă fișa."
@@ -361,9 +448,17 @@ msgstr "The browser blocked the new window. Allow new windows for the portal."
 msgid "Bun venit, {0}"
 msgstr "Welcome, {0}"
 
+#: src/features/work-accidents/statement-page.tsx
+msgid "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
+msgstr "To sign the statement, you need the addendum that also covers statements. Sign it first."
+
 #: src/features/my-data/my-data-page.tsx
 msgid "Calificare"
 msgstr "Qualification"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Carte de identitate (buletin)"
+msgstr "Romanian identity card"
 
 #: src/features/employees/employees-page.tsx
 msgid "Caută după nume"
@@ -376,6 +471,14 @@ msgstr "Search for an employee by name"
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Ce ai bifat rămâne aici și te așteaptă."
 msgstr "What you ticked stays here, waiting for you."
+
+#: src/features/work-accidents/statement-correction-dialog.tsx
+msgid "Ce nu e corect?"
+msgstr "What is wrong?"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Ce s-a întâmplat"
+msgstr "What happened"
 
 #: src/features/signing/signing-page.tsx
 msgid "Ce semnează codul"
@@ -393,15 +496,19 @@ msgstr "What we told you the first time you signed in to the portal."
 msgid "Ce tipăresc fișele tale de instruire, așa cum le ține angajatorul."
 msgstr "What your training sheets print, as your employer keeps it."
 
+#: src/features/work-accidents/statement-correction-dialog.tsx
+msgid "Ce trebuie corectat"
+msgstr "What needs correcting"
+
 #: src/features/tests/study-card.tsx
 msgid "Ce trebuie să știi"
 msgstr "What you need to know"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Cere un cod nou"
 msgstr "Ask for a new code"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Cere un cod nou în {secondsLeft} s"
 msgstr "Ask for a new code in {secondsLeft} s"
 
@@ -409,17 +516,40 @@ msgstr "Ask for a new code in {secondsLeft} s"
 msgid "Cererea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou."
 msgstr "The request could not be sent. Check your internet connection and try again."
 
+#. placeholder {0}: item.requestedByName
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută de {0}, comisia de cercetare"
+msgstr "Requested by {0}, investigation committee"
+
+#. placeholder {0}: item.requestedByName
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută de {0}, pentru certificatul medical"
+msgstr "Requested by {0}, for the medical certificate"
+
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută de comisia de cercetare"
+msgstr "Requested by the investigation committee"
+
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută pentru certificatul medical"
+msgstr "Requested for the medical certificate"
+
 #: src/features/signing/signing-messages.ts
 msgid "Ceva din listă nu mai așteaptă semnătura ta. Am actualizat lista; verifică-o și cere din nou codul."
 msgstr "Something on the list no longer waits for your signature. We updated the list; check it and ask for the code again."
 
 #: src/features/my-data/provider-box.tsx
+#: src/features/work-accidents/statement-form.tsx
 msgid "Ceva nu e corect?"
 msgstr "Something not right?"
 
 #: src/features/tests/test-page.tsx
 msgid "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran."
 msgstr "Read what you need to know, then answer the questions, one per screen."
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Citirea nu este disponibilă. Completează datele manual."
+msgstr "ID card reading is unavailable. Enter the details manually."
 
 #: src/features/signing/agreement-section.tsx
 msgid "Clauza este în contractul tău de muncă."
@@ -429,7 +559,16 @@ msgstr "The clause is in your employment contract."
 msgid "Clientul"
 msgstr "Client"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "CNP"
+msgstr "Personal numeric code (CNP)"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "CNP-ul are 13 cifre."
+msgstr "The CNP has 13 digits."
+
 #: src/features/signing/signing-page.tsx
+#: src/features/work-accidents/statement-page.tsx
 msgid "Codul"
 msgstr "Code"
 
@@ -449,17 +588,35 @@ msgstr "The code was typed wrong three times. Ask for a new code."
 msgid "Codul de intrare"
 msgstr "Sign-in code"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Codul de semnare"
 msgstr "Signing code"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Codul de semnare ți-ar veni prin SMS, dar {organizationName} nu trimite încă SMS-uri. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
+msgstr "Your signing code would come by SMS, but {organizationName} does not send SMS yet. The specialist will give you the statement on paper to fill in and sign by hand."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Codul e valabil 10 minute și semnează declarația."
+msgstr "The code is valid for 10 minutes and signs the statement."
 
 #: src/features/auth/sign-in-page.tsx
 msgid "Codul nu este corect sau a expirat. Verifică-l sau cere un cod nou."
 msgstr "The code is not correct or has expired. Check it or ask for a new code."
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Codul nu este corect. Verifică-l și scrie-l din nou."
 msgstr "The code is wrong. Check it and type it again."
+
+#. placeholder {0}: statement.signing.addressHint
+#: src/features/work-accidents/statement-form.tsx
+msgid "Codul vine pe e-mail la {0}."
+msgstr "The code goes by email to {0}."
+
+#. placeholder {0}: statement.signing.addressHint
+#: src/features/work-accidents/statement-form.tsx
+msgid "Codul vine prin SMS la {0}."
+msgstr "The code goes by SMS to {0}."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Codul vine prin SMS, dar {organizationName} nu trimite încă SMS-uri."
@@ -480,6 +637,18 @@ msgstr "The code comes by SMS, and SMS go only to Romanian numbers (+40)."
 #: src/features/auth/sign-in-address.ts
 msgid "Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu adresa de email la care ai primit invitația sau spune-i specialistului SSM să-ți adauge una."
 msgstr "Codes by SMS go only to Romanian numbers (+40). Sign in with the email address your invitation came to, or ask your SSM specialist to add one."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Completează această rubrică."
+msgstr "Fill in this field."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Completează sau bifează „nu e cazul”."
+msgstr "Fill this in or tick “not applicable”."
+
+#: src/features/signing/signing-messages.ts
+msgid "Completează toate rubricile declarației sau bifează „nu e cazul” acolo unde nu ai ce scrie."
+msgstr "Fill in every box of the statement, or tick “not applicable” where you have nothing to write."
 
 #: src/lib/labels.ts
 msgid "Conducător al locului de muncă"
@@ -547,6 +716,10 @@ msgstr "How we use your data"
 msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "If the address is known, a code is on its way to <0>{0}</0>"
 
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgstr "If you photograph your ID card so the form fills itself in, an AI model (Google Gemini) reads the series, number, issuer and issue date from the photo. The photo reaches it through Cloudflare, which does not log the request and keeps only billing data. Google may keep the photo and the model’s answer for up to 55 days, only to detect abuse, and does not use them to train models. You can also fill in the details by hand."
+
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
 msgstr "If you give them an email address or a Romanian number, the code reaches you and you sign today."
@@ -560,9 +733,17 @@ msgstr "If you give them an email address, the code comes by email and you sign 
 msgid "Dacă numărul are cont în portal, codul vine prin SMS în câteva minute la <0>{0}</0><1>Dacă nu primești nimic, cere-i specialistului SSM să-ți trimită invitația pe email.</1>"
 msgstr "If the number has a portal account, the code comes by SMS within a few minutes to <0>{0}</0><1>If nothing arrives, ask your SSM specialist to send you the invitation by email.</1>"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Data nașterii"
+msgstr "Date of birth"
+
 #: src/features/my-data/my-data-page.tsx
 msgid "Data și locul nașterii"
 msgstr "Date and place of birth"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Data și ora"
+msgstr "Date and time"
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Date personale"
@@ -578,6 +759,22 @@ msgstr "Your employer keeps this data; the SSM specialist corrects it."
 msgid "Datele mele"
 msgstr "My data"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Datele sunt corecte"
+msgstr "My details are correct"
+
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Datele sunt prelucrate pentru obligațiile legale ale angajatorului, nu pe baza unui acord pe care să ți-l cerem. Mai multe găsești în <0>politica de confidențialitate</0>."
+msgstr "The data is processed for the employer's legal obligations, not on the basis of consent we ask from you. You can read more in the <0>privacy policy</0>."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Datele tale"
+msgstr "Your details"
+
+#: src/features/work-accidents/statement-correction-dialog.tsx
+msgid "De exemplu: domiciliul s-a schimbat, acum stau în…"
+msgstr "For example: my address has changed, I now live at…"
+
 #: src/features/tests/test-sheet-line.tsx
 msgid "de semnat"
 msgstr "to sign"
@@ -586,13 +783,90 @@ msgstr "to sign"
 msgid "De susținut"
 msgstr "To take"
 
+#: src/features/work-accidents/statement-page.tsx
+msgid "Declarația"
+msgstr "Statement"
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Declarația despre evenimentul din {day}"
+msgstr "Statement about the event of {day}"
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația era deja semnată."
+msgstr "The statement was already signed."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu a putut fi certificată. Spune-i specialistului."
+msgstr "The statement could not be certified. Tell the specialist."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Declarația nu a putut fi semnată. Încearcă din nou; dacă se repetă, spune-i specialistului."
+msgstr "The statement could not be signed. Try again; if it happens again, tell the specialist."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu are loc pentru această semnătură. Spune-i specialistului."
+msgstr "The statement has no place for this signature. Tell the specialist."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu are rubricile așteptate. Spune-i specialistului."
+msgstr "The statement does not have the expected fields. Tell the specialist."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
+msgstr "The statement no longer awaits your signature: it was signed or voided in the meantime."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
+msgstr "The statement can no longer take this signature. Tell the specialist."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul."
+msgstr "The statement cannot be drawn up yet: some details the specialist fills in are missing."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația nu poate primi semnătura acum. Spune-i specialistului."
+msgstr "The statement cannot take the signature right now. Tell the specialist."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația primea chiar atunci altă semnătură. Încearcă din nou peste un minut."
+msgstr "The statement was taking another signature at that moment. Try again in a minute."
+
+#: src/features/signing/signing-messages.ts
+msgid "Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou."
+msgstr "The statement changed since you asked for the code. Ask for a new code and sign again."
+
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Declarația ta"
+msgstr "Your statement"
+
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Declarația ta ajută comisia care cercetează evenimentul din {eventDay} de la <0>{clientName}</0>, cum cer Legea nr. 319/2006 a securității și sănătății în muncă și HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, ține dosarul cercetării în numele angajatorului."
+msgstr "Your statement helps the committee investigating the event of {eventDay} at <0>{clientName}</0>, as Law no. 319/2006 on occupational safety and health and Government Decision no. 1425/2006 require. <1>{organizationName}</1>, the company's occupational safety provider, keeps the investigation file on the employer's behalf."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Declarația ta e semnată și a intrat în dosarul cercetării."
+msgstr "Your statement is signed and part of the investigation file."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Declarația ta se dă pe hârtie"
+msgstr "Your statement is given on paper"
+
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Declarații"
+msgstr "Statements"
+
 #: src/lib/labels.ts
 msgid "Depășită"
 msgstr "Overdue"
 
 #: src/features/training/training-sheets.tsx
+#: src/features/work-accidents/accident-documents.tsx
 msgid "Descarcă"
 msgstr "Download"
+
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Descarcă {name}"
+msgstr "Download {name}"
 
 #: src/features/training/training-sheets.tsx
 msgid "Descarcă fișa {label}"
@@ -625,6 +899,10 @@ msgstr "The document cannot be drawn up yet. Tell your specialist."
 msgid "Domiciliu"
 msgstr "Home address"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Domiciliul"
+msgstr "Home address"
+
 #: src/features/my-data/my-data-page.tsx
 msgid "Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, este accident de muncă."
 msgstr "Your usual way between home and work. An accident on this route, within its normal duration, is a work accident."
@@ -641,9 +919,30 @@ msgstr "Duration not filled in on the sheet"
 msgid "Echipa de evaluare a riscurilor"
 msgstr "Risk evaluation team"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Eliberat de"
+msgstr "Issued by"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Eliberat la"
+msgstr "Issued on"
+
 #: src/features/auth/sign-in-page.tsx
 msgid "Email sau număr de telefon"
 msgstr "Email or phone number"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Et."
+msgstr "Floor"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Evenimentul"
+msgstr "The event"
+
+#: src/features/work-accidents/accident-documents.tsx
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Evenimentul din {day}"
+msgstr "The event of {day}"
 
 #: src/features/participation/privacy-notice.tsx
 msgid "Evidența instruirilor de securitate și sănătate în muncă (SSM) și de situații de urgență (SU) o ține <0>{organizationName}</0>, prestatorul de servicii SSM al companiei, în numele ei."
@@ -787,11 +1086,32 @@ msgstr "Your sheets"
 msgid "Folosește altă adresă"
 msgstr "Use another address"
 
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Formularul de înregistrare (FIAM)"
+msgstr "Registration form (FIAM)"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fotografia buletinului"
+msgstr "ID card photo"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fotografia este prea mare. Completează datele manual."
+msgstr "The photo is too large. Enter the details manually."
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fotografiază buletinul"
+msgstr "Photograph your ID card"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Funcția"
+msgstr "Position"
+
 #: src/features/my-data/my-data-page.tsx
 msgid "Funcția din contract"
 msgstr "Contract title"
 
 #: src/features/signing/signing-page.tsx
+#: src/features/work-accidents/statement-page.tsx
 msgid "Gata"
 msgstr "Done"
 
@@ -804,6 +1124,18 @@ msgstr "Blood group"
 msgid "Ieși din cont"
 msgstr "Sign out"
 
+#: src/features/work-accidents/statement-correction-dialog.tsx
+msgid "Îi spunem specialistului {organizationName}, care corectează datele. Până atunci poți scrie declarația; o semnezi după ce datele sunt corecte."
+msgstr "We will tell the {organizationName} specialist, who corrects the data. Meanwhile you can write the statement; you sign it once the data is correct."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Implicat"
+msgstr "Involved"
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Înainte să scrii declarația"
+msgstr "Before you write the statement"
+
 #: src/features/tests/test-sitting.tsx
 msgid "Înapoi"
 msgstr "Back"
@@ -812,9 +1144,17 @@ msgstr "Back"
 msgid "Înapoi la Acasă"
 msgstr "Back to Home"
 
+#: src/features/work-accidents/statement-page.tsx
+msgid "Înapoi la declarație"
+msgstr "Back to the statement"
+
 #: src/features/tests/test-result.tsx
 msgid "Înapoi la Instruiri"
 msgstr "Back to Training"
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Înapoi la pagina principală"
+msgstr "Back to the home page"
 
 #: src/app/App.tsx
 #: src/components/page.tsx
@@ -918,6 +1258,10 @@ msgstr "Introduction of a new technology or work procedure"
 msgid "Introducerea unui echipament de muncă sau modificarea celui existent"
 msgstr "Introduction of new work equipment or a change to existing equipment"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Județul"
+msgstr "County"
+
 #. placeholder {0}: day(agreement.employeeSignedAt)
 #: src/features/signing/agreement-section.tsx
 msgid "L-ai semnat pe {0}. Așteaptă semnătura angajatorului."
@@ -939,6 +1283,22 @@ msgstr "Language"
 #: src/components/file-link-button.tsx
 msgid "Linkul nu s-a putut pregăti. Apasă ca să încerci din nou."
 msgstr "The link could not be prepared. Tap to try again."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Localitatea"
+msgstr "Locality"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Locul"
+msgstr "Place"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Locul de muncă"
+msgstr "Workplace"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Locul nașterii"
+msgstr "Place of birth"
 
 #: src/app/portal-header.tsx
 msgid "Locurile portalului"
@@ -965,6 +1325,10 @@ msgstr "Employees have nothing to sign."
 msgid "Lucrătorul nu a fost găsit"
 msgstr "Employee not found"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Mai e ceva de completat înainte de semnare."
+msgstr "Something still needs filling in before you sign."
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Mai multe despre cum sunt păstrate și protejate datele găsești în <0>politica de confidențialitate</0>."
 msgstr "You can read more about how the data is kept and protected in the <0>privacy policy</0>."
@@ -972,6 +1336,10 @@ msgstr "You can read more about how the data is kept and protected in the <0>pri
 #: src/features/training/training-material.tsx
 msgid "Mai puțin"
 msgstr "Less"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Mama, prenumele"
+msgstr "Mother's first name"
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Marca"
@@ -1061,6 +1429,10 @@ msgstr "Nothing you have already sent is lost."
 msgid "Nimic nu mai așteaptă semnătura ta."
 msgstr "Nothing waits for your signature any more."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Nr."
+msgstr "No."
+
 #: src/features/signing/signing-messages.ts
 msgid "Nu a putut fi semnat. Încearcă din nou; dacă se repetă, spune-i specialistului."
 msgstr "It could not be signed. Try again; if it happens again, tell your specialist."
@@ -1072,6 +1444,10 @@ msgstr "You have not ticked anything."
 #: src/features/tests/test-result.tsx
 msgid "Nu ai promovat de data aceasta"
 msgstr "You did not pass this time"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Nu am putut citi buletinul. Completează datele manual."
+msgstr "We could not read the ID card. Enter the details manually."
 
 #: src/features/signing/agreement-pdf-button.tsx
 msgid "Nu am putut deschide documentul. Încearcă din nou."
@@ -1109,6 +1485,10 @@ msgstr "We could not restore the session. Check your connection and try again."
 msgid "Nu am putut salva răspunsul. Verifică conexiunea la internet și încearcă din nou."
 msgstr "We could not save the answer. Check your internet connection and try again."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Nu am putut salva. Încercăm din nou la următoarea modificare."
+msgstr "We could not save. We will try again at your next change."
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Nu am putut salva. Verifică conexiunea la internet și încearcă din nou."
 msgstr "We could not save. Check your internet connection and try again."
@@ -1120,6 +1500,10 @@ msgstr "We could not send the code. Try again in a few minutes."
 #: src/features/tests/test-sitting.tsx
 msgid "Nu am putut trimite testul. Verifică conexiunea la internet și încearcă din nou; răspunsurile sunt păstrate."
 msgstr "We could not submit the test. Check your internet connection and try again; your answers are kept."
+
+#: src/features/work-accidents/statement-correction-dialog.tsx
+msgid "Nu am putut trimite. Verifică conexiunea și încearcă din nou."
+msgstr "We could not send it. Check your connection and try again."
 
 #: src/features/signing/signatures-panel.tsx
 msgid "Nu am putut verifica ce ai de semnat."
@@ -1136,6 +1520,14 @@ msgstr "We could not check your tests. Reload the page."
 #: src/features/signing/signing-messages.ts
 msgid "Nu avem o adresă de email sau un telefon la care să-ți trimitem codul. Spune-i specialistului."
 msgstr "We have no email address or phone number to send your code to. Tell your specialist."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Nu avem un e-mail sau un telefon la care să-ți trimitem codul de semnare. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
+msgstr "We have no email or phone to send you a signing code. The specialist will give you the statement on paper to fill in and sign by hand."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "nu e cazul"
+msgstr "not applicable"
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Nu îți putem trimite codul acum."
@@ -1161,9 +1553,17 @@ msgstr "Nothing has been signed yet. After reloading you can sign."
 msgid "Nu s-a semnat nimic. Vezi mai jos de ce."
 msgstr "Nothing was signed. See why below."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Numărul"
+msgstr "Number"
+
 #: src/features/auth/sign-in-address.ts
 msgid "Numărul nu pare scris corect. Scrie-l cu 0 în față, de exemplu 0721 234 567."
 msgstr "The number does not look right. Write it with a leading 0, for example 0721 234 567."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Nume"
+msgstr "Name"
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Nume și prenume"
@@ -1189,13 +1589,29 @@ msgstr "This page needs to be reloaded"
 msgid "până la {due}"
 msgstr "until {due}"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/work-accidents/statement-form.tsx
+msgid "Părinții"
+msgstr "Parents"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Pașaport"
+msgstr "Passport"
+
+#: src/features/signing/signing-code-step.tsx
 msgid "Pașii semnării"
 msgstr "Signing steps"
 
 #: src/features/training/training-sheets.tsx
 msgid "PDF-ul de mai sus e o copie de citire. Semnăturile se verifică pe fișele originale:"
 msgstr "The PDF above is a reading copy. The signatures are verified on the original sheets:"
+
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Pe declarație apar datele tale de identificare: numele, CNP-ul, data și locul nașterii, domiciliul, prenumele părinților și actul de identitate. Cele pe care angajatorul le are deja sunt completate. Pe celelalte le scrii tu și rămân doar pe declarație, nu în datele tale de lucrător."
+msgstr "The statement shows your identification details: name, personal numeric code, date and place of birth, home address, parents' first names and identity document. Those the employer already holds are filled in. You write the others, and they stay on the statement only, not in your worker details."
+
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Pe declarație apar numele tău, angajatorul și funcția ta, pe care angajatorul le are deja."
+msgstr "The statement shows your name, your employer and your job title, which your employer already holds."
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Pe jos"
@@ -1204,6 +1620,10 @@ msgstr "On foot"
 #: src/lib/labels.ts
 msgid "Pericol grav și iminent"
 msgstr "Serious and imminent danger"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Permis de ședere"
+msgstr "Residence permit"
 
 #: src/features/responsible-persons/responsible-persons-section.tsx
 msgid "Persoane responsabile"
@@ -1254,6 +1674,14 @@ msgstr "You can ask for another in {secondsLeft} s."
 msgid "Poți semna instruirile și fără actul adițional, dar specialistul le va vedea cu mențiunea „act adițional nesemnat” până îl semnezi."
 msgstr "You can sign the trainings without the addendum, but your specialist will see them marked \"addendum not signed\" until you sign it."
 
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
+msgstr "The photo of your ID is optional. Only the commission members from the service provider see it. It is deleted when the labour inspectorate approves the dossier, when the investigation ends without the dossier having been sent, or 30 days after the statement was voided or the investigation ended without approval although the dossier was sent."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Poza actului e păstrată cu declarația."
+msgstr "The photo of the document is kept with the statement."
+
 #: src/features/auth/sign-in-page.tsx
 msgid "Prea multe încercări. Așteaptă puțin și încearcă din nou."
 msgstr "Too many attempts. Wait a little and try again."
@@ -1276,6 +1704,14 @@ msgstr "First aid"
 #: src/features/training/training-summary.tsx
 msgid "Prima instruire {label} nu a fost încă înregistrată."
 msgstr "Your first {label} training has not been recorded yet."
+
+#: src/features/work-accidents/accident-documents.tsx
+msgid "Procesul-verbal de cercetare"
+msgstr "Investigation report"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Profesia"
+msgstr "Profession"
 
 #: src/lib/labels.ts
 msgid "Promovat"
@@ -1364,6 +1800,14 @@ msgstr "Route"
 msgid "S-au semnat {signed} din {0}. Vezi mai jos ce a rămas nesemnat și de ce."
 msgstr "{signed} of {0} were signed. See below what is still unsigned and why."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Salvat. Poți reveni oricând să continui."
+msgstr "Saved. You can come back any time to continue."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Sc."
+msgstr "Entr."
+
 #: src/lib/labels.ts
 msgid "Scadentă"
 msgstr "Due"
@@ -1385,7 +1829,12 @@ msgstr "Enter the email address or phone number your invitation was sent to. We 
 msgid "Scrie adresa de email sau numărul de telefon."
 msgstr "Enter your email address or phone number."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie ce s-a întâmplat."
+msgstr "Write what happened."
+
 #: src/features/signing/signing-page.tsx
+#: src/features/work-accidents/statement-page.tsx
 msgid "Scrie codul"
 msgstr "Type the code"
 
@@ -1393,13 +1842,37 @@ msgstr "Type the code"
 msgid "Scrie codul primit"
 msgstr "Enter the code you received"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie cu cuvintele tale când și unde te-ai accidentat, ce făceai și cum s-a întâmplat."
+msgstr "Write in your own words when and where you were injured, what you were doing and how it happened."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie cu cuvintele tale ce ai văzut sau ce ai făcut: unde erai, ce s-a întâmplat și în ce ordine."
+msgstr "Write in your own words what you saw or did: where you were, what happened and in what order."
+
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Scrie declarația"
+msgstr "Write the statement"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie numărul actului de identitate."
+msgstr "Write the number of the identity document."
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Scrie seria cărții de identitate."
+msgstr "Enter the series of your identity card."
+
+#: src/features/signing/signing-code-step.tsx
 msgid "Scrie toate cele 6 cifre din cod."
 msgstr "Type all 6 digits of the code."
 
 #: src/features/auth/sign-in-page.tsx
 msgid "Scrie toate cifrele din cod."
 msgstr "Enter all the digits of the code."
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Se citește buletinul…"
+msgstr "Reading your ID card…"
 
 #: src/app/App.tsx
 #: src/components/page.tsx
@@ -1422,10 +1895,11 @@ msgid "Se pregătește fișa…"
 msgstr "Preparing the sheet…"
 
 #: src/features/participation/privacy-notice.tsx
+#: src/features/work-accidents/statement-form.tsx
 msgid "Se salvează…"
 msgstr "Saving…"
 
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Se semnează…"
 msgstr "Signing…"
 
@@ -1441,6 +1915,10 @@ msgstr "Sending…"
 msgid "Se verifică…"
 msgstr "Checking…"
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Sector"
+msgstr "Sector"
+
 #: src/lib/labels.ts
 msgid "Șef echipă de primă intervenție"
 msgstr "First-intervention team leader"
@@ -1453,7 +1931,7 @@ msgstr "Signing is not available right now. Try again later."
 msgid "Semnat"
 msgstr "Signed"
 
-#. placeholder {0}: day(agreement.employeeSignedAt)
+#. placeholder {0}: day(employeeSignedAt)
 #: src/features/signing/client-signatures-page.tsx
 msgid "Semnat de lucrător pe {0}; așteaptă semnătura ta."
 msgstr "Signed by the employee on {0}; waiting for your signature."
@@ -1504,7 +1982,7 @@ msgstr "Pending signatures"
 
 #: src/features/signing/agreement-section.tsx
 #: src/features/signing/client-signatures-page.tsx
-#: src/features/signing/signing-page.tsx
+#: src/features/signing/signing-code-step.tsx
 #: src/features/tests/test-sheet-line.tsx
 #: src/features/training/training-records-list.tsx
 msgid "Semnează"
@@ -1513,6 +1991,14 @@ msgstr "Sign"
 #: src/features/signing/signatures-panel.tsx
 msgid "Semnează ({count})"
 msgstr "Sign ({count})"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Semnează cu cod"
+msgstr "Sign with a code"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Semnează cu cod SMS"
+msgstr "Sign with an SMS code"
 
 #. placeholder {0}: awaiting.length
 #: src/features/signing/client-signatures-page.tsx
@@ -1535,9 +2021,21 @@ msgstr "you sign as the trainee"
 msgid "semnezi ca verificator"
 msgstr "you sign as the verifier"
 
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Angajatorul păstrează declarația semnată în arhiva lui."
+msgstr "You sign the statement with a code sent by email or text message. Once signed, the statement no longer changes: if it needs correcting, the specialist voids it and asks you for a new one. Your employer keeps the signed statement in its archive."
+
+#: src/features/work-accidents/statement-privacy-notice.tsx
+msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva lui."
+msgstr "You sign the statement with a code sent by email or SMS. Once signed, the statement no longer changes: if it needs correcting, the specialist voids it and asks you for a new one. The signed statement goes into the investigation file, which the employer keeps in its archive."
+
 #: src/features/signing/signing-messages.ts
 msgid "semnezi la „Admite la lucru”"
 msgstr "you sign under \"Admits to work\""
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Seria"
+msgstr "Series"
 
 #: src/features/signing/signing-messages.ts
 msgid "Serviciul de semnare a refuzat documentul. Spune-i specialistului."
@@ -1591,6 +2089,10 @@ msgstr "SSM Ușor, home"
 msgid "Stadiul instruirii fiecărui lucrător; deschide unul pentru instruirile și fișele lui."
 msgstr "The training state of each employee; open one for their training sessions and sheets."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Strada"
+msgstr "Street"
+
 #: src/features/my-data/my-data-page.tsx
 msgid "Studii"
 msgstr "Education"
@@ -1602,6 +2104,10 @@ msgstr "SU"
 #: src/features/tests/tests-section.tsx
 msgid "Susține testul"
 msgstr "Take the test"
+
+#: src/features/work-accidents/statement-form.tsx
+msgid "Tatăl, prenumele"
+msgstr "Father's first name"
 
 #: src/features/employees/employee-training-states.tsx
 msgid "Test"
@@ -1671,6 +2177,10 @@ msgstr "This test is no longer waiting for you."
 msgid "Testul rămâne deschis. După reîncărcare vei bifa din nou răspunsul la întrebarea {current}."
 msgstr "The test stays open. After reloading, tick your answer to question {current} again."
 
+#: src/features/work-accidents/statement-form.tsx
+msgid "Tipul actului"
+msgstr "Document type"
+
 #: src/features/reload/reload-dialog.tsx
 msgid "Toate răspunsurile sunt salvate. După reîncărcare trimite testul din nou."
 msgstr "All your answers are saved. After reloading, send the test again."
@@ -1720,6 +2230,10 @@ msgstr "Send another code in {secondsLeft} s"
 msgid "Trimite codul"
 msgstr "Send the code"
 
+#: src/features/work-accidents/statement-correction-dialog.tsx
+msgid "Trimite specialistului"
+msgstr "Send to the specialist"
+
 #: src/features/tests/test-sitting.tsx
 msgid "Trimite testul"
 msgstr "Submit the test"
@@ -1759,6 +2273,10 @@ msgstr "verifier"
 #: src/app/commit-version.tsx
 msgid "Versiune <0>{version}</0>"
 msgstr "Version <0>{version}</0>"
+
+#: src/features/signing/agreement-section.tsx
+msgid "Versiunea actualizată așteaptă semnătura ta."
+msgstr "The updated version awaits your signature."
 
 #: src/app/commit-version.tsx
 msgid "Versiunea portalului: {version}, commit {commitSha}"

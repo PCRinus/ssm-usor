@@ -368,7 +368,7 @@ test('an owner sends the issued contract of a lead, takes the signed copy back, 
   await expect(page.getByTestId('contract-owners-only')).toBeVisible();
   await expect(page.getByTestId('client-section-previous').first()).toHaveText('Documentație SU');
   await page.getByTestId('client-fact').click();
-  await expect(page.getByTestId('client-section')).toHaveCount(11);
+  await expect(page.getByTestId('client-section')).toHaveCount(12);
   await expect(page.getByTestId('client-section').filter({ hasText: 'Contract' })).toHaveCount(0);
 });
 

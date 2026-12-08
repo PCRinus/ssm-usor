@@ -1,5 +1,7 @@
 import { uncapitalized } from '@ssm-usor/contracts/romanian';
 
+import { emptyEventRegisters, eventRegisterData } from '../src/event-registers';
+
 const runOn = (text: string) => (/^.\p{Ll}/u.test(text) ? uncapitalized(text) : text);
 export const person = (name: string, jobTitle: string) => ({
   name,
@@ -1550,6 +1552,7 @@ function setSample(
     label,
     data: {
       branding: true,
+      eventRegisters: eventRegisterData(emptyEventRegisters()),
       decisionNumber: 1,
       issueDate: '19.01.2026',
       issueYear: '2026',

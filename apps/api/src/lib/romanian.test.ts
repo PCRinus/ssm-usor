@@ -6,6 +6,7 @@ import {
   printedDay,
   romanianDay,
   romanianNoon,
+  romanianTime,
   runOn,
   withoutFinalStop,
 } from './romanian';
@@ -70,6 +71,12 @@ describe('a day in Romania', () => {
     expect(romanianDay('2026-10-15T20:59:59+00:00')).toBe('2026-10-15');
     expect(romanianDay('2026-01-15T22:30:00+00:00')).toBe('2026-01-16');
     expect(romanianDay('2026-01-15T21:30:00+00:00')).toBe('2026-01-15');
+  });
+
+  it('reads the time on a Romanian clock, midnight as 00, in summer and in winter', () => {
+    expect(romanianTime('2026-07-15T05:40:00Z')).toBe('08:40');
+    expect(romanianTime('2026-01-15T05:40:00Z')).toBe('07:40');
+    expect(romanianTime('2026-01-15T22:05:00Z')).toBe('00:05');
   });
 
   it('is printed day first, with dots, as the Romanian locale writes it', () => {

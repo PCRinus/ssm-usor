@@ -114,7 +114,7 @@ describe('build pack', () => {
       status: 'missing',
     });
     expect(titlesOf(pack, 'signing-regulation-annex')).toEqual([
-      'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire',
+      'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor',
     ]);
     expect(titlesOf(pack, 'risk-assessment')).toEqual([
       'Evaluarea riscurilor de accidentare și îmbolnăvire profesională',

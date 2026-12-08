@@ -59,8 +59,10 @@ import type {
   updateEmployeeJobPositionRoute,
   updateEmployeeRoute,
   updateEmployeeStatusRoute,
+  updateWorkerFactsRoute,
 } from './routes';
 import { toTrainMatch } from './training-match';
+import { toWorkerFacts, workerFactColumns, workerFactsChanges } from './worker-facts';
 
 type EmployeeRow = Database['public']['Tables']['employees']['Row'];
 
@@ -73,7 +75,7 @@ export const employeeListColumns =
 
 // The CNP and the training-sheet details are read only for one employee at a time.
 export const employeeColumns =
-  `${employeeListColumns}, cnp, residence_address, notes, archived_at, contract_number, ${particularsColumns}` as const;
+  `${employeeListColumns}, cnp, residence_address, notes, archived_at, contract_number, ${particularsColumns}, ${workerFactColumns}` as const;
 
 type EmployeeListRow = Pick<
   EmployeeRow,
@@ -148,6 +150,7 @@ export function toEmployee(
     archivedAt: row.archived_at,
     contractNumber: row.contract_number,
     ...toParticulars(row),
+    workerFacts: toWorkerFacts(row),
   };
 }
 
@@ -206,6 +209,7 @@ function employeeFields(body: CreateEmployeeRequest) {
     commute_means: orderedCommuteMeans(body.commuteMeans ?? []),
     commute_means_other: body.commuteMeansOther ?? null,
     commute_minutes: body.commuteMinutes ?? null,
+    ...workerFactsChanges(body.workerFacts),
   };
 }
 
@@ -753,6 +757,22 @@ export const updateEmployee: RouteHandler<typeof updateEmployeeRoute, ApiEnv> = 
       ? conflictError(error.message)
       : fromDatabaseError(error, 'update employee');
   }
+  if (!data) throw new ApiError('not_found', 'This employee does not exist under this client.');
+  return c.json({ employee: toEmployee(data) }, 200);
+};
+
+export const updateWorkerFacts: RouteHandler<typeof updateWorkerFactsRoute, ApiEnv> = async (c) => {
+  const { clientId, employeeId } = c.req.valid('param');
+  const facts = c.req.valid('json');
+  const db = createDataClient(c);
+  const { data, error } = await db
+    .from('employees')
+    .update(workerFactsChanges(facts))
+    .eq('id', employeeId)
+    .eq('client_id', clientId)
+    .select(employeeColumns)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'update worker facts');
   if (!data) throw new ApiError('not_found', 'This employee does not exist under this client.');
   return c.json({ employee: toEmployee(data) }, 200);
 };

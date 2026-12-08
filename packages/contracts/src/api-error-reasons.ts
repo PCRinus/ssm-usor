@@ -28,8 +28,11 @@ import {
 } from './service-contracts';
 import { setupErrorReasons } from './setup';
 import { signatureErrorReasons } from './signatures';
+import { statementIdReadErrorReasons } from './statement-id-read';
 import { readOnlyReason } from './subscriptions';
 import { testErrorReasons } from './tests';
+import { workAccidentStatementErrorReasons } from './work-accident-statements';
+import { workAccidentErrorReasons } from './work-accidents';
 
 const valuesOf = <T extends Record<string, string>>(reasons: T) =>
   Object.values(reasons) as T[keyof T][];
@@ -132,8 +135,11 @@ export const apiErrorReasons = [
   confirmSignedCopyConflictReason,
   ...setupErrorReasons,
   ...valuesOf(signatureErrorReasons),
+  ...valuesOf(statementIdReadErrorReasons),
   readOnlyReason,
   ...valuesOf(testErrorReasons),
+  ...valuesOf(workAccidentErrorReasons),
+  ...valuesOf(workAccidentStatementErrorReasons),
   ...otherApiErrorReasons,
 ] as const;
 

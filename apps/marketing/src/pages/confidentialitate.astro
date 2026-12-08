@@ -10,7 +10,7 @@ const M = legalEntity.filled ? 'span' : 'mark';
 <LegalPage
   title="Politica de confidențialitate"
   description="Cum prelucrează SSM Ușor datele personale ale vizitatorilor, ale furnizorilor și ale lucrătorilor clienților lor."
-  updated="2 decembrie 2026"
+  updated="8 decembrie 2026"
 >
   {!legalEntity.filled && (
     <p class="note">
@@ -73,10 +73,41 @@ const M = legalEntity.filled ? 'span' : 'mark';
     <li>
       <strong>Datele din platformă.</strong> Datele firmelor client, ale punctelor de lucru, ale
       lucrătorilor (nume, funcție, loc de muncă, date de instruire, rezultate la teste, semnături)
-      și documentele generate. Singura dată privind sănătatea pe care platforma o ține în evidențe
-      este grupa sanguină cu Rh-ul, trecută pe fișa individuală de instruire. Prelucrăm aceste date
-      ca persoană împuternicită, pentru ca serviciul extern să își îndeplinească obligațiile legale
-      de securitate și sănătate în muncă.
+      și documentele generate. Datele privind sănătatea pe care platforma le ține în evidențe sunt
+      grupa sanguină cu Rh-ul, trecută pe fișa individuală de instruire, și, pentru cercetarea unui
+      eveniment, urmarea lui asupra victimei (incapacitate de muncă, invaliditate sau deces) și
+      perioadele de incapacitate, precum și documentele medicale atașate la dosarul de cercetare:
+      fișa de aptitudine, certificatele de concediu medical, concluziile raportului medico-legal,
+      decizia de încadrare în grad de invaliditate și actele unităților sanitare. O declarație dată
+      în cercetarea unui eveniment poate cuprinde și date privind sănătatea pe care le scrie chiar
+      cel care o dă, de exemplu despre rănile sale sau ale altei persoane. Prelucrăm aceste date ca
+      persoană împuternicită, pentru ca serviciul extern să își îndeplinească obligațiile legale de
+      securitate și sănătate în muncă.
+    </li>
+    <li>
+      <strong>Cercetarea evenimentelor.</strong> Când la o firmă client se produce un accident de
+      muncă sau un incident periculos, serviciul extern ține în platformă cercetarea lui: datele
+      evenimentului, ale victimelor și ale martorilor, declarațiile și documentele dosarului.
+      Lucrătorul căruia i se cere o declarație o scrie și o semnează în portal. Pe declarație se
+      păstrează și datele pe care le cere modelul ei din H.G. 1425/2006: prenumele părinților, actul
+      de identitate (tipul, seria, numărul, emitentul și data eliberării), județul nașterii,
+      domiciliul pe rubrici (județ, localitate, sector, stradă, număr, bloc, scară, etaj și
+      apartament) și, dacă lipsesc din datele lucrătorului, CNP-ul, data și locul nașterii și
+      profesia. Poza actului de identitate nu e obligatorie; o văd doar membrii comisiei de
+      cercetare din partea serviciului extern și se șterge când inspectoratul teritorial de muncă
+      avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile
+      după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost
+      trimis. Prelucrăm aceste date tot ca persoană împuternicită a serviciului extern.
+    </li>
+    <li>
+      <strong>Citirea actului de identitate.</strong> Dacă lucrătorul adaugă la declarație poza
+      cărții de identitate, un model de inteligență artificială al Google (Gemini 3.1 Flash-Lite)
+      citește de pe ea doar seria, numărul, emitentul și data eliberării, ca să completeze
+      formularul, iar lucrătorul verifică valorile înainte să semneze. Cloudflare AI Gateway, prin
+      Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar
+      metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia
+      și răspunsul modelului cel mult 55 de zile, doar pentru depistarea abuzurilor, și nu le
+      folosește la antrenarea modelelor.
     </li>
     <li>
       <strong>Importul din documente.</strong> Când serviciul extern importă documentele existente
@@ -147,8 +178,8 @@ const M = legalEntity.filled ? 'span' : 'mark';
   <p>
     Nu folosim datele din platformă pentru publicitate și nu le folosim pentru antrenarea unor
     modele de inteligență artificială, nici copiile pentru îmbunătățirea importului. Nici OpenAI nu
-    folosește pentru antrenare datele trimise la import, și nici Google nu le folosește pentru
-    îmbunătățirea produselor sale.
+    folosește pentru antrenare datele trimise la import, și nici Google nu folosește pentru
+    îmbunătățirea produselor sale datele trimise la import sau la citirea actului de identitate.
   </p>
 
   <h2>4. Cookie-uri</h2>
@@ -173,7 +204,8 @@ const M = legalEntity.filled ? 'span' : 'mark';
   <ul>
     <li>
       găzduire și livrare a site-ului și a platformei, precum și transmiterea documentelor importate
-      către OpenAI și Google, prin Cloudflare AI Gateway: Cloudflare, Inc.;
+      către OpenAI și Google și a pozelor actelor de identitate către Google, prin Cloudflare AI
+      Gateway: Cloudflare, Inc.;
     </li>
     <li>autentificare și bază de date: Supabase, Inc., cu stocare în Uniunea Europeană;</li>
     <li>
@@ -196,9 +228,11 @@ const M = legalEntity.filled ? 'span' : 'mark';
     </li>
     <li>
       găsirea pe fotografiile și paginile scanate ale fișelor de instruire importate a locului unde
-      e scrisă fiecare valoare citită: Google LLC, din Statele Unite, care nu folosește datele
-      pentru îmbunătățirea produselor sale, le poate păstra cel mult 55 de zile, pentru depistarea
-      abuzurilor, și le poate prelucra în orice țară în care Google sau agenții săi au facilități;
+      e scrisă fiecare valoare citită și citirea actului de identitate adăugat la o declarație:
+      Google LLC, din Statele Unite, care nu folosește datele pentru îmbunătățirea produselor sale
+      și le poate prelucra în orice țară în care Google sau agenții săi au facilități. Pentru
+      depistarea abuzurilor, Google poate păstra imaginile și valorile trimise la import pe aceeași
+      durată ca în cazul citirii actului de identitate, descrisă la punctul 3;
     </li>
     <li>
       plata abonamentului cu cardul sau cu Revolut Pay: Stripe Payments Europe, Limited, din
@@ -261,6 +295,12 @@ const M = legalEntity.filled ? 'span' : 'mark';
       firmei client, ca datele din platformă; copia pentru îmbunătățirea importului se păstrează 12
       luni de la încheierea importului și se șterge mai devreme dacă serviciul extern își închide
       contul;
+    </li>
+    <li>
+      poza actului de identitate adăugată la o declarație: până când inspectoratul teritorial de
+      muncă avizează dosarul, cercetarea se încheie fără să fi fost trimis dosarul sau trec 30 de
+      zile de când declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a
+      fost trimis. Păstrarea datelor de către Google și Cloudflare este descrisă la punctul 3;
     </li>
     <li>înregistrările sesiunilor în PostHog: 30 de zile;</li>
     <li>evenimentele de analiză și erorile în PostHog: ținta noastră este 12 luni;</li>

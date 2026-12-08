@@ -137,6 +137,9 @@ describe('the return link', () => {
     const [lookup] = callsTo('/rest/v1/service_contract_sends', 'GET');
     expect(lookup!.url.searchParams.get('token_hash')).toBe(`eq.${await hashToken(token)}`);
     expect(String(lookup!.url)).not.toContain(token);
+    expect(
+      callsTo('/rest/v1/client_documents')[0]!.url.searchParams.get('work_accident_case_id')
+    ).toBe('is.null');
   });
 
   it('is unknown for a token no send has', async () => {

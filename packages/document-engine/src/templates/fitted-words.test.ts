@@ -3,6 +3,7 @@ import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
 import { setSamples } from '../../tools/set-samples';
+import { emptyEventRegisters, eventRegisterData } from '../event-registers';
 import { renderDocument } from '../render';
 import { convert, converter } from '../test/converter';
 import { decode, isTextPart } from '../text';
@@ -34,8 +35,15 @@ function docxTokens(docx: Uint8Array) {
       .map((match) => (match[1] === undefined ? ' ' : decode(match[1])))
       .join('');
     for (const token of text.split(/\s+/).filter(Boolean)) {
-      tokens.add(token);
+      tokens.add(token.replaceAll('\u00ad', ''));
       for (const piece of hyphenPieces(token)) tokens.add(piece);
+      if (token.includes('\u00ad')) {
+        tokens.add('-');
+        for (const piece of token.split('\u00ad')) {
+          tokens.add(piece);
+          tokens.add(`${piece}-`);
+        }
+      }
     }
   }
   return tokens;
@@ -110,6 +118,75 @@ describe.skipIf(!converter)('a table fitted to its content', () => {
     },
     60_000
   );
+});
+
+describe.skipIf(!converter)('the event registers of 7.1', () => {
+  it('keeps the headings, dates and long Romanian values legible in populated registers', async () => {
+    const rows = emptyEventRegisters();
+    const person = [
+      'Andrei Mihăilescu',
+      '37 de ani\ncăsătorit\nLucrător electromecanic',
+      'Atelierul de întreținere',
+      'Rampa de încărcare a depozitului',
+      '4941',
+      'A alunecat în timpul descărcării echipamentului.',
+      'Fracturi închise, Gleznă',
+    ];
+    rows.annex15.push({
+      caseId: 'accident',
+      cells: [
+        ...person,
+        '27.11.2026 09:40',
+        '28.11.2026 14:55',
+        'T: 27.11.2026, 1481',
+        '71, 15.12.2026\nGradul III',
+        'T: 16.12.2026',
+        '17.12.2026',
+        '19.12.2026',
+        'T: 20.12.2026',
+        '21',
+        'Invaliditate evidentă',
+      ],
+    });
+    rows.annex16.push({
+      caseId: 'incident',
+      cells: ['Un palet s-a desprins.', 'Rampa de încărcare', '4941', '', 'T: 27.11.2026', ''],
+    });
+    rows.annex17.push({
+      caseId: 'minor',
+      cells: [
+        'Ioana Pătrașcu',
+        'Gestionară',
+        'Depozit Cluj',
+        'Rampa de încărcare',
+        '4941',
+        'S-a împiedicat de un palet.',
+        'Leziuni superficiale',
+        '27.11.2026 09:40',
+        '1',
+        '',
+        '',
+      ],
+    });
+    rows.annex18.push({
+      caseId: 'accident',
+      cells: [
+        ...person,
+        '27.11.2026 09:40',
+        '17.12.2026',
+        '',
+        '',
+        'T: 18.12.2026',
+        '27.11.2026 – 17.12.2026',
+        '12',
+      ],
+    });
+    const docx = renderDocument(read('7.1_event_registers.docx'), {
+      ...setSamples[0]!.data,
+      eventRegisters: eventRegisterData(rows),
+    });
+    expect(await brokenWords(docx)).toEqual([]);
+  }, 120_000);
 });
 
 // 6's tables of H.G. 1048/2006's annex 3 print at 10 pt in narrow columns: the sweep widens a column

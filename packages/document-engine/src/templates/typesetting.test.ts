@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { annexTemplate } from '../annex-template';
 import { signingTypeKeys } from '../signing';
+import { topLevelTables } from '../table-keep';
 import { documentText } from '../text';
 import {
   bodyOf,
@@ -10,12 +11,14 @@ import {
   documentTextOf,
   entries,
   fireFiles,
+  perCaseFiles,
   read,
   typesetFiles,
 } from './read';
 
 const suSheet = 'fire/fisa_instructaj_su.docx';
 const fireDecisions = fireFiles.filter((name) => name.includes('_decision_'));
+const fiamFiles = new Set(['case/work_accident_fiam.docx', 'case/work_accident_fiam_annex.docx']);
 
 // The house style the import script typesets every template to.
 describe('typesetting', () => {
@@ -143,9 +146,18 @@ describe('typesetting', () => {
     const sizes = new Set(
       [
         ...sized.matchAll(
-          /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(\d+)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[ >]/g
+          /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(\d+)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g
         ),
-      ].map((match) => Number(match[1]) / 2)
+      ]
+        // FIAM keeps long placeholder names compact in the editor and its tick boxes legible
+        // in the fixed 10 pt checklist lines (ADR 050).
+        .filter(([run, size, content = '']) => {
+          if (!fiamFiles.has(name)) return true;
+          if (size === '13' && run.includes('<w:w w:val="82"/>'))
+            return !/^[A-Za-z][A-Za-z0-9_.]*\}\}$/.test(content);
+          return size !== '19' || !/^[☒☐]$/.test(content);
+        })
+        .map((match) => Number(match[1]) / 2)
     );
     // Of the runs that carry text: that is what spell-check and hyphenation read. A paragraph's
     // end mark may keep a language of its own, which nothing shows.
@@ -161,8 +173,8 @@ describe('typesetting', () => {
     // cover page. Smaller only inside a table too wide for the body size and for the label of a
     // signing space, never for a heading over running text.
     expect([...sizes].filter((size) => ![7, 8, 9, 10, 11, 12, 14, 16].includes(size))).toEqual([]);
-    const outsideTables = sized
-      .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, '')
+    const outsideTables = topLevelTables(sized)
+      .reduceRight((body, [start, end]) => body.slice(0, start) + body.slice(end), sized)
       .replace(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?>semnătura și ștampila<\/w:t><\/w:r><\/w:p>/g, '');
     expect(outsideTables).not.toMatch(
       /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(14|16|18)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[ >]/
@@ -317,6 +329,14 @@ describe('typesetting', () => {
           expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
         }
         expect([...headers].sort()).toEqual(sheetHeaders[name]);
+      } else if (perCaseFiles.includes(name) && !fiamFiles.has(name)) {
+        for (const section of sections) {
+          expect(section).toMatch(/<w:pgMar [^>]*w:top="1134"/);
+          expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
+        }
+        expect(headers).toHaveLength(2);
+        expect(headers).toContain('Pag. 1 din 1');
+        for (const text of headers) expect(text).toMatch(/Pag\. 1 din 1$/);
       } else if (headers.every((text) => text === '')) {
         for (const section of sections)
           expect(section).toMatch(new RegExp(`<w:pgMar [^>]*w:top="${1134 + lower(section)}"`));
@@ -339,7 +359,9 @@ describe('typesetting', () => {
       const footers = parts.filter((file) => /word\/footer\d*\.xml/.test(file));
       expect(footers.length).toBeGreaterThan(0);
       for (const part of footers) {
-        expect(documentTextOf(zip.file(part)!.asText()), part).toMatch(
+        const footer = documentTextOf(zip.file(part)!.asText());
+        if (fiamFiles.has(name)) expect(footer).toMatch(/^Pag\. 1 din 1/);
+        expect(footer, part).toMatch(
           /\{\{#branding\}\}Document generat cu SSM Ușor · ssmusor\.ro\{\{\/branding\}\}$/
         );
       }
@@ -520,7 +542,7 @@ describe('wording', () => {
 
   it.each(texts)("%s has none of the originals' typos or missing diacritics", (_, text) => {
     expect(text).not.toMatch(
-      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|Subsemnat|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
+      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|(?<!Subsemnatul\/)Subsemnat(?!ul\/Subsemnata)|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
     );
   });
 
@@ -574,7 +596,9 @@ describe('fonts of both documentation sets', () => {
 });
 
 const ssmLayoutFiles = entries
-  .filter((entry) => entry.set === 'ssm' && entry.typeKey !== signingTypeKeys.agreement)
+  .filter(
+    (entry) => (entry.set === 'ssm' || entry.perCase) && entry.typeKey !== signingTypeKeys.agreement
+  )
   .map(({ path }): [string, Uint8Array] => [path, read(path)]);
 
 describe('house styles of the occupational safety set', () => {
@@ -722,7 +746,7 @@ describe('house styles of the occupational safety set', () => {
 
   // The sheets fit a training on one page in 7 and 9 pt.
   it.each(ssmFiles.filter(([name]) => !/^(fire\/)?fisa_/.test(name)))(
-    "%s sets its house tables at 10 or 8 pt, the registers' headers at 7",
+    '%s uses the house table sizes, with 7 pt in the widest register and register headers',
     (name, bytes) => {
       for (const table of houseTablesOf(bytes)) {
         const sizes = (row: string) =>
@@ -734,7 +758,9 @@ describe('house styles of the occupational safety set', () => {
         const rows = table.match(/<w:tr\b[\s\S]*?<\/w:tr>/g)!;
         const header = rows.filter((row) => row.includes('<w:tblHeader/>')).flatMap(sizes);
         const body = rows.filter((row) => !row.includes('<w:tblHeader/>')).flatMap(sizes);
-        expect(body.filter((size) => size === 14 || size === 18)).toEqual([]);
+        if (table.includes('{{#eventRegisters.annex15}}'))
+          expect(new Set(body)).toEqual(new Set([14, 16]));
+        else expect(body.filter((size) => size === 14 || size === 18)).toEqual([]);
         if (name === '7.1_event_registers.docx') expect(new Set(header)).toEqual(new Set([14]));
         else expect(header.filter((size) => size === 14 || size === 18)).toEqual([]);
       }

@@ -128,4 +128,5 @@ export {
   sortFiles,
   sortingAnswer,
 } from './sorting';
+export { statementIdFields, statementIdReadRequest } from './statement-id-read';
 export { answerFormat } from './wire';

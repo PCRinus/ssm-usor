@@ -9,7 +9,7 @@ import { clientNotFound } from '../clients/lookup';
 import { withAnnexes } from './annexes';
 import { documentFileName } from './downloads';
 import { inSetOrder } from './present';
-import { type DocumentRow, draftOf, issuedOf, readDocuments } from './rows';
+import { type DocumentRow, draftOf, issuedOf, readDocuments, wordPathOf } from './rows';
 
 const setNames: Record<DocumentSet, string> = { occupational_safety: 'SSM', fire_safety: 'SU' };
 
@@ -78,7 +78,7 @@ export async function documentArchive(
             db,
             document.type_key,
             revision.data_snapshot,
-            await files.readDocument(revision.docx_path)
+            await files.readDocument(wordPathOf(revision))
           ),
       },
     ];

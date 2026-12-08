@@ -14,6 +14,8 @@ import SignedCopyReceived from './emails/signed-copy-received';
 import SigningCode from './emails/signing-code';
 import SignupConfirmation from './emails/signup-confirmation';
 import SmsUsageNotice from './emails/sms-usage-notice';
+import StatementCorrection from './emails/statement-correction';
+import StatementRequest from './emails/statement-request';
 import WaitlistConfirmation from './emails/waitlist-confirmation';
 import { Mail } from './index';
 import type { OutgoingEmail } from './provider';
@@ -242,6 +244,43 @@ const cases: { method: keyof Mail; send: (mail: Mail) => Promise<MailReceipt>; e
             organizationName="Protect SSM"
             signUrl="https://portal.ssmusor.ro"
             place="portal"
+          />
+        ),
+      },
+    },
+    {
+      method: 'sendStatementRequest',
+      send: (mail) =>
+        mail.sendStatementRequest({
+          to,
+          organizationName: 'Protect SSM',
+          portalUrl: 'https://portal.ssmusor.ro',
+        }),
+      email: {
+        to,
+        subject: 'Ți se cere o declarație în portalul SSM Ușor',
+        body: (
+          <StatementRequest organizationName="Protect SSM" portalUrl="https://portal.ssmusor.ro" />
+        ),
+      },
+    },
+    {
+      method: 'sendStatementCorrection',
+      send: (mail) =>
+        mail.sendStatementCorrection({
+          to,
+          declarantName: 'Ioana Pătrașcu',
+          clientName: 'Rapid Livrări S.R.L.',
+          caseUrl: 'https://app.ssmusor.ro/clienti/1',
+        }),
+      email: {
+        to,
+        subject: 'Date de corectat într-o declarație – Rapid Livrări S.R.L.',
+        body: (
+          <StatementCorrection
+            declarantName="Ioana Pătrașcu"
+            clientName="Rapid Livrări S.R.L."
+            caseUrl="https://app.ssmusor.ro/clienti/1"
           />
         ),
       },

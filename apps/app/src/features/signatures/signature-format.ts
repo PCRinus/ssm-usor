@@ -235,6 +235,10 @@ export const signingItemFailures: Record<SignSessionResponseFailedItemReason, st
   template_missing: 'Modelul fișei de instruire lipsește. Scrie-ne, ca să-l punem la loc.',
   signing_failed: 'Semnătura nu a reușit. Încearcă din nou; dacă se repetă, scrie-ne.',
   agreement_changed: 'Actul adițional s-a schimbat de când ai cerut codul. Semnează din nou.',
+  statement_not_awaiting: 'Declarația nu mai aștepta să fie pusă în dosar.',
+  statement_agreement_required: 'Lucrătorul are nevoie de acordul care acoperă declarațiile.',
+  agreement_withdrawn: 'Lucrătorul a retras acordul. Ia declarația pe hârtie.',
+  statement_changed: 'Declarația s-a schimbat de când ai cerut codul. Semnează din nou.',
   missing_document_data:
     'Clientului îi lipsesc numele sau funcția reprezentantului legal. Completează-le, apoi semnează din nou.',
   client_archived: 'Clientul a fost arhivat; nu se mai semnează nimic pentru el.',
@@ -246,6 +250,23 @@ export const signingItemFailures: Record<SignSessionResponseFailedItemReason, st
   unknown_fields: 'Fișa nu are rubricile așteptate. Scrie-ne, ca să o refacem.',
   cannot_certify: 'Fișa nu a mai putut fi certificată. Scrie-ne.',
   signer_refused: 'Serviciul de semnare a refuzat fișa. Scrie-ne.',
+};
+
+export const statementItemFailures: Record<SignSessionResponseFailedItemReason, string> = {
+  ...signingItemFailures,
+  sheet_busy: 'Declarația primea în același timp altă semnătură. Pune-o din nou în dosar.',
+  slot_not_on_sheet: 'Declarația nu are o rubrică pentru această semnătură. Scrie-ne.',
+  missing_sheet_data: 'Declarației îi lipsesc date. Completează-le, apoi pune-o din nou în dosar.',
+  pdf_unavailable: 'Declarația nu a putut fi făcută PDF acum. Încearcă din nou mai târziu.',
+  template_missing: 'Modelul declarației lipsește. Scrie-ne, ca să-l punem la loc.',
+  missing_document_data:
+    'Declarației îi lipsesc date. Completează-le, apoi pune-o din nou în dosar.',
+  row_locked: 'Declarația este ținută de o semnătură fără evidență. Scrie-ne.',
+  already_signed: 'Declarația era deja pusă în dosar.',
+  locked_field: 'Declarația este blocată de o semnătură de după ea. Scrie-ne.',
+  unknown_fields: 'Declarația nu are rubricile așteptate. Scrie-ne, ca să o refacem.',
+  cannot_certify: 'Copia declarației nu a putut fi certificată. Scrie-ne.',
+  signer_refused: 'Serviciul de semnare a refuzat declarația. Scrie-ne.',
 };
 
 // The API's limit on one signing session.

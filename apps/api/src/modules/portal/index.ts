@@ -1,5 +1,10 @@
 import { createRouter } from '../../router';
 import {
+  getPortalAccidentDocumentLinkRoute,
+  listPortalAccidentDocumentsRoute,
+} from './accident-document-routes';
+import { getPortalAccidentDocumentLink, listPortalAccidentDocuments } from './accident-documents';
+import {
   getPortalEmployeeData,
   getPortalEmployeeTrainingSheet,
   getPortalEmployeeTrainingSheetLink,
@@ -31,6 +36,20 @@ import {
   recordPortalNoticeRoute,
   setPortalLanguageRoute,
 } from './routes';
+import { readPortalStatementId } from './statement-id-read';
+import { readPortalStatementIdRoute } from './statement-id-read-routes';
+import {
+  getPortalStatementRoute,
+  listPortalStatementsRoute,
+  reportPortalStatementCorrectionRoute,
+  savePortalStatementDraftRoute,
+} from './statement-routes';
+import {
+  getPortalStatement,
+  listPortalStatements,
+  reportPortalStatementCorrection,
+  savePortalStatementDraft,
+} from './statements';
 import {
   answerPortalTestAttempt,
   finishPortalTestAttempt,
@@ -77,4 +96,11 @@ export const portalRouter = createRouter()
   .openapi(getPortalMaterialRoute, getPortalMaterial)
   .openapi(getPortalMaterialLinkRoute, getPortalMaterialLink)
   .openapi(getPortalTestSheetRoute, getPortalTestSheet)
-  .openapi(getPortalTestSheetLinkRoute, getPortalTestSheetLink);
+  .openapi(getPortalTestSheetLinkRoute, getPortalTestSheetLink)
+  .openapi(listPortalStatementsRoute, listPortalStatements)
+  .openapi(getPortalStatementRoute, getPortalStatement)
+  .openapi(savePortalStatementDraftRoute, savePortalStatementDraft)
+  .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection)
+  .openapi(readPortalStatementIdRoute, readPortalStatementId)
+  .openapi(listPortalAccidentDocumentsRoute, listPortalAccidentDocuments)
+  .openapi(getPortalAccidentDocumentLinkRoute, getPortalAccidentDocumentLink);

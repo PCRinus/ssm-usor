@@ -1,3 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
@@ -9,9 +14,10 @@ import {
 } from '../../tools/annex-samples';
 import { previewDocuments } from '../../tools/preview-samples';
 import { appendAnnexes, renderAnnex } from '../annex';
-import { templatesUrl } from '../template-store';
+import { manifestEntries, templatesUrl } from '../template-store';
 import { convert, converter } from '../test/converter';
 import { wordsMissingFromPdf } from '../test/pdf-words';
+import { workAccidentTypeKeys } from '../work-accidents';
 import { read } from './read';
 
 const preview = previewDocuments(templatesUrl);
@@ -40,6 +46,39 @@ function withoutFirstTable(xml: string) {
 
 it('merges every sample of every template, so the converter checks them all', () => {
   expect(preview.skipped).toEqual([]);
+});
+
+it('previews a case template in a subfolder only when it has its own samples', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'case-templates-'));
+  try {
+    const typeKey = workAccidentTypeKeys.communication;
+    const source = manifestEntries().find((entry) => entry.typeKey === typeKey)!;
+    const file = 'case/communication.docx';
+    const unknownFile = 'case/unknown.docx';
+    for (const folder of ['case', 'fire', 'other']) mkdirSync(join(directory, folder));
+    writeFileSync(join(directory, file), read(source.path));
+    writeFileSync(join(directory, unknownFile), read(source.path));
+    writeFileSync(join(directory, 'fire/manifest.json'), JSON.stringify({ templates: [] }));
+    writeFileSync(join(directory, 'other/manifest.json'), JSON.stringify({ templates: [] }));
+    writeFileSync(
+      join(directory, 'manifest.json'),
+      JSON.stringify({
+        templates: [
+          { typeKey, file, perCase: true },
+          { typeKey: 'unknown_case_template', file: unknownFile, perCase: true },
+        ],
+      })
+    );
+
+    const { documents, skipped } = previewDocuments(pathToFileURL(`${directory}/`));
+    expect(documents.map(({ path, label }) => ({ path, label }))).toEqual([
+      { path: file, label: 'short' },
+      { path: file, label: 'long' },
+    ]);
+    expect(skipped).toEqual([]);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 describe.skipIf(!converter)('the converter', () => {

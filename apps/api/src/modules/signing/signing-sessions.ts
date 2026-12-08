@@ -132,7 +132,7 @@ export async function createSigningSession(
   },
   now = new Date(),
   // Runs before the code is sent, so that a code never goes out for a session without its items.
-  onCreated?: (sessionId: string) => Promise<void>
+  onCreated?: (sessionId: string, codeSentAt: Date) => Promise<void>
 ) {
   const id = crypto.randomUUID();
   const code = signingCode();
@@ -165,7 +165,7 @@ export async function createSigningSession(
   }
   if (onCreated) {
     try {
-      await onCreated(id);
+      await onCreated(id, inserted.codeSentAt);
     } catch (error) {
       await deps.store.remove(id).catch(() => undefined);
       throw error;
@@ -397,7 +397,7 @@ export function signingSessionsOf(c: Context<ApiEnv>) {
   return {
     create: (
       input: Parameters<typeof createSigningSession>[1],
-      onCreated?: (sessionId: string) => Promise<void>
+      onCreated?: Parameters<typeof createSigningSession>[3]
     ) =>
       createSigningSession(
         { store, send: signingCodeSender({ mail: c.env.MAIL, sms: smsSenderOf(c) }) },

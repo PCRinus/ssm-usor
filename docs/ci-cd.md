@@ -38,6 +38,13 @@ and opens its pull request with the same App, so that this CI runs on it too. Se
 every Friday and by hand; it opens nothing. See the
 [deployment guide](deployment.md#blog-news-scan).
 
+**ITM directory check** (`.github/workflows/itm-directory-check.yml`) runs Mondays at 05:30 UTC
+and on demand. It checks that the 42 county inspectorates' websites and online event forms still
+respond, and that the employer-login gates still behave as recorded. Findings go into the open
+„Directorul ITM: date de verificat” issue with the `itm-directory` label. The non-prod legislation
+Discord channel gets a message when the issue opens or the findings change. A clean run closes
+the issue. Update the directory values by hand in `packages/contracts/src/itm-directory.ts`.
+
 ## Change selection
 
 `dorny/paths-filter` reads `.github/filters.yml`. For PRs it uses GitHub's changed-file list.

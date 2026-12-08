@@ -46,6 +46,13 @@ export const signatureRequestSmsSchema = z.object({
 
 export type SignatureRequestSms = z.infer<typeof signatureRequestSmsSchema>;
 
+export const statementRequestSmsSchema = z.object({
+  to: recipientSchema,
+  portalUrl: z.url(),
+});
+
+export type StatementRequestSms = z.infer<typeof statementRequestSmsSchema>;
+
 /** `id` is the provider's message id, or null when the message was only logged. */
 export type SmsReceipt = { id: string | null };
 
@@ -58,4 +65,5 @@ export interface SmsService {
   sendSignInCode(input: SignInCodeSms): Promise<SmsReceipt>;
   sendSigningCode(input: SigningCodeSms): Promise<SmsReceipt>;
   sendSignatureRequest(input: SignatureRequestSms): Promise<SmsReceipt>;
+  sendStatementRequest(input: StatementRequestSms): Promise<SmsReceipt>;
 }

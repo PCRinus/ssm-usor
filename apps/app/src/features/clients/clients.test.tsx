@@ -976,6 +976,7 @@ describe('client home', () => {
       'Program de instruire și responsabili',
       'Instruiri ținute',
       'Portal și semnături',
+      'Accidente de muncă',
       'Documentație SSM',
       'Documentație SU',
       'Contract',
@@ -999,6 +1000,7 @@ describe('client home', () => {
       documents: 'Emisă',
       company: 'Complet',
       files: 'niciun fișier',
+      workAccidents: 'niciun eveniment în lucru',
     });
     const workplaces = screen
       .getAllByTestId('client-section')
@@ -1093,7 +1095,7 @@ describe('client home', () => {
     mountApp(authFixture(makeSession()).client, home);
     await screen.findByTestId('client-todo-failed');
     expect(screen.queryAllByTestId('client-section-state')).toEqual([]);
-    expect(screen.getAllByTestId('client-section')).toHaveLength(12);
+    expect(screen.getAllByTestId('client-section')).toHaveLength(13);
   });
 
   it('starts a client with nothing filled in from its first steps, with grey states', async () => {
@@ -1105,6 +1107,7 @@ describe('client home', () => {
             currentEmployeeCount: 0,
             training: { ...training({ employeeCount: 0 }).training },
             lastTrainingHeldOn: null,
+            workAccidents: null,
             documentation: {
               occupationalSafety: {
                 state: 'none',

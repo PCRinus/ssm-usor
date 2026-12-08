@@ -23,6 +23,7 @@ import { countDocumentsBehind } from '../documents/regeneration';
 import { expiresAtOf } from '../imports/import-queries';
 import { libraryPartExpiry } from '../imports/library';
 import { loadRiskZones } from '../risk-zones/zones';
+import { loadWorkAccidentOverview } from '../work-accidents/cases';
 import { clientNotFound } from './lookup';
 import { toClientWork, workColumns, type WorkRow } from './records';
 import type { getClientOverviewRoute } from './routes';
@@ -161,6 +162,7 @@ async function serviceContractState(
       'status, issued_at, service_contract_sends(sent_at), document_signed_copies(uploaded_at, confirmed_at), client_documents!inner(client_id, type_key)'
     )
     .eq('client_documents.client_id', clientId)
+    .is('client_documents.work_accident_case_id', null)
     .eq('client_documents.type_key', 'service_contract')
     .in('status', ['draft', 'issued']);
   if (error) throw fromDatabaseError(error, 'service contract state');
@@ -211,7 +213,8 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
   const membership = c.get('membership');
   const owner = membership.role === 'owner';
   const db = createDataClient(c);
-  const today = romanianDay(new Date());
+  const now = new Date();
+  const today = romanianDay(now);
   // All at once: a client the caller cannot see fails the first of them to answer with 404.
   const [
     row,
@@ -226,6 +229,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
     files,
     contract,
     imported,
+    workAccidents,
   ] = await Promise.all([
     readClientRow(db, clientId),
     loadDocumentReadiness(db, clientId, membership, 'occupational_safety'),
@@ -239,6 +243,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
     fileCount(db, clientId),
     owner ? serviceContractState(db, clientId) : null,
     waitingImport(db, clientId),
+    loadWorkAccidentOverview(db, clientId, now),
   ]);
   if (row.stage === 'lead') throw clientIsLeadError();
   const work = toClientWork(row);
@@ -259,6 +264,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
         currentEmployeeCount: row.current_employee_count ?? 0,
         training: work.training,
         lastTrainingHeldOn: heldOn,
+        workAccidents,
         pendingSignatureCount: signatures,
         documentation: {
           occupationalSafety: setOf(work.documentation, ssm, ssmBehind),

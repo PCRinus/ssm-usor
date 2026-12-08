@@ -1,16 +1,16 @@
 // pnpm --filter @ssm-usor/document-engine validate-ooxml [folder]
 //
-// Nobody on the team has Word to open the files in, so the occupational safety set is checked
-// against the schema with Microsoft's own validator instead (tools/ooxml, in a .NET container).
+// Validate the occupational safety set and the case documents with Microsoft's Word schema
+// (tools/ooxml, in a .NET container).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { appendAnnexes, renderAnnex } from '../src/annex';
 import { renderDocument } from '../src/render';
-import { templatesUrl } from '../src/template-store';
+import { manifestEntries, templatesUrl } from '../src/template-store';
 import { ssmAnnexData, ssmAnnexSample } from './annex-samples';
 import { previewDocuments } from './preview-samples';
 import { setSamples } from './set-samples';
@@ -18,18 +18,26 @@ import { setSamples } from './set-samples';
 const image = 'mcr.microsoft.com/dotnet/sdk:8.0';
 const out = process.argv[2] ?? mkdtempSync(join(tmpdir(), 'ooxml-'));
 const templates = fileURLToPath(templatesUrl);
-const ssm = readdirSync(templates).filter((name) => name.endsWith('.docx'));
+const templatesToValidate = new Set([
+  ...readdirSync(templates).filter((name) => name.endsWith('.docx')),
+  ...manifestEntries()
+    .filter((entry) => entry.perCase)
+    .map((entry) => entry.path),
+]);
 
-mkdirSync(join(out, 'templates'), { recursive: true });
-mkdirSync(join(out, 'merged'), { recursive: true });
-for (const name of ssm)
-  writeFileSync(join(out, 'templates', name), readFileSync(join(templates, name)));
-for (const { name, label, docx } of previewDocuments(templatesUrl).documents) {
-  if (ssm.includes(name))
-    writeFileSync(join(out, 'merged', `${name.replace(/\.docx$/, '')}.${label}.docx`), docx);
+function save(path: string, docx: Uint8Array) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, docx);
+}
+
+for (const path of templatesToValidate)
+  save(join(out, 'templates', path), readFileSync(join(templates, path)));
+for (const { path, label, docx } of previewDocuments(templatesUrl).documents) {
+  if (templatesToValidate.has(path))
+    save(join(out, 'merged', `${path.replace(/\.docx$/, '')}.${label}.docx`), docx);
 }
 const annex = renderAnnex('ssm', ssmAnnexSample, ssmAnnexData);
-writeFileSync(join(out, 'merged', 'annex.ssm.docx'), annex);
+save(join(out, 'merged', 'annex.ssm.docx'), annex);
 for (const { label, data } of setSamples) {
   const common = renderDocument(readFileSync(join(templates, '3.1_own_instructions.docx')), data);
   writeFileSync(

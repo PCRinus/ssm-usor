@@ -10,6 +10,7 @@ import {
   FileExclamationPoint,
   PenLine,
   RefreshCw,
+  TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -19,6 +20,8 @@ import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
 import { useMe } from '@/features/account/use-me';
 import { useBehindSummary } from '@/features/legislation/use-behind-summary';
+import { dueText } from '@/features/work-accidents/work-accident-format';
+import { stepTitles } from '@/features/work-accidents/work-accident-labels';
 
 import {
   firstNameOf,
@@ -99,11 +102,14 @@ export function DashboardPage() {
 
 const withCount = (items: CardItem[]) => items.filter((item) => item.count > 0);
 
+const shownAccidents = 3;
+
 const todoTotal = (data: DashboardSummary) =>
   data.todo.mySignatures +
   data.todo.draftsToIssue +
   data.todo.clientsMissingData +
-  data.todo.documentsBehind;
+  data.todo.documentsBehind +
+  data.todo.workAccidents.length;
 
 function DashboardSections({ data, now }: { data: DashboardSummary; now: Date }) {
   const { todo, trainings, nextDue, portfolio, contracts } = data;
@@ -190,6 +196,8 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
     },
   ]);
   const bottomCards = 1 + (waiting.length > 0 ? 1 : 0) + (contractItems.length > 0 ? 1 : 0);
+  const accidentTiles = todo.workAccidents.slice(0, shownAccidents);
+  const moreAccidents = todo.workAccidents.length - accidentTiles.length;
 
   return (
     <>
@@ -211,8 +219,42 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
             </span>
           )}
         </div>
-        {tiles.length > 0 ? (
+        {total > 0 ? (
           <div className={cn(autoFitGrid, 'gap-2.5 sm:gap-3')}>
+            {accidentTiles.map((accident) => (
+              <DashboardItem
+                key={accident.caseId}
+                icon={TriangleAlert}
+                tone={accident.overdue ? 'red' : 'amber'}
+                surface="tile"
+                label={stepTitles[accident.step]}
+                detail={
+                  <>
+                    <Masked>{accident.clientName}</Masked>
+                    {' · '}
+                    {accident.overdue ? 'termen depășit' : 'azi'}, {dueText(accident)}
+                  </>
+                }
+                target={dashboardLinks.workAccident(accident.clientId, accident.caseId)}
+                testId="dashboard-todo-work-accident"
+              />
+            ))}
+            {moreAccidents > 0 && (
+              <DashboardItem
+                icon={TriangleAlert}
+                tone={
+                  todo.workAccidents.slice(shownAccidents).some(({ overdue }) => overdue)
+                    ? 'red'
+                    : 'amber'
+                }
+                surface="tile"
+                count={moreAccidents}
+                label={countNoun(moreAccidents, 'alt dosar de accident', 'alte dosare de accident')}
+                detail="Cu termen azi sau depășit"
+                target={dashboardLinks.clients()}
+                testId="dashboard-todo-work-accidents-more"
+              />
+            )}
             {tiles.map((tile) => (
               <DashboardItem
                 key={tile.testId}

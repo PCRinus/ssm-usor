@@ -47,6 +47,7 @@ import { signingRouter } from './modules/signing';
 import { testsRouter } from './modules/tests';
 import { trainingsRouter } from './modules/trainings';
 import { waitlistRouter } from './modules/waitlist';
+import { workAccidentsRouter } from './modules/work-accidents';
 import { createRouter } from './router';
 
 // Every 5xx leaves a line, also from a path that does not log its cause. The ray id is the
@@ -155,6 +156,7 @@ export function createApp() {
   app.route('/', signingRouter);
   app.route('/', waitlistRouter);
   app.route('/', authHooksRouter);
+  app.route('/', workAccidentsRouter);
 
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
     type: 'http',

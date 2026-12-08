@@ -3,6 +3,7 @@ import { formatEmployeeName, signatureErrorReasons } from '@ssm-usor/contracts';
 import { signingContractClauseText } from '@ssm-usor/document-engine/signing';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
   DialogBody,
   DialogContent,
@@ -11,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
+import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
@@ -35,6 +37,7 @@ import {
   getListClientDocumentsQueryKey,
   getSigningAgreement,
   getSigningAgreementLink,
+  getSigningAgreementVersionLink,
   putSigningAgreementState,
   type SigningAgreementResponseAgreement,
   type SigningAgreementStateRequest,
@@ -157,7 +160,8 @@ function nextStep(agreement: Agreement | null, invited: boolean) {
   return null;
 }
 
-const actionsClass = 'flex flex-wrap gap-2 max-sm:grid max-sm:[&>*]:w-full';
+const actionsClass =
+  'flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-1 max-sm:[&>*]:h-auto max-sm:[&>*]:min-h-8 max-sm:[&>*]:w-full max-sm:[&>*]:py-1.5 max-sm:[&>*]:whitespace-normal';
 
 // `readOnly` is an archived client and `former` a worker who left: neither agreement changes any
 // more. `leads` says the access panel holds no forward step, so recording a downloaded agreement
@@ -438,10 +442,9 @@ export function SigningAgreementCard({
   return (
     <SectionCard
       data-testid="signing-agreement-card"
-      className="gap-4"
+      className="min-w-0 gap-4"
       title="Actul adițional privind semnarea electronică"
       help="angajati.act-aditional"
-      longTitle
     >
       {todos.length > 0 && <div className="grid gap-3 border-b border-border/70 pb-4">{todos}</div>}
       {query.isPending ? (
@@ -464,6 +467,17 @@ export function SigningAgreementCard({
               />
               {note && <Note testId="signing-agreement-detail">{note}</Note>}
             </SummaryRow>
+            {agreement?.renewal && (
+              <SummaryRow label="Versiunea nouă" testId="signing-agreement-renewal">
+                <span className="block tabular-nums">
+                  Lucrătorul · {formatDay(agreement.renewal.employeeSignedAt)}
+                </span>
+                <span className="block">
+                  Administratorul clientului ·{' '}
+                  <span className="text-warning-foreground">în așteptare</span>
+                </span>
+              </SummaryRow>
+            )}
             {stored && agreement && (
               <SummaryRow label="Semnături" testId="signing-agreement-signatures">
                 {agreement.employeeSignedAt && (
@@ -514,6 +528,33 @@ export function SigningAgreementCard({
                 )}
               </SummaryRow>
             )}
+            {!!query.data?.previousVersions?.length && (
+              <SummaryRow label="Versiuni anterioare">
+                <ul className="grid gap-2">
+                  {query.data.previousVersions.map((version) => (
+                    <li key={version.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="tabular-nums">{formatDay(version.date)}</span>
+                      {version.hasStoredPdf ? (
+                        <PreviousAgreementDownload employee={employee} versionId={version.id} />
+                      ) : version.clientFileId ? (
+                        <ScanLink
+                          clientId={employee.clientId}
+                          employeeId={employee.id}
+                          fileId={version.clientFileId}
+                          testId="signing-agreement-previous-scan"
+                          label="Descarcă scanul"
+                          download
+                        />
+                      ) : (
+                        <span className={cn('font-normal', summaryQuiet)}>
+                          Fără document atașat
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </SummaryRow>
+            )}
             {next && (
               <SummaryRow label="Ce urmează">
                 <span data-testid="signing-agreement-next">{next}</span>
@@ -536,6 +577,29 @@ export function SigningAgreementCard({
       />
       <ContractClauseDialog employee={employee} mode={clause} onClose={() => setClause(null)} />
     </SectionCard>
+  );
+}
+
+function PreviousAgreementDownload({
+  employee: { clientId, id },
+  versionId,
+}: {
+  employee: AgreementEmployee;
+  versionId: string;
+}) {
+  const { request, key } = useApi();
+  const link = useFileLink({
+    queryKey: key(['signing-agreement-version-link', clientId, id, versionId]),
+    load: (signal) =>
+      getSigningAgreementVersionLink(clientId, id, versionId, { ...request, signal }),
+    apiRequest: request,
+    disposition: 'attachment',
+  });
+  return (
+    <FileLinkButton variant="secondary" size="sm" link={link}>
+      <FileDown aria-hidden="true" />
+      Descarcă versiunea
+    </FileLinkButton>
   );
 }
 
@@ -632,6 +696,8 @@ function PaperAgreementForm({
   );
   const future = 'Data semnării nu poate fi în viitor.';
 
+  const [coversStatements, setCoversStatements] = useState(true);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const problem = dateProblem(signedOn, 'Alege data semnării.', future);
@@ -639,6 +705,7 @@ function PaperAgreementForm({
     if (problem) return;
     const result = await save(async () => ({
       state: 'signed_on_paper',
+      ...(coversStatements ? { textVersion: 2 as const } : {}),
       signedOn,
       clientFileId: await upload(scan),
     }));
@@ -678,6 +745,14 @@ function PaperAgreementForm({
               required
             />
           </Field>
+          <Label className="flex items-start gap-2">
+            <Checkbox
+              checked={coversStatements}
+              disabled={busy}
+              onCheckedChange={(checked) => setCoversStatements(checked === true)}
+            />
+            Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2).
+          </Label>
           <AgreementScanField
             id="signing-agreement-file"
             label="Scanul actului"
@@ -928,7 +1003,7 @@ function ContractClause({
             type="button"
             data-testid="signing-agreement-in-contract-confirm"
             disabled={busy}
-            onClick={() => void save(async () => ({ state: 'in_contract' }))}
+            onClick={() => void save(async () => ({ state: 'in_contract', textVersion: 2 }))}
           >
             {busy ? 'Se salvează…' : 'Clauza e în contract'}
           </Button>

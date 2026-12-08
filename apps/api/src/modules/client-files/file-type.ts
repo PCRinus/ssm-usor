@@ -1,6 +1,13 @@
-import { clientFileExtensions, type ClientFileType } from '@ssm-usor/contracts';
+import {
+  type ApiErrorReason,
+  clientFileErrorReasons,
+  clientFileExtensions,
+  type ClientFileType,
+  maxClientFileBytes,
+} from '@ssm-usor/contracts';
 
 import { zipNamesPart } from '../../lib/docx';
+import { ApiError } from '../../lib/errors';
 
 const startsWith = (bytes: Uint8Array, signature: number[]) =>
   bytes.length >= signature.length && signature.every((byte, index) => bytes[index] === byte);
@@ -36,3 +43,27 @@ export function typeOfExtension(extension: string): ClientFileType | null {
 }
 
 export const contentMatches = (type: ClientFileType, bytes: Uint8Array) => matches[type](bytes);
+
+const refused = (reason: ApiErrorReason, message: string) =>
+  new ApiError('validation_error', message, undefined, reason);
+
+export function checkedClientFileType(fileName: string, bytes: Uint8Array) {
+  if (bytes.length === 0) throw refused(clientFileErrorReasons.empty, 'The file is empty.');
+  if (bytes.length > maxClientFileBytes) {
+    throw refused(clientFileErrorReasons.tooLarge, 'The file is larger than 25 MiB.');
+  }
+  const type = typeOfExtension(splitFileName(fileName).extension);
+  if (!type) {
+    throw refused(
+      clientFileErrorReasons.typeNotAllowed,
+      'Only PDF, JPEG, PNG, Word and Excel files are kept.'
+    );
+  }
+  if (!contentMatches(type, bytes)) {
+    throw refused(
+      clientFileErrorReasons.contentMismatch,
+      'The content of the file is not what its extension says.'
+    );
+  }
+  return type;
+}

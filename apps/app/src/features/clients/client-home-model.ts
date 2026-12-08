@@ -1,6 +1,7 @@
 import { countOf, printedDate } from '@ssm-usor/contracts';
 
 import type { ClientOverviewResponseOverview as ClientOverview } from '@/api/generated/api';
+import { overviewState } from '@/features/work-accidents/work-accident-format';
 
 import { contractStateLabels } from './lead-contract-states';
 
@@ -40,6 +41,7 @@ const hasData = (overview: ClientOverview) =>
   overview.documentation.occupationalSafety.state !== 'none' ||
   overview.documentation.fireSafety.state !== 'none' ||
   overview.lastTrainingHeldOn !== null ||
+  overview.workAccidents !== null ||
   overview.fileCount > 0 ||
   overview.fireChecks.nextOn !== null ||
   overview.fireChecks.overdue !== null;
@@ -260,6 +262,8 @@ export function rowStates(overview: ClientOverview): Record<string, RowState> {
     overview.pendingSignatureCount > 0
       ? { tone: 'fact', text: 'semnături în așteptare' }
       : { tone: 'fact', text: 'nicio semnătură în așteptare' };
+
+  states.workAccidents = overviewState(overview.workAccidents);
 
   states.documents = documentationState(documentation.occupationalSafety);
   states.fireSafetyDocuments = documentationState(documentation.fireSafety);

@@ -82,6 +82,7 @@ function routes(overrides: UpstreamRoutes = {}): UpstreamRoutes {
     '/rest/v1/client_list': () => [clientListRow],
     '/rest/v1/documents_behind': (call) => counted(isFireSafety(call) ? 1 : 2),
     '/rest/v1/trainings': () => [{ held_on: '2026-11-12' }],
+    '/rest/v1/work_accident_cases': () => [],
     '/rest/v1/client_workplaces': () => [
       { id: workshop, name: 'Atelier' },
       { id: office, name: 'Sediu social' },
@@ -162,11 +163,39 @@ describe('GET /clients/{clientId}/overview', () => {
         missing: ['client.representativeName', 'fire.workplaces', 'fire.equipment'],
       },
     };
-    mockUpstream(routes());
+    mockUpstream(
+      routes({
+        '/rest/v1/work_accident_cases': () => [
+          {
+            kind: 'accident',
+            start: 'event',
+            occurred_at: '2026-12-05T09:00:00Z',
+            suggested_route: 'commission',
+            route_override: null,
+            ending: 'none',
+            scene_changed: false,
+            minor_statements_taken: false,
+            minor_dossier_requested: false,
+            missing_person_court_ruled: false,
+            investigation_ended_on: null,
+            dossier_returned_on: null,
+            itm_approval_received_on: null,
+            itm_report_received_on: null,
+            work_accident_steps: [],
+            work_accident_victims: [],
+          },
+        ],
+      })
+    );
 
     const response = await request(`/clients/${clientId}/overview`);
 
     expect(response.status).toBe(200);
+    expect(
+      callsTo('/rest/v1/document_revisions')[0]!.url.searchParams.get(
+        'client_documents.work_accident_case_id'
+      )
+    ).toBe('is.null');
     expect(clientOverviewResponseSchema.parse(await response.json())).toEqual({
       overview: {
         currentEmployeeCount: 12,
@@ -179,6 +208,15 @@ describe('GET /clients/{clientId}/overview', () => {
           nextDueOn: '2027-01-20',
         },
         lastTrainingHeldOn: '2026-11-12',
+        workAccidents: {
+          openCount: 1,
+          nearest: {
+            step: 'communication',
+            dueOn: '2026-12-06',
+            dueAt: '2026-12-06T09:00:00.000Z',
+            overdue: true,
+          },
+        },
         pendingSignatureCount: 4,
         documentation: {
           occupationalSafety: {

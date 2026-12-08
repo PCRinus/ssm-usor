@@ -459,6 +459,7 @@ describe('POST /clients/{clientId}/trainings', () => {
     expect(revisions.get('id')).toBe(`eq.${revisionId}`);
     expect(revisions.get('client_documents.client_id')).toBe(`eq.${clientId}`);
     expect(revisions.get('client_documents.type_key')).toBe('eq.training_themes');
+    expect(revisions.get('client_documents.work_accident_case_id')).toBe('is.null');
     const { init } = callsTo('/rest/v1/rpc/save_training')[0]!;
     expect(JSON.parse(String(init?.body))).toMatchObject({
       p_phase: 'periodic',
@@ -978,6 +979,7 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
     });
     const revisions = searchOf('/rest/v1/document_revisions');
     expect(revisions.get('client_documents.type_key')).toBe('eq.training_themes');
+    expect(revisions.get('client_documents.work_accident_case_id')).toBe('is.null');
     expect(revisions.get('order')).toBe('revision.desc');
     expect(searchOf('/rest/v1/profiles').get('user_id')).toBe(`eq.${user.id}`);
     const persons = searchOf('/rest/v1/client_responsible_persons');

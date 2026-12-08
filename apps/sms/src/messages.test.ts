@@ -6,6 +6,7 @@ import {
   signInCodeText,
   signingCodeText,
   SMS_MAX_LENGTH,
+  statementRequestText,
   toSmsText,
 } from './messages';
 
@@ -180,6 +181,21 @@ describe('signature request', () => {
     );
     expect(request('+373691234567', 4, 'app')).toBe(
       'You have 4 trainings to sign in SSM Usor: https://app.ssmusor.ro'
+    );
+  });
+});
+
+describe('statementRequestText', () => {
+  it('asks for a statement in Romanian without diacritics, and in English abroad', () => {
+    expect(
+      statementRequestText({ to: '+40731000902', portalUrl: 'https://portal.ssmusor.ro' })
+    ).toBe(
+      'Ti se cere o declaratie despre un eveniment. O scrii si o semnezi in portalul SSM Usor: https://portal.ssmusor.ro'
+    );
+    expect(
+      statementRequestText({ to: '+4915112345678', portalUrl: 'https://portal.ssmusor.ro' })
+    ).toBe(
+      'You are asked for a statement about an event. Write and sign it in the SSM Usor portal: https://portal.ssmusor.ro'
     );
   });
 });

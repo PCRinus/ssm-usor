@@ -4,6 +4,7 @@ import type {
   SignatureRequestSms,
   SignInCodeSms,
   SigningCodeSms,
+  StatementRequestSms,
 } from '@ssm-usor/contracts/sms';
 
 // One GSM-7 segment. A single character outside GSM-7's basic set, such as "ș", switches the
@@ -133,4 +134,11 @@ export function signatureRequestText({ to, count, signUrl, place }: SignatureReq
   }
   const where = place === 'portal' ? 'in the SSM Usor portal' : 'in SSM Usor';
   return `You have ${what} to sign ${where}: ${signUrl}`;
+}
+
+export function statementRequestText({ to, portalUrl }: StatementRequestSms) {
+  if (languageOf(to) === 'ro') {
+    return `Ti se cere o declaratie despre un eveniment. O scrii si o semnezi in portalul SSM Usor: ${portalUrl}`;
+  }
+  return `You are asked for a statement about an event. Write and sign it in the SSM Usor portal: ${portalUrl}`;
 }

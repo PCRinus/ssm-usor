@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { ClientOverviewResponseOverview as ClientOverview } from '@/api/generated/api';
 import { clientOverviewRecord } from '@/test/records';
 
 import { isNewClient, newClientRowStates, rowStates, todoRows } from './client-home-model';
@@ -177,10 +178,54 @@ describe('the counts on a client home', () => {
   });
 });
 
+describe('the work accidents row on a client home', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts the open cases and colours the nearest deadline by how close it is', () => {
+    // Friday 27 November 2026; 30 November and 1 December are public holidays.
+    vi.useFakeTimers({ now: new Date('2026-11-27T10:00:00+02:00'), toFake: ['Date'] });
+    const state = (workAccidents: ClientOverview['workAccidents']) =>
+      rowStates(clientOverviewRecord({ workAccidents })).workAccidents;
+    const nearest = (dueOn: string, overdue = false) => ({
+      openCount: 2,
+      nearest: { step: 'investigation' as const, dueOn, dueAt: null, overdue },
+    });
+    expect(state(null)).toEqual({ tone: 'fact', text: 'niciun eveniment în lucru' });
+    expect(state({ openCount: 1, nearest: null })).toEqual({ tone: 'fact', text: '1 în lucru' });
+    expect(state(nearest('2026-12-10'))).toEqual({
+      tone: 'fact',
+      text: '2 în lucru · cercetarea comisiei până pe 10.12.2026',
+    });
+    expect(state(nearest('2026-12-03'))).toEqual({
+      tone: 'todo',
+      text: '2 în lucru · cercetarea comisiei până pe 03.12.2026',
+    });
+    expect(state(nearest('2026-11-26', true))).toEqual({
+      tone: 'late',
+      text: '2 în lucru · cercetarea comisiei, termen depășit: 26.11.2026',
+    });
+  });
+
+  it('keeps a client with an open case from reading as new', () => {
+    expect(
+      isNewClient(
+        clientOverviewRecord({
+          currentEmployeeCount: 0,
+          lastTrainingHeldOn: null,
+          workAccidents: { openCount: 1, nearest: null },
+        })
+      )
+    ).toBe(false);
+  });
+});
+
 describe('a new client', () => {
   const fresh = clientOverviewRecord({
     currentEmployeeCount: 0,
     lastTrainingHeldOn: null,
+    workAccidents: null,
     documentation: {
       occupationalSafety: {
         state: 'none',

@@ -24,10 +24,12 @@ export const templateSets = [
 ] as const satisfies readonly { set: TemplateSet; folder: string }[];
 
 export interface ManifestEntry {
-  /** Absent on a template that belongs to no set: a per-employee sheet (ADR 021). */
+  /** Absent on a template that belongs to no set (see `belongsToSet`). */
   number?: string;
   stage?: number;
   perEmployee?: true;
+  /** A document of an accident case (ADR 050), drafted for the case, not for the client's set. */
+  perCase?: true;
   /** The provider's document the template was imported from. */
   original?: string;
   originals?: string[];
@@ -38,6 +40,13 @@ export interface ManifestEntry {
   /** Required of every entry; absent only in a broken manifest, which the manifest tests name. */
   change?: Omit<TemplateChange, 'resolves'> & { resolves?: ResolvedLegalChange[] };
 }
+
+/**
+ * Whether the template is one of its set's documents. A per-employee sheet (ADR 021) and a
+ * document of an accident case (ADR 050) sit in a set's folder and are registered with it, but
+ * are never generated with the set.
+ */
+export const belongsToSet = (entry: ManifestEntry) => !entry.perEmployee && !entry.perCase;
 
 export interface TemplateEntry extends ManifestEntry {
   set: TemplateSet;

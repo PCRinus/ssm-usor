@@ -24,6 +24,7 @@ import {
   missingDocumentDataError,
   type Template,
 } from '../../lib/templates';
+import { loadEventRegisterRows } from '../work-accidents/registers';
 import {
   buildDocumentContext,
   decisionNumberOf,
@@ -45,6 +46,7 @@ import {
   readDocument,
   readDocuments,
   readServiceContractRow,
+  wordPathOf,
 } from './rows';
 import { rulesOf, setOfGroup, setRules, type ThemesRule } from './sets';
 import { dutyFingerprintsOf } from './ssm-duties';
@@ -111,6 +113,12 @@ export async function generateClientDocuments(
       !waiting.has(template.typeKey)
   );
   if (wanted.length === 0) return { created: [], skipped: [...complete] };
+  if (
+    facts.set === 'occupational_safety' &&
+    wanted.some(({ typeKey }) => typeKey === 'event_registers')
+  ) {
+    facts.eventRegisters = await loadEventRegisterRows(db, clientId);
+  }
 
   const generation = await db
     .from('document_generations')
@@ -316,7 +324,7 @@ async function writeGeneratedDraft(
   const dutyFingerprints = await dutyFingerprintsOf(document.type_key, snapshot);
   const draft = draftOf(document);
   if (draft) {
-    await files.writeDocument(draft.docx_path, bytes, { replace: true });
+    await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
     const updated = await db
       .from('document_revisions')
       .update({
@@ -436,6 +444,9 @@ export async function regenerateDraft(
     document.period === null ? [] : [document.period]
   );
   if (facts.clientArchived) throw archivedClientError();
+  if (facts.set === 'occupational_safety' && document.type_key === 'event_registers') {
+    facts.eventRegisters = await loadEventRegisterRows(db, document.client_id);
+  }
   const latest = newest(document);
   const issueDate = request.issueDate ?? latest?.document_generations?.issue_date;
   if (!issueDate) {

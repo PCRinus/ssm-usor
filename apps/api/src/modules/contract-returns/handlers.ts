@@ -13,6 +13,7 @@ import { ApiError } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
 import { hashToken } from '../../lib/tokens';
 import { recordSignedCopy, requireSignedCopy } from '../documents/revisions';
+import { wordPathOf } from '../documents/rows';
 import { contractFileName } from '../service-contracts/context';
 import type {
   downloadContractReturnRoute,
@@ -48,6 +49,7 @@ async function findSend(c: Context<ApiEnv>, token: string) {
       .from('client_documents')
       .select('id, client_id, title')
       .eq('id', send.data.document_id)
+      .is('work_accident_case_id', null)
       .single(),
     admin
       .from('organizations')
@@ -176,7 +178,7 @@ export const uploadContractReturn: RouteHandler<typeof uploadContractReturnRoute
   const uploadedAt = await recordSignedCopy(admin, createAdminFileStore(c), {
     revision: {
       id: revision.id,
-      docxPath: revision.docx_path,
+      docxPath: wordPathOf(revision),
       hasCopy: Boolean(revision.document_signed_copies),
     },
     documentId: send.document_id,

@@ -1,0 +1,67 @@
+const fixedHolidays = [
+  '01-01',
+  '01-02',
+  '01-06',
+  '01-07',
+  '01-24',
+  '05-01',
+  '06-01',
+  '08-15',
+  '11-30',
+  '12-01',
+  '12-25',
+  '12-26',
+];
+
+const orthodoxEasterByYear: Readonly<Record<number, string>> = {
+  2026: '2026-04-12',
+  2027: '2027-05-02',
+  2028: '2028-04-16',
+};
+
+export function addCalendarDays(day: string, days: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export const romanianPublicHolidays: Readonly<Record<number, readonly string[]>> =
+  Object.fromEntries(
+    Object.entries(orthodoxEasterByYear).map(([year, easter]) => [
+      year,
+      [
+        ...new Set([
+          ...fixedHolidays.map((day) => `${year}-${day}`),
+          ...[-2, 0, 1, 49, 50].map((offset) => addCalendarDays(easter, offset)),
+        ]),
+      ].sort(),
+    ])
+  );
+
+export function isRomanianWorkingDay(day: string) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  if (weekday === 0 || weekday === 6) return false;
+  const holidays = romanianPublicHolidays[Number(day.slice(0, 4))];
+  return holidays ? !holidays.includes(day) : !fixedHolidays.includes(day.slice(5));
+}
+
+export function addRomanianWorkingDays(day: string, count: number) {
+  let current = day;
+  let remaining = count;
+  while (remaining > 0) {
+    current = addCalendarDays(current, 1);
+    if (isRomanianWorkingDay(current)) remaining -= 1;
+  }
+  return current;
+}
+
+const romanianDayFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Bucharest',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function romanianCalendarDay(moment: Date | string) {
+  return romanianDayFormat.format(new Date(moment));
+}

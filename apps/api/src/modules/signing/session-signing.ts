@@ -9,6 +9,7 @@ import {
   signingItemFailureReasons,
   type SigningSessionItem,
   type SignSessionResponse,
+  type StatementSigningParty,
   type TestSheetSignerSlot,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
@@ -28,8 +29,20 @@ import { checkToSign } from '../../lib/signed-attributes';
 import { createSigner } from '../../lib/signer';
 import { applySignature, placeRecord, signedSheetContext } from '../signed-sheets/signed-sheets';
 import { applyTestSheetSignature, testSheetDeps } from '../test-sheets/test-sheets';
+import { isWorkAccidentCommissionMember } from '../work-accidents/commission';
+import {
+  signStatement,
+  statementAgreementRefusal,
+  statementDigest,
+} from '../work-accidents/statement-signing';
 import { agreementDigest, signAgreement } from './agreement-signing';
-import { awaits } from './agreement-state';
+import {
+  awaitedFile,
+  awaits,
+  getStatementAgreement,
+  offersRenewal,
+  renewalColumns,
+} from './agreement-state';
 import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
 import {
@@ -89,7 +102,15 @@ type Item =
       employeeId: string;
       party: SigningAgreementParty;
       digest: string;
-    };
+    }
+  | { kind: 'statement'; statementId: string; party: StatementSigningParty; digest: string };
+
+type DeclarantItem = {
+  kind: 'statement';
+  statementId: string;
+  party: 'declarant';
+  signerName: string;
+};
 
 async function pendingRequests(
   db: DataClient,
@@ -128,9 +149,12 @@ async function pendingRequests(
 function partyOf(
   participation: Participation,
   employeeId: string,
-  row: Parameters<typeof awaits>[0]
+  row: Parameters<typeof awaits>[0],
+  offerRenewal: boolean
 ): SigningAgreementParty | null {
-  if (employeeId === participation.employeeId && awaits(row, 'employee')) return 'employee';
+  if (employeeId === participation.employeeId && awaits(row, 'employee', offerRenewal)) {
+    return 'employee';
+  }
   if (participation.kind === 'client_administrator' && awaits(row, 'employer')) return 'employer';
   return null;
 }
@@ -145,7 +169,7 @@ async function awaitedAgreements(
   const { data, error } = await db
     .from('employee_signing_agreements')
     .select(
-      'employee_id, organization_id, state, storage_path, employee_signed_at, employer_signed_at'
+      `employee_id, organization_id, state, text_version, storage_path, employee_signed_at, employer_signed_at, ${renewalColumns}`
     )
     .eq('client_id', participation.clientId)
     .in('employee_id', employeeIds);
@@ -153,7 +177,9 @@ async function awaitedAgreements(
   const items: Item[] = [];
   for (const [index, employeeId] of employeeIds.entries()) {
     const row = data.find((each) => each.employee_id === employeeId) ?? null;
-    const party = partyOf(participation, employeeId, row);
+    const offerRenewal =
+      employeeId === participation.employeeId && (await offersRenewal(db, row, employeeId));
+    const party = partyOf(participation, employeeId, row, offerRenewal);
     if (!party) {
       throw notFound(
         `agreementEmployeeIds.${index}`,
@@ -164,16 +190,75 @@ async function awaitedAgreements(
       clientId: participation.clientId,
       employeeId,
       party,
-      storagePath: row?.storage_path ?? null,
+      storagePath: awaitedFile(row),
     });
     items.push({ kind: 'agreement', employeeId, party, digest });
   }
   return items;
 }
 
+async function filedStatements(c: Context<ApiEnv>, statementIds: string[]): Promise<Item[]> {
+  if (statementIds.length === 0) return [];
+  const accountId = c.get('user').id;
+  const db = createDataClient(c);
+  const { data, error } = await db
+    .from('work_accident_statements')
+    .select('id, case_id, state, paper_original_path')
+    .in('id', statementIds);
+  if (error) throw fromDatabaseError(error, 'signing session statements');
+  const signerName = await memberName(c, accountId);
+  const items: Item[] = [];
+  for (const [index, statementId] of statementIds.entries()) {
+    const row = data.find((each) => each.id === statementId);
+    const awaiting =
+      row &&
+      (row.state === 'signed' || (row.state === 'on_paper' && row.paper_original_path !== null)) &&
+      (await isWorkAccidentCommissionMember(db, row.case_id, accountId));
+    if (!awaiting) {
+      throw notFound(
+        `statementIds.${index}`,
+        'This statement does not await you, or you are not on the case commission.'
+      );
+    }
+    const party = 'commission_member';
+    const digest = await statementDigest(c, { statementId, party, signerName });
+    items.push({ kind: 'statement', statementId, party, digest });
+  }
+  return items;
+}
+
+async function declaredStatements(
+  c: Context<ApiEnv>,
+  participation: Participation,
+  statementIds: string[]
+): Promise<DeclarantItem[]> {
+  if (statementIds.length === 0) return [];
+  const { data, error } = await createPortalReadClient(c)
+    .from('work_accident_statements')
+    .select('id')
+    .in('id', statementIds)
+    .eq('client_id', participation.clientId)
+    .eq('employee_id', participation.employeeId ?? '')
+    .eq('state', 'requested');
+  if (error) throw fromDatabaseError(error, 'signing session statements');
+  for (const [index, statementId] of statementIds.entries()) {
+    if (!participation.employeeId || !data.some((row) => row.id === statementId)) {
+      throw notFound(`statementIds.${index}`, 'This statement does not await your signature.');
+    }
+  }
+  const blocked = await getStatementAgreement(createPortalReadClient(c), participation.employeeId!);
+  if (blocked) throw statementAgreementRefusal(blocked);
+  return statementIds.map((statementId) => ({
+    kind: 'statement',
+    statementId,
+    party: 'declarant',
+    signerName: participation.fullName,
+  }));
+}
+
 async function createSession(
   c: Context<ApiEnv>,
-  items: Item[],
+  items: (Item | DeclarantItem)[],
   signer: {
     clientId: string;
     organizationId: string;
@@ -206,15 +291,35 @@ async function createSession(
       clientIp: clientIpOf(c),
       userAgent: c.req.header('user-agent') ?? null,
     },
-    async (id) => {
+    async (id, codeSentAt) => {
+      const pinnedItems: Item[] = [];
+      for (const item of items) {
+        pinnedItems.push(
+          'signerName' in item
+            ? {
+                kind: item.kind,
+                statementId: item.statementId,
+                party: item.party,
+                digest: await statementDigest(
+                  c,
+                  { statementId: item.statementId, party: item.party, signerName: item.signerName },
+                  codeSentAt
+                ),
+              }
+            : item
+        );
+      }
       const { error } = await admin.from('signing_session_items').insert(
-        items.map((item, position) => ({
+        pinnedItems.map((item, position) => ({
           session_id: id,
           position,
           request_id: item.kind === 'request' ? item.requestId : null,
           agreement_employee_id: item.kind === 'agreement' ? item.employeeId : null,
           agreement_party: item.kind === 'agreement' ? item.party : null,
           agreement_digest: item.kind === 'agreement' ? item.digest : null,
+          statement_id: item.kind === 'statement' ? item.statementId : null,
+          statement_party: item.kind === 'statement' ? item.party : null,
+          statement_digest: item.kind === 'statement' ? item.digest : null,
         }))
       );
       if (error) {
@@ -228,11 +333,13 @@ async function createSession(
     channel: contact.channel,
     addressHint: addressHint(contact.channel, contact.address),
     expiresAt: expiresAt.toISOString(),
-    items: items.map((item): SigningSessionItem =>
-      item.kind === 'request'
-        ? item
-        : { kind: 'agreement', employeeId: item.employeeId, party: item.party }
-    ),
+    items: items.map((item): SigningSessionItem => {
+      if (item.kind === 'request') return item;
+      if (item.kind === 'statement') {
+        return { kind: 'statement', statementId: item.statementId, party: item.party };
+      }
+      return { kind: 'agreement', employeeId: item.employeeId, party: item.party };
+    }),
   };
 }
 
@@ -240,7 +347,7 @@ export const createMySigningSession: RouteHandler<
   typeof createMySigningSessionRoute,
   ApiEnv
 > = async (c) => {
-  const { requestIds, agreementEmployeeIds } = c.req.valid('json');
+  const { requestIds, agreementEmployeeIds, statementIds = [] } = c.req.valid('json');
   if (agreementEmployeeIds?.length) {
     throw new ApiError(
       'unprocessable',
@@ -252,7 +359,11 @@ export const createMySigningSession: RouteHandler<
   await pendingRequests(createDataClient(c), c.get('user').id, requestIds, {
     organizationId: c.get('membership').organizationId,
   });
-  const items: Item[] = requestIds.map((requestId) => ({ kind: 'request', requestId }));
+  const statements = await filedStatements(c, statementIds);
+  const items: Item[] = [
+    ...statements,
+    ...requestIds.map((requestId): Item => ({ kind: 'request', requestId })),
+  ];
   return c.json(
     await createSession(c, items, {
       clientId: '',
@@ -270,18 +381,20 @@ export const createPortalSigningSession: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   const participation = participationOf(c, participantId);
-  const { requestIds, agreementEmployeeIds = [] } = c.req.valid('json');
+  const { requestIds, agreementEmployeeIds = [], statementIds = [] } = c.req.valid('json');
   await pendingRequests(createDataClient(c), c.get('user').id, requestIds, {
     clientId: participation.clientId,
   });
+  const statements = await declaredStatements(c, participation, statementIds);
   const agreements = await awaitedAgreements(
     c,
     createPortalReadClient(c),
     participation,
     agreementEmployeeIds
   );
-  const items: Item[] = [
+  const items = [
     ...agreements,
+    ...statements,
     ...requestIds.map((requestId): Item => ({ kind: 'request', requestId })),
   ];
   return c.json(
@@ -552,7 +665,9 @@ async function signSession(
   });
   const { data: items, error } = await createLastingAdminClient(c)
     .from('signing_session_items')
-    .select('request_id, agreement_employee_id, agreement_party, agreement_digest')
+    .select(
+      'request_id, agreement_employee_id, agreement_party, agreement_digest, statement_id, statement_party, statement_digest'
+    )
     .eq('session_id', session.id)
     .order('position');
   if (error) throw fromDatabaseError(error, 'signing session items');
@@ -564,7 +679,7 @@ async function signSession(
     clientIp: clientIpOf(c),
     userAgent: c.req.header('user-agent') ?? null,
   };
-  const answer: SignSessionResponse = { signed: [], failed: [], agreements: [] };
+  const answer: SignSessionResponse = { signed: [], failed: [], agreements: [], statements: [] };
   const signedEmployees: string[] = [];
   const agreementResults: {
     employeeId: string;
@@ -573,6 +688,27 @@ async function signSession(
   }[] = [];
 
   for (const item of items) {
+    if (item.statement_id && item.statement_party) {
+      const statementId = item.statement_id;
+      try {
+        const party = item.statement_party as StatementSigningParty;
+        if ((party === 'declarant') !== (participation !== null)) throw new ApiError('forbidden');
+        await signStatement(c, signing.identities, {
+          statementId,
+          party,
+          signerName: participation?.fullName ?? signing.accountName,
+          accountName: signing.accountName,
+          digest: item.statement_digest,
+          session,
+          clientIp: signing.clientIp,
+          userAgent: signing.userAgent,
+        });
+        answer.statements.push({ statementId, signed: true, reason: null });
+      } catch (failure) {
+        answer.statements.push({ statementId, signed: false, reason: failureReasonOf(failure) });
+      }
+      continue;
+    }
     if (item.agreement_employee_id && item.agreement_party) {
       const party = item.agreement_party as SigningAgreementParty;
       const employeeId = item.agreement_employee_id;

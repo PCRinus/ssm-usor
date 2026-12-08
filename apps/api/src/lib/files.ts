@@ -1,3 +1,4 @@
+import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -19,11 +20,11 @@ const importsBucket = 'imports';
 const importCopiesBucket = 'import-copies';
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-export function createFileStore(c: Context<ApiEnv>) {
+export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boolean }) {
   const config = supabaseConfigOf(c.env);
   return fileStore(
     c.env,
-    c.req.raw.signal,
+    options?.detached ? undefined : c.req.raw.signal,
     config.SUPABASE_PUBLISHABLE_KEY,
     `Bearer ${c.get('accessToken')}`
   );
@@ -67,13 +68,35 @@ function fileStore(
   // changes (https://supabase.com/docs/guides/storage/cdn/smart-cdn). A draft is read back
   // seconds after the editor saved it, and issuing from the previous bytes once locked a
   // contract with old prices. A signed URL is new every time, so it is never in that cache.
-  async function read(bucket: string, path: string, context: string) {
+  async function read(bucket: string, path: string, context: string, maxBytes?: number) {
     const { data, error } = await storage.from(bucket).createSignedUrl(path, 60);
     if (error || !data) throw fileError(context, error);
     const response = await fetchFile(data.signedUrl);
     if (!response.ok)
       throw fileError(context, { message: `signed read answered ${response.status}` });
-    return new Uint8Array(await response.arrayBuffer());
+    if (maxBytes === undefined || !response.body) {
+      return new Uint8Array(await response.arrayBuffer());
+    }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > maxBytes) {
+        await reader.cancel();
+        throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return bytes;
   }
 
   async function listAll(
@@ -97,9 +120,21 @@ function fileStore(
     }
   }
 
+  async function removeObjects(bucket: string, paths: string[]) {
+    for (let start = 0; start < paths.length; start += 100) {
+      const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
+      if (error) throw fileError('remove client objects', error);
+    }
+  }
+
   return {
     readTemplate: (path: string) => read(templatesBucket, path, 'read template'),
-    readDocument: (path: string) => read(documentsBucket, path, 'read document'),
+    readDocument: (path: string, maxBytes?: number) =>
+      read(documentsBucket, path, 'read document', maxBytes),
+    readClientFile: (path: string, maxBytes: number) =>
+      read(clientFilesBucket, path, 'read client file', maxBytes),
+    readWorkAccidentStatement: (path: string, maxBytes: number) =>
+      read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
 
     /** The row must exist first, the policies check it. */
     async writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }) {
@@ -135,6 +170,14 @@ function fileStore(
     async removeClientFile(path: string) {
       const { error } = await storage.from(clientFilesBucket).remove([path]);
       if (error) throw fileError('remove client file', error);
+    },
+
+    async clientFileDownloadLink(path: string, fileName: string, expiresInSeconds: number) {
+      const { data, error } = await storage
+        .from(clientFilesBucket)
+        .createSignedUrl(path, expiresInSeconds, { download: fileName });
+      if (error || !data) throw fileError('sign client file download', error);
+      return data.signedUrl;
     },
 
     async clientFileLinks(paths: string[], expiresInSeconds: number) {
@@ -271,18 +314,60 @@ function fileStore(
       }
     },
 
-    async removeClientObjects(bucket: ClientObjectBucket, paths: string[]) {
-      for (let start = 0; start < paths.length; start += 100) {
-        const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
-        if (error) throw fileError('remove client objects', error);
-      }
+    removeClientObjects: (bucket: ClientObjectBucket, paths: string[]) =>
+      removeObjects(bucket, paths),
+
+    readStatementObject: (path: string) =>
+      read(workAccidentStatementsBucket, path, 'read accident statement file'),
+
+    /** The row must exist first; the policy follows its state. */
+    async writeStatementObject(path: string, bytes: Uint8Array, contentType: string) {
+      const { error } = await storage
+        .from(workAccidentStatementsBucket)
+        .upload(path, bytes, { contentType, upsert: false });
+      if (error) throw fileError('write accident statement file', error);
+    },
+
+    async writeStatementIdPhoto(path: string, bytes: Uint8Array, contentType: string) {
+      const { error } = await storage
+        .from(workAccidentStatementsBucket)
+        .upload(path, bytes, { contentType, upsert: true });
+      if (error) throw error;
+    },
+
+    async removeStatementObjects(paths: string[]) {
+      await removeObjects(workAccidentStatementsBucket, paths);
+    },
+
+    async statementObjectLink(path: string, fileName: string, expiresInSeconds: number) {
+      const { data, error } = await storage
+        .from(workAccidentStatementsBucket)
+        .createSignedUrl(path, expiresInSeconds, { download: fileName });
+      if (error || !data) throw fileError('sign accident statement link', error);
+      return data.signedUrl;
+    },
+
+    async removeWorkAccidentFolder(
+      bucket: typeof documentsBucket | typeof workAccidentStatementsBucket,
+      folder: string
+    ) {
+      const objects = await listAll(bucket, folder, 'list accident objects to delete');
+      await removeObjects(
+        bucket,
+        objects.map(({ path }) => path)
+      );
     },
   };
 }
 
 export type FileStore = ReturnType<typeof createFileStore>;
 
-export const clientObjectBuckets = [documentsBucket, clientFilesBucket, importsBucket] as const;
+export const clientObjectBuckets = [
+  documentsBucket,
+  clientFilesBucket,
+  importsBucket,
+  workAccidentStatementsBucket,
+] as const;
 export type ClientObjectBucket = (typeof clientObjectBuckets)[number];
 
 // Storage answers a duplicate with HTTP 400 and the status 409 in its body.

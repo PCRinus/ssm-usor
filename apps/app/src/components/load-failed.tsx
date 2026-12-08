@@ -13,6 +13,7 @@ export function LoadFailed({
   retryTestId,
   size,
   className,
+  retryClassName,
 }: {
   children: ReactNode;
   // Given where the cause words the notice: a refusal every page words the same, such as an
@@ -25,6 +26,7 @@ export function LoadFailed({
   retryTestId?: string;
   size?: 'sm';
   className?: string;
+  retryClassName?: string;
 }) {
   return (
     <Notice
@@ -37,6 +39,7 @@ export function LoadFailed({
             type="button"
             variant="outline"
             size={size}
+            className={retryClassName}
             data-testid={retryTestId}
             disabled={busy}
             onClick={onRetry}

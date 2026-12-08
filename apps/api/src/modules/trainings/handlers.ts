@@ -201,6 +201,7 @@ async function requireThemesRevision(
     .select('id, client_documents!inner(client_id, type_key)')
     .eq('id', revisionId)
     .eq('client_documents.client_id', clientId)
+    .is('client_documents.work_accident_case_id', null)
     .eq('client_documents.type_key', themesTypeKeys[domain])
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'find themes revision');
@@ -608,6 +609,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
             .from('document_revisions')
             .select('id, data_snapshot, client_documents!inner(client_id, type_key)')
             .eq('client_documents.client_id', clientId)
+            .is('client_documents.work_accident_case_id', null)
             .eq('client_documents.type_key', themesTypeKeys[domain])
             .order('revision', { ascending: false })
             .limit(1)

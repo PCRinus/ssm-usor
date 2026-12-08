@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { workAccidentStepSchema } from './work-accidents';
+
 const countSchema = z.int().min(0);
 
 export const dashboardTrainingCountsSchema = z
@@ -28,6 +30,15 @@ export const dashboardSummarySchema = z.object({
       oldestIssuedAt: z.iso.datetime({ offset: true }).nullable(),
     }),
     testsPending: countSchema,
+    workAccidents: z.array(
+      workAccidentStepSchema.pick({ step: true, victimId: true, dueAt: true }).extend({
+        clientId: z.uuid(),
+        clientName: z.string(),
+        caseId: z.uuid(),
+        dueOn: z.iso.date(),
+        overdue: z.boolean(),
+      })
+    ),
   }),
   trainings: z.object({
     ssm: dashboardTrainingCountsSchema,

@@ -73,20 +73,26 @@ def escape(text):
     return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def rpr(size=10, bold=False, italic=False):
+def rpr(size=10, bold=False, italic=False, *, hidden=False, color='auto', scale=100, kern=None):
     half = int(size * 2)
     weight = '<w:b/>' if bold else '<w:b w:val="false"/>'
     slant = '<w:i/>' if italic else '<w:i w:val="false"/>'
+    vanish = '<w:vanish/>' if hidden else ''
+    kerning = f'<w:kern w:val="{kern}"/>' if kern is not None else ''
     return (
         '<w:rPr><w:rFonts w:eastAsia="Arial" w:cs="Arial" w:ascii="Arial" w:hAnsi="Arial"/>'
-        f'{weight}{slant}'
-        '<w:color w:val="auto"/><w:spacing w:val="0"/><w:w w:val="100"/>'
+        f'{weight}{slant}{vanish}'
+        f'<w:color w:val="{color}"/><w:spacing w:val="0"/><w:w w:val="{scale}"/>{kerning}'
         f'<w:sz w:val="{half}"/><w:szCs w:val="{half}"/><w:lang w:val="ro-RO"/></w:rPr>'
     )
 
 
-def run(text, size=FIELD_SIZE, bold=False):
-    return f'<w:r>{rpr(size, bold)}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
+def run(text, size=FIELD_SIZE, bold=False, **look):
+    content = '<w:br/>'.join(
+        '<w:tab/>'.join(f'<w:t xml:space="preserve">{escape(part)}</w:t>' for part in line.split('\t'))
+        for line in text.split('\n')
+    )
+    return f'<w:r>{rpr(size, bold, **look)}{content}</w:r>'
 
 
 def paragraph(
@@ -104,15 +110,18 @@ def paragraph(
     style='Normal',
     runs=None,
     ends_section='',
+    indent=0,
+    tabs=(),
 ):
     spacing = f' w:line="{line[0]}" w:lineRule="{line[1]}"' if line else ''
+    stops = ''.join(f'<w:tab w:val="left" w:pos="{position}"/>' for position in tabs)
     props = (
         f'<w:pStyle w:val="{style}"/>'
         f'<w:keepNext w:val="{"true" if keep else "false"}"/>'
         f'<w:pageBreakBefore w:val="{"true" if page else "false"}"/>'
-        '<w:widowControl/><w:bidi w:val="0"/>'
+        f'<w:widowControl/>{stops and f"<w:tabs>{stops}</w:tabs>"}<w:bidi w:val="0"/>'
         f'<w:spacing w:before="{before}" w:after="{after}"{spacing}/>'
-        '<w:ind w:hanging="0" w:left="0"/>'
+        f'<w:ind w:hanging="0" w:left="{indent}"/>'
         f'<w:jc w:val="{align}"/>{rpr(size, bold, italic)}{ends_section}'
     )
     if runs is None:
@@ -129,7 +138,7 @@ def inline_paragraph(inner, *, size=FIELD_SIZE, align='left', line=None, after=0
                      runs=inner)
 
 
-def cell(width, content, *, borders=(), span=1, merge=None, valign='top', line=LINE, sides=None):
+def cell(width, content, *, borders=(), span=1, merge=None, valign='top', line=LINE, sides=None, fill=None):
     """`content` is a list of paragraphs; `borders` the sides that draw a line."""
     lines = ''.join(line.format(side=side) for side in ('top', 'left', 'bottom', 'right') if side in borders)
     props = f'<w:tcW w:w="{width}" w:type="dxa"/>'
@@ -140,14 +149,16 @@ def cell(width, content, *, borders=(), span=1, merge=None, valign='top', line=L
     elif merge == 'continue':
         props += '<w:vMerge/>'
     props += f'<w:tcBorders>{lines}</w:tcBorders>'
+    if fill:
+        props += f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/>'
     if sides is not None:
         props += f'<w:tcMar><w:left w:w="{sides}" w:type="dxa"/><w:right w:w="{sides}" w:type="dxa"/></w:tcMar>'
     props += f'<w:vAlign w:val="{valign}"/>'
     return f'<w:tc><w:tcPr>{props}</w:tcPr>{"".join(content) or cell_paragraph()}</w:tc>'
 
 
-def row(cells, *, height=None, header=False):
-    props = '<w:cantSplit/>'
+def row(cells, *, height=None, header=False, split=False):
+    props = '' if split else '<w:cantSplit/>'
     if height:
         props += f'<w:trHeight w:val="{height}" w:hRule="atLeast"/>'
     if header:
@@ -155,13 +166,16 @@ def row(cells, *, height=None, header=False):
     return f'<w:tr><w:trPr>{props}</w:trPr>{"".join(cells)}</w:tr>'
 
 
-def table(widths, rows, *, padding=TABLE_PADDING, caption=''):
-    grid = ''.join(f'<w:gridCol w:w="{width}"/>' for width in widths)
+def table(widths, rows, *, padding=TABLE_PADDING, caption='', padding_y=40, width=None, align='left', borders=''):
+    """Without a `width` the table fills the text width. `borders` are the table's own, which cells inherit."""
+    grid = ''.join(f'<w:gridCol w:w="{column}"/>' for column in widths)
+    size = f'<w:tblW w:w="{width}" w:type="dxa"/>' if width else '<w:tblW w:w="5000" w:type="pct"/>'
     return (
-        '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:jc w:val="left"/>'
-        '<w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
-        f'<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="{padding}" w:type="dxa"/>'
-        f'<w:bottom w:w="40" w:type="dxa"/><w:right w:w="{padding}" w:type="dxa"/></w:tblCellMar>'
+        f'<w:tbl><w:tblPr>{size}<w:jc w:val="{align}"/>'
+        f'<w:tblInd w:w="0" w:type="dxa"/>{borders and f"<w:tblBorders>{borders}</w:tblBorders>"}'
+        '<w:tblLayout w:type="fixed"/>'
+        f'<w:tblCellMar><w:top w:w="{padding_y}" w:type="dxa"/><w:left w:w="{padding}" w:type="dxa"/>'
+        f'<w:bottom w:w="{padding_y}" w:type="dxa"/><w:right w:w="{padding}" w:type="dxa"/></w:tblCellMar>'
         f'{caption}</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{"".join(rows)}</w:tbl>'
     )
 
@@ -805,13 +819,13 @@ RELS = (
 )
 
 
-def write(name, domain, body):
+def write(name, domain, body, *, header_line=None, footer=None, house_tables=True):
     """`domain` names the running header; None leaves the sheet without one."""
     with zipfile.ZipFile(PACKAGE) as source:
         parts = {item: source.read(item) for item in source.namelist() if not item.startswith('word/header')}
     original = parts['word/document.xml'].decode('utf-8')
     namespaces = original[original.index('<w:document ') + len('<w:document '):original.index('>', original.index('<w:document '))]
-    headers = {'header1.xml': (HEADER_ID, header(HEADER_LINES[domain]))} if domain else {}
+    headers = {'header1.xml': (HEADER_ID, header(header_line or HEADER_LINES[domain]))} if domain else {}
     if domain and not has_covers(body):
         headers['header2.xml'] = (FIRST_HEADER_ID, header())
     types = parts['[Content_Types].xml'].decode('utf-8')
@@ -824,15 +838,21 @@ def write(name, domain, body):
         for part, (identifier, _) in headers.items()) + '</Relationships>')
     document = document_xml(body, namespaces, headed=bool(domain))
     parts.update({f'word/{part}': xml.encode('utf-8') for part, (_, xml) in headers.items()})
+    if footer is not None:
+        parts['word/footer1.xml'] = footer.encode('utf-8')
     parts['word/document.xml'] = document.encode('utf-8')
     parts['word/_rels/document.xml.rels'] = rels.encode('utf-8')
     parts['[Content_Types].xml'] = types.encode('utf-8')
     target = os.path.join(TEMPLATES, name)
-    house = draws_house_tables(document)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    house = house_tables and draws_house_tables(document)
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
         for item, data in parts.items():
             if lays_out_as_word_2013(target) and item.endswith('.xml'):
-                data = house_tables_part(item, word_2013_part(item, data.decode('utf-8')), house).encode('utf-8')
+                xml_text = word_2013_part(item, data.decode('utf-8'))
+                if house_tables:
+                    xml_text = house_tables_part(item, xml_text, house)
+                data = xml_text.encode('utf-8')
             info = zipfile.ZipInfo(item, date_time=(2026, 10, 16, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             out.writestr(info, data)
