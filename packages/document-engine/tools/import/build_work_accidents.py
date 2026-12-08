@@ -541,7 +541,7 @@ def medical_declaration():
     or the commission's rubric: who declares, what, the day and the signature."""
     return ''.join([
         title('DECLARAȚIE', before=240, after=240),
-        text('Subsemnatul(a) {{statement.declarant.name}}, angajat(ă) la {{statement.declarant.employer}}, '
+        text('Subsemnatul/Subsemnata {{statement.declarant.name}}, angajat(ă) la {{statement.declarant.employer}}, '
              'în funcția de {{statement.declarant.jobTitle}}, declar următoarele despre data, locul, modul '
              'și împrejurările în care s-a produs evenimentul în urma căruia m-am accidentat:', keep=True),
         free_text('statement.text', 18, keep=True),
