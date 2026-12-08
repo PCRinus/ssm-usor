@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
 import { z } from 'zod';
 
 import { getGetWorkAccidentQueryKey, getGetWorkAccidentQueryOptions } from '@/api/generated/api';
@@ -8,7 +8,6 @@ import { caseTitle } from '@/features/work-accidents/work-accident-format';
 import {
   WorkAccidentError,
   WorkAccidentNotFound,
-  WorkAccidentPage,
 } from '@/features/work-accidents/work-accident-page';
 import { WorkAccidentPending } from '@/features/work-accidents/work-accident-pending';
 import { formatRoDateOf } from '@/lib/dates';
@@ -33,7 +32,7 @@ export const Route = createFileRoute(
       throw cause;
     }
   },
-  component: WorkAccidentPage,
+  component: Outlet,
   pendingComponent: WorkAccidentPending,
   notFoundComponent: WorkAccidentNotFound,
   errorComponent: WorkAccidentError,

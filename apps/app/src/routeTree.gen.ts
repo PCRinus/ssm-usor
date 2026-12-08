@@ -113,6 +113,7 @@ import { Route as AuthenticatedClientiImportImportIdIndexRouteImport } from './r
 import { Route as AuthenticatedClientiImportImportIdSectionRouteImport } from './routes/_authenticated/clienti/import/$importId/$section';
 import { Route as AuthenticatedClientiImportImportIdEvaluariDeRiscRouteImport } from './routes/_authenticated/clienti/import/$importId/evaluari-de-risc';
 import { Route as AuthenticatedClientiImportImportIdFisiereRouteImport } from './routes/_authenticated/clienti/import/$importId/fisiere';
+import { Route as AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRouteImport } from './routes/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/index';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdIndexRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId/index';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdDocumenteRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId/documente';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdPortalRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId/portal';
@@ -122,6 +123,7 @@ import { Route as AuthenticatedClientiClientIdPosturiJobPositionIdIndexRouteImpo
 import { Route as AuthenticatedClientiClientIdPosturiJobPositionIdFisaDeEvaluareRouteImport } from './routes/_authenticated/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare';
 import { Route as AuthenticatedClientiClientIdPosturiFiseDeEvaluareEvaluationIdRouteImport } from './routes/_authenticated/clienti/$clientId/posturi/fise-de-evaluare.$evaluationId';
 import { Route as AuthenticatedClientiImportImportIdInstructiuniDomainRouteImport } from './routes/_authenticated/clienti/import/$importId/instructiuni/$domain';
+import { Route as AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRouteImport } from './routes/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/documente.$documentId';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireIndexRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/index';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSsmRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/ssm';
 import { Route as AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSuRouteImport } from './routes/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/su';
@@ -719,6 +721,13 @@ const AuthenticatedClientiImportImportIdFisiereRoute =
     path: '/fisiere',
     getParentRoute: () => AuthenticatedClientiImportImportIdRoute,
   } as any);
+const AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute =
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () =>
+      AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute,
+  } as any);
 const AuthenticatedClientiClientIdAngajatiEmployeeIdIndexRoute =
   AuthenticatedClientiClientIdAngajatiEmployeeIdIndexRouteImport.update({
     id: '/',
@@ -778,6 +787,15 @@ const AuthenticatedClientiImportImportIdInstructiuniDomainRoute =
     path: '/instructiuni/$domain',
     getParentRoute: () => AuthenticatedClientiImportImportIdRoute,
   } as any);
+const AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute =
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRouteImport.update(
+    {
+      id: '/documente/$documentId',
+      path: '/documente/$documentId',
+      getParentRoute: () =>
+        AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute,
+    } as any,
+  );
 const AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireIndexRoute =
   AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireIndexRouteImport.update(
     {
@@ -897,7 +915,7 @@ export interface FileRoutesByFullPath {
   '/clienti/$clientId/': typeof AuthenticatedClientiClientIdIndexRoute;
   '/oferte/$leadId/': typeof AuthenticatedOferteLeadIdIndexRoute;
   '/organizatie/abonament/': typeof AuthenticatedOrganizatieAbonamentIndexRoute;
-  '/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteWithChildren;
   '/clienti/$clientId/angajati/$employeeId': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdRouteWithChildren;
   '/clienti/$clientId/angajati/nou': typeof AuthenticatedClientiClientIdAngajatiNouRoute;
   '/clienti/$clientId/contract/editare': typeof AuthenticatedClientiClientIdContractEditareRoute;
@@ -922,8 +940,10 @@ export interface FileRoutesByFullPath {
   '/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare': typeof AuthenticatedClientiClientIdPosturiJobPositionIdFisaDeEvaluareRoute;
   '/clienti/$clientId/posturi/fise-de-evaluare/$evaluationId': typeof AuthenticatedClientiClientIdPosturiFiseDeEvaluareEvaluationIdRoute;
   '/clienti/import/$importId/instructiuni/$domain': typeof AuthenticatedClientiImportImportIdInstructiuniDomainRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId/': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute;
   '/clienti/$clientId/angajati/$employeeId/': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdIndexRoute;
   '/clienti/$clientId/posturi/$jobPositionId/': typeof AuthenticatedClientiClientIdPosturiJobPositionIdIndexRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute;
   '/clienti/$clientId/angajati/$employeeId/instruire/ssm': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSsmRoute;
   '/clienti/$clientId/angajati/$employeeId/instruire/su': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSuRoute;
   '/clienti/$clientId/angajati/import/$importId/$personId': typeof AuthenticatedClientiClientIdAngajatiImportImportIdPersonIdRoute;
@@ -993,7 +1013,6 @@ export interface FileRoutesByTo {
   '/clienti/$clientId': typeof AuthenticatedClientiClientIdIndexRoute;
   '/oferte/$leadId': typeof AuthenticatedOferteLeadIdIndexRoute;
   '/organizatie/abonament': typeof AuthenticatedOrganizatieAbonamentIndexRoute;
-  '/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
   '/clienti/$clientId/angajati/nou': typeof AuthenticatedClientiClientIdAngajatiNouRoute;
   '/clienti/$clientId/contract/editare': typeof AuthenticatedClientiClientIdContractEditareRoute;
   '/clienti/$clientId/documente-ssm/$documentId': typeof AuthenticatedClientiClientIdDocumenteSsmDocumentIdRoute;
@@ -1015,8 +1034,10 @@ export interface FileRoutesByTo {
   '/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare': typeof AuthenticatedClientiClientIdPosturiJobPositionIdFisaDeEvaluareRoute;
   '/clienti/$clientId/posturi/fise-de-evaluare/$evaluationId': typeof AuthenticatedClientiClientIdPosturiFiseDeEvaluareEvaluationIdRoute;
   '/clienti/import/$importId/instructiuni/$domain': typeof AuthenticatedClientiImportImportIdInstructiuniDomainRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute;
   '/clienti/$clientId/angajati/$employeeId': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdIndexRoute;
   '/clienti/$clientId/posturi/$jobPositionId': typeof AuthenticatedClientiClientIdPosturiJobPositionIdIndexRoute;
+  '/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute;
   '/clienti/$clientId/angajati/$employeeId/instruire/ssm': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSsmRoute;
   '/clienti/$clientId/angajati/$employeeId/instruire/su': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSuRoute;
   '/clienti/$clientId/angajati/import/$importId/$personId': typeof AuthenticatedClientiClientIdAngajatiImportImportIdPersonIdRoute;
@@ -1111,7 +1132,7 @@ export interface FileRoutesById {
   '/_authenticated/clienti/$clientId/': typeof AuthenticatedClientiClientIdIndexRoute;
   '/_authenticated/oferte/$leadId/': typeof AuthenticatedOferteLeadIdIndexRoute;
   '/_authenticated/organizatie/abonament/': typeof AuthenticatedOrganizatieAbonamentIndexRoute;
-  '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
+  '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteWithChildren;
   '/_authenticated/clienti/$clientId/angajati/$employeeId': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdRouteWithChildren;
   '/_authenticated/clienti/$clientId/angajati/nou': typeof AuthenticatedClientiClientIdAngajatiNouRoute;
   '/_authenticated/clienti/$clientId/contract/editare': typeof AuthenticatedClientiClientIdContractEditareRoute;
@@ -1136,8 +1157,10 @@ export interface FileRoutesById {
   '/_authenticated/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare': typeof AuthenticatedClientiClientIdPosturiJobPositionIdFisaDeEvaluareRoute;
   '/_authenticated/clienti/$clientId/posturi/fise-de-evaluare/$evaluationId': typeof AuthenticatedClientiClientIdPosturiFiseDeEvaluareEvaluationIdRoute;
   '/_authenticated/clienti/import/$importId/instructiuni/$domain': typeof AuthenticatedClientiImportImportIdInstructiuniDomainRoute;
+  '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute;
   '/_authenticated/clienti/$clientId/angajati/$employeeId/': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdIndexRoute;
   '/_authenticated/clienti/$clientId/posturi/$jobPositionId/': typeof AuthenticatedClientiClientIdPosturiJobPositionIdIndexRoute;
+  '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId': typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute;
   '/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/ssm': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSsmRoute;
   '/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/su': typeof AuthenticatedClientiClientIdAngajatiEmployeeIdInstruireSuRoute;
   '/_authenticated/clienti/$clientId/angajati/import/$importId/$personId': typeof AuthenticatedClientiClientIdAngajatiImportImportIdPersonIdRoute;
@@ -1255,8 +1278,10 @@ export interface FileRouteTypes {
     | '/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare'
     | '/clienti/$clientId/posturi/fise-de-evaluare/$evaluationId'
     | '/clienti/import/$importId/instructiuni/$domain'
+    | '/clienti/$clientId/accidente-de-munca/$caseId/'
     | '/clienti/$clientId/angajati/$employeeId/'
     | '/clienti/$clientId/posturi/$jobPositionId/'
+    | '/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId'
     | '/clienti/$clientId/angajati/$employeeId/instruire/ssm'
     | '/clienti/$clientId/angajati/$employeeId/instruire/su'
     | '/clienti/$clientId/angajati/import/$importId/$personId'
@@ -1326,7 +1351,6 @@ export interface FileRouteTypes {
     | '/clienti/$clientId'
     | '/oferte/$leadId'
     | '/organizatie/abonament'
-    | '/clienti/$clientId/accidente-de-munca/$caseId'
     | '/clienti/$clientId/angajati/nou'
     | '/clienti/$clientId/contract/editare'
     | '/clienti/$clientId/documente-ssm/$documentId'
@@ -1348,8 +1372,10 @@ export interface FileRouteTypes {
     | '/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare'
     | '/clienti/$clientId/posturi/fise-de-evaluare/$evaluationId'
     | '/clienti/import/$importId/instructiuni/$domain'
+    | '/clienti/$clientId/accidente-de-munca/$caseId'
     | '/clienti/$clientId/angajati/$employeeId'
     | '/clienti/$clientId/posturi/$jobPositionId'
+    | '/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId'
     | '/clienti/$clientId/angajati/$employeeId/instruire/ssm'
     | '/clienti/$clientId/angajati/$employeeId/instruire/su'
     | '/clienti/$clientId/angajati/import/$importId/$personId'
@@ -1468,8 +1494,10 @@ export interface FileRouteTypes {
     | '/_authenticated/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare'
     | '/_authenticated/clienti/$clientId/posturi/fise-de-evaluare/$evaluationId'
     | '/_authenticated/clienti/import/$importId/instructiuni/$domain'
+    | '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/'
     | '/_authenticated/clienti/$clientId/angajati/$employeeId/'
     | '/_authenticated/clienti/$clientId/posturi/$jobPositionId/'
+    | '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId'
     | '/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/ssm'
     | '/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/su'
     | '/_authenticated/clienti/$clientId/angajati/import/$importId/$personId'
@@ -2222,6 +2250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientiImportImportIdFisiereRouteImport;
       parentRoute: typeof AuthenticatedClientiImportImportIdRoute;
     };
+    '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/': {
+      id: '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/';
+      path: '/';
+      fullPath: '/clienti/$clientId/accidente-de-munca/$caseId/';
+      preLoaderRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRouteImport;
+      parentRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
+    };
     '/_authenticated/clienti/$clientId/angajati/$employeeId/': {
       id: '/_authenticated/clienti/$clientId/angajati/$employeeId/';
       path: '/';
@@ -2285,6 +2320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientiImportImportIdInstructiuniDomainRouteImport;
       parentRoute: typeof AuthenticatedClientiImportImportIdRoute;
     };
+    '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId': {
+      id: '/_authenticated/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId';
+      path: '/documente/$documentId';
+      fullPath: '/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId';
+      preLoaderRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRouteImport;
+      parentRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
+    };
     '/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/': {
       id: '/_authenticated/clienti/$clientId/angajati/$employeeId/instruire/';
       path: '/instruire';
@@ -2339,15 +2381,33 @@ const AuthenticatedActualizariRouteWithChildren =
     AuthenticatedActualizariRouteChildren,
   );
 
+interface AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteChildren {
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute;
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute;
+}
+
+const AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteChildren: AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteChildren =
+  {
+    AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute:
+      AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdIndexRoute,
+    AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute:
+      AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdDocumenteDocumentIdRoute,
+  };
+
+const AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteWithChildren =
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute._addFileChildren(
+    AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteChildren,
+  );
+
 interface AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren {
-  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute;
+  AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteWithChildren;
   AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute: typeof AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute;
 }
 
 const AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren: AuthenticatedClientiClientIdAccidenteDeMuncaRouteChildren =
   {
     AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute:
-      AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRoute,
+      AuthenticatedClientiClientIdAccidenteDeMuncaCaseIdRouteWithChildren,
     AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute:
       AuthenticatedClientiClientIdAccidenteDeMuncaIndexRoute,
   };

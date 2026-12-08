@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   getGetClientOverviewQueryKey,
   getGetWorkAccidentQueryKey,
+  getListWorkAccidentDocumentsQueryKey,
   getListWorkAccidentsQueryKey,
 } from '@/api/generated/api';
 
@@ -11,7 +12,12 @@ export function refreshWorkAccidents(queryClient: QueryClient, clientId: string,
     queryClient.invalidateQueries({ queryKey: getListWorkAccidentsQueryKey(clientId) }),
     queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
     ...(caseId
-      ? [queryClient.invalidateQueries({ queryKey: getGetWorkAccidentQueryKey(clientId, caseId) })]
+      ? [
+          queryClient.invalidateQueries({ queryKey: getGetWorkAccidentQueryKey(clientId, caseId) }),
+          queryClient.invalidateQueries({
+            queryKey: getListWorkAccidentDocumentsQueryKey(clientId, caseId),
+          }),
+        ]
       : []),
   ]);
 }
