@@ -514,5 +514,6 @@ export const workAccidentErrorReasons = {
   evidenceLocked: 'work_accident_evidence_locked',
   evidenceUnavailable: 'work_accident_evidence_unavailable',
   invalidStep: 'work_accident_invalid_step',
+  minorStatementsInUse: 'work_accident_minor_statements_in_use',
   victimInUse: 'work_accident_victim_in_use',
 } as const;

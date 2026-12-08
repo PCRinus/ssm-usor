@@ -580,6 +580,44 @@ describe('the facts of a case', () => {
       }),
     ]);
   });
+
+  it('shows a clear Romanian message when unticking minorStatementsTaken with live statements', async () => {
+    const accident = workAccidentCaseRecord(
+      {
+        suggestedRoute: 'minor',
+        route: 'minor',
+        minorStatementsTaken: true,
+        victims: [
+          {
+            ...workAccidentCaseRecord({}, { now }).victims[0]!,
+            consequence: 'minor',
+          },
+        ],
+      },
+      { now }
+    );
+    mockCase(accident, {
+      [`PATCH ${casePath}`]: () =>
+        Response.json(
+          {
+            code: 'conflict',
+            reason: 'work_accident_minor_statements_in_use',
+            message: 'Void the live statements before unticking statements taken.',
+          },
+          { status: 409 }
+        ),
+    });
+    const user = await openWorkAccidentPage();
+    await user.click(screen.getByTestId('work-accident-facts-edit'));
+    const dialog = await screen.findByTestId('work-accident-facts-dialog');
+    await user.click(within(dialog).getByTestId('facts-minor-statements'));
+    await user.click(within(dialog).getByTestId('work-accident-facts-save'));
+
+    const notice = await within(dialog).findByTestId('work-accident-facts-error');
+    expect(notice.textContent).toBe(
+      'Dosarul are declarații care nu sunt anulate. Anulează-le mai întâi, apoi debifează „S-au luat declarațiile”.'
+    );
+  });
 });
 
 describe('the ITM of a case', () => {

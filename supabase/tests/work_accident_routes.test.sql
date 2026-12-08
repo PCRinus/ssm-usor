@@ -1,5 +1,5 @@
 begin;
-select plan(37);
+select plan(44);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('9b100000-0000-4000-8000-000000000001', 'routes-owner@example.test', '{"provider":"email"}'),
@@ -214,6 +214,44 @@ select ok((select itm_followup_at::text from public.work_accident_cases where id
   'an obvious invalidity confirmed on a reopened case starts the follow-up again');
 select ok(not 'registers' = any (pg_temp.completed_steps(pg_temp.the('itm'))),
   'the confirmed invalidity reopens the registers');
+
+select pg_temp.remember('minor', pg_temp.new_case('event', 'minor',
+  '[{"outside_name":"Ion Popa","outside_employer_name":"Rapid Livrări S.R.L.","consequence":"minor"}]'));
+select is((select minor_statements_taken from public.work_accident_cases where id = pg_temp.the('minor')), false,
+  'a new minor case starts with statements unticked');
+insert into public.work_accident_statements (id, organization_id, client_id, case_id, outside_name, outside_employer_name, role, state)
+values ('9b600000-0000-4000-8000-000000000010', '9b200000-0000-4000-8000-000000000001', '9b300000-0000-4000-8000-000000000001',
+  pg_temp.the('minor'), 'Ioana Pătrașcu', 'Rapid Livrări S.R.L.', 'witness', 'on_paper');
+select is((select minor_statements_taken from public.work_accident_cases where id = pg_temp.the('minor')), true,
+  'a statement on a minor case ticks minor_statements_taken in the same write');
+select throws_ok($$
+  update public.work_accident_cases set minor_statements_taken = false where id = pg_temp.the('minor') $$,
+  'WAC09', null, 'unticking minor_statements_taken is refused while a live statement exists');
+update public.work_accident_statements set state = 'voided', voided_at = now(), voided_by = '9b100000-0000-4000-8000-000000000002',
+  void_reason = 'Nu mai e nevoie' where id = '9b600000-0000-4000-8000-000000000010';
+select lives_ok($$
+  update public.work_accident_cases set minor_statements_taken = false where id = pg_temp.the('minor') $$,
+  'unticking minor_statements_taken succeeds once statements are voided');
+select pg_temp.remember('minor_cert', pg_temp.new_case('medical_certificate', 'minor',
+  '[{"outside_name":"Ion Popa","outside_employer_name":"Rapid Livrări S.R.L.","consequence":"minor"}]'));
+insert into public.work_accident_statements (id, organization_id, client_id, case_id, outside_name, outside_employer_name, role, state)
+values ('9b600000-0000-4000-8000-000000000011', '9b200000-0000-4000-8000-000000000001', '9b300000-0000-4000-8000-000000000001',
+  pg_temp.the('minor_cert'), 'Ion Popa', 'Rapid Livrări S.R.L.', 'medical_declaration', 'on_paper');
+select is((select minor_statements_taken from public.work_accident_cases where id = pg_temp.the('minor_cert')), false,
+  'an art. 134 declaration does not tick minor_statements_taken');
+select lives_ok($$
+  update public.work_accident_cases set minor_statements_taken = true where id = pg_temp.the('minor_cert');
+  update public.work_accident_cases set minor_statements_taken = false where id = pg_temp.the('minor_cert') $$,
+  'an art. 134 declaration does not block unticking minor_statements_taken');
+
+select pg_temp.remember('turned_minor', pg_temp.new_case('event', 'commission',
+  '[{"outside_name":"Ion Popa","outside_employer_name":"Rapid Livrări S.R.L.","consequence":"unknown"}]'));
+insert into public.work_accident_statements (id, organization_id, client_id, case_id, outside_name, outside_employer_name, role, state)
+values ('9b600000-0000-4000-8000-000000000012', '9b200000-0000-4000-8000-000000000001', '9b300000-0000-4000-8000-000000000001',
+  pg_temp.the('turned_minor'), 'Ioana Pătrașcu', 'Rapid Livrări S.R.L.', 'witness', 'on_paper');
+update public.work_accident_cases set suggested_route = 'minor' where id = pg_temp.the('turned_minor');
+select is((select minor_statements_taken from public.work_accident_cases where id = pg_temp.the('turned_minor')), true,
+  'a case with a live statement that turns minor ticks minor_statements_taken');
 
 select * from finish();
 rollback;
