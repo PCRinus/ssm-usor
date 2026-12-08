@@ -2,6 +2,7 @@ import type { WorkAccidentStepKey } from '@ssm-usor/contracts';
 
 import type { GeneratedType } from '../case-documents';
 import { CommissionBlock } from '../commission-block';
+import { StatementsStepBody } from '../statements/statements-step';
 import { caseDocumentTitles } from '../work-accident-labels';
 import { CaseDocumentLine } from './case-document-line';
 import { DossierPanel } from './dossier-panel';
@@ -83,8 +84,16 @@ export function SendingStep(props: StepBodyProps) {
   );
 }
 
-export function StatementsStep() {
-  return <ComingSoon>Declarațiile prin portal și pe hârtie vin în curând în aplicație.</ComingSoon>;
+export function StatementsStep(props: StepBodyProps) {
+  return (
+    <StatementsStepBody
+      clientId={props.accident.clientId}
+      caseId={props.accident.id}
+      readOnly={props.readOnly}
+      current={props.current}
+      actions={(holdsMain) => <StepActions {...props} current={props.current && !holdsMain} />}
+    />
+  );
 }
 
 export function FiamStep(props: StepBodyProps) {

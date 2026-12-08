@@ -8,13 +8,12 @@ import {
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Download, FolderInput, MoreHorizontal, Plus, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import {
   getListWorkAccidentStatementsQueryKey,
   resendWorkAccidentStatement,
   useListWorkAccidentStatements,
-  type WorkAccidentStatementsResponse,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { Masked } from '@/components/replay';
@@ -31,6 +30,7 @@ import {
   statementStateLabels,
   statementWhen,
 } from './statement-format';
+import { useStatementsCache } from './statements-cache';
 import { VoidStatementDialog } from './void-statement-dialog';
 
 export type StatementsStepBodyProps = {
@@ -38,7 +38,15 @@ export type StatementsStepBodyProps = {
   caseId: string;
   // A closed case or an archived client shows its statements without actions.
   readOnly?: boolean;
+  // The step the case waits on, whose one forward action is drawn dark.
+  current?: boolean;
+  // The step's own actions, told whether the statements already hold the dark one.
+  actions?: (holdsMain: boolean) => ReactNode;
 };
+
+const fileable = (statement: StatementDetail) =>
+  statement.state === 'signed' ||
+  (statement.state === 'on_paper' && statement.files.includes('paper_original'));
 
 const fileLabels: Record<StatementFileKind, string> = {
   signed: 'Declarația semnată',
@@ -51,6 +59,8 @@ export function StatementsStepBody({
   clientId,
   caseId,
   readOnly = false,
+  current = false,
+  actions,
 }: StatementsStepBodyProps) {
   const { request, key } = useApi();
   const query = useListWorkAccidentStatements(clientId, caseId, {
@@ -64,23 +74,29 @@ export function StatementsStepBody({
 
   if (query.isPending) {
     return (
-      <p role="status" className="py-3 text-sm text-muted-foreground">
-        Se încarcă declarațiile…
-      </p>
+      <>
+        <p role="status" className="py-3 text-sm text-muted-foreground">
+          Se încarcă declarațiile…
+        </p>
+        {actions?.(false)}
+      </>
     );
   }
   if (query.isError) {
     return (
-      <p role="alert" className="py-3 text-sm">
-        Nu am putut încărca declarațiile.{' '}
-        <button
-          type="button"
-          className="font-medium underline underline-offset-4"
-          onClick={() => void query.refetch()}
-        >
-          Încearcă din nou
-        </button>
-      </p>
+      <>
+        <p role="alert" className="py-3 text-sm">
+          Nu am putut încărca declarațiile.{' '}
+          <button
+            type="button"
+            className="font-medium underline underline-offset-4"
+            onClick={() => void query.refetch()}
+          >
+            Încearcă din nou
+          </button>
+        </p>
+        {actions?.(false)}
+      </>
     );
   }
 
@@ -92,6 +108,9 @@ export function StatementsStepBody({
       statement.state === 'requested' && statement.employeeId ? [statement.employeeId] : []
     )
   );
+  const leading = current && !readOnly;
+  const mainFiling = leading && canFile ? shown.find(fileable)?.id : undefined;
+  const mainRequest = leading && shown.length === 0;
 
   return (
     <div className="grid gap-2" data-testid="statements-step">
@@ -99,7 +118,7 @@ export function StatementsStepBody({
         <div className="flex justify-end">
           <Button
             type="button"
-            variant="secondary"
+            variant={mainRequest ? 'default' : 'secondary'}
             data-testid="statements-request"
             onClick={() => setAsking(true)}
           >
@@ -122,6 +141,7 @@ export function StatementsStepBody({
               statement={statement}
               canFile={canFile}
               readOnly={readOnly}
+              main={statement.id === mainFiling}
               onFile={() => setFiling(statement)}
               onVoid={() => setVoiding(statement)}
               onOriginal={() => setPaper({ original: statement })}
@@ -188,6 +208,7 @@ export function StatementsStepBody({
         statement={voiding}
         onClose={() => setVoiding(null)}
       />
+      {actions?.(mainFiling !== undefined || mainRequest)}
     </div>
   );
 }
@@ -198,6 +219,7 @@ function StatementRow({
   statement,
   canFile,
   readOnly,
+  main: isMain,
   onFile,
   onVoid,
   onOriginal,
@@ -207,11 +229,13 @@ function StatementRow({
   statement: StatementDetail;
   canFile: boolean;
   readOnly: boolean;
+  main: boolean;
   onFile: () => void;
   onVoid: () => void;
   onOriginal: () => void;
 }) {
-  const { request, queryClient, key } = useApi();
+  const { request } = useApi();
+  const cache = useStatementsCache(clientId, caseId);
   const [resending, setResending] = useState(false);
   const download = (kind: StatementFileKind) =>
     void openStatementFile(request, clientId, caseId, statement.id, kind);
@@ -219,10 +243,7 @@ function StatementRow({
   async function resend() {
     setResending(true);
     try {
-      queryClient.setQueryData<WorkAccidentStatementsResponse>(
-        key(getListWorkAccidentStatementsQueryKey(clientId, caseId)),
-        await resendWorkAccidentStatement(clientId, caseId, statement.id, request)
-      );
+      void cache.store(await resendWorkAccidentStatement(clientId, caseId, statement.id, request));
       toast.success(`Am trimis din nou cererea către ${statement.declarantName}.`);
     } catch (cause) {
       toast.error(statementFailure(cause, 'Nu am putut trimite din nou cererea.'));
@@ -231,11 +252,30 @@ function StatementRow({
     }
   }
 
+  const needsOriginal =
+    !readOnly && statement.state === 'on_paper' && !statement.files.includes('paper_original');
   const main =
-    statement.state === 'signed' && canFile && !readOnly ? (
-      <Button type="button" size="sm" data-testid="statement-file" onClick={onFile}>
+    fileable(statement) && canFile && !readOnly ? (
+      <Button
+        type="button"
+        size="sm"
+        variant={isMain ? 'default' : 'secondary'}
+        data-testid="statement-file"
+        onClick={onFile}
+      >
         <FolderInput aria-hidden="true" />
         Pune în dosar
+      </Button>
+    ) : needsOriginal ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        data-testid="statement-original"
+        onClick={onOriginal}
+      >
+        <Upload aria-hidden="true" />
+        Încarcă originalul
       </Button>
     ) : statement.state === 'requested' && !readOnly ? (
       <Button
@@ -265,8 +305,6 @@ function StatementRow({
 
   const extraFiles = statement.files.filter((kind) => kind !== 'id_photo' || canFile);
   const canVoid = !readOnly && statement.state !== 'in_dossier';
-  const needsOriginal =
-    !readOnly && statement.state === 'on_paper' && !statement.files.includes('paper_original');
 
   return (
     <li
@@ -294,7 +332,7 @@ function StatementRow({
       </div>
       <div className="flex items-center gap-1 sm:justify-end">
         {main}
-        {(extraFiles.length > 0 || canVoid || needsOriginal) && (
+        {(extraFiles.length > 0 || canVoid) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -314,12 +352,6 @@ function StatementRow({
                   {fileLabels[kind]}
                 </DropdownMenuItem>
               ))}
-              {needsOriginal && (
-                <DropdownMenuItem onSelect={onOriginal}>
-                  <Upload aria-hidden="true" />
-                  Încarcă originalul
-                </DropdownMenuItem>
-              )}
               {canVoid && (
                 <DropdownMenuItem
                   variant="destructive"

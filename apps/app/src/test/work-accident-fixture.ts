@@ -167,6 +167,9 @@ export function caseSideRequest(
   if (url.pathname === `/clients/${clientId}/work-accidents/${workAccidentId}/documents`) {
     return Response.json(documents);
   }
+  if (url.pathname === `/clients/${clientId}/work-accidents/${workAccidentId}/statements`) {
+    return Response.json({ statements: [], canFile: true, candidates: [] });
+  }
   if (url.pathname === '/organization/members') {
     return Response.json({ items: [organizationMemberRecord()] });
   }

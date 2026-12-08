@@ -15,7 +15,6 @@ import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { useState } from 'react';
 
 import {
-  getListWorkAccidentStatementsQueryKey,
   recordPaperWorkAccidentStatement,
   uploadWorkAccidentStatementPaperOriginal,
   type WorkAccidentStatementsResponse,
@@ -29,6 +28,7 @@ import {
   type StatementDetail,
   statementFailure,
 } from './statement-format';
+import { useStatementsCache } from './statements-cache';
 
 type Who = { kind: 'requested'; statementId: string } | { kind: 'employee'; employeeId: string };
 type PaperRole = 'victim' | 'witness' | 'other';
@@ -63,7 +63,8 @@ function PaperForm({
   original,
   onClose,
 }: PaperStatementDialogProps) {
-  const { request, queryClient, key } = useApi();
+  const { request } = useApi();
+  const cache = useStatementsCache(clientId, caseId);
   const requested = statements.filter((statement) => statement.state === 'requested');
   const options: { who: Who; label: string; victimId: string | null }[] = [
     ...requested.map((statement) => ({
@@ -94,11 +95,7 @@ function PaperForm({
     ? file !== null
     : chosen !== null && text.trim() !== '' && Number.isInteger(pageCount) && pageCount >= 1;
 
-  const store = (list: WorkAccidentStatementsResponse) =>
-    queryClient.setQueryData<WorkAccidentStatementsResponse>(
-      key(getListWorkAccidentStatementsQueryKey(clientId, caseId)),
-      list
-    );
+  const store = (list: WorkAccidentStatementsResponse) => void cache.store(list);
 
   async function save() {
     if (!valid || busy) return;

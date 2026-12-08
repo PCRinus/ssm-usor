@@ -13,16 +13,13 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { useState } from 'react';
 
-import {
-  getListWorkAccidentStatementsQueryKey,
-  voidWorkAccidentStatement,
-  type WorkAccidentStatementsResponse,
-} from '@/api/generated/api';
+import { voidWorkAccidentStatement } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 
 import { type StatementDetail, statementFailure } from './statement-format';
+import { useStatementsCache } from './statements-cache';
 
 export type VoidStatementDialogProps = {
   clientId: string;
@@ -45,7 +42,8 @@ function VoidForm({
   statement,
   onClose,
 }: VoidStatementDialogProps & { statement: StatementDetail }) {
-  const { request, queryClient, key } = useApi();
+  const { request } = useApi();
+  const cache = useStatementsCache(clientId, caseId);
   const [reason, setReason] = useState('');
   const [again, setAgain] = useState(statement.outsideEmployerName === null);
   const [busy, setBusy] = useState(false);
@@ -64,10 +62,7 @@ function VoidForm({
         { reason: reason.trim(), requestAgain: again },
         request
       );
-      queryClient.setQueryData<WorkAccidentStatementsResponse>(
-        key(getListWorkAccidentStatementsQueryKey(clientId, caseId)),
-        list
-      );
+      void cache.store(list);
       onClose();
     } catch (cause) {
       setFailure(statementFailure(cause, 'Nu am putut anula declarația. Încearcă din nou.'));

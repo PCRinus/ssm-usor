@@ -102,7 +102,7 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
         declarantJobTitle: 'șef de tură',
         paperReceivedAt: '2026-11-18T10:00:00Z',
         pageCount: 2,
-        files: ['typed_copy'],
+        files: ['paper_original'],
       }),
     ],
     candidates: [
@@ -148,7 +148,7 @@ const auth = {
   getSnapshot: () => snapshot,
 } as unknown as AuthStore;
 
-function mount() {
+function mount(props: { current?: boolean } = {}) {
   const queryClient = createQueryClient();
   const context = {
     auth,
@@ -159,7 +159,16 @@ function mount() {
   const page = createRoute({
     getParentRoute: () => root,
     path: '/caz',
-    component: () => <StatementsStepBody clientId={clientId} caseId={caseId} />,
+    component: () => (
+      <StatementsStepBody
+        clientId={clientId}
+        caseId={caseId}
+        current={props.current}
+        actions={(holdsMain) => (
+          <span data-testid="step-actions" data-holds-main={String(holdsMain)} />
+        )}
+      />
+    ),
   });
   const router = createRouter({
     routeTree: root.addChildren([page]),
@@ -198,6 +207,53 @@ describe('the statements step', () => {
     expect(rowOf('Cosmin').textContent).toContain('SMS la 0744 ••• 318');
     expect(within(rowOf('Cosmin')).getByTestId('statement-resend')).toBeTruthy();
     expect(rowOf('Florin').textContent).toContain('2 pagini');
+  });
+
+  it('files a paper statement once its original is in, and asks for the original before', async () => {
+    mockApi((_init, url) =>
+      url.pathname === base
+        ? Response.json(
+            list({
+              statements: [
+                detail({ state: 'on_paper', pageCount: 1, files: [] }),
+                detail({
+                  id: statementIds.florin,
+                  state: 'on_paper',
+                  declarantName: 'Florin Stan',
+                  employeeId: ids.florin,
+                  pageCount: 2,
+                  paperReceivedAt: '2026-11-18T10:00:00Z',
+                  files: ['paper_original'],
+                }),
+              ],
+            })
+          )
+        : undefined
+    );
+    mount();
+    await screen.findByTestId('statements-list');
+    expect(within(rowOf('Ioana')).queryByTestId('statement-file')).toBeNull();
+    expect(within(rowOf('Ioana')).getByTestId('statement-original')).toBeTruthy();
+    expect(within(rowOf('Florin')).getByTestId('statement-file')).toBeTruthy();
+  });
+
+  it('draws one action dark on the current step: the first to file, else the request', async () => {
+    mockApi((_init, url) => (url.pathname === base ? Response.json(list()) : undefined));
+    mount({ current: true });
+    await screen.findByTestId('statements-list');
+    const filing = screen.getAllByTestId('statement-file');
+    expect(filing.map((button) => button.dataset.variant)).toEqual(['default', 'secondary']);
+    expect(screen.getByTestId('statements-request').dataset.variant).toBe('secondary');
+    expect(screen.getByTestId('step-actions').dataset.holdsMain).toBe('true');
+  });
+
+  it('leaves the dark action to the step when nothing awaits the member', async () => {
+    mockApi((_init, url) =>
+      url.pathname === base ? Response.json(list({ canFile: false })) : undefined
+    );
+    mount({ current: true });
+    await screen.findByTestId('statements-list');
+    expect(screen.getByTestId('step-actions').dataset.holdsMain).toBe('false');
   });
 
   it('offers „Pune în dosar” only to a member on the commission', async () => {

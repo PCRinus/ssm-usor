@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   createMySigningSession,
-  getListWorkAccidentStatementsQueryKey,
   type SigningSessionResponse,
   signMySigningSession,
 } from '@/api/generated/api';
@@ -42,6 +41,7 @@ import {
   type StatementDetail,
   statementFailure,
 } from './statement-format';
+import { useStatementsCache } from './statements-cache';
 
 const codeLength = 6;
 
@@ -68,7 +68,9 @@ function FileFlow({
   statement,
   onClose,
 }: FileStatementDialogProps & { statement: StatementDetail }) {
-  const { request, queryClient, key } = useApi();
+  const { request } = useApi();
+  const cache = useStatementsCache(clientId, caseId);
+  const onPaper = statement.state === 'on_paper';
   const [step, setStep] = useState<Step>({ kind: 'review' });
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -82,10 +84,7 @@ function FileFlow({
     if (step.kind === 'code') codeInput.current?.focus();
   }, [step]);
 
-  const refresh = () =>
-    queryClient.invalidateQueries({
-      queryKey: key(getListWorkAccidentStatementsQueryKey(clientId, caseId)),
-    });
+  const refresh = cache.refresh;
 
   async function sendCode() {
     setBusy(true);
@@ -169,7 +168,9 @@ function FileFlow({
           {step.kind === 'review' ? (
             <>
               {declarantLine(statement)}
-              {statement.signedAt && ` · semnată în portal pe ${momentOf(statement.signedAt)}`}
+              {onPaper
+                ? ' · dată pe hârtie'
+                : statement.signedAt && ` · semnată în portal pe ${momentOf(statement.signedAt)}`}
             </>
           ) : (
             <span data-testid="file-statement-address">
@@ -188,9 +189,9 @@ function FileFlow({
         {step.kind === 'review' ? (
           <>
             <p className="text-sm leading-relaxed">
-              Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru
-              comisie” și copia conformă cu declarația semnată electronic. Declarația intră apoi în
-              dosar.
+              {onPaper
+                ? 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și copia tehnoredactată, conformă cu originalul pe hârtie. Declarația intră apoi în dosar.'
+                : 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și copia conformă cu declarația semnată electronic. Declarația intră apoi în dosar.'}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -198,11 +199,17 @@ function FileFlow({
                 variant="outline"
                 size="sm"
                 onClick={() =>
-                  void openStatementFile(request, clientId, caseId, statement.id, 'signed')
+                  void openStatementFile(
+                    request,
+                    clientId,
+                    caseId,
+                    statement.id,
+                    onPaper ? 'paper_original' : 'signed'
+                  )
                 }
               >
                 <FileText aria-hidden="true" />
-                Vezi declarația semnată
+                {onPaper ? 'Vezi originalul' : 'Vezi declarația semnată'}
               </Button>
             </div>
           </>

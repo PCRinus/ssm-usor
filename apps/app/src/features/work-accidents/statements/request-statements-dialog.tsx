@@ -15,16 +15,13 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
-import {
-  getListWorkAccidentStatementsQueryKey,
-  requestWorkAccidentStatements,
-  type WorkAccidentStatementsResponse,
-} from '@/api/generated/api';
+import { requestWorkAccidentStatements } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 
 import { type StatementCandidate, statementFailure } from './statement-format';
+import { useStatementsCache } from './statements-cache';
 
 type AskedRole = 'victim' | 'witness' | 'other';
 
@@ -53,7 +50,8 @@ function RequestForm({
   waitingEmployeeIds,
   onClose,
 }: RequestStatementsDialogProps) {
-  const { request, queryClient, key } = useApi();
+  const { request } = useApi();
+  const cache = useStatementsCache(clientId, caseId);
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<Map<string, AskedRole>>(new Map());
   const [busy, setBusy] = useState(false);
@@ -103,10 +101,7 @@ function RequestForm({
         request
       );
       const { unreached: missed, ...list } = response;
-      queryClient.setQueryData<WorkAccidentStatementsResponse>(
-        key(getListWorkAccidentStatementsQueryKey(clientId, caseId)),
-        list
-      );
+      void cache.store(list);
       if (missed.length === 0) return onClose();
       setUnreached(
         list.statements

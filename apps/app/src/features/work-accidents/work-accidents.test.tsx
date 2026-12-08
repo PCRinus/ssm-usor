@@ -108,13 +108,14 @@ describe('a work accident case', () => {
     expect(await screen.findByTestId('work-accident-delete')).toBeTruthy();
   });
 
-  it('shows a later step as coming soon, without an action', async () => {
+  it('asks for statements on their step, which keeps its own action to mark it done', async () => {
     mockCase();
     const user = await openWorkAccidentPage();
     const statements = workAccidentStep('statements');
     await user.click(within(statements).getByTestId('work-accident-step-toggle'));
-    expect(within(statements).getByTestId('work-accident-step-coming-soon')).toBeTruthy();
-    expect(within(statements).queryByRole('button', { name: /făcut|trimiterea/i })).toBeNull();
+    expect(await within(statements).findByTestId('statements-empty')).toBeTruthy();
+    expect(within(statements).getByTestId('statements-request')).toBeTruthy();
+    expect(within(statements).getByTestId('work-accident-step-done')).toBeTruthy();
   });
 
   it('records the sending of the communication and moves on to the commission', async () => {
