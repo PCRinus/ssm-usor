@@ -92,10 +92,22 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
     .eq('id', data.organization_id)
     .single();
   if (organization.error) throw fromDatabaseError(organization.error, 'read organization name');
-  return {
-    ...(data as unknown as Omit<LoadedStatement, 'organizationName'>),
-    organizationName: organization.data.name,
-  };
+  const loaded = data as unknown as Omit<LoadedStatement, 'organizationName'>;
+  const teamIds = loaded.work_accident_cases.work_accident_commission_members.flatMap((member) =>
+    member.user_id ? [member.user_id] : []
+  );
+  if (teamIds.length > 0) {
+    const profiles = await admin
+      .from('profiles')
+      .select('user_id, full_name')
+      .in('user_id', teamIds);
+    if (profiles.error) throw fromDatabaseError(profiles.error, 'read commission member names');
+    const names = new Map(profiles.data.map((profile) => [profile.user_id, profile.full_name]));
+    for (const member of loaded.work_accident_cases.work_accident_commission_members) {
+      if (member.user_id) member.name = names.get(member.user_id) ?? member.name;
+    }
+  }
+  return { ...loaded, organizationName: organization.data.name };
 }
 
 export type MissingWorkerFields = {
@@ -235,7 +247,24 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
         invalidityDecision: null,
       };
     }),
-    commission: { decisionNumber: null, decisionDate: null, members: [] },
+    commission: {
+      decisionNumber: null,
+      decisionDate: null,
+      members: [...accident.work_accident_commission_members]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .flatMap((member) =>
+          member.name
+            ? [
+                {
+                  name: member.name,
+                  jobTitle: member.job_title,
+                  employer: member.user_id ? row.organizationName : client.legal_name,
+                  chair: member.role === 'chair',
+                },
+              ]
+            : []
+        ),
+    },
     statement: {
       declarant: declarantOf(row, client.legal_name),
       takenOn: null,

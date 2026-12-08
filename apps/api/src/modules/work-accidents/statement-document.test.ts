@@ -58,7 +58,29 @@ const statement = (overrides: Partial<LoadedStatement> = {}) =>
           employees: { first_name: 'Andrei', last_name: 'Mihăilescu' },
         },
       ],
-      work_accident_commission_members: [],
+      work_accident_commission_members: [
+        {
+          name: 'Elena Dobre',
+          job_title: 'Gestionar',
+          role: 'member',
+          sort_order: 2,
+          user_id: null,
+        },
+        {
+          name: 'Daniela Popescu',
+          job_title: null,
+          role: 'chair',
+          sort_order: 0,
+          user_id: '0d0d0d0d-0000-4000-8000-000000000001',
+        },
+        {
+          name: 'Florin Stan',
+          job_title: 'Șef de tură',
+          role: 'member',
+          sort_order: 1,
+          user_id: null,
+        },
+      ],
       clients: {
         legal_name: 'Rapid Livrări E2E S.R.L.',
         cui: 'RO12345678',
@@ -79,6 +101,13 @@ describe('the statement’s merge data', () => {
     expect(declarant.identity.issuedOn).toContain('SPCLEP Cluj-Napoca');
     expect(declarant.cnp).toBe('2910622125784');
     expect(declarant.father).toBe('Gheorghe');
+  });
+
+  it('names the commission in its order, with its chair', () => {
+    const data = buildWorkAccidentDocumentData(statementContext(statement()));
+    expect(data.commission.memberNames).toBe(
+      'Daniela Popescu (președinte); Florin Stan; Elena Dobre'
+    );
   });
 
   it('names a passport as such', () => {
