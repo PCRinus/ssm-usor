@@ -258,7 +258,6 @@ describe('the art. 134 declaration', () => {
     role: 'medical_declaration',
     parent_one_first_name: null,
     id_document_type: null,
-    declared_details: null,
   });
   const declarant = { statementId: declaration.id, party: 'declarant' as const };
 
