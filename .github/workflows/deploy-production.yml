@@ -485,8 +485,10 @@ jobs:
       contents: read
       actions: read
     steps:
+      # main as it is now: the release may be of a commit merged after this run started.
       - uses: actions/checkout@v7
         with:
+          ref: main
           fetch-depth: 0
           filter: blob:none
       - uses: ./.github/actions/setup

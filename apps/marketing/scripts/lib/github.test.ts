@@ -44,7 +44,7 @@ const run = (id: number, fields: Partial<Run> = {}): Run => ({
   display_title: 'Deploy production',
   status: 'completed',
   conclusion: 'success',
-  updated_at: '2026-12-01T12:00:00Z',
+  created_at: '2026-12-01T12:00:00Z',
   ...fields,
 });
 
@@ -80,7 +80,7 @@ describe('lastRelease', () => {
     });
   });
 
-  it("takes the run's end when the release left the marketing site as it was", async () => {
+  it("takes the run's start when the release left the marketing site as it was", async () => {
     const github = fake({
       [releaseRuns]: { workflow_runs: [run(7)] },
       'actions/runs/7/jobs?per_page=100': {

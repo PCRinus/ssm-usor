@@ -12,7 +12,7 @@ export interface Run {
   display_title: string;
   status: string;
   conclusion: string | null;
-  updated_at: string;
+  created_at: string;
 }
 
 export interface Job {
@@ -115,7 +115,9 @@ export async function lastRelease(
   return {
     kind: 'release',
     sha: commit.sha,
-    at: marketingDeployed(jobs)?.completed_at ?? run.updated_at,
+    // Not the run's end: re-running a failed job of a release that left the marketing site alone
+    // moves its end past a later Blog deploy, which would then be compared against the wrong commit.
+    at: marketingDeployed(jobs)?.completed_at ?? run.created_at,
     label: `release ${tag}`,
   };
 }
