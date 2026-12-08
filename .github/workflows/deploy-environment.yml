@@ -41,6 +41,10 @@ on:
           caller has decided. Empty selects by what changed.
         type: string
         default: ''
+    outputs:
+      marketing-deployed:
+        description: Whether the marketing site was deployed.
+        value: ${{ jobs.deploy-marketing.outputs.deployed }}
 
 permissions:
   contents: read
@@ -1337,6 +1341,8 @@ jobs:
     name: Deploy marketing site
     needs: [changes, validate, test, build]
     if: needs.changes.outputs.marketing == 'true'
+    outputs:
+      deployed: ${{ steps.deployed.outputs.value }}
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -1374,6 +1380,10 @@ jobs:
             --assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
             --message "${{ steps.metadata.outputs.message }}"
+
+      - name: Record marketing deployment
+        id: deployed
+        run: echo "value=true" >> "$GITHUB_OUTPUT"
 
   deploy-help:
     name: Deploy help site

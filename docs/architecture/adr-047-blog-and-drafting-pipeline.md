@@ -200,6 +200,11 @@ A merge to `main` deploys non-prod, as every merge does. Production otherwise ch
 - the post's address is sent to IndexNow, so Bing reads it the same day;
 - the Discord blog channel says it is live.
 
+(Amended 2026-12-09.) Full production releases (`.github/workflows/deploy-production.yml`) now do
+the same after a release that deployed the marketing site succeeds, comparing the released commit
+with the same previous marketing deployment so posts already published by `blog-deploy.yml` are
+not announced twice and failures of IndexNow or Discord only warn.
+
 ### Cost and limits
 
 - **The cap:** spend is capped by the AI Gateway's prepaid credits, with automatic top-up off. There is no separate monthly limit.

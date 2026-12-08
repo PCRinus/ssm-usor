@@ -12,7 +12,7 @@ export interface Run {
   display_title: string;
   status: string;
   conclusion: string | null;
-  updated_at: string;
+  created_at: string;
 }
 
 export interface Job {
@@ -92,8 +92,20 @@ const jobsOf = (github: GitHub, run: Run) =>
 // Only a run that succeeded counts, as in deploy-production.yml's own comparison. One that
 // failed may have deployed the marketing site anyway; comparing with the release before it
 // only makes posts wait, never ships what was not released.
-export async function lastRelease(github: GitHub): Promise<Deployment | null> {
-  const [run] = await runs(github, releaseWorkflow, 'branch=main&status=success&per_page=1');
+export async function lastRelease(
+  github: GitHub,
+  { excludeRunId }: { excludeRunId?: number } = {}
+): Promise<Deployment | null> {
+  const perPage = excludeRunId === undefined ? 1 : 5;
+  const candidates = await runs(
+    github,
+    releaseWorkflow,
+    `branch=main&status=success&per_page=${perPage}`
+  );
+  const run =
+    excludeRunId === undefined
+      ? candidates[0]
+      : candidates.find((candidate) => candidate.id !== excludeRunId);
   if (!run) return null;
   const jobs = await jobsOf(github, run);
   const tag = releaseTag(jobs);
@@ -103,7 +115,9 @@ export async function lastRelease(github: GitHub): Promise<Deployment | null> {
   return {
     kind: 'release',
     sha: commit.sha,
-    at: marketingDeployed(jobs)?.completed_at ?? run.updated_at,
+    // Not the run's end: re-running a failed job of a release that left the marketing site alone
+    // moves its end past a later Blog deploy, which would then be compared against the wrong commit.
+    at: marketingDeployed(jobs)?.completed_at ?? run.created_at,
     label: `release ${tag}`,
   };
 }

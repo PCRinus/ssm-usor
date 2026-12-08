@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  announce,
   chooseBaseline,
   decide,
   type Deployment,
+  describeDecision,
   type FileChange,
   frontMatterTitle,
   indexNowBody,
@@ -15,6 +17,7 @@ import {
   marketingPatterns,
   parseNameStatus,
   planPublish,
+  planRelease,
   type PostSource,
   submitIndexNow,
   waitMessage,
@@ -181,6 +184,47 @@ describe('planPublish', () => {
       kind: 'wait',
       fresh: [],
     });
+  });
+});
+
+describe('planRelease', () => {
+  it('plans blog changes even alongside other marketing and workspace changes', () => {
+    expect(
+      planRelease({
+        changes: [
+          added(post('abilitarea')),
+          modified('apps/marketing/src/components/site/Hero.astro'),
+          modified('apps/marketing/src/assets/blog/posts/birou.jpg'),
+          modified('pnpm-lock.yaml'),
+          modified('apps/api/src/index.ts'),
+        ],
+        ahead: true,
+      })
+    ).toEqual({
+      kind: 'deploy',
+      blog: [added(post('abilitarea')), modified('apps/marketing/src/assets/blog/posts/birou.jpg')],
+    });
+  });
+
+  it('does nothing when no blog file changed in the release', () => {
+    expect(
+      planRelease({
+        changes: [
+          modified('apps/marketing/src/components/site/Hero.astro'),
+          modified('apps/api/src/index.ts'),
+        ],
+        ahead: true,
+      })
+    ).toEqual({ kind: 'nothing', reason: 'No blog post differs from what production runs.' });
+  });
+
+  it('does nothing when the released commit is not ahead of what production runs', () => {
+    expect(
+      planRelease({
+        changes: [added(post('abilitarea'))],
+        ahead: false,
+      })
+    ).toEqual({ kind: 'nothing', reason: 'The commit is not ahead of what production runs.' });
   });
 });
 
@@ -352,6 +396,204 @@ describe('decide', () => {
       ].join('\n')
     );
     expect(waitMessage({ ...decision, announce: [] })).toBeNull();
+  });
+
+  it('describes release decisions distinctly from blog-only deploys', () => {
+    const deployed = decide(
+      planRelease({ changes: [added(post('abilitarea'))], ahead: true }),
+      newSha,
+      blogPublish,
+      source(files)
+    );
+    expect(describeDecision(deployed, { release: '2026.12.09' })).toContain(
+      `Release 2026.12.09 deployed commit ${newSha.slice(0, 7)} to production.`
+    );
+    const nothing = decide(
+      planRelease({ changes: [modified('apps/marketing/src/pages/index.astro')], ahead: true }),
+      newSha,
+      blogPublish,
+      source(files)
+    );
+    expect(describeDecision(nothing, { release: '2026.12.09' })).toContain(
+      'Nothing to announce. No blog post differs from what production runs.'
+    );
+  });
+});
+
+describe('announce', () => {
+  const files = {
+    [post('abilitarea')]: postText('Abilitarea'),
+    [post('instruirea')]: postText('Instruirea'),
+  };
+
+  const deployDecision = decide(
+    planRelease({
+      changes: [added(post('abilitarea')), modified(post('instruirea'))],
+      ahead: true,
+    }),
+    newSha,
+    release,
+    source(files)
+  );
+
+  it('sends post addresses to IndexNow and posts the live notice to Discord', async () => {
+    const sentUrls: string[][] = [];
+    const sentMessages: string[] = [];
+    const logs: string[] = [];
+
+    await announce(deployDecision, {
+      indexNow: async (urls) => {
+        sentUrls.push(urls);
+        return `IndexNow received ${urls.length} addresses (200).`;
+      },
+      webhook: {
+        enabled: true,
+        send: async (message) => {
+          sentMessages.push(message.content ?? '');
+          return true;
+        },
+      },
+      log: (line) => logs.push(line),
+    });
+
+    expect(sentUrls).toEqual([
+      [
+        'https://ssmusor.ro/blog/abilitarea/',
+        'https://ssmusor.ro/blog/instruirea/',
+        'https://ssmusor.ro/blog/',
+      ],
+    ]);
+    expect(sentMessages).toEqual([
+      [
+        '📰 **2 blog posts live** · production',
+        '- [Abilitarea](https://ssmusor.ro/blog/abilitarea/)',
+        '- [Instruirea](https://ssmusor.ro/blog/instruirea/) (updated)',
+      ].join('\n'),
+    ]);
+    expect(logs).toEqual(['IndexNow received 3 addresses (200).']);
+  });
+
+  it('warns and still posts to Discord when IndexNow fails', async () => {
+    const sentMessages: string[] = [];
+    const logs: string[] = [];
+
+    await expect(
+      announce(deployDecision, {
+        indexNow: async () => {
+          throw new Error('IndexNow answered 503.');
+        },
+        webhook: {
+          enabled: true,
+          send: async (message) => {
+            sentMessages.push(message.content ?? '');
+            return true;
+          },
+        },
+        log: (line) => logs.push(line),
+      })
+    ).resolves.toBeUndefined();
+
+    expect(sentMessages).toHaveLength(1);
+    expect(logs).toEqual([
+      '::warning::The post addresses were not sent to IndexNow: IndexNow answered 503.',
+    ]);
+  });
+
+  it('warns and resolves when Discord fails', async () => {
+    const logs: string[] = [];
+
+    await expect(
+      announce(deployDecision, {
+        indexNow: async () => 'IndexNow received 3 addresses (202).',
+        webhook: {
+          enabled: true,
+          send: async () => false,
+        },
+        log: (line) => logs.push(line),
+      })
+    ).resolves.toBeUndefined();
+
+    expect(logs).toEqual([
+      'IndexNow received 3 addresses (202).',
+      '::warning::The blog notice was not posted to Discord; see the log above.',
+    ]);
+  });
+
+  it('logs instead of posting when no Discord webhook is configured', async () => {
+    const logs: string[] = [];
+
+    await announce(deployDecision, {
+      indexNow: async () => 'IndexNow received 3 addresses (200).',
+      webhook: {
+        enabled: false,
+        send: async () => {
+          throw new Error('should not send');
+        },
+      },
+      log: (line) => logs.push(line),
+    });
+
+    expect(logs[0]).toBe('IndexNow received 3 addresses (200).');
+    expect(logs[1]).toBe('DISCORD_BLOG_WEBHOOK is not set, so nothing is posted to Discord:');
+    expect(logs[2]).toContain('2 blog posts live');
+  });
+
+  it('sends nothing for a release with no blog changes', async () => {
+    const nothing = decide(
+      planRelease({ changes: [modified('apps/marketing/src/pages/index.astro')], ahead: true }),
+      newSha,
+      release,
+      source(files)
+    );
+    let indexNowCalled = false;
+    let discordCalled = false;
+
+    await announce(nothing, {
+      indexNow: async () => {
+        indexNowCalled = true;
+        return '';
+      },
+      webhook: {
+        enabled: true,
+        send: async () => {
+          discordCalled = true;
+          return true;
+        },
+      },
+      log: () => {},
+    });
+
+    expect(indexNowCalled).toBe(false);
+    expect(discordCalled).toBe(false);
+  });
+
+  it('sends removed post URLs to IndexNow without posting a live notice to Discord', async () => {
+    const removed = decide(
+      planRelease({ changes: [deleted(post('vechi'))], ahead: true }),
+      newSha,
+      release,
+      source(files, { [post('vechi')]: postText('Vechi') })
+    );
+    const sentUrls: string[][] = [];
+    let discordCalled = false;
+
+    await announce(removed, {
+      indexNow: async (urls) => {
+        sentUrls.push(urls);
+        return 'IndexNow received 2 addresses (200).';
+      },
+      webhook: {
+        enabled: true,
+        send: async () => {
+          discordCalled = true;
+          return true;
+        },
+      },
+      log: () => {},
+    });
+
+    expect(sentUrls).toEqual([['https://ssmusor.ro/blog/vechi/', 'https://ssmusor.ro/blog/']]);
+    expect(discordCalled).toBe(false);
   });
 });
 
