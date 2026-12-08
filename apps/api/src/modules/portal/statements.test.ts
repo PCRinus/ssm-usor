@@ -157,6 +157,18 @@ it("reads only the participant's own statements, under their client", async () =
   expect(query.get('state')).toBe('in.(requested,signed,in_dossier)');
 });
 
+const noDomicile = {
+  county: null,
+  locality: null,
+  sector: null,
+  street: null,
+  number: null,
+  block: null,
+  entrance: null,
+  floor: null,
+  apartment: null,
+};
+
 it('prefills what the app holds and says where the code would go', async () => {
   upstream(() => statement());
   const response = await request(`${base}/${statementId}`);
@@ -169,6 +181,11 @@ it('prefills what the app holds and says where the code would go', async () => {
     employer: 'Rapid Livrări S.R.L.',
   });
   expect(form.event.involved).toEqual(['Andrei Mihăilescu']);
+  expect(form.draft.declaredDetails).toEqual({
+    birthCounty: null,
+    domicile: noDomicile,
+    notApplicable: [],
+  });
   expect(form.signing).toEqual({
     channel: 'email',
     addressHint: 'i***@example.test',
@@ -187,6 +204,11 @@ it('saves the draft as the participant and drops the worker fields the record ho
     idDocumentIssuer: 'SPCLEP Cluj-Napoca',
     idDocumentIssuedOn: '2021-05-10',
     missingWorkerFields: { cnp: '2900412123456', homeAddress: 'Altă adresă' },
+    declaredDetails: {
+      birthCounty: 'Cluj',
+      domicile: { ...noDomicile, county: 'Cluj', locality: 'Cluj-Napoca', street: 'Str. Fabricii' },
+      notApplicable: ['parentTwo', 'parentTwo'],
+    },
     statementText: 'Am văzut cum a alunecat pe rampă.',
   });
   expect(response.status).toBe(200);
@@ -195,6 +217,11 @@ it('saves the draft as the participant and drops the worker fields the record ho
   expect(update!.body).toMatchObject({
     parent_one_first_name: 'Mihai',
     missing_worker_fields: { cnp: '2900412123456' },
+    declared_details: {
+      birthCounty: 'Cluj',
+      domicile: { county: 'Cluj', locality: 'Cluj-Napoca', street: 'Str. Fabricii' },
+      notApplicable: ['parentTwo'],
+    },
     statement_text: 'Am văzut cum a alunecat pe rampă.',
   });
 });
@@ -210,6 +237,7 @@ it('keeps a signed statement as it is', async () => {
     idDocumentIssuer: null,
     idDocumentIssuedOn: null,
     missingWorkerFields: {},
+    declaredDetails: { birthCounty: null, domicile: noDomicile, notApplicable: [] },
     statementText: 'Altceva.',
   });
   expect(response.status).toBe(409);

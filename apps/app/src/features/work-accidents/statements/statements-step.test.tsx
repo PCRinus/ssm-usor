@@ -64,6 +64,7 @@ const detail = (overrides: Partial<Detail>): Detail => ({
   correctionReportedAt: null,
   correctionNote: null,
   files: [],
+  agreement: null,
   ...overrides,
 });
 
@@ -113,6 +114,7 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
         workplace: 'Depozit Cluj',
         victimId,
         reach: 'participant',
+        agreement: null,
       },
       {
         employeeId: ids.ioana,
@@ -121,6 +123,7 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
         workplace: 'Depozit Cluj',
         victimId: null,
         reach: 'participant',
+        agreement: null,
       },
       {
         employeeId: ids.cosmin,
@@ -129,6 +132,7 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
         workplace: 'Depozit Cluj',
         victimId: null,
         reach: 'participant',
+        agreement: null,
       },
       {
         employeeId: ids.florin,
@@ -137,6 +141,7 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
         workplace: 'Depozit Cluj',
         victimId: null,
         reach: 'invitable',
+        agreement: 'none',
       },
     ],
     ...overrides,
@@ -250,7 +255,7 @@ describe('the statements step', () => {
             list({
               candidates: existing.candidates.map((candidate) =>
                 candidate.employeeId === ids.florin
-                  ? { ...candidate, reach: 'withdrawn' }
+                  ? { ...candidate, reach: 'withdrawn' as const, agreement: 'withdrawn' as const }
                   : candidate
               ),
             })
@@ -268,6 +273,64 @@ describe('the statements step', () => {
     expect((await screen.findByTestId<HTMLSelectElement>('paper-statement-who')).value).toBe(
       `e:${ids.florin}`
     );
+  });
+
+  it('tells why a worker cannot sign yet, and whom it waits for', async () => {
+    const user = userEvent.setup();
+    const existing = list();
+    const standing = {
+      [ids.andrei]: 'old_text',
+      [ids.ioana]: 'awaiting_employer',
+      [ids.florin]: 'none',
+    } as const;
+    mockApi((_init, url) =>
+      url.pathname === base
+        ? Response.json(
+            list({
+              statements: existing.statements.map((statement) =>
+                statement.id === statementIds.cosmin
+                  ? { ...statement, agreement: 'awaiting_employer' as const }
+                  : statement
+              ),
+              candidates: existing.candidates.map((candidate) => ({
+                ...candidate,
+                agreement: standing[candidate.employeeId as keyof typeof standing] ?? null,
+              })),
+            })
+          )
+        : undefined
+    );
+    mount();
+    await screen.findByTestId('statements-list');
+    expect(within(rowOf('Cosmin')).getByTestId('statement-agreement').textContent).toBe(
+      'Actul adițional așteaptă semnătura administratorului clientului în portal.'
+    );
+    expect(within(rowOf('Andrei')).queryByTestId('statement-agreement')).toBeNull();
+
+    await user.click(screen.getByTestId('statements-request'));
+    const dialog = await screen.findByTestId('request-statements-dialog');
+    const lineOf = (name: string) =>
+      within(
+        within(dialog)
+          .getAllByTestId('request-statements-candidate')
+          .find((row) => row.textContent?.includes(name))!
+      ).getByTestId('request-statements-agreement').textContent;
+    expect(lineOf('Andrei Mihăilescu')).toContain('Act adițional vechi');
+    expect(lineOf('Ioana Pătrașcu')).toContain('administratorului clientului');
+    expect(lineOf('Florin Stan')).toContain('Fără act adițional');
+  });
+
+  it('names the injured person’s role „Persoana accidentată”', async () => {
+    const user = userEvent.setup();
+    mockApi((_init, url) => (url.pathname === base ? Response.json(list()) : undefined));
+    mount();
+    await screen.findByTestId('statements-list');
+    expect(rowOf('Andrei').textContent).toContain('Persoana accidentată');
+    await user.click(screen.getByTestId('statements-request'));
+    const dialog = await screen.findByTestId('request-statements-dialog');
+    await user.click(within(dialog).getByLabelText(/Andrei Mihăilescu/));
+    expect(within(dialog).getByRole('option', { name: 'Persoana accidentată' })).toBeTruthy();
+    expect(within(dialog).queryByRole('option', { name: 'Victimă' })).toBeNull();
   });
 
   it('draws one action dark on the current step: the first to file, else the request', async () => {

@@ -1,98 +1,10 @@
 import { buildWorkAccidentDocumentData } from '@ssm-usor/document-engine';
 import { describe, expect, it } from 'vitest';
 
-import { copyContext, type LoadedStatement, statementContext } from './statement-document';
+import { loadedStatement } from './statement.fixture';
+import { blankDeclaredFields, copyContext, statementContext } from './statement-document';
 
-const statement = (overrides: Partial<LoadedStatement> = {}) =>
-  ({
-    id: 'd4d4d4d4-0000-4000-8000-000000000001',
-    statement_text: 'Am văzut cum a alunecat pe rampă și l-am ajutat.',
-    parent_one_first_name: 'Gheorghe',
-    parent_two_first_name: 'Elena',
-    id_document_type: 'ci',
-    id_document_series: 'CJ',
-    id_document_number: '482913',
-    id_document_issuer: 'SPCLEP Cluj-Napoca',
-    id_document_issued_on: '2021-03-04',
-    missing_worker_fields: { cnp: '2910622125784' },
-    outside_name: null,
-    outside_employer_name: null,
-    page_count: null,
-    organizationName: 'Siguranța Muncii E2E',
-    employees: {
-      first_name: 'Ioana',
-      last_name: 'Pătrașcu',
-      cnp: null,
-      birth_date: '1991-06-22',
-      birth_place: 'Cluj-Napoca',
-      home_address: 'Str. Fabricii 12, Cluj-Napoca',
-      qualification: 'gestionar',
-      job_title: 'Gestionar',
-      hired_at: '2019-02-01',
-      client_workplaces: {
-        name: 'Depozit Cluj',
-        address_line: 'Str. Depozitului 3',
-        locality: 'Cluj-Napoca',
-      },
-    },
-    work_accident_cases: {
-      id: 'c3c3c3c3-0000-4000-8000-000000000001',
-      kind: 'accident',
-      occurred_at: '2026-11-14T08:40:00Z',
-      description: 'A alunecat pe rampa de descărcare.',
-      exact_place: 'rampa 2',
-      outside_company_name: null,
-      outside_address: null,
-      suggested_route: 'itm',
-      route_override: null,
-      client_workplaces: {
-        name: 'Depozit Cluj',
-        address_line: 'Str. Depozitului 3',
-        locality: 'Cluj-Napoca',
-        county_code: 'CJ',
-      },
-      work_accident_victims: [
-        {
-          id: 'f1f1f1f1-0000-4000-8000-000000000001',
-          outside_name: null,
-          employees: { first_name: 'Andrei', last_name: 'Mihăilescu' },
-        },
-      ],
-      work_accident_commission_members: [
-        {
-          name: 'Elena Dobre',
-          job_title: 'Gestionar',
-          role: 'member',
-          sort_order: 2,
-          user_id: null,
-        },
-        {
-          name: 'Daniela Popescu',
-          job_title: null,
-          role: 'chair',
-          sort_order: 0,
-          user_id: '0d0d0d0d-0000-4000-8000-000000000001',
-        },
-        {
-          name: 'Florin Stan',
-          job_title: 'Șef de tură',
-          role: 'member',
-          sort_order: 1,
-          user_id: null,
-        },
-      ],
-      clients: {
-        legal_name: 'Rapid Livrări E2E S.R.L.',
-        cui: 'RO12345678',
-        address_line: 'Str. Depozitului 3, Cluj-Napoca',
-        contact_phone: null,
-        caen_code: '4941',
-        legal_representative_name: 'Dan Rusu',
-        legal_representative_role: 'administrator',
-      },
-    },
-    ...overrides,
-  }) as unknown as LoadedStatement;
+const statement = loadedStatement;
 
 describe('the statement’s merge data', () => {
   it('prints the declarant’s ID document with its kind, and the CNP they gave', () => {
@@ -131,5 +43,58 @@ describe('the statement’s merge data', () => {
       declarant: printed.statement!.declarant,
       certifiedBy: 'Daniela Popescu',
     });
+  });
+
+  it('prints the domicile box by box as the declarant gave it', () => {
+    const { declarant } = buildWorkAccidentDocumentData(statementContext(statement())).statement;
+    expect(declarant.birthCounty).toBe('Cluj');
+    expect(declarant.domicile).toMatchObject({
+      county: 'Cluj',
+      locality: 'Cluj-Napoca',
+      street: 'Str. Fabricii',
+      number: '12',
+    });
+  });
+
+  it('prints a dash where the declarant ticked „nu e cazul”, a date box included', () => {
+    const ticked = statement({
+      parent_two_first_name: null,
+      id_document_issued_on: null,
+      declared_details: {
+        birthCounty: null,
+        domicile: { county: 'Cluj', locality: 'Feleacu', street: null },
+        notApplicable: ['parentTwo', 'birthCounty', 'idIssuedOn', 'domicileStreet'],
+      },
+    });
+    const { declarant } = buildWorkAccidentDocumentData(statementContext(ticked)).statement;
+    expect(declarant.mother).toBe('–');
+    expect(declarant.birthCounty).toBe('–');
+    expect(declarant.domicile.street).toBe('–');
+    expect(declarant.identity.issuedOn).toBe('–, SPCLEP Cluj-Napoca');
+    expect(blankDeclaredFields(ticked)).toEqual([]);
+  });
+
+  it('names the annex 14 boxes left blank without „nu e cazul”', () => {
+    const blank = statement({
+      parent_one_first_name: null,
+      id_document_issuer: null,
+      declared_details: {},
+      employees: { ...statement().employees!, qualification: null },
+    });
+    expect(blankDeclaredFields(blank)).toEqual([
+      'parentOne',
+      'idIssuer',
+      'birthCounty',
+      'domicileCounty',
+      'domicileLocality',
+      'profession',
+    ]);
+  });
+
+  it('prints the record’s one-line address on a statement given before the domicile was split', () => {
+    const older = statement({ declared_details: {} });
+    const { declarant } = buildWorkAccidentDocumentData(statementContext(older)).statement;
+    expect(declarant.domicile.street).toBe('Str. Fabricii 12, Cluj-Napoca');
+    expect(declarant.domicile.county).toBe('');
   });
 });

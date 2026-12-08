@@ -28,6 +28,9 @@ export type IdentityDocumentType = WorkAccidentIdDocumentType;
 
 /** ISO date, `yyyy-mm-dd`. */
 type Day = string;
+
+/** What a box prints when the declarant ticked „nu e cazul”, a date box included. */
+export const notApplicableMark = '–';
 /** `HH:MM`. */
 type Hour = string;
 
@@ -202,7 +205,8 @@ const identityDocumentLabels: Record<IdentityDocumentType, string> = {
 };
 
 const text = (value: string | null | undefined) => value?.trim() ?? '';
-const day = (value: Day | null | undefined) => (value ? printedDate(value) : '');
+const day = (value: Day | null | undefined) =>
+  value === notApplicableMark ? value : value ? printedDate(value) : '';
 const count = (value: number | null | undefined) =>
   value === null || value === undefined ? '' : String(value);
 const joined = (parts: (string | null | undefined)[], separator = ', ') =>

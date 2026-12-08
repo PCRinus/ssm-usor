@@ -25,6 +25,7 @@ import { addressHint } from '../signing/session-signing';
 import { signerContact } from '../signing/signers';
 import { smsSenderOf } from '../sms-usage/sender';
 import { workAccidentDatabaseError } from '../work-accidents/errors';
+import { declaredDetailsOf } from '../work-accidents/statement-document';
 import type {
   getPortalStatementRoute,
   listPortalStatementsRoute,
@@ -218,6 +219,7 @@ async function toStatement(
       idDocumentIssuer: row.id_document_issuer,
       idDocumentIssuedOn: row.id_document_issued_on,
       missingWorkerFields: missing,
+      declaredDetails: declaredDetailsOf(row.declared_details),
       statementText: row.statement_text,
     },
     idPhotoUploaded: row.id_photo_path !== null,
@@ -270,6 +272,10 @@ export const savePortalStatementDraft: RouteHandler<
       id_document_issuer: draft.idDocumentIssuer,
       id_document_issued_on: draft.idDocumentIssuedOn,
       missing_worker_fields: missing as Json,
+      declared_details: {
+        ...draft.declaredDetails,
+        notApplicable: [...new Set(draft.declaredDetails.notApplicable)],
+      } as { [key: string]: Json },
       statement_text: draft.statementText,
     })
     .eq('id', row.id)

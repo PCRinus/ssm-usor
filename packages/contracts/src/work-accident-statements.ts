@@ -15,6 +15,7 @@ const day = z.iso.date();
 export const workAccidentStatementFieldNames = {
   declarant: 'statement_sig_declarant',
   attestation: 'statement_sig_member',
+  attestationDate: 'statement_date_member',
   member: 'copy_sig_member',
 } as const;
 
@@ -92,6 +93,17 @@ export const statementDeclarantReachSchema = z.enum([
   'withdrawn',
 ]);
 
+// What keeps a worker from signing a statement in the portal, as far as their signing agreement
+// goes: none signed, only the text before statements, the employer's countersignature missing, or
+// withdrawn.
+export const statementAgreementStandingSchema = z.enum([
+  'none',
+  'old_text',
+  'awaiting_employer',
+  'withdrawn',
+]);
+export type StatementAgreementStanding = z.infer<typeof statementAgreementStandingSchema>;
+
 export const workAccidentStatementDetailSchema = z.object({
   id: z.uuid(),
   role: workAccidentStatementRoleSchema,
@@ -99,6 +111,7 @@ export const workAccidentStatementDetailSchema = z.object({
   declarantName: z.string(),
   // Null for a person from outside the client.
   employeeId: z.uuid().nullable(),
+  agreement: statementAgreementStandingSchema.nullable(),
   declarantJobTitle: z.string().nullable(),
   outsideEmployerName: z.string().nullable(),
   victimId: z.uuid().nullable(),
@@ -130,6 +143,7 @@ export const workAccidentStatementsResponseSchema = z.object({
       workplace: z.string().nullable(),
       victimId: z.uuid().nullable(),
       reach: statementDeclarantReachSchema,
+      agreement: statementAgreementStandingSchema.nullable(),
     })
   ),
 });
@@ -152,6 +166,9 @@ export const workAccidentStatementErrorReasons = {
   photoInvalid: 'statement_photo_invalid',
   textMissing: 'statement_text_missing',
   agreementRequired: 'statement_agreement_required',
+  // Signed on a form older than the member's fields on the original: only a new request files it.
+  requestAgain: 'statement_request_again',
+  fieldsMissing: 'statement_fields_missing',
   caseHasSigned: 'work_accident_statements_signed',
 } as const;
 
@@ -175,6 +192,45 @@ export const statementMissingWorkerFieldsSchema = z
   })
   .partial();
 
+/**
+ * Annex 14 asks for these; a declarant who truly has none (an unknown parent, a birth abroad, a
+ * village without streets) says so, and the box prints a dash instead of waiting to be filled.
+ */
+export const statementDeclaredFields = [
+  'parentOne',
+  'parentTwo',
+  'idIssuer',
+  'idIssuedOn',
+  'birthPlace',
+  'birthCounty',
+  'domicileCounty',
+  'domicileLocality',
+  'domicileStreet',
+  'profession',
+] as const;
+export const statementDeclaredFieldSchema = z.enum(statementDeclaredFields);
+export type StatementDeclaredField = z.infer<typeof statementDeclaredFieldSchema>;
+
+export const statementDomicileSchema = z.object({
+  county: text(100).nullable(),
+  locality: text(200).nullable(),
+  sector: text(10).nullable(),
+  street: text(200).nullable(),
+  number: text(20).nullable(),
+  block: text(20).nullable(),
+  entrance: text(20).nullable(),
+  floor: text(20).nullable(),
+  apartment: text(20).nullable(),
+});
+export type StatementDomicile = z.infer<typeof statementDomicileSchema>;
+
+export const statementDeclaredDetailsSchema = z.object({
+  birthCounty: text(100).nullable(),
+  domicile: statementDomicileSchema,
+  notApplicable: z.array(statementDeclaredFieldSchema).max(statementDeclaredFields.length),
+});
+export type StatementDeclaredDetails = z.infer<typeof statementDeclaredDetailsSchema>;
+
 export const statementDraftSchema = z.object({
   parentOneFirstName: text(100).nullable(),
   parentTwoFirstName: text(100).nullable(),
@@ -184,6 +240,7 @@ export const statementDraftSchema = z.object({
   idDocumentIssuer: text(200).nullable(),
   idDocumentIssuedOn: day.nullable(),
   missingWorkerFields: statementMissingWorkerFieldsSchema,
+  declaredDetails: statementDeclaredDetailsSchema,
   statementText: text(maxWorkAccidentStatementText).nullable(),
 });
 export type StatementDraft = z.infer<typeof statementDraftSchema>;

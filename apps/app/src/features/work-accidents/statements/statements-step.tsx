@@ -24,6 +24,7 @@ import { PaperStatementDialog } from './paper-statement-dialog';
 import { RequestStatementsDialog } from './request-statements-dialog';
 import { openStatementFile, type StatementFileKind } from './statement-files';
 import {
+  agreementStandingLines,
   declarantLine,
   type StatementDetail,
   statementFailure,
@@ -38,9 +39,7 @@ export type StatementsStepBodyProps = {
   clientId: string;
   caseId: string;
   readOnly?: boolean;
-  // The step the case waits on, whose one forward action is drawn dark.
   current?: boolean;
-  // The step's own actions, told whether the statements already hold the dark one.
   actions?: (holdsMain: boolean) => ReactNode;
 };
 
@@ -332,6 +331,11 @@ function StatementRow({
         <span className="text-sm text-muted-foreground tabular-nums">
           {statementWhen(statement)}
         </span>
+        {statement.agreement && (
+          <span className="text-sm text-warning-foreground" data-testid="statement-agreement">
+            {agreementStandingLines[statement.agreement]}
+          </span>
+        )}
         {statement.correctionReportedAt && (
           <span className="text-sm text-warning-foreground" data-testid="statement-correction-note">
             Lucrătorul spune că datele lui nu sunt corecte:{' '}

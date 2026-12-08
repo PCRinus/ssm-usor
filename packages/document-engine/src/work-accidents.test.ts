@@ -338,7 +338,7 @@ describe('the documents of an accident case', () => {
     );
   });
 
-  it('turn the statement’s and the copy’s signing spaces into fields when drawn as a form', () => {
+  it('turn the statement’s signing spaces and its rubric’s day, and the copy’s, into fields when drawn as a form', () => {
     const controls = (typeKey: string, on: boolean) => {
       const xml = new PizZip(renderDocument(read(typeKey), { ...full, form: { on } }))
         .file('word/document.xml')!
@@ -346,6 +346,7 @@ describe('the documents of an accident case', () => {
       return [...xml.matchAll(/<w:alias w:val="([^"]+)"\/>/g)].map((match) => match[1]);
     };
     expect(controls(workAccidentTypeKeys.statement, true)).toEqual([
+      'statement_date_member',
       'statement_sig_member',
       'statement_sig_declarant',
     ]);

@@ -51,6 +51,7 @@ export {
   type DeclarantFacts,
   type IdentityDocumentType,
   type MaritalStatus,
+  notApplicableMark,
   type VictimConsequence,
   type WorkAccidentDocumentContext,
   type WorkAccidentDocumentData,

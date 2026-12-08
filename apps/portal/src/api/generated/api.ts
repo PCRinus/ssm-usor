@@ -1517,6 +1517,91 @@ export type PortalStatementResponseStatementDraftMissingWorkerFields = {
   profession?: string;
 };
 
+export type PortalStatementResponseStatementDraftDeclaredDetailsDomicile = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  county: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @nullable
+   */
+  locality: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 10
+   * @nullable
+   */
+  sector: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @nullable
+   */
+  street: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  number: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  block: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  entrance: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  floor: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  apartment: string | null;
+};
+
+export type PortalStatementResponseStatementDraftDeclaredDetailsNotApplicableItem =
+  (typeof PortalStatementResponseStatementDraftDeclaredDetailsNotApplicableItem)[keyof typeof PortalStatementResponseStatementDraftDeclaredDetailsNotApplicableItem];
+
+export const PortalStatementResponseStatementDraftDeclaredDetailsNotApplicableItem = {
+  parentOne: 'parentOne',
+  parentTwo: 'parentTwo',
+  idIssuer: 'idIssuer',
+  idIssuedOn: 'idIssuedOn',
+  birthPlace: 'birthPlace',
+  birthCounty: 'birthCounty',
+  domicileCounty: 'domicileCounty',
+  domicileLocality: 'domicileLocality',
+  domicileStreet: 'domicileStreet',
+  profession: 'profession',
+} as const;
+
+export type PortalStatementResponseStatementDraftDeclaredDetails = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  birthCounty: string | null;
+  domicile: PortalStatementResponseStatementDraftDeclaredDetailsDomicile;
+  /** @maxItems 10 */
+  notApplicable: PortalStatementResponseStatementDraftDeclaredDetailsNotApplicableItem[];
+};
+
 export type PortalStatementResponseStatementDraft = {
   /**
    * @minLength 1
@@ -1553,6 +1638,7 @@ export type PortalStatementResponseStatementDraft = {
   /** @nullable */
   idDocumentIssuedOn: string | null;
   missingWorkerFields: PortalStatementResponseStatementDraftMissingWorkerFields;
+  declaredDetails: PortalStatementResponseStatementDraftDeclaredDetails;
   /**
    * @minLength 1
    * @maxLength 20000
@@ -1655,6 +1741,91 @@ export type PortalStatementDraftMissingWorkerFields = {
   profession?: string;
 };
 
+export type PortalStatementDraftDeclaredDetailsDomicile = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  county: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @nullable
+   */
+  locality: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 10
+   * @nullable
+   */
+  sector: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @nullable
+   */
+  street: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  number: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  block: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  entrance: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  floor: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  apartment: string | null;
+};
+
+export type PortalStatementDraftDeclaredDetailsNotApplicableItem =
+  (typeof PortalStatementDraftDeclaredDetailsNotApplicableItem)[keyof typeof PortalStatementDraftDeclaredDetailsNotApplicableItem];
+
+export const PortalStatementDraftDeclaredDetailsNotApplicableItem = {
+  parentOne: 'parentOne',
+  parentTwo: 'parentTwo',
+  idIssuer: 'idIssuer',
+  idIssuedOn: 'idIssuedOn',
+  birthPlace: 'birthPlace',
+  birthCounty: 'birthCounty',
+  domicileCounty: 'domicileCounty',
+  domicileLocality: 'domicileLocality',
+  domicileStreet: 'domicileStreet',
+  profession: 'profession',
+} as const;
+
+export type PortalStatementDraftDeclaredDetails = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  birthCounty: string | null;
+  domicile: PortalStatementDraftDeclaredDetailsDomicile;
+  /** @maxItems 10 */
+  notApplicable: PortalStatementDraftDeclaredDetailsNotApplicableItem[];
+};
+
 export interface PortalStatementDraft {
   /**
    * @minLength 1
@@ -1691,6 +1862,7 @@ export interface PortalStatementDraft {
   /** @nullable */
   idDocumentIssuedOn: string | null;
   missingWorkerFields: PortalStatementDraftMissingWorkerFields;
+  declaredDetails: PortalStatementDraftDeclaredDetails;
   /**
    * @minLength 1
    * @maxLength 20000
@@ -1936,6 +2108,21 @@ export const PortalSigningAgreementsResponseItemsItemAgreementAwaiting = {
   employer: 'employer',
 } as const;
 
+export type PortalSigningAgreementsResponseItemsItemAgreementRenewalTextVersion =
+  (typeof PortalSigningAgreementsResponseItemsItemAgreementRenewalTextVersion)[keyof typeof PortalSigningAgreementsResponseItemsItemAgreementRenewalTextVersion];
+
+export const PortalSigningAgreementsResponseItemsItemAgreementRenewalTextVersion = {
+  NUMBER_2: 2,
+} as const;
+
+/**
+ * @nullable
+ */
+export type PortalSigningAgreementsResponseItemsItemAgreementRenewal = {
+  textVersion: PortalSigningAgreementsResponseItemsItemAgreementRenewalTextVersion;
+  employeeSignedAt: string;
+} | null;
+
 /**
  * @nullable
  */
@@ -1962,6 +2149,8 @@ export type PortalSigningAgreementsResponseItemsItemAgreement = {
   employerSignedAt: string | null;
   /** @nullable */
   awaiting: PortalSigningAgreementsResponseItemsItemAgreementAwaiting;
+  /** @nullable */
+  renewal: PortalSigningAgreementsResponseItemsItemAgreementRenewal;
   /** @nullable */
   withdrawal: PortalSigningAgreementsResponseItemsItemAgreementWithdrawal;
 };
@@ -2000,6 +2189,21 @@ export const SigningAgreementResponseAgreementAwaiting = {
   employer: 'employer',
 } as const;
 
+export type SigningAgreementResponseAgreementRenewalTextVersion =
+  (typeof SigningAgreementResponseAgreementRenewalTextVersion)[keyof typeof SigningAgreementResponseAgreementRenewalTextVersion];
+
+export const SigningAgreementResponseAgreementRenewalTextVersion = {
+  NUMBER_2: 2,
+} as const;
+
+/**
+ * @nullable
+ */
+export type SigningAgreementResponseAgreementRenewal = {
+  textVersion: SigningAgreementResponseAgreementRenewalTextVersion;
+  employeeSignedAt: string;
+} | null;
+
 /**
  * @nullable
  */
@@ -2029,6 +2233,8 @@ export type SigningAgreementResponseAgreement = {
   employerSignedAt: string | null;
   /** @nullable */
   awaiting: SigningAgreementResponseAgreementAwaiting;
+  /** @nullable */
+  renewal: SigningAgreementResponseAgreementRenewal;
   /** @nullable */
   withdrawal: SigningAgreementResponseAgreementWithdrawal;
 } | null;
@@ -2142,6 +2348,7 @@ export const SignSessionResponseFailedItemReason = {
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
+  statement_request_again: 'statement_request_again',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -2188,6 +2395,7 @@ export const SignSessionResponseAgreementsItemReason = {
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
+  statement_request_again: 'statement_request_again',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -2246,6 +2454,7 @@ export const SignSessionResponseStatementsItemReason = {
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
+  statement_request_again: 'statement_request_again',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',

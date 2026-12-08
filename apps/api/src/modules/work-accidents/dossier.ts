@@ -312,7 +312,9 @@ function statementEntries(scope: CaseDocumentScope, statements: Statement[]): Do
             ...signatures.flatMap((signature) => [
               signature.party === 'declarant'
                 ? 'Declarația, semnată de declarant'
-                : 'Copia tehnoredactată, certificată conform cu originalul',
+                : signature.attestedOriginalPath
+                  ? 'Rubrica „Dată în fața mea/noastră” de pe original și copia tehnoredactată, certificată conform cu originalul'
+                  : 'Copia tehnoredactată, certificată conform cu originalul',
               `Semnatar: ${signature.signerName}`,
               `Data și ora: ${signatureTime.format(new Date(signature.signedAt))}`,
               `Confirmare prin cod trimis prin ${signature.channel === 'sms' ? 'SMS' : 'e-mail'}`,

@@ -37,6 +37,7 @@ export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescri
   agreement_withdrawn: msg`Ai retras acordul de semnare electronică. Dă declarația pe hârtie.`,
   statement_not_awaiting: msg`Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp.`,
   statement_changed: msg`Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou.`,
+  statement_request_again: msg`Declarația nu mai poate fi semnată. Spune-i specialistului.`,
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   client_archived: msg`Firma nu mai este activă în aplicație, așa că nu se mai semnează nimic pentru ea.`,
   signer_not_of_client: msg`Nu mai poți semna pentru această firmă. Spune-i specialistului.`,
@@ -70,12 +71,17 @@ type SessionReason = Extract<
 >;
 
 export const sessionFailureMessages: Record<
-  SessionReason | 'missing_document_data' | 'statement_agreement_required' | 'agreement_withdrawn',
+  | SessionReason
+  | 'missing_document_data'
+  | 'statement_agreement_required'
+  | 'agreement_withdrawn'
+  | 'statement_fields_missing',
   MessageDescriptor
 > = {
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   statement_agreement_required: itemFailureMessages.statement_agreement_required,
   agreement_withdrawn: itemFailureMessages.agreement_withdrawn,
+  statement_fields_missing: msg`Completează toate rubricile declarației sau bifează „nu e cazul” acolo unde nu ai ce scrie.`,
   signing_item_not_found: msg`Ceva din listă nu mai așteaptă semnătura ta. Am actualizat lista; verifică-o și cere din nou codul.`,
   signer_has_no_address: msg`Nu avem o adresă de email sau un telefon la care să-ți trimitem codul. Spune-i specialistului.`,
   signing_code_not_sent: msg`Nu am putut trimite codul. Încearcă din nou peste câteva minute.`,

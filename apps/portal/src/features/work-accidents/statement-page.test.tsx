@@ -37,6 +37,21 @@ const emptyDraft = {
   idDocumentIssuer: null,
   idDocumentIssuedOn: null,
   missingWorkerFields: {},
+  declaredDetails: {
+    birthCounty: null,
+    domicile: {
+      county: null,
+      locality: null,
+      sector: null,
+      street: null,
+      number: null,
+      block: null,
+      entrance: null,
+      floor: null,
+      apartment: null,
+    },
+    notApplicable: [],
+  },
   statementText: null,
 };
 
@@ -104,7 +119,12 @@ afterEach(() => {
 async function fillAndSign(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByTestId('statement-text'), 'Am văzut cum a alunecat pe rampă.');
   await user.type(screen.getByTestId('statement-parent-one'), 'Gheorghe');
+  await user.click(screen.getByTestId('statement-absent-parentTwo'));
   await user.type(screen.getByTestId('statement-id-number'), '482913');
+  await user.type(screen.getByTestId('statement-id-issuer'), 'SPCLEP Turda');
+  await user.type(screen.getByTestId('statement-id-issued-on'), '2021-05-04');
+  await user.selectOptions(screen.getByTestId('statement-birth-county'), 'Cluj');
+  await user.selectOptions(screen.getByTestId('statement-domicile-county'), 'Cluj');
   await user.type(screen.getByTestId('statement-missing-cnp'), '2910622125784');
   await user.click(screen.getByTestId('statement-confirm'));
   await user.click(screen.getByTestId('statement-sign'));
@@ -148,8 +168,9 @@ describe('Declarația', () => {
     const notice = await screen.findByTestId('statement-privacy-notice');
     expect(notice.textContent).toContain('Rapid Livrări S.R.L.');
     expect(within(notice).getByTestId('statement-privacy-notice-ai').textContent).toContain(
-      'Google poate păstra fotografia și răspunsul modelului cel mult 55 de zile'
+      'Google poate păstra poza și răspunsul modelului cel mult 55 de zile'
     );
+    expect(notice.textContent).not.toMatch(/Unified Billing|tokeni/);
     expect(screen.queryByTestId('statement-form')).toBeNull();
     await user.click(screen.getByTestId('statement-notice-continue'));
     expect(await screen.findByTestId('statement-form')).toBeTruthy();
@@ -209,9 +230,72 @@ describe('Declarația', () => {
     mountPortal(signedIn(), path);
     const declarant = await screen.findByTestId('statement-declarant');
     expect(declarant.textContent).toContain('Ioana Pătrașcu');
-    expect(declarant.textContent).toContain('Cluj-Napoca, str. Horea nr. 41, ap. 7');
+    expect(declarant.textContent).toContain('Turda, jud. Cluj');
     expect(within(declarant).getByTestId('statement-missing-cnp')).toBeTruthy();
-    expect(within(declarant).queryByTestId('statement-missing-homeAddress')).toBeNull();
+    expect(within(declarant).queryByTestId('statement-missing-profession')).toBeNull();
+    expect(screen.getByTestId('statement-birth-place').textContent).toBe('Turda, jud. Cluj');
+  });
+
+  it('splits the record’s one-line domicile into the boxes the statement prints', async () => {
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
+    });
+    mountPortal(signedIn(), path);
+    const value = (testId: string) =>
+      screen.getByTestId<HTMLInputElement | HTMLSelectElement>(testId).value;
+    await screen.findByTestId('statement-domicile');
+    expect(value('statement-domicile-locality')).toBe('Cluj-Napoca');
+    expect(value('statement-domicile-street')).toBe('str. Horea nr. 41, ap. 7');
+    expect(value('statement-domicile-county')).toBe('');
+  });
+
+  it('asks for every annex 14 box, or for „nu e cazul” beside it', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({
+        declarant: { ...statement().declarant, birthPlace: null, profession: null },
+        draft: { ...emptyDraft, statementText: 'Început.' },
+      }),
+    });
+    mountPortal(signedIn(), path);
+    await user.type(await screen.findByTestId('statement-id-number'), '482913');
+    await user.type(screen.getByTestId('statement-missing-cnp'), '2910622125784');
+    await user.click(screen.getByTestId('statement-confirm'));
+    await user.click(screen.getByTestId('statement-sign'));
+    expect(screen.getAllByText('Completează sau bifează „nu e cazul”.')).toHaveLength(8);
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+
+    for (const field of [
+      'parentOne',
+      'parentTwo',
+      'idIssuer',
+      'idIssuedOn',
+      'birthPlace',
+      'birthCounty',
+      'domicileCounty',
+      'profession',
+    ]) {
+      await user.click(screen.getByTestId(`statement-absent-${field}`));
+    }
+    expect(screen.getByTestId<HTMLInputElement>('statement-parent-one').disabled).toBe(true);
+    await user.click(screen.getByTestId('statement-sign'));
+    await screen.findByTestId('statement-code');
+    const saved = vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2];
+    expect(saved.parentOneFirstName).toBeNull();
+    expect(saved.declaredDetails.notApplicable).toEqual([
+      'parentOne',
+      'parentTwo',
+      'idIssuer',
+      'idIssuedOn',
+      'birthPlace',
+      'birthCounty',
+      'domicileCounty',
+      'profession',
+    ]);
+    expect(saved.declaredDetails.domicile).toMatchObject({
+      locality: 'Cluj-Napoca',
+      street: 'str. Horea nr. 41, ap. 7',
+    });
   });
 
   it('refuses to sign before the text, the ID number and the confirmation are there', async () => {
@@ -246,7 +330,15 @@ describe('Declarația', () => {
       parentOneFirstName: 'Gheorghe',
       idDocumentType: 'ci',
       idDocumentNumber: '482913',
+      parentTwoFirstName: null,
+      idDocumentIssuer: 'SPCLEP Turda',
+      idDocumentIssuedOn: '2021-05-04',
       missingWorkerFields: { cnp: '2910622125784' },
+      declaredDetails: {
+        birthCounty: 'Cluj',
+        domicile: expect.objectContaining({ county: 'Cluj', locality: 'Cluj-Napoca' }),
+        notApplicable: ['parentTwo'],
+      },
     });
     expect(createPortalSigningSession).toHaveBeenCalledWith(
       expect.any(String),

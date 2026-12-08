@@ -20,7 +20,12 @@ import { checkedClientFileType } from '../client-files/file-type';
 import { requireWritableClient } from '../clients/lookup';
 import { inviteEmployee } from '../participants/invitations';
 import { portalStandings } from '../participants/standings';
-import { getStatementAgreement } from '../signing/agreement-state';
+import {
+  type AgreementStateRow,
+  getStatementAgreement,
+  renewalColumns,
+  statementAgreementStanding,
+} from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { contactOf, signerContact } from '../signing/signers';
 import { smsSenderOf } from '../sms-usage/sender';
@@ -45,6 +50,7 @@ type Employee = {
   job_title: string;
   email: string | null;
   phone: string | null;
+  employee_signing_agreements: AgreementStateRow | AgreementStateRow[] | null;
 };
 type ListedStatement = StatementRow & { employees: Employee | null };
 
@@ -59,7 +65,12 @@ const notAwaiting = () =>
     'The statement is not in a state that allows this.'
   );
 
-const employeeColumns = 'id, first_name, last_name, job_title, email, phone';
+const employeeColumns = `id, first_name, last_name, job_title, email, phone, employee_signing_agreements(state, text_version, storage_path, employee_signed_at, employer_signed_at, ${renewalColumns})`;
+
+const agreementStandingOf = (employee: Pick<Employee, 'employee_signing_agreements'>) => {
+  const embedded = employee.employee_signing_agreements;
+  return statementAgreementStanding((Array.isArray(embedded) ? embedded[0] : embedded) ?? null);
+};
 
 async function statementRows(db: DataClient, { clientId, caseId }: CaseAddress) {
   const { data, error } = await db
@@ -106,6 +117,8 @@ function toDetail(
       ? `${row.employees.first_name} ${row.employees.last_name}`
       : (row.outside_name ?? ''),
     employeeId: row.employee_id,
+    agreement:
+      row.state === 'requested' && row.employees ? agreementStandingOf(row.employees) : null,
     declarantJobTitle: row.employees?.job_title ?? null,
     outsideEmployerName: row.outside_employer_name,
     victimId: row.victim_id,
@@ -133,9 +146,7 @@ async function candidatesOf(
   const [employees, victims, standings] = await Promise.all([
     db
       .from('employees')
-      .select(
-        `${employeeColumns}, client_workplaces!employees_workplace_in_client(name), employee_signing_agreements(state)`
-      )
+      .select(`${employeeColumns}, client_workplaces!employees_workplace_in_client(name)`)
       .eq('client_id', clientId)
       .eq('status', 'active')
       .is('archived_at', null)
@@ -152,12 +163,12 @@ async function candidatesOf(
   const victimOf = new Map(victims.data.map((row) => [row.employee_id!, row.id]));
   const rows = employees.data as unknown as (Employee & {
     client_workplaces: { name: string } | null;
-    employee_signing_agreements: { state: string }[];
   })[];
   return rows
     .map((row) => {
+      const agreement = agreementStandingOf(row);
       const reach: StatementDeclarantReach =
-        row.employee_signing_agreements?.[0]?.state === 'withdrawn'
+        agreement === 'withdrawn'
           ? 'withdrawn'
           : standings.has(row.id)
             ? standings.get(row.id) === 'participant'
@@ -173,6 +184,7 @@ async function candidatesOf(
         workplace: row.client_workplaces?.name ?? null,
         victimId: victimOf.get(row.id) ?? null,
         reach,
+        agreement,
       };
     })
     .sort(

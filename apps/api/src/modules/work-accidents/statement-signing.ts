@@ -1,4 +1,8 @@
-import { type StatementSigningParty, workAccidentStatementFieldNames } from '@ssm-usor/contracts';
+import {
+  type StatementSigningParty,
+  workAccidentStatementErrorReasons,
+  workAccidentStatementFieldNames,
+} from '@ssm-usor/contracts';
 import { type WorkAccidentDocumentContext, workAccidentTypeKeys } from '@ssm-usor/document-engine';
 import type { Context } from 'hono';
 import { PDFDocument } from 'pdf-lib';
@@ -11,13 +15,14 @@ import { ApiError } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { arrayBufferOf, pdfSigningServices, signField } from '../../lib/pdf-signing';
-import { romanianDay } from '../../lib/romanian';
+import { printedDay, romanianDay } from '../../lib/romanian';
 import { checkToSign } from '../../lib/signed-attributes';
 import { getStatementAgreement } from '../signing/agreement-state';
 import { sessionEvidence } from '../signing/evidence';
 import type { createSigningIdentities } from '../signing/identities';
 import type { SigningSession } from '../signing/signing-sessions';
 import {
+  blankDeclaredFields,
   copyContext,
   drawStatement,
   type LoadedStatement,
@@ -47,6 +52,34 @@ export const statementAgreementRefusal = (
       : 'An active signing agreement that covers statements is required.'
   );
 
+const requestAgain = () =>
+  ApiError.conflict(
+    workAccidentStatementErrorReasons.requestAgain,
+    'The statement was signed on a form without the fields filing fills; void it and request it again.'
+  );
+
+async function requireFilingFields(bytes: Uint8Array) {
+  const names = new Set(
+    (await PDFDocument.load(bytes))
+      .getForm()
+      .getFields()
+      .map((field) => field.getName())
+  );
+  const { attestation, attestationDate } = workAccidentStatementFieldNames;
+  if (!names.has(attestation) || !names.has(attestationDate)) throw requestAgain();
+}
+
+async function storedOriginal(
+  c: Context<ApiEnv>,
+  original: { storage_path: string; digest_after: string }
+) {
+  const bytes = await adminFileStore(c.env).readStatementObject(original.storage_path);
+  if ((await sha256(bytes)) !== original.digest_after) {
+    throw new ApiError('internal_error', 'The stored statement could not be verified.');
+  }
+  return bytes;
+}
+
 async function clientArchived(admin: AdminClient, clientId: string) {
   const { data, error } = await admin
     .from('clients')
@@ -72,12 +105,14 @@ async function declarantSignature(admin: AdminClient, statementId: string) {
 const filingDigest = (copyDigest: string, originalDigest: string) =>
   sha256(new TextEncoder().encode(copyDigest + originalDigest));
 
+// An e-signed original is dated „Dată în fața mea/noastră” the day a member files it, and so is
+// its copy; a paper original carries the day written on it.
 async function copySource(admin: AdminClient, row: LoadedStatement) {
   if (row.state === 'on_paper') return { printed: statementContext(row), takenOn: null };
   const data = await declarantSignature(admin, row.id);
   return {
     printed: data.printed_data as unknown as WorkAccidentDocumentContext,
-    takenOn: romanianDay(data.signed_at),
+    takenOn: romanianDay(new Date()),
   };
 }
 
@@ -100,7 +135,15 @@ async function drawn(
         'unprocessable',
         'Write the statement before signing it.',
         undefined,
-        'statement_text_missing'
+        workAccidentStatementErrorReasons.textMissing
+      );
+    }
+    if (blankDeclaredFields(row).length > 0) {
+      throw new ApiError(
+        'unprocessable',
+        'Fill in every box of the statement, or tick that it does not apply.',
+        undefined,
+        workAccidentStatementErrorReasons.fieldsMissing
       );
     }
     const printed = statementContext(row);
@@ -136,9 +179,10 @@ export async function statementDigest(
   const row = await loadStatement(admin, input.statementId);
   if (!awaits(row, input.party)) throw statementNotAwaiting();
   const { digest } = await drawn(c, admin, row, input.party, input.signerName);
-  return input.party === 'commission_member' && row.state === 'signed'
-    ? filingDigest(digest, (await declarantSignature(admin, row.id)).digest_after)
-    : digest;
+  if (input.party !== 'commission_member' || row.state !== 'signed') return digest;
+  const original = await declarantSignature(admin, row.id);
+  await requireFilingFields(await storedOriginal(c, original));
+  return filingDigest(digest, original.digest_after);
 }
 
 export type StatementSigning = {
@@ -233,16 +277,21 @@ export async function signStatement(
     );
 
   const files = adminFileStore(c.env);
+  // A failed attempt may leave its file behind; each attempt writes under a name of its own.
+  const attempt = crypto.randomUUID().slice(0, 8);
   let attested: { bytes: Uint8Array; path: string; digest: string } | null = null;
   if (original) {
-    const bytes = await files.readStatementObject(original.storage_path);
-    if ((await sha256(bytes)) !== original.digest_after) {
-      throw new ApiError('internal_error', 'The stored statement could not be verified.');
-    }
-    const signedOriginal = await sign(bytes, fields.attestation, 'Dată în fața mea/noastră', false);
+    const bytes = await storedOriginal(c, original);
+    await requireFilingFields(bytes);
+    const dated = new Uint8Array(
+      await signer.fillFields(arrayBufferOf(bytes), {
+        [fields.attestationDate]: printedDay(signedAt),
+      })
+    );
+    const signedOriginal = await sign(dated, fields.attestation, 'Dată în fața mea/noastră', false);
     attested = {
       bytes: signedOriginal,
-      path: `${row.storage_prefix}/attested-original.pdf`,
+      path: `${row.storage_prefix}/attested-original-${attempt}.pdf`,
       digest: await sha256(signedOriginal),
     };
   }
@@ -255,7 +304,7 @@ export async function signStatement(
     true
   );
 
-  const path = `${row.storage_prefix}/${isOriginal ? 'signed.pdf' : 'typed-copy.pdf'}`;
+  const path = `${row.storage_prefix}/${isOriginal ? 'signed' : 'typed-copy'}-${attempt}.pdf`;
   await files.writeStatementObject(path, signed, 'application/pdf');
   if (attested) {
     try {

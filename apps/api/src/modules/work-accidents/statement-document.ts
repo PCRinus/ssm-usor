@@ -1,7 +1,14 @@
-import { type CountyCode, countyNames, decodeCnp } from '@ssm-usor/contracts';
+import {
+  type CountyCode,
+  countyNames,
+  decodeCnp,
+  type StatementDeclaredDetails,
+  type StatementDeclaredField,
+} from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
   type DeclarantFacts,
+  notApplicableMark,
   type WorkAccidentDocumentContext,
   workAccidentTypeKeys,
 } from '@ssm-usor/document-engine';
@@ -136,46 +143,93 @@ const hourOf = (moment: string) =>
     timeZone: 'Europe/Bucharest',
   }).format(new Date(moment));
 
+const noDomicile: StatementDeclaredDetails['domicile'] = {
+  county: null,
+  locality: null,
+  sector: null,
+  street: null,
+  number: null,
+  block: null,
+  entrance: null,
+  floor: null,
+  apartment: null,
+};
+
+export function declaredDetailsOf(value: unknown): StatementDeclaredDetails {
+  const kept = (value ?? {}) as Partial<StatementDeclaredDetails>;
+  return {
+    birthCounty: kept.birthCounty ?? null,
+    domicile: { ...noDomicile, ...kept.domicile },
+    notApplicable: kept.notApplicable ?? [],
+  };
+}
+
+export function blankDeclaredFields(row: LoadedStatement): StatementDeclaredField[] {
+  const facts = declarantOf(row, '');
+  const values: Record<StatementDeclaredField, string | null | undefined> = {
+    parentOne: facts.fatherFirstName,
+    parentTwo: facts.motherFirstName,
+    idIssuer: facts.identityDocument?.issuedBy,
+    idIssuedOn: facts.identityDocument?.issuedOn,
+    birthPlace: facts.birthLocality,
+    birthCounty: facts.birthCounty,
+    domicileCounty: facts.domicile?.county,
+    domicileLocality: facts.domicile?.locality,
+    domicileStreet: facts.domicile?.street,
+    profession: facts.profession,
+  };
+  return (Object.keys(values) as StatementDeclaredField[]).filter(
+    (field) => !values[field]?.trim()
+  );
+}
+
 function declarantOf(row: LoadedStatement, employer: string): DeclarantFacts {
   const missing = (row.missing_worker_fields ?? {}) as MissingWorkerFields;
+  const declared = declaredDetailsOf(row.declared_details);
+  const absent = new Set(declared.notApplicable);
+  const given = (field: StatementDeclaredField, value: string | null | undefined) =>
+    absent.has(field) ? notApplicableMark : (value ?? null);
   const worker = row.employees;
   const identity = row.id_document_type
     ? {
         type: row.id_document_type,
         series: row.id_document_series,
         number: row.id_document_number,
-        issuedBy: row.id_document_issuer,
-        issuedOn: row.id_document_issued_on,
+        issuedBy: given('idIssuer', row.id_document_issuer),
+        issuedOn: given('idIssuedOn', row.id_document_issued_on),
       }
     : null;
   const name = worker
     ? { lastName: worker.last_name, firstName: worker.first_name }
     : splitName(row.outside_name ?? '');
   const homeAddress = worker?.home_address ?? missing.homeAddress ?? null;
+  const { domicile } = declared;
+  const declaredDomicile =
+    Object.values(domicile).some(Boolean) ||
+    ['domicileCounty', 'domicileLocality', 'domicileStreet'].some((field) =>
+      absent.has(field as StatementDeclaredField)
+    );
   return {
     ...name,
-    fatherFirstName: row.parent_one_first_name,
-    motherFirstName: row.parent_two_first_name,
-    birthLocality: worker?.birth_place ?? missing.birthPlace ?? null,
-    birthCounty: null,
+    fatherFirstName: given('parentOne', row.parent_one_first_name),
+    motherFirstName: given('parentTwo', row.parent_two_first_name),
+    birthLocality: given('birthPlace', worker?.birth_place ?? missing.birthPlace),
+    birthCounty: given('birthCounty', declared.birthCounty),
     birthDate: worker?.birth_date ?? missing.birthDate ?? birthDateOf(worker?.cnp ?? missing.cnp),
-    // The worker record keeps the address as one line; it prints whole in the street box.
-    domicile: homeAddress
+    // Statements given before the declarant split their domicile print the worker's one line.
+    domicile: declaredDomicile
       ? {
-          county: null,
-          locality: null,
-          sector: null,
-          street: homeAddress,
-          number: null,
-          block: null,
-          entrance: null,
-          floor: null,
-          apartment: null,
+          ...domicile,
+          county: given('domicileCounty', domicile.county),
+          locality: given('domicileLocality', domicile.locality),
+          street: given('domicileStreet', domicile.street),
         }
-      : null,
+      : homeAddress
+        ? { ...noDomicile, street: homeAddress }
+        : null,
     identityDocument: identity,
     cnp: worker?.cnp ?? missing.cnp ?? null,
-    profession: worker?.qualification ?? missing.profession ?? null,
+    profession: given('profession', worker?.qualification ?? missing.profession),
     employer: worker ? employer : row.outside_employer_name,
     employedSince: worker?.hired_at ?? null,
     jobTitle: worker?.job_title ?? null,

@@ -1,5 +1,6 @@
 import {
   signatureErrorReasons,
+  type StatementAgreementStanding,
   workAccidentErrorReasons,
   workAccidentStatementErrorReasons,
 } from '@ssm-usor/contracts';
@@ -15,10 +16,18 @@ export type StatementRole = StatementDetail['role'];
 export type StatementState = StatementDetail['state'];
 
 export const statementRoleLabels: Record<StatementRole, string> = {
-  victim: 'Victimă',
+  victim: 'Persoana accidentată',
   witness: 'Martor',
   other: 'Altă persoană',
   medical_declaration: 'Declarație medicală',
+};
+
+export const agreementStandingLines: Record<StatementAgreementStanding, string> = {
+  none: 'Fără act adițional: îl semnează în portal, apoi administratorul clientului; altfel, pe hârtie.',
+  old_text:
+    'Act adițional vechi: semnează în portal versiunea nouă, apoi administratorul clientului; altfel, pe hârtie.',
+  awaiting_employer: 'Actul adițional așteaptă semnătura administratorului clientului în portal.',
+  withdrawn: 'A retras acordul. Declarația se ia pe hârtie.',
 };
 
 export const statementStateLabels: Record<StatementState, string> = {
@@ -91,6 +100,8 @@ const statementMessages: Partial<Record<string, string>> = {
     'Doar membrii comisiei de cercetare pot face asta.',
   [workAccidentStatementErrorReasons.fileMissing]: 'Fișierul nu mai există.',
   [workAccidentStatementErrorReasons.textMissing]: 'Scrie textul declarației.',
+  [workAccidentStatementErrorReasons.requestAgain]:
+    'Declarația a fost semnată pe un formular mai vechi, fără rubricile membrului comisiei. Anulează declarația și cere-o din nou.',
   [signatureErrorReasons.signingItemNotFound]:
     'Declarația nu mai așteaptă să fie pusă în dosar, sau nu ești în comisia de cercetare.',
   [workAccidentErrorReasons.closed]: 'Cazul este închis; redeschide-l ca să schimbi declarațiile.',

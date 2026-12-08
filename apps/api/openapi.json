@@ -27845,6 +27845,107 @@
                       }
                     }
                   },
+                  "declaredDetails": {
+                    "type": "object",
+                    "properties": {
+                      "birthCounty": {
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "domicile": {
+                        "type": "object",
+                        "properties": {
+                          "county": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "locality": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "sector": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 10
+                          },
+                          "street": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "number": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "block": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "entrance": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "floor": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "apartment": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 20
+                          }
+                        },
+                        "required": [
+                          "county",
+                          "locality",
+                          "sector",
+                          "street",
+                          "number",
+                          "block",
+                          "entrance",
+                          "floor",
+                          "apartment"
+                        ]
+                      },
+                      "notApplicable": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "parentOne",
+                            "parentTwo",
+                            "idIssuer",
+                            "idIssuedOn",
+                            "birthPlace",
+                            "birthCounty",
+                            "domicileCounty",
+                            "domicileLocality",
+                            "domicileStreet",
+                            "profession"
+                          ]
+                        },
+                        "maxItems": 10
+                      }
+                    },
+                    "required": ["birthCounty", "domicile", "notApplicable"]
+                  },
                   "statementText": {
                     "type": "string",
                     "nullable": true,
@@ -27861,6 +27962,7 @@
                   "idDocumentIssuer",
                   "idDocumentIssuedOn",
                   "missingWorkerFields",
+                  "declaredDetails",
                   "statementText"
                 ]
               },
@@ -27991,6 +28093,107 @@
               }
             }
           },
+          "declaredDetails": {
+            "type": "object",
+            "properties": {
+              "birthCounty": {
+                "type": "string",
+                "nullable": true,
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "domicile": {
+                "type": "object",
+                "properties": {
+                  "county": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "locality": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "sector": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 10
+                  },
+                  "street": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "number": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "block": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "entrance": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "floor": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "apartment": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "county",
+                  "locality",
+                  "sector",
+                  "street",
+                  "number",
+                  "block",
+                  "entrance",
+                  "floor",
+                  "apartment"
+                ]
+              },
+              "notApplicable": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "parentOne",
+                    "parentTwo",
+                    "idIssuer",
+                    "idIssuedOn",
+                    "birthPlace",
+                    "birthCounty",
+                    "domicileCounty",
+                    "domicileLocality",
+                    "domicileStreet",
+                    "profession"
+                  ]
+                },
+                "maxItems": 10
+              }
+            },
+            "required": ["birthCounty", "domicile", "notApplicable"]
+          },
           "statementText": {
             "type": "string",
             "nullable": true,
@@ -28007,6 +28210,7 @@
           "idDocumentIssuer",
           "idDocumentIssuedOn",
           "missingWorkerFields",
+          "declaredDetails",
           "statementText"
         ]
       },
@@ -28634,6 +28838,21 @@
                 "nullable": true,
                 "enum": ["employee", "employer", null]
               },
+              "renewal": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "textVersion": {
+                    "type": "number",
+                    "enum": [2]
+                  },
+                  "employeeSignedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["textVersion", "employeeSignedAt"]
+              },
               "withdrawal": {
                 "type": "object",
                 "nullable": true,
@@ -28665,6 +28884,7 @@
               "employeeSignedAt",
               "employerSignedAt",
               "awaiting",
+              "renewal",
               "withdrawal"
             ]
           },
@@ -28884,6 +29104,7 @@
                     "statement_agreement_required",
                     "agreement_withdrawn",
                     "statement_changed",
+                    "statement_request_again",
                     "missing_document_data",
                     "client_archived",
                     "signer_not_of_client",
@@ -28933,6 +29154,7 @@
                     "statement_agreement_required",
                     "agreement_withdrawn",
                     "statement_changed",
+                    "statement_request_again",
                     "missing_document_data",
                     "client_archived",
                     "signer_not_of_client",
@@ -28991,6 +29213,7 @@
                     "statement_agreement_required",
                     "agreement_withdrawn",
                     "statement_changed",
+                    "statement_request_again",
                     "missing_document_data",
                     "client_archived",
                     "signer_not_of_client",
@@ -29376,6 +29599,21 @@
                       "nullable": true,
                       "enum": ["employee", "employer", null]
                     },
+                    "renewal": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "textVersion": {
+                          "type": "number",
+                          "enum": [2]
+                        },
+                        "employeeSignedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": ["textVersion", "employeeSignedAt"]
+                    },
                     "withdrawal": {
                       "type": "object",
                       "nullable": true,
@@ -29407,6 +29645,7 @@
                     "employeeSignedAt",
                     "employerSignedAt",
                     "awaiting",
+                    "renewal",
                     "withdrawal"
                   ]
                 },
@@ -31550,6 +31789,11 @@
                   "nullable": true,
                   "format": "uuid"
                 },
+                "agreement": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["none", "old_text", "awaiting_employer", "withdrawn", null]
+                },
                 "declarantJobTitle": {
                   "type": "string",
                   "nullable": true
@@ -31636,6 +31880,7 @@
                 "state",
                 "declarantName",
                 "employeeId",
+                "agreement",
                 "declarantJobTitle",
                 "outsideEmployerName",
                 "victimId",
@@ -31686,9 +31931,22 @@
                 "reach": {
                   "type": "string",
                   "enum": ["participant", "invitable", "unreachable", "withdrawn"]
+                },
+                "agreement": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["none", "old_text", "awaiting_employer", "withdrawn", null]
                 }
               },
-              "required": ["employeeId", "name", "jobTitle", "workplace", "victimId", "reach"]
+              "required": [
+                "employeeId",
+                "name",
+                "jobTitle",
+                "workplace",
+                "victimId",
+                "reach",
+                "agreement"
+              ]
             }
           }
         },
@@ -31722,6 +31980,11 @@
                   "nullable": true,
                   "format": "uuid"
                 },
+                "agreement": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["none", "old_text", "awaiting_employer", "withdrawn", null]
+                },
                 "declarantJobTitle": {
                   "type": "string",
                   "nullable": true
@@ -31808,6 +32071,7 @@
                 "state",
                 "declarantName",
                 "employeeId",
+                "agreement",
                 "declarantJobTitle",
                 "outsideEmployerName",
                 "victimId",
@@ -31858,9 +32122,22 @@
                 "reach": {
                   "type": "string",
                   "enum": ["participant", "invitable", "unreachable", "withdrawn"]
+                },
+                "agreement": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["none", "old_text", "awaiting_employer", "withdrawn", null]
                 }
               },
-              "required": ["employeeId", "name", "jobTitle", "workplace", "victimId", "reach"]
+              "required": [
+                "employeeId",
+                "name",
+                "jobTitle",
+                "workplace",
+                "victimId",
+                "reach",
+                "agreement"
+              ]
             }
           },
           "unreached": {

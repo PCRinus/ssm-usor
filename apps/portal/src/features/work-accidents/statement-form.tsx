@@ -1,7 +1,11 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { StatementWorkerField } from '@ssm-usor/contracts';
+import {
+  romanianCounties,
+  type StatementDeclaredField,
+  type StatementWorkerField,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Input } from '@ssm-usor/ui/components/input';
@@ -22,6 +26,7 @@ import { useApiRequest } from '@/lib/request';
 import { StatementCorrectionDialog } from './statement-correction-dialog';
 import { StatementIdPhotoSlot, type StatementIdReadFields } from './statement-id-photo-slot';
 import {
+  type DomicilePart,
   draftOf,
   eventDayOf,
   eventTimeOf,
@@ -40,12 +45,14 @@ const saveDelayMs = 1200;
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 type PhotoState = 'none' | 'uploading' | 'kept' | 'failed' | 'too_large' | 'invalid';
 
-const problemMessages: Record<StatementProblem, MessageDescriptor> = {
+const problemMessages: Record<'text' | 'idNumber' | 'cnp' | 'confirm', MessageDescriptor> = {
   text: msg`Scrie ce s-a întâmplat.`,
   idNumber: msg`Scrie numărul actului de identitate.`,
   cnp: msg`CNP-ul are 13 cifre.`,
   confirm: msg`Bifează că datele tale sunt corecte sau spune ce nu e corect.`,
 };
+
+const declaredProblem = msg`Completează sau bifează „nu e cazul”.`;
 
 const workerFieldLabels: Record<StatementWorkerField, MessageDescriptor> = {
   cnp: msg`CNP`,
@@ -54,6 +61,8 @@ const workerFieldLabels: Record<StatementWorkerField, MessageDescriptor> = {
   homeAddress: msg`Domiciliul`,
   profession: msg`Profesia`,
 };
+
+const declaredWorkerFields = new Set<StatementWorkerField>(['birthPlace', 'profession']);
 
 export function StatementForm({
   participantId,
@@ -124,7 +133,12 @@ export function StatementForm({
 
   function change(patch: Partial<StatementValues>) {
     setValues((current) => {
-      const next = { ...current, ...patch, missing: { ...current.missing, ...patch.missing } };
+      const next = {
+        ...current,
+        ...patch,
+        missing: { ...current.missing, ...patch.missing },
+        domicile: { ...current.domicile, ...patch.domicile },
+      };
       pending.current = next;
       return next;
     });
@@ -163,7 +177,7 @@ export function StatementForm({
   }
 
   async function sign() {
-    const found = problemsOf(values, confirmed);
+    const found = problemsOf(values, confirmed, statement.declarant);
     setProblems(found);
     if (found.length > 0 || blocked) return;
     if (timer.current) clearTimeout(timer.current);
@@ -175,7 +189,39 @@ export function StatementForm({
   const missing = missingFieldsOf(statement);
   const { declarant, event } = statement;
   const problemOf = (problem: StatementProblem) =>
-    problems.includes(problem) ? i18n._(problemMessages[problem]) : null;
+    problems.includes(problem)
+      ? i18n._(
+          problem in problemMessages
+            ? problemMessages[problem as keyof typeof problemMessages]
+            : declaredProblem
+        )
+      : null;
+  const absent = (field: StatementDeclaredField) => values.notApplicable.includes(field);
+  const toggleAbsent = (field: StatementDeclaredField, on: boolean) =>
+    change({
+      notApplicable: on
+        ? [...values.notApplicable, field]
+        : values.notApplicable.filter((each) => each !== field),
+    });
+  const declared = (field: StatementDeclaredField): DeclaredState => ({
+    field,
+    absent: absent(field),
+    error: problemOf(field),
+  });
+  const domicileInput = (part: DomicilePart, testId: string, field?: StatementDeclaredField) => (
+    <Input
+      id={`${ids}-domicile-${part}`}
+      data-testid={testId}
+      className="h-11"
+      maxLength={part === 'street' || part === 'locality' ? 200 : 20}
+      autoComplete="off"
+      disabled={field ? absent(field) : false}
+      value={field && absent(field) ? '' : values.domicile[part]}
+      aria-invalid={field ? problems.includes(field) : undefined}
+      onChange={(e) => change({ domicile: { ...values.domicile, [part]: e.target.value } })}
+    />
+  );
+  const shownMissing = missing.filter((field) => field !== 'birthPlace');
 
   return (
     <div className="grid gap-6" data-testid="statement-form">
@@ -214,25 +260,148 @@ export function StatementForm({
                 <Trans>Părinții</Trans>
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field id={`${ids}-father`} label={t`Tatăl, prenumele`}>
+                <Field
+                  id={`${ids}-father`}
+                  label={t`Tatăl, prenumele`}
+                  declared={declared('parentOne')}
+                  onAbsent={toggleAbsent}
+                >
                   <Input
                     id={`${ids}-father`}
                     data-testid="statement-parent-one"
                     className="h-11"
                     autoComplete="off"
-                    value={values.parentOne}
+                    disabled={absent('parentOne')}
+                    value={absent('parentOne') ? '' : values.parentOne}
+                    aria-invalid={problems.includes('parentOne')}
                     onChange={(e) => change({ parentOne: e.target.value })}
                   />
                 </Field>
-                <Field id={`${ids}-mother`} label={t`Mama, prenumele`}>
+                <Field
+                  id={`${ids}-mother`}
+                  label={t`Mama, prenumele`}
+                  declared={declared('parentTwo')}
+                  onAbsent={toggleAbsent}
+                >
                   <Input
                     id={`${ids}-mother`}
                     data-testid="statement-parent-two"
                     className="h-11"
                     autoComplete="off"
-                    value={values.parentTwo}
+                    disabled={absent('parentTwo')}
+                    value={absent('parentTwo') ? '' : values.parentTwo}
+                    aria-invalid={problems.includes('parentTwo')}
                     onChange={(e) => change({ parentTwo: e.target.value })}
                   />
+                </Field>
+              </div>
+            </div>
+            <div className="grid gap-3 p-4 sm:p-5" data-testid="statement-birth">
+              <h2 className="text-base font-semibold">
+                <Trans>Locul nașterii</Trans>
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {declarant.birthPlace === null ? (
+                  <Field
+                    id={`${ids}-birthPlace`}
+                    label={t`Localitatea`}
+                    declared={declared('birthPlace')}
+                    onAbsent={toggleAbsent}
+                  >
+                    <Input
+                      id={`${ids}-birthPlace`}
+                      data-testid="statement-missing-birthPlace"
+                      className="h-11"
+                      maxLength={200}
+                      autoComplete="off"
+                      disabled={absent('birthPlace')}
+                      value={absent('birthPlace') ? '' : (values.missing.birthPlace ?? '')}
+                      aria-invalid={problems.includes('birthPlace')}
+                      onChange={(e) => change({ missing: { birthPlace: e.target.value } })}
+                    />
+                  </Field>
+                ) : (
+                  <div className="grid content-start gap-1.5">
+                    <p className="text-sm font-medium">
+                      <Trans>Localitatea</Trans>
+                    </p>
+                    <p className="flex min-h-11 items-center" data-testid="statement-birth-place">
+                      {declarant.birthPlace}
+                    </p>
+                  </div>
+                )}
+                <Field
+                  id={`${ids}-birth-county`}
+                  label={t`Județul`}
+                  declared={declared('birthCounty')}
+                  onAbsent={toggleAbsent}
+                >
+                  <CountySelect
+                    id={`${ids}-birth-county`}
+                    testId="statement-birth-county"
+                    disabled={absent('birthCounty')}
+                    value={absent('birthCounty') ? '' : values.birthCounty}
+                    invalid={problems.includes('birthCounty')}
+                    onChange={(birthCounty) => change({ birthCounty })}
+                  />
+                </Field>
+              </div>
+            </div>
+            <div className="grid gap-3 p-4 sm:p-5" data-testid="statement-domicile">
+              <h2 className="text-base font-semibold">
+                <Trans>Domiciliul</Trans>
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  id={`${ids}-domicile-county`}
+                  label={t`Județul`}
+                  declared={declared('domicileCounty')}
+                  onAbsent={toggleAbsent}
+                >
+                  <CountySelect
+                    id={`${ids}-domicile-county`}
+                    testId="statement-domicile-county"
+                    disabled={absent('domicileCounty')}
+                    value={absent('domicileCounty') ? '' : values.domicile.county}
+                    invalid={problems.includes('domicileCounty')}
+                    onChange={(county) => change({ domicile: { ...values.domicile, county } })}
+                  />
+                </Field>
+                <Field
+                  id={`${ids}-domicile-locality`}
+                  label={t`Localitatea`}
+                  declared={declared('domicileLocality')}
+                  onAbsent={toggleAbsent}
+                >
+                  {domicileInput('locality', 'statement-domicile-locality', 'domicileLocality')}
+                </Field>
+              </div>
+              <Field
+                id={`${ids}-domicile-street`}
+                label={t`Strada`}
+                declared={declared('domicileStreet')}
+                onAbsent={toggleAbsent}
+              >
+                {domicileInput('street', 'statement-domicile-street', 'domicileStreet')}
+              </Field>
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                <Field id={`${ids}-domicile-number`} label={t`Nr.`}>
+                  {domicileInput('number', 'statement-domicile-number')}
+                </Field>
+                <Field id={`${ids}-domicile-block`} label={t`Bl.`}>
+                  {domicileInput('block', 'statement-domicile-block')}
+                </Field>
+                <Field id={`${ids}-domicile-entrance`} label={t`Sc.`}>
+                  {domicileInput('entrance', 'statement-domicile-entrance')}
+                </Field>
+                <Field id={`${ids}-domicile-floor`} label={t`Et.`}>
+                  {domicileInput('floor', 'statement-domicile-floor')}
+                </Field>
+                <Field id={`${ids}-domicile-apartment`} label={t`Ap.`}>
+                  {domicileInput('apartment', 'statement-domicile-apartment')}
+                </Field>
+                <Field id={`${ids}-domicile-sector`} label={t`Sector`}>
+                  {domicileInput('sector', 'statement-domicile-sector')}
                 </Field>
               </div>
             </div>
@@ -242,6 +411,8 @@ export function StatementForm({
               change={change}
               photo={photo}
               idNumberError={problemOf('idNumber')}
+              declared={declared}
+              onAbsent={toggleAbsent}
               slot={
                 <StatementIdPhotoSlot
                   participantId={participantId}
@@ -296,9 +467,6 @@ export function StatementForm({
                   {declarant.birthPlace !== null && `, ${declarant.birthPlace}`}
                 </Fact>
               )}
-              {declarant.homeAddress !== null && (
-                <Fact label={t`Domiciliul`}>{declarant.homeAddress}</Fact>
-              )}
               {declarant.profession !== null && (
                 <Fact label={t`Profesia`}>{declarant.profession}</Fact>
               )}
@@ -313,18 +481,24 @@ export function StatementForm({
               )}
             </Facts>
 
-            {missing.length > 0 && (
+            {shownMissing.length > 0 && (
               <div className="grid gap-3 border-t pt-4" data-testid="statement-missing-fields">
                 <p className="text-sm text-muted-foreground">
                   <Trans>
                     Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație.
                   </Trans>
                 </p>
-                {missing.map((field) => (
+                {shownMissing.map((field) => (
                   <Field
                     key={field}
                     id={`${ids}-${field}`}
                     label={i18n._(workerFieldLabels[field])}
+                    declared={
+                      declaredWorkerFields.has(field)
+                        ? declared(field as StatementDeclaredField)
+                        : undefined
+                    }
+                    onAbsent={toggleAbsent}
                   >
                     <Input
                       id={`${ids}-${field}`}
@@ -334,8 +508,15 @@ export function StatementForm({
                       inputMode={field === 'cnp' ? 'numeric' : undefined}
                       maxLength={field === 'cnp' ? 13 : 500}
                       autoComplete="off"
-                      value={values.missing[field] ?? ''}
-                      aria-invalid={field === 'cnp' && problems.includes('cnp')}
+                      disabled={field === 'profession' && absent('profession')}
+                      value={
+                        field === 'profession' && absent('profession')
+                          ? ''
+                          : (values.missing[field] ?? '')
+                      }
+                      aria-invalid={
+                        (field === 'cnp' || field === 'profession') && problems.includes(field)
+                      }
                       onChange={(e) => change({ missing: { [field]: e.target.value } })}
                     />
                     {field === 'cnp' && <FieldError message={problemOf('cnp')} />}
@@ -433,6 +614,8 @@ function IdBlock({
   change,
   photo,
   idNumberError,
+  declared,
+  onAbsent,
   slot,
 }: {
   ids: string;
@@ -440,10 +623,14 @@ function IdBlock({
   change: (patch: Partial<StatementValues>) => void;
   photo: PhotoState;
   idNumberError: string | null;
+  declared: (field: StatementDeclaredField) => DeclaredState;
+  onAbsent: (field: StatementDeclaredField, on: boolean) => void;
   slot: ReactNode;
 }) {
   const { t } = useLingui();
   const ci = values.idType === 'ci';
+  const issuer = declared('idIssuer');
+  const issuedOn = declared('idIssuedOn');
   const photoMessages: Record<Exclude<PhotoState, 'none' | 'kept'>, string> = {
     uploading: t`Se trimite poza…`,
     failed: t`Poza nu a putut fi trimisă. Încearcă din nou sau completează doar datele.`,
@@ -498,24 +685,38 @@ function IdBlock({
           </Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field id={`${ids}-id-issuer`} label={t`Eliberat de`}>
+          <Field
+            id={`${ids}-id-issuer`}
+            label={t`Eliberat de`}
+            declared={issuer}
+            onAbsent={onAbsent}
+          >
             <Input
               id={`${ids}-id-issuer`}
               data-testid="statement-id-issuer"
               className="h-11"
               maxLength={200}
               autoComplete="off"
-              value={values.idIssuer}
+              disabled={issuer.absent}
+              value={issuer.absent ? '' : values.idIssuer}
+              aria-invalid={issuer.error !== null}
               onChange={(e) => change({ idIssuer: e.target.value })}
             />
           </Field>
-          <Field id={`${ids}-id-issued-on`} label={t`Eliberat la`}>
+          <Field
+            id={`${ids}-id-issued-on`}
+            label={t`Eliberat la`}
+            declared={issuedOn}
+            onAbsent={onAbsent}
+          >
             <Input
               id={`${ids}-id-issued-on`}
               data-testid="statement-id-issued-on"
               className="h-11"
               type="date"
-              value={values.idIssuedOn}
+              disabled={issuedOn.absent}
+              value={issuedOn.absent ? '' : values.idIssuedOn}
+              aria-invalid={issuedOn.error !== null}
               onChange={(e) => change({ idIssuedOn: e.target.value })}
             />
           </Field>
@@ -600,12 +801,80 @@ function SaveStatus({ state }: { state: SaveState }) {
   );
 }
 
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+type DeclaredState = {
+  field: StatementDeclaredField;
+  absent: boolean;
+  error: string | null;
+};
+
+function Field({
+  id,
+  label,
+  declared,
+  onAbsent,
+  children,
+}: {
+  id: string;
+  label: string;
+  declared?: DeclaredState;
+  onAbsent?: (field: StatementDeclaredField, on: boolean) => void;
+  children: ReactNode;
+}) {
   return (
     <div className="grid content-start gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
+      {declared && onAbsent && (
+        <>
+          <Label className="flex min-h-9 w-fit items-center gap-2 text-sm font-normal text-muted-foreground">
+            <Checkbox
+              data-testid={`statement-absent-${declared.field}`}
+              checked={declared.absent}
+              onCheckedChange={(checked) => onAbsent(declared.field, checked === true)}
+            />
+            <Trans>nu e cazul</Trans>
+          </Label>
+          <FieldError message={declared.error} />
+        </>
+      )}
     </div>
+  );
+}
+
+function CountySelect({
+  id,
+  testId,
+  value,
+  disabled,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  testId: string;
+  value: string;
+  disabled: boolean;
+  invalid: boolean;
+  onChange: (county: string) => void;
+}) {
+  const { t } = useLingui();
+  const listed = value === '' || romanianCounties.some((county) => county.name === value);
+  return (
+    <NativeSelect
+      id={id}
+      data-testid={testId}
+      value={value}
+      disabled={disabled}
+      aria-invalid={invalid}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <NativeSelectOption value="">{t`Alege județul`}</NativeSelectOption>
+      {!listed && <NativeSelectOption value={value}>{value}</NativeSelectOption>}
+      {romanianCounties.map((county) => (
+        <NativeSelectOption key={county.code} value={county.name}>
+          {county.name}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
   );
 }
 

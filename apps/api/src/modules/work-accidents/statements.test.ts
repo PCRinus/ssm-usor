@@ -196,6 +196,60 @@ it('lists the statements with the workers who can be asked, the victim first', a
   expect(body.candidates[0]!.victimId).toBe(victimId);
 });
 
+it('tells which workers cannot sign yet and why, on the candidates and on the open requests', async () => {
+  const agreement = (overrides: Record<string, unknown>) => ({
+    state: 'signed_on_paper',
+    text_version: 1,
+    storage_path: null,
+    employee_signed_at: null,
+    employer_signed_at: null,
+    employee_signing_agreement_renewals: null,
+    ...overrides,
+  });
+  const renewal = {
+    text_version: 2,
+    storage_path: 'renewal.pdf',
+    employee_signed_at: '2026-12-04T08:30:00Z',
+  };
+  upstream(
+    () => [
+      statement({
+        state: 'requested',
+        signed_at: null,
+        signed_pdf_path: null,
+        employees: {
+          ...employee(ioana),
+          employee_signing_agreements: agreement({ employee_signing_agreement_renewals: renewal }),
+        },
+      }),
+    ],
+    {
+      '/rest/v1/employees': () => [
+        { ...employee(andrei), client_workplaces: null, employee_signing_agreements: [] },
+        {
+          ...employee(ioana),
+          client_workplaces: null,
+          employee_signing_agreements: agreement({}),
+        },
+        {
+          ...employee(florin),
+          client_workplaces: null,
+          employee_signing_agreements: agreement({ state: 'withdrawn' }),
+        },
+      ],
+    }
+  );
+  const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
+  expect(body.statements[0]!.agreement).toBe('awaiting_employer');
+  expect(body.candidates.map(({ name, reach, agreement }) => [name, reach, agreement])).toEqual([
+    ['Andrei Mihăilescu', 'unreachable', 'none'],
+    ['Florin Stan', 'withdrawn', 'withdrawn'],
+    ['Ioana Pătrașcu', 'participant', 'old_text'],
+  ]);
+  const [listed] = callsTo('/rest/v1/employees');
+  expect(listed!.url.searchParams.get('select')).toContain('employee_signing_agreement_renewals');
+});
+
 it('shows the ID photo only to a member on the case commission', async () => {
   upstream(() => [statement()], { [commissionCheck]: () => true });
   const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());

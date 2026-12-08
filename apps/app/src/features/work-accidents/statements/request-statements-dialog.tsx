@@ -20,7 +20,11 @@ import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 
-import { type StatementCandidate, statementFailure } from './statement-format';
+import {
+  agreementStandingLines,
+  type StatementCandidate,
+  statementFailure,
+} from './statement-format';
 import { useStatementsCache } from './statements-cache';
 
 type AskedRole = 'victim' | 'witness' | 'other';
@@ -198,14 +202,24 @@ function RequestForm({
                     <span className="text-muted-foreground">
                       , {[candidate.jobTitle, candidate.workplace].filter(Boolean).join(', ')}
                     </span>
-                    {candidate.reach !== 'participant' && (
+                    {candidate.reach === 'invitable' && (
                       <span className="block text-xs text-muted-foreground">
-                        {withdrawn
-                          ? 'A retras acordul. Declarația se ia pe hârtie.'
-                          : candidate.reach === 'invitable'
-                            ? 'Nu e încă în portal: primește invitația.'
-                            : 'Nu are e-mail sau telefon: declarația se ia pe hârtie.'}
+                        Nu e încă în portal: primește invitația.
                       </span>
+                    )}
+                    {candidate.reach === 'unreachable' ? (
+                      <span className="block text-xs text-muted-foreground">
+                        Nu are e-mail sau telefon: declarația se ia pe hârtie.
+                      </span>
+                    ) : (
+                      candidate.agreement && (
+                        <span
+                          className="block text-xs text-muted-foreground"
+                          data-testid="request-statements-agreement"
+                        >
+                          {agreementStandingLines[candidate.agreement]}
+                        </span>
+                      )
                     )}
                   </label>
                   {withdrawn && (
@@ -237,7 +251,9 @@ function RequestForm({
                         }
                       >
                         {candidate.victimId && (
-                          <NativeSelectOption value="victim">Victimă</NativeSelectOption>
+                          <NativeSelectOption value="victim">
+                            Persoana accidentată
+                          </NativeSelectOption>
                         )}
                         <NativeSelectOption value="witness">Martor</NativeSelectOption>
                         <NativeSelectOption value="other">Altă persoană</NativeSelectOption>

@@ -202,7 +202,7 @@ function PaperForm({
                     onChange={(event) => setRole(event.target.value as PaperRole)}
                   >
                     {chosen.victimId && (
-                      <NativeSelectOption value="victim">Victimă</NativeSelectOption>
+                      <NativeSelectOption value="victim">Persoana accidentată</NativeSelectOption>
                     )}
                     <NativeSelectOption value="witness">Martor</NativeSelectOption>
                     <NativeSelectOption value="other">Altă persoană</NativeSelectOption>

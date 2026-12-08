@@ -17502,6 +17502,21 @@ export const SigningAgreementResponseAgreementAwaiting = {
   employer: 'employer',
 } as const;
 
+export type SigningAgreementResponseAgreementRenewalTextVersion =
+  (typeof SigningAgreementResponseAgreementRenewalTextVersion)[keyof typeof SigningAgreementResponseAgreementRenewalTextVersion];
+
+export const SigningAgreementResponseAgreementRenewalTextVersion = {
+  NUMBER_2: 2,
+} as const;
+
+/**
+ * @nullable
+ */
+export type SigningAgreementResponseAgreementRenewal = {
+  textVersion: SigningAgreementResponseAgreementRenewalTextVersion;
+  employeeSignedAt: string;
+} | null;
+
 /**
  * @nullable
  */
@@ -17531,6 +17546,8 @@ export type SigningAgreementResponseAgreement = {
   employerSignedAt: string | null;
   /** @nullable */
   awaiting: SigningAgreementResponseAgreementAwaiting;
+  /** @nullable */
+  renewal: SigningAgreementResponseAgreementRenewal;
   /** @nullable */
   withdrawal: SigningAgreementResponseAgreementWithdrawal;
 } | null;
@@ -17661,6 +17678,7 @@ export const SignSessionResponseFailedItemReason = {
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
+  statement_request_again: 'statement_request_again',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -17707,6 +17725,7 @@ export const SignSessionResponseAgreementsItemReason = {
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
+  statement_request_again: 'statement_request_again',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -17765,6 +17784,7 @@ export const SignSessionResponseStatementsItemReason = {
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
+  statement_request_again: 'statement_request_again',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -19316,6 +19336,20 @@ export const WorkAccidentStatementsResponseStatementsItemState = {
 /**
  * @nullable
  */
+export type WorkAccidentStatementsResponseStatementsItemAgreement =
+  | (typeof WorkAccidentStatementsResponseStatementsItemAgreement)[keyof typeof WorkAccidentStatementsResponseStatementsItemAgreement]
+  | null;
+
+export const WorkAccidentStatementsResponseStatementsItemAgreement = {
+  none: 'none',
+  old_text: 'old_text',
+  awaiting_employer: 'awaiting_employer',
+  withdrawn: 'withdrawn',
+} as const;
+
+/**
+ * @nullable
+ */
 export type WorkAccidentStatementsResponseStatementsItemNotifiedChannel =
   | (typeof WorkAccidentStatementsResponseStatementsItemNotifiedChannel)[keyof typeof WorkAccidentStatementsResponseStatementsItemNotifiedChannel]
   | null;
@@ -19342,6 +19376,8 @@ export type WorkAccidentStatementsResponseStatementsItem = {
   declarantName: string;
   /** @nullable */
   employeeId: string | null;
+  /** @nullable */
+  agreement: WorkAccidentStatementsResponseStatementsItemAgreement;
   /** @nullable */
   declarantJobTitle: string | null;
   /** @nullable */
@@ -19386,6 +19422,20 @@ export const WorkAccidentStatementsResponseCandidatesItemReach = {
   withdrawn: 'withdrawn',
 } as const;
 
+/**
+ * @nullable
+ */
+export type WorkAccidentStatementsResponseCandidatesItemAgreement =
+  | (typeof WorkAccidentStatementsResponseCandidatesItemAgreement)[keyof typeof WorkAccidentStatementsResponseCandidatesItemAgreement]
+  | null;
+
+export const WorkAccidentStatementsResponseCandidatesItemAgreement = {
+  none: 'none',
+  old_text: 'old_text',
+  awaiting_employer: 'awaiting_employer',
+  withdrawn: 'withdrawn',
+} as const;
+
 export type WorkAccidentStatementsResponseCandidatesItem = {
   employeeId: string;
   name: string;
@@ -19395,6 +19445,8 @@ export type WorkAccidentStatementsResponseCandidatesItem = {
   /** @nullable */
   victimId: string | null;
   reach: WorkAccidentStatementsResponseCandidatesItemReach;
+  /** @nullable */
+  agreement: WorkAccidentStatementsResponseCandidatesItemAgreement;
 };
 
 export interface WorkAccidentStatementsResponse {
@@ -19427,6 +19479,20 @@ export const RequestWorkAccidentStatementsResponseStatementsItemState = {
 /**
  * @nullable
  */
+export type RequestWorkAccidentStatementsResponseStatementsItemAgreement =
+  | (typeof RequestWorkAccidentStatementsResponseStatementsItemAgreement)[keyof typeof RequestWorkAccidentStatementsResponseStatementsItemAgreement]
+  | null;
+
+export const RequestWorkAccidentStatementsResponseStatementsItemAgreement = {
+  none: 'none',
+  old_text: 'old_text',
+  awaiting_employer: 'awaiting_employer',
+  withdrawn: 'withdrawn',
+} as const;
+
+/**
+ * @nullable
+ */
 export type RequestWorkAccidentStatementsResponseStatementsItemNotifiedChannel =
   | (typeof RequestWorkAccidentStatementsResponseStatementsItemNotifiedChannel)[keyof typeof RequestWorkAccidentStatementsResponseStatementsItemNotifiedChannel]
   | null;
@@ -19453,6 +19519,8 @@ export type RequestWorkAccidentStatementsResponseStatementsItem = {
   declarantName: string;
   /** @nullable */
   employeeId: string | null;
+  /** @nullable */
+  agreement: RequestWorkAccidentStatementsResponseStatementsItemAgreement;
   /** @nullable */
   declarantJobTitle: string | null;
   /** @nullable */
@@ -19497,6 +19565,20 @@ export const RequestWorkAccidentStatementsResponseCandidatesItemReach = {
   withdrawn: 'withdrawn',
 } as const;
 
+/**
+ * @nullable
+ */
+export type RequestWorkAccidentStatementsResponseCandidatesItemAgreement =
+  | (typeof RequestWorkAccidentStatementsResponseCandidatesItemAgreement)[keyof typeof RequestWorkAccidentStatementsResponseCandidatesItemAgreement]
+  | null;
+
+export const RequestWorkAccidentStatementsResponseCandidatesItemAgreement = {
+  none: 'none',
+  old_text: 'old_text',
+  awaiting_employer: 'awaiting_employer',
+  withdrawn: 'withdrawn',
+} as const;
+
 export type RequestWorkAccidentStatementsResponseCandidatesItem = {
   employeeId: string;
   name: string;
@@ -19506,6 +19588,8 @@ export type RequestWorkAccidentStatementsResponseCandidatesItem = {
   /** @nullable */
   victimId: string | null;
   reach: RequestWorkAccidentStatementsResponseCandidatesItemReach;
+  /** @nullable */
+  agreement: RequestWorkAccidentStatementsResponseCandidatesItemAgreement;
 };
 
 export interface RequestWorkAccidentStatementsResponse {
