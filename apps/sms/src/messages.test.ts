@@ -190,10 +190,12 @@ describe('statementRequestText', () => {
     expect(
       statementRequestText({ to: '+40731000902', portalUrl: 'https://portal.ssmusor.ro' })
     ).toBe(
-      'Ti se cere o declaratie despre un eveniment de la locul de munca. O scrii si o semnezi in portalul SSM Usor: https://portal.ssmusor.ro'
+      'Ti se cere o declaratie despre un eveniment. O scrii si o semnezi in portalul SSM Usor: https://portal.ssmusor.ro'
     );
     expect(
       statementRequestText({ to: '+4915112345678', portalUrl: 'https://portal.ssmusor.ro' })
-    ).toContain('Write and sign it in the SSM Usor portal');
+    ).toBe(
+      'You are asked for a statement about an event. Write and sign it in the SSM Usor portal: https://portal.ssmusor.ro'
+    );
   });
 });

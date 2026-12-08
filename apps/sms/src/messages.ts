@@ -138,7 +138,7 @@ export function signatureRequestText({ to, count, signUrl, place }: SignatureReq
 
 export function statementRequestText({ to, portalUrl }: StatementRequestSms) {
   if (languageOf(to) === 'ro') {
-    return `Ti se cere o declaratie despre un eveniment de la locul de munca. O scrii si o semnezi in portalul SSM Usor: ${portalUrl}`;
+    return `Ti se cere o declaratie despre un eveniment. O scrii si o semnezi in portalul SSM Usor: ${portalUrl}`;
   }
-  return `You are asked for a statement about an event at work. Write and sign it in the SSM Usor portal: ${portalUrl}`;
+  return `You are asked for a statement about an event. Write and sign it in the SSM Usor portal: ${portalUrl}`;
 }

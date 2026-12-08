@@ -228,6 +228,7 @@ function Ask({
             <Button
               type="button"
               variant={main ? 'default' : 'secondary'}
+              className="max-sm:w-full"
               data-testid="medical-declaration-request"
               onClick={onAsk}
             >
@@ -237,7 +238,8 @@ function Ask({
           )}
           <Button
             type="button"
-            variant={askable ? 'ghost' : main ? 'default' : 'secondary'}
+            variant={!askable && main ? 'default' : 'secondary'}
+            className="max-sm:w-full"
             data-testid="medical-declaration-paper"
             onClick={onPaper}
           >
@@ -282,7 +284,7 @@ function DeclarationRow({
       void cache.store(
         await resendWorkAccidentStatement(clientId, caseId, declaration.id, request)
       );
-      toast.success(`Am trimis din nou cererea către ${declaration.declarantName}.`);
+      toast.success('Am trimis din nou cererea.');
     } catch (cause) {
       toast.error(statementFailure(cause, 'Nu am putut trimite din nou cererea.'));
     } finally {
@@ -330,7 +332,7 @@ function DeclarationRow({
     <div
       data-testid="medical-declaration-row"
       data-state={declaration.state}
-      className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem] sm:items-center"
+      className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center"
     >
       <div className="grid gap-0.5">
         <Masked className="font-medium">{declaration.declarantName}</Masked>
@@ -360,37 +362,46 @@ function DeclarationRow({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-1 sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {action ?? download}
-        {!readOnly && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Mai multe pentru declarație"
-                data-testid="medical-declaration-more"
-              >
-                <MoreHorizontal aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {declaration.state === 'requested' && (
+        {!readOnly &&
+          (declaration.state === 'requested' ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Mai multe pentru declarație"
+                  data-testid="medical-declaration-more"
+                >
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem data-testid="medical-declaration-to-paper" onSelect={onPaper}>
                   <Upload aria-hidden="true" />A dat-o pe hârtie
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                variant="destructive"
-                data-testid="medical-declaration-void"
-                onSelect={onVoid}
-              >
-                Anulează declarația
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+                <DropdownMenuItem
+                  variant="destructive"
+                  data-testid="medical-declaration-void"
+                  onSelect={onVoid}
+                >
+                  Anulează declarația
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive-soft"
+              data-testid="medical-declaration-void"
+              onClick={onVoid}
+            >
+              Anulează declarația
+            </Button>
+          ))}
       </div>
     </div>
   );
@@ -436,7 +447,7 @@ function RequestDeclarationDialog({
           'Cererea nu a ajuns la nimeni: lucrătorul nu are e-mail sau telefon. Adaugă unul în datele lui sau ia declarația pe hârtie.'
         );
       } else {
-        toast.success(`Am cerut declarația lui ${candidate.name}.`);
+        toast.success('Am cerut declarația.');
       }
       onClose();
     } catch (cause) {
@@ -449,7 +460,11 @@ function RequestDeclarationDialog({
       open={open}
       destructive={false}
       testId="medical-declaration-request"
-      title={`Ceri declarația lui ${candidate.name}?`}
+      title={
+        <>
+          Ceri declarația lui <Masked>{candidate.name}</Masked>?
+        </>
+      }
       confirmLabel="Cere declarația"
       pendingLabel="Se trimite…"
       error={failure}

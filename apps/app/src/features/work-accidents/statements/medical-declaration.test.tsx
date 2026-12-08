@@ -296,8 +296,8 @@ describe('the worker’s declaration step', () => {
     mount();
     const row = await screen.findByTestId('medical-declaration-row');
     expect(row.textContent).toContain('Semnată');
-    await user.click(within(row).getByTestId('medical-declaration-more'));
-    await user.click(await screen.findByTestId('medical-declaration-void'));
+    expect(within(row).queryByTestId('medical-declaration-more')).toBeNull();
+    await user.click(within(row).getByRole('button', { name: 'Anulează declarația' }));
     const dialog = await screen.findByTestId('void-statement-dialog');
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
   });

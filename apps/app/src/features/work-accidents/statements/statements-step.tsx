@@ -264,7 +264,7 @@ function StatementRow({
     setResending(true);
     try {
       void cache.store(await resendWorkAccidentStatement(clientId, caseId, statement.id, request));
-      toast.success(`Am trimis din nou cererea către ${statement.declarantName}.`);
+      toast.success('Am trimis din nou cererea.');
     } catch (cause) {
       toast.error(statementFailure(cause, 'Nu am putut trimite din nou cererea.'));
     } finally {
