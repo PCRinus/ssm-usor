@@ -3,15 +3,8 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { Download, FilePlus2, Stamp } from 'lucide-react';
-import { useState } from 'react';
 
-import {
-  type CaseDocument,
-  caseDocumentFailure,
-  isUnfilled,
-  revisionsOf,
-  useCaseDocumentActions,
-} from './case-documents';
+import { type CaseDocument, revisionsOf, useCaseDocumentRun } from './case-documents';
 import type { AccidentCase } from './steps/step-parts';
 
 type PlannedSending = Extract<WorkAccidentCoverLetterSending, { type: 'planned' }>;
@@ -38,26 +31,10 @@ export function CoverLetter({
   onIssued: (revisionId: string) => void;
 }) {
   const { draft } = revisionsOf(letter);
-  const actions = useCaseDocumentActions(accident);
-  const [error, setError] = useState<string | null>(null);
-  const [unfilled, setUnfilled] = useState(false);
-
-  async function attempt(action: () => Promise<void>, fallback: string) {
-    onBusyChange(true);
-    setError(null);
-    try {
-      await action();
-    } catch (cause) {
-      if (isUnfilled(cause)) setUnfilled(true);
-      else setError(caseDocumentFailure(cause, fallback));
-    } finally {
-      onBusyChange(false);
-    }
-  }
+  const { actions, attempt, error, unfilled } = useCaseDocumentRun(accident, onBusyChange);
 
   const generate = () =>
     attempt(async () => {
-      setUnfilled(false);
       const { document } = await actions.generate('accident_cover_letter', { sending: planned });
       const generated = revisionsOf(document).draft;
       if (generated && document.coverLetterDraftVersion) {
@@ -75,7 +52,6 @@ export function CoverLetter({
         acceptUnfilled,
         letter.coverLetterDraftVersion
       );
-      setUnfilled(false);
       const issued = revisionsOf(document).issued;
       if (issued) onIssued(issued.id);
       toast.success('Scrisoarea de însoțire a fost emisă și bifată la documente.');

@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   printedDate,
   type WorkAccidentDocumentTypeKey,
-  workAccidentSendingAnswers,
   workAccidentSendingChannels,
   type WorkAccidentStepKey,
 } from '@ssm-usor/contracts';
@@ -20,10 +19,9 @@ import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { replayMask } from '@/app/observability/replay-masking';
@@ -43,13 +41,19 @@ import {
 } from './case-documents';
 import { CoverLetter } from './cover-letter';
 import { currentEvidence } from './evidence-files';
+import {
+  sendingAnswerPayload,
+  sendingAnswerSchema,
+  type SendingAnswerValues,
+} from './sending-answer';
+import { SendingAnswerFields } from './sending-answer-dialog';
 import type { AccidentCase, AccidentStep } from './steps/step-parts';
 import { useCaseActions } from './use-case-actions';
 import { eventDay, stepTitle } from './work-accident-format';
-import { answerLabels, channelLabels } from './work-accident-labels';
+import { channelLabels } from './work-accident-labels';
 
 const sendingFormSchema = (min: string) =>
-  z.object({
+  sendingAnswerSchema.extend({
     sentOn: z
       .string()
       .refine((value) => isoToDate(value) !== undefined, 'Alege data trimiterii.')
@@ -59,9 +63,6 @@ const sendingFormSchema = (min: string) =>
       ),
     recipient: z.string().trim().min(1, 'Scrie cui ai trimis.').max(300),
     channel: z.enum(workAccidentSendingChannels),
-    registrationNumber: z.string().max(150),
-    answer: z.union([z.enum(workAccidentSendingAnswers), z.literal('')]),
-    answerNote: z.string().max(4000),
     evidenceFileIds: z.array(z.string()),
     documentRevisionIds: z.array(z.string()),
     complete: z.boolean(),
@@ -194,9 +195,7 @@ function SendingForm({
         sentOn: values.sentOn,
         recipient: values.recipient.trim(),
         channel: values.channel,
-        registrationNumber: values.registrationNumber.trim() || null,
-        answer: values.answer || null,
-        answerNote: values.answerNote.trim() || null,
+        ...sendingAnswerPayload(values),
         evidenceFileIds: values.evidenceFileIds,
         documentRevisionIds:
           currentLetter && generated?.checked
@@ -291,43 +290,12 @@ function SendingForm({
               {...form.register('recipient')}
             />
           </Field>
-          <Field
-            id="sending-number"
-            label="Număr de înregistrare primit"
-            mark="optional"
-            className="sm:col-span-2"
-          >
-            <Input
-              id="sending-number"
-              data-testid="sending-number"
-              autoComplete="off"
-              disabled={busy}
-              {...form.register('registrationNumber')}
-            />
-          </Field>
-          <Field id="sending-answer" label="Răspunsul primit" mark="optional">
-            <NativeSelect
-              id="sending-answer"
-              data-testid="sending-answer"
-              disabled={busy}
-              {...form.register('answer')}
-            >
-              <NativeSelectOption value="">Niciun răspuns încă</NativeSelectOption>
-              {workAccidentSendingAnswers.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {answerLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field id="sending-answer-note" label="Despre răspuns" mark="optional">
-            <Textarea
-              id="sending-answer-note"
-              rows={1}
-              disabled={busy}
-              {...form.register('answerNote')}
-            />
-          </Field>
+          <SendingAnswerFields
+            form={form as unknown as UseFormReturn<SendingAnswerValues>}
+            idPrefix="sending"
+            busy={busy}
+            noteRows={1}
+          />
           {caseDocuments.isError && (
             <div className="sm:col-span-2">
               <LoadFailed

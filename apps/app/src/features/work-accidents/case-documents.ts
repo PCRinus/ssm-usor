@@ -6,6 +6,7 @@ import {
 } from '@ssm-usor/contracts';
 import { saveFile } from '@ssm-usor/ui/lib/save-file';
 import type { QueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import {
   downloadWorkAccidentDocument,
@@ -175,4 +176,34 @@ export function useCaseDocumentActions(accident: CaseIds) {
       saveFile(await response.blob(), link.fileName);
     },
   };
+}
+
+export function useCaseDocumentRun(accident: CaseIds, onBusyChange?: (busy: boolean) => void) {
+  const actions = useCaseDocumentActions(accident);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [unfilled, setUnfilled] = useState(false);
+
+  async function attempt(action: () => Promise<unknown>, failure: string) {
+    setBusy(true);
+    onBusyChange?.(true);
+    setError(null);
+    try {
+      await action();
+      setUnfilled(false);
+      return 'done';
+    } catch (cause) {
+      if (isUnfilled(cause)) {
+        setUnfilled(true);
+        return 'unfilled';
+      }
+      setError(caseDocumentFailure(cause, failure));
+      return 'failed';
+    } finally {
+      setBusy(false);
+      onBusyChange?.(false);
+    }
+  }
+
+  return { actions, attempt, busy, error, unfilled };
 }

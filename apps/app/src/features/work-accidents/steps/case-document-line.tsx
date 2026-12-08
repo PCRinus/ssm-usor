@@ -28,14 +28,12 @@ import { DocumentConfirmDialog } from '@/features/documents/document-confirm-dia
 import { formatRoDateOf } from '@/lib/dates';
 
 import {
-  caseDocumentFailure,
   type CaseRevision,
   findCaseDocument,
   type GeneratedType,
-  isUnfilled,
   revisionsOf,
   revisionState,
-  useCaseDocumentActions,
+  useCaseDocumentRun,
   useCaseDocuments,
 } from '../case-documents';
 import type { AccidentCase } from './step-parts';
@@ -70,10 +68,8 @@ export function CaseDocumentLine({
   const documents = useCaseDocuments(accident);
   const document = findCaseDocument(documents.data, typeKey);
   const { draft, issued, superseded } = revisionsOf(document);
-  const actions = useCaseDocumentActions(accident);
+  const { actions, attempt, busy, error } = useCaseDocumentRun(accident);
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Confirming>(null);
   const openLink = document && {
     to: '/clienti/$clientId/accidente-de-munca/$caseId/documente/$documentId' as const,
@@ -81,22 +77,8 @@ export function CaseDocumentLine({
     state: openedHere,
   };
 
-  async function run(action: () => Promise<unknown>, failure: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      return true;
-    } catch (cause) {
-      setError(caseDocumentFailure(cause, failure));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const generate = () =>
-    run(async () => {
+    attempt(async () => {
       const response = await actions.generate(typeKey, request?.() ?? {});
       for (const warning of response.warnings ?? []) toast.warning(warning.message);
       toast.success(`„${name}” a fost generat.`);
@@ -104,38 +86,28 @@ export function CaseDocumentLine({
 
   async function issue(acceptUnfilled: boolean) {
     if (!document || !draft) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await actions.issue(document, draft.id, acceptUnfilled);
-      toast.success(`„${name}” a fost emis.`);
-      setConfirming(null);
-    } catch (cause) {
-      if (isUnfilled(cause)) {
-        setConfirming('issueUnfilled');
-        return;
-      }
-      setConfirming(null);
-      setError(caseDocumentFailure(cause, `Nu am putut emite „${name}”. Încearcă din nou.`));
-    } finally {
-      setBusy(false);
-    }
+    const outcome = await attempt(
+      () => actions.issue(document, draft.id, acceptUnfilled),
+      `Nu am putut emite „${name}”. Încearcă din nou.`
+    );
+    setConfirming(outcome === 'unfilled' ? 'issueUnfilled' : null);
+    if (outcome === 'done') toast.success(`„${name}” a fost emis.`);
   }
 
   async function editIssued() {
     if (!document || !issued || !openLink) return;
-    const started = await run(async () => {
+    const started = await attempt(async () => {
       try {
         await actions.startDraft(document, issued.id);
       } catch (cause) {
         if (apiErrorReason(cause) !== 'draft_exists') throw cause;
       }
     }, `Nu am putut porni o ciornă nouă pentru „${name}”. Încearcă din nou.`);
-    if (started) await navigate(openLink);
+    if (started === 'done') await navigate(openLink);
   }
 
   const download = (revision: CaseRevision, format: 'docx' | 'pdf') =>
-    void run(
+    void attempt(
       () => actions.download(document!, revision, format),
       `Nu am putut descărca „${name}”. Verifică conexiunea și încearcă din nou.`
     );

@@ -14,8 +14,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { toast } from '@ssm-usor/ui/lib/toast';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
@@ -23,6 +22,11 @@ import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
+import {
+  sendingAnswerPayload,
+  sendingAnswerSchema,
+  type SendingAnswerValues,
+} from './sending-answer';
 import type { AccidentCase } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
 import { stepTitle } from './work-accident-format';
@@ -30,13 +34,60 @@ import { answerLabels } from './work-accident-labels';
 
 type Sending = AccidentCase['sendings'][number];
 
-const answerFormSchema = z.object({
-  registrationNumber: z.string().max(150),
-  answer: z.union([z.enum(workAccidentSendingAnswers), z.literal('')]),
-  answerNote: z.string().max(4000),
-});
-
-type AnswerFormValues = z.infer<typeof answerFormSchema>;
+export function SendingAnswerFields({
+  form,
+  idPrefix,
+  busy,
+  noteRows,
+}: {
+  form: UseFormReturn<SendingAnswerValues>;
+  idPrefix: string;
+  busy: boolean;
+  noteRows: number;
+}) {
+  return (
+    <>
+      <Field
+        id={`${idPrefix}-number`}
+        label="Număr de înregistrare primit"
+        mark="optional"
+        className="sm:col-span-2"
+      >
+        <Input
+          id={`${idPrefix}-number`}
+          data-testid={`${idPrefix}-number`}
+          autoComplete="off"
+          disabled={busy}
+          {...form.register('registrationNumber')}
+        />
+      </Field>
+      <Field id={`${idPrefix}-answer`} label="Răspunsul primit" mark="optional">
+        <NativeSelect
+          id={`${idPrefix}-answer`}
+          data-testid={`${idPrefix}-answer`}
+          disabled={busy}
+          {...form.register('answer')}
+        >
+          <NativeSelectOption value="">Niciun răspuns încă</NativeSelectOption>
+          {workAccidentSendingAnswers.map((value) => (
+            <NativeSelectOption key={value} value={value}>
+              {answerLabels[value]}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field id={`${idPrefix}-note`} label="Despre răspuns" mark="optional">
+        <Textarea
+          id={`${idPrefix}-note`}
+          data-testid={`${idPrefix}-note`}
+          rows={noteRows}
+          disabled={busy}
+          {...form.register('answerNote')}
+        />
+      </Field>
+    </>
+  );
+}
 
 export function SendingAnswerDialog({
   accident,
@@ -64,8 +115,8 @@ function AnswerForm({
   onClose: () => void;
 }) {
   const actions = useCaseActions(accident);
-  const form = useForm<AnswerFormValues>({
-    resolver: zodResolver(answerFormSchema),
+  const form = useForm<SendingAnswerValues>({
+    resolver: zodResolver(sendingAnswerSchema),
     defaultValues: {
       registrationNumber: sending.registrationNumber ?? '',
       answer: sending.answer ?? '',
@@ -78,11 +129,7 @@ function AnswerForm({
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      await actions.answer(sending.id, {
-        registrationNumber: values.registrationNumber.trim() || null,
-        answer: values.answer || null,
-        answerNote: values.answerNote.trim() || null,
-      });
+      await actions.answer(sending.id, sendingAnswerPayload(values));
       toast.success('Răspunsul a fost salvat.');
       onClose();
     } catch (cause) {
@@ -106,40 +153,7 @@ function AnswerForm({
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5">
-          <Field id="answer-number" label="Număr de înregistrare primit" mark="optional">
-            <Input
-              id="answer-number"
-              data-testid="answer-number"
-              autoComplete="off"
-              disabled={busy}
-              {...form.register('registrationNumber')}
-            />
-          </Field>
-          <Field id="answer-answer" label="Răspunsul primit" mark="optional">
-            <NativeSelect
-              id="answer-answer"
-              data-testid="answer-answer"
-              disabled={busy}
-              {...form.register('answer')}
-            >
-              <NativeSelectOption value="">Niciun răspuns încă</NativeSelectOption>
-              {workAccidentSendingAnswers.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {answerLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field id="answer-note" label="Despre răspuns" mark="optional">
-            <Textarea
-              id="answer-note"
-              data-testid="answer-note"
-              rows={3}
-              disabled={busy}
-              {...replayMask}
-              {...form.register('answerNote')}
-            />
-          </Field>
+          <SendingAnswerFields form={form} idPrefix="answer" busy={busy} noteRows={3} />
         </DialogBody>
         {errors.root?.server && (
           <Notice variant="destructive" data-testid="answer-error" className="mt-4">
