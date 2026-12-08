@@ -607,6 +607,9 @@ export function drawingsReport(
       after: drawing.after,
       look: drawing.look,
       claims: drawing.claims.length,
+      dated: drawing.claims
+        .filter((claim) => claim.verdict === 'dated')
+        .map(({ claim, article, note }) => ({ claim, article, note })),
       language: drawing.language,
       previews: preview
         ? {

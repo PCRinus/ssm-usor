@@ -12,7 +12,7 @@ import {
 } from './checks';
 import { type ModelId, type Usage } from './gateway';
 import { actName, type ActReading } from './law';
-import { datedClaims, flaggedClaims, type Review } from './review';
+import { type Claim, datedClaims, flaggedClaims, type Review } from './review';
 
 export type StepCost = {
   step: string;
@@ -50,6 +50,7 @@ export type DrawingsReport = {
     after: string;
     look: string;
     claims: number;
+    dated: Pick<Claim, 'claim' | 'article' | 'note'>[];
     language: { text: string; problem: string; suggestion: string }[];
     previews: { wide: string; narrow: string } | null;
   }[];
@@ -195,11 +196,19 @@ export function pullRequestBody(result: ChainResult) {
   });
   lines.push('');
   const dated = datedClaims(review);
-  if (dated.length > 0) {
+  const drawingDated = (result.drawings?.kept ?? []).flatMap((drawing) =>
+    drawing.dated.map((claim) => ({ drawing: drawing.n, ...claim }))
+  );
+  if (dated.length > 0 || drawingDated.length > 0) {
     lines.push('Dated references to check:', '');
     for (const claim of dated) {
       lines.push(
         `- ${claim.article ? `(${claim.article}) ` : ''}„${claim.claim}”${claim.note ? `: ${claim.note}` : ''}`
+      );
+    }
+    for (const claim of drawingDated) {
+      lines.push(
+        `- Drawing ${claim.drawing}${claim.article ? ` (${claim.article})` : ''}: „${claim.claim}”${claim.note ? `: ${claim.note}` : ''}`
       );
     }
     lines.push('');
@@ -272,8 +281,13 @@ export function drawingsSection(drawings: DrawingsReport) {
       lines.push(`![${drawing.alt}](${drawing.previews.wide})`, '');
       lines.push(`Narrow: ![${drawing.alt}](${drawing.previews.narrow})`, '');
     }
+    const supported = drawing.claims - drawing.dated.length;
+    const verdict =
+      drawing.dated.length === 0
+        ? `The reviewer found its ${drawing.claims} claim(s) supported.`
+        : `The reviewer found ${supported} of its ${drawing.claims} claim(s) supported and ${drawing.dated.length} dated.`;
     lines.push(
-      `After „${excerpt(drawing.after)}”. Alt: „${drawing.alt}”. The look: ${drawing.look}. The reviewer found its ${drawing.claims} claim(s) supported.`,
+      `After „${excerpt(drawing.after)}”. Alt: „${drawing.alt}”. The look: ${drawing.look}. ${verdict}`,
       ''
     );
     for (const finding of drawing.language) {

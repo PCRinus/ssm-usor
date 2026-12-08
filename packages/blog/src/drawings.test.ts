@@ -242,7 +242,7 @@ describe('drawPost', () => {
     ]);
   });
 
-  it('keeps a drawing whose claims are supported or dated', async () => {
+  it('keeps a drawing whose claims are supported or dated and carries dated claims into the report', async () => {
     const { deps } = fake({
       drawings: { reason: 'r', drawings: [proposal()] },
       review: {
@@ -262,6 +262,13 @@ describe('drawPost', () => {
     const outcome = await drawPost(deps, input);
     expect(outcome.kept).toHaveLength(1);
     expect(outcome.dropped).toEqual([]);
+    const report = drawingsReport(slug, outcome, null);
+    expect(report.kept[0]!.dated).toEqual([
+      { claim: 'Legea nr. 90/1996', article: 'art. 38', note: 'Check if replaced.' },
+    ]);
+    expect(drawingsSection(report).join('\n')).toContain(
+      'The reviewer found 1 of its 2 claim(s) supported and 1 dated.'
+    );
   });
 
   it('drops a drawing the reviewer listed no claim of', async () => {

@@ -212,8 +212,14 @@ function logDrawings(outcome: DrawingOutcome) {
   if (outcome.kept.length === 0 && outcome.dropped.length === 0) {
     log(`drawings: none, because ${outcome.reason}`);
   }
-  for (const drawing of outcome.kept)
+  for (const drawing of outcome.kept) {
     log(`drawing ${drawing.n}: „${drawing.caption}” (${drawing.look})`);
+    for (const claim of drawing.claims.filter((each) => each.verdict === 'dated')) {
+      log(
+        `  dated: „${claim.claim}” ${claim.article ? `(${claim.article})` : ''} ${claim.note}`.trimEnd()
+      );
+    }
+  }
   for (const drawing of outcome.dropped) {
     log(`drawing ${drawing.proposed} dropped: ${drawing.reason}`);
   }
@@ -691,16 +697,20 @@ async function draw(args: string[]) {
   const slug = basename(path, '.md');
   const post = readFileSync(path, 'utf8');
   const front = readFrontMatter(post);
+  const entry = readBacklog(new URL('backlog.yaml', packageRoot)).find(
+    (each) => each.slug === slug
+  );
   const sources = (Array.isArray(front.sources) ? front.sources : []).flatMap((source) => {
     const parsed = lawSourceSchema.safeParse(source);
-    return parsed.success ? [parsed.data] : [];
+    if (!parsed.success) return [];
+    const fromBacklog = entry?.sources.find((each) => each.act === parsed.data.act);
+    return [
+      { ...parsed.data, ...(fromBacklog?.lei ? { lei: parsed.data.lei ?? fromBacklog.lei } : {}) },
+    ];
   });
   if (sources.length === 0) {
     throw new Error(`${file} cites no act, so its drawings cannot be checked.`);
   }
-  const entry = readBacklog(new URL('backlog.yaml', packageRoot)).find(
-    (each) => each.slug === slug
-  );
   const out = outDir(values.out, slug);
   mkdirSync(out, { recursive: true });
   log(`The run's files go to ${out}.`);

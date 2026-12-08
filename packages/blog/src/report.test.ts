@@ -321,6 +321,52 @@ describe('dated verdict', () => {
     expect(isFlagged(both)).toBe(true);
     expect(verdictLine(both)).toBe('1 of 4 claims flagged, 1 dated; mechanical checks passed');
   });
+
+  it('lists dated claims from kept drawings with their drawing number under Dated references to check', () => {
+    const withDrawingDated: ChainResult = {
+      ...result,
+      revised: false,
+      review: { claims: [result.review.claims[0]!], language: [] },
+      drawings: {
+        reason: 'Timeline helps.',
+        kept: [
+          {
+            n: 1,
+            alt: 'Axă',
+            caption: 'Pașii (art. 34).',
+            after: 'Un text.',
+            look: 'unchanged',
+            claims: 2,
+            dated: [
+              {
+                claim: 'Legea nr. 90/1996',
+                article: 'art. 9',
+                note: 'Check whether Legea nr. 90/1996 has been replaced.',
+              },
+            ],
+            language: [],
+            previews: null,
+          },
+        ],
+        dropped: [],
+      },
+    };
+    const body = pullRequestBody(withDrawingDated);
+    expect(body).toContain('The reviewer found 1 of its 2 claim(s) supported and 1 dated.');
+    expect(body).toContain(
+      'Dated references to check:\n\n- Drawing 1 (art. 9): „Legea nr. 90/1996”: Check whether Legea nr. 90/1996 has been replaced.'
+    );
+
+    const combined = pullRequestBody({ ...withDrawingDated, review: withDated.review });
+    expect(combined).toContain(
+      [
+        'Dated references to check:',
+        '',
+        '- (art. 9) „Se aplică prevederile Legii nr. 90/1996”: Check whether Legea nr. 90/1996 has been replaced.',
+        '- Drawing 1 (art. 9): „Legea nr. 90/1996”: Check whether Legea nr. 90/1996 has been replaced.',
+      ].join('\n')
+    );
+  });
 });
 
 describe('empty backlog Discord notice', () => {
