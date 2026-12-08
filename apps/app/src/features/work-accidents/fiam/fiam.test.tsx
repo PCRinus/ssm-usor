@@ -132,7 +132,7 @@ describe('the FIAM code pickers', () => {
     await user.click(screen.getByTestId('agent'));
     expect(screen.queryByTestId('agent-clear')).toBeNull();
     await user.type(screen.getByTestId('agent-search'), '10.05.01');
-    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    await user.keyboard('{ArrowDown}{Enter}');
 
     expect(onChange).toHaveBeenLastCalledWith('10.05.01.01');
     expect(screen.queryByTestId('agent-search')).toBeNull();
@@ -157,6 +157,21 @@ describe('the FIAM code pickers', () => {
 
     expect(onChange).toHaveBeenLastCalledWith('');
     expect(screen.getByTestId('agent').textContent).toBe('Alege agentul material');
+  });
+
+  it('pick the top match of what is typed with Enter, and keep the code on Enter before typing', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Single onChange={onChange} />);
+    await user.click(screen.getByTestId('agent'));
+    await user.type(screen.getByTestId('agent-search'), '10.05.01');
+    await user.keyboard('{Enter}');
+
+    expect(onChange).toHaveBeenLastCalledWith('10.05.01.00');
+    expect(screen.queryByTestId('agent-search')).toBeNull();
+    await user.click(screen.getByTestId('agent'));
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   it('choose several causes and take one back', async () => {

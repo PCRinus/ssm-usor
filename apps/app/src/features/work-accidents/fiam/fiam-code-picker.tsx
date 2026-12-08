@@ -108,6 +108,7 @@ function CodeSearch({
       >
         <Combobox.Root<string, boolean>
           multiple={multiple}
+          autoHighlight={!multiple}
           inline
           open
           filter={null}
