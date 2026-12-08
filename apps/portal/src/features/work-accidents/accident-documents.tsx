@@ -11,7 +11,7 @@ import {
   useListPortalAccidentDocuments,
 } from '@/api/generated/api';
 import { FileLinkButton } from '@/components/file-link-button';
-import { cardClass, SectionLabel } from '@/components/page';
+import { cardClass } from '@/components/page';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
@@ -39,11 +39,14 @@ export function AccidentDocuments({ participation }: { participation: Participat
     <section
       aria-labelledby="accident-documents-title"
       data-testid="home-accident-documents"
-      className="grid gap-2.5 lg:gap-3.5"
+      className="grid gap-3 sm:gap-3.5"
     >
-      <SectionLabel id="accident-documents-title">
+      <h2
+        id="accident-documents-title"
+        className="text-lg font-semibold tracking-tight sm:text-[1.1875rem]"
+      >
         <Trans>Accidente de muncă</Trans>
-      </SectionLabel>
+      </h2>
       {items.map((item) => {
         const day = eventDayOf(item.occurredAt, i18n.locale);
         return (
