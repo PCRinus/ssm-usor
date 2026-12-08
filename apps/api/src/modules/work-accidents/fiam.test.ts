@@ -544,8 +544,6 @@ describe('the FIAM documents', () => {
     let saved: unknown;
     let exists = false;
     upstream({
-      '/rest/v1/rpc/lock_work_accident_document': () => true,
-      '/rest/v1/rpc/unlock_work_accident_document': () => null,
       '/rest/v1/document_templates': ({ url }) => {
         const type = /work_accident_fiam(_annex)?/.exec(url.searchParams.get('type_key') ?? '')![0];
         return [
