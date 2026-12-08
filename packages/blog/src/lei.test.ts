@@ -59,6 +59,8 @@ describe('extractLeiAmounts', () => {
     ['de la 5 la 25 de milioane de lei', [5_000_000, 25_000_000]],
     ['între 15 și 25 de milioane lei', [15_000_000, 25_000_000]],
     ['5–10 milioane lei', [5_000_000, 10_000_000]],
+    ['de la 500 la 1 milion de lei', [500, 1_000_000]],
+    ['de la 500 la 1,5 milioane lei', [500, 1_500_000]],
     ['de la 100 la 500 de mii de lei', [100_000, 500_000]],
     ['de la 500 de mii la 1 milion de lei', [500_000, 1_000_000]],
     ['de la 500.000 la 1 milion lei', [500_000, 1_000_000]],

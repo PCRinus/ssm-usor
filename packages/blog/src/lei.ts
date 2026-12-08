@@ -65,11 +65,12 @@ export function extractLeiAmounts(text: string): LeiAmount[] {
     const before = clean.slice(Math.max(0, match.index - 20), match.index);
     const relevant = tokens.length > 1 && nonMoneyPrefix.test(before) ? tokens.slice(1) : tokens;
     const trailingScale = relevant.length > 1 ? scaleOf(relevant.at(-1)!) : null;
+    const last = relevant.length > 1 ? parseRomanianNumber(relevant.at(-1)!) : 0;
     for (const raw of relevant) {
       const ownScale = scaleOf(raw);
       let value = parseRomanianNumber(raw);
       let display = raw;
-      if (trailingScale && !ownScale && value < 1_000) {
+      if (trailingScale && !ownScale && value < 1_000 && value * trailingScale.factor <= last) {
         value *= trailingScale.factor;
         display = `${raw} ${trailingScale.word}`;
       }
