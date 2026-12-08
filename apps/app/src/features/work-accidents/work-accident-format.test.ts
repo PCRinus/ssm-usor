@@ -33,7 +33,7 @@ describe('the deadline of a step', () => {
   });
 
   it('names the person on a step kept for each of them', () => {
-    const victims = [{ id: 'v1', displayName: 'Andrei Mihăilescu' }];
+    const victims = [{ id: 'v1', displayName: 'Andrei Mihăilescu', consequence: 'minor' as const }];
     expect(stepTitle({ step: 'fiam_annex', victimId: 'v1' }, victims)).toMatch(
       /· Andrei Mihăilescu$/
     );
@@ -45,7 +45,7 @@ describe('the deadline of a step', () => {
 
 describe('the deadline a case shows in the list', () => {
   const now = new Date('2026-11-27T10:00:00+02:00');
-  const victims = [{ id: 'v1', displayName: 'Andrei Mihăilescu' }];
+  const victims = [{ id: 'v1', displayName: 'Andrei Mihăilescu', consequence: 'minor' as const }];
 
   it('names the step when the nearest deadline is not the next step', () => {
     const nextStep = {
