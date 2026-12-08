@@ -93,6 +93,7 @@ begin
   join public.work_accident_cases a on a.id = s.case_id
   join public.clients c on c.id = s.client_id
   where s.storage_prefix = regexp_replace(new.name, '/[^/]+$', '')
+    and s.role <> 'medical_declaration'
     and s.state = 'requested' and s.id_photo_deleted_at is null
     and (s.id_document_type is null or s.id_document_type = 'ci')
     and a.ending = 'none' and a.deleting_at is null and a.itm_approval_received_on is null
