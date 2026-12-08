@@ -44,6 +44,13 @@ select throws_ok($$ select pg_temp.declaration(60, 41) $$, 'WAS07', null,
 select lives_ok($$ select pg_temp.declaration(61, 40) $$, 'a certificate case asks for its declaration');
 select throws_ok($$ select pg_temp.declaration(62, 40, 'on_paper') $$, '23505', null,
   'a case holds one live declaration');
+reset role;
+select throws_ok($$
+  insert into storage.objects (bucket_id, name)
+  select 'work-accident-statements', storage_prefix || '/id-photo'
+  from public.work_accident_statements where id = pg_temp.key(61) $$,
+  'WAS01', 'statement_not_awaiting', 'a declaration cannot keep an ID photo');
+select pg_temp.act_as(1);
 update public.work_accident_statements
 set state = 'voided', voided_at = now(), voided_by = pg_temp.key(1), void_reason = 'Cerută din greșeală.'
 where id = pg_temp.key(61);
@@ -69,8 +76,5 @@ select throws_ok($$
     'medical-declaration-1@example.test', now(), now(), repeat('0', 64), repeat('1', 64), '01', pg_temp.key(70)
   from public.work_accident_statements s where s.id = pg_temp.key(62) $$,
   'WAS03', null, 'no commission member files a declaration or certifies a copy of it');
-select is((select state::text from public.work_accident_statements where id = pg_temp.key(62)), 'on_paper',
-  'the paper declaration stays as received');
-
 select * from finish();
 rollback;

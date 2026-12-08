@@ -96,3 +96,34 @@ begin
   return new;
 end;
 $$;
+
+create or replace function private.keep_work_accident_statement_id_photo()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_path text;
+begin
+  select s.id, s.id_photo_path into v_id, v_path
+  from public.work_accident_statements s
+  join public.work_accident_cases a on a.id = s.case_id
+  join public.clients c on c.id = s.client_id
+  where s.storage_prefix = regexp_replace(new.name, '/[^/]+$', '')
+    and s.role <> 'medical_declaration'
+    and s.state = 'requested' and s.id_photo_deleted_at is null
+    and (s.id_document_type is null or s.id_document_type = 'ci')
+    and a.ending = 'none' and a.deleting_at is null and a.itm_approval_received_on is null
+    and c.archived_at is null
+  for no key update of s for share of a, c;
+  if not found then
+    raise exception 'statement_not_awaiting' using errcode = 'WAS01';
+  end if;
+  if v_path is null then
+    update public.work_accident_statements set id_photo_path = new.name where id = v_id;
+  end if;
+  return new;
+end;
+$$;
