@@ -1,3 +1,10 @@
+import type {
+  WorkAccidentConsequence,
+  WorkAccidentKind,
+  WorkAccidentRoute,
+  WorkAccidentStatement,
+  WorkerFacts,
+} from '@ssm-usor/contracts';
 import { countOf, printedDate } from '@ssm-usor/contracts/romanian';
 
 export const workAccidentTypeKeys = {
@@ -14,20 +21,10 @@ export const workAccidentTypeKeys = {
 
 export type WorkAccidentTypeKey = (typeof workAccidentTypeKeys)[keyof typeof workAccidentTypeKeys];
 
-export type WorkAccidentKind =
-  'accident' | 'dangerous_incident' | 'commute' | 'road' | 'missing_person';
-
-export type VictimConsequence =
-  | 'unknown'
-  | 'minor'
-  | 'temporary_incapacity'
-  | 'obvious_invalidity'
-  | 'confirmed_invalidity'
-  | 'death';
-
-export type MaritalStatus = 'married' | 'unmarried' | 'divorced' | 'widowed';
-
-export type IdentityDocumentType = 'id_card' | 'passport' | 'residence_permit';
+export type { WorkAccidentKind } from '@ssm-usor/contracts';
+export type VictimConsequence = WorkAccidentConsequence;
+export type MaritalStatus = NonNullable<WorkerFacts['maritalStatus']>;
+export type IdentityDocumentType = NonNullable<WorkAccidentStatement['idDocumentType']>;
 
 /** ISO date, `yyyy-mm-dd`. */
 type Day = string;
@@ -134,6 +131,8 @@ export interface WorkAccidentDocumentContext {
   organization: { legalName: string };
   /** The employer whose case it is. */
   client: WorkAccidentEmployer;
+  route: WorkAccidentRoute;
+  appointingEmployer?: WorkAccidentEmployer | null;
   event: {
     kind: WorkAccidentKind;
     date: Day;
@@ -212,12 +211,13 @@ export interface WorkAccidentDocumentContext {
     responsible: string | null;
     sanctionProposals: string | null;
     criminalProposals: string | null;
+    workAccident: boolean | null;
     character: string | null;
-    /** Chapter r); null prints who registers each victim's accident. */
+    /** Chapter r); null uses the default wording for the outcome. */
     registration: string | null;
     measures: { measure: string; deadline: string | null; responsible: string | null }[];
     reportingDeadline: string | null;
-    /** Chapter u); null prints, for a temporary incapacity, the copies art. 132 (1) a) and b) list. */
+    /** Chapter u); null uses the distribution in art. 132 (1) a) and b) where applicable. */
     copies: string | null;
   };
   dossier?: {
@@ -247,13 +247,20 @@ const consequenceLabels: Record<VictimConsequence, string> = {
 
 const maritalStatusLabels: Record<MaritalStatus, string> = {
   married: 'căsătorit(ă)',
-  unmarried: 'necăsătorit(ă)',
+  single: 'necăsătorit(ă)',
   divorced: 'divorțat(ă)',
   widowed: 'văduv(ă)',
 };
 
+const communicationMaritalStatus: Record<MaritalStatus, string> = {
+  married: 'C',
+  divorced: 'D',
+  single: 'N',
+  widowed: 'N',
+};
+
 const identityDocumentLabels: Record<IdentityDocumentType, string> = {
-  id_card: 'CI',
+  ci: 'CI',
   passport: 'pașaport',
   residence_permit: 'permis de ședere',
 };
@@ -313,7 +320,7 @@ const victimSlot = (victim: WorkAccidentVictim, number: number, on: Day) => ({
   occupationSeniority: seniority(victim.occupationSince, on),
   workplaceSeniority: seniority(victim.workplaceSince, on),
   age: age(victim.birthDate, on),
-  maritalStatus: victim.maritalStatus ? maritalStatusLabels[victim.maritalStatus] : '',
+  maritalStatus: victim.maritalStatus ? communicationMaritalStatus[victim.maritalStatus] : '',
   childrenInCare: count(victim.childrenInCare),
   otherDependants: count(victim.otherDependants),
   hospital: text(victim.hospital),
@@ -328,7 +335,7 @@ function victimGroups(victims: WorkAccidentVictim[], on: Day) {
       const victim = victims[start + offset];
       return victim ? victimSlot(victim, start + offset + 1, on) : emptySlot(start + offset + 1);
     });
-    groups.push({ first, second, third });
+    groups.push({ first, second, third, firstGroup: start === 0 });
   }
   return groups;
 }
@@ -343,6 +350,22 @@ function employerData(employer: WorkAccidentEmployer) {
     caen: text(employer.caen),
     representative: joined([employer.representativeName, employer.representativeRole]),
     ssmAuthorization: text(employer.ssmAuthorization),
+  };
+}
+
+function letterheadData(employer: WorkAccidentEmployer) {
+  return {
+    legalName: text(employer.legalName),
+    identification: joined(
+      [
+        employer.address && `Sediul: ${text(employer.address)}`,
+        employer.cui && `CUI ${text(employer.cui)}`,
+        employer.registrationNumber && `Nr. Reg. Com. ${text(employer.registrationNumber)}`,
+      ],
+      ' · '
+    ),
+    representativeName: text(employer.representativeName),
+    representativeRole: text(employer.representativeRole),
   };
 }
 
@@ -391,24 +414,20 @@ function registration(victims: WorkAccidentVictim[]) {
     .join('\n');
 }
 
-// Art. 132 (1) a) and b): a copy for each registering employer, the ITM that approves the dossier,
-// the insurer and each victim. Those are the copies of a temporary incapacity, the only accident
-// an employer's commission investigates; any other leaves the chapter to be written by hand.
-function copies(kind: WorkAccidentKind, victims: WorkAccidentVictim[]) {
-  const investigatedByTheEmployer =
-    (kind === 'accident' || kind === 'commute' || kind === 'road') &&
-    victims.length > 0 &&
-    victims.length < 3 &&
-    victims.every(
-      (victim) => victim.consequence === 'temporary_incapacity' || victim.consequence === 'unknown'
-    );
-  if (!investigatedByTheEmployer) return '';
-  const employers = [...new Set(victims.map((victim) => text(victim.registeredBy)))];
-  const total = employers.length + 2 + victims.length;
+// Art. 132 (1) a) and b) set the distribution for temporary incapacity.
+function copies(route: WorkAccidentRoute, victims: WorkAccidentVictim[]) {
+  if (route !== 'commission' || victims.length === 0) return '';
+  const registeringEmployers = new Set(victims.map((victim) => text(victim.registeredBy)));
+  const employers = new Set([
+    ...registeringEmployers,
+    ...victims.map((victim) => text(victim.employerName)),
+  ]);
+  const total = employers.size + 2 + victims.length;
   return [
     `Procesul-verbal de cercetare s-a încheiat în ${countOf(total, 'exemplar', 'exemplare')}, repartizate astfel:`,
-    ...employers.map(
-      (employer) => `– un exemplar pentru ${employer}, angajatorul care înregistrează accidentul;`
+    ...[...employers].map(
+      (employer) =>
+        `– un exemplar pentru ${employer}, ${registeringEmployers.has(employer) ? 'angajatorul care înregistrează accidentul' : 'angajatorul victimei'};`
     ),
     '– un exemplar pentru inspectoratul teritorial de muncă care avizează dosarul;',
     '– un exemplar pentru asigurător;',
@@ -436,6 +455,11 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
   const victimNames = victims.map(personName).join(', ');
   const sceneEmployer = event.placeOwner ?? client;
   const employers = [...new Set(victims.map((victim) => text(victim.employerName)))];
+  const appointingEmployer =
+    context.appointingEmployer ?? (employers.length > 1 ? sceneEmployer : client);
+  const knownEmployers = new Map(
+    [client, sceneEmployer].map((employer) => [text(employer.legalName), employer])
+  );
   const members = commission.members.map((member) => ({
     name: text(member.name),
     jobTitle: text(member.jobTitle),
@@ -444,7 +468,13 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
   }));
   const statement = context.statement;
   const declarant = statement?.declarant;
+  const identity = declarant?.identityDocument;
+  const issuedBy = text(identity?.issuedBy);
+  const issuedOn = identity?.issuedOn == null && issuedBy ? '__________' : day(identity?.issuedOn);
   const report = context.report;
+  const outsideWork = report?.workAccident === false;
+  const outsideWorkFinding =
+    'Accidentul nu întrunește condițiile pentru a fi încadrat ca accident de muncă.';
   const documents = context.dossier?.documents ?? [];
   const ranges = pageRanges(documents);
   const letter = context.letter;
@@ -453,30 +483,18 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
   return {
     branding: context.branding,
     organization: { legalName: text(context.organization.legalName) },
-    client: {
-      legalName: text(client.legalName),
-      identification: joined(
-        [
-          client.address && `Sediul: ${text(client.address)}`,
-          client.cui && `CUI ${text(client.cui)}`,
-          client.registrationNumber && `Nr. Reg. Com. ${text(client.registrationNumber)}`,
-        ],
-        ' · '
-      ),
-      representativeName: text(client.representativeName),
-      representativeRole: text(client.representativeRole),
-    },
+    client: letterheadData(client),
+    appointingEmployer: letterheadData(appointingEmployer),
     sceneEmployer: {
       legalName: text(sceneEmployer.legalName),
       address: text(sceneEmployer.address),
       phone: text(sceneEmployer.phone),
       caen: text(sceneEmployer.caen),
     },
-    victimEmployers: (employers.length ? employers : ['']).map((name) =>
-      name === text(client.legalName)
-        ? { legalName: name, address: text(client.address), phone: text(client.phone) }
-        : { legalName: name, address: '', phone: '' }
-    ),
+    victimEmployers: (employers.length ? employers : ['']).map((name) => {
+      const employer = knownEmployers.get(name);
+      return { legalName: name, address: text(employer?.address), phone: text(employer?.phone) };
+    }),
     event: {
       date: day(event.date),
       time: text(event.time),
@@ -583,13 +601,11 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
           apartment: text(declarant?.domicile?.apartment),
         },
         identity: {
-          type: declarant?.identityDocument
-            ? identityDocumentLabels[declarant.identityDocument.type]
+          series: identity
+            ? joined([identityDocumentLabels[identity.type], identity.series], ' ')
             : '',
-          series: text(declarant?.identityDocument?.series),
-          number: text(declarant?.identityDocument?.number),
-          issuedBy: text(declarant?.identityDocument?.issuedBy),
-          issuedOn: day(declarant?.identityDocument?.issuedOn),
+          number: text(identity?.number),
+          issuedOn: joined([issuedOn, issuedBy]),
         },
         cnp: text(declarant?.cnp),
         profession: text(declarant?.profession),
@@ -620,14 +636,14 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
                 ...employerData(event.placeOwner),
               },
               {
-                role: 'Angajatorul la care este/a fost angajat accidentatul',
+                role: 'Angajatorul persoanelor accidentate',
                 workplaceAddress: '',
                 ...employerData(client),
               },
             ]
           : [
               {
-                role: 'Angajatorul pe teritoriul căruia s-a produs evenimentul și la care este/a fost angajat accidentatul',
+                role: 'Angajatorul pe teritoriul căruia s-a produs evenimentul și angajatorul persoanelor accidentate',
                 workplaceAddress: text(event.place.address),
                 ...employerData(client),
               },
@@ -638,7 +654,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
               name && name !== text(client.legalName) && name !== text(event.placeOwner?.legalName)
           )
           .map((name) => ({
-            role: 'Angajatorul la care este/a fost angajat accidentatul',
+            role: 'Angajatorul persoanelor accidentate',
             workplaceAddress: '',
             ...employerData({
               legalName: name,
@@ -664,8 +680,10 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       responsible: text(report?.responsible),
       sanctionProposals: text(report?.sanctionProposals),
       criminalProposals: text(report?.criminalProposals),
-      character: text(report?.character),
-      registration: text(report?.registration) || registration(victims),
+      character: outsideWork ? outsideWorkFinding : text(report?.character),
+      registration: outsideWork
+        ? outsideWorkFinding
+        : text(report?.registration ?? registration(victims)),
       measures: (report?.measures ?? []).map((measure) => ({
         measure: text(measure.measure),
         deadline: text(measure.deadline),
@@ -673,7 +691,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       })),
       blankMeasures: report?.measures.length ? [] : [{}, {}, {}],
       reportingDeadline: text(report?.reportingDeadline),
-      copies: text(report?.copies) || copies(event.kind, victims),
+      copies: text(report?.copies ?? (outsideWork ? '' : copies(context.route, victims))),
     },
     dossier: {
       documents: documents.map((document, index) => ({
@@ -694,7 +712,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       recipient: text(letter?.recipient),
       recipientAddress: text(letter?.recipientAddress),
       attention: text(letter?.attention),
-      subject: text(letter?.subject) || `evenimentul din ${day(event.date)}`,
+      subject: text(letter?.subject ?? `evenimentul din ${day(event.date)}`),
       items: (letter?.items ?? []).map((entry) => ({
         title: text(entry.title),
         pages: count(entry.pages),

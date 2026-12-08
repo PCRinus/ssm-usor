@@ -17,7 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_sheets import (  # noqa: E402
-    ALL, GRID_PADDING, GRID_UNITS, LINE, SIGNING_ROOM, TEXT_WIDTH, THIN, cell, cell_paragraph, escape,
+    ALL, FORM_GRID, SIGNING_ROOM, TEXT_WIDTH, THIN, cell, cell_paragraph, escape,
     form_grid, paragraph, rpr, row, rubric, section, table, text_value, write)
 
 CAPTION_GREY = '8A8A8A'
@@ -29,10 +29,11 @@ LETTER_RIGHT = 'semnătura și ștampila'
 SIGNATURE = 'semnătura'
 FILLED = {
     'client.representativeName': 16, 'client.representativeRole': 12,
+    'appointingEmployer.representativeName': 16, 'appointingEmployer.representativeRole': 12,
     'commission.decisionNumber': 6, 'commission.decisionDate': 10,
     'event.place': 24, 'event.victimNames': 20,
     'sceneNote.date': 10, 'sceneNote.time': 6, 'sceneNote.author': 20, 'sceneChanges.date': 10,
-    'statement.declarant.name': 20,
+    'statement.declarant.name': 20, 'statement.pageCount': 5,
     'report.number': 6, 'report.date': 10, 'report.from': 10, 'report.to': 10, 'report.where': 20,
     'time': 6, 'dossier.totalPages': 4, 'letter.number': 6, 'letter.date': 10, 'letter.recipient': 30,
 }
@@ -119,6 +120,11 @@ def blank(units):
     return {'units': units, 'sides': (), 'valign': 'top', 'content': lambda room: [cell_paragraph()]}
 
 
+def inline_box(content, units):
+    return {'units': units, 'sides': ALL, 'valign': 'center',
+            'content': lambda room: [cell_paragraph(blanks(content))]}
+
+
 def grid(lines):
     return form_grid(lines) + paragraph(after=0, size=1)
 
@@ -161,7 +167,7 @@ def signatures(*signers):
     )
 
 
-def data_table(columns, *, loop=None, values=None, rows=(), blank_loop=None, height=None, size=10):
+def data_table(columns, *, loop=None, values=None, rows=(), blank_loop=None, height=None, size=10, caption=''):
     """A house table: `columns` are `(share of the width, heading)`, its header repeated on every
     page; then a row per item of `loop` with `values`, a blank row per item of `blank_loop`, to
     fill in by hand, and the `rows` given."""
@@ -192,24 +198,23 @@ def data_table(columns, *, loop=None, values=None, rows=(), blank_loop=None, hei
     if blank_loop:
         body.append(looped(blank_loop, [''] * len(columns)))
     body += [body_row(each, bold=bold) for each, bold in rows]
-    return table(widths, [header, *body]) + paragraph(after=0, size=1)
+    return table(widths, [header, *body], caption=caption) + paragraph(after=0, size=1)
 
 
-def letterhead():
-    """The employer's name and identification at the head of what it issues."""
+def letterhead(employer='client', *, after=360):
     return (
-        paragraph('{{client.legalName}}', size=11, bold=True, after=0, keep=True)
-        + section('client.identification', paragraph('{{client.identification}}', after=0))
-        + paragraph(after=360, size=1)
+        paragraph(f'{{{{{employer}.legalName}}}}', size=11, bold=True, after=0, keep=True)
+        + section(f'{employer}.identification', paragraph(f'{{{{{employer}.identification}}}}', after=0))
+        + paragraph(after=after, size=1)
     )
 
 
-def employer_signs(caption=LETTER_RIGHT, lead='Angajator,'):
-    return signer([lead, '{{client.legalName}}', '{{client.representativeRole}}'], '{{client.representativeName}}',
-                  caption)
+def employer_signs(caption=LETTER_RIGHT, lead='Angajator,', *, employer='client'):
+    return signer([lead, f'{{{{{employer}.legalName}}}}', f'{{{{{employer}.representativeRole}}}}'],
+                  f'{{{{{employer}.representativeName}}}}', caption)
 
 
-def communication():
+def communication_victims(*, first_group):
     victims = [
         ('Nume', 'lastName'),
         ('Prenume', 'firstName'),
@@ -223,10 +228,42 @@ def communication():
         ('Unitatea medicală la care a fost internat accidentatul', 'hospital'),
     ]
     slots = ('first', 'second', 'third')
-    victims_table = data_table(
-        [(31, 'Victime'), *[(23, f'Victima {{{{{slot}.number}}}}') for slot in slots]],
-        rows=[([label, *[f'{{{{{slot}.{key}}}}}' for slot in slots]], False) for label, key in victims],
-    )
+    shares = (20, 23, 19, 19) if first_group else (31, 23, 23)
+    widths = [TEXT_WIDTH * share // 100 for share in shares]
+    widths.append(TEXT_WIDTH - sum(widths))
+    label_width, *slot_widths = widths[1:] if first_group else widths
+
+    def field_cell(value, width, *, align='left', header=False):
+        return cell(width, [cell_paragraph(value, size=9, bold=header, align=align)], borders=ALL, line=THIN)
+
+    header = [
+        field_cell('Victime', label_width, header=True),
+        *[field_cell(f'Victima {{{{{slot}.number}}}}', width, align='center', header=True)
+          for slot, width in zip(slots, slot_widths)],
+    ]
+    if first_group:
+        header.insert(0, cell(widths[0], []))
+    rows = [row(header, header=True)]
+    for label, key in victims:
+        fields = [field_cell(label, label_width), *[
+            field_cell(f'{{{{{slot}.{key}}}}}', width) for slot, width in zip(slots, slot_widths)
+        ]]
+        if first_group:
+            if key == 'occupation':
+                left = cell(widths[0], [
+                    cell_paragraph('Numele/Funcția persoanei care comunică', size=8, after=30),
+                    cell_paragraph('{{communication.communicator}}', size=9),
+                ], borders=ALL, merge='restart', line=THIN)
+            elif key in ('lastName', 'firstName', 'hospital'):
+                left = cell(widths[0], [])
+            else:
+                left = cell(widths[0], [], borders=ALL, merge='continue', line=THIN)
+            fields.insert(0, left)
+        rows.append(row(fields))
+    return table(widths, rows, padding=55, caption=FORM_GRID)
+
+
+def communication():
     shares = [13, 12, 13, 13, 12, 12, 13, 12]
     widths = [TEXT_WIDTH * share // 100 for share in shares]
     widths[-1] = TEXT_WIDTH - sum(widths[:-1])
@@ -256,40 +293,41 @@ def communication():
             '{{event.invalidityGrade}}'], widths)], height=480),
     ]
     return ''.join([
-        corner('Anexa nr. 13 la Normele metodologice de aplicare a Legii 319/2006'),
-        title('COMUNICAREA EVENIMENTELOR', after=240),
+        paragraph('(Preluare din H.G. 1425/2006 – Anexa 13)', align='right', italic=True, keep=True),
+        title('COMUNICAREA EVENIMENTELOR', after=160),
         grid([
             [box('FIȘA Nr.', 3, '{{communication.number}}'), box('JUDEȚUL', 4, '{{event.county}}'),
              box('LOCALITATEA', 5, '{{event.locality}}')],
-            [box('Denumirea angajatorului pe teritoriul căruia s-a produs evenimentul', 12,
-                 '{{sceneEmployer.legalName}}')],
-            [box('Adresă', 6, '{{sceneEmployer.address}}'), box('Telefon', 3, '{{sceneEmployer.phone}}'),
-             box('Cod CAEN', 3, '{{sceneEmployer.caen}}')],
+            [box('Denumirea angajatorului pe teritoriul căruia s-a produs evenimentul', 5,
+                 '{{sceneEmployer.legalName}}'), box('Adresă', 4, '{{sceneEmployer.address}}'),
+             box('Telefon', 2, '{{sceneEmployer.phone}}'), box('Cod CAEN', 1, '{{sceneEmployer.caen}}')],
         ]),
         tag('{{#victimEmployers}}'),
         grid([
-            [box('Denumirea angajatorului la care este/a fost angajat accidentatul', 12, '{{legalName}}')],
-            [box('Adresă', 9, '{{address}}'), box('Telefon', 3, '{{phone}}')],
+            [box('Denumirea angajatorului la care este/a fost angajat accidentatul', 5, '{{legalName}}'),
+             box('Adresă', 4, '{{address}}'), box('Telefon', 3, '{{phone}}')],
         ]),
         tag('{{/victimEmployers}}'),
         grid([
-            [box('Data/Ora producerii', 4, '{{event.dateTime}}'),
+            [box('Data/Ora producerii', 3, '{{event.dateTime}}'),
              box('Data comunicării', 3, '{{communication.date}}'),
-             box('Numele/Funcția persoanei care comunică', 5, '{{communication.communicator}}')],
-            [box('Locul producerii evenimentului', 12, '{{event.place}}')],
+             box('Locul producerii evenimentului', 6, '{{event.place}}')],
         ]),
         tag('{{#victimGroups}}'),
         heading('VICTIME', before=120),
-        victims_table,
+        section('firstGroup', communication_victims(first_group=True)),
+        section('firstGroup', communication_victims(first_group=False), inverted=True),
         tag('{{/victimGroups}}'),
         paragraph(after=0, size=1),
         table(widths, event_rows),
         paragraph(after=0, size=1),
         grid([
             [box('Descrierea împrejurărilor care se cunosc și cauze prezumtive în care s-a produs evenimentul', 12,
-                 '{{event.description}}', 2400)],
-            [box('Consecințele accidentului (în cazul decesului se vor menționa data și ora decesului)', 12,
-                 '{{event.consequences}}', 1400)],
+                 '{{event.description}}', 1760)],
+            [box('Consecințele accidentului (în cazul decesului se vor menționa data și ora decesului)', 9,
+                 '{{event.consequences}}', 1100),
+             rubric('Starea civilă:', 3, lambda room: ''.join(cell_paragraph(line, size=8) for line in
+                                                            ('C - căsătorit', 'D - divorțat', 'N - necăsătorit')))],
         ]),
         paragraph('Comunicare făcută conform art. 27 alin. (1) din Legea 319/2006 și art. 108–109 din '
                   'H.G. 1425/2006.', before=120, after=0),
@@ -297,20 +335,28 @@ def communication():
 
 
 def commission_decision():
+    signing = [
+        signatures(employer_signs(employer='appointingEmployer')),
+        heading('Luat la cunoștință:', before=180),
+        data_table([(8, 'Nr. crt.'), (37, 'Numele și prenumele'), (30, 'Calitatea în comisie'),
+                    (25, 'Semnătura')],
+                   loop='commission.members', values=['{{$index}}.', '{{name}}', '{{role}}', ''],
+                   blank_loop='commission.blankRows', height=SIGNED_ROW, caption=FORM_GRID),
+    ]
     return ''.join([
-        letterhead(),
+        letterhead('appointingEmployer', after=240),
         title('DECIZIA nr. {{commission.decisionNumber}} din {{commission.decisionDate}}'),
-        subtitle('privind numirea comisiei de cercetare a evenimentului din {{event.date}}', after=360),
-        text('{{client.representativeName}}, în calitate de {{client.representativeRole}} al '
-             '{{client.legalName}}, având în vedere:', after=60, keep=True),
+        subtitle('privind numirea comisiei de cercetare a evenimentului din {{event.date}}', after=240),
+        text('{{appointingEmployer.representativeName}}, în calitate de {{appointingEmployer.representativeRole}} al '
+             '{{appointingEmployer.legalName}}, având în vedere:', after=60, keep=True),
         item('art. 29 alin. (1) lit. a) din Legea 319/2006 a securității și sănătății în muncă;'),
-        item('art. 116 alin. (2)–(4) din H.G. 1425/2006 pentru aprobarea Normelor metodologice de aplicare a '
-             'prevederilor Legii 319/2006,', last=True),
-        text('emite prezenta decizie.', after=240),
-        paragraph('DECIDE:', bold=True, align='center', after=240, keep=True),
-        text('Art. 1. Pentru cercetarea evenimentului produs la data de {{event.date}}, ora {{event.time}}, la '
-             '{{event.place}}, în care a fost accidentat/au fost accidentați {{event.victimNames}}, se numește '
-             'comisia de cercetare formată din:', after=60, keep=True),
+        item('art. 116 alin. (2)–(4) și alin. (6), după caz, din H.G. 1425/2006 pentru aprobarea Normelor '
+             'metodologice de aplicare a prevederilor Legii 319/2006,', last=True),
+        text('emite prezenta decizie.', after=120),
+        paragraph('DECIDE:', bold=True, align='center', after=120, keep=True),
+        text('Art. 1. Se numește comisia de cercetare a evenimentului din {{event.date}}, ora {{event.time}}. '
+             'Locul producerii evenimentului: {{event.place}}. Persoane accidentate: {{event.victimNames}}. '
+             'Componența comisiei:', after=60, keep=True),
         tag('{{#commission.members}}'),
         item('{{name}}{{#jobTitle}}, {{jobTitle}}{{/jobTitle}}, {{employer}} – {{role}};'),
         tag('{{/commission.members}}'),
@@ -322,18 +368,14 @@ def commission_decision():
              'urmat de incapacitate temporară de muncă se încheie în cel mult 10 zile lucrătoare de la data '
              'producerii, conform art. 120 alin. (1) din H.G. 1425/2006, și se finalizează cu întocmirea '
              'dosarului de cercetare prevăzut la art. 122 din H.G. 1425/2006.'),
-        text('Art. 3. Comisia de cercetare are dreptul să ia declarații scrise, să solicite și să consulte '
-             'actele și documentele angajatorului, care le pune la dispoziție, și să apeleze la experți sau '
+        text('Art. 3. Comisia de cercetare are dreptul să ia declarații scrise, să preleveze sau să solicite '
+             'prelevarea de probe necesare cercetării, să solicite sau să consulte actele și documentele '
+             'angajatorului, care le pune la dispoziție, și să apeleze la experți sau '
              'specialiști pentru efectuarea de expertize tehnice, conform art. 118 alin. (1) și art. 119 '
              'alin. (1) din H.G. 1425/2006.'),
         text('Art. 4. Membrii comisiei de cercetare duc la îndeplinire prevederile prezentei decizii.',
-             after=240, keep=True),
-        signatures(employer_signs()),
-        heading('Luat la cunoștință:', before=360),
-        data_table([(8, 'Nr. crt.'), (37, 'Numele și prenumele'), (30, 'Calitatea în comisie'),
-                    (25, 'Semnătura')],
-                   loop='commission.members', values=['{{$index}}.', '{{name}}', '{{role}}', ''],
-                   blank_loop='commission.blankRows', height=SIGNED_ROW),
+             after=120, keep=True),
+        table([TEXT_WIDTH], [row([cell(TEXT_WIDTH, signing)])], padding=0),
     ])
 
 
@@ -344,15 +386,15 @@ def scene_note():
         text('Încheiată astăzi, {{sceneNote.date}}, ora {{sceneNote.time}}, la {{event.place}}, aparținând '
              '{{sceneEmployer.legalName}}, de {{sceneNote.author}}, cu privire la evenimentul produs la data de '
              '{{event.date}}, ora {{event.time}}, conform art. 122 alin. (1) lit. c) din H.G. 1425/2006.'),
-        heading('Datele de identificare a accidentatului/accidentaților'),
+        heading('Datele de identificare ale persoanelor accidentate'),
         data_table([(8, 'Nr. crt.'), (46, 'Numele și prenumele'), (46, 'Ocupația/funcția')],
                    loop='victims', values=['{{number}}.', '{{name}}', '{{occupation}}']),
-        field('Poziția victimei/victimelor', 'sceneNote.victimPosition', 4),
+        field('Poziția persoanelor accidentate', 'sceneNote.victimPosition', 4),
         heading('Schița locului', before=160),
         grid([[box('Schița se întocmește la fața locului; schițele și fotografiile se anexează la dosar, însoțite '
                    'de explicații.', 12, '', 3600)]]),
         field('Echipamentul individual de protecție: existența sau inexistența lui și modul în care era purtat de '
-              'victimă/victime', 'sceneNote.protectiveEquipment', 4),
+              'persoanele accidentate', 'sceneNote.protectiveEquipment', 4),
         field('Starea echipamentelor de muncă implicate în eveniment și modul în care funcționau dispozitivele '
               'de protecție', 'sceneNote.workEquipment', 5),
         field('Închiderea fișei de instruire individuale prin barare și semnătură, pentru fișa întocmită pe '
@@ -401,14 +443,12 @@ STATEMENT_IDENTITY = [
     [('fiul (fiica) lui', 6, 'father'), ('și al (a)', 6, 'mother')],
     [('născut(ă) în localitatea', 5, 'birthLocality'), ('județul', 4, 'birthCounty'),
      ('la data de', 3, 'birthDate')],
-    [('cu domiciliul stabil în județul', 4, 'domicile.county'), ('localitatea', 4, 'domicile.locality'),
-     ('sectorul', 4, 'domicile.sector')],
+    [('cu domiciliul stabil în județul', 6, 'domicile.county'), ('localitatea', 6, 'domicile.locality')],
     [('str.', 6, 'domicile.street'), ('nr.', 2, 'domicile.number'), ('bl.', 2, 'domicile.block'),
      ('sc.', 2, 'domicile.entrance')],
-    [('et.', 2, 'domicile.floor'), ('ap.', 2, 'domicile.apartment'), ('posesor al actului de identitate', 4,
-                                                                      'identity.type'),
-     ('seria', 2, 'identity.series'), ('nr.', 2, 'identity.number')],
-    [('eliberat(ă) de', 6, 'identity.issuedBy'), ('la data de', 3, 'identity.issuedOn'), ('CNP', 3, 'cnp')],
+    [('et.', 1, 'domicile.floor'), ('ap.', 1, 'domicile.apartment'), ('sectorul', 2, 'domicile.sector'),
+     ('posesor al BI/CI seria', 5, 'identity.series'), ('nr.', 3, 'identity.number')],
+    [('eliberat(ă) la data de', 9, 'identity.issuedOn'), ('CNP', 3, 'cnp')],
     [('de profesie', 6, 'profession'), ('angajat(ă) la', 6, 'employer')],
     [('din data de', 3, 'employedSince'), ('în funcția de', 9, 'jobTitle')],
 ]
@@ -428,9 +468,10 @@ def statement_identity():
 
 def attestation():
     return grid([
-        [box('Dată în fața mea/noastră, azi', 4, '{{statement.takenOn}}'),
+        [box('Dată în fața mea/noastră, azi', 3, '{{statement.takenOn}}'),
          box('Membru comisie de cercetare/inspector de muncă', 5, '{{statement.takenBy}}'),
-         box('Posesor legitimație nr.', 3, '{{statement.badge}}')],
+         inline_box('Posesor legitimație nr. {{statement.badge}}{{^statement.badge}}______/______'
+                    '{{/statement.badge}}', 4)],
         [box('Membrii comisiei de cercetare a evenimentului', 12, '{{commission.memberNames}}')],
     ])
 
@@ -438,14 +479,15 @@ def attestation():
 def statement():
     return ''.join([
         corner('Anexa nr. 14 la Normele metodologice de aplicare a Legii 319/2006'),
-        grid([[blank(8), box('Conține (pagini)', 4, '{{statement.pageCount}}')]]),
+        grid([[blank(8), inline_box('Conține {{statement.pageCount}} pagini', 4)]]),
         attestation(),
         title('DECLARAȚIE', before=240, after=240),
         statement_identity(),
         paragraph('declar următoarele:', before=160, after=80, keep=True),
         free_text('statement.text', 18, keep=True),
         signatures(signer(['Semnătura,'], '{{statement.declarant.name}}')),
-        paragraph('NOTĂ: Când rândurile pentru declarație nu sunt suficiente, aceasta se va continua pe pagini '
+        paragraph('(Preluare din H.G. 1425/2006 – Anexa 14) NOTĂ: Când rândurile pentru declarație nu sunt '
+                  'suficiente, aceasta se va continua pe pagini '
                   'separate, care vor fi numerotate și semnate de declarant.', italic=True, before=240,
                   after=0),
         paragraph('Formular conform art. 123 lit. g) din H.G. 1425/2006.', after=0),
@@ -548,7 +590,8 @@ def investigation_report():
         text('{{report.date}}'),
         heading('b) Numele persoanelor și în ce calitate efectuează cercetarea evenimentului'),
         text('Cercetarea a fost efectuată de comisia de cercetare numită prin Decizia nr. '
-             '{{commission.decisionNumber}} din {{commission.decisionDate}} a {{client.legalName}}, în temeiul art. 29 '
+             '{{commission.decisionNumber}} din {{commission.decisionDate}} a {{appointingEmployer.legalName}}, '
+             'în temeiul art. 29 '
              'alin. (1) lit. a) din Legea 319/2006 și al art. 116 din H.G. 1425/2006, formată din:', after=60,
              keep=True),
         tag('{{#commission.members}}'),
@@ -562,11 +605,11 @@ def investigation_report():
         section('report.extension', text('Prelungirea termenului de cercetare a fost solicitată pentru următoarele '
                                          'motive: {{report.extension}}')),
         heading('d) Obiectul cercetării'),
-        text('Cercetarea evenimentului produs la data de {{event.date}}, ora {{event.time}}, la {{event.place}}, '
-             'în care a fost accidentat/au fost accidentați {{event.victimNames}}, pentru stabilirea împrejurărilor '
-             'și a cauzelor care au condus la producerea lui, a reglementărilor legale încălcate, a răspunderilor '
-             'și a măsurilor ce trebuie luate pentru prevenirea altor cazuri similare, precum și pentru '
-             'determinarea caracterului accidentului.'),
+        text('Evenimentul cercetat s-a produs la data de {{event.date}}, ora {{event.time}}. '
+             'Locul producerii evenimentului: {{event.place}}. Persoane accidentate: {{event.victimNames}}. '
+             'Cercetarea stabilește împrejurările și cauzele care au condus la producerea evenimentului, '
+             'reglementările legale încălcate, răspunderile și măsurile ce trebuie luate pentru prevenirea altor '
+             'cazuri similare. Totodată, determină caracterul accidentului.'),
         heading('e) Data și ora producerii evenimentului'),
         text('{{event.date}}, ora {{event.time}}'),
         tag('{{#report.deaths}}'),
@@ -574,13 +617,14 @@ def investigation_report():
         tag('{{/report.deaths}}'),
         heading('f) Locul producerii evenimentului'),
         text('{{event.place}}'),
-        heading('g) Datele de identificare ale angajatorului pe teritoriul căruia s-a produs evenimentul și ale '
-                'angajatorului la care este/a fost angajat accidentatul'),
+        heading('g) Datele de identificare ale angajatorului pe teritoriul căruia s-a produs evenimentul, '
+                'numele reprezentantului său legal, precum și denumirea/numele angajatorului la care este/a fost '
+                'angajat accidentatul, numele reprezentantului său legal'),
         tag('{{#report.employers}}'),
         report_employer(),
         paragraph(after=120, size=1),
         tag('{{/report.employers}}'),
-        heading('h) Datele de identificare a accidentatului/accidentaților'),
+        heading('h) Datele de identificare ale persoanelor accidentate'),
         tag('{{#victims}}'),
         subheading('Victima {{number}}'),
         report_victim(),
@@ -614,9 +658,10 @@ def dossier_index():
                    loop='dossier.documents', values=['{{$index}}.', '{{title}}', '{{annex}}', '{{pages}}', '{{range}}'],
                    blank_loop='dossier.blankRows', height=WRITING_ROW,
                    rows=[(['', 'Total', '', '{{dossier.totalPages}}', ''], True)]),
-        text('Dosarul de cercetare conține {{dossier.totalPages}} file, numerotate, conform art. 123 lit. b) din '
-             'H.G. 1425/2006. Fiecare document, cu excepția procesului-verbal de cercetare, este identificat în '
-             'dosar ca anexă, conform art. 123 lit. c).', before=160),
+        text('Numărul total de file: {{dossier.totalPages}}', before=160),
+        text('Filele sunt numerotate conform art. 123 lit. b) din H.G. 1425/2006. '
+             'Fiecare document, cu excepția procesului-verbal de cercetare, este identificat în '
+             'dosar ca anexă, conform art. 123 lit. c).'),
     ])
 
 
@@ -631,7 +676,7 @@ def cover_letter():
         text('Referitor la: {{letter.subject}}', bold=True, after=240),
         text('Vă înaintăm alăturat:', after=60, keep=True),
         tag('{{#letter.items}}'),
-        item('{{title}}{{#pages}} ({{pages}} file){{/pages}};'),
+        item('{{title}}{{#pages}} (file: {{pages}}){{/pages}}'),
         tag('{{/letter.items}}'),
         section('letter.items', ruled(3), inverted=True),
         paragraph(after=60, size=1),
@@ -646,7 +691,7 @@ DOCUMENTS = [
     ('accident_communication.docx', 'Comunicarea evenimentului din {{event.date}} · {{client.legalName}}',
      communication),
     ('accident_commission_appointment.docx',
-     'Decizia nr. {{commission.decisionNumber}} din {{commission.decisionDate}} · {{client.legalName}}',
+     'Decizia nr. {{commission.decisionNumber}} din {{commission.decisionDate}} · {{appointingEmployer.legalName}}',
      commission_decision),
     ('accident_scene_note.docx', 'Nota de constatare la fața locului · {{client.legalName}}', scene_note),
     ('accident_scene_changes.docx', 'Proces-verbal privind modificarea stării de fapt · {{client.legalName}}',

@@ -1,20 +1,27 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import { fullContext, sparseContext, workAccidentSamples } from '../tools/work-accident-samples';
+import { templateCitations } from './citations';
 import { renderDocument, type TemplateData, templatePlaceholders } from './render';
+import { entries, read as readTemplate } from './templates/read';
 import { documentText } from './text';
 import { buildWorkAccidentDocumentData, workAccidentTypeKeys } from './work-accidents';
 
 const templates = Object.values(workAccidentTypeKeys);
 const read = (typeKey: string) =>
-  new Uint8Array(readFileSync(new URL(`../templates/${typeKey}.docx`, import.meta.url)));
+  readTemplate(entries.find((entry) => entry.typeKey === typeKey)!.path);
 const printed = (typeKey: string, data: TemplateData) =>
   documentText(renderDocument(read(typeKey), data));
 
 const full = buildWorkAccidentDocumentData(fullContext);
 const sparse = buildWorkAccidentDocumentData(sparseContext);
+const placeOwner = fullContext.event.placeOwner!;
+const secondVictim = {
+  ...fullContext.victims[0]!,
+  lastName: 'Pop',
+  firstName: 'Vasile',
+  employerName: placeOwner.legalName,
+};
 
 // A loop's names are relative to its items, so an item's keys count without the loop's path.
 const known = (data: object, prefix = ''): string[] =>
@@ -80,24 +87,124 @@ describe('the data of an accident case', () => {
     expect(full.report.copies).toContain('s-a încheiat în 4 exemplare');
     const twoEmployers = buildWorkAccidentDocumentData({
       ...fullContext,
-      victims: [
-        ...fullContext.victims,
-        {
-          ...fullContext.victims[0]!,
-          lastName: 'Pop',
-          firstName: 'Vasile',
-          employerName: 'Imobiliara Nord S.R.L.',
-          registeredBy: 'Imobiliara Nord S.R.L.',
-        },
-      ],
+      victims: [...fullContext.victims, secondVictim],
     }).report.copies;
     expect(twoEmployers).toContain('s-a încheiat în 6 exemplare');
-    expect(twoEmployers).toContain('– un exemplar pentru Imobiliara Nord S.R.L., angajatorul');
+    expect(twoEmployers).toContain(
+      '– un exemplar pentru Rapid Livrări S.R.L., angajatorul care înregistrează accidentul;'
+    );
+    expect(twoEmployers).toContain(
+      '– un exemplar pentru Imobiliara Nord S.R.L., angajatorul victimei;'
+    );
     expect(twoEmployers).toContain('– câte un exemplar pentru fiecare victimă.');
+    expect(twoEmployers.match(/angajatorul care înregistrează accidentul/g)).toHaveLength(1);
   });
 
-  it('leaves the copies to be written for an accident the commission of an employer does not investigate', () => {
-    expect(sparse.report.copies).toBe('');
+  it('leaves the copies blank when the case is moved to the ITM', () => {
+    const data = buildWorkAccidentDocumentData({ ...fullContext, route: 'itm' });
+    expect(data.report.copies).toBe('');
+  });
+
+  it('uses the article 130 finding in chapters q and r and leaves chapter u for the actual copies', () => {
+    const data = buildWorkAccidentDocumentData({
+      ...fullContext,
+      report: {
+        ...fullContext.report!,
+        workAccident: false,
+        registration: full.report.registration,
+      },
+    });
+    const report = printed(workAccidentTypeKeys.investigationReport, data);
+    const finding =
+      'Accidentul nu întrunește condițiile pentru a fi încadrat ca accident de muncă.';
+    expect(report.match(new RegExp(finding, 'g'))).toHaveLength(2);
+    expect(report).not.toContain('se înregistrează de Rapid Livrări');
+    expect(report).not.toContain('un exemplar pentru');
+    expect(data.report.copies).toBe('');
+  });
+
+  it('preserves empty strings in place of generated prose', () => {
+    const data = buildWorkAccidentDocumentData({
+      ...fullContext,
+      report: { ...fullContext.report!, registration: '', copies: '' },
+      letter: { ...fullContext.letter!, subject: '' },
+    });
+    expect(data.report).toMatchObject({ registration: '', copies: '' });
+    expect(data.letter.subject).toBe('');
+  });
+
+  it.each([
+    ['passport', 'pașaport'],
+    ['residence_permit', 'permis de ședere'],
+  ] as const)(
+    'prints the %s type with its series and leaves an unknown issuer out',
+    (type, label) => {
+      const statement = fullContext.statement!;
+      const data = buildWorkAccidentDocumentData({
+        ...fullContext,
+        statement: {
+          ...statement,
+          declarant: {
+            ...statement.declarant,
+            identityDocument: { ...statement.declarant.identityDocument!, type, issuedBy: null },
+          },
+        },
+      });
+      expect(data.statement.declarant.identity).toMatchObject({
+        series: `${label} CJ`,
+        issuedOn: '11.05.2020',
+      });
+    }
+  );
+
+  it('uses annex 13 marital codes and keeps the full marital status in the report', () => {
+    const data = buildWorkAccidentDocumentData({
+      ...fullContext,
+      victims: [
+        fullContext.victims[0]!,
+        { ...secondVictim, maritalStatus: 'divorced' },
+        { ...secondVictim, maritalStatus: 'single' },
+        { ...secondVictim, maritalStatus: 'widowed' },
+      ],
+    });
+    const [first, second] = data.victimGroups;
+    expect(
+      [first!.first, first!.second, first!.third, second!.first].map(
+        (victim) => victim?.maritalStatus
+      )
+    ).toEqual(['C', 'D', 'N', 'N']);
+    expect(data.victims[3]?.maritalStatus).toBe('văduv(ă)');
+  });
+
+  it('uses the place owner’s contact details when it employs a victim', () => {
+    const data = buildWorkAccidentDocumentData({
+      ...fullContext,
+      victims: [...fullContext.victims, secondVictim],
+    });
+    expect(data.victimEmployers).toContainEqual({
+      legalName: placeOwner.legalName,
+      address: placeOwner.address,
+      phone: placeOwner.phone,
+    });
+  });
+
+  it('uses the place owner to appoint the commission for victims of different employers', () => {
+    expect(full.appointingEmployer).toEqual(full.client);
+    const context = { ...fullContext, victims: [...fullContext.victims, secondVictim] };
+    const data = buildWorkAccidentDocumentData(context);
+    const decision = printed(workAccidentTypeKeys.commissionAppointment, data);
+    expect(decision.startsWith(placeOwner.legalName)).toBe(true);
+    expect(decision).toContain(
+      'Mihai Oprea, în calitate de Director general al Imobiliara Nord S.R.L.'
+    );
+    expect(decision).toContain('semnătura și ștampila\nMihai Oprea');
+    expect(printed(workAccidentTypeKeys.investigationReport, data)).toContain(
+      'Decizia nr. 27 din 03.12.2026 a Imobiliara Nord S.R.L.'
+    );
+    expect(
+      buildWorkAccidentDocumentData({ ...context, appointingEmployer: context.client })
+        .appointingEmployer
+    ).toEqual(full.client);
   });
 
   it('numbers the pages of the dossier on from one document to the next, and totals them', () => {
@@ -187,6 +294,12 @@ describe('the documents of an accident case', () => {
     expect(one).not.toContain('Victima 4');
     expect(four).toContain('Victima 6');
     expect(four).toContain('GEORGESCU-VLĂDULESCU');
+    expect(one).toContain('Numele/Funcția persoanei care comunică\nElena Rusu, Administrator');
+    expect(one.indexOf('Numele/Funcția persoanei care comunică')).toBeGreaterThan(
+      one.indexOf('Prenume')
+    );
+    expect(four.match(/Numele\/Funcția persoanei care comunică/g)).toHaveLength(1);
+    expect(one).toContain('Starea civilă:\nC - căsătorit\nD - divorțat\nN - necăsătorit');
   });
 
   it('print the statement as annex 14 does, and its typed copy certified by a member', () => {
@@ -195,21 +308,48 @@ describe('the documents of an accident case', () => {
       'Anexa nr. 14 la Normele metodologice de aplicare a Legii 319/2006',
       'Dată în fața mea/noastră, azi',
       'Membru comisie de cercetare/inspector de muncă',
-      'Posesor legitimație nr.',
+      'Conține 2 pagini',
+      'Posesor legitimație nr. 17/2026',
       'Membrii comisiei de cercetare a evenimentului',
       'fiul (fiica) lui',
+      'posesor al BI/CI seria\nCI CJ',
+      'eliberat(ă) la data de\n11.05.2020, SPCLEP Cluj-Napoca',
       'declar următoarele:',
       'Semnătura,',
     ]) {
       expect(statement).toContain(line);
     }
+    expect(statement.indexOf('sectorul')).toBeGreaterThan(statement.indexOf('\nap.'));
+    expect(statement).not.toContain('eliberat(ă) de');
     expect(statement).not.toContain('DECLARAȚIE – continuare');
     const paper = printed(workAccidentTypeKeys.statement, sparse);
     expect(paper).toContain('DECLARAȚIE – continuare');
+    expect(paper).toContain('Posesor legitimație nr. ______/______');
     expect(paper.match(/Semnătura,/g)).toHaveLength(2);
     const copy = printed(workAccidentTypeKeys.statementCopy, full);
     expect(copy).toContain('Conform cu originalul,');
     expect(copy).toContain('Cristina Dobre');
+  });
+
+  it.each([
+    [workAccidentTypeKeys.communication, 'Anexa 13', 'COMUNICAREA EVENIMENTELOR'],
+    [workAccidentTypeKeys.statement, 'Anexa 14', 'NOTĂ: Când rândurile pentru declarație'],
+  ])('indexes the official annex for %s', (typeKey, locator, quote) => {
+    expect(
+      templateCitations({
+        manifest: 'other',
+        file: `${typeKey}.docx`,
+        typeKey,
+        source: read(typeKey),
+      })
+    ).toContainEqual(
+      expect.objectContaining({
+        form: 'quote',
+        act: 'hg-1425-2006',
+        locator,
+        text: expect.stringContaining(quote),
+      })
+    );
   });
 
   it('give the report every chapter of art. 128, in its order', () => {

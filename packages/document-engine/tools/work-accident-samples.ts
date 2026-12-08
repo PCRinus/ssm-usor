@@ -61,6 +61,7 @@ export const fullContext: WorkAccidentDocumentContext = {
   branding: true,
   organization: { legalName: 'Prevenire Plus S.R.L.' },
   client,
+  route: 'commission',
   event: {
     kind: 'accident',
     date: '2026-12-03',
@@ -169,7 +170,7 @@ export const fullContext: WorkAccidentDocumentContext = {
         apartment: '14',
       },
       identityDocument: {
-        type: 'id_card',
+        type: 'ci',
         series: 'CJ',
         number: '123456',
         issuedBy: 'SPCLEP Cluj-Napoca',
@@ -183,7 +184,7 @@ export const fullContext: WorkAccidentDocumentContext = {
     },
     takenOn: '2026-12-04',
     takenBy: 'Cristina Dobre',
-    badge: null,
+    badge: '17/2026',
     pageCount: 2,
     workplace: 'curtea Imobiliara Nord S.R.L.',
     workplaceAddress: 'Bd. Muncii nr. 80, Cluj-Napoca',
@@ -214,6 +215,7 @@ export const fullContext: WorkAccidentDocumentContext = {
     responsible: null,
     sanctionProposals: null,
     criminalProposals: 'Nu este cazul.',
+    workAccident: true,
     character:
       'Evenimentul a avut loc în timpul îndeplinirii îndatoririlor de serviciu și este accident de muncă cu incapacitate temporară de muncă, conform art. 5 lit. g) din Legea 319/2006.',
     registration: null,
@@ -287,6 +289,7 @@ const unknownFacts: WorkAccidentVictim = {
 export const sparseContext: WorkAccidentDocumentContext = {
   branding: false,
   organization: fullContext.organization,
+  route: 'itm',
   client: {
     ...client,
     address: null,

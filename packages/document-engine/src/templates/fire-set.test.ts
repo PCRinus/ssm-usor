@@ -8,7 +8,7 @@ import {
   bodyOf,
   documentTextOf,
   fireFiles,
-  perEmployeeFiles,
+  outsideSetFiles,
   questionsOf,
   read,
   setEntries,
@@ -689,7 +689,7 @@ describe('fire-safety set', () => {
 
   it('are the files of their manifest, named after their numbers and their types', () => {
     expect(manifest.templates.map((entry) => entry.path).sort()).toEqual(
-      fireFiles.filter((name) => !perEmployeeFiles.includes(name)).sort()
+      fireFiles.filter((name) => !outsideSetFiles.includes(name)).sort()
     );
     for (const entry of manifest.templates) {
       expect(entry.file).toBe(`${entry.number}_${entry.typeKey}.docx`);
