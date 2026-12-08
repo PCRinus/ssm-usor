@@ -43,6 +43,7 @@ import type {
   getSigningAgreementLinkRoute,
   getSigningAgreementRoute,
   getSigningAgreementStateRoute,
+  getSigningAgreementVersionLinkRoute,
   listPortalSigningAgreementsRoute,
   putSigningAgreementStateRoute,
 } from './routes';
@@ -383,13 +384,20 @@ export async function storedAgreementLink(
       'agreement_not_stored'
     );
   }
+  return agreementDocumentLink(c, stored);
+}
+
+async function agreementDocumentLink(
+  c: Context<ApiEnv>,
+  { storagePath, fileName }: { storagePath: string; fileName: string }
+): Promise<FileLinkResponse> {
   // Ten minutes: the page keeps the link on a real anchor and renews it before then; a phone may
   // sleep in between.
   const expiresInSeconds = 600;
   return {
     // The route has authorized this agreement, through member policies or the participation.
-    url: await createAdminFileStore(c).documentLink(stored.storagePath, expiresInSeconds),
-    fileName: stored.fileName,
+    url: await createAdminFileStore(c).documentLink(storagePath, expiresInSeconds),
+    fileName,
     expiresInSeconds,
   };
 }
@@ -423,7 +431,57 @@ export const getSigningAgreementState: RouteHandler<
   ApiEnv
 > = async (c) => {
   const { clientId, employeeId } = c.req.valid('param');
-  return c.json(await agreementOf(createDataClient(c), clientId, employeeId), 200);
+  const db = createDataClient(c);
+  const [state, versions] = await Promise.all([
+    agreementOf(db, clientId, employeeId),
+    db
+      .from('employee_signing_agreement_versions')
+      .select('id, signed_at, generated_at, storage_path, client_file_id')
+      .eq('client_id', clientId)
+      .eq('employee_id', employeeId)
+      .order('superseded_at', { ascending: false }),
+  ]);
+  if (versions.error) throw fromDatabaseError(versions.error, 'previous signing agreements');
+  return c.json(
+    {
+      ...state,
+      previousVersions: versions.data.map((version) => ({
+        id: version.id,
+        date: toIso(version.signed_at ?? version.generated_at),
+        hasStoredPdf: version.storage_path !== null,
+        clientFileId: version.client_file_id,
+      })),
+    },
+    200
+  );
+};
+
+export const getSigningAgreementVersionLink: RouteHandler<
+  typeof getSigningAgreementVersionLinkRoute,
+  ApiEnv
+> = async (c) => {
+  const { clientId, employeeId, versionId } = c.req.valid('param');
+  const { data: version, error } = await createDataClient(c)
+    .from('employee_signing_agreement_versions')
+    .select(
+      'storage_path, employees!employee_signing_agreement_versions_employee_of_client(last_name, first_name)'
+    )
+    .eq('client_id', clientId)
+    .eq('employee_id', employeeId)
+    .eq('id', versionId)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'previous signing agreement');
+  if (!version?.storage_path) {
+    throw new ApiError('not_found', 'This previous agreement has no stored PDF.');
+  }
+  const fileName = agreementFileName({
+    lastName: version.employees.last_name,
+    firstName: version.employees.first_name,
+  }).replace(/\.pdf$/, `-versiune-anterioara-${versionId.slice(0, 8)}.pdf`);
+  return c.json(
+    await agreementDocumentLink(c, { storagePath: version.storage_path, fileName }),
+    200
+  );
 };
 
 const invalid = (path: string, message: string) =>
@@ -601,13 +659,6 @@ export const listPortalSigningAgreements: RouteHandler<
   const { participantId } = c.req.valid('param');
   const clientId = administeredClient(c, participantId);
   const db = createPortalReadClient(c);
-  const renewing = await db
-    .from('employee_signing_agreement_renewals')
-    .select('employee_id')
-    .eq('client_id', clientId)
-    .limit(2000);
-  if (renewing.error) throw fromDatabaseError(renewing.error, 'portal agreement renewals');
-  const renewed = renewing.data.map((row) => row.employee_id);
   const { data, error } = await db
     .from('employee_signing_agreements')
     .select(
@@ -618,7 +669,7 @@ export const listPortalSigningAgreements: RouteHandler<
       [
         'state.eq.signed_electronically',
         'and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null)',
-        ...(renewed.length ? [`employee_id.in.(${renewed.join(',')})`] : []),
+        'employee_signing_agreement_renewals.not.is.null',
       ].join(',')
     )
     .limit(2000);

@@ -17478,6 +17478,123 @@ export interface SignatureRequestListResponse {
   items: SignatureRequestListResponseItemsItem[];
 }
 
+export type MemberSigningAgreementResponseAgreementState =
+  (typeof MemberSigningAgreementResponseAgreementState)[keyof typeof MemberSigningAgreementResponseAgreementState];
+
+export const MemberSigningAgreementResponseAgreementState = {
+  generated: 'generated',
+  signed_electronically: 'signed_electronically',
+  signed_on_paper: 'signed_on_paper',
+  withdrawn: 'withdrawn',
+  in_contract: 'in_contract',
+} as const;
+
+export const MemberSigningAgreementResponseAgreementTextVersion = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+} as const;
+/**
+ * @nullable
+ */
+export type MemberSigningAgreementResponseAgreementAwaiting =
+  | (typeof MemberSigningAgreementResponseAgreementAwaiting)[keyof typeof MemberSigningAgreementResponseAgreementAwaiting]
+  | null;
+
+export const MemberSigningAgreementResponseAgreementAwaiting = {
+  employee: 'employee',
+  employer: 'employer',
+} as const;
+
+export type MemberSigningAgreementResponseAgreementRenewalTextVersion =
+  (typeof MemberSigningAgreementResponseAgreementRenewalTextVersion)[keyof typeof MemberSigningAgreementResponseAgreementRenewalTextVersion];
+
+export const MemberSigningAgreementResponseAgreementRenewalTextVersion = {
+  NUMBER_2: 2,
+} as const;
+
+/**
+ * @nullable
+ */
+export type MemberSigningAgreementResponseAgreementRenewal = {
+  textVersion: MemberSigningAgreementResponseAgreementRenewalTextVersion;
+  employeeSignedAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type MemberSigningAgreementResponseAgreementWithdrawal = {
+  /** @nullable */
+  recordedAt: string | null;
+  /** @nullable */
+  requestedOn: string | null;
+  /** @nullable */
+  fileId: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type MemberSigningAgreementResponseAgreement = {
+  state: MemberSigningAgreementResponseAgreementState;
+  textVersion?: (typeof MemberSigningAgreementResponseAgreementTextVersion)[keyof typeof MemberSigningAgreementResponseAgreementTextVersion];
+  generatedAt: string;
+  /** @nullable */
+  signedAt: string | null;
+  /** @nullable */
+  clientFileId: string | null;
+  /** @nullable */
+  employeeSignedAt: string | null;
+  /** @nullable */
+  employerSignedAt: string | null;
+  /** @nullable */
+  awaiting: MemberSigningAgreementResponseAgreementAwaiting;
+  /** @nullable */
+  renewal: MemberSigningAgreementResponseAgreementRenewal;
+  /** @nullable */
+  withdrawal: MemberSigningAgreementResponseAgreementWithdrawal;
+} | null;
+
+export type MemberSigningAgreementResponseUnavailableReason =
+  (typeof MemberSigningAgreementResponseUnavailableReason)[keyof typeof MemberSigningAgreementResponseUnavailableReason];
+
+export const MemberSigningAgreementResponseUnavailableReason = {
+  missing_document_data: 'missing_document_data',
+  employee_has_no_address: 'employee_has_no_address',
+} as const;
+
+export type MemberSigningAgreementResponseUnavailableMissingItem =
+  (typeof MemberSigningAgreementResponseUnavailableMissingItem)[keyof typeof MemberSigningAgreementResponseUnavailableMissingItem];
+
+export const MemberSigningAgreementResponseUnavailableMissingItem = {
+  clientrepresentativeName: 'client.representativeName',
+  clientrepresentativeRole: 'client.representativeRole',
+} as const;
+
+/**
+ * @nullable
+ */
+export type MemberSigningAgreementResponseUnavailable = {
+  reason: MemberSigningAgreementResponseUnavailableReason;
+  missing: MemberSigningAgreementResponseUnavailableMissingItem[];
+} | null;
+
+export type MemberSigningAgreementResponsePreviousVersionsItem = {
+  id: string;
+  date: string;
+  hasStoredPdf: boolean;
+  /** @nullable */
+  clientFileId: string | null;
+};
+
+export interface MemberSigningAgreementResponse {
+  /** @nullable */
+  agreement: MemberSigningAgreementResponseAgreement;
+  /** @nullable */
+  unavailable: MemberSigningAgreementResponseUnavailable;
+  previousVersions: MemberSigningAgreementResponsePreviousVersionsItem[];
+}
+
 export type SigningAgreementResponseAgreementState =
   (typeof SigningAgreementResponseAgreementState)[keyof typeof SigningAgreementResponseAgreementState];
 
@@ -51169,18 +51286,21 @@ export const getGetSigningAgreementStateUrl = (clientId: string, employeeId: str
 };
 
 /**
- * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.
  * @summary An employee's signing agreement state
  */
 export const getSigningAgreementState = async (
   clientId: string,
   employeeId: string,
   options?: Parameters<typeof apiFetch>[1]
-): Promise<SigningAgreementResponse> => {
-  return apiFetch<SigningAgreementResponse>(getGetSigningAgreementStateUrl(clientId, employeeId), {
-    ...options,
-    method: 'GET',
-  });
+): Promise<MemberSigningAgreementResponse> => {
+  return apiFetch<MemberSigningAgreementResponse>(
+    getGetSigningAgreementStateUrl(clientId, employeeId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
 };
 
 export const getGetSigningAgreementStateQueryKey = (clientId: string, employeeId: string) => {
@@ -51229,7 +51349,7 @@ export type GetSigningAgreementStateQueryResult = NonNullable<
 export type GetSigningAgreementStateQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.
  * @summary An employee's signing agreement state
  */
 export function useGetSigningAgreementState<
@@ -51255,7 +51375,7 @@ export function useGetSigningAgreementState<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.
  * @summary An employee's signing agreement state
  */
 export function useGetSigningAgreementState<
@@ -51281,7 +51401,7 @@ export function useGetSigningAgreementState<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.
  * @summary An employee's signing agreement state
  */
 export function useGetSigningAgreementState<
@@ -51299,7 +51419,7 @@ export function useGetSigningAgreementState<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.
+ * `agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.
  * @summary An employee's signing agreement state
  */
 export function useGetSigningAgreementState<
@@ -51422,6 +51542,184 @@ export const usePutSigningAgreementState = <
 > => {
   return useMutation(getPutSigningAgreementStateMutationOptions(options), queryClient);
 };
+
+export const getGetSigningAgreementVersionLinkUrl = (
+  clientId: string,
+  employeeId: string,
+  versionId: string
+) => {
+  return `/clients/${clientId}/employees/${employeeId}/signing-agreement/versions/${versionId}/link`;
+};
+
+/**
+ * @summary A short-lived link to an employee's previous electronically signed agreement
+ */
+export const getSigningAgreementVersionLink = async (
+  clientId: string,
+  employeeId: string,
+  versionId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<FileLinkResponse> => {
+  return apiFetch<FileLinkResponse>(
+    getGetSigningAgreementVersionLinkUrl(clientId, employeeId, versionId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetSigningAgreementVersionLinkQueryKey = (
+  clientId: string,
+  employeeId: string,
+  versionId: string
+) => {
+  return [
+    `/clients/${clientId}/employees/${employeeId}/signing-agreement/versions/${versionId}/link`,
+  ] as const;
+};
+
+export const getGetSigningAgreementVersionLinkQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  versionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningAgreementVersionLink>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetSigningAgreementVersionLinkQueryKey(clientId, employeeId, versionId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSigningAgreementVersionLink>>> = ({
+    signal,
+  }) =>
+    getSigningAgreementVersionLink(clientId, employeeId, versionId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      clientId !== null &&
+      clientId !== undefined &&
+      employeeId !== null &&
+      employeeId !== undefined &&
+      versionId !== null &&
+      versionId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSigningAgreementVersionLinkQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSigningAgreementVersionLink>>
+>;
+export type GetSigningAgreementVersionLinkQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary A short-lived link to an employee's previous electronically signed agreement */
+export function useGetSigningAgreementVersionLink<
+  TData = Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  versionId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningAgreementVersionLink>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+          TError,
+          Awaited<ReturnType<typeof getSigningAgreementVersionLink>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A short-lived link to an employee's previous electronically signed agreement */
+export function useGetSigningAgreementVersionLink<
+  TData = Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  versionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningAgreementVersionLink>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+          TError,
+          Awaited<ReturnType<typeof getSigningAgreementVersionLink>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A short-lived link to an employee's previous electronically signed agreement */
+export function useGetSigningAgreementVersionLink<
+  TData = Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  versionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningAgreementVersionLink>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A short-lived link to an employee's previous electronically signed agreement */
+export function useGetSigningAgreementVersionLink<
+  TData = Awaited<ReturnType<typeof getSigningAgreementVersionLink>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  employeeId: string,
+  versionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningAgreementVersionLink>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSigningAgreementVersionLinkQueryOptions(
+    clientId,
+    employeeId,
+    versionId,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getCreateMySigningSessionUrl = () => {
   return `/me/signing-sessions`;

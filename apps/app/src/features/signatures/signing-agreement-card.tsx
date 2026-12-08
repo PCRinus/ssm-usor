@@ -37,6 +37,7 @@ import {
   getListClientDocumentsQueryKey,
   getSigningAgreement,
   getSigningAgreementLink,
+  getSigningAgreementVersionLink,
   putSigningAgreementState,
   type SigningAgreementResponseAgreement,
   type SigningAgreementStateRequest,
@@ -527,6 +528,33 @@ export function SigningAgreementCard({
                 )}
               </SummaryRow>
             )}
+            {!!query.data?.previousVersions?.length && (
+              <SummaryRow label="Versiuni anterioare">
+                <ul className="grid gap-2">
+                  {query.data.previousVersions.map((version) => (
+                    <li key={version.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="tabular-nums">{formatDay(version.date)}</span>
+                      {version.hasStoredPdf ? (
+                        <PreviousAgreementDownload employee={employee} versionId={version.id} />
+                      ) : version.clientFileId ? (
+                        <ScanLink
+                          clientId={employee.clientId}
+                          employeeId={employee.id}
+                          fileId={version.clientFileId}
+                          testId="signing-agreement-previous-scan"
+                          label="Descarcă scanul"
+                          download
+                        />
+                      ) : (
+                        <span className={cn('font-normal', summaryQuiet)}>
+                          Fără document atașat
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </SummaryRow>
+            )}
             {next && (
               <SummaryRow label="Ce urmează">
                 <span data-testid="signing-agreement-next">{next}</span>
@@ -549,6 +577,29 @@ export function SigningAgreementCard({
       />
       <ContractClauseDialog employee={employee} mode={clause} onClose={() => setClause(null)} />
     </SectionCard>
+  );
+}
+
+function PreviousAgreementDownload({
+  employee: { clientId, id },
+  versionId,
+}: {
+  employee: AgreementEmployee;
+  versionId: string;
+}) {
+  const { request, key } = useApi();
+  const link = useFileLink({
+    queryKey: key(['signing-agreement-version-link', clientId, id, versionId]),
+    load: (signal) =>
+      getSigningAgreementVersionLink(clientId, id, versionId, { ...request, signal }),
+    apiRequest: request,
+    disposition: 'attachment',
+  });
+  return (
+    <FileLinkButton variant="secondary" size="sm" link={link}>
+      <FileDown aria-hidden="true" />
+      Descarcă versiunea
+    </FileLinkButton>
   );
 }
 

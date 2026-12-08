@@ -8,6 +8,7 @@ import {
   getSigningAgreement,
   getSigningAgreementLink,
   getSigningAgreementState,
+  getSigningAgreementVersionLink,
   listPortalSigningAgreements,
   putSigningAgreementState,
 } from './agreement';
@@ -34,6 +35,7 @@ import {
   getSigningAgreementLinkRoute,
   getSigningAgreementRoute,
   getSigningAgreementStateRoute,
+  getSigningAgreementVersionLinkRoute,
   listClientSignatureRequestsRoute,
   listMySignaturesRoute,
   listPortalClientSignatureRequestsRoute,
@@ -64,6 +66,7 @@ export const signingRouter = createRouter()
   .openapi(getSigningAgreementRoute, getSigningAgreement)
   .openapi(getSigningAgreementLinkRoute, getSigningAgreementLink)
   .openapi(getSigningAgreementStateRoute, getSigningAgreementState)
+  .openapi(getSigningAgreementVersionLinkRoute, getSigningAgreementVersionLink)
   .openapi(putSigningAgreementStateRoute, putSigningAgreementState)
   .openapi(createMySigningSessionRoute, createMySigningSession)
   .openapi(signMySigningSessionRoute, signMySigningSession)

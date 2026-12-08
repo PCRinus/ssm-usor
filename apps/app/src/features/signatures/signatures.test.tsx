@@ -1486,6 +1486,46 @@ describe("the employee's signing agreement", () => {
     expect(saved).toEqual([]);
   });
 
+  it('shows previous agreement dates and downloads the archived file or scan from its own link', async () => {
+    const pdfId = 'c0c595be-4ba1-4d93-becb-dca568a97607';
+    const paperId = 'c0c595be-4ba1-4d93-becb-dca568a97608';
+    const pdfUrl = 'http://127.0.0.1:54321/storage/v1/object/sign/documents/previous-agreement';
+    mockApi({
+      [`GET ${agreementPath}/state`]: () =>
+        Response.json({
+          agreement: electronic({ textVersion: 2 }),
+          unavailable: null,
+          previousVersions: [
+            { id: pdfId, date: '2026-03-19T10:00:00Z', hasStoredPdf: true, clientFileId: null },
+            {
+              id: paperId,
+              date: '2025-02-20T10:00:00Z',
+              hasStoredPdf: false,
+              clientFileId: requestFileId,
+            },
+          ],
+        }),
+      [`GET ${agreementPath}/versions/${pdfId}/link`]: () =>
+        Response.json({ url: pdfUrl, fileName: 'Act-anterior.pdf', expiresInSeconds: 600 }),
+      [`GET /clients/${clientId}/files`]: () =>
+        Response.json({ items: [scanFile(requestFileId, 'Act scanat')] }),
+    });
+
+    mount(`${employeePage}/portal`);
+    const card = within(await screen.findByTestId('signing-agreement-card'));
+    expect(await card.findByText('Versiuni anterioare')).toBeTruthy();
+    expect(card.getByText('19 mar. 2026')).toBeTruthy();
+    expect(card.getByText('20 feb. 2025')).toBeTruthy();
+    const previous = await card.findByRole('link', { name: 'Descarcă versiunea' });
+    const scan = await card.findByRole('link', { name: 'Descarcă scanul' });
+    const active = await card.findByRole('link', { name: 'Descarcă actul semnat' });
+    expect(new URL(previous.getAttribute('href')!).searchParams.get('source')).toBe(pdfUrl);
+    expect(new URL(scan.getAttribute('href')!).searchParams.get('disposition')).toBe('attachment');
+    expect(new URL(active.getAttribute('href')!).searchParams.get('source')).toMatch(
+      /\/agreement$/
+    );
+  });
+
   it('records a paper agreement on the day it was signed, with a scan already among the files', async () => {
     let signed = false;
     const signedOn = isoDaysAgo(3);

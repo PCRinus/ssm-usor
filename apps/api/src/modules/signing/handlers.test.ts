@@ -859,6 +859,7 @@ describe('the signing agreement', () => {
       { id: employeeId, email: 'ion@example.ro', phone: null, ...employee },
     ],
     '/rest/v1/employee_signing_agreements': () => [],
+    '/rest/v1/employee_signing_agreement_versions': () => [],
     '/rest/v1/clients': () => [
       {
         legal_representative_name: 'Maria IONESCU',
@@ -875,6 +876,7 @@ describe('the signing agreement', () => {
     expect(await (await request(memberStatePath)).json()).toEqual({
       agreement: null,
       unavailable: null,
+      previousVersions: [],
     });
 
     portalUpstream('employee', stateSources());
@@ -885,11 +887,12 @@ describe('the signing agreement', () => {
   });
 
   it.each([
-    [[], null],
-    [[{ id: 'd4d4d4d4-0000-4000-8000-000000000001' }], 'employee'],
+    ['open', 'none', null, 'employee'],
+    ['ended', 'registered', null, null],
+    ['deleting', 'none', '2026-12-01T09:00:00Z', null],
   ])(
-    'offers the newer text over an old agreement only to a worker with a statement to give %#',
-    async (requested, awaiting) => {
+    'offers the newer text over an old agreement for a request on a %s case',
+    async (_, ending, deletingAt, awaiting) => {
       portalUpstream('employee', {
         ...stateSources(),
         '/rest/v1/employee_signing_agreements': () => [
@@ -905,7 +908,13 @@ describe('the signing agreement', () => {
             employee_signing_agreement_renewals: null,
           },
         ],
-        '/rest/v1/work_accident_statements': () => requested,
+        '/rest/v1/work_accident_statements': ({ url }) => {
+          expect(url.searchParams.get('select')).toContain('!inner(');
+          const matches =
+            url.searchParams.get('work_accident_cases.ending') === `eq.${ending}` &&
+            url.searchParams.get('work_accident_cases.deleting_at') === `is.${deletingAt}`;
+          return matches ? [{ id: 'd4d4d4d4-0000-4000-8000-000000000001' }] : [];
+        },
       });
 
       const body = signingAgreementResponseSchema.parse(
@@ -930,6 +939,7 @@ describe('the signing agreement', () => {
     expect(await (await request(memberStatePath)).json()).toEqual({
       agreement: null,
       unavailable: { reason: 'employee_has_no_address', missing: [] },
+      previousVersions: [],
     });
   });
 
@@ -972,6 +982,91 @@ describe('the signing agreement', () => {
     [`GET /storage/v1/object/sign/documents/${storedPath}`]: () =>
       new Response('%PDF-1.7 signed agreement'),
   };
+
+  it('lists replaced electronic PDFs and paper scans only in the member state', async () => {
+    const electronicId = 'c0c595be-4ba1-4d93-becb-dca568a97607';
+    const paperId = 'c0c595be-4ba1-4d93-becb-dca568a97608';
+    const scanId = 'c0c595be-4ba1-4d93-becb-dca568a97609';
+    const versions = {
+      ...stateSources(),
+      '/rest/v1/employee_signing_agreement_versions': () => [
+        {
+          id: electronicId,
+          signed_at: '2026-12-05T09:00:00Z',
+          storage_path: storedPath,
+          client_file_id: null,
+        },
+        {
+          id: paperId,
+          signed_at: '2026-01-05T09:00:00Z',
+          storage_path: null,
+          client_file_id: scanId,
+        },
+      ],
+    };
+    mockUpstream(versions);
+
+    const response = await request(memberStatePath);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      previousVersions: [
+        {
+          id: electronicId,
+          date: '2026-12-05T09:00:00.000Z',
+          hasStoredPdf: true,
+          clientFileId: null,
+        },
+        {
+          id: paperId,
+          date: '2026-01-05T09:00:00.000Z',
+          hasStoredPdf: false,
+          clientFileId: scanId,
+        },
+      ],
+    });
+    const [query] = callsTo('/rest/v1/employee_signing_agreement_versions');
+    expect(query!.secret).toBe(false);
+    expect(query!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
+    expect(query!.url.searchParams.get('employee_id')).toBe(`eq.${employeeId}`);
+    expect(query!.url.searchParams.get('order')).toBe('superseded_at.desc');
+
+    portalUpstream('employee', versions);
+    expect(await (await request(portalStatePath)).json()).toEqual({
+      agreement: null,
+      unavailable: null,
+    });
+    expect(callsTo('/rest/v1/employee_signing_agreement_versions')).toHaveLength(1);
+  });
+
+  it('signs the previous PDF only after the member can read that version for the requested worker', async () => {
+    const versionId = 'c0c595be-4ba1-4d93-becb-dca568a97607';
+    const path = `${agreementPath}/versions/${versionId}/link`;
+    mockUpstream({
+      ...stored,
+      '/rest/v1/employee_signing_agreement_versions': ({ url }) => {
+        expect(url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
+        expect(url.searchParams.get('employee_id')).toBe(`eq.${employeeId}`);
+        return url.searchParams.get('id') === `eq.${versionId}`
+          ? [{ storage_path: storedPath, employees: { last_name: 'Popescu', first_name: 'Ion' } }]
+          : [];
+      },
+    });
+
+    const response = await request(path);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      url: expect.stringContaining(storedPath),
+      expiresInSeconds: 600,
+    });
+    expect((await request(path.replace(versionId, employeeId))).status).toBe(404);
+    expect(
+      callsTo('/rest/v1/employee_signing_agreement_versions').every((query) => !query.secret)
+    ).toBe(true);
+    expect(callsTo(`/storage/v1/object/sign/documents/${storedPath}`, 'POST')).toHaveLength(1);
+
+    mockUpstream({ '/rest/v1/rpc/current_membership': () => [] });
+    expect((await request(path)).status).toBe(403);
+  });
 
   it('answers the stored, signed file once a party has signed, read with the secret key', async () => {
     mockUpstream(stored);
@@ -1081,7 +1176,6 @@ describe("the client's signing agreements for the administrator", () => {
   it('lists those awaiting the employer first, then the signed ones, by name', async () => {
     const other = 'e0000000-0000-4000-8000-0000000000aa';
     portalUpstream('client_administrator', {
-      '/rest/v1/employee_signing_agreement_renewals': () => [],
       '/rest/v1/employee_signing_agreements': () => [
         row({
           state: 'signed_electronically',
@@ -1106,14 +1200,13 @@ describe("the client's signing agreements for the administrator", () => {
     expect(query!.secret).toBe(true);
     expect(query!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
     expect(query!.url.searchParams.get('or')).toBe(
-      '(state.eq.signed_electronically,and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null))'
+      '(state.eq.signed_electronically,and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null),employee_signing_agreement_renewals.not.is.null)'
     );
   });
 
   it('lists a newer text the worker signed beside the paper agreement still in force', async () => {
     const renewed = 'e0000000-0000-4000-8000-0000000000bb';
     portalUpstream('client_administrator', {
-      '/rest/v1/employee_signing_agreement_renewals': () => [{ employee_id: renewed }],
       '/rest/v1/employee_signing_agreements': () => [
         row({
           state: 'signed_on_paper',
@@ -1147,7 +1240,8 @@ describe("the client's signing agreements for the administrator", () => {
     ]);
     expect(
       callsTo('/rest/v1/employee_signing_agreements')[0]!.url.searchParams.get('or')
-    ).toContain(`employee_id.in.(${renewed})`);
+    ).toContain('employee_signing_agreement_renewals.not.is.null');
+    expect(callsTo('/rest/v1/employee_signing_agreement_renewals')).toHaveLength(0);
   });
 
   it('answers 403 to an employee', async () => {
@@ -1167,9 +1261,14 @@ describe('the signing agreement state', () => {
         { legal_representative_name: 'Maria IONESCU', legal_representative_role: 'Administrator' },
       ],
       '/rest/v1/employee_signing_agreements': () => [],
+      '/rest/v1/employee_signing_agreement_versions': () => [],
     });
 
-    expect(await (await request(statePath)).json()).toEqual({ agreement: null, unavailable: null });
+    expect(await (await request(statePath)).json()).toEqual({
+      agreement: null,
+      unavailable: null,
+      previousVersions: [],
+    });
   });
 
   it('inserts a first state as the member, for the organization and the client', async () => {
@@ -1418,6 +1517,7 @@ describe('the signing agreement state', () => {
       withdrawal_file_id: null,
     };
     const agreementUpstream = (row: Record<string, unknown> = paperRow) => ({
+      '/rest/v1/employee_signing_agreement_versions': () => [],
       '/rest/v1/employees': () => [
         { id: employeeId, email: 'ion@example.ro', phone: null, hired_at: '2026-03-02' },
       ],

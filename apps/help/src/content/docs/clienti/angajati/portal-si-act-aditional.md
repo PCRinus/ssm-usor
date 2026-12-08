@@ -219,6 +219,8 @@ La un fost lucrător actul nu se mai semnează: panoul îi arată starea, fără
 
 Sub stare, panoul mai arată, când e cazul: **Semnături**, cine a semnat în portal și când, sau că administratorul clientului e încă în așteptare; **Scan**, la actul semnat pe hârtie, cu scanul atașat sau „Fără scan atașat”; **Cererea lucrătorului**, la revenirea la semnarea de mână; și **Ce urmează**, cât timp mai e un pas de făcut. **Descarcă actul semnat** îți dă actul semnat în portal.
 
+După ce intră în vigoare actul nou, găsești actul înlocuit la **Versiuni anterioare**, cu data lui și opțiunea de descărcare dacă există un PDF semnat sau un scan atașat.
+
 ### Ce trebuie completat înainte
 
 Actul adițional se poate descărca sau semna în portal doar când are tot ce tipărește:

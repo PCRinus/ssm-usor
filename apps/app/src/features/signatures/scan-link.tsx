@@ -15,12 +15,14 @@ export function ScanLink({
   fileId,
   testId,
   label,
+  download,
 }: {
   clientId: string;
   employeeId: string;
   fileId: string;
   testId: string;
   label?: string;
+  download?: boolean;
 }) {
   const { request } = useApi();
   const files = useEmployeeFiles(clientId, employeeId);
@@ -33,7 +35,7 @@ export function ScanLink({
       </span>
     );
   }
-  const disposition = file.link.disposition === 'inline' ? 'inline' : 'attachment';
+  const disposition = !download && file.link.disposition === 'inline' ? 'inline' : 'attachment';
   return (
     <a
       data-testid={testId}

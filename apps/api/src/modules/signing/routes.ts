@@ -3,6 +3,7 @@ import {
   clientSignatureRequestsQuerySchema,
   fileLinkResponseSchema,
   listMySignaturesQuerySchema,
+  memberSigningAgreementResponseSchema,
   paperSignatureRequestSchema,
   portalSignatureRequestsResponseSchema,
   portalSigningAgreementsResponseSchema,
@@ -275,15 +276,35 @@ export const getSigningAgreementStateRoute = createRoute({
   operationId: 'getSigningAgreementState',
   summary: "An employee's signing agreement state",
   description:
-    '`agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.',
+    '`agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: employeeParams },
   responses: {
-    200: { description: 'The state', content: agreementContent },
+    200: {
+      description: 'The state and previous versions',
+      content: json(memberSigningAgreementResponseSchema, 'MemberSigningAgreementResponse'),
+    },
     400: { description: 'Invalid path', content: errorContent },
     404: noEmployee,
     ...membershipErrors,
+  },
+});
+
+export const getSigningAgreementVersionLinkRoute = createRoute({
+  method: 'get',
+  path: '/clients/{clientId}/employees/{employeeId}/signing-agreement/versions/{versionId}/link',
+  operationId: 'getSigningAgreementVersionLink',
+  summary: "A short-lived link to an employee's previous electronically signed agreement",
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  request: { params: employeeParams.extend({ versionId: z.uuid() }) },
+  responses: {
+    200: { description: 'The link, valid for ten minutes', content: linkContent },
+    400: { description: 'Invalid path', content: errorContent },
+    404: { description: 'The previous agreement has no stored PDF', content: errorContent },
+    ...membershipErrors,
+    503: { description: 'Storage is unavailable', content: errorContent },
   },
 });
 

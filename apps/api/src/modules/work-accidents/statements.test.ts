@@ -196,7 +196,20 @@ it('lists the statements with the workers who can be asked, the victim first', a
   expect(body.candidates[0]!.victimId).toBe(victimId);
 });
 
-it('tells which workers cannot sign yet and why, on the candidates and on the open requests', async () => {
+it.each([
+  {
+    state: 'generated',
+    storage_path: 'previous-text.pdf',
+    employee_signed_at: '2026-12-04T08:30:00Z',
+  },
+  {
+    employee_signing_agreement_renewals: {
+      text_version: 2,
+      storage_path: 'renewal.pdf',
+      employee_signed_at: '2026-12-04T08:30:00Z',
+    },
+  },
+])('tells the specialist which workers still await the employer and why', async (pending) => {
   const agreement = (overrides: Record<string, unknown>) => ({
     state: 'signed_on_paper',
     text_version: 1,
@@ -206,11 +219,6 @@ it('tells which workers cannot sign yet and why, on the candidates and on the op
     employee_signing_agreement_renewals: null,
     ...overrides,
   });
-  const renewal = {
-    text_version: 2,
-    storage_path: 'renewal.pdf',
-    employee_signed_at: '2026-12-04T08:30:00Z',
-  };
   upstream(
     () => [
       statement({
@@ -219,7 +227,7 @@ it('tells which workers cannot sign yet and why, on the candidates and on the op
         signed_pdf_path: null,
         employees: {
           ...employee(ioana),
-          employee_signing_agreements: agreement({ employee_signing_agreement_renewals: renewal }),
+          employee_signing_agreements: agreement(pending),
         },
       }),
     ],

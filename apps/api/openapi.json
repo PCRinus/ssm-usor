@@ -28780,6 +28780,160 @@
         },
         "required": ["items"]
       },
+      "MemberSigningAgreementResponse": {
+        "type": "object",
+        "properties": {
+          "agreement": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "generated",
+                  "signed_electronically",
+                  "signed_on_paper",
+                  "withdrawn",
+                  "in_contract"
+                ]
+              },
+              "textVersion": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [1]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [2]
+                  }
+                ]
+              },
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "signedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "clientFileId": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "employeeSignedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "employerSignedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "awaiting": {
+                "type": "string",
+                "nullable": true,
+                "enum": ["employee", "employer", null]
+              },
+              "renewal": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "textVersion": {
+                    "type": "number",
+                    "enum": [2]
+                  },
+                  "employeeSignedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["textVersion", "employeeSignedAt"]
+              },
+              "withdrawal": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "recordedAt": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date-time"
+                  },
+                  "requestedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  },
+                  "fileId": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "uuid"
+                  }
+                },
+                "required": ["recordedAt", "requestedOn", "fileId"]
+              }
+            },
+            "required": [
+              "state",
+              "generatedAt",
+              "signedAt",
+              "clientFileId",
+              "employeeSignedAt",
+              "employerSignedAt",
+              "awaiting",
+              "renewal",
+              "withdrawal"
+            ]
+          },
+          "unavailable": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": ["missing_document_data", "employee_has_no_address"]
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["client.representativeName", "client.representativeRole"]
+                }
+              }
+            },
+            "required": ["reason", "missing"]
+          },
+          "previousVersions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "hasStoredPdf": {
+                  "type": "boolean"
+                },
+                "clientFileId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                }
+              },
+              "required": ["id", "date", "hasStoredPdf", "clientFileId"]
+            }
+          }
+        },
+        "required": ["agreement", "unavailable", "previousVersions"]
+      },
       "SigningAgreementResponse": {
         "type": "object",
         "properties": {
@@ -64620,7 +64774,7 @@
       "get": {
         "operationId": "getSigningAgreementState",
         "summary": "An employee's signing agreement state",
-        "description": "`agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet.",
+        "description": "`agreement` is null until the employee signs it in the portal, which it awaits from their first sign-in, or a member records one; `unavailable` says why the employee cannot sign it yet. `previousVersions` lists replaced agreements.",
         "security": [
           {
             "bearerAuth": []
@@ -64648,11 +64802,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The state",
+            "description": "The state and previous versions",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SigningAgreementResponse"
+                  "$ref": "#/components/schemas/MemberSigningAgreementResponse"
                 }
               }
             }
@@ -64841,6 +64995,128 @@
           },
           "503": {
             "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/employees/{employeeId}/signing-agreement/versions/{versionId}/link": {
+      "get": {
+        "operationId": "getSigningAgreementVersionLink",
+        "summary": "A short-lived link to an employee's previous electronically signed agreement",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "employeeId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "versionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link, valid for ten minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The previous agreement has no stored PDF",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage is unavailable",
             "content": {
               "application/json": {
                 "schema": {

@@ -284,6 +284,17 @@ export const signingAgreementResponseSchema = z.object({
 
 export type SigningAgreementResponse = z.infer<typeof signingAgreementResponseSchema>;
 
+export const signingAgreementVersionSchema = z.object({
+  id: z.uuid(),
+  date: z.iso.datetime({ offset: true }),
+  hasStoredPdf: z.boolean(),
+  clientFileId: z.uuid().nullable(),
+});
+
+export const memberSigningAgreementResponseSchema = signingAgreementResponseSchema.extend({
+  previousVersions: z.array(signingAgreementVersionSchema),
+});
+
 /**
  * `signed_electronically` is set by the signing flow only. `signedOn` is the day a paper agreement
  * was signed, `requestedOn` and `requestFileId` the day and the scan of a withdrawal request; each

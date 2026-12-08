@@ -74,8 +74,8 @@ export function statementAgreementStanding(
 ): StatementAgreementStanding | null {
   if (!row) return 'none';
   if (row.state === 'withdrawn') return 'withdrawn';
-  if (renewalOf(row)) return 'awaiting_employer';
-  if (row.state === 'generated') return row.employee_signed_at ? 'awaiting_employer' : 'none';
+  if (awaits(row, 'employer')) return 'awaiting_employer';
+  if (row.state === 'generated') return 'none';
   if ((row.text_version ?? 1) < statementAgreementVersion) return 'old_text';
   return null;
 }
@@ -108,9 +108,11 @@ export async function offersRenewal(
   if (!row || !renewable(row) || renewalOf(row) !== null) return false;
   const { data, error } = await db
     .from('work_accident_statements')
-    .select('id')
+    .select('id, work_accident_cases!work_accident_statements_case!inner()')
     .eq('employee_id', employeeId)
     .eq('state', 'requested')
+    .eq('work_accident_cases.ending', 'none')
+    .is('work_accident_cases.deleting_at', null)
     .limit(1);
   if (error) throw fromDatabaseError(error, 'requested statements');
   return data.length > 0;
