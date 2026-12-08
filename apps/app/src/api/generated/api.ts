@@ -18834,6 +18834,16 @@ export const WorkAccidentCaseAvailableEndingsItem = {
   declaration_archived: 'declaration_archived',
 } as const;
 
+export type WorkAccidentCaseRegisterState =
+  (typeof WorkAccidentCaseRegisterState)[keyof typeof WorkAccidentCaseRegisterState];
+
+export const WorkAccidentCaseRegisterState = {
+  pending: 'pending',
+  ready: 'ready',
+  included: 'included',
+  outdated: 'outdated',
+} as const;
+
 export interface WorkAccidentTriggers {
   /** @nullable */
   investigationEndedOn: string | null;
@@ -19149,6 +19159,7 @@ export interface WorkAccidentCase {
   /** @nullable */
   closedAt: string | null;
   availableEndings: WorkAccidentCaseAvailableEndingsItem[];
+  registerState?: WorkAccidentCaseRegisterState;
   triggers: WorkAccidentTriggers;
   steps: WorkAccidentStep[];
   sendings: WorkAccidentSending[];

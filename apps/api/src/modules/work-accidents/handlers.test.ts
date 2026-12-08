@@ -157,6 +157,7 @@ function upstream(overrides: UpstreamRoutes = {}) {
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role: 'owner' })],
     '/rest/v1/clients': () => [client],
     '/rest/v1/profiles': () => [],
+    '/rest/v1/client_documents': () => [],
     [getRows]: () => [row],
     [saveCase]: () => caseId,
     [saveStep]: () => null,

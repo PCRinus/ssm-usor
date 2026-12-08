@@ -424,6 +424,7 @@ export const workAccidentCaseSchema = caseSummary
     start: workAccidentStartSchema,
     closedAt: timestamp.nullable(),
     availableEndings: z.array(closeWorkAccidentRequestSchema.shape.ending),
+    registerState: z.enum(['pending', 'ready', 'included', 'outdated']).optional(),
     triggers,
     victims: z.array(workAccidentVictimSchema),
     steps: z.array(workAccidentStepSchema),

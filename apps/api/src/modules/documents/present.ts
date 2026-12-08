@@ -9,9 +9,11 @@ import {
   isDocumentEditable,
   type TemplateVersionKind,
 } from '@ssm-usor/contracts';
+import { eventRegisterAnnexes } from '@ssm-usor/document-engine';
 
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { stableJson } from '../../lib/json';
+import { loadEventRegisterRows } from '../work-accidents/registers';
 import { documentApplies } from './context';
 import { loadDocumentFacts, loadFirePeriodRecords, type StoredDocumentFacts } from './facts';
 import {
@@ -72,6 +74,14 @@ function dataChanged(
   });
   // The snapshot holds what the document printed; the rest of the data is not its concern.
   const printed = revision.data_snapshot as Record<string, unknown>;
+  if (
+    document.type_key === 'event_registers' &&
+    !('eventRegisters' in printed) &&
+    eventRegisterAnnexes.some(
+      (annex) => facts.set === 'occupational_safety' && facts.eventRegisters?.[annex].length
+    )
+  )
+    return true;
   const missing = rules.missing(document.type_key);
   if (missing.some((code) => rules.concerns(code, Object.keys(printed)))) return true;
   const current = rules.printedData(
@@ -246,6 +256,23 @@ async function withPeriodRecords(
   };
 }
 
+async function withPrintedFacts(
+  db: DataClient,
+  documents: DocumentRow[],
+  facts: StoredDocumentFacts
+) {
+  if (facts.set === 'fire_safety') return withPeriodRecords(db, documents, facts);
+  if (facts.eventRegisters !== undefined) return facts;
+  const register = documents.find(
+    (document) =>
+      document.type_key === 'event_registers' &&
+      document.document_revisions.some((revision) => isComparedDraft(document, revision))
+  );
+  return register
+    ? { ...facts, eventRegisters: await loadEventRegisterRows(db, register.client_id) }
+    : facts;
+}
+
 export async function presentDocuments(
   db: DataClient,
   documents: DocumentRow[],
@@ -253,7 +280,7 @@ export async function presentDocuments(
 ) {
   const [lookup, complete] = await Promise.all([
     annexLookup(db, documents),
-    facts && withPeriodRecords(db, documents, facts),
+    facts && withPrintedFacts(db, documents, facts),
   ]);
   return documents.map((document) => toDocument(document, complete, lookup));
 }

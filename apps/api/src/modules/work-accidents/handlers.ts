@@ -34,6 +34,7 @@ import {
   workAccidentClosed,
   workAccidentDatabaseError,
 } from './errors';
+import { eventRegisterState } from './registers';
 import type {
   closeWorkAccidentRoute,
   createWorkAccidentRoute,
@@ -117,7 +118,16 @@ async function requireOpenCase(db: DataClient, clientId: string, caseId: string)
 }
 
 async function readCase(c: Context<ApiEnv>, db: DataClient, clientId: string, caseId: string) {
-  const accident = toWorkAccident(await findWorkAccident(db, clientId, caseId), new Date());
+  const row = await findWorkAccident(db, clientId, caseId);
+  const accident = toWorkAccident(row, new Date());
+  if (accident.steps.some(({ step }) => step === 'registers')) {
+    accident.registerState =
+      row.ending === 'registered' ||
+      row.last_closed_at ||
+      accident.sendings.some(({ step }) => step === 'fiam')
+        ? await eventRegisterState(db, clientId, caseId)
+        : 'pending';
+  }
   const teamIds = accident.commission.flatMap(({ person }) =>
     person.type === 'organization_member' ? [person.userId] : []
   );

@@ -23,6 +23,11 @@ import {
   trainingIntervalLabel,
   trainingMonths,
 } from '@ssm-usor/contracts';
+import {
+  emptyEventRegisters,
+  eventRegisterData,
+  type EventRegisterRows,
+} from '@ssm-usor/document-engine';
 
 import { collator, listed, printedDay } from '../../lib/romanian';
 import { filled } from '../../lib/text';
@@ -186,6 +191,7 @@ export type DocumentFacts = {
   /** Every evaluation of the client, archived positions' included (ADR 015). */
   riskEvaluations: RiskEvaluationFacts[];
   riskZones: RiskZonesFacts;
+  eventRegisters?: EventRegisterRows;
   /** The decisions document 13 cites, absent until generated (ADR 046). */
   decisionDocuments: Partial<Record<CitedDecision, StoredDecision>>;
   /** The types a whole-set run generates, whose numbers and date document 13 cites. */
@@ -228,6 +234,7 @@ export type AnnexContext = {
 };
 
 export type DocumentContext = {
+  eventRegisters?: ReturnType<typeof eventRegisterData>;
   branding: boolean;
   issueDate: string;
   issueYear: string;
@@ -873,6 +880,7 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
             periodicTrainingMinutes: client.periodicTrainingMinutes!,
           })
         : undefined,
+    eventRegisters: () => facts.eventRegisters && eventRegisterData(facts.eventRegisters),
     knowledgeTests: () => printedTests(facts.testQuestions, ['test_hiring']),
   };
 }
@@ -994,6 +1002,9 @@ export function documentData(
   };
   delete shared.decisionNumbers;
   delete shared.knowledgeTests;
+  if (typeKey === 'event_registers') {
+    if (!shared.eventRegisters) shared.eventRegisters = eventRegisterData(emptyEventRegisters());
+  } else delete shared.eventRegisters;
   return decisionNumber === null ? shared : { ...shared, decisionNumber };
 }
 

@@ -30967,6 +30967,10 @@
               "enum": ["registered", "not_work_accident", "declaration_archived"]
             }
           },
+          "registerState": {
+            "type": "string",
+            "enum": ["pending", "ready", "included", "outdated"]
+          },
           "triggers": {
             "$ref": "#/components/schemas/WorkAccidentTriggers"
           },
