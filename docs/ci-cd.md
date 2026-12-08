@@ -231,7 +231,7 @@ The same job then assembles the release's **update**, what members read about it
 merged since the newest release in the commit's history, in merge order (a stack merged at once
 is one merge commit that GitHub attributes to the bottom pull request, so the other members are
 read through the stack), takes the
-`## Actualizări` block of each one's description (`CLAUDE.md` says what goes in it), and joins
+`## Actualizări` block of each one's description (`AGENTS.md` says what goes in it), and joins
 them into one update. With the repository variable `AI_GATEWAY_URL` and the secret
 `AI_GATEWAY_TOKEN`, which the owner adds by hand ([deployment guide](deployment.md#ai-gateway-for-the-update-draft)),
 Claude Haiku 5.5 at high effort, reached through Cloudflare AI Gateway and paid from the

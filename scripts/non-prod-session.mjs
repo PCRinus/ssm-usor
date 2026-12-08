@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The keys are read here so that whoever runs it, an agent included, never sees them (CLAUDE.md,
+// The keys are read here so that whoever runs it, an agent included, never sees them (AGENTS.md,
 // "Trying a change on non-prod"). The file holds [key, value] pairs for the page's localStorage.
 import { execFileSync } from 'node:child_process';
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';

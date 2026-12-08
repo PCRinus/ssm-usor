@@ -26,7 +26,7 @@ Whoever draws (the main session, or an Opus subagent when Mircea asks for one) f
 
 ## Building from a verdict
 
-- Build in a git worktree, one pull request per step. The pull request carries screenshots under Evidence and, when members see the change, the `## Actualizări` block (CLAUDE.md "Pull requests").
+- Build in a git worktree, one pull request per step. The pull request carries screenshots under Evidence and, when members see the change, the `## Actualizări` block (AGENTS.md "Pull requests").
 - Brief builders with the pattern by name: `SectionNav`, `SectionCard`, `TabContent`, `Table`, the button variants, the list text colour rule, add-button placement. A brief that names a filter or a precedent instead of the pattern gets the wrong pattern.
 - Do not copy a precedent's button placement or phone layout blindly; check it against `house-style.md`.
 - A behaviour a help article describes is updated in the same pull request.
