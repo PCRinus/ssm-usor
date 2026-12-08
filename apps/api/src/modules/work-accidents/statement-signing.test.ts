@@ -1,13 +1,12 @@
 import { workAccidentStatementFieldNames as fields } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 import { PDFDocument } from 'pdf-lib';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
 import { signField } from '../../lib/pdf-signing';
-import { printedDay, romanianDay } from '../../lib/romanian';
 import {
   callsTo,
   databaseError,
@@ -101,6 +100,8 @@ const reasonOf = (promise: Promise<unknown>) =>
 
 const fileName = (path: string) => path.split('/').at(-1);
 
+afterEach(() => vi.useRealTimers());
+
 beforeEach(async () => {
   vi.clearAllMocks();
   files.writeStatementObject.mockResolvedValue(undefined);
@@ -131,6 +132,14 @@ function upstream(routes: UpstreamRoutes) {
 
 describe('the declarant’s signature', () => {
   const declarant = { statementId: loadedStatement().id, party: 'declarant' as const };
+
+  it('refuses to draw a CI statement for signing without a series', async () => {
+    vi.mocked(loadStatement).mockResolvedValue(loadedStatement({ id_document_series: ' ' }));
+    expect(await reasonOf(statementDigest(c, { ...declarant, signerName: 'Ioana Pătrașcu' }))).toBe(
+      'statement_fields_missing'
+    );
+    expect(drawStatement).not.toHaveBeenCalled();
+  });
 
   it('names each attempt’s file apart, so a failed attempt leaves nothing in the way', async () => {
     vi.mocked(loadStatement).mockResolvedValue(loadedStatement());
@@ -198,38 +207,50 @@ describe('filing a statement signed in the portal', () => {
     files.readStatementObject.mockResolvedValue(bytes);
   }
 
-  it('dates the original’s rubric with the filing day before the member signs it, and the copy with the same day', async () => {
-    await signedOriginal([fields.declarant, fields.attestation, fields.attestationDate]);
-    const digest = await statementDigest(c, { ...filing, signerName: 'Daniela Popescu' });
+  it.each([
+    ['2026-12-05T21:59:59Z', '2026-12-05', '05.12.2026', '2026-12-05T22:00:01Z'],
+    ['2026-12-05T22:00:01Z', '2026-12-06', '06.12.2026', '2026-12-05T22:00:03Z'],
+    ['2026-12-06T00:00:01Z', '2026-12-06', '06.12.2026', '2026-12-06T00:00:03Z'],
+  ])(
+    'dates both documents in Bucharest when filing starts at %s',
+    async (filedAt, day, printed, renderedAt) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(filedAt));
+      await signedOriginal([fields.declarant, fields.attestation, fields.attestationDate]);
+      const digest = await statementDigest(c, { ...filing, signerName: 'Daniela Popescu' });
+      pdf.convertForm.mockImplementationOnce(async () => {
+        vi.setSystemTime(new Date(renderedAt));
+        return formPdf([fields.member]);
+      });
 
-    await signStatement(c, identities, {
-      ...filing,
-      signerName: 'Daniela Popescu',
-      accountName: 'Daniela Popescu',
-      digest,
-      session: { ...session, place: 'app' as const },
-      clientIp: null,
-      userAgent: null,
-    });
+      await signStatement(c, identities, {
+        ...filing,
+        signerName: 'Daniela Popescu',
+        accountName: 'Daniela Popescu',
+        digest,
+        session: { ...session, place: 'app' as const },
+        clientIp: null,
+        userAgent: null,
+      });
 
-    const today = new Date();
-    expect(signer.fillFields).toHaveBeenCalledWith(expect.anything(), {
-      [fields.attestationDate]: printedDay(today),
-    });
-    const attestation = vi
-      .mocked(signField)
-      .mock.calls.findIndex(([, , options]) => options.field === fields.attestation);
-    expect(signer.fillFields.mock.invocationCallOrder[0]!).toBeLessThan(
-      vi.mocked(signField).mock.invocationCallOrder[attestation]!
-    );
-    const copy = vi.mocked(drawStatement).mock.calls.at(-1)![2];
-    expect(copy.statement!.takenOn).toBe(romanianDay(today));
-    const written = files.writeStatementObject.mock.calls.map(([path]) => fileName(path));
-    expect(written).toEqual([
-      expect.stringMatching(/^typed-copy-[0-9a-f]{8}\.pdf$/),
-      expect.stringMatching(/^attested-original-[0-9a-f]{8}\.pdf$/),
-    ]);
-  });
+      expect(signer.fillFields).toHaveBeenCalledWith(expect.anything(), {
+        [fields.attestationDate]: printed,
+      });
+      const attestation = vi
+        .mocked(signField)
+        .mock.calls.findIndex(([, , options]) => options.field === fields.attestation);
+      expect(signer.fillFields.mock.invocationCallOrder[0]!).toBeLessThan(
+        vi.mocked(signField).mock.invocationCallOrder[attestation]!
+      );
+      const copy = vi.mocked(drawStatement).mock.calls.at(-1)![2];
+      expect(copy.statement!.takenOn).toBe(day);
+      const written = files.writeStatementObject.mock.calls.map(([path]) => fileName(path));
+      expect(written).toEqual([
+        expect.stringMatching(/^typed-copy-[0-9a-f]{8}\.pdf$/),
+        expect.stringMatching(/^attested-original-[0-9a-f]{8}\.pdf$/),
+      ]);
+    }
+  );
 
   it('asks to void and request again a statement signed on a form without the member’s rubric', async () => {
     await signedOriginal([fields.declarant, fields.attestation]);

@@ -107,12 +107,12 @@ const filingDigest = (copyDigest: string, originalDigest: string) =>
 
 // An e-signed original is dated „Dată în fața mea/noastră” the day a member files it, and so is
 // its copy; a paper original carries the day written on it.
-async function copySource(admin: AdminClient, row: LoadedStatement) {
+async function copySource(admin: AdminClient, row: LoadedStatement, filingDay: string) {
   if (row.state === 'on_paper') return { printed: statementContext(row), takenOn: null };
   const data = await declarantSignature(admin, row.id);
   return {
     printed: data.printed_data as unknown as WorkAccidentDocumentContext,
-    takenOn: romanianDay(new Date()),
+    takenOn: filingDay,
   };
 }
 
@@ -126,7 +126,8 @@ async function drawn(
   admin: AdminClient,
   row: LoadedStatement,
   party: StatementSigningParty,
-  signerName: string
+  signerName: string,
+  filingDay: string
 ) {
   const readTemplate = pdfSigningServices(c).files.readTemplate;
   if (party === 'declarant') {
@@ -157,7 +158,7 @@ async function drawn(
       )),
     };
   }
-  const source = await copySource(admin, row);
+  const source = await copySource(admin, row, filingDay);
   const printed = copyContext(source.printed, { certifiedBy: signerName, takenOn: source.takenOn });
   return {
     printed,
@@ -178,7 +179,14 @@ export async function statementDigest(
   const admin = createLastingAdminClient(c);
   const row = await loadStatement(admin, input.statementId);
   if (!awaits(row, input.party)) throw statementNotAwaiting();
-  const { digest } = await drawn(c, admin, row, input.party, input.signerName);
+  const { digest } = await drawn(
+    c,
+    admin,
+    row,
+    input.party,
+    input.signerName,
+    romanianDay(new Date())
+  );
   if (input.party !== 'commission_member' || row.state !== 'signed') return digest;
   const original = await declarantSignature(admin, row.id);
   await requireFilingFields(await storedOriginal(c, original));
@@ -219,7 +227,8 @@ export async function signStatement(
   const { signer, pdf } = services;
   if (!signer) throw unavailable('signer_unavailable');
   if (!pdf) throw unavailable('pdf_unavailable');
-  const document = await drawn(c, admin, row, party, input.signerName);
+  const signedAt = services.now();
+  const document = await drawn(c, admin, row, party, input.signerName, romanianDay(signedAt));
   const original =
     !isOriginal && row.state === 'signed' ? await declarantSignature(admin, row.id) : null;
   const digest = original
@@ -255,7 +264,6 @@ export async function signStatement(
     )
   );
   const identity = await identities.identityFor(session.accountId, input.accountName);
-  const signedAt = new Date();
   const sign = (bytes: Uint8Array, field: string, reason: string, certify: boolean) =>
     signField(
       signer,
