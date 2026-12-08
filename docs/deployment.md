@@ -544,17 +544,17 @@ pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by t
 rests on, and about $0.15 more for each drawing. The run's files (the law
 text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
 
-| Name                              | Kind                                | Value                                                                                                                                     |
-| --------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `LEGISLATION_APP_CLIENT_ID`       | Repository variable                 | The legislation App's client id, which opens the pull request so that CI runs on it                                                       |
-| `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret                   | Its private key                                                                                                                           |
-| `AI_GATEWAY_URL`                  | Repository variable                 | The [gateway](#ai-gateway-for-the-update-draft)                                                                                           |
-| `AI_GATEWAY_TOKEN`                | Repository secret                   | Its token                                                                                                                                 |
-| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret                 | The relay's Access service token, as for the [Worker](#legislation-worker)                                                                |
-| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret                 | Its secret                                                                                                                                |
-| `DISCORD_BLOG_WEBHOOK`            | `production` and `non-prod` secrets | Optional: `blog-prod` in production (posts live), `blog-non-prod` in non-prod (posts waiting for a release); without it nothing is posted |
-| `PIXABAY_API_KEY`                 | `production` secret                 | Optional: the Pixabay API key, the first source searched for a photo                                                                      |
-| `UNSPLASH_ACCESS_KEY`             | `production` secret                 | Optional: the Unsplash Access Key, searched when Pixabay gives no photo                                                                   |
+| Name                              | Kind                | Value                                                                                                              |
+| --------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `LEGISLATION_APP_CLIENT_ID`       | Repository variable | The legislation App's client id, which opens the pull request so that CI runs on it                                |
+| `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                                                                    |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                                                                    |
+| `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                                                          |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `non-prod` secret   | The relay's Access service token, as for the [Worker](#legislation-worker)                                         |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `non-prod` secret   | Its secret                                                                                                         |
+| `DISCORD_BLOG_WEBHOOK`            | `non-prod` secret   | Optional: the `blog-non-prod` channel's webhook, for a new draft or an empty backlog; without it nothing is posted |
+| `PIXABAY_API_KEY`                 | `non-prod` secret   | Optional: the Pixabay API key, the first source searched for a photo                                               |
+| `UNSPLASH_ACCESS_KEY`             | `non-prod` secret   | Optional: the Unsplash Access Key, searched when Pixabay gives no photo                                            |
 
 The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
 laptop the same command reads the portal directly, which answers home networks:
@@ -637,9 +637,9 @@ By hand, **Actions → Blog publish → Run workflow** on `main` checks the late
 has run. With `dry_run` it prints the decision, the commit it compared with and the addresses,
 and starts and posts nothing. The script is `apps/marketing/scripts/blog-publish.ts`.
 
-| Name                            | Kind                | Value                                                                                                     |
-| ------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| `DISCORD_BLOG_PIPELINE_WEBHOOK` | `production` secret | Optional: the `blog-non-prod` channel's webhook, for drafts and an empty backlog; without it, only logged |
+| Name                   | Kind                                | Value                                                                                                                                       |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISCORD_BLOG_WEBHOOK` | `production` and `non-prod` secrets | Optional: `blog-prod` in production says a post is live; `blog-non-prod` in non-prod says posts wait for a release; without it, only logged |
 
 IndexNow needs no secret. Its key is the name and the content of the file in
 `apps/marketing/public/`, served at `https://ssmusor.ro/<key>.txt`, and is public by design.
@@ -677,27 +677,26 @@ document, the sources that failed or were skipped, and the run's cost, a few ten
 A source that fails never stops the run. Nothing joins the backlog on its own. By hand it takes
 `dry_run`, which prints the digest and posts nothing.
 
-| Name                              | Kind                  | Value                                                                                  |
-| --------------------------------- | --------------------- | -------------------------------------------------------------------------------------- |
-| `AI_GATEWAY_URL`                  | Repository variable   | The [gateway](#ai-gateway-for-the-update-draft)                                        |
-| `AI_GATEWAY_TOKEN`                | Repository secret     | Its token                                                                              |
-| `VITE_SUPABASE_URL`               | `production` variable | Production's project, whose legal changes are read, as for the legislation fix         |
-| `SUPABASE_SECRET_KEY`             | `production` secret   | Its secret key                                                                         |
-| `NEWS_RELAY_MMUNCII_ORIGIN`       | `production` variable | Optional: the relay for `mmuncii.gov.ro`; without it the ministry is skipped           |
-| `NEWS_RELAY_CDEP_ORIGIN`          | `production` variable | Optional: the relay for `www.cdep.ro`; without it the Chamber is skipped               |
-| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret   | The relays' Access service token, as for the [Worker](#legislation-worker)             |
-| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret   | Its secret                                                                             |
-| `DISCORD_BLOG_PIPELINE_WEBHOOK`   | `production` secret   | Optional: the `blog-non-prod` channel's webhook; without it the digest is only printed |
+| Name                              | Kind                | Value                                                                                   |
+| --------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                                         |
+| `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                               |
+| `VITE_SUPABASE_URL`               | `non-prod` variable | Non-prod's project, whose legal changes are read; its monitor runs the same daily check |
+| `SUPABASE_SECRET_KEY`             | `non-prod` secret   | Its secret key                                                                          |
+| `NEWS_RELAY_MMUNCII_ORIGIN`       | `non-prod` variable | Optional: the relay for `mmuncii.gov.ro`; without it the ministry is skipped            |
+| `NEWS_RELAY_CDEP_ORIGIN`          | `non-prod` variable | Optional: the relay for `www.cdep.ro`; without it the Chamber is skipped                |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `non-prod` secret   | The relays' Access service token, as for the [Worker](#legislation-worker)              |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `non-prod` secret   | Its secret                                                                              |
+| `DISCORD_BLOG_WEBHOOK`            | `non-prod` secret   | Optional: the `blog-non-prod` channel's webhook; without it the digest is only printed  |
 
-**The two relays do not exist yet.** The ministry and the Chamber refuse GitHub's runners or
-time out there, so they are read through the home server, as the law portal is. The relay at
-`legislation-relay.home-server.me` forwards to `legislatie.just.ro` only (its nginx
-configuration names the portal), so each of the two hosts needs its own hostname in the homelab
-repository: an nginx server block that forwards to `https://mmuncii.gov.ro` or
-`https://www.cdep.ro` as the portal's does, a tunnel route and DNS record, and the same Access
-application and service token. The scan keeps the path and query and swaps only the origin, and
-it refuses a redirect from a relay. Then set the two variables above; until then both sources
-are skipped with a line in the digest.
+**The two relays** (since 9 December 2026, homelab pull request 119). The ministry and the
+Chamber refuse GitHub's runners or time out there, so they are read through the home server, as
+the law portal is: `https://mmuncii-relay.home-server.me` forwards to `https://mmuncii.gov.ro`
+and `https://cdep-relay.home-server.me` to `https://www.cdep.ro`, behind the same Access
+service token as the law portal's relay. The scan keeps the path and query and swaps only the
+origin; the relays follow the sites' own redirects and answer 200, since the scan refuses a
+redirect from a relay. Without a relay's variable its source is skipped with a line in the
+digest.
 
 On a laptop every source answers directly:
 `node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts

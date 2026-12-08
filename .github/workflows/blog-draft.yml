@@ -32,7 +32,9 @@ jobs:
     name: Draft a blog post
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: production
+    # Drafting is work in progress, so its notices go to blog-non-prod; a post reaches production
+    # only through its merged pull request.
+    environment: non-prod
     steps:
       - name: Check the branch
         shell: bash
@@ -117,9 +119,7 @@ jobs:
           LEGISLATION_RELAY_CLIENT_SECRET: ${{ secrets.LEGISLATION_RELAY_CLIENT_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
           LEGISLATION_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          # The pipeline's notices go to the blog-non-prod channel, whose webhook this production job
-          # can only read as a second production secret.
-          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_PIPELINE_WEBHOOK }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
           # Optional: Unsplash is searched when Pixabay finds nothing that fits; without either key
           # the post goes out without a photo, and its pull request says so.
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -128,7 +128,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
-          : "${LEGISLATION_RELAY_CLIENT_ID:?Set LEGISLATION_RELAY_CLIENT_ID in the production environment, as for the legislation Worker}"
+          : "${LEGISLATION_RELAY_CLIENT_ID:?Set LEGISLATION_RELAY_CLIENT_ID in the non-prod environment, as for the legislation Worker}"
           args=(--out "$RUNNER_TEMP/blog")
           if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
           if [[ -n "$SLUG" ]]; then args+=(--slug "$SLUG"); fi
