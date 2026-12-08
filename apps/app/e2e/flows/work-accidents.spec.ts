@@ -1060,7 +1060,6 @@ test('adds a final case to 7.1 on regeneration and updates the register step', a
   const step = caseStep(page, 'registers');
   await step.getByTestId('work-accident-step-toggle').click();
   await expect(step).toContainText('Documentul 7.1 include rândurile dosarului.');
-  await captureCase(page, 'registre-incluse', process.env.WORK_ACCIDENT_C3_SCREENSHOTS, step);
   await step.getByRole('link', { name: 'Deschide documentul 7.1' }).click();
   await expect(page.locator('#document-event_registers')).toBeVisible();
 });
