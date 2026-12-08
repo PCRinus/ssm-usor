@@ -244,6 +244,11 @@ export const signingAgreementSchema = z
     // Whose electronic signature the agreement waits for: the employee's first, then the
     // employer's; null once settled or recorded otherwise.
     awaiting: z.enum(['employee', 'employer']).nullable(),
+    // A newer text the employee signed, awaiting the employer; the agreement above stays in force
+    // until the employer signs it too.
+    renewal: z
+      .object({ textVersion: z.literal(2), employeeSignedAt: z.iso.datetime({ offset: true }) })
+      .nullable(),
     // Null outside `withdrawn`. The withdrawal took effect at `recordedAt`, whatever the day of the
     // employee's written request; both are null on an agreement withdrawn before they were kept.
     withdrawal: z
@@ -526,8 +531,6 @@ export const signingSessionRequestSchema = z
     // Only in the portal: an employee's own agreement, or for the client administrator the
     // agreements of the client's employees that await the employer.
     agreementEmployeeIds: idList.optional(),
-    // Accident statements: the declarant's own in the portal, those a commission member puts in
-    // the dossier in the app (ADR 050).
     statementIds: idList.optional(),
   })
   .superRefine((body, ctx) => {
@@ -609,6 +612,7 @@ export type SignCodeRequest = z.infer<typeof signCodeRequestSchema>;
  * `agreement_not_awaiting` when it was signed, voided or changed since the code was asked for,
  * `agreement_changed` when the agreement no longer says what it said then, and likewise
  * `statement_not_awaiting` and `statement_changed` for an accident statement,
+ * `statement_request_again` for one signed on a form without the fields filing fills,
  * `missing_document_data` for an agreement of a client without its legal representative's name
  * or role,
  * `client_archived`, `signer_not_of_client` when the signer left the organization or the client,
@@ -628,6 +632,7 @@ export const signingItemFailureReasons = [
   'statement_agreement_required',
   'agreement_withdrawn',
   'statement_changed',
+  'statement_request_again',
   'missing_document_data',
   'client_archived',
   'signer_not_of_client',
@@ -663,7 +668,6 @@ export const signSessionResponseSchema = z.object({
       employeeId: z.uuid(),
       party: signingAgreementPartySchema,
       signed: z.boolean(),
-      // Null when signed.
       reason: signingItemFailureReasonSchema.nullable(),
       agreementState: signingAgreementStateSchema.nullable(),
     })
@@ -672,7 +676,6 @@ export const signSessionResponseSchema = z.object({
     z.object({
       statementId: z.uuid(),
       signed: z.boolean(),
-      // Null when signed.
       reason: signingItemFailureReasonSchema.nullable(),
     })
   ),

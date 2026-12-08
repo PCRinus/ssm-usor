@@ -100,6 +100,7 @@ const agreementAwaitingEmployee = {
   employeeSignedAt: null,
   employerSignedAt: null,
   awaiting: 'employee' as 'employee' | 'employer' | null,
+  renewal: null,
   withdrawal: null,
 };
 
@@ -979,6 +980,54 @@ describe('Instruiri and Contul meu', () => {
     expect((await screen.findByTestId('account-agreement-state')).textContent).toBe(text);
     expect(screen.queryByTestId('account-agreement-sign') !== null).toBe(signable);
     expect(screen.getByTestId('agreement-pdf')).toBeTruthy();
+  });
+
+  it('offers the updated text while the old agreement stays the one to read', async () => {
+    const oldAgreement = {
+      ...agreementAwaitingEmployee,
+      state: 'signed_electronically' as const,
+      textVersion: 1 as const,
+      employeeSignedAt: '2026-10-17T09:00:00Z',
+      employerSignedAt: '2026-10-18T09:00:00Z',
+    };
+    vi.mocked(getPortalSigningAgreementLink).mockResolvedValue({
+      url: 'https://files.example.test/signed/agreement-v1',
+      fileName: 'agreement.pdf',
+      expiresInSeconds: 600,
+    });
+    mockQuery(useGetPortalSigningAgreementState, { unavailable: null, agreement: oldAgreement });
+    mountPortal(signedIn(), '/contul-meu');
+    expect((await screen.findByTestId('account-agreement-state')).textContent).toBe(
+      'Versiunea actualizată așteaptă semnătura ta.'
+    );
+    expect(screen.getByTestId('account-agreement-sign')).toBeTruthy();
+    await waitFor(() => expect(getPortalSigningAgreementLink).toHaveBeenCalled());
+  });
+
+  it.each([
+    [{ awaiting: null, renewal: null }, 'Semnat electronic de ambele părți pe 18 octombrie 2026.'],
+    [
+      {
+        awaiting: 'employer' as const,
+        renewal: { textVersion: 2 as const, employeeSignedAt: '2026-12-01T09:00:00Z' },
+      },
+      'Ai semnat versiunea actualizată pe 1 decembrie 2026. Așteaptă semnătura angajatorului.',
+    ],
+  ])('offers no signature on an old agreement not offered for renewal %#', async (patch, text) => {
+    mockQuery(useGetPortalSigningAgreementState, {
+      unavailable: null,
+      agreement: {
+        ...agreementAwaitingEmployee,
+        state: 'signed_electronically' as const,
+        textVersion: 1 as const,
+        employeeSignedAt: '2026-10-17T09:00:00Z',
+        employerSignedAt: '2026-10-18T09:00:00Z',
+        ...patch,
+      },
+    });
+    mountPortal(signedIn(), '/contul-meu');
+    expect((await screen.findByTestId('account-agreement-state')).textContent).toBe(text);
+    expect(screen.queryByTestId('account-agreement-sign')).toBeNull();
   });
 
   it('tells the employee what the specialist must fill in before the agreement can be signed', async () => {

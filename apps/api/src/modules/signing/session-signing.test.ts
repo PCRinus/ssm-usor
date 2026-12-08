@@ -1170,6 +1170,7 @@ describe('the signing agreement signed in a portal session', () => {
           ? [{ employee_id: employeeId, state: agreement.state ?? 'generated' }]
           : [agreementRow(agreement)],
       'POST /rest/v1/agreement_signatures': () => [],
+      '/rest/v1/work_accident_statements': () => [],
       ...overrides,
     });
     readAgreementTemplate();

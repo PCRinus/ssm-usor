@@ -36,7 +36,13 @@ import {
   statementDigest,
 } from '../work-accidents/statement-signing';
 import { agreementDigest, signAgreement } from './agreement-signing';
-import { awaits, getStatementAgreement } from './agreement-state';
+import {
+  awaitedFile,
+  awaits,
+  getStatementAgreement,
+  offersRenewal,
+  renewalColumns,
+} from './agreement-state';
 import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
 import {
@@ -136,9 +142,12 @@ async function pendingRequests(
 function partyOf(
   participation: Participation,
   employeeId: string,
-  row: Parameters<typeof awaits>[0]
+  row: Parameters<typeof awaits>[0],
+  offerRenewal: boolean
 ): SigningAgreementParty | null {
-  if (employeeId === participation.employeeId && awaits(row, 'employee')) return 'employee';
+  if (employeeId === participation.employeeId && awaits(row, 'employee', offerRenewal)) {
+    return 'employee';
+  }
   if (participation.kind === 'client_administrator' && awaits(row, 'employer')) return 'employer';
   return null;
 }
@@ -153,7 +162,7 @@ async function awaitedAgreements(
   const { data, error } = await db
     .from('employee_signing_agreements')
     .select(
-      'employee_id, organization_id, state, text_version, storage_path, employee_signed_at, employer_signed_at'
+      `employee_id, organization_id, state, text_version, storage_path, employee_signed_at, employer_signed_at, ${renewalColumns}`
     )
     .eq('client_id', participation.clientId)
     .in('employee_id', employeeIds);
@@ -161,7 +170,9 @@ async function awaitedAgreements(
   const items: Item[] = [];
   for (const [index, employeeId] of employeeIds.entries()) {
     const row = data.find((each) => each.employee_id === employeeId) ?? null;
-    const party = partyOf(participation, employeeId, row);
+    const offerRenewal =
+      employeeId === participation.employeeId && (await offersRenewal(db, row, employeeId));
+    const party = partyOf(participation, employeeId, row, offerRenewal);
     if (!party) {
       throw notFound(
         `agreementEmployeeIds.${index}`,
@@ -172,7 +183,7 @@ async function awaitedAgreements(
       clientId: participation.clientId,
       employeeId,
       party,
-      storagePath: row?.storage_path ?? null,
+      storagePath: awaitedFile(row),
     });
     items.push({ kind: 'agreement', employeeId, party, digest });
   }

@@ -6,6 +6,7 @@ import {
   recordSignaturesResponseSchema,
   signatureRequestListResponseSchema,
   signerCandidatesResponseSchema,
+  signingAgreementResponseSchema,
 } from '@ssm-usor/contracts';
 import { documentText } from '@ssm-usor/document-engine';
 import { templatesUrl } from '@ssm-usor/document-engine/template-store';
@@ -883,6 +884,41 @@ describe('the signing agreement', () => {
     });
   });
 
+  it.each([
+    [[], null],
+    [[{ id: 'd4d4d4d4-0000-4000-8000-000000000001' }], 'employee'],
+  ])(
+    'offers the newer text over an old agreement only to a worker with a statement to give %#',
+    async (requested, awaiting) => {
+      portalUpstream('employee', {
+        ...stateSources(),
+        '/rest/v1/employee_signing_agreements': () => [
+          {
+            state: 'signed_on_paper',
+            text_version: 1,
+            generated_at: '2025-05-02T09:00:00+00:00',
+            signed_at: '2025-05-02T09:00:00+00:00',
+            client_file_id: null,
+            storage_path: null,
+            employee_signed_at: null,
+            employer_signed_at: null,
+            employee_signing_agreement_renewals: null,
+          },
+        ],
+        '/rest/v1/work_accident_statements': () => requested,
+      });
+
+      const body = signingAgreementResponseSchema.parse(
+        await (await request(portalStatePath)).json()
+      );
+
+      expect(body.agreement).toMatchObject({ state: 'signed_on_paper', textVersion: 1, awaiting });
+      const [lookup] = callsTo('/rest/v1/work_accident_statements');
+      expect(lookup!.url.searchParams.get('employee_id')).toBe(`eq.${employeeId}`);
+      expect(lookup!.url.searchParams.get('state')).toBe('eq.requested');
+    }
+  );
+
   it("says why the employee cannot sign it yet: the client's representative, or their own address", async () => {
     portalUpstream('employee', stateSources({ legal_representative_role: null }));
     expect(await (await request(portalStatePath)).json()).toEqual({
@@ -1037,6 +1073,7 @@ describe("the client's signing agreements for the administrator", () => {
     client_file_id: null,
     employee_signed_at: '2026-10-02T09:00:00+00:00',
     employer_signed_at: null,
+    storage_path: 'org/signing-agreements/client/employee/v1.pdf',
     employees: { id: employeeId, last_name: 'Popescu', first_name: 'Ion' },
     ...overrides,
   });
@@ -1044,6 +1081,7 @@ describe("the client's signing agreements for the administrator", () => {
   it('lists those awaiting the employer first, then the signed ones, by name', async () => {
     const other = 'e0000000-0000-4000-8000-0000000000aa';
     portalUpstream('client_administrator', {
+      '/rest/v1/employee_signing_agreement_renewals': () => [],
       '/rest/v1/employee_signing_agreements': () => [
         row({
           state: 'signed_electronically',
@@ -1070,6 +1108,46 @@ describe("the client's signing agreements for the administrator", () => {
     expect(query!.url.searchParams.get('or')).toBe(
       '(state.eq.signed_electronically,and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null))'
     );
+  });
+
+  it('lists a newer text the worker signed beside the paper agreement still in force', async () => {
+    const renewed = 'e0000000-0000-4000-8000-0000000000bb';
+    portalUpstream('client_administrator', {
+      '/rest/v1/employee_signing_agreement_renewals': () => [{ employee_id: renewed }],
+      '/rest/v1/employee_signing_agreements': () => [
+        row({
+          state: 'signed_on_paper',
+          text_version: 1,
+          signed_at: '2025-05-02T09:00:00+00:00',
+          employee_signed_at: null,
+          storage_path: null,
+          employee_signing_agreement_renewals: {
+            text_version: 2,
+            storage_path: 'org/signing-agreements/client/renewed/v1-a1b2c3d4.pdf',
+            employee_signed_at: '2026-12-01T09:00:00+00:00',
+          },
+          employees: { id: renewed, last_name: 'Mihăilescu', first_name: 'Andrei' },
+        }),
+      ],
+    });
+
+    const body = portalSigningAgreementsResponseSchema.parse(
+      await (await request(listPath)).json()
+    );
+
+    expect(body.items).toEqual([
+      expect.objectContaining({
+        awaitingEmployer: true,
+        agreement: expect.objectContaining({
+          state: 'signed_on_paper',
+          textVersion: 1,
+          renewal: { textVersion: 2, employeeSignedAt: '2026-12-01T09:00:00.000Z' },
+        }),
+      }),
+    ]);
+    expect(
+      callsTo('/rest/v1/employee_signing_agreements')[0]!.url.searchParams.get('or')
+    ).toContain(`employee_id.in.(${renewed})`);
   });
 
   it('answers 403 to an employee', async () => {
@@ -1168,7 +1246,7 @@ describe('the signing agreement state', () => {
         agreement: {
           state,
           signedAt: null,
-          awaiting: state === 'in_contract' ? 'employee' : null,
+          awaiting: null,
           textVersion: 1,
         },
       });

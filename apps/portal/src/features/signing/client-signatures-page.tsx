@@ -143,6 +143,7 @@ function AgreementRow({
   const formatDate = useFormatDate();
   const day = (iso: string | null) => (iso ? formatDate(iso.slice(0, 10), 'short') : '');
   const { agreement } = item;
+  const employeeSignedAt = agreement.renewal?.employeeSignedAt ?? agreement.employeeSignedAt;
   return (
     <li
       data-testid="agreement-row"
@@ -153,7 +154,7 @@ function AgreementRow({
         <span className="font-semibold">{employeeNameOf(item.employee)}</span>
         <span className="text-sm text-muted-foreground">
           {item.awaitingEmployer
-            ? t`Semnat de lucrător pe ${day(agreement.employeeSignedAt)}; așteaptă semnătura ta.`
+            ? t`Semnat de lucrător pe ${day(employeeSignedAt)}; așteaptă semnătura ta.`
             : t`Semnat electronic pe ${day(agreement.employerSignedAt ?? agreement.signedAt)}.`}
         </span>
       </span>
@@ -161,7 +162,7 @@ function AgreementRow({
         <AgreementPdfButton
           participation={participation}
           employeeId={item.employee.id}
-          signedAt={agreement.employerSignedAt ?? agreement.employeeSignedAt}
+          signedAt={item.awaitingEmployer ? employeeSignedAt : agreement.employerSignedAt}
         />
         {item.awaitingEmployer && (
           <Button asChild className="h-10 px-4">

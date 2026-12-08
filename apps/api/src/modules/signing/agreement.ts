@@ -25,7 +25,15 @@ import { requirePdfConverter } from '../../lib/pdf';
 import { collator, romanianDay, romanianNoon } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { toIso, toIsoOrNull } from '../../lib/timestamps';
-import { awaitedParty, awaits, statementAgreementVersion } from './agreement-state';
+import {
+  type AgreementRenewalRow,
+  awaitedParty,
+  awaits,
+  offersRenewal,
+  renewalColumns,
+  renewalOf,
+  statementAgreementVersion,
+} from './agreement-state';
 import type {
   getPortalEmployeeSigningAgreementLinkRoute,
   getPortalEmployeeSigningAgreementRoute,
@@ -68,8 +76,7 @@ const missingRepresentative = (client: RepresentativeColumns) => [
 const representativeMissing = (client: RepresentativeColumns) =>
   missingRepresentative(client).length > 0;
 
-export const agreementColumns =
-  'state, text_version, generated_at, signed_at, client_file_id, storage_path, employee_signed_at, employer_signed_at, withdrawal_requested_on, withdrawal_file_id, withdrawn_at';
+export const agreementColumns = `state, text_version, generated_at, signed_at, client_file_id, storage_path, employee_signed_at, employer_signed_at, withdrawal_requested_on, withdrawal_file_id, withdrawn_at, ${renewalColumns}`;
 
 export type AgreementRow = {
   state: string;
@@ -83,10 +90,19 @@ export type AgreementRow = {
   withdrawal_requested_on: string | null;
   withdrawal_file_id: string | null;
   withdrawn_at: string | null;
+  employee_signing_agreement_renewals?: AgreementRenewalRow | null;
+};
+
+const toRenewal = (row: AgreementRow) => {
+  const renewal = renewalOf(row);
+  return renewal
+    ? { textVersion: 2 as const, employeeSignedAt: toIso(renewal.employee_signed_at) }
+    : null;
 };
 
 export const toAgreementState = (
-  row: AgreementRow
+  row: AgreementRow,
+  offerRenewal = false
 ): NonNullable<SigningAgreementResponse['agreement']> => ({
   state: row.state as SigningAgreementState,
   textVersion: row.text_version === statementAgreementVersion ? 2 : 1,
@@ -95,7 +111,8 @@ export const toAgreementState = (
   clientFileId: row.client_file_id,
   employeeSignedAt: toIsoOrNull(row.employee_signed_at),
   employerSignedAt: toIsoOrNull(row.employer_signed_at),
-  awaiting: awaitedParty(row),
+  awaiting: awaitedParty(row, offerRenewal),
+  renewal: toRenewal(row),
   withdrawal:
     row.state === 'withdrawn'
       ? {
@@ -126,9 +143,12 @@ type AgreementSources = {
   employee: { email: string | null; phone: string | null };
 };
 
-const toAgreement = ({ row, client, employee }: AgreementSources): SigningAgreementResponse => ({
-  agreement: row ? toAgreementState(row) : null,
-  unavailable: awaits(row, 'employee') ? unavailableFor(client, employee) : null,
+const toAgreement = (
+  { row, client, employee }: AgreementSources,
+  offerRenewal = false
+): SigningAgreementResponse => ({
+  agreement: row ? toAgreementState(row, offerRenewal) : null,
+  unavailable: awaits(row, 'employee', offerRenewal) ? unavailableFor(client, employee) : null,
 });
 
 async function agreementSources(
@@ -159,11 +179,22 @@ async function agreementSources(
   if (agreement.error) throw fromDatabaseError(agreement.error, 'signing agreement');
   if (client.error) throw fromDatabaseError(client.error, 'agreement client');
   if (!employee.data) throw noSuchEmployee();
-  return { row: agreement.data, client: client.data, employee: employee.data };
+  return {
+    row: agreement.data as AgreementRow | null,
+    client: client.data,
+    employee: employee.data,
+  };
 }
 
-const agreementOf = async (db: DataClient, clientId: string, employeeId: string) =>
-  toAgreement(await agreementSources(db, clientId, employeeId));
+async function agreementOf(
+  db: DataClient,
+  clientId: string,
+  employeeId: string,
+  forEmployee = false
+) {
+  const sources = await agreementSources(db, clientId, employeeId);
+  return toAgreement(sources, forEmployee && (await offersRenewal(db, sources.row, employeeId)));
+}
 
 const agreementFileName = (employee: { lastName: string; firstName: string }) => {
   const words = fileNameWords(`${employee.lastName} ${employee.firstName}`);
@@ -261,19 +292,42 @@ export async function signingAgreementDocx(
   };
 }
 
+/**
+ * Whose file: a member's and the worker's is the agreement in force, a newer text the worker
+ * signed only while nothing is stored for the one in force; the administrator's is the renewal
+ * awaiting their signature, when there is one. The worker is drawn the text that awaits them.
+ */
+type AgreementReader = 'member' | 'employer' | 'employee' | 'employee_in_force';
+
 async function storedAgreement(
   db: DataClient,
   ids: { clientId: string; employeeId: string },
-  forEmployee = false
+  reader: AgreementReader = 'member'
 ) {
   const stored = await db
     .from('employee_signing_agreements')
-    .select('storage_path, state, text_version, employee_signed_at, employer_signed_at')
+    .select(
+      `storage_path, state, text_version, employee_signed_at, employer_signed_at, ${renewalColumns}`
+    )
     .eq('employee_id', ids.employeeId)
     .eq('client_id', ids.clientId)
     .maybeSingle();
   if (stored.error) throw fromDatabaseError(stored.error, 'stored signing agreement');
-  if (!stored.data?.storage_path || (forEmployee && awaits(stored.data, 'employee'))) return null;
+  const row = stored.data;
+  const renewalPath = renewalOf(row)?.storage_path ?? null;
+  const storagePath =
+    reader === 'member'
+      ? row?.storage_path
+      : reader === 'employer'
+        ? (renewalPath ?? row?.storage_path)
+        : awaits(
+              row,
+              'employee',
+              reader === 'employee' && (await offersRenewal(db, row, ids.employeeId))
+            )
+          ? null
+          : (row?.storage_path ?? renewalPath);
+  if (!storagePath) return null;
   const employee = await db
     .from('employees')
     .select('last_name, first_name')
@@ -283,7 +337,7 @@ async function storedAgreement(
   if (employee.error) throw fromDatabaseError(employee.error, 'agreement employee');
   if (!employee.data) throw noSuchEmployee();
   return {
-    storagePath: stored.data.storage_path,
+    storagePath,
     fileName: agreementFileName({
       lastName: employee.data.last_name,
       firstName: employee.data.first_name,
@@ -300,9 +354,9 @@ export async function signingAgreementPdf(
   db: DataClient,
   ids: { clientId: string; employeeId: string },
   readTemplate: (storagePath: string) => Promise<Uint8Array>,
-  forEmployee = false
+  reader: AgreementReader = 'member'
 ) {
-  const stored = await storedAgreement(db, ids, forEmployee);
+  const stored = await storedAgreement(db, ids, reader);
   if (stored) {
     return {
       pdf: await createAdminFileStore(c).readDocument(stored.storagePath),
@@ -317,9 +371,10 @@ export async function signingAgreementPdf(
 export async function storedAgreementLink(
   c: Context<ApiEnv>,
   db: DataClient,
-  ids: { clientId: string; employeeId: string }
+  ids: { clientId: string; employeeId: string },
+  reader: AgreementReader = 'member'
 ): Promise<FileLinkResponse> {
-  const stored = await storedAgreement(db, ids);
+  const stored = await storedAgreement(db, ids, reader);
   if (!stored) {
     throw new ApiError(
       'not_found',
@@ -488,12 +543,14 @@ export const getPortalSigningAgreement: RouteHandler<
   ApiEnv
 > = async (c) => {
   const { participantId } = c.req.valid('param');
+  const db = createPortalReadClient(c);
+  const employee = participantEmployee(c, participantId);
   const drawn = await signingAgreementPdf(
     c,
-    createPortalReadClient(c),
-    participantEmployee(c, participantId),
+    db,
+    employee,
     createAdminFileStore(c).readTemplate,
-    true
+    'employee'
   );
   return c.body(new Uint8Array(drawn.pdf), 200, pdfHeaders(drawn.fileName));
 };
@@ -504,7 +561,12 @@ export const getPortalSigningAgreementLink: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   return c.json(
-    await storedAgreementLink(c, createPortalReadClient(c), participantEmployee(c, participantId)),
+    await storedAgreementLink(
+      c,
+      createPortalReadClient(c),
+      participantEmployee(c, participantId),
+      'employee_in_force'
+    ),
     200
   );
 };
@@ -515,7 +577,8 @@ export const getPortalSigningAgreementState: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   const { clientId, employeeId } = participantEmployee(c, participantId);
-  return c.json(await agreementOf(createPortalReadClient(c), clientId, employeeId), 200);
+  const db = createPortalReadClient(c);
+  return c.json(await agreementOf(db, clientId, employeeId, true), 200);
 };
 
 // Checked here, as for the client's requests, since the reads take the secret key.
@@ -537,14 +600,26 @@ export const listPortalSigningAgreements: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   const clientId = administeredClient(c, participantId);
-  const { data, error } = await createPortalReadClient(c)
+  const db = createPortalReadClient(c);
+  const renewing = await db
+    .from('employee_signing_agreement_renewals')
+    .select('employee_id')
+    .eq('client_id', clientId)
+    .limit(2000);
+  if (renewing.error) throw fromDatabaseError(renewing.error, 'portal agreement renewals');
+  const renewed = renewing.data.map((row) => row.employee_id);
+  const { data, error } = await db
     .from('employee_signing_agreements')
     .select(
       `${agreementColumns}, employees!employee_signing_agreements_employee_of_client(id, last_name, first_name)`
     )
     .eq('client_id', clientId)
     .or(
-      'state.eq.signed_electronically,and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null)'
+      [
+        'state.eq.signed_electronically',
+        'and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null)',
+        ...(renewed.length ? [`employee_id.in.(${renewed.join(',')})`] : []),
+      ].join(',')
     )
     .limit(2000);
   if (error) throw fromDatabaseError(error, 'portal signing agreements');
@@ -556,7 +631,7 @@ export const listPortalSigningAgreements: RouteHandler<
         firstName: row.employees.first_name,
       },
       agreement: toAgreementState(row),
-      awaitingEmployer: row.state === 'generated',
+      awaitingEmployer: awaits(row, 'employer'),
     }))
     .sort(
       (a, b) =>
@@ -577,7 +652,8 @@ export const getPortalEmployeeSigningAgreement: RouteHandler<
     c,
     createPortalReadClient(c),
     { clientId, employeeId },
-    createAdminFileStore(c).readTemplate
+    createAdminFileStore(c).readTemplate,
+    'employer'
   );
   return c.body(new Uint8Array(drawn.pdf), 200, pdfHeaders(drawn.fileName));
 };
@@ -589,7 +665,7 @@ export const getPortalEmployeeSigningAgreementLink: RouteHandler<
   const { participantId, employeeId } = c.req.valid('param');
   const clientId = administeredClient(c, participantId);
   return c.json(
-    await storedAgreementLink(c, createPortalReadClient(c), { clientId, employeeId }),
+    await storedAgreementLink(c, createPortalReadClient(c), { clientId, employeeId }, 'employer'),
     200
   );
 };

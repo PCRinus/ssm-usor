@@ -1305,6 +1305,7 @@ describe("the employee's signing agreement", () => {
     employeeSignedAt: null,
     employerSignedAt: null,
     awaiting: 'employee',
+    renewal: null,
     withdrawal: null,
     ...overrides,
   });
@@ -1522,9 +1523,11 @@ describe("the employee's signing agreement", () => {
     const existing = within(dialog).getByTestId('signing-agreement-file-existing');
     await waitFor(() => expect(existing).toHaveProperty('disabled', false));
     await user.selectOptions(existing, fileId);
-    await user.click(
-      within(dialog).getByRole('checkbox', { name: /Actul acoperă și declarațiile/ })
-    );
+    expect(
+      within(dialog)
+        .getByRole('checkbox', { name: /Actul acoperă și declarațiile/ })
+        .getAttribute('aria-checked')
+    ).toBe('true');
     await user.click(within(dialog).getByTestId('signing-agreement-paper-submit'));
     await waitFor(() =>
       expect(requests('PUT', `${agreementPath}/state`).map((call) => call.body)).toEqual([
@@ -1588,8 +1591,8 @@ describe("the employee's signing agreement", () => {
     expect(sent[0]!.url.searchParams.get('employeeId')).toBe(employeeId);
     expect(sent[0]!.body).toBeInstanceOf(File);
     expect(requests('PUT', `${agreementPath}/state`).map((call) => call.body)).toEqual([
-      { state: 'signed_on_paper', signedOn: isoDaysAgo(0), clientFileId: fileId },
-      { state: 'signed_on_paper', signedOn: isoDaysAgo(0), clientFileId: fileId },
+      { state: 'signed_on_paper', textVersion: 2, signedOn: isoDaysAgo(0), clientFileId: fileId },
+      { state: 'signed_on_paper', textVersion: 2, signedOn: isoDaysAgo(0), clientFileId: fileId },
     ]);
   });
 

@@ -466,6 +466,17 @@ export function SigningAgreementCard({
               />
               {note && <Note testId="signing-agreement-detail">{note}</Note>}
             </SummaryRow>
+            {agreement?.renewal && (
+              <SummaryRow label="Versiunea nouă" testId="signing-agreement-renewal">
+                <span className="block tabular-nums">
+                  Lucrătorul · {formatDay(agreement.renewal.employeeSignedAt)}
+                </span>
+                <span className="block">
+                  Administratorul clientului ·{' '}
+                  <span className="text-warning-foreground">în așteptare</span>
+                </span>
+              </SummaryRow>
+            )}
             {stored && agreement && (
               <SummaryRow label="Semnături" testId="signing-agreement-signatures">
                 {agreement.employeeSignedAt && (
@@ -634,7 +645,7 @@ function PaperAgreementForm({
   );
   const future = 'Data semnării nu poate fi în viitor.';
 
-  const [coversStatements, setCoversStatements] = useState(false);
+  const [coversStatements, setCoversStatements] = useState(true);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

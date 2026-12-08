@@ -23,6 +23,11 @@ export function AgreementSection({ participation }: { participation: Participati
   if (employeeId === null || !state.data) return null;
   const { agreement, unavailable } = state.data;
   const canSign = awaitsEmployee(agreement) && unavailable === null;
+  // The agreement in force stays the worker's to read while a newer text awaits a signature.
+  const signedAt =
+    agreement && (agreement.state !== 'generated' || !canSign)
+      ? (agreement.employerSignedAt ?? agreement.employeeSignedAt)
+      : null;
 
   return (
     <section
@@ -60,7 +65,7 @@ export function AgreementSection({ participation }: { participation: Participati
           <AgreementPdfButton
             participation={participation}
             employeeId={employeeId}
-            signedAt={canSign ? null : (agreement?.employerSignedAt ?? agreement?.employeeSignedAt)}
+            signedAt={signedAt}
           />
         </div>
       )}
@@ -76,23 +81,25 @@ function AgreementState({ agreement, unavailable }: OwnAgreementState) {
     ? unavailable.reason === 'employee_has_no_address'
       ? t`Specialistul trebuie să-ți adauge mai întâi un email sau un telefon, unde primești codurile de semnare.`
       : t`Specialistul trebuie să completeze mai întâi reprezentantul legal al angajatorului în datele firmei.`
-    : agreement?.textVersion === 1 &&
-        agreement.awaiting === 'employee' &&
-        agreement.state !== 'generated'
-      ? t`Versiunea actualizată așteaptă semnătura ta.`
-      : !agreement
-        ? t`Așteaptă semnătura ta.`
-        : agreement.state === 'signed_on_paper'
-          ? t`Semnat pe hârtie.`
-          : agreement.state === 'in_contract'
-            ? t`Clauza este în contractul tău de muncă.`
-            : agreement.state === 'withdrawn'
-              ? t`Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie.`
-              : agreement.state === 'signed_electronically'
-                ? t`Semnat electronic de ambele părți pe ${day(agreement.employerSignedAt ?? agreement.signedAt)}.`
-                : agreement.employeeSignedAt
-                  ? t`L-ai semnat pe ${day(agreement.employeeSignedAt)}. Așteaptă semnătura angajatorului.`
-                  : t`Așteaptă semnătura ta.`;
+    : agreement?.renewal
+      ? t`Ai semnat versiunea actualizată pe ${day(agreement.renewal.employeeSignedAt)}. Așteaptă semnătura angajatorului.`
+      : agreement?.textVersion === 1 &&
+          agreement.awaiting === 'employee' &&
+          agreement.state !== 'generated'
+        ? t`Versiunea actualizată așteaptă semnătura ta.`
+        : !agreement
+          ? t`Așteaptă semnătura ta.`
+          : agreement.state === 'signed_on_paper'
+            ? t`Semnat pe hârtie.`
+            : agreement.state === 'in_contract'
+              ? t`Clauza este în contractul tău de muncă.`
+              : agreement.state === 'withdrawn'
+                ? t`Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie.`
+                : agreement.state === 'signed_electronically'
+                  ? t`Semnat electronic de ambele părți pe ${day(agreement.employerSignedAt ?? agreement.signedAt)}.`
+                  : agreement.employeeSignedAt
+                    ? t`L-ai semnat pe ${day(agreement.employeeSignedAt)}. Așteaptă semnătura angajatorului.`
+                    : t`Așteaptă semnătura ta.`;
   const done =
     agreement?.awaiting === null &&
     (agreement.state === 'signed_electronically' ||
