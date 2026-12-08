@@ -172,8 +172,8 @@ describe('a date step', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('work-accident-investigation-dialog')).toBeNull()
     );
-    expect(bodiesOf(`${casePath}/triggers`, 'PATCH')).toEqual([
-      { investigationEndedOn: '2026-12-08' },
+    expect(bodiesOf(casePath, 'PATCH')).toEqual([
+      { investigationEndedOn: '2026-12-08', expectedUpdatedAt: version },
     ]);
     expect(bodiesOf(`${casePath}/steps/investigation`, 'PATCH')).toEqual([{ completed: true }]);
   });
@@ -190,7 +190,9 @@ describe('a date step', () => {
     await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
     await user.click(within(investigation).getByTestId('work-accident-date-clear'));
     await waitFor(() =>
-      expect(bodiesOf(`${casePath}/triggers`, 'PATCH')).toEqual([{ investigationEndedOn: null }])
+      expect(bodiesOf(casePath, 'PATCH')).toEqual([
+        { investigationEndedOn: null, expectedUpdatedAt: version },
+      ])
     );
   });
 });
@@ -262,7 +264,9 @@ describe('reopening a step done with a date', () => {
     await waitFor(() =>
       expect(bodiesOf(`${casePath}/steps/investigation`, 'PATCH')).toEqual([{ completed: false }])
     );
-    expect(bodiesOf(`${casePath}/triggers`, 'PATCH')).toEqual([{ investigationEndedOn: null }]);
+    expect(bodiesOf(casePath, 'PATCH')).toEqual([
+      { investigationEndedOn: null, expectedUpdatedAt: version },
+    ]);
   });
 
   it('changes a recorded date without touching the step', async () => {
@@ -289,8 +293,8 @@ describe('reopening a step done with a date', () => {
     await user.type(date, '07.12.2026');
     await user.click(within(dialog).getByTestId('date-dialog-save'));
     await waitFor(() =>
-      expect(bodiesOf(`${casePath}/triggers`, 'PATCH')).toEqual([
-        { investigationEndedOn: '2026-12-07' },
+      expect(bodiesOf(casePath, 'PATCH')).toEqual([
+        { investigationEndedOn: '2026-12-07', expectedUpdatedAt: version },
       ])
     );
     expect(requestsTo(`${casePath}/steps/investigation`, 'PATCH')).toEqual([]);
@@ -562,13 +566,13 @@ describe('the facts of a case', () => {
 describe('the ITM of a case', () => {
   it('follows the county of the place, and names the seat’s when it differs', () => {
     expect(caseItms({ countyCode: 'CJ' }, 'B')).toMatchObject({
-      itm: { name: itmDirectory.CJ.name.value },
-      seatItm: { name: itmDirectory.B.name.value },
+      itm: { name: itmDirectory.CJ.name },
+      seatItm: { name: itmDirectory.B.name },
       fromSeat: false,
     });
     expect(caseItms({ countyCode: 'B' }, 'B')).toMatchObject({ seatItm: null });
     expect(caseItms({ countyCode: null }, 'B')).toMatchObject({
-      itm: { name: itmDirectory.B.name.value },
+      itm: { name: itmDirectory.B.name },
       fromSeat: true,
     });
     expect(caseItms({ countyCode: null }, null)).toEqual({
@@ -592,10 +596,10 @@ describe('the ITM of a case', () => {
     await openPage();
     const communication = step('communication');
     expect(within(communication).getByTestId('work-accident-itm').textContent).toContain(
-      itmDirectory.CJ.name.value
+      itmDirectory.CJ.name
     );
     expect(within(communication).getByTestId('work-accident-seat-itm').textContent).toBe(
-      `ITM-ul sediului: ${itmDirectory.B.name.value}`
+      `ITM-ul sediului: ${itmDirectory.B.name}`
     );
   });
 });

@@ -8,9 +8,9 @@ import { Check, FileText, RotateCcw, Send } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import type {
-  UpdateWorkAccidentTriggersRequest,
   WorkAccidentCaseResponse,
-  WorkAccidentCaseResponseCaseStepsItem,
+  WorkAccidentStep,
+  WorkAccidentTriggers,
 } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -21,8 +21,8 @@ import { caseFailure, useCaseActions } from '../use-case-actions';
 import { answerLabels, channelLabels } from '../work-accident-labels';
 
 export type AccidentCase = WorkAccidentCaseResponse['case'];
-export type AccidentStep = WorkAccidentCaseResponseCaseStepsItem;
-export type Trigger = keyof UpdateWorkAccidentTriggersRequest;
+export type AccidentStep = WorkAccidentStep;
+export type Trigger = keyof WorkAccidentTriggers;
 
 export type StepBodyProps = {
   accident: AccidentCase;

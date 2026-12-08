@@ -18,9 +18,8 @@ import {
   type UpdateWorkAccidentSendingRequest,
   updateWorkAccidentStep,
   type UpdateWorkAccidentStepRequest,
-  updateWorkAccidentTriggers,
-  type UpdateWorkAccidentTriggersRequest,
   type WorkAccidentCaseResponse,
+  type WorkAccidentTriggers,
 } from '@/api/generated/api';
 import { apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
@@ -60,7 +59,7 @@ export function caseFormFailure(cause: unknown, fallback: string) {
     : caseFailure(cause, fallback);
 }
 
-export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id'>) {
+export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id' | 'updatedAt'>) {
   const { request, queryClient, key } = useApi();
   const { clientId, id: caseId } = accident;
   const caseKey = key(getGetWorkAccidentQueryKey(clientId, caseId));
@@ -87,8 +86,17 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
   return {
     update: (data: UpdateWorkAccidentRequest) =>
       run(() => updateWorkAccident(clientId, caseId, data, request), settle),
-    triggers: (data: UpdateWorkAccidentTriggersRequest) =>
-      run(() => updateWorkAccidentTriggers(clientId, caseId, data, request), settle),
+    triggers: (data: Partial<WorkAccidentTriggers>) =>
+      run(
+        () =>
+          updateWorkAccident(
+            clientId,
+            caseId,
+            { ...data, expectedUpdatedAt: accident.updatedAt },
+            request
+          ),
+        settle
+      ),
     step: (step: WorkAccidentStepKey, data: UpdateWorkAccidentStepRequest) =>
       run(() => updateWorkAccidentStep(clientId, caseId, step, data, request), settle),
     commission: (data: ReplaceWorkAccidentCommissionRequest) =>

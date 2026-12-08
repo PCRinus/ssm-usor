@@ -1,20 +1,17 @@
-import type { UpdateWorkAccidentRequestVictimsItem } from '@/api/generated/api';
+import type { WorkAccidentVictimInput } from '@/api/generated/api';
 
 import type { AccidentCase } from './steps/step-parts';
 
 export type Victim = AccidentCase['victims'][number];
 export type VictimChange = Partial<
   Pick<
-    UpdateWorkAccidentRequestVictimsItem,
+    WorkAccidentVictimInput,
     'consequence' | 'registration' | 'incapacityPeriods' | 'workerFactsOverride'
   >
 >;
 
 // Left out, the outside victim's CNP, incapacity periods and fact override stay as stored.
-export function toVictimInput(
-  victim: Victim,
-  change: VictimChange = {}
-): UpdateWorkAccidentRequestVictimsItem {
+export function toVictimInput(victim: Victim, change: VictimChange = {}): WorkAccidentVictimInput {
   return {
     id: victim.id,
     person:

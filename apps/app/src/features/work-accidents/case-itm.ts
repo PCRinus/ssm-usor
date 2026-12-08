@@ -21,12 +21,12 @@ export type CaseItms = {
 function itmOf(countyCode: CountyCode): CaseItm {
   const entry = itmDirectory[countyCode];
   return {
-    name: entry.name.value,
-    eventFormUrl: entry.eventFormUrl?.value ?? null,
+    name: entry.name,
+    eventFormUrl: entry.eventFormUrl,
     eventFormNeedsEmployerAccount: entry.eventFormNeedsEmployerAccount,
-    email: (entry.eventEmail ?? entry.registryEmail)?.value ?? null,
-    phone: (entry.eventPhone ?? entry.registryPhone).value,
-    address: entry.registryAddress?.value ?? null,
+    email: entry.eventEmail ?? entry.registryEmail,
+    phone: entry.eventPhone ?? entry.registryPhone,
+    address: entry.registryAddress,
   };
 }
 

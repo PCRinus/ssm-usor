@@ -84,7 +84,6 @@ export function workAccidentCaseRecord(
     minorDossierRequested: false,
     missingPersonCourtRuled: false,
     closedAt: null,
-    reopenable: false,
     deletingAt: null,
     availableEndings: [],
     triggers: {

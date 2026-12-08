@@ -313,6 +313,7 @@ it('returns 404 for a case outside the client and scopes lookup using both ids',
 it('checks archive state before creating or mutating case data', async () => {
   upstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });
   const response = await request(path, 'PATCH', {
+    expectedUpdatedAt: happened,
     investigationEndedOn: '2026-12-05',
   });
   expect(response.status).toBe(409);
@@ -322,7 +323,14 @@ it('checks archive state before creating or mutating case data', async () => {
 
 it('keeps trigger updates separate from completions and sends a note with an extension', async () => {
   upstream();
-  expect((await request(path, 'PATCH', { dossierReturnedOn: '2026-12-05' })).status).toBe(200);
+  expect(
+    (
+      await request(path, 'PATCH', {
+        expectedUpdatedAt: happened,
+        dossierReturnedOn: '2026-12-05',
+      })
+    ).status
+  ).toBe(200);
   expect(callsTo(saveCase)[0]?.body).toMatchObject({
     p_changes: { dossier_returned_on: '2026-12-05' },
   });

@@ -113,7 +113,7 @@ describe('a work accident case', () => {
     );
     expect(within(communication).getByTestId('worker-facts-missing').textContent).toContain('6');
     const itm = within(communication).getByTestId('work-accident-itm');
-    expect(itm.textContent).toContain(itmDirectory.B.name.value);
+    expect(itm.textContent).toContain(itmDirectory.B.name);
     expect(within(communication).getByTestId('work-accident-step-send')).toBeTruthy();
 
     expect(await screen.findByTestId('work-accident-delete')).toBeTruthy();
@@ -145,7 +145,7 @@ describe('a work accident case', () => {
       expect.objectContaining({
         step: 'communication',
         channel: 'online_form',
-        recipient: itmDirectory.B.name.value,
+        recipient: itmDirectory.B.name,
         registrationNumber: '4512',
       }),
     ]);
