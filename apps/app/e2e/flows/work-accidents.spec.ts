@@ -1013,6 +1013,12 @@ test('adds a final case to 7.1 on regeneration and updates the register step', a
   expect(register.draft?.dataChanged).toBe(false);
   expect(workAccidentCaseResponseSchema.parse(await api(path)).case.registerState).toBe('pending');
 
+  const fiamPath = `${path}/victims/${accident.victims[0]!.id}/fiam`;
+  const { updatedAt } = await api(fiamPath);
+  await api(fiamPath, 'PUT', {
+    expectedUpdatedAt: updatedAt,
+    answers: { injuryType: '021', bodyPart: '63' },
+  });
   await api(
     `${path}/sendings`,
     'POST',
@@ -1038,6 +1044,17 @@ test('adds a final case to 7.1 on regeneration and updates the register step', a
   });
   expect(regenerated.status(), await regenerated.text()).toBe(200);
   expect(workAccidentCaseResponseSchema.parse(await api(path)).case.registerState).toBe('included');
+  const snapshot = await admin
+    .from('document_revisions')
+    .select('data_snapshot')
+    .eq('document_id', register.id)
+    .eq('status', 'draft')
+    .single();
+  if (snapshot.error) throw snapshot.error;
+  expect(snapshot.data.data_snapshot).toHaveProperty(
+    'eventRegisters.annex15.0.cells.6',
+    'Fracturi închise, Gleznă'
+  );
 
   await signIn(page, owner.email, casePage(clientId, accident.id));
   const step = caseStep(page, 'registers');
