@@ -153,7 +153,7 @@ const auth = {
   getSnapshot: () => snapshot,
 } as unknown as AuthStore;
 
-function mount(props: { current?: boolean } = {}) {
+function mount(props: { current?: boolean; readOnly?: boolean } = {}) {
   const queryClient = createQueryClient();
   const context = {
     auth,
@@ -169,6 +169,7 @@ function mount(props: { current?: boolean } = {}) {
         clientId={clientId}
         caseId={caseId}
         current={props.current}
+        readOnly={props.readOnly}
         actions={(holdsMain) => (
           <span data-testid="step-actions" data-holds-main={String(holdsMain)} />
         )}
@@ -423,6 +424,33 @@ describe('the statements step', () => {
     expect(bodyOf(`/me/signing-sessions/${sessionId}/sign`, 'POST')).toEqual({ code: '123456' });
   });
 
+  it('shows a lone extra action as a button beside the main one, not in a menu', async () => {
+    const user = userEvent.setup();
+    mockApi((_init, url) => (url.pathname === base ? Response.json(list()) : undefined));
+    mount();
+    await screen.findByTestId('statements-list');
+    const requested = within(rowOf('Cosmin'));
+    expect(requested.getByTestId('statement-resend')).toBeTruthy();
+    expect(requested.queryByTestId('statement-more')).toBeNull();
+    await user.click(requested.getByTestId('statement-void'));
+    expect(await screen.findByTestId('void-statement-reason')).toBeTruthy();
+  });
+
+  it('keeps out of the menu the file the row already downloads', async () => {
+    mockApi((_init, url) => (url.pathname === base ? Response.json(list()) : undefined));
+    mount({ readOnly: true });
+    await screen.findByTestId('statements-list');
+    const paper = within(rowOf('Florin'));
+    expect(paper.getByTestId('statement-download')).toBeTruthy();
+    expect(paper.queryByTestId('statement-more')).toBeNull();
+    expect(paper.getAllByRole('button')).toHaveLength(1);
+
+    const filed = within(rowOf('Andrei'));
+    expect(filed.queryByTestId('statement-more')).toBeNull();
+    expect(filed.queryByTestId('statement-download-typed_copy')).toBeNull();
+    expect(filed.getByTestId('statement-download-signed').textContent).toBe('Declarația semnată');
+  });
+
   it('voids a statement already in the dossier and asks the same person again', async () => {
     const user = userEvent.setup();
     const voidPath = `${base}/${statementIds.andrei}/void`;
@@ -432,7 +460,7 @@ describe('the statements step', () => {
     mount();
     await screen.findByTestId('statements-list');
     await user.click(within(rowOf('Andrei')).getByTestId('statement-more'));
-    await user.click(await screen.findByTestId('statement-void'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Anulează declarația' }));
     await user.type(
       await screen.findByTestId('void-statement-reason'),
       'A scris despre alt eveniment.'

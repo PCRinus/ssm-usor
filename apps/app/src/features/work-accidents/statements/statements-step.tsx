@@ -54,6 +54,15 @@ const fileLabels: Record<StatementFileKind, string> = {
   id_photo: 'Poza actului de identitate',
 };
 
+type MoreItem = {
+  key: string;
+  label: string;
+  icon?: typeof Download;
+  testId: string;
+  destructive?: boolean;
+  onSelect: () => void;
+};
+
 export function StatementsStepBody({
   clientId,
   caseId,
@@ -260,65 +269,91 @@ function StatementRow({
     }
   }
 
+  const filing = fileable(statement) && canFile && !readOnly;
   const needsOriginal =
     !readOnly && statement.state === 'on_paper' && !statement.files.includes('paper_original');
-  const main =
-    fileable(statement) && canFile && !readOnly ? (
-      <Button
-        type="button"
-        size="sm"
-        variant={isMain ? 'default' : 'secondary'}
-        data-testid="statement-file"
-        onClick={onFile}
-      >
-        <FolderInput aria-hidden="true" />
-        Pune în dosar
-      </Button>
-    ) : needsOriginal ? (
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        data-testid="statement-original"
-        onClick={onOriginal}
-      >
-        <Upload aria-hidden="true" />
-        Încarcă originalul
-      </Button>
-    ) : statement.state === 'requested' && !readOnly ? (
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        data-testid="statement-resend"
-        disabled={resending}
-        onClick={() => void resend()}
-      >
-        {resending ? 'Se trimite…' : 'Trimite din nou'}
-      </Button>
-    ) : statement.files.length > 0 ? (
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        data-testid="statement-download"
-        onClick={() =>
-          download(statement.files.includes('typed_copy') ? 'typed_copy' : statement.files[0]!)
-        }
-      >
-        <Download aria-hidden="true" />
-        Descarcă
-      </Button>
-    ) : null;
+  const canResend = statement.state === 'requested' && !readOnly;
+  const mainDownload =
+    filing || needsOriginal || canResend
+      ? null
+      : statement.files.includes('typed_copy')
+        ? 'typed_copy'
+        : (statement.files[0] ?? null);
+  const main = filing ? (
+    <Button
+      type="button"
+      size="sm"
+      variant={isMain ? 'default' : 'secondary'}
+      data-testid="statement-file"
+      onClick={onFile}
+    >
+      <FolderInput aria-hidden="true" />
+      Pune în dosar
+    </Button>
+  ) : needsOriginal ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      data-testid="statement-original"
+      onClick={onOriginal}
+    >
+      <Upload aria-hidden="true" />
+      Încarcă originalul
+    </Button>
+  ) : canResend ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      data-testid="statement-resend"
+      disabled={resending}
+      onClick={() => void resend()}
+    >
+      {resending ? 'Se trimite…' : 'Trimite din nou'}
+    </Button>
+  ) : mainDownload ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      data-testid="statement-download"
+      onClick={() => download(mainDownload)}
+    >
+      <Download aria-hidden="true" />
+      Descarcă
+    </Button>
+  ) : null;
 
-  const extraFiles = statement.files.filter((kind) => kind !== 'id_photo' || canFile);
-  const canVoid = !readOnly;
+  const more: MoreItem[] = [
+    ...statement.files
+      .filter((kind) => kind !== mainDownload && (kind !== 'id_photo' || canFile))
+      .map((kind) => ({
+        key: kind,
+        label: fileLabels[kind],
+        icon: Download,
+        testId: `statement-download-${kind}`,
+        onSelect: () => download(kind),
+      })),
+    ...(readOnly
+      ? []
+      : [
+          {
+            key: 'void',
+            label: 'Anulează declarația',
+            testId: 'statement-void',
+            destructive: true,
+            onSelect: onVoid,
+          },
+        ]),
+  ];
+  const lone = more.length === 1 ? more[0]! : null;
 
   return (
     <li
       data-testid="statement-row"
       data-state={statement.state}
-      className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem] sm:items-center"
+      className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(11rem,min-content)] sm:items-center"
     >
       <div className="grid gap-0.5">
         <span className="font-medium">{statement.declarantName}</span>
@@ -343,39 +378,48 @@ function StatementRow({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-1 sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {main}
-        {(extraFiles.length > 0 || canVoid) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label={`Mai multe pentru declarația lui ${statement.declarantName}`}
-                data-testid="statement-more"
-              >
-                <MoreHorizontal aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {extraFiles.map((kind) => (
-                <DropdownMenuItem key={kind} onSelect={() => download(kind)}>
-                  <Download aria-hidden="true" />
-                  {fileLabels[kind]}
-                </DropdownMenuItem>
-              ))}
-              {canVoid && (
-                <DropdownMenuItem
-                  variant="destructive"
-                  data-testid="statement-void"
-                  onSelect={onVoid}
+        {lone ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={lone.destructive ? 'destructive-soft' : 'secondary'}
+            data-testid={lone.testId}
+            onClick={lone.onSelect}
+          >
+            {lone.icon && <lone.icon aria-hidden="true" />}
+            {lone.label}
+          </Button>
+        ) : (
+          more.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Mai multe pentru declarația lui ${statement.declarantName}`}
+                  data-testid="statement-more"
                 >
-                  Anulează declarația
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {more.map((item) => (
+                  <DropdownMenuItem
+                    key={item.key}
+                    variant={item.destructive ? 'destructive' : undefined}
+                    data-testid={item.testId}
+                    onSelect={item.onSelect}
+                  >
+                    {item.icon && <item.icon aria-hidden="true" />}
+                    {item.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
         )}
       </div>
     </li>
