@@ -177,7 +177,7 @@ test('a witness writes and signs an accident statement, and a commission member 
   const signed = await api<Statements>(`${base}/statements`, provider.token, { method: 'GET' });
   expect(signed.statements[0]).toMatchObject({
     state: 'signed',
-    files: ['signed'],
+    files: ['signed', 'id_photo'],
     pageCount: expect.any(Number),
   });
 
@@ -195,7 +195,7 @@ test('a witness writes and signs an accident statement, and a commission member 
   const inDossier = await api<Statements>(`${base}/statements`, provider.token, { method: 'GET' });
   expect(inDossier.statements[0]).toMatchObject({
     state: 'in_dossier',
-    files: ['signed', 'typed_copy'],
+    files: ['signed', 'typed_copy', 'id_photo'],
   });
   const dossier = await api<{ document: { revisions: { hasPdf: boolean }[] } }>(
     `${base}/documents/accident_dossier/generate`,
@@ -216,9 +216,12 @@ async function readIdentityCard(page: Page) {
   await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toHaveCount(0);
   await type.selectOption('ci');
 
-  // The model is never called here: the photo is kept as the read keeps it, and the answer is
-  // invented.
+  // The flow's API has no gateway, so the real route stops after finding the open statement; the
+  // stub then keeps the photo where a read keeps it and invents the answer.
   await page.route('**/work-accident-statements/*/read-id', async (route) => {
+    const real = await route.fetch();
+    expect(real.status()).toBe(503);
+    expect(await real.json()).toMatchObject({ reason: 'statement_id_read_unavailable' });
     const upload = await route.fetch({
       method: 'PUT',
       url: route
@@ -239,12 +242,18 @@ async function readIdentityCard(page: Page) {
       },
     });
   });
-  await block.getByLabel('Fotografia buletinului').setInputFiles({
+  const photo = {
     name: 'exemplu.jpg',
     mimeType: 'image/jpeg',
     buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-  });
+  };
+  const picker = block.getByLabel('Fotografia buletinului');
+  await picker.setInputFiles(photo);
   await expect(block.getByTestId('statement-id-series')).toHaveValue('ZZ');
+  const again = page.waitForResponse('**/work-accident-statements/*/read-id');
+  await picker.setInputFiles(photo);
+  expect((await again).ok()).toBe(true);
+  await expect(block.getByRole('button', { name: 'Fotografiază buletinul' })).toBeEnabled();
   await expect(block.getByTestId('statement-id-number')).toHaveValue('000321');
   await expect(block.getByTestId('statement-id-issuer')).toHaveValue('SPCLEP Cluj-Napoca');
   await expect(block.getByTestId('statement-id-issued-on')).toHaveValue('2021-08-07');
