@@ -16,7 +16,9 @@ import {
   fiamOwnership,
   fiamShiftLength,
   readWorkAccidentFiamAnswers,
-  type WorkAccidentFiamAnswers,
+  readWorkAccidentFiamCaseAnswers,
+  type SaveWorkAccidentFiamRequest,
+  type WorkAccidentFiamCaseAnswers,
   type WorkAccidentFiamGap,
   type WorkAccidentFiamResponse,
 } from '@ssm-usor/contracts/work-accident-fiam';
@@ -32,7 +34,6 @@ import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { romanianDay } from '../../lib/romanian';
 import { builtInTemplates, merge } from '../../lib/templates';
-import { requireWritableClient } from '../clients/lookup';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
 import { type CaseDetailRow, toWorkAccident } from './cases';
 import {
@@ -40,7 +41,7 @@ import {
   type CaseDocumentScope,
   saveGeneratedCaseRevision,
 } from './documents';
-import { invalidStep, workAccidentDatabaseError } from './errors';
+import { invalidStep, workAccidentChanged, workAccidentDatabaseError } from './errors';
 
 export type FiamType = 'work_accident_fiam' | 'work_accident_fiam_annex';
 
@@ -52,7 +53,7 @@ const clientColumns =
 const workerColumns = `first_name, last_name, cnp, birth_date, home_address, phone, job_title, hired_at, ${workerFactColumns}`;
 
 async function readFiamSources(db: DataClient, accident: CaseDetailRow, victim: Victim) {
-  const [client, organization, workplace, worker, victims] = await Promise.all([
+  const [client, organization, workplace, worker, victims, victimAnswers] = await Promise.all([
     db.from('clients').select(clientColumns).eq('id', accident.client_id).single(),
     db
       .from('organizations')
@@ -77,13 +78,19 @@ async function readFiamSources(db: DataClient, accident: CaseDetailRow, victim: 
       : null,
     db
       .from('work_accident_victims')
-      .select('id, fiam_answers')
+      .select('id')
       .eq('case_id', accident.id)
       .eq('client_id', accident.client_id)
       .order('created_at')
       .order('id'),
+    db
+      .from('work_accident_victims')
+      .select('fiam_answers')
+      .eq('case_id', accident.id)
+      .eq('id', victim.id)
+      .single(),
   ]);
-  for (const result of [client, organization, workplace, worker, victims]) {
+  for (const result of [client, organization, workplace, worker, victims, victimAnswers]) {
     if (result?.error) throw fromDatabaseError(result.error, 'read FIAM facts');
   }
   if (!client.data || !organization.data) throw new Error('Missing FIAM owner');
@@ -95,9 +102,7 @@ async function readFiamSources(db: DataClient, accident: CaseDetailRow, victim: 
     workplace: workplace?.data ?? null,
     worker: worker?.data ?? null,
     victimOrder: (victims.data ?? []).map((row) => row.id),
-    answers: readWorkAccidentFiamAnswers(
-      victims.data?.find((row) => row.id === victim.id)?.fiam_answers
-    ),
+    answers: readWorkAccidentFiamAnswers(victimAnswers.data?.fiam_answers),
   };
 }
 
@@ -203,8 +208,16 @@ export function incapacityOf(periods: readonly Period[]) {
   };
 }
 
+function isDeceased(victim: Victim) {
+  return (
+    victim.consequence === 'death' ||
+    incapacityOf(victim.work_accident_incapacity_periods).outcome === 'death'
+  );
+}
+
 export function buildFiamFacts(sources: FiamSources) {
   const { accident, victim, client, organization, workplace, worker, answers } = sources;
+  const caseAnswers = readWorkAccidentFiamCaseAnswers(accident.fiam_answers);
   const route: WorkAccidentRoute = accident.route_override ?? accident.suggested_route;
   const day = romanianDay(accident.occurred_at);
   const time = eventTime(accident.occurred_at);
@@ -223,21 +236,23 @@ export function buildFiamFacts(sources: FiamSources) {
     legalForm: fiamLegalForm(client.legal_name),
     ownership: fiamOwnership(accident.ownership_form),
     citizenship: fiamCitizenship(facts.citizenship),
+    citizenshipSource: override.citizenship !== undefined ? ('case' as const) : ('worker' as const),
+    shifts: accident.shifts_worked,
+    workplaceStartedOn: worker?.hired_at ?? null,
     shiftLength: fiamShiftLength(
       accident.hours_worked === null ? null : Number(accident.hours_worked)
     ),
   };
   const choice = {
-    legalForm: derived.legalForm ?? answers.legalForm,
-    ownership: derived.ownership ?? answers.ownership,
+    legalForm: derived.legalForm ?? caseAnswers.legalForm,
+    ownership: derived.ownership ?? caseAnswers.ownership,
     citizenship: derived.citizenship ?? answers.citizenship,
-    shiftLength: derived.shiftLength ?? answers.shiftLength,
+    shiftLength: answers.shiftLength ?? derived.shiftLength,
+    shifts: answers.shifts ?? derived.shifts,
+    workplaceStartedOn: answers.workplaceStartedOn ?? derived.workplaceStartedOn,
   };
   const position = sources.victimOrder.indexOf(victim.id) + 1;
-  const accidentType =
-    victim.consequence === 'death' || incapacity.outcome === 'death'
-      ? 'mortal'
-      : 'incapacitate_temporara';
+  const accidentType = isDeceased(victim) ? 'mortal' : 'incapacitate_temporara';
   const employer = {
     name: upper(client.legal_name),
     county: countyLine(seat),
@@ -265,7 +280,7 @@ export function buildFiamFacts(sources: FiamSources) {
     signedDate: '',
   };
   const common = {
-    C1: answers.employerType,
+    C1: caseAnswers.employerType,
     C2: choice.legalForm,
     C3: choice.ownership,
     D5: enterpriseSize(headcount),
@@ -281,8 +296,8 @@ export function buildFiamFacts(sources: FiamSources) {
     invalidityDate: invalidity ? printed(answers.invalidityDecisionDate) : '',
   };
   const identity = {
-    surname: upper(worker?.last_name ?? victim.outside_name),
-    givenName: upper(worker?.first_name),
+    surname: upper(worker ? worker.last_name : answers.outsideSurname),
+    givenName: upper(worker ? worker.first_name : answers.outsideGivenName),
     cnp: cnp ?? '',
   };
   const fiam = { number: answers.fiamNumber ?? '', year: day.slice(0, 4) };
@@ -305,16 +320,16 @@ export function buildFiamFacts(sources: FiamSources) {
 
   const form: FiamContext = {
     branding: true,
-    fiam,
+    fiam: { ...fiam, number: '' },
     employer: { ...employer, head },
     choices: {
       ...common,
-      D6: answers.safetyOrganization,
+      D6: caseAnswers.safetyOrganization,
       F8: answers.employmentStatus,
       F9: facts.maritalStatus ? maritalKeys[facts.maritalStatus] : undefined,
       F11: choice.citizenship,
       F12: decoded?.sex ? (decoded.sex === 'male' ? 'M' : 'F') : undefined,
-      G3: choice.shiftLength,
+      G3: choice.shiftLength ?? undefined,
       I1: victims.length >= 3 ? 'colectiv' : 'individual',
       J1: answers.injuryType,
       J2: answers.bodyPart,
@@ -337,19 +352,19 @@ export function buildFiamFacts(sources: FiamSources) {
       ...incapacityDates,
       hire: dateParts(facts.firstEmploymentOn),
       role: dateParts(facts.occupationStartedOn),
-      post: dateParts(worker?.hired_at),
+      post: dateParts(choice.workplaceStartedOn),
       event: dateParts(day),
     },
     case: {
       ...incapacityFacts,
-      registerNumber: answers.registerSequence
-        ? `${pad(answers.registerSequence)}/${pad(victims.length)}/${pad(position)}`
+      registerNumber: caseAnswers.registerSequence
+        ? `${pad(caseAnswers.registerSequence)}/${pad(victims.length)}/${pad(position)}`
         : '',
       employerSeatItm,
       investigatorItmCode: itmInvestigates ? ((placeCounty ?? seat)?.fiam.code ?? '') : '',
       investigatorItmName: itmInvestigates ? ((placeCounty ?? seat)?.name ?? '') : '',
-      reportNumber: itmInvestigates ? (answers.itmReportNumber ?? '') : '',
-      reportDate: itmInvestigates ? printed(answers.itmReportDate) : '',
+      reportNumber: itmInvestigates ? (caseAnswers.itmReportNumber ?? '') : '',
+      reportDate: itmInvestigates ? printed(caseAnswers.itmReportDate) : '',
       investigatingEmployer: route === 'commission' ? upper(client.legal_name) : '',
       labourInspection: false,
       place: upper([accident.exact_place, ...placeText].filter(Boolean).join(', ')),
@@ -357,7 +372,7 @@ export function buildFiamFacts(sources: FiamSources) {
       hour: pad(time.hour),
       shiftHour: shiftHour(accident.occurred_at, answers.shiftStartedAt),
       injured: String(victims.length),
-      deceased: String(victims.filter((each) => each.consequence === 'death').length),
+      deceased: String(victims.filter(isDeceased).length),
       ppeRequired: answers.ppeRequired ?? false,
       ppeUsed: (answers.ppeRequired && answers.ppeUsed) ?? false,
       preventedDanger: answers.preventedDanger ?? false,
@@ -380,7 +395,7 @@ export function buildFiamFacts(sources: FiamSources) {
       ...identity,
       age: ageAt(birthDate, day),
       city: '',
-      street: upper(worker?.home_address),
+      street: upper(worker ? worker.home_address : answers.outsideDomicile),
       no: '',
       block: '',
       stairs: '',
@@ -394,13 +409,15 @@ export function buildFiamFacts(sources: FiamSources) {
       children: facts.minorChildrenInCare === null ? '' : String(facts.minorChildrenInCare),
       otherDependents: facts.otherDependants === null ? '' : String(facts.otherDependants),
       disability: answers.disability ?? false,
-      occupation: upper(worker?.job_title),
+      occupation: upper(worker ? worker.job_title : answers.outsideOccupation),
       cor: facts.corCode ?? '',
-      shifts: accident.shifts_worked === null ? '' : String(accident.shifts_worked),
+      shifts: choice.shifts === null ? '' : String(choice.shifts),
       workDays: answers.workDaysPerWeek === undefined ? '' : String(answers.workDaysPerWeek),
     },
     preparer: {
-      name: upper(`${sources.preparerName} (${organization.legal_name ?? organization.name})`),
+      name: sources.preparerName.trim()
+        ? upper(`${sources.preparerName.trim()} (${organization.legal_name ?? organization.name})`)
+        : '',
       phone: organization.phone ?? '',
     },
     inspection: { inspector: '', verificationDate: '', approvalDate: '', approvingItm: '' },
@@ -427,11 +444,14 @@ export function buildFiamFacts(sources: FiamSources) {
     headcount,
     cnp,
     choice,
-    derived,
+    caseAnswers,
     incapacity,
   });
   return {
     answers,
+    caseAnswers,
+    updatedAt: accident.updated_at,
+    hasWorkerRecord: Boolean(worker),
     form,
     annex,
     derived,
@@ -451,7 +471,7 @@ function fiamGaps({
   headcount,
   cnp,
   choice,
-  derived,
+  caseAnswers,
   incapacity,
 }: {
   sources: FiamSources;
@@ -462,8 +482,15 @@ function fiamGaps({
   head: string;
   headcount: number | null;
   cnp: string | null;
-  choice: Record<'legalForm' | 'ownership' | 'citizenship' | 'shiftLength', string | undefined>;
-  derived: Record<'legalForm' | 'ownership' | 'citizenship' | 'shiftLength', string | null>;
+  choice: {
+    legalForm: string | undefined;
+    ownership: string | undefined;
+    citizenship: string | undefined;
+    shiftLength: string | null;
+    shifts: number | null;
+    workplaceStartedOn: string | null;
+  };
+  caseAnswers: WorkAccidentFiamCaseAnswers;
   incapacity: ReturnType<typeof incapacityOf>;
 }) {
   const { accident, victim, client, organization, worker, answers } = sources;
@@ -489,24 +516,46 @@ function fiamGaps({
   lack(employer, !client.cui, 'B3', 'CUI-ul clientului', 'client');
   lack(employer, !client.locality, 'B5', 'localitatea sediului clientului', 'client');
   lack(employer, !client.address_line, 'B7', 'adresa sediului clientului', 'client');
-  lack(employer, !answers.employerType, 'C1', 'tipul angajatorului', 'fiam');
-  lack(employer, !choice.legalForm, 'C2', 'forma juridică', 'fiam');
-  lack(employer, !choice.ownership, 'C3', 'forma de proprietate', 'fiam');
+  lack(employer, !caseAnswers.employerType, 'C1', 'tipul angajatorului', 'fiam_case');
+  lack(employer, !choice.legalForm, 'C2', 'forma juridică', 'fiam_case');
+  lack(employer, !choice.ownership, 'C3', 'forma de proprietate', 'fiam_case');
   lack(employer, !client.caen_code, 'D1', 'codul CAEN al clientului', 'client');
   lack(employer, headcount === null, 'D2', 'numărul de angajați al clientului', 'client');
   lack(employer, !accident.unit_caen, 'D3', 'codul CAEN al unității', 'case');
 
-  fiam(!answers.registerSequence, 'A1', 'numărul accidentului în registrul angajatorului');
-  fiam(
-    route === 'itm' && (!answers.itmReportNumber || !answers.itmReportDate),
+  lack(
+    form,
+    !caseAnswers.registerSequence,
+    'A1',
+    'numărul accidentului în registrul angajatorului',
+    'fiam_case'
+  );
+  lack(
+    form,
+    route === 'itm' && (!caseAnswers.itmReportNumber || !caseAnswers.itmReportDate),
     'A3',
-    'numărul și data procesului-verbal ITM'
+    'numărul și data procesului-verbal ITM',
+    'fiam_case'
   );
   lack(form, !client.contact_phone, 'B16', 'telefonul clientului', 'client');
-  fiam(!answers.safetyOrganization?.length, 'D6', 'organizarea activității de prevenire');
+  lack(
+    form,
+    !caseAnswers.safetyOrganization?.length,
+    'D6',
+    'organizarea activității de prevenire',
+    'fiam_case'
+  );
   lack(form, !hostCounty, 'E2', 'județul locului accidentului', 'case');
   lack(form, !cnp, 'F3', 'CNP-ul', person);
-  lack(form, !worker?.home_address, 'F5', 'domiciliul', person);
+  fiam(!worker && !answers.outsideSurname, 'F1', 'numele de familie');
+  fiam(!worker && !answers.outsideGivenName, 'F2', 'prenumele');
+  lack(
+    form,
+    !(worker ? worker.home_address : answers.outsideDomicile),
+    'F5',
+    'domiciliul',
+    worker ? 'worker' : 'fiam'
+  );
   fiam(!answers.employmentStatus, 'F8', 'statutul profesional');
   lack(form, !facts.maritalStatus, 'F9', 'starea civilă', person);
   lack(
@@ -516,34 +565,23 @@ function fiamGaps({
     'persoanele în întreținere',
     person
   );
+  lack(form, !choice.citizenship, 'F11', 'cetățenia', facts.citizenship ? 'fiam' : person);
   lack(
     form,
-    !choice.citizenship,
-    'F11',
-    'cetățenia',
-    facts.citizenship && !derived.citizenship ? 'fiam' : person
+    !(worker ? worker.job_title : answers.outsideOccupation),
+    'G1',
+    'ocupația',
+    worker ? 'worker' : 'fiam'
   );
-  lack(form, !worker?.job_title || !facts.corCode, 'G1', 'ocupația și codul COR', person);
-  lack(form, accident.shifts_worked === null, 'G2', 'numărul de schimburi', 'case');
-  lack(
-    form,
-    !choice.shiftLength,
-    'G3',
-    'durata schimbului',
-    accident.hours_worked === null ? 'case' : 'fiam'
-  );
+  lack(form, !facts.corCode, 'G1', 'codul COR', person);
+  fiam(choice.shifts === null, 'G2', 'numărul de schimburi');
+  fiam(!choice.shiftLength, 'G3', 'durata schimbului');
   fiam(!answers.workDaysPerWeek, 'G4', 'zilele lucrătoare pe săptămână');
   lack(form, !facts.firstEmploymentOn, 'G5', 'data primei încadrări în muncă', person);
   lack(form, !facts.occupationStartedOn, 'G6', 'data încadrării în ocupație', person);
-  lack(form, !worker?.hired_at, 'G7', 'data încadrării la locul de muncă', person);
+  fiam(!choice.workplaceStartedOn, 'G7', 'data încadrării la locul de muncă');
   fiam(!answers.shiftStartedAt, 'H4', 'ora începerii schimbului');
-  lack(
-    form,
-    !incapacity.startedOn && victim.consequence !== 'death',
-    'I3',
-    'începutul incapacității',
-    'case'
-  );
+  lack(form, !incapacity.startedOn && !isDeceased(victim), 'I3', 'începutul incapacității', 'case');
   fiam(invalidity && !answers.invalidityGrade, 'I8', 'gradul de invaliditate');
   fiam(
     invalidity && (!answers.invalidityDecisionNumber || !answers.invalidityDecisionDate),
@@ -571,6 +609,13 @@ function fiamGaps({
       !answers.environmentCauses?.length,
     'K23',
     'cauzele'
+  );
+  lack(
+    form,
+    !sources.preparerName.trim(),
+    'L1',
+    'numele persoanei care a întocmit FIAM',
+    'profile'
   );
   lack(form, !head, 'L4', 'conducătorul unității', 'client');
   lack(form, !organization.phone, 'L2', 'telefonul firmei tale', 'organization');
@@ -631,6 +676,9 @@ export async function loadFiamFacts(
 export function presentFiam(facts: ReturnType<typeof buildFiamFacts>): WorkAccidentFiamResponse {
   return {
     answers: facts.answers,
+    caseAnswers: facts.caseAnswers,
+    updatedAt: facts.updatedAt,
+    hasWorkerRecord: facts.hasWorkerRecord,
     derived: facts.derived,
     route: facts.route,
     incapacityOutcome: facts.incapacityOutcome,
@@ -642,20 +690,20 @@ export async function saveFiamAnswers(
   db: DataClient,
   accident: CaseDetailRow,
   victimId: string,
-  answers: WorkAccidentFiamAnswers
+  request: SaveWorkAccidentFiamRequest
 ) {
-  await requireWritableClient(db, accident.client_id, { lead: 'refused' });
+  await assertCaseDocumentsWritable(db, accident);
+  if (accident.updated_at !== request.expectedUpdatedAt) throw workAccidentChanged();
   requireFiamVictim(accident, victimId, null);
-  const { data, error } = await db
-    .from('work_accident_victims')
-    .update({ fiam_answers: answers as NonNullable<Json> })
-    .eq('id', victimId)
-    .eq('case_id', accident.id)
-    .eq('client_id', accident.client_id)
-    .select('id')
-    .maybeSingle();
+  const { error } = await db.rpc('save_work_accident_fiam', {
+    p_client_id: accident.client_id,
+    p_case_id: accident.id,
+    p_victim_id: victimId,
+    p_expected_updated_at: request.expectedUpdatedAt,
+    p_case_answers: request.caseAnswers,
+    p_answers: request.answers,
+  });
   if (error) throw workAccidentDatabaseError(error, 'save FIAM answers');
-  if (!data) throw new ApiError('not_found', 'This victim does not belong to this accident case.');
 }
 
 export function fiamGapsOf(snapshot: Json | null | undefined) {

@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
-  workAccidentFiamAnswersSchema,
+  saveWorkAccidentFiamRequestSchema,
   workAccidentFiamResponseSchema,
 } from '@ssm-usor/contracts/work-accident-fiam';
 
@@ -15,7 +15,10 @@ const errors = {
   ...membershipErrors,
   400: { description: 'An answer is not a code of its list', content: errorContent },
   404: { description: 'The case or the person does not exist', content: errorContent },
-  409: { description: 'The case or the client is read-only', content: errorContent },
+  409: {
+    description: 'The case changed or the case or client is read-only',
+    content: errorContent,
+  },
 };
 const fiamResponse = {
   description: 'The FIAM answers, what the app reads elsewhere, and what the forms still lack',
@@ -41,7 +44,7 @@ export const saveWorkAccidentFiamRoute = createRoute({
   method: 'put',
   path,
   operationId: 'saveWorkAccidentFiam',
-  summary: "Replace a person's FIAM answers",
+  summary: 'Save the case or individual FIAM answers',
   description:
     'Every code is checked against its list of Ordinul 3/2007 annex 3. Only a person the client registers, with a FIAM step, has answers.',
   request: {
@@ -50,7 +53,7 @@ export const saveWorkAccidentFiamRoute = createRoute({
       required: true,
       content: {
         'application/json': {
-          schema: workAccidentFiamAnswersSchema.meta({ id: 'WorkAccidentFiamAnswers' }),
+          schema: saveWorkAccidentFiamRequestSchema.meta({ id: 'SaveWorkAccidentFiamRequest' }),
         },
       },
     },

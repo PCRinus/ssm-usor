@@ -18203,21 +18203,31 @@ export interface GenerateWorkAccidentDocumentRequest {
 
 export type WorkAccidentFiamResponseAnswers = {
   /**
-   * @minimum 1
-   * @maximum 9999
+   * @minLength 1
+   * @maxLength 150
    */
-  registerSequence?: number;
+  outsideSurname?: string;
   /**
    * @minLength 1
-   * @maxLength 100
+   * @maxLength 150
    */
-  itmReportNumber?: string;
-  itmReportDate?: string;
-  employerType?: string;
-  legalForm?: string;
-  ownership?: string;
-  /** @maxItems 5 */
-  safetyOrganization?: string[];
+  outsideGivenName?: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  outsideDomicile?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  outsideOccupation?: string;
+  workplaceStartedOn?: string;
+  /**
+   * @minimum 1
+   * @maximum 24
+   */
+  shifts?: number;
   employmentStatus?: string;
   citizenship?: string;
   disability?: boolean;
@@ -18280,6 +18290,33 @@ export type WorkAccidentFiamResponseAnswers = {
   environmentCauses?: string[];
 };
 
+export type WorkAccidentFiamResponseCaseAnswers = {
+  /**
+   * @minimum 1
+   * @maximum 9999
+   */
+  registerSequence?: number;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  itmReportNumber?: string;
+  itmReportDate?: string;
+  employerType?: string;
+  legalForm?: string;
+  ownership?: string;
+  /** @maxItems 5 */
+  safetyOrganization?: string[];
+};
+
+export type WorkAccidentFiamResponseDerivedCitizenshipSource =
+  (typeof WorkAccidentFiamResponseDerivedCitizenshipSource)[keyof typeof WorkAccidentFiamResponseDerivedCitizenshipSource];
+
+export const WorkAccidentFiamResponseDerivedCitizenshipSource = {
+  case: 'case',
+  worker: 'worker',
+} as const;
+
 export type WorkAccidentFiamResponseDerived = {
   /** @nullable */
   legalForm: string | null;
@@ -18289,6 +18326,11 @@ export type WorkAccidentFiamResponseDerived = {
   citizenship: string | null;
   /** @nullable */
   shiftLength: string | null;
+  /** @nullable */
+  shifts: number | null;
+  /** @nullable */
+  workplaceStartedOn: string | null;
+  citizenshipSource: WorkAccidentFiamResponseDerivedCitizenshipSource;
 };
 
 export type WorkAccidentFiamResponseRoute =
@@ -18318,6 +18360,8 @@ export type WorkAccidentFiamResponseGapsFormItemSource =
 
 export const WorkAccidentFiamResponseGapsFormItemSource = {
   fiam: 'fiam',
+  fiam_case: 'fiam_case',
+  profile: 'profile',
   case: 'case',
   client: 'client',
   worker: 'worker',
@@ -18335,6 +18379,8 @@ export type WorkAccidentFiamResponseGapsAnnexItemSource =
 
 export const WorkAccidentFiamResponseGapsAnnexItemSource = {
   fiam: 'fiam',
+  fiam_case: 'fiam_case',
+  profile: 'profile',
   case: 'case',
   client: 'client',
   worker: 'worker',
@@ -18354,6 +18400,9 @@ export type WorkAccidentFiamResponseGaps = {
 
 export interface WorkAccidentFiamResponse {
   answers: WorkAccidentFiamResponseAnswers;
+  caseAnswers: WorkAccidentFiamResponseCaseAnswers;
+  updatedAt: string;
+  hasWorkerRecord: boolean;
   derived: WorkAccidentFiamResponseDerived;
   route: WorkAccidentFiamResponseRoute;
   /** @nullable */
@@ -18361,23 +18410,33 @@ export interface WorkAccidentFiamResponse {
   gaps: WorkAccidentFiamResponseGaps;
 }
 
-export interface WorkAccidentFiamAnswers {
-  /**
-   * @minimum 1
-   * @maximum 9999
-   */
-  registerSequence?: number;
+export type SaveWorkAccidentFiamRequestAnswers = {
   /**
    * @minLength 1
-   * @maxLength 100
+   * @maxLength 150
    */
-  itmReportNumber?: string;
-  itmReportDate?: string;
-  employerType?: string;
-  legalForm?: string;
-  ownership?: string;
-  /** @maxItems 5 */
-  safetyOrganization?: string[];
+  outsideSurname?: string;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  outsideGivenName?: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  outsideDomicile?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  outsideOccupation?: string;
+  workplaceStartedOn?: string;
+  /**
+   * @minimum 1
+   * @maximum 24
+   */
+  shifts?: number;
   employmentStatus?: string;
   citizenship?: string;
   disability?: boolean;
@@ -18438,6 +18497,31 @@ export interface WorkAccidentFiamAnswers {
   taskCauses?: string[];
   /** @maxItems 57 */
   environmentCauses?: string[];
+};
+
+export type SaveWorkAccidentFiamRequestCaseAnswers = {
+  /**
+   * @minimum 1
+   * @maximum 9999
+   */
+  registerSequence?: number;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  itmReportNumber?: string;
+  itmReportDate?: string;
+  employerType?: string;
+  legalForm?: string;
+  ownership?: string;
+  /** @maxItems 5 */
+  safetyOrganization?: string[];
+};
+
+export interface SaveWorkAccidentFiamRequest {
+  expectedUpdatedAt: string;
+  answers?: SaveWorkAccidentFiamRequestAnswers;
+  caseAnswers?: SaveWorkAccidentFiamRequestCaseAnswers;
 }
 
 export type WorkAccidentCaseSummaryKind =
@@ -53791,13 +53875,13 @@ export const getSaveWorkAccidentFiamUrl = (clientId: string, caseId: string, vic
 
 /**
  * Every code is checked against its list of Ordinul 3/2007 annex 3. Only a person the client registers, with a FIAM step, has answers.
- * @summary Replace a person's FIAM answers
+ * @summary Save the case or individual FIAM answers
  */
 export const saveWorkAccidentFiam = async (
   clientId: string,
   caseId: string,
   victimId: string,
-  workAccidentFiamAnswers: WorkAccidentFiamAnswers,
+  saveWorkAccidentFiamRequest: SaveWorkAccidentFiamRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WorkAccidentFiamResponse> => {
   return apiFetch<WorkAccidentFiamResponse>(
@@ -53806,7 +53890,7 @@ export const saveWorkAccidentFiam = async (
       ...options,
       method: 'PUT',
       headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-      body: JSON.stringify(workAccidentFiamAnswers),
+      body: JSON.stringify(saveWorkAccidentFiamRequest),
     }
   );
 };
@@ -53852,18 +53936,18 @@ export const getSaveWorkAccidentFiamMutationOptions = <
 export type SaveWorkAccidentFiamMutationResult = NonNullable<
   Awaited<ReturnType<typeof saveWorkAccidentFiam>>
 >;
-export type SaveWorkAccidentFiamMutationBody = WorkAccidentFiamAnswers;
+export type SaveWorkAccidentFiamMutationBody = SaveWorkAccidentFiamRequest;
 export type SaveWorkAccidentFiamMutationError = ErrorType<ApiErrorResponse>;
 export type SaveWorkAccidentFiamMutationVariables = {
   clientId: string;
   caseId: string;
   victimId: string;
-  data: WorkAccidentFiamAnswers;
+  data: SaveWorkAccidentFiamRequest;
 };
 
 /**
  * Every code is checked against its list of Ordinul 3/2007 annex 3. Only a person the client registers, with a FIAM step, has answers.
- * @summary Replace a person's FIAM answers
+ * @summary Save the case or individual FIAM answers
  */
 export const useSaveWorkAccidentFiam = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {

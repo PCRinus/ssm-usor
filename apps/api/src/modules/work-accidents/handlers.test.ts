@@ -63,6 +63,7 @@ const row: CaseDetailRow = {
   outside_address: place.address,
   outside_county_code: null,
   client_workplaces: null,
+  fiam_answers: {},
   exact_place: 'Rampa de încărcare',
   description: 'O cădere la rampă.',
   suggested_route: 'commission',

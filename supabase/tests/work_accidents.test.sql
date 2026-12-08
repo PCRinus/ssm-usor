@@ -1,5 +1,5 @@
 begin;
-select plan(53);
+select plan(60);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('9a100000-0000-4000-8000-000000000001', 'accident-owner@example.test', '{"provider":"email"}'),
@@ -251,6 +251,44 @@ select ok((select count(*) > 0 and bool_and(details is null) from audit.events
   where table_name = 'work_accident_victims' and action = 'insert'
   and organization_id = '9a200000-0000-4000-8000-000000000001'),
   'the audit event omits personal facts');
+
+select pg_temp.act_as('9a100000-0000-4000-8000-000000000001');
+select set_config('work_accidents.fiam_case', pg_temp.new_case(
+  '[{"outside_name":"Ioana Pătrașcu","outside_employer_name":"Imobiliara Nord S.R.L.","consequence":"temporary_incapacity"}]'
+)::text, true);
+create function pg_temp.save_fiam(expected timestamptz, case_answers jsonb, answers jsonb)
+returns void language sql as $$
+  select public.save_work_accident_fiam(c.client_id, c.id, v.id,
+    coalesce(expected, c.updated_at), case_answers, answers)
+  from public.work_accident_cases c join public.work_accident_victims v on v.case_id = c.id
+  where c.id = current_setting('work_accidents.fiam_case')::uuid;
+$$;
+select set_config('work_accidents.fiam_version',
+  (select updated_at::text from public.work_accident_cases
+   where id = current_setting('work_accidents.fiam_case')::uuid), true);
+select lives_ok(
+  $$ select pg_temp.save_fiam(null, '{"registerSequence":14}', '{"fiamNumber":"247"}') $$,
+  'FIAM saves shared facts and a victim’s answers under one version');
+select throws_ok(
+  $$ select pg_temp.save_fiam(current_setting('work_accidents.fiam_version')::timestamptz, null, '{}') $$,
+  'WAC05', null, 'the version before saving the annex number is stale');
+select is(
+  (select fiam_answers from public.work_accident_victims where case_id = current_setting('work_accidents.fiam_case')::uuid),
+  '{"fiamNumber":"247"}'::jsonb, 'the stale save leaves the FIAM number on the victim');
+select is(
+  (select fiam_answers from public.work_accident_cases where id = current_setting('work_accidents.fiam_case')::uuid),
+  '{"registerSequence":14}'::jsonb, 'the register sequence stays on the case');
+select throws_ok(
+  $$ select pg_temp.save_fiam(null, jsonb_build_object('itmReportNumber', repeat('a', 4096)), null) $$,
+  '23514', null, 'case FIAM answers have a size limit');
+select throws_ok(
+  $$ select pg_temp.save_fiam(null, null, jsonb_build_object('outsideDomicile', repeat('a', 16384))) $$,
+  '23514', null, 'victim FIAM answers have a size limit');
+update public.work_accident_cases set ending = 'registered', closed_at = now()
+where id = current_setting('work_accidents.fiam_case')::uuid;
+select throws_ok(
+  $$ select pg_temp.save_fiam(null, '{}', null) $$,
+  'WAC01', null, 'a closed case refuses FIAM changes');
 
 select * from finish();
 rollback;

@@ -29,7 +29,6 @@ export const workAccidentCoverLetterSendingSchema = z.discriminatedUnion('type',
 ]);
 
 export const generateWorkAccidentDocumentRequestSchema = z.object({
-  // The person a FIAM or its annex is for; no other document takes one.
   victimId: z.uuid().optional(),
   sending: workAccidentCoverLetterSendingSchema.optional(),
   dossierEvidence: z

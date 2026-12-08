@@ -28,7 +28,7 @@ const materialAgent = z
 const day = z.iso.date();
 const text = (length: number) => z.string().trim().min(1).max(length);
 
-export const workAccidentFiamAnswersSchema = z
+export const workAccidentFiamCaseAnswersSchema = z
   .object({
     registerSequence: z.int().min(1).max(9999),
     itmReportNumber: text(100),
@@ -37,6 +37,18 @@ export const workAccidentFiamAnswersSchema = z
     legalForm: option('legalForm'),
     ownership: option('ownership'),
     safetyOrganization: options('safetyOrganization'),
+  })
+  .partial()
+  .strict();
+
+export const workAccidentFiamAnswersSchema = z
+  .object({
+    outsideSurname: text(150),
+    outsideGivenName: text(150),
+    outsideDomicile: text(300),
+    outsideOccupation: text(200),
+    workplaceStartedOn: day,
+    shifts: z.int().min(1).max(24),
     employmentStatus: option('employmentStatus'),
     citizenship: option('citizenship'),
     disability: z.boolean(),
@@ -80,23 +92,43 @@ export const workAccidentFiamAnswersSchema = z
   .strict();
 
 export type WorkAccidentFiamAnswers = z.infer<typeof workAccidentFiamAnswersSchema>;
+export type WorkAccidentFiamCaseAnswers = z.infer<typeof workAccidentFiamCaseAnswersSchema>;
+
+export const saveWorkAccidentFiamRequestSchema = z
+  .strictObject({
+    expectedUpdatedAt: z.iso.datetime({ offset: true }),
+    answers: workAccidentFiamAnswersSchema.optional(),
+    caseAnswers: workAccidentFiamCaseAnswersSchema.optional(),
+  })
+  .refine(({ answers, caseAnswers }) => answers !== undefined || caseAnswers !== undefined);
+
+export type SaveWorkAccidentFiamRequest = z.infer<typeof saveWorkAccidentFiamRequestSchema>;
 
 // A stored answer that no longer fits its list counts as not given, so one bad value never
 // blocks the form.
-export function readWorkAccidentFiamAnswers(stored: unknown): WorkAccidentFiamAnswers {
+function readAnswers<Shape extends z.ZodRawShape>(schema: z.ZodObject<Shape>, stored: unknown) {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
-  const shape = workAccidentFiamAnswersSchema.shape;
   return Object.fromEntries(
     Object.entries(stored).flatMap(([key, value]) => {
-      const field = shape[key as keyof typeof shape];
-      const parsed = field?.safeParse(value);
+      const field = schema.shape[key];
+      const parsed = field instanceof z.ZodType ? field.safeParse(value) : undefined;
       return parsed?.success && parsed.data !== undefined ? [[key, parsed.data]] : [];
     })
-  ) as WorkAccidentFiamAnswers;
+  );
+}
+
+export function readWorkAccidentFiamAnswers(stored: unknown): WorkAccidentFiamAnswers {
+  return readAnswers(workAccidentFiamAnswersSchema, stored);
+}
+
+export function readWorkAccidentFiamCaseAnswers(stored: unknown): WorkAccidentFiamCaseAnswers {
+  return readAnswers(workAccidentFiamCaseAnswersSchema, stored);
 }
 
 export const workAccidentFiamGapSourceSchema = z.enum([
   'fiam',
+  'fiam_case',
+  'profile',
   'case',
   'client',
   'worker',
@@ -112,13 +144,17 @@ export type WorkAccidentFiamGap = z.infer<typeof workAccidentFiamGapSchema>;
 const derivedCode = z.string().nullable();
 export const workAccidentFiamResponseSchema = z.object({
   answers: workAccidentFiamAnswersSchema,
-  // What the app reads from the case, the client and the worker, where the form needs a code
-  // of its own. Null asks the dialog for it.
+  caseAnswers: workAccidentFiamCaseAnswersSchema,
+  updatedAt: z.iso.datetime({ offset: true }),
+  hasWorkerRecord: z.boolean(),
   derived: z.object({
     legalForm: derivedCode,
     ownership: derivedCode,
     citizenship: derivedCode,
     shiftLength: derivedCode,
+    shifts: z.int().nullable(),
+    workplaceStartedOn: day.nullable(),
+    citizenshipSource: z.enum(['case', 'worker']),
   }),
   route: z.enum(['commission', 'itm', 'minor']),
   incapacityOutcome: z.enum(['return_to_work', 'invalidity', 'death']).nullable(),

@@ -90,6 +90,11 @@ const accident: CaseDetailRow = {
   outside_address: null,
   outside_county_code: null,
   client_workplaces: { name: 'Depozit Cluj', county_code: 'CJ', archived_at: null },
+  fiam_answers: {
+    registerSequence: 1,
+    employerType: 'unitate_principala',
+    safetyOrganization: ['servicii_externe'],
+  },
   exact_place: 'Curtea interioară',
   description: 'Capacul nefixat al unui canal a alunecat.',
   suggested_route: 'commission',
@@ -151,9 +156,6 @@ const workplace = {
   county_code: 'CJ',
 };
 const fullAnswers = {
-  registerSequence: 1,
-  employerType: 'unitate_principala',
-  safetyOrganization: ['servicii_externe'],
   employmentStatus: '311',
   workDaysPerWeek: 5,
   shiftStartedAt: '08:00',
@@ -203,7 +205,7 @@ describe('the FIAM facts', () => {
   it('fills the form from the case, the client, the worker and the answers', () => {
     const facts = buildFiamFacts(sources());
     expect(facts.form).toMatchObject({
-      fiam: { number: '247', year: '2026' },
+      fiam: { number: '', year: '2026' },
       employer: {
         name: 'RAPID LIVRĂRI S.R.L.',
         county: '42 – BUCUREȘTI',
@@ -235,7 +237,7 @@ describe('the FIAM facts', () => {
 
   it('merges both real templates with every chosen code ticked', () => {
     const facts = buildFiamFacts(
-      sources({ answers: { ...fullAnswers, ownership: 'privat_integral' } })
+      sources({ accident: { ...accident, fiam_answers: { ownership: 'privat_integral' } } })
     );
     const form = renderTemplate(template('work_accident_fiam'), buildFiamData(facts.form));
     expect(documentText(form.document)).toContain('MIHĂILESCU');
@@ -249,7 +251,7 @@ describe('the FIAM facts', () => {
   it('lists what each source still lacks and asks only for codes it cannot read', () => {
     const facts = buildFiamFacts(
       sources({
-        accident: { ...accident, hours_worked: 10, route_override: 'itm' },
+        accident: { ...accident, fiam_answers: {}, hours_worked: 10, route_override: 'itm' },
         client: {
           ...clientRow,
           legal_name: 'Rapid Livrări',
@@ -261,7 +263,7 @@ describe('the FIAM facts', () => {
         answers: {},
       })
     );
-    expect(facts.derived).toEqual({
+    expect(facts.derived).toMatchObject({
       legalForm: null,
       ownership: null,
       citizenship: null,
@@ -269,11 +271,11 @@ describe('the FIAM facts', () => {
     });
     const gaps = Object.fromEntries(facts.gaps.form.map((gap) => [gap.field, gap.source]));
     expect(gaps).toMatchObject({
-      A1: 'fiam',
-      A3: 'fiam',
+      A1: 'fiam_case',
+      A3: 'fiam_case',
       B3: 'client',
-      C2: 'fiam',
-      C3: 'fiam',
+      C2: 'fiam_case',
+      C3: 'fiam_case',
       D2: 'client',
       F11: 'fiam',
       G1: 'worker',
@@ -301,15 +303,89 @@ describe('the FIAM facts', () => {
       sources({
         victim: { ...outsideVictim, registering_employer_name: null, outside_cnp: '2900101120011' },
         worker: null,
+        answers: {},
       })
     );
-    expect(facts.form.victim).toMatchObject({
-      surname: 'IOANA PĂTRAȘCU',
-      givenName: '',
-      age: '36',
-    });
+    expect(facts.form.victim).toMatchObject({ surname: '', givenName: '', age: '36' });
     expect(facts.form.choices.F12).toBe('F');
-    expect(facts.gaps.form.find(({ field }) => field === 'F5')?.source).toBe('case');
+    expect(facts.gaps.form).toEqual(
+      expect.arrayContaining(
+        ['F1', 'F2', 'F5', 'G1', 'G7'].map((field) =>
+          expect.objectContaining({ field, source: 'fiam' })
+        )
+      )
+    );
+  });
+
+  it('prints shared event facts and per-person overrides for two victims', () => {
+    const outside = { ...outsideVictim, registering_employer_name: null };
+    const shared = {
+      ...accident,
+      route_override: 'itm' as const,
+      work_accident_victims: [victim, outside],
+      fiam_answers: {
+        ...(accident.fiam_answers as object),
+        ownership: 'privat_integral',
+        itmReportNumber: 'ITM-142',
+        itmReportDate: '2026-11-30',
+      },
+    };
+    const first = buildFiamFacts(sources({ accident: shared }));
+    const second = buildFiamFacts(
+      sources({
+        accident: shared,
+        victim: outside,
+        worker: null,
+        preparerName: ' ',
+        answers: {
+          outsideSurname: 'Pătrașcu',
+          outsideGivenName: 'Ioana',
+          outsideDomicile: 'Str. Fabricii 14',
+          outsideOccupation: 'Gestionar',
+          shifts: 2,
+          shiftLength: '12_ore',
+          workplaceStartedOn: '2024-01-15',
+        },
+      })
+    );
+    expect(second.form.victim).toMatchObject({
+      surname: 'PĂTRAȘCU',
+      givenName: 'IOANA',
+      street: 'STR. FABRICII 14',
+      occupation: 'GESTIONAR',
+      shifts: '2',
+    });
+    expect(second.form.dates.post).toEqual({ d: '15', m: '01', y: '2024' });
+    expect(second.form.choices).toMatchObject({
+      C1: first.form.choices.C1,
+      C2: first.form.choices.C2,
+      C3: first.form.choices.C3,
+      D6: first.form.choices.D6,
+      G3: '12_ore',
+    });
+    expect(first.form.case).toMatchObject({ registerNumber: '01/02/01', reportNumber: 'ITM-142' });
+    expect(second.form.case).toMatchObject({ registerNumber: '01/02/02', reportNumber: 'ITM-142' });
+    expect(second.form.preparer.name).toBe('');
+    expect(second.gaps.form).toContainEqual(
+      expect.objectContaining({ field: 'L1', source: 'profile' })
+    );
+  });
+
+  it('counts a death recorded as an incapacity outcome in both sections', () => {
+    const deceased = {
+      ...victim,
+      work_accident_incapacity_periods: [
+        { started_on: '2026-11-16', ended_on: '2026-11-20', outcome: 'death' as const },
+      ],
+    };
+    const { form } = buildFiamFacts(
+      sources({
+        accident: { ...accident, work_accident_victims: [deceased, outsideVictim] },
+        victim: deceased,
+      })
+    );
+    expect(form.case.deceased).toBe('1');
+    expect(form.choices.I2).toBe('mortal');
   });
 });
 
@@ -318,6 +394,7 @@ const request = (url: string, method = 'GET', body?: unknown) =>
 const reasonOf = async (response: Response) =>
   apiErrorResponseSchema.parse(await response.json()).reason;
 const victimRows = '/rest/v1/work_accident_victims';
+const saveRpc = '/rest/v1/rpc/save_work_accident_fiam';
 const caseDocumentRows = '/rest/v1/client_documents';
 const caseRevisionRows = '/rest/v1/document_revisions';
 const storedDraft = {
@@ -356,13 +433,11 @@ function upstream(overrides: UpstreamRoutes = {}) {
     '/rest/v1/employees': () => [worker],
     '/rest/v1/profiles': () => [{ full_name: 'Daniela Popescu' }],
     '/rest/v1/work_accident_cases': () => [accident],
-    [victimRows]: ({ method }) =>
-      method === 'PATCH'
-        ? [{ id: victimId }]
-        : [
-            { id: victimId, fiam_answers: { ...fullAnswers, injuryType: '998' } },
-            { id: outsideVictimId, fiam_answers: {} },
-          ],
+    [saveRpc]: () => null,
+    [victimRows]: ({ url }) =>
+      url.searchParams.get('select') === 'fiam_answers'
+        ? [{ fiam_answers: { ...fullAnswers, injuryType: '998' } }]
+        : [{ id: victimId }, { id: outsideVictimId }],
     ...overrides,
   });
 }
@@ -389,12 +464,16 @@ describe('the FIAM answers', () => {
 
   it('saves the answers on the person and refuses a code outside its list', async () => {
     upstream();
-    const saved = await request(fiamPath, 'PUT', { injuryType: '059', workerCauses: ['01'] });
+    const answers = { injuryType: '059', workerCauses: ['01'] };
+    const saved = await request(fiamPath, 'PUT', { expectedUpdatedAt: now, answers });
     expect(saved.status).toBe(200);
-    const patch = callsTo(victimRows, 'PATCH')[0]!;
-    expect(patch.body).toEqual({ fiam_answers: { injuryType: '059', workerCauses: ['01'] } });
-    expect(patch.url.searchParams.get('case_id')).toBe(`eq.${caseId}`);
-    expect(patch.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
+    expect(callsTo(saveRpc, 'POST')[0]?.body).toEqual({
+      p_answers: answers,
+      p_client_id: clientId,
+      p_case_id: caseId,
+      p_victim_id: victimId,
+      p_expected_updated_at: now,
+    });
 
     for (const body of [
       { injuryType: '998' },
@@ -403,30 +482,61 @@ describe('the FIAM answers', () => {
       { workerCauses: ['01', '01'] },
       { unknownField: true },
     ]) {
-      const refused = await request(fiamPath, 'PUT', body);
+      const refused = await request(fiamPath, 'PUT', { expectedUpdatedAt: now, answers: body });
       expect(refused.status).toBe(400);
     }
-    expect(callsTo(victimRows, 'PATCH')).toHaveLength(1);
+    expect(callsTo(saveRpc, 'POST')).toHaveLength(1);
   });
 
   it('keeps answers and the form away from a person another employer registers', async () => {
     upstream();
     const other = `${path}/victims/${outsideVictimId}/fiam`;
-    expect(await reasonOf(await request(other, 'PUT', { injuryType: '059' }))).toBe(
-      'work_accident_invalid_step'
-    );
+    expect(
+      await reasonOf(
+        await request(other, 'PUT', { expectedUpdatedAt: now, answers: { injuryType: '059' } })
+      )
+    ).toBe('work_accident_invalid_step');
     const generated = await request(`${path}/documents/work_accident_fiam/generate`, 'POST', {
       victimId: outsideVictimId,
     });
     expect(generated.status).toBe(400);
-    expect(callsTo(victimRows, 'PATCH')).toHaveLength(0);
+    expect(callsTo(saveRpc, 'POST')).toHaveLength(0);
   });
 
   it('refuses the answers of an archived client', async () => {
     upstream({ '/rest/v1/clients': () => [{ ...clientRow, archived_at: now }] });
-    const response = await request(fiamPath, 'PUT', { injuryType: '059' });
+    const response = await request(fiamPath, 'PUT', {
+      expectedUpdatedAt: now,
+      answers: { injuryType: '059' },
+    });
     expect(response.status).toBe(409);
-    expect(callsTo(victimRows, 'PATCH')).toHaveLength(0);
+    expect(callsTo(saveRpc, 'POST')).toHaveLength(0);
+  });
+
+  it('refuses a stale FIAM save without erasing the annex number', async () => {
+    upstream();
+    const stale = await request(fiamPath, 'PUT', {
+      expectedUpdatedAt: '2026-12-05T09:00:00.000Z',
+      answers: { bodyPart: '62' },
+    });
+    expect(stale.status).toBe(409);
+    expect(await reasonOf(stale)).toBe('work_accident_changed');
+    expect(callsTo(saveRpc, 'POST')).toHaveLength(0);
+    const latest = workAccidentFiamResponseSchema.parse(await (await request(fiamPath)).json());
+    expect(latest.answers.fiamNumber).toBe('247');
+  });
+
+  it('refuses to save answers on a closed case', async () => {
+    upstream({
+      '/rest/v1/work_accident_cases': () => [{ ...accident, ending: 'registered', closed_at: now }],
+    });
+    const closed = await request(fiamPath, 'PUT', {
+      expectedUpdatedAt: now,
+      answers: { injuryType: '059' },
+    });
+    expect(closed.status).toBe(409);
+    expect(await reasonOf(closed)).toBe('work_accident_closed');
+    expect(callsTo(saveRpc, 'POST')).toHaveLength(0);
   });
 });
 

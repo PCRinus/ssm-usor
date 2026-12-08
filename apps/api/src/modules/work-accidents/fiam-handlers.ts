@@ -1,5 +1,4 @@
 import type { RouteHandler } from '@hono/zod-openapi';
-import { readWorkAccidentFiamAnswers } from '@ssm-usor/contracts/work-accident-fiam';
 
 import { createDataClient } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -23,7 +22,7 @@ export const saveWorkAccidentFiam: RouteHandler<typeof saveWorkAccidentFiamRoute
   const { clientId, caseId, victimId } = c.req.valid('param');
   const db = createDataClient(c);
   const accident = await findWorkAccident(db, clientId, caseId);
-  await saveFiamAnswers(db, accident, victimId, readWorkAccidentFiamAnswers(c.req.valid('json')));
+  await saveFiamAnswers(db, accident, victimId, c.req.valid('json'));
   const facts = await loadFiamFacts(
     db,
     await findWorkAccident(db, clientId, caseId),

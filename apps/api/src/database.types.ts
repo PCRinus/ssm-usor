@@ -8502,6 +8502,7 @@ export type Database = {
           dossier_returned_on: string | null;
           ending: Database['public']['Enums']['work_accident_ending'];
           exact_place: string | null;
+          fiam_answers: NonNullable<Json>;
           hours_worked: number | null;
           id: string;
           investigation_ended_on: string | null;
@@ -8538,6 +8539,7 @@ export type Database = {
           dossier_returned_on?: string | null;
           ending?: Database['public']['Enums']['work_accident_ending'];
           exact_place?: string | null;
+          fiam_answers?: NonNullable<Json>;
           hours_worked?: number | null;
           id?: string;
           investigation_ended_on?: string | null;
@@ -8573,6 +8575,7 @@ export type Database = {
           dossier_returned_on?: string | null;
           ending?: Database['public']['Enums']['work_accident_ending'];
           exact_place?: string | null;
+          fiam_answers?: NonNullable<Json>;
           hours_worked?: number | null;
           id?: string;
           investigation_ended_on?: string | null;
@@ -11799,6 +11802,17 @@ export type Database = {
       };
       save_work_accident_dossier_sections: {
         Args: { p_case_id: string; p_expected_updated_at: string; p_sections: Json };
+        Returns: undefined;
+      };
+      save_work_accident_fiam: {
+        Args: {
+          p_answers?: Json;
+          p_case_answers?: Json;
+          p_case_id: string;
+          p_client_id: string;
+          p_expected_updated_at: string;
+          p_victim_id: string;
+        };
         Returns: undefined;
       };
       save_work_accident_step: {
