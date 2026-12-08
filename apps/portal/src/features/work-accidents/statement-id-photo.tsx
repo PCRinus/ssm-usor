@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import {
   importErrorReasons,
@@ -18,30 +19,48 @@ export type StatementIdReadFields = PortalStatementIdRead;
 export type StatementIdPhotoProps = {
   participantId: string;
   statementId: string;
+  remainingReads: number;
   beforeRead?: () => Promise<boolean>;
   onRead: (fields: StatementIdReadFields, photo: File) => void;
+  onLimitReached?: () => void;
 };
 
 export function StatementIdPhoto(props: StatementIdPhotoProps) {
   return <PhotoReader key={`${props.participantId}:${props.statementId}`} {...props} />;
 }
 
-function PhotoReader({ participantId, statementId, beforeRead, onRead }: StatementIdPhotoProps) {
+function PhotoReader({
+  participantId,
+  statementId,
+  remainingReads,
+  beforeRead,
+  onRead,
+  onLimitReached,
+}: StatementIdPhotoProps) {
   const { t } = useLingui();
   const apiRequest = useApiRequest();
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
+  const [remaining, setRemaining] = useState(remainingReads);
+  const [syncedRemaining, setSyncedRemaining] = useState(remainingReads);
   const [error, setError] = useState<
     'tooLarge' | 'unavailable' | 'unreadable' | 'limitReached' | null
   >(null);
 
+  if (remainingReads !== syncedRemaining) {
+    setSyncedRemaining(remainingReads);
+    setRemaining(remainingReads);
+  }
+
   useEffect(() => () => pending.current?.abort(), []);
+
+  const exhausted = remaining <= 0;
 
   async function readPhoto(event: ChangeEvent<HTMLInputElement>) {
     const photo = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
-    if (!photo || pending.current) return;
+    if (!photo || pending.current || exhausted) return;
     if (photo.size > statementIdReadLimits.maxBytes) {
       setError('tooLarge');
       return;
@@ -62,13 +81,19 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
         ...apiRequest,
         signal: controller.signal,
       });
-      if (!controller.signal.aborted) onRead(result, photo);
+      if (!controller.signal.aborted) {
+        setRemaining(result.remainingReads);
+        onRead(result, photo);
+      }
     } catch (failure) {
       if (controller.signal.aborted) return;
       const reason = apiErrorReason(failure);
       if (reason === statementIdReadErrorReasons.tooLarge) setError('tooLarge');
-      else if (reason === statementIdReadErrorReasons.limitReached) setError('limitReached');
-      else if (
+      else if (reason === statementIdReadErrorReasons.limitReached) {
+        setRemaining(0);
+        setError('limitReached');
+        onLimitReached?.();
+      } else if (
         reason === importErrorReasons.creditsInsufficient ||
         reason === statementIdReadErrorReasons.unavailable
       ) {
@@ -82,10 +107,11 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
 
   const errors = {
     limitReached: t`Ai folosit toate încercările. Completează datele de mână.`,
-    tooLarge: t`Fotografia este prea mare. Completează datele manual.`,
-    unavailable: t`Citirea nu este disponibilă. Completează datele manual.`,
-    unreadable: t`Nu am putut citi buletinul. Completează datele manual.`,
+    tooLarge: t`Fotografia este prea mare. Completează datele de mână.`,
+    unavailable: t`Citirea nu este disponibilă. Completează datele de mână.`,
+    unreadable: t`Nu am putut citi buletinul. Completează datele de mână.`,
   };
+  const status = error ? errors[error] : exhausted ? errors.limitReached : null;
 
   return (
     <div>
@@ -95,6 +121,7 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
         accept={[...statementIdReadLimits.mimeTypes, '.heic', '.heif'].join(',')}
         capture="environment"
         hidden
+        disabled={busy || exhausted}
         onChange={readPhoto}
         aria-label={t`Fotografia buletinului`}
       />
@@ -102,7 +129,7 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
         type="button"
         variant="secondary"
         className="max-sm:w-full"
-        disabled={busy}
+        disabled={busy || exhausted}
         aria-busy={busy}
         onClick={() => input.current?.click()}
       >
@@ -114,8 +141,22 @@ function PhotoReader({ participantId, statementId, beforeRead, onRead }: Stateme
         {busy ? t`Se citește buletinul…` : t`Fotografiază buletinul`}
       </Button>
       <p role="status" className="text-muted-foreground text-sm [&:not(:empty)]:mt-2">
-        {error && errors[error]}
+        {status}
       </p>
+      {!exhausted && (
+        <p
+          data-testid="statement-id-reads-remaining"
+          className="mt-1.5 text-xs text-muted-foreground"
+        >
+          {t({
+            message: plural(remaining, {
+              one: 'Mai ai o încercare.',
+              few: 'Mai ai # încercări.',
+              other: 'Mai ai # de încercări.',
+            }),
+          })}
+        </p>
+      )}
     </div>
   );
 }

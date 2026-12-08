@@ -145,13 +145,14 @@ export const readPortalStatementId: RouteHandler<
     }
     if (charge !== 'charged') throw unavailable();
 
+    let fields: NonNullable<ReturnType<typeof statementIdFields>>;
     try {
       const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
       const { value } = await model.complete(
         statementIdReadRequest(dataUrl(bytes, type), modelSignal)
       );
-      const fields = statementIdFields(value);
-      if (!fields) {
+      const parsed = statementIdFields(value);
+      if (!parsed) {
         throw new ApiError(
           'unprocessable',
           'No Romanian identity card fields could be read from this photo.',
@@ -163,7 +164,7 @@ export const readPortalStatementId: RouteHandler<
       const { storagePrefix } = await requireOwnOpenStatement(c, participantId, statementId);
       signal.throwIfAborted();
       await adminFileStore(c.env).writeStatementIdPhoto(`${storagePrefix}/id-photo`, bytes, type);
-      return fields;
+      fields = parsed;
     } catch (error) {
       const refusal =
         error instanceof ApiError && error.reason === statementIdReadErrorReasons.unreadable
@@ -190,6 +191,8 @@ export const readPortalStatementId: RouteHandler<
         creditsRefunded: !refundFailure,
       });
     }
+    const remainingReads = await store.statementIdReadsRemaining(statementId);
+    return { ...fields, remainingReads };
   })();
   // Workers can cancel an awaited request when the caller disconnects, including its refund.
   later(

@@ -89,6 +89,7 @@ function statement(
     },
     draft: emptyDraft,
     idPhotoUploaded: false,
+    idReadsRemaining: 5,
     correctionReportedAt: null,
     signing: { channel: 'sms', addressHint: '0731 ••• 902', blocked: null },
     ...overrides,
@@ -466,6 +467,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
       statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
     });
     vi.mocked(readPortalStatementId).mockResolvedValueOnce({
+      remainingReads: 4,
       documentType: 'ci',
       format: 'old',
       series: 'ZZ',
@@ -509,6 +511,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
       }),
     });
     vi.mocked(readPortalStatementId).mockResolvedValueOnce({
+      remainingReads: 4,
       documentType: 'ci',
       format: 'electronic',
       series: null,

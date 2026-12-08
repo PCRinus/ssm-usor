@@ -90,11 +90,14 @@ function StatementSteps({
     statement.signing.blocked === 'agreement_required' ||
     statement.signing.blocked === 'agreement_pending';
 
-  function keep(next: PortalStatement) {
-    setStatement(next);
-    queryClient.setQueryData(getGetPortalStatementQueryKey(participantId, next.id), {
-      statement: next,
-    });
+  function keep(update: PortalStatement | ((current: PortalStatement) => PortalStatement)) {
+    const apply = (current: PortalStatement) =>
+      typeof update === 'function' ? update(current) : update;
+    setStatement(apply);
+    queryClient.setQueryData<{ statement: PortalStatement }>(
+      getGetPortalStatementQueryKey(participantId, statement.id),
+      (data) => data && { statement: apply(data.statement) }
+    );
   }
 
   async function startSigning() {

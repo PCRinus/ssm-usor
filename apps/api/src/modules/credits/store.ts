@@ -1,4 +1,4 @@
-import { creditsExtra } from '@ssm-usor/contracts';
+import { creditsExtra, statementIdReadLimits } from '@ssm-usor/contracts';
 
 import type { Database } from '../../database.types';
 import type { AdminClient } from '../../lib/admin-db';
@@ -188,6 +188,24 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
     async refundIdRead(key: string) {
       const { error, status } = await db.rpc('refund_id_read_credits', { p_key: key });
       return error ? { name: error.name ?? 'PostgrestError', reason: error.code, status } : null;
+    },
+    async statementIdReadsRemaining(statementId: string) {
+      const { data: charges, error } = await db
+        .from('credit_entries')
+        .select('key')
+        .eq('id_read_statement_id', statementId);
+      if (error) throw fromDatabaseError(error, 'count statement ID reads');
+      if (charges.length === 0) return statementIdReadLimits.maxReads;
+      const { data: refunds, error: refundError } = await db
+        .from('credit_entries')
+        .select('key')
+        .in(
+          'key',
+          charges.map(({ key }) => `refund:${key}`)
+        );
+      if (refundError) throw fromDatabaseError(refundError, 'count statement ID read refunds');
+      const used = Math.max(0, charges.length - refunds.length);
+      return Math.max(0, statementIdReadLimits.maxReads - used);
     },
     async grant(input: {
       organizationId: string;

@@ -83,7 +83,7 @@ export function StatementForm({
   participantId: string;
   organizationName: string;
   statement: PortalStatement;
-  onStatement: (statement: PortalStatement) => void;
+  onStatement: (update: PortalStatement | ((current: PortalStatement) => PortalStatement)) => void;
   onSign: () => void;
   starting: boolean;
   startError: ReactNode;
@@ -179,6 +179,11 @@ export function StatementForm({
       };
     });
     setPhotoKept(true);
+    onStatement((current) => ({
+      ...current,
+      idPhotoUploaded: true,
+      idReadsRemaining: fields.remainingReads,
+    }));
   }
 
   async function sign() {
@@ -435,8 +440,12 @@ export function StatementForm({
                   <StatementIdPhoto
                     participantId={participantId}
                     statementId={statement.id}
+                    remainingReads={statement.idReadsRemaining}
                     beforeRead={persist}
                     onRead={read}
+                    onLimitReached={() =>
+                      onStatement((current) => ({ ...current, idReadsRemaining: 0 }))
+                    }
                   />
                 }
               />

@@ -107,6 +107,10 @@ msgstr "{phase}, cleared to work"
 msgid "{position} din {total}"
 msgstr "{position} of {total}"
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "{remaining, plural, one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}"
+msgstr "{remaining, plural, one {1 attempt left.} other {# attempts left.}}"
+
 #: src/lib/format.ts
 msgid "{rest, plural, one {# minut} few {# minute} other {# de minute}}"
 msgstr "{rest, plural, one {# minute} other {# minutes}}"
@@ -241,7 +245,7 @@ msgstr "You asked for a code less than a minute ago."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Ai folosit toate încercările. Completează datele de mână."
-msgstr "You’ve used all your attempts. Enter the details by hand."
+msgstr "You’ve used all your attempts. Enter the details manually."
 
 #: src/features/tests/awaiting-tests-panel.tsx
 msgid "Ai început testul; continui de unde ai rămas."
@@ -548,7 +552,7 @@ msgid "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una p
 msgstr "Read what you need to know, then answer the questions, one per screen."
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Citirea nu este disponibilă. Completează datele manual."
+msgid "Citirea nu este disponibilă. Completează datele de mână."
 msgstr "ID card reading is unavailable. Enter the details manually."
 
 #: src/features/signing/agreement-section.tsx
@@ -1095,7 +1099,7 @@ msgid "Fotografia buletinului"
 msgstr "ID card photo"
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Fotografia este prea mare. Completează datele manual."
+msgid "Fotografia este prea mare. Completează datele de mână."
 msgstr "The photo is too large. Enter the details manually."
 
 #: src/features/work-accidents/statement-id-photo.tsx
@@ -1446,7 +1450,7 @@ msgid "Nu ai promovat de data aceasta"
 msgstr "You did not pass this time"
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Nu am putut citi buletinul. Completează datele manual."
+msgid "Nu am putut citi buletinul. Completează datele de mână."
 msgstr "We could not read the ID card. Enter the details manually."
 
 #: src/features/signing/agreement-pdf-button.tsx

@@ -107,6 +107,10 @@ msgstr "{phase}, admis la lucru"
 msgid "{position} din {total}"
 msgstr "{position} din {total}"
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "{remaining, plural, one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}"
+msgstr "{remaining, plural, one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}"
+
 #: src/lib/format.ts
 msgid "{rest, plural, one {# minut} few {# minute} other {# de minute}}"
 msgstr "{rest, plural, one {# minut} few {# minute} other {# de minute}}"
@@ -548,8 +552,8 @@ msgid "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una p
 msgstr "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran."
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Citirea nu este disponibilă. Completează datele manual."
-msgstr "Citirea nu este disponibilă. Completează datele manual."
+msgid "Citirea nu este disponibilă. Completează datele de mână."
+msgstr "Citirea nu este disponibilă. Completează datele de mână."
 
 #: src/features/signing/agreement-section.tsx
 msgid "Clauza este în contractul tău de muncă."
@@ -1095,8 +1099,8 @@ msgid "Fotografia buletinului"
 msgstr "Fotografia buletinului"
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Fotografia este prea mare. Completează datele manual."
-msgstr "Fotografia este prea mare. Completează datele manual."
+msgid "Fotografia este prea mare. Completează datele de mână."
+msgstr "Fotografia este prea mare. Completează datele de mână."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Fotografiază buletinul"
@@ -1446,8 +1450,8 @@ msgid "Nu ai promovat de data aceasta"
 msgstr "Nu ai promovat de data aceasta"
 
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Nu am putut citi buletinul. Completează datele manual."
-msgstr "Nu am putut citi buletinul. Completează datele manual."
+msgid "Nu am putut citi buletinul. Completează datele de mână."
+msgstr "Nu am putut citi buletinul. Completează datele de mână."
 
 #: src/features/signing/agreement-pdf-button.tsx
 msgid "Nu am putut deschide documentul. Încearcă din nou."

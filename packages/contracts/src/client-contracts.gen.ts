@@ -1,5 +1,5 @@
 // Written by `pnpm generate:api` from the generated clients (ADR 040).
 export const clientContractFingerprints = {
-  app: '92eb9086c9a1af7b',
-  portal: '9945ff1823aa658b',
+  app: 'e83332353d1dde53',
+  portal: '7fd9eec9cd9736ab',
 } as const;

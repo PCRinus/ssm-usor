@@ -115,6 +115,7 @@ function upstream(row: () => unknown, overrides: UpstreamRoutes = {}) {
     [`GET ${statements}`]: () => [row()],
     [`PATCH ${statements}`]: () => [],
     '/rest/v1/profiles': () => [{ user_id: specialistId, full_name: 'Elena Dobre' }],
+    '/rest/v1/credit_entries': () => [],
     '/rest/v1/employees': () => [worker],
     '/rest/v1/client_participants': () => [
       {
@@ -297,4 +298,17 @@ it('shows an art. 134 declaration none of the worker’s identity facts and keep
   expect(callsTo(statements, 'PATCH')[0]!.body).toEqual({
     statement_text: 'Am căzut de pe scara din depozit pe 3 decembrie, la 8 dimineața.',
   });
+});
+
+it('reports remaining ID reads from unrefunded credit entries', async () => {
+  upstream(() => statement(), {
+    '/rest/v1/credit_entries': ({ url }) =>
+      url.searchParams.has('id_read_statement_id')
+        ? [{ key: 'id-read:1' }, { key: 'id-read:2' }, { key: 'id-read:3' }]
+        : [{ key: 'refund:id-read:2' }],
+  });
+  const { statement: loaded } = portalStatementResponseSchema.parse(
+    await (await request(`${base}/${statementId}`)).json()
+  );
+  expect(loaded.idReadsRemaining).toBe(3);
 });
