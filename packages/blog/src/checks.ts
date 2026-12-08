@@ -1,4 +1,11 @@
-import { plainNumber, superscriptDigits } from './law';
+import { type ActReading, plainNumber, superscriptDigits } from './law';
+import {
+  actCurrency,
+  extractLeiAmounts,
+  formatLei,
+  oldLeiMention,
+  redenominationFactor,
+} from './lei';
 
 export const limits = {
   title: 65,
@@ -110,7 +117,10 @@ export type Finding =
   | { kind: 'citation_tail'; text: string }
   | { kind: 'h1_heading'; text: string }
   | { kind: 'em_dash'; field: keyof Draft; count: number; text: string }
-  | { kind: 'spaced_en_dash'; count: number; text: string };
+  | { kind: 'spaced_en_dash'; count: number; text: string }
+  | { kind: 'old_lei_amount'; amount: string; converted: string }
+  | { kind: 'unmatched_lei_amount'; amount: string }
+  | { kind: 'old_lei_mention'; text: string };
 
 const firstMatch = (body: string, pattern: RegExp) => pattern.exec(body)?.[0] ?? null;
 
@@ -145,7 +155,56 @@ export function dashFindings(draft: Draft): Finding[] {
   return findings;
 }
 
-export function checkDraft(draft: Draft, fetchedArticles: Set<string>): Finding[] {
+const hasAmount = (values: number[], target: number) =>
+  values.some((value) => Math.abs(value - target) < 1e-6);
+
+export function leiFindings(draft: Draft, readings: ActReading[]): Finding[] {
+  const oldReadings = readings.filter(
+    (reading) => actCurrency(reading.act, reading.title) === 'old'
+  );
+  if (oldReadings.length === 0) return [];
+  const oldLawValues = oldReadings.flatMap((reading) =>
+    reading.passages.flatMap((passage) => extractLeiAmounts(passage.text).map((item) => item.value))
+  );
+  const newLawValues = readings
+    .filter((reading) => actCurrency(reading.act, reading.title) !== 'old')
+    .flatMap((reading) =>
+      reading.passages.flatMap((passage) =>
+        extractLeiAmounts(passage.text).map((item) => item.value)
+      )
+    );
+
+  const findings: Finding[] = [];
+  const combined = `${draft.title}\n${draft.description}\n${draft.lede}\n${draft.body}`;
+  const mention = oldLeiMention(combined);
+  if (mention) findings.push({ kind: 'old_lei_mention', text: mention });
+
+  const seen: number[] = [];
+  for (const { raw, value } of extractLeiAmounts(combined)) {
+    if (hasAmount(seen, value)) continue;
+    seen.push(value);
+    const amount = value === 1 ? '1 leu' : `${raw} lei`;
+    if (hasAmount(oldLawValues, value) && !hasAmount(newLawValues, value)) {
+      findings.push({
+        kind: 'old_lei_amount',
+        amount,
+        converted: formatLei(value / redenominationFactor),
+      });
+    } else if (
+      !hasAmount(oldLawValues, value * redenominationFactor) &&
+      !hasAmount(newLawValues, value)
+    ) {
+      findings.push({ kind: 'unmatched_lei_amount', amount });
+    }
+  }
+  return findings;
+}
+
+export function checkDraft(
+  draft: Draft,
+  fetchedArticles: Set<string>,
+  readings: ActReading[] = []
+): Finding[] {
   const findings: Finding[] = [];
   const title = [...draft.title].length;
   const description = [...draft.description].length;
@@ -175,6 +234,7 @@ export function checkDraft(draft: Draft, fetchedArticles: Set<string>): Finding[
   const heading = firstMatch(draft.body, /^#[ \t].*$/m);
   if (heading) findings.push({ kind: 'h1_heading', text: heading });
   findings.push(...dashFindings(draft));
+  findings.push(...leiFindings(draft, readings));
   return findings;
 }
 
@@ -204,6 +264,12 @@ export function describeFinding(finding: Finding) {
       return `The ${finding.field} has ${finding.count} em dash(es) (—), first in „${finding.text}”; use a comma, a colon, parentheses or a new sentence.`;
     case 'spaced_en_dash':
       return `The body uses a spaced en dash ( – ) as punctuation ${finding.count} time(s), first in „${finding.text}”; an en dash belongs only in a range, unspaced, as in 1–3.`;
+    case 'old_lei_amount':
+      return `The post states an old-lei amount (${finding.amount}); write only the converted amount (${finding.converted}).`;
+    case 'unmatched_lei_amount':
+      return `The post states ${finding.amount}, which has no matching amount in the law text (neither an old-lei figure divided by 10.000 nor a post-2005 figure).`;
+    case 'old_lei_mention':
+      return `The post mentions old currency or redenomination („${finding.text}”); state only today's lei amount.`;
   }
 }
 

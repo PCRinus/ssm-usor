@@ -158,6 +158,60 @@ describe('lawText', () => {
     expect(law).toContain('### H.G. nr. 1425/2006, art. 1\n');
     expect(law).toContain('### H.G. nr. 1425/2006, art. 1 (Anexa)\n');
   });
+
+  it('adds a deterministic conversion note for pre-2005 acts and keeps the original passage text', () => {
+    const law = lawText(
+      [
+        {
+          act: 'oug-99-2000',
+          title: 'ORDONANȚĂ DE URGENȚĂ nr. 99 din 29 iunie 2000',
+          portalId: 23101,
+          url: 'https://legislatie.just.ro/Public/DetaliiDocument/23101',
+          consolidatedOn: '2001-07-24',
+          passages: [
+            {
+              act: 'oug-99-2000',
+              reference: 'art. 10',
+              label: '10',
+              kind: 'article',
+              where: null,
+              text: '(1) Se sancționează cu amendă de la 15.000.000 lei la 25.000.000 lei.',
+            },
+          ],
+        },
+      ],
+      '2026-12-09'
+    );
+    expect(law).toContain('- 15.000.000 lei vechi → 1.500 lei');
+    expect(law).toContain('- 25.000.000 lei vechi → 2.500 lei');
+    expect(law).toContain('amendă de la 15.000.000 lei la 25.000.000 lei.');
+  });
+
+  it('flags a 2005 act whose date cannot be determined', () => {
+    const law = lawText(
+      [
+        {
+          act: 'hg-500-2005',
+          title: 'HOTĂRÂRE nr. 500/2005',
+          portalId: 1,
+          url: 'https://legislatie.just.ro/Public/DetaliiDocument/1',
+          consolidatedOn: null,
+          passages: [
+            {
+              act: 'hg-500-2005',
+              reference: 'art. 1',
+              label: '1',
+              kind: 'article',
+              where: null,
+              text: 'Se sancționează cu amendă de 5.000 lei.',
+            },
+          ],
+        },
+      ],
+      '2026-12-09'
+    );
+    expect(law).toContain('act din 2005 fără dată clară în titlu');
+  });
 });
 
 describe('fetchedArticleNumbers', () => {

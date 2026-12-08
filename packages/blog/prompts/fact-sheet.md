@@ -26,6 +26,7 @@ Sursa: <each act, named in full, with the consolidated form and the date it was 
 - Every fact comes from the law text you are given, and only from it. Use nothing you know from elsewhere, however sure you are of it.
 - Each fact ends with the article it comes from, in parentheses, down to the paragraph and letter where it helps: "(art. 39 alin. 2 lit. f)". When the sheet uses more than one act, say which act each fact comes from, for example "(art. 40 din Legea nr. 319/2006)".
 - Keep exactly who does what: who decides, who checks, who signs, who may appeal what, to whom and by when. Do not merge two actors into one, do not turn "may" into "must" or the reverse, and keep every number, deadline and condition as the law states it.
+- When an act in `<law>` carries a `Notă monedă (lei vechi…)` conversion list (acts before the 1 July 2005 redenomination), write ONLY the converted amount in current lei from that list (e.g. "1.500 lei", "1.500–2.500 lei"). Never copy the old-lei figure into the fact sheet and never mention "lei vechi", "ROL" or "denominare".
 - Restate each rule in plain Romanian, close to the law's meaning; quote the law's own words when a paraphrase could shift the meaning.
 - A list in the law (a), b), c) …) stays a list, with the law's own letters, in the law's order.
 - Number the facts across the whole sheet (1, 2, 3 … not restarting per section). One fact per rule; group closely tied rules of one article in one fact.
