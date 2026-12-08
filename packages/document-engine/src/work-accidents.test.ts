@@ -339,6 +339,29 @@ describe('the documents of an accident case', () => {
     expect(copy).toContain('Cristina Dobre');
   });
 
+  it('print the art. 134 declaration with no identity boxes and no commission rubric', () => {
+    const declaration = printed(workAccidentTypeKeys.medicalDeclaration, full);
+    for (const line of [
+      'DECLARAȚIE',
+      'declar următoarele despre data, locul, modul și împrejurările',
+      'Semnătura,',
+      'art. 134 alin. (1) din H.G. 1425/2006',
+    ]) {
+      expect(declaration).toContain(line);
+    }
+    for (const line of [
+      'Anexa nr. 14',
+      'Dată în fața mea/noastră',
+      'Membrii comisiei',
+      'fiul (fiica) lui',
+      'CNP',
+      'BI/CI',
+      'Conține',
+    ]) {
+      expect(declaration).not.toContain(line);
+    }
+  });
+
   it.each([
     [workAccidentTypeKeys.communication, 'Anexa 13', 'COMUNICAREA EVENIMENTELOR'],
     [workAccidentTypeKeys.statement, 'Anexa 14', 'NOTĂ: Când rândurile pentru declarație'],
@@ -373,6 +396,9 @@ describe('the documents of an accident case', () => {
       'statement_sig_declarant',
     ]);
     expect(controls(workAccidentTypeKeys.statementCopy, true)).toEqual(['copy_sig_member']);
+    expect(controls(workAccidentTypeKeys.medicalDeclaration, true)).toEqual([
+      'statement_sig_declarant',
+    ]);
     expect(controls(workAccidentTypeKeys.statement, false)).toEqual([]);
     expect(printed(workAccidentTypeKeys.statement, full)).toContain('semnătura');
   });

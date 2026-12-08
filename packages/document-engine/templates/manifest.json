@@ -411,6 +411,16 @@
     },
     {
       "perCase": true,
+      "typeKey": "accident_medical_declaration",
+      "title": "Declarația lucrătorului cu certificat medical",
+      "file": "accident_medical_declaration.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: declarația scrisă a lucrătorului care prezintă un certificat medical cu cod „accident de muncă”, despre data, locul, modul și împrejurările evenimentului (art. 134 alin. (1) din H.G. 1425/2006)."
+      }
+    },
+    {
+      "perCase": true,
       "typeKey": "accident_investigation_report",
       "title": "Procesul-verbal de cercetare",
       "file": "accident_investigation_report.docx",

@@ -14,6 +14,7 @@ export const workAccidentTypeKeys = {
   sceneChanges: 'accident_scene_changes',
   statement: 'accident_statement',
   statementCopy: 'accident_statement_copy',
+  medicalDeclaration: 'accident_medical_declaration',
   investigationReport: 'accident_investigation_report',
   dossierIndex: 'accident_dossier_index',
   coverLetter: 'accident_cover_letter',

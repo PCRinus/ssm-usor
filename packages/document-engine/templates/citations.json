@@ -23311,6 +23311,19 @@
     },
     {
       "manifest": "ssm",
+      "file": "accident_medical_declaration.docx",
+      "typeKey": "accident_medical_declaration",
+      "paragraph": 40,
+      "lastParagraph": 40,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1425-2006",
+      "article": "134",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
       "file": "accident_investigation_report.docx",
       "typeKey": "accident_investigation_report",
       "paragraph": 7,

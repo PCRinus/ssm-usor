@@ -32,7 +32,8 @@ FILLED = {
     'client.representativeName': 16, 'client.representativeRole': 12,
     'appointingEmployer.representativeName': 16, 'appointingEmployer.representativeRole': 12,
     'event.place': 24, 'event.victimNames': 20,
-    'statement.declarant.name': 20, 'statement.pageCount': 5,
+    'statement.declarant.name': 20, 'statement.declarant.employer': 20, 'statement.declarant.jobTitle': 16,
+    'statement.pageCount': 5,
     'report.to': 10, 'dossier.totalPages': 4, 'letter.date': 10, 'letter.recipient': 30,
 }
 
@@ -534,6 +535,23 @@ def statement_copy():
     ])
 
 
+def medical_declaration():
+    """The written declaration art. 134 (1) asks of a worker who brings a medical certificate coded
+    as a work accident. No model is prescribed, so it carries none of annex 14's identity boxes
+    or the commission's rubric: who declares, what, the day and the signature."""
+    return ''.join([
+        title('DECLARAȚIE', before=240, after=240),
+        text('Subsemnatul(a) {{statement.declarant.name}}, angajat(ă) la {{statement.declarant.employer}}, '
+             'în funcția de {{statement.declarant.jobTitle}}, declar următoarele despre data, locul, modul '
+             'și împrejurările în care s-a produs evenimentul în urma căruia m-am accidentat:', keep=True),
+        free_text('statement.text', 18, keep=True),
+        grid([[box('Data', 3, '{{statement.takenOn}}'), blank(9)]]),
+        signatures(signer(['Semnătura,'], '{{statement.declarant.name}}', field='statement_sig_declarant')),
+        paragraph('Declarație scrisă cerută conform art. 134 alin. (1) din H.G. 1425/2006, la prezentarea '
+                  'unui certificat medical cu cod „accident de muncă”.', italic=True, before=240, after=0),
+    ])
+
+
 CHAPTERS = [
     ('i) Descrierea detaliată a locului, echipamentului de muncă, a împrejurărilor și modului în care s-a '
      'produs evenimentul', None),
@@ -697,6 +715,7 @@ DOCUMENTS = [
     ('accident_statement.docx', 'Declarație · {{statement.declarant.name}}', statement),
     ('accident_statement_copy.docx', 'Declarație, forma tehnoredactată · {{statement.declarant.name}}',
      statement_copy),
+    ('accident_medical_declaration.docx', 'Declarație · {{statement.declarant.name}}', medical_declaration),
     ('accident_investigation_report.docx', 'Proces-verbal de cercetare nr. ______ · {{client.legalName}}',
      investigation_report),
     ('accident_dossier_index.docx', 'Opisul dosarului de cercetare · {{client.legalName}}', dossier_index),
