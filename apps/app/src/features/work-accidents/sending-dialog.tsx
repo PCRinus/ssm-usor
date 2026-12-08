@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   printedDate,
+  type WorkAccidentDocumentTypeKey,
   workAccidentSendingAnswers,
   workAccidentSendingChannels,
+  type WorkAccidentStepKey,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
@@ -29,8 +31,10 @@ import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
-import { isoToDate, todayIso } from '@/lib/dates';
+import { formatRoDateOf, isoToDate, todayIso } from '@/lib/dates';
 
+import { findCaseDocument, revisionsOf, useCaseDocuments } from './case-documents';
+import { CoverLetter } from './cover-letter';
 import { currentEvidence } from './evidence-files';
 import type { AccidentCase, AccidentStep } from './steps/step-parts';
 import { caseFailure, useCaseActions } from './use-case-actions';
@@ -52,10 +56,17 @@ const sendingFormSchema = (min: string) =>
     answer: z.union([z.enum(workAccidentSendingAnswers), z.literal('')]),
     answerNote: z.string().max(4000),
     evidenceFileIds: z.array(z.string()),
+    documentRevisionIds: z.array(z.string()),
     complete: z.boolean(),
   });
 
 type SendingFormValues = z.infer<ReturnType<typeof sendingFormSchema>>;
+
+const stepDocumentTypes: Partial<Record<WorkAccidentStepKey, WorkAccidentDocumentTypeKey>> = {
+  communication: 'accident_communication',
+  dossier_to_itm: 'accident_dossier',
+  dossier_rework: 'accident_dossier',
+};
 
 export function SendingDialog({
   open,
@@ -93,6 +104,15 @@ function SendingForm({
   const actions = useCaseActions(accident);
   const min = eventDay(accident);
   const files = currentEvidence(accident.files);
+  const caseDocuments = useCaseDocuments(accident);
+  const issuedDocuments = (caseDocuments.data?.documents ?? []).flatMap((document) => {
+    const { issued } = revisionsOf(document);
+    return issued ? [{ document, revision: issued }] : [];
+  });
+  const stepDocument = stepDocumentTypes[step.step];
+  const letterRevisionIds = new Set(
+    findCaseDocument(caseDocuments.data, 'accident_cover_letter')?.revisions.map(({ id }) => id)
+  );
   const form = useForm<SendingFormValues>({
     resolver: zodResolver(sendingFormSchema(min)),
     defaultValues: {
@@ -103,6 +123,9 @@ function SendingForm({
       answer: '',
       answerNote: '',
       evidenceFileIds: [],
+      documentRevisionIds: issuedDocuments
+        .filter(({ document }) => document.typeKey === stepDocument)
+        .map(({ revision }) => revision.id),
       complete: step.state !== 'done',
     },
   });
@@ -110,6 +133,8 @@ function SendingForm({
   const { errors, isSubmitting: busy } = form.formState;
   useHoldOpen(busy);
   const chosen = useWatch({ control: form.control, name: 'evidenceFileIds' });
+  const chosenDocuments = useWatch({ control: form.control, name: 'documentRevisionIds' });
+  const recipientValue = useWatch({ control: form.control, name: 'recipient' });
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -123,6 +148,7 @@ function SendingForm({
         answer: values.answer || null,
         answerNote: values.answerNote.trim() || null,
         evidenceFileIds: values.evidenceFileIds,
+        documentRevisionIds: values.documentRevisionIds,
       });
     } catch (cause) {
       form.setError('root.server', {
@@ -249,6 +275,55 @@ function SendingForm({
               {...form.register('answerNote')}
             />
           </Field>
+          {issuedDocuments.length > 0 && (
+            <fieldset className="grid gap-2 sm:col-span-2" data-testid="sending-documents">
+              <legend className="mb-1 text-sm font-medium">Documente trimise</legend>
+              {issuedDocuments.map(({ document, revision }) => (
+                <div key={revision.id} className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    id={`sending-document-${revision.id}`}
+                    data-testid="sending-document"
+                    checked={chosenDocuments.includes(revision.id)}
+                    disabled={busy}
+                    onCheckedChange={(checked) =>
+                      form.setValue(
+                        'documentRevisionIds',
+                        checked === true
+                          ? [...chosenDocuments, revision.id]
+                          : chosenDocuments.filter((id) => id !== revision.id)
+                      )
+                    }
+                  />
+                  <Label
+                    htmlFor={`sending-document-${revision.id}`}
+                    className="font-normal"
+                    {...replayMask}
+                  >
+                    {document.title}
+                    <span className="text-muted-foreground">
+                      , emis pe {formatRoDateOf(revision.issuedAt ?? revision.createdAt)}
+                    </span>
+                  </Label>
+                </div>
+              ))}
+            </fieldset>
+          )}
+          <CoverLetter
+            accident={accident}
+            step={step}
+            busy={busy}
+            planned={{
+              recipient: recipientValue.trim() || recipient,
+              documentRevisionIds: chosenDocuments,
+              evidenceFileIds: chosen,
+            }}
+            onIssued={(revisionId) =>
+              form.setValue('documentRevisionIds', [
+                ...chosenDocuments.filter((id) => !letterRevisionIds.has(id)),
+                revisionId,
+              ])
+            }
+          />
           {files.length > 0 && (
             <fieldset className="grid gap-2 sm:col-span-2">
               <legend className="mb-1 text-sm font-medium">Probe trimise</legend>
