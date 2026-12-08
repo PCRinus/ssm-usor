@@ -31,3 +31,10 @@ export const workerFactsPatchSchema = workerFactsSchema
     { path: ['minorChildrenInCare'], message: 'Cannot exceed the number of children in care.' }
   )
   .meta({ id: 'WorkerFactsPatch' });
+
+export const updateWorkerFactsRequestSchema = workerFactsPatchSchema.refine(
+  (facts) => Object.keys(facts).length > 0,
+  'At least one field is required.'
+);
+
+export type UpdateWorkerFactsRequest = z.infer<typeof updateWorkerFactsRequestSchema>;

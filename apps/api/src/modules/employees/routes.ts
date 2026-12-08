@@ -12,6 +12,7 @@ import {
   updateEmployeeJobPositionRequestSchema,
   updateEmployeeRequestSchema,
   updateEmployeeStatusRequestSchema,
+  updateWorkerFactsRequestSchema,
 } from '@ssm-usor/contracts';
 
 import { requireAuth } from '../../lib/auth';
@@ -249,6 +250,43 @@ export const updateEmployeeRoute = createRoute({
     409: {
       description:
         'The client is archived (reason `client_archived`), or another current employee of the client has this CNP (reason `employee_cnp_taken`) or number (reason `employee_number_taken`)',
+      content: errorContent,
+    },
+    ...membershipErrors,
+  },
+});
+
+export const updateWorkerFactsRoute = createRoute({
+  method: 'patch',
+  path: '/clients/{clientId}/employees/{employeeId}/worker-facts',
+  operationId: 'updateWorkerFacts',
+  summary: "Update the facts an accident's documents print about an employee",
+  description:
+    'Only the worker facts of ADR 050: the COR code, citizenship, first employment, start in the occupation, marital status and dependants. A field left out stays as it is.',
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  request: {
+    params: employeeParams,
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: updateWorkerFactsRequestSchema.meta({ id: 'UpdateWorkerFactsRequest' }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'The employee after the change',
+      content: {
+        'application/json': { schema: employeeResponseSchema.meta({ id: 'EmployeeResponse' }) },
+      },
+    },
+    400: { description: 'Invalid path or request body', content: errorContent },
+    404: { description: 'The employee does not exist under this client', content: errorContent },
+    409: {
+      description: 'The client is archived (reason `client_archived`)',
       content: errorContent,
     },
     ...membershipErrors,
