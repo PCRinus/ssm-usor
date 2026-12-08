@@ -8,6 +8,7 @@ import { manifestEntries, templateSets } from '../src/template-store';
 import { testSheetTypeKey } from '../src/test-sheet';
 import { workAccidentTypeKeys } from '../src/work-accidents';
 import { dutiesAcknowledgementSamples } from './duties-acknowledgement-samples';
+import { fiamSamples } from './fiam-samples';
 import {
   type KnowledgeTestCode,
   knowledgeTestData,
@@ -35,9 +36,12 @@ export interface PreviewDocuments {
 
 type Sample = { label: string; data: Record<string, unknown> };
 
-const perCaseSamples = new Map<string, () => Sample[]>(
-  Object.values(workAccidentTypeKeys).map((typeKey) => [typeKey, workAccidentSamples])
-);
+const perCaseSamples = new Map<string, () => Sample[]>([
+  ...Object.values(workAccidentTypeKeys).map((typeKey) => [typeKey, workAccidentSamples] as const),
+  ...Object.entries(fiamSamples).map(
+    ([typeKey, data]) => [typeKey, () => [{ label: 'sample', data }]] as const
+  ),
+]);
 
 export function previewDocuments(templates: URL): PreviewDocuments {
   const entries = manifestEntries(templates);

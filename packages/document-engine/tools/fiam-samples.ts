@@ -6,7 +6,7 @@ import {
 } from '../src/fiam';
 
 export const fiamSample: FiamContext = {
-  branding: false,
+  branding: true,
   dates: {
     hire: {
       d: '01',

@@ -74,6 +74,7 @@ def text(p, content, *, size=10, bold=False, italic=False, hidden=False):
         run.italic = italic
         if hidden:
             run.font.hidden = True
+        add_xml(run._r.get_or_add_rPr(), 'lang', val='ro-RO')
         return run
 
     tags = list(re.finditer(r'\{\{([A-Za-z][A-Za-z0-9_.]*)\}\}', content)) if not hidden else []
@@ -111,11 +112,11 @@ def check(p, path):
     text(p, value('/' + path), hidden=True)
 
 
-def separator(doc, *, height=5, new_page=False):
-    p = doc.add_paragraph()
-    para(p, keep=True, line=Pt(height))
-    p.paragraph_format.page_break_before = new_page
-    text(p, '\u00a0', size=1)
+def table_separator(p, *, new_page=False):
+    para(p, keep=new_page, line=Pt(1))
+    if new_page:
+        p.paragraph_format.page_break_before = True
+    add_xml(add_xml(p._p.get_or_add_pPr(), 'rPr'), 'sz', val=2)
 
 
 def table(doc, widths, *, grid=True, outer=True, pad=(23, 70), vertical=True):
@@ -123,16 +124,14 @@ def table(doc, widths, *, grid=True, outer=True, pad=(23, 70), vertical=True):
     if hasattr(doc, 'sections'):
         assert abs(width - WIDTH) < 0.02, widths
         if len(doc.element.body) > 1 and doc.element.body[-2].tag == qn('w:tbl'):
-            separator(doc, height=1)
+            table_separator(doc.add_paragraph())
         t = doc.add_table(rows=0, cols=len(widths))
     else:
         t = doc.add_table(rows=0, cols=len(widths))
         first = doc.paragraphs[0]
         if not first.text:
             first._p.getparent().remove(first._p)
-        last = doc.paragraphs[-1]
-        para(last, line=Pt(1))
-        text(last, '\u00a0', size=1)
+        table_separator(doc.paragraphs[-1])
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
     pr = t._tbl.tblPr
@@ -219,12 +218,12 @@ def line(t, label, path=None, *, keep=False):
     p = cell.paragraphs[0]
     text(p, label, bold=True)
     if path:
-        text(p, '  ' + value(path))
+        text(p, ' ' + value(path))
     return p
 
 
 def inline_checkbox(p, label, path):
-    text(p, label + '\u00a0\u00a0')
+    text(p, label + '\u00a0')
     check(p, path)
 
 
@@ -316,7 +315,7 @@ def material(doc, heading, path, instruction):
     text(p, '\n' + instruction, size=8, italic=True)
     cells = row(t, height=6)
     text(cells[0].paragraphs[0], value(path + '.name'))
-    field_code(cells[1].paragraphs[0], 'Cod:  ', path + '.code')
+    field_code(cells[1].paragraphs[0], 'Cod: ', path + '.code')
 
 
 def field_instruction(p, instruction):
@@ -341,24 +340,29 @@ def signature_strip(doc):
         else:
             para(p, line=Pt(18))
     body = table(doc, [82.5, 82.5], grid=False, outer=False, vertical=False, pad=(40, 90))
-    for cell, name, date, seal in zip(
+    for cell, name in zip(
         row(body, keep=True),
         ('Semnătura conducătorului\nunității (angajatorului)',
          'Semnătura inspectorului de muncă\ncare a verificat formularul'),
-        ('employer.signedDate', 'inspection.verificationDate'),
-        ('L.S.', '\u00a0'),
     ):
         p = cell.paragraphs[0]
         p.alignment = C
         text(p, name, bold=True)
-        text(p, '\n' + seal)
-        text(p, '\n\n\nData:  ' + value(date))
+    mark, _ = row(body, height=16, keep=True)
+    mark.paragraphs[0].alignment = C
+    text(mark.paragraphs[0], 'L.S.')
+    for cell, date in zip(row(body), ('employer.signedDate', 'inspection.verificationDate')):
+        p = cell.paragraphs[0]
+        p.alignment = C
+        text(p, 'Data: ' + value(date))
     cell, = row(body, [2])
     p = cell.paragraphs[0]
     p.alignment = C
+    p.paragraph_format.keep_with_next = True
     text(p, 'Semnătura inspectorului șef', bold=True)
-    text(p, '\n\n\nI.T.M.  ' + value('inspection.approvingItm'))
-    text(p, '\nData:  ' + value('inspection.approvalDate'))
+    p = para(cell.add_paragraph(), align=C, before=Mm(16).pt)
+    text(p, 'I.T.M. ' + value('inspection.approvingItm'))
+    text(p, '\nData: ' + value('inspection.approvalDate'))
     text(p, '\nL.S.', bold=True)
 
 
@@ -370,12 +374,14 @@ def document(title, annex):
     doc.core_properties.keywords = 'FIAM'
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Mm(210), Mm(297)
+    sec._sectPr.get_or_add_pgMar().attrib.clear()
     sec.left_margin, sec.right_margin = Mm(25), Mm(20)
     sec.top_margin, sec.bottom_margin = Mm(20), Mm(20)
-    sec.footer_distance = Mm(9)
+    sec.header_distance = sec.footer_distance = Mm(12)
+    sec.gutter = Mm(0)
     normal = doc.styles['Normal']
     normal.font.name, normal.font.size = 'Arial', Pt(10)
-    separator(doc, height=1)
+    doc.styles['Footer'].font.size = Pt(8)
     for style in doc.styles:
         if style.type in (WD_STYLE_TYPE.PARAGRAPH, WD_STYLE_TYPE.CHARACTER):
             style.font.name = 'Arial'
@@ -386,17 +392,15 @@ def document(title, annex):
         if i:
             text(footer, ' din ', size=8)
         f = add_xml(footer._p, 'fldSimple', instr=keyword)
-        run = add_xml(f, 'r')
-        add_xml(run, 't').text = '1'
+        f.append(text(footer, '1', size=8)._r)
     p = para(sec.footer.add_paragraph(), align=C)
-    text(p, '{{#branding}}Document realizat cu SSM Ușor · ssmusor.ro{{/branding}}',
+    text(p, '{{#branding}}Document generat cu SSM Ușor · ssmusor.ro{{/branding}}',
          size=7.5).font.color.rgb = RGBColor.from_string('7A7A7A')
 
     return doc
 
 
 def employer_sections(doc, *, annex):
-    separator(doc)
     t = table(doc, [20, 20, 18, 18, 16, 23, 20, 30])
     heading = FORM_HEADINGS['B']
     ribbon(t, 'B. ' + (heading.replace('înregistrează', 'a înregistrat') if annex else heading))
@@ -413,7 +417,6 @@ def employer_sections(doc, *, annex):
     rubric(t, [('16. Tel.', 'employer.phone'), ('17. Interior', 'employer.extension'),
                ('18. Adresa e-mail', 'employer.email')], [2, 2, 4])
 
-    separator(doc)
     t = table(doc, [41.25] * 4)
     title(t, 'C')
     line(t, '1. Tip Angajator:', keep=True)
@@ -429,7 +432,7 @@ def employer_sections(doc, *, annex):
     rubric(t, [('5. CNP/CUI angajator tutelar', 'employer.parent.id'),
                ('6. Județul angajatorului tutelar', 'employer.parent.county')])
 
-    separator(doc, height=1, new_page=True)
+    table_separator(doc.add_paragraph(), new_page=True)
     t = table(doc, [28, 22, 18, 16, 11, 12, 12, 12, 16, 18])
     title(t, 'D')
     for cell, label in zip(row(t, [4, 2, 2, 2], keep=True), ('', 'Diviziunea', 'Grupa', 'Clasa')):
@@ -464,25 +467,28 @@ def build_fiam():
     p.alignment = C
     text(p, 'A. ' + FORM_HEADINGS['A'] + ':', bold=True)
     p = para(right.add_paragraph(), before=3)
-    text(p, '1. Nr. Accident la angajator*:  ', bold=True)
+    text(p, '1. Nr. Accident la angajator*: ', bold=True)
     text(p, value('case.registerNumber'), bold=True)
     field_instruction(p, '* Nr. accident la angajator – va fi completat de angajatorul care înregistrează accidentul de muncă.')
     p = para(right.add_paragraph(), before=3)
     text(p, '2. ITM care ia în evidență accidentul:', bold=True)
-    text(p, '\nCod județ**:  ' + value('case.employerSeatItm.code') + '     Nume Județ:  ' + value('case.employerSeatItm.name'))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(35))
+    text(p, '\nCod județ**: ' + value('case.employerSeatItm.code')
+         + '\tNume Județ: ' + value('case.employerSeatItm.name'))
     field_instruction(p, '** COD JUDEȚ – Se completează conform ANEXA CLASIFICĂRI – CLASIFICARE 1 – Codul județului.')
     p = line(t, '3. Cine a efectuat cercetarea accidentului:', keep=True)
-    text(p, '\nITM:  ' + value('case.investigatorItmCode') + '  ' + value('case.investigatorItmName')
-         + '     Nr. P.V.*:  ' + value('case.reportNumber') + '     data:  ' + value('case.reportDate'))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(72))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(115))
+    text(p, '\nITM: ' + value('case.investigatorItmCode') + ' ' + value('case.investigatorItmName')
+         + '\tNr. P.V.*: ' + value('case.reportNumber') + '\tdata: ' + value('case.reportDate'))
     field_instruction(p, '* Nr. P.V. și data – Se completează în cazul accidentelor mortale, colective sau cu invaliditate cercetate de Inspectoratele Teritoriale de Muncă.')
     p = line(t, 'Angajator:', 'case.investigatingEmployer')
-    text(p, '     ')
-    inline_checkbox(p, 'Inspecția Muncii:', 'case.labourInspection')
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(98))
+    inline_checkbox(p, '\tInspecția Muncii:', 'case.labourInspection')
     field_instruction(p, 'Dacă accidentul a fost cercetat de ITM – completați codul și numele acestuia. Dacă cercetarea a fost făcută de un agent economic – completați numele acestuia. Dacă cercetarea a fost făcută de către Inspecția Muncii – bifați căsuța corespunzătoare.')
 
     employer_sections(doc, annex=False)
 
-    separator(doc)
     t = table(doc, [82.5, 82.5])
     title(t, 'E')
     rubric(t, [('1. Denumire angajator', 'host.name')], [2])
@@ -491,7 +497,6 @@ def build_fiam():
     rubric(t, [('4. Locul producerii accidentului', 'case.place')], [2])
     note(t, '(Completați locul unde s-a produs accidentul precizând compartimentul funcțional unde a avut loc acesta: secția, atelierul, locul/punctul de muncă.)')
 
-    separator(doc)
     t = table(doc, [21, 21, 21, 21, 22, 20, 20, 19])
     title(t, 'F')
     rubric(t, [('1. Numele', 'victim.surname'), ('2. Prenumele', 'victim.givenName')], [4, 4])
@@ -505,25 +510,27 @@ def build_fiam():
     cells = row(t, [4, 4])
     p = cells[0].paragraphs[0]
     text(p, '6. Carnet Muncă', size=8, bold=True)
-    text(p, '\nSeria  ' + value('victim.workBookSeries') + '     Nr.  ' + value('victim.workBookNumber'))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(29))
+    text(p, '\nSeria ' + value('victim.workBookSeries') + '\tNr. ' + value('victim.workBookNumber'))
     field(cells[1], '7. Contract de asigurare nr.', 'victim.insurance')
-    separator(doc, height=1, new_page=True)
+    table_separator(doc.add_paragraph(), new_page=True)
     grid(doc, '8. Statut profesional:', 'employmentStatus', 'F8',
          foot='(Bifați căsuța corespunzătoare Statutului Profesional al persoanei accidentate.)')
     t = table(doc, [24, 34, 38, 36, 33])
     option_row(t, 'maritalStatus', 'F9', leading='9. St. Civilă')
     p = line(t, '10. Pers. în întreținere:')
-    text(p, '  copii:  ' + value('victim.children') + '     alte:  ' + value('victim.otherDependents'))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(53))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(88))
+    text(p, '\tcopii: ' + value('victim.children') + '\talte: ' + value('victim.otherDependents'))
     note(t, '(Bifați căsuța corespunzătoare stării civile. Completați nr. copiilor minori și a altor persoane aflate în întreținere.)')
     option_row(t, 'citizenship', 'F11', leading='11. Cetățenie:')
-    p = line(t, '12. Sex:  ')
+    p = line(t, '12. Sex: ')
     for item in LISTS['sex']:
         inline_checkbox(p, item['label'], option_path('F12', item))
-        text(p, '     ')
+        text(p, ' ')
     inline_checkbox(p, '13. Persoană cu handicap', 'victim.disability')
-    text(p, '  (Poziția 13 se bifează numai dacă este cazul.)', size=8, italic=True)
+    text(p, ' (Poziția 13 se bifează numai dacă este cazul.)', size=8, italic=True)
 
-    separator(doc, height=1)
     t = table(doc, [29, 34, 28, 32, 21, 21])
     title(t, 'G')
     rubric(t, [('1. Ocupația accidentatului', 'victim.occupation'),
@@ -540,15 +547,18 @@ def build_fiam():
     date_row(t, '6. Vechime în ocupație (data primei încadrări în ocupație):', 'dates.role', spans=[3, 1, 1, 1])
     date_row(t, '7. Vechime la locul de muncă (data încadrării la locul de muncă):', 'dates.post', spans=[3, 1, 1, 1])
 
-    separator(doc)
     t = table(doc, [45, 22, 48, 50])
     title(t, 'H')
     date_row(t, '1. Data producerii accidentului', 'dates.event')
     rubric(t, [('2. Ziua din săptămână*', 'case.weekday'), ('3. Ora din zi*', 'case.hour'),
                ('4. Ora de la încep. schimbului*', 'case.shiftHour')], [2, 1, 1])
-    note(t, '*(Completați în clar și codificat – valori de la 1 la 7)      *(Valori de la 00 la 23)      *(Valori de la 01 la 24)')
+    for cell, instruction in zip(row(t, [2, 1, 1]), (
+        '*(Completați în clar și codificat – valori de la 1 la 7)',
+        '*(Valori de la 00 la 23)',
+        '*(Valori de la 01 la 24)',
+    )):
+        text(cell.paragraphs[0], instruction, size=8, italic=True)
 
-    separator(doc)
     t = table(doc, [30, 29, 39, 26, 41])
     title(t, 'I')
     cells = row(t)
@@ -573,13 +583,12 @@ def build_fiam():
     field_code(p, '\nData: ', 'case.invalidityDate')
     note(t, '(Se vor bifa căsuțele corespunzătoare situației accidentatului. Data emiterii deciziei de INVALIDITATE are forma: zz/ll/aaaa.)')
 
-    separator(doc, height=1, new_page=True)
+    table_separator(doc.add_paragraph(), new_page=True)
     grid(doc, '1. Efectul asupra organismului (Tipul leziunii):', 'injuryType', 'J1', section='J',
          foot='(Bifați o singură căsuță – corespunzător efectului pe care l-a avut accidentul asupra organismului.)')
-    separator(doc, height=1)
     grid(doc, '2. Localizarea leziunii (Partea de corp rănită):', 'bodyPart', 'J2',
          foot='(Bifați o singură căsuță – corespunzător localizării leziunii.)')
-    separator(doc, height=1, new_page=True)
+    table_separator(doc.add_paragraph(), new_page=True)
     t = table(doc, [86, 27, 24, 28])
     title(t, 'K')
     option_row(t, 'activityFrequency', 'K1', leading='1. Victima efectua activitatea respectivă în mod:')
@@ -589,8 +598,7 @@ def build_fiam():
     p = cells[0].paragraphs[0]
     inline_checkbox(p, '4. Persoana accidentată trebuia să poarte/utilizeze echipament de protecție?', 'case.ppeRequired')
     p = cells[1].paragraphs[0]
-    text(p, 'dacă DA – utiliza echipamentul de protecție?  ')
-    check(p, 'case.ppeUsed')
+    inline_checkbox(p, 'dacă DA – utiliza echipamentul de protecție?', 'case.ppeUsed')
     option_row(t, 'rescue', 'K5',
                leading='5. Accidentul a avut loc în urma unei acțiuni întreprinse din proprie inițiativă pentru salvare:', spans=[2, 1, 1])
     t = table(doc, [156.5, 8.5], pad=(18, 55))
@@ -611,13 +619,12 @@ def build_fiam():
     note(t, '(Bifați căsuțele corespunzătoare.)')
     grid(doc, '14. Punctul de lucru:', 'workstation', 'K14')
 
-    separator(doc, height=1)
     grid(doc, '15. Mediul de muncă (de lucru):', 'workEnvironment', 'K15',
          subnote='(Bifați căsuța corespunzătoare mediului de muncă – de lucru.)')
     grid(doc, '16. Activitatea desfășurată:', 'workingProcess', 'K16',
          subnote='(Bifați căsuța corespunzătoare activității specifice desfășurate în momentul accidentării.)')
 
-    separator(doc, height=1, new_page=True)
+    table_separator(doc.add_paragraph(), new_page=True)
     grid(doc, '17. Acțiune fizică efectivă:', 'physicalActivity', 'K17',
          subnote='(Bifați căsuța corespunzătoare acțiunii fizice efective desfășurate de accidentat.)')
     material(doc, '18. Agentul material al Acțiunii Fizice Efective (echipamentul de muncă)',
@@ -627,7 +634,6 @@ def build_fiam():
     material(doc, '20. Agentul material al ABATERII (echipamentul de muncă)',
              'case.deviationAgent', '(Se va completa în clar și codificat agentul material al ABATERII.)')
 
-    separator(doc, height=1)
     grid(doc, '21. Contact – Modalitatea de rănire:', 'contact', 'K21',
          subnote='(Se va completa în clar și codificat tipul de contact – modalitatea de rănire.)')
     material(doc, '22. Agentul material al CONTACTULUI – Modalității de rănire:',
@@ -636,15 +642,12 @@ def build_fiam():
     ribbon(t, '23. CAUZE', centered=False)
     grid(doc, 'a. CAUZE DEPENDENTE DE EXECUTANT', 'workerCauses', 'K23a')
 
-    separator(doc, height=1)
     grid(doc, 'b. CAUZE DEPENDENTE DE MIJLOACELE DE PRODUCȚIE',
          'equipmentCauses', 'K23b')
     grid(doc, 'c. CAUZE DEPENDENTE DE SARCINA DE MUNCĂ',
          'taskCauses', 'K23c')
 
-    separator(doc, height=1)
     grid(doc, 'd. CAUZE DEPENDENTE DE MEDIUL DE MUNCĂ', 'environmentCauses', 'K23d')
-    separator(doc)
     t = table(doc, [165], pad=(65, 110))
     title(t, 'L')
     cell, = row(t, height=23)
@@ -704,7 +707,7 @@ def save(doc, filename):
 def citations(doc, annex):
     for reference in (f'Ordinul 3/2007 – anexa {annex}', 'Ordinul 3/2007 – anexa 3',
                       'H.G. 1425/2006 – art. 140'):
-        text(para(doc.add_paragraph()), reference, size=8, italic=True)
+        text(para(doc.add_paragraph()), reference, italic=True)
 
 
 def annex_signatures(doc):
@@ -743,24 +746,22 @@ def build_annex():
     p = para(itm.add_paragraph(), before=3)
     text(p, '1. ITM care a înregistrat accidentul', bold=True)
     p = para(itm.add_paragraph())
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(32))
     text(p, 'Cod județ ' + value('case.registeringItm.code')
-         + '     Nume județ ' + value('case.registeringItm.name'))
+         + '\tNume județ ' + value('case.registeringItm.name'))
 
     employer_sections(doc, annex=True)
 
-    separator(doc)
     t = table(doc, [70, 50, 45])
     ribbon(t, 'E. DATE DE IDENTIFICARE A PERSOANEI ACCIDENTATE')
     rubric(t, [('1. Numele', 'victim.surname'), ('2. Prenumele', 'victim.givenName'),
                ('3. Cod numeric personal', 'victim.cnp')])
     note(t, 'Înscrieți cu majuscule numele și prenumele, apoi codul numeric personal din actul de identitate.')
 
-    separator(doc)
     t = table(doc, [72, 30, 30, 33])
     ribbon(t, 'F. DATE DESPRE MOMENTUL PRODUCERII ACCIDENTULUI')
     date_row(t, '1. Data producerii accidentului', 'dates.event')
 
-    separator(doc)
     t = table(doc, [63, 30, 22, 22, 28])
     ribbon(t, 'G. DATE DESPRE FINALIZAREA INCAPACITĂȚII TEMPORARE DE MUNCĂ (ITM)')
     option_row(t, 'accidentType', 'I2', leading='1. Tip accident (la finalizarea ITM)', spans=[1, 2, 2])
@@ -773,7 +774,6 @@ def build_annex():
     option_row(t, 'invalidityGrade', 'I8', leading='7. Grad de invaliditate', spans=[1, 2, 1, 1])
     rubric(t, [('8. Nr. deciziei de invaliditate', 'case.invalidityDecision'),
                ('Data emiterii (zz/ll/aaaa)', 'case.invalidityDate')], [2, 3])
-    separator(doc)
     annex_signatures(doc)
     citations(doc, 2)
     return doc

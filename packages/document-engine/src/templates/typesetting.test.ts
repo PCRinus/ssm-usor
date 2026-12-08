@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { annexTemplate } from '../annex-template';
 import { signingTypeKeys } from '../signing';
+import { topLevelTables } from '../table-keep';
 import { documentText } from '../text';
 import {
   bodyOf,
@@ -17,6 +18,7 @@ import {
 
 const suSheet = 'fire/fisa_instructaj_su.docx';
 const fireDecisions = fireFiles.filter((name) => name.includes('_decision_'));
+const fiamFiles = new Set(['case/work_accident_fiam.docx', 'case/work_accident_fiam_annex.docx']);
 
 // The house style the import script typesets every template to.
 describe('typesetting', () => {
@@ -144,9 +146,18 @@ describe('typesetting', () => {
     const sizes = new Set(
       [
         ...sized.matchAll(
-          /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(\d+)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[ >]/g
+          /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(\d+)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g
         ),
-      ].map((match) => Number(match[1]) / 2)
+      ]
+        // FIAM keeps long placeholder names compact in the editor and its tick boxes legible
+        // in the fixed 10 pt checklist lines (ADR 050).
+        .filter(([run, size, content = '']) => {
+          if (!fiamFiles.has(name)) return true;
+          if (size === '13' && run.includes('<w:w w:val="82"/>'))
+            return !/^[A-Za-z][A-Za-z0-9_.]*\}\}$/.test(content);
+          return size !== '19' || !/^[☒☐]$/.test(content);
+        })
+        .map((match) => Number(match[1]) / 2)
     );
     // Of the runs that carry text: that is what spell-check and hyphenation read. A paragraph's
     // end mark may keep a language of its own, which nothing shows.
@@ -162,8 +173,8 @@ describe('typesetting', () => {
     // cover page. Smaller only inside a table too wide for the body size and for the label of a
     // signing space, never for a heading over running text.
     expect([...sizes].filter((size) => ![7, 8, 9, 10, 11, 12, 14, 16].includes(size))).toEqual([]);
-    const outsideTables = sized
-      .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, '')
+    const outsideTables = topLevelTables(sized)
+      .reduceRight((body, [start, end]) => body.slice(0, start) + body.slice(end), sized)
       .replace(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?>semnătura și ștampila<\/w:t><\/w:r><\/w:p>/g, '');
     expect(outsideTables).not.toMatch(
       /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(14|16|18)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[ >]/
@@ -318,7 +329,7 @@ describe('typesetting', () => {
           expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
         }
         expect([...headers].sort()).toEqual(sheetHeaders[name]);
-      } else if (perCaseFiles.includes(name)) {
+      } else if (perCaseFiles.includes(name) && !fiamFiles.has(name)) {
         for (const section of sections) {
           expect(section).toMatch(/<w:pgMar [^>]*w:top="1134"/);
           expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
@@ -348,7 +359,9 @@ describe('typesetting', () => {
       const footers = parts.filter((file) => /word\/footer\d*\.xml/.test(file));
       expect(footers.length).toBeGreaterThan(0);
       for (const part of footers) {
-        expect(documentTextOf(zip.file(part)!.asText()), part).toMatch(
+        const footer = documentTextOf(zip.file(part)!.asText());
+        if (fiamFiles.has(name)) expect(footer).toMatch(/^Pag\. 1 din 1/);
+        expect(footer, part).toMatch(
           /\{\{#branding\}\}Document generat cu SSM Ușor · ssmusor\.ro\{\{\/branding\}\}$/
         );
       }

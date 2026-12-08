@@ -98,10 +98,10 @@ describe('the FIAM templates', () => {
     });
     expect(data.case.physicalAgent).toEqual({ name: 'Forcepsi', code: '06.14.01.00' });
     const printed = documentText(renderDocument(read('case/work_accident_fiam.docx'), data));
-    expect(printed).toContain('\nForcepsi\nCod:  06.14.01.00\n');
-    expect(printed).toContain('\nAlte dispozitive mobile acționate manual\nCod:  11.04.02.00\n');
+    expect(printed).toContain('\nForcepsi\nCod: 06.14.01.00\n');
+    expect(printed).toContain('\nAlte dispozitive mobile acționate manual\nCod: 11.04.02.00\n');
     expect(printed).toMatch(
-      /\nProduse pentru tratamente în agricultură \(.*\)\nCod: {2}14\.07\.02\.00\n/
+      /\nProduse pentru tratamente în agricultură \(.*\)\nCod: 14\.07\.02\.00\n/
     );
     expect(printed).not.toMatch(/\n(?:Seringi, ace|Motostivuitoare|Alimente)\nCod:/);
   });
