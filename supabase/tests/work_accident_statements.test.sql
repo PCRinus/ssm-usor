@@ -1,5 +1,5 @@
 begin;
-select plan(46);
+select plan(48);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1b00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -196,11 +196,21 @@ select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy-0a1b2c3d.pdf')) $$,
   '42501', null, 'a commission member cannot upload a certified copy directly');
+select set_config('test.source_state', public.work_accident_dossier_source_state(pg_temp.key(40)), true);
 select pg_temp.act_as(null);
 alter table public.work_accident_statements disable trigger protect_statement;
 update public.work_accident_statements set state = 'in_dossier', filed_at = now(), filed_by = pg_temp.key(1),
   typed_copy_path = pg_temp.statement_path(60, 'typed-copy-0a1b2c3d.pdf') where id = pg_temp.key(60);
 alter table public.work_accident_statements enable trigger protect_statement;
+select pg_temp.act_as(1);
+select isnt(public.work_accident_dossier_source_state(pg_temp.key(40)), current_setting('test.source_state'),
+  'filing a statement makes a generated dossier stale');
+select set_config('test.source_state', public.work_accident_dossier_source_state(pg_temp.key(40)), true);
+select pg_temp.act_as(null);
+update public.employees set last_name = 'Mihăilă' where id = pg_temp.key(30);
+select pg_temp.act_as(1);
+select isnt(public.work_accident_dossier_source_state(pg_temp.key(40)), current_setting('test.source_state'),
+  'renaming the declarant of a filed statement makes a generated dossier stale');
 select pg_temp.act_as(4);
 select is((select array_agg(storage.filename(name)) from storage.objects where bucket_id = 'work-accident-statements'),
   array['signed-0a1b2c3d.pdf'], 'the participant can get their filed PDF without access to the ID photo');
