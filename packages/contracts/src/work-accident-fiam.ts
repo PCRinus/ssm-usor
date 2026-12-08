@@ -39,7 +39,8 @@ export const workAccidentFiamCaseAnswersSchema = z
     safetyOrganization: options('safetyOrganization'),
   })
   .partial()
-  .strict();
+  .strict()
+  .meta({ id: 'WorkAccidentFiamCaseAnswers' });
 
 export const workAccidentFiamAnswersSchema = z
   .object({
@@ -89,7 +90,8 @@ export const workAccidentFiamAnswersSchema = z
     environmentCauses: options('environmentCauses'),
   })
   .partial()
-  .strict();
+  .strict()
+  .meta({ id: 'WorkAccidentFiamAnswers' });
 
 export type WorkAccidentFiamAnswers = z.infer<typeof workAccidentFiamAnswersSchema>;
 export type WorkAccidentFiamCaseAnswers = z.infer<typeof workAccidentFiamCaseAnswersSchema>;
@@ -125,20 +127,16 @@ export function readWorkAccidentFiamCaseAnswers(stored: unknown): WorkAccidentFi
   return readAnswers(workAccidentFiamCaseAnswersSchema, stored);
 }
 
-export const workAccidentFiamGapSourceSchema = z.enum([
-  'fiam',
-  'fiam_case',
-  'profile',
-  'case',
-  'client',
-  'worker',
-  'organization',
-]);
-export const workAccidentFiamGapSchema = z.object({
-  field: z.string(),
-  label: z.string(),
-  source: workAccidentFiamGapSourceSchema,
-});
+export const workAccidentFiamGapSourceSchema = z
+  .enum(['fiam', 'fiam_case', 'profile', 'case', 'client', 'worker', 'organization'])
+  .meta({ id: 'WorkAccidentFiamGapSource' });
+export const workAccidentFiamGapSchema = z
+  .object({
+    field: z.string(),
+    label: z.string(),
+    source: workAccidentFiamGapSourceSchema,
+  })
+  .meta({ id: 'WorkAccidentFiamGap' });
 export type WorkAccidentFiamGap = z.infer<typeof workAccidentFiamGapSchema>;
 
 const derivedCode = z.string().nullable();

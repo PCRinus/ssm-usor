@@ -30208,219 +30208,10 @@
         "type": "object",
         "properties": {
           "answers": {
-            "type": "object",
-            "properties": {
-              "outsideSurname": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 150
-              },
-              "outsideGivenName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 150
-              },
-              "outsideDomicile": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "outsideOccupation": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "workplaceStartedOn": {
-                "type": "string",
-                "format": "date"
-              },
-              "shifts": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 24
-              },
-              "employmentStatus": {
-                "type": "string"
-              },
-              "citizenship": {
-                "type": "string"
-              },
-              "disability": {
-                "type": "boolean"
-              },
-              "shiftLength": {
-                "type": "string"
-              },
-              "workDaysPerWeek": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 7
-              },
-              "shiftStartedAt": {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              "hospitalDays": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 36500
-              },
-              "invalidityGrade": {
-                "type": "string"
-              },
-              "invalidityDecisionNumber": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "invalidityDecisionDate": {
-                "type": "string",
-                "format": "date"
-              },
-              "fiamNumber": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 50
-              },
-              "injuryType": {
-                "type": "string"
-              },
-              "bodyPart": {
-                "type": "string"
-              },
-              "activityFrequency": {
-                "type": "string"
-              },
-              "activityParticipation": {
-                "type": "string"
-              },
-              "activityTraining": {
-                "type": "string"
-              },
-              "ppeRequired": {
-                "type": "boolean"
-              },
-              "ppeUsed": {
-                "type": "boolean"
-              },
-              "rescue": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 2
-              },
-              "preventedDanger": {
-                "type": "boolean"
-              },
-              "workAbroad": {
-                "type": "boolean"
-              },
-              "sports": {
-                "type": "boolean"
-              },
-              "organisedVisit": {
-                "type": "boolean"
-              },
-              "employmentTest": {
-                "type": "boolean"
-              },
-              "assault": {
-                "type": "boolean"
-              },
-              "workstation": {
-                "type": "string"
-              },
-              "workEnvironment": {
-                "type": "string"
-              },
-              "workingProcess": {
-                "type": "string"
-              },
-              "physicalActivity": {
-                "type": "string"
-              },
-              "physicalAgent": {
-                "type": "string"
-              },
-              "deviation": {
-                "type": "string"
-              },
-              "deviationAgent": {
-                "type": "string"
-              },
-              "contact": {
-                "type": "string"
-              },
-              "contactAgent": {
-                "type": "string"
-              },
-              "workerCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 30
-              },
-              "equipmentCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 63
-              },
-              "taskCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 17
-              },
-              "environmentCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 57
-              }
-            },
-            "additionalProperties": false
+            "$ref": "#/components/schemas/WorkAccidentFiamAnswers"
           },
           "caseAnswers": {
-            "type": "object",
-            "properties": {
-              "registerSequence": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9999
-              },
-              "itmReportNumber": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "itmReportDate": {
-                "type": "string",
-                "format": "date"
-              },
-              "employerType": {
-                "type": "string"
-              },
-              "legalForm": {
-                "type": "string"
-              },
-              "ownership": {
-                "type": "string"
-              },
-              "safetyOrganization": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 5
-              }
-            },
-            "additionalProperties": false
+            "$ref": "#/components/schemas/WorkAccidentFiamCaseAnswers"
           },
           "updatedAt": {
             "type": "string",
@@ -30487,55 +30278,13 @@
               "form": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "field": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "source": {
-                      "type": "string",
-                      "enum": [
-                        "fiam",
-                        "fiam_case",
-                        "profile",
-                        "case",
-                        "client",
-                        "worker",
-                        "organization"
-                      ]
-                    }
-                  },
-                  "required": ["field", "label", "source"]
+                  "$ref": "#/components/schemas/WorkAccidentFiamGap"
                 }
               },
               "annex": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "field": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "source": {
-                      "type": "string",
-                      "enum": [
-                        "fiam",
-                        "fiam_case",
-                        "profile",
-                        "case",
-                        "client",
-                        "worker",
-                        "organization"
-                      ]
-                    }
-                  },
-                  "required": ["field", "label", "source"]
+                  "$ref": "#/components/schemas/WorkAccidentFiamGap"
                 }
               }
             },
@@ -30553,6 +30302,240 @@
           "gaps"
         ]
       },
+      "WorkAccidentFiamAnswers": {
+        "type": "object",
+        "properties": {
+          "outsideSurname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "outsideGivenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "outsideDomicile": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "outsideOccupation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "workplaceStartedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "shifts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "employmentStatus": {
+            "type": "string"
+          },
+          "citizenship": {
+            "type": "string"
+          },
+          "disability": {
+            "type": "boolean"
+          },
+          "shiftLength": {
+            "type": "string"
+          },
+          "workDaysPerWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "shiftStartedAt": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "hospitalDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 36500
+          },
+          "invalidityGrade": {
+            "type": "string"
+          },
+          "invalidityDecisionNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "invalidityDecisionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fiamNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "injuryType": {
+            "type": "string"
+          },
+          "bodyPart": {
+            "type": "string"
+          },
+          "activityFrequency": {
+            "type": "string"
+          },
+          "activityParticipation": {
+            "type": "string"
+          },
+          "activityTraining": {
+            "type": "string"
+          },
+          "ppeRequired": {
+            "type": "boolean"
+          },
+          "ppeUsed": {
+            "type": "boolean"
+          },
+          "rescue": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2
+          },
+          "preventedDanger": {
+            "type": "boolean"
+          },
+          "workAbroad": {
+            "type": "boolean"
+          },
+          "sports": {
+            "type": "boolean"
+          },
+          "organisedVisit": {
+            "type": "boolean"
+          },
+          "employmentTest": {
+            "type": "boolean"
+          },
+          "assault": {
+            "type": "boolean"
+          },
+          "workstation": {
+            "type": "string"
+          },
+          "workEnvironment": {
+            "type": "string"
+          },
+          "workingProcess": {
+            "type": "string"
+          },
+          "physicalActivity": {
+            "type": "string"
+          },
+          "physicalAgent": {
+            "type": "string"
+          },
+          "deviation": {
+            "type": "string"
+          },
+          "deviationAgent": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "contactAgent": {
+            "type": "string"
+          },
+          "workerCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30
+          },
+          "equipmentCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 63
+          },
+          "taskCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 17
+          },
+          "environmentCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 57
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkAccidentFiamCaseAnswers": {
+        "type": "object",
+        "properties": {
+          "registerSequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "itmReportNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "itmReportDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "employerType": {
+            "type": "string"
+          },
+          "legalForm": {
+            "type": "string"
+          },
+          "ownership": {
+            "type": "string"
+          },
+          "safetyOrganization": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkAccidentFiamGap": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/WorkAccidentFiamGapSource"
+          }
+        },
+        "required": ["field", "label", "source"]
+      },
+      "WorkAccidentFiamGapSource": {
+        "type": "string",
+        "enum": ["fiam", "fiam_case", "profile", "case", "client", "worker", "organization"]
+      },
       "SaveWorkAccidentFiamRequest": {
         "type": "object",
         "properties": {
@@ -30561,219 +30544,10 @@
             "format": "date-time"
           },
           "answers": {
-            "type": "object",
-            "properties": {
-              "outsideSurname": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 150
-              },
-              "outsideGivenName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 150
-              },
-              "outsideDomicile": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "outsideOccupation": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "workplaceStartedOn": {
-                "type": "string",
-                "format": "date"
-              },
-              "shifts": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 24
-              },
-              "employmentStatus": {
-                "type": "string"
-              },
-              "citizenship": {
-                "type": "string"
-              },
-              "disability": {
-                "type": "boolean"
-              },
-              "shiftLength": {
-                "type": "string"
-              },
-              "workDaysPerWeek": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 7
-              },
-              "shiftStartedAt": {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              "hospitalDays": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 36500
-              },
-              "invalidityGrade": {
-                "type": "string"
-              },
-              "invalidityDecisionNumber": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "invalidityDecisionDate": {
-                "type": "string",
-                "format": "date"
-              },
-              "fiamNumber": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 50
-              },
-              "injuryType": {
-                "type": "string"
-              },
-              "bodyPart": {
-                "type": "string"
-              },
-              "activityFrequency": {
-                "type": "string"
-              },
-              "activityParticipation": {
-                "type": "string"
-              },
-              "activityTraining": {
-                "type": "string"
-              },
-              "ppeRequired": {
-                "type": "boolean"
-              },
-              "ppeUsed": {
-                "type": "boolean"
-              },
-              "rescue": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 2
-              },
-              "preventedDanger": {
-                "type": "boolean"
-              },
-              "workAbroad": {
-                "type": "boolean"
-              },
-              "sports": {
-                "type": "boolean"
-              },
-              "organisedVisit": {
-                "type": "boolean"
-              },
-              "employmentTest": {
-                "type": "boolean"
-              },
-              "assault": {
-                "type": "boolean"
-              },
-              "workstation": {
-                "type": "string"
-              },
-              "workEnvironment": {
-                "type": "string"
-              },
-              "workingProcess": {
-                "type": "string"
-              },
-              "physicalActivity": {
-                "type": "string"
-              },
-              "physicalAgent": {
-                "type": "string"
-              },
-              "deviation": {
-                "type": "string"
-              },
-              "deviationAgent": {
-                "type": "string"
-              },
-              "contact": {
-                "type": "string"
-              },
-              "contactAgent": {
-                "type": "string"
-              },
-              "workerCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 30
-              },
-              "equipmentCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 63
-              },
-              "taskCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 17
-              },
-              "environmentCauses": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 57
-              }
-            },
-            "additionalProperties": false
+            "$ref": "#/components/schemas/WorkAccidentFiamAnswers"
           },
           "caseAnswers": {
-            "type": "object",
-            "properties": {
-              "registerSequence": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9999
-              },
-              "itmReportNumber": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "itmReportDate": {
-                "type": "string",
-                "format": "date"
-              },
-              "employerType": {
-                "type": "string"
-              },
-              "legalForm": {
-                "type": "string"
-              },
-              "ownership": {
-                "type": "string"
-              },
-              "safetyOrganization": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 5
-              }
-            },
-            "additionalProperties": false
+            "$ref": "#/components/schemas/WorkAccidentFiamCaseAnswers"
           }
         },
         "required": ["expectedUpdatedAt"],

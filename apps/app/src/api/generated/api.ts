@@ -18201,114 +18201,6 @@ export interface GenerateWorkAccidentDocumentRequest {
   dossierEvidence?: GenerateWorkAccidentDocumentRequestDossierEvidenceItem[];
 }
 
-export type WorkAccidentFiamResponseAnswers = {
-  /**
-   * @minLength 1
-   * @maxLength 150
-   */
-  outsideSurname?: string;
-  /**
-   * @minLength 1
-   * @maxLength 150
-   */
-  outsideGivenName?: string;
-  /**
-   * @minLength 1
-   * @maxLength 300
-   */
-  outsideDomicile?: string;
-  /**
-   * @minLength 1
-   * @maxLength 200
-   */
-  outsideOccupation?: string;
-  workplaceStartedOn?: string;
-  /**
-   * @minimum 1
-   * @maximum 24
-   */
-  shifts?: number;
-  employmentStatus?: string;
-  citizenship?: string;
-  disability?: boolean;
-  shiftLength?: string;
-  /**
-   * @minimum 1
-   * @maximum 7
-   */
-  workDaysPerWeek?: number;
-  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
-  shiftStartedAt?: string;
-  /**
-   * @minimum 0
-   * @maximum 36500
-   */
-  hospitalDays?: number;
-  invalidityGrade?: string;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  invalidityDecisionNumber?: string;
-  invalidityDecisionDate?: string;
-  /**
-   * @minLength 1
-   * @maxLength 50
-   */
-  fiamNumber?: string;
-  injuryType?: string;
-  bodyPart?: string;
-  activityFrequency?: string;
-  activityParticipation?: string;
-  activityTraining?: string;
-  ppeRequired?: boolean;
-  ppeUsed?: boolean;
-  /** @maxItems 2 */
-  rescue?: string[];
-  preventedDanger?: boolean;
-  workAbroad?: boolean;
-  sports?: boolean;
-  organisedVisit?: boolean;
-  employmentTest?: boolean;
-  assault?: boolean;
-  workstation?: string;
-  workEnvironment?: string;
-  workingProcess?: string;
-  physicalActivity?: string;
-  physicalAgent?: string;
-  deviation?: string;
-  deviationAgent?: string;
-  contact?: string;
-  contactAgent?: string;
-  /** @maxItems 30 */
-  workerCauses?: string[];
-  /** @maxItems 63 */
-  equipmentCauses?: string[];
-  /** @maxItems 17 */
-  taskCauses?: string[];
-  /** @maxItems 57 */
-  environmentCauses?: string[];
-};
-
-export type WorkAccidentFiamResponseCaseAnswers = {
-  /**
-   * @minimum 1
-   * @maximum 9999
-   */
-  registerSequence?: number;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  itmReportNumber?: string;
-  itmReportDate?: string;
-  employerType?: string;
-  legalForm?: string;
-  ownership?: string;
-  /** @maxItems 5 */
-  safetyOrganization?: string[];
-};
-
 export type WorkAccidentFiamResponseDerivedCitizenshipSource =
   (typeof WorkAccidentFiamResponseDerivedCitizenshipSource)[keyof typeof WorkAccidentFiamResponseDerivedCitizenshipSource];
 
@@ -18355,10 +18247,10 @@ export const WorkAccidentFiamResponseIncapacityOutcome = {
   death: 'death',
 } as const;
 
-export type WorkAccidentFiamResponseGapsFormItemSource =
-  (typeof WorkAccidentFiamResponseGapsFormItemSource)[keyof typeof WorkAccidentFiamResponseGapsFormItemSource];
+export type WorkAccidentFiamGapSource =
+  (typeof WorkAccidentFiamGapSource)[keyof typeof WorkAccidentFiamGapSource];
 
-export const WorkAccidentFiamResponseGapsFormItemSource = {
+export const WorkAccidentFiamGapSource = {
   fiam: 'fiam',
   fiam_case: 'fiam_case',
   profile: 'profile',
@@ -18368,49 +18260,18 @@ export const WorkAccidentFiamResponseGapsFormItemSource = {
   organization: 'organization',
 } as const;
 
-export type WorkAccidentFiamResponseGapsFormItem = {
+export interface WorkAccidentFiamGap {
   field: string;
   label: string;
-  source: WorkAccidentFiamResponseGapsFormItemSource;
-};
-
-export type WorkAccidentFiamResponseGapsAnnexItemSource =
-  (typeof WorkAccidentFiamResponseGapsAnnexItemSource)[keyof typeof WorkAccidentFiamResponseGapsAnnexItemSource];
-
-export const WorkAccidentFiamResponseGapsAnnexItemSource = {
-  fiam: 'fiam',
-  fiam_case: 'fiam_case',
-  profile: 'profile',
-  case: 'case',
-  client: 'client',
-  worker: 'worker',
-  organization: 'organization',
-} as const;
-
-export type WorkAccidentFiamResponseGapsAnnexItem = {
-  field: string;
-  label: string;
-  source: WorkAccidentFiamResponseGapsAnnexItemSource;
-};
-
-export type WorkAccidentFiamResponseGaps = {
-  form: WorkAccidentFiamResponseGapsFormItem[];
-  annex: WorkAccidentFiamResponseGapsAnnexItem[];
-};
-
-export interface WorkAccidentFiamResponse {
-  answers: WorkAccidentFiamResponseAnswers;
-  caseAnswers: WorkAccidentFiamResponseCaseAnswers;
-  updatedAt: string;
-  hasWorkerRecord: boolean;
-  derived: WorkAccidentFiamResponseDerived;
-  route: WorkAccidentFiamResponseRoute;
-  /** @nullable */
-  incapacityOutcome: WorkAccidentFiamResponseIncapacityOutcome;
-  gaps: WorkAccidentFiamResponseGaps;
+  source: WorkAccidentFiamGapSource;
 }
 
-export type SaveWorkAccidentFiamRequestAnswers = {
+export type WorkAccidentFiamResponseGaps = {
+  form: WorkAccidentFiamGap[];
+  annex: WorkAccidentFiamGap[];
+};
+
+export interface WorkAccidentFiamAnswers {
   /**
    * @minLength 1
    * @maxLength 150
@@ -18497,9 +18358,9 @@ export type SaveWorkAccidentFiamRequestAnswers = {
   taskCauses?: string[];
   /** @maxItems 57 */
   environmentCauses?: string[];
-};
+}
 
-export type SaveWorkAccidentFiamRequestCaseAnswers = {
+export interface WorkAccidentFiamCaseAnswers {
   /**
    * @minimum 1
    * @maximum 9999
@@ -18516,12 +18377,24 @@ export type SaveWorkAccidentFiamRequestCaseAnswers = {
   ownership?: string;
   /** @maxItems 5 */
   safetyOrganization?: string[];
-};
+}
+
+export interface WorkAccidentFiamResponse {
+  answers: WorkAccidentFiamAnswers;
+  caseAnswers: WorkAccidentFiamCaseAnswers;
+  updatedAt: string;
+  hasWorkerRecord: boolean;
+  derived: WorkAccidentFiamResponseDerived;
+  route: WorkAccidentFiamResponseRoute;
+  /** @nullable */
+  incapacityOutcome: WorkAccidentFiamResponseIncapacityOutcome;
+  gaps: WorkAccidentFiamResponseGaps;
+}
 
 export interface SaveWorkAccidentFiamRequest {
   expectedUpdatedAt: string;
-  answers?: SaveWorkAccidentFiamRequestAnswers;
-  caseAnswers?: SaveWorkAccidentFiamRequestCaseAnswers;
+  answers?: WorkAccidentFiamAnswers;
+  caseAnswers?: WorkAccidentFiamCaseAnswers;
 }
 
 export type WorkAccidentCaseSummaryKind =
