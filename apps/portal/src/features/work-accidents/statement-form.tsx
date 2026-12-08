@@ -174,14 +174,14 @@ export function StatementForm({
         idIssuer: fill(current.idIssuer, values.idIssuer, fields.issuer),
         idIssuedOn: fill(current.idIssuedOn, values.idIssuedOn, fields.issuedOn),
       };
-      const readFields = (['idIssuer', 'idIssuedOn'] as const).filter(
-        (field) => filled[field] !== '' && filled[field] !== current[field]
-      );
+      const readFields: string[] = [];
+      if (fields.issuer !== null && filled.idIssuer === fields.issuer) readFields.push('idIssuer');
+      if (fields.issuedOn !== null && filled.idIssuedOn === fields.issuedOn) {
+        readFields.push('idIssuedOn');
+      }
       return {
         ...filled,
-        notApplicable: current.notApplicable.filter(
-          (field) => !(readFields as readonly string[]).includes(field)
-        ),
+        notApplicable: current.notApplicable.filter((field) => !readFields.includes(field)),
       };
     });
     setPhotoKept(true);
