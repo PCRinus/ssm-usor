@@ -508,4 +508,24 @@ describe('the FIAM annex step', () => {
       ])
     );
   });
+
+  it('says in Romanian when the invalidity decision number is too long', async () => {
+    mockCase(
+      twoPeople(),
+      noCaseDocuments(),
+      workAccidentFiamRecord({ incapacityOutcome: 'invalidity' })
+    );
+    const user = await openPage();
+    await openSteps(user, 'fiam_annex');
+    await user.click(await screen.findByTestId('fiam-annex-fill'));
+    const dialog = await screen.findByTestId('fiam-annex-dialog');
+    await user.click(within(dialog).getByTestId('fiam-invalidityDecisionNumber'));
+    await user.paste('1'.repeat(101));
+    await user.click(within(dialog).getByTestId('fiam-save'));
+
+    expect(
+      (await within(dialog).findByText('Numărul deciziei are cel mult 100 de caractere.')).id
+    ).toBe('fiam-invalidityDecisionNumber-error');
+    expect(requestsTo(fiamPath, 'PUT')).toHaveLength(0);
+  });
 });

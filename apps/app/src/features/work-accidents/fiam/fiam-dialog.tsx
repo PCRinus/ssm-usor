@@ -55,18 +55,21 @@ const optionalDay = z
   .refine((value) => value === '' || isoToDate(value) !== undefined, 'Alege o zi.');
 
 const fiamFormSchema = z.object({
-  fiamNumber: z.string().trim().max(50),
+  fiamNumber: z.string().trim().max(50, 'Numărul FIAM are cel mult 50 de caractere.'),
   registerSequence: wholeNumber(1, 9999, 'Scrie un număr de la 1 în sus.'),
-  itmReportNumber: z.string().trim().max(100),
+  itmReportNumber: z
+    .string()
+    .trim()
+    .max(100, 'Numărul procesului-verbal are cel mult 100 de caractere.'),
   itmReportDate: optionalDay,
   employerType: z.string(),
   legalForm: z.string(),
   ownership: z.string(),
   safetyOrganization: z.array(z.string()),
-  outsideSurname: z.string().trim().max(150),
-  outsideGivenName: z.string().trim().max(150),
-  outsideDomicile: z.string().trim().max(300),
-  outsideOccupation: z.string().trim().max(200),
+  outsideSurname: z.string().trim().max(150, 'Numele de familie are cel mult 150 de caractere.'),
+  outsideGivenName: z.string().trim().max(150, 'Prenumele are cel mult 150 de caractere.'),
+  outsideDomicile: z.string().trim().max(300, 'Domiciliul are cel mult 300 de caractere.'),
+  outsideOccupation: z.string().trim().max(200, 'Ocupația are cel mult 200 de caractere.'),
   workplaceStartedOn: optionalDay,
   shifts: wholeNumber(1, 24, 'Scrie un număr de schimburi de la 1 la 24.'),
   employmentStatus: z.string(),
@@ -79,7 +82,10 @@ const fiamFormSchema = z.object({
     .refine((value) => value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value), 'Alege ora.'),
   hospitalDays: wholeNumber(0, 36500, 'Scrie un număr de zile.'),
   invalidityGrade: z.string(),
-  invalidityDecisionNumber: z.string().trim().max(100),
+  invalidityDecisionNumber: z
+    .string()
+    .trim()
+    .max(100, 'Numărul deciziei are cel mult 100 de caractere.'),
   invalidityDecisionDate: optionalDay,
   injuryType: z.string(),
   bodyPart: z.string(),
