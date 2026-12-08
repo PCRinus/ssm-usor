@@ -178,6 +178,36 @@ describe('a date step', () => {
     expect(bodiesOf(`${casePath}/steps/investigation`, 'PATCH')).toEqual([{ completed: true }]);
   });
 
+  it('retries a date save with the version the first save returned', async () => {
+    const saved = '2026-12-08T09:00:00.654321+00:00';
+    let stepFailures = 1;
+    mockCase(commission, {
+      [`PATCH ${casePath}`]: () => Response.json({ case: { ...commission, updatedAt: saved } }),
+      [`PATCH ${casePath}/steps/investigation`]: () =>
+        stepFailures-- > 0
+          ? Response.json({ error: 'internal_error', message: 'Down.' }, { status: 500 })
+          : Response.json({ case: { ...commission, updatedAt: saved } }),
+    });
+    const user = await openPage();
+    const investigation = step('investigation');
+    await user.click(within(investigation).getByTestId('work-accident-step-toggle'));
+    await user.click(within(investigation).getByTestId('work-accident-investigation-ended'));
+    const dialog = await screen.findByTestId('work-accident-investigation-dialog');
+    const date = within(dialog).getByTestId('date-dialog-date');
+    await user.clear(date);
+    await user.type(date, '08.12.2026');
+    await user.click(within(dialog).getByTestId('date-dialog-save'));
+    await within(dialog).findByTestId('date-dialog-error');
+    await user.click(within(dialog).getByTestId('date-dialog-save'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('work-accident-investigation-dialog')).toBeNull()
+    );
+    expect(bodiesOf(casePath, 'PATCH')).toEqual([
+      { investigationEndedOn: '2026-12-08', expectedUpdatedAt: version },
+      { investigationEndedOn: '2026-12-08', expectedUpdatedAt: saved },
+    ]);
+  });
+
   it('clears a recorded date', async () => {
     mockCase(
       workAccidentCaseRecord(

@@ -92,7 +92,12 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
           updateWorkAccident(
             clientId,
             caseId,
-            { ...data, expectedUpdatedAt: accident.updatedAt },
+            {
+              ...data,
+              expectedUpdatedAt:
+                queryClient.getQueryData<WorkAccidentCaseResponse>(caseKey)?.case.updatedAt ??
+                accident.updatedAt,
+            },
             request
           ),
         settle
