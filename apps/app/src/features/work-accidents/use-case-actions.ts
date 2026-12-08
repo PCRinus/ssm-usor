@@ -9,6 +9,9 @@ import {
   createWorkAccidentSending,
   type CreateWorkAccidentSendingRequest,
   getGetWorkAccidentQueryKey,
+  getListWorkAccidentDocumentsQueryKey,
+  replaceWorkAccidentCommission,
+  type ReplaceWorkAccidentCommissionRequest,
   updateWorkAccident,
   type UpdateWorkAccidentRequest,
   updateWorkAccidentSending,
@@ -64,6 +67,9 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
 
   async function settle(response: WorkAccidentCaseResponse | null) {
     if (response) queryClient.setQueryData(caseKey, response);
+    void queryClient.invalidateQueries({
+      queryKey: getListWorkAccidentDocumentsQueryKey(clientId, caseId),
+    });
     await refreshWorkAccidents(queryClient, clientId, response ? undefined : caseId);
   }
 
@@ -85,6 +91,8 @@ export function useCaseActions(accident: Pick<WorkAccidentCase, 'clientId' | 'id
       run(() => updateWorkAccidentTriggers(clientId, caseId, data, request), settle),
     step: (step: WorkAccidentStepKey, data: UpdateWorkAccidentStepRequest) =>
       run(() => updateWorkAccidentStep(clientId, caseId, step, data, request), settle),
+    commission: (data: ReplaceWorkAccidentCommissionRequest) =>
+      run(() => replaceWorkAccidentCommission(clientId, caseId, data, request), settle),
     send: (data: CreateWorkAccidentSendingRequest) =>
       run(
         () => createWorkAccidentSending(clientId, caseId, data, request),
