@@ -306,6 +306,16 @@ describe('a request that keeps no logs', () => {
     expect(headers.get('cf-aig-metadata')).toBeNull();
   });
 
+  it('does not follow a redirect, which would send the payload elsewhere', async () => {
+    const { client, requests } = fakeGateway(
+      () => new Response(null, { status: 307, headers: { location: 'https://elsewhere.test/' } })
+    );
+    const error = await client.complete(unlogged).catch((cause: unknown) => cause);
+    expect(requests[0]!.init.redirect).toBe('manual');
+    expect(error).toMatchObject({ name: 'GatewayError', status: 307 });
+    expect(requests).toHaveLength(1);
+  });
+
   it('only retries malformed answers and keeps both requests free of payload logging', async () => {
     const failed = fakeGateway(() => new Response('private mock payload', { status: 503 }));
     const error = await failed.client.complete(unlogged).catch((cause: unknown) => cause);
