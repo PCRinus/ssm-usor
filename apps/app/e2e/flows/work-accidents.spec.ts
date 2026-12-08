@@ -865,11 +865,6 @@ test('opens from a certificate, lists its overdue communication and archives a m
   const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
   const id = randomUUID();
   const storagePath = `${organizationId}/${clientId}/work-accidents/${caseId}/statements/${id}/paper-original`;
-  const receiptColumn = await admin
-    .from('work_accident_statements')
-    .select('paper_received_at')
-    .limit(0);
-  if (receiptColumn.error && receiptColumn.error.code !== '42703') throw receiptColumn.error;
   const paper = await admin.from('work_accident_statements').insert({
     id,
     organization_id: organizationId,
@@ -879,7 +874,7 @@ test('opens from a certificate, lists its overdue communication and archives a m
     role: 'medical_declaration',
     state: 'on_paper',
     paper_original_path: storagePath,
-    ...(receiptColumn.error ? {} : { paper_received_at: new Date().toISOString() }),
+    paper_received_at: new Date().toISOString(),
   });
   expect(paper.error).toBeNull();
   const upload = await admin.storage
