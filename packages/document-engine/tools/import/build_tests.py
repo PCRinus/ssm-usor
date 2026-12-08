@@ -31,6 +31,8 @@ TEXT_WIDTH = 11906 - 1417 - 1134
 # Tier 0 of the import's list tiers (LIST_TIERS, in 1/100 mm), the letter hanging from it.
 OPTION_INDENT = 720
 OPTION_HANG = 360
+# 15 mm, room for a hand signature; fire_signing_space then raises the fire tests' to 851.
+HAND_SIGNATURE_ROW = 850
 
 
 def run(text, *, size=10, bold=False, italic=False, tab=False):
@@ -117,13 +119,13 @@ def identity(spec):
     wide = (TEXT_WIDTH - 2059) // 3
     widths = [wide, wide, TEXT_WIDTH - 2059 - 2 * wide, 2059]
     rows = []
-    for index, (first, second) in enumerate(spec['identity']):
+    for first, second in spec['identity']:
         rows.append(row([
             cell(widths[0], [cell_text(first, bold=True, keep=True)], borders=ALL, valign='center'),
             cell(widths[1], [cell_text('')], borders=ALL, valign='center'),
             cell(widths[2], [cell_text(second, bold=True, keep=True)], borders=ALL, valign='center'),
             cell(widths[3], [cell_text('')], borders=ALL, valign='center'),
-        ]))
+        ], height=HAND_SIGNATURE_ROW if first.startswith('Semnătura') else None))
     label, value = spec['result']
     rows.append(row([
         cell(widths[0], [cell_text(label, bold=True, keep=True)], borders=ALL, valign='center'),
