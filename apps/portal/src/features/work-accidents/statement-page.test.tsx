@@ -245,7 +245,9 @@ describe('Declarația', () => {
       screen.getByTestId<HTMLInputElement | HTMLSelectElement>(testId).value;
     await screen.findByTestId('statement-domicile');
     expect(value('statement-domicile-locality')).toBe('Cluj-Napoca');
-    expect(value('statement-domicile-street')).toBe('str. Horea nr. 41, ap. 7');
+    expect(value('statement-domicile-street')).toBe('str. Horea');
+    expect(value('statement-domicile-number')).toBe('41');
+    expect(value('statement-domicile-apartment')).toBe('7');
     expect(value('statement-domicile-county')).toBe('');
   });
 
@@ -294,7 +296,9 @@ describe('Declarația', () => {
     ]);
     expect(saved.declaredDetails.domicile).toMatchObject({
       locality: 'Cluj-Napoca',
-      street: 'str. Horea nr. 41, ap. 7',
+      street: 'str. Horea',
+      number: '41',
+      apartment: '7',
     });
   });
 

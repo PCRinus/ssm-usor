@@ -60,18 +60,28 @@ const streetWords =
 const countyLabel = /^(jud|judet|judetul)\b\s*/;
 const localityLabel = /^(mun|municipiul|oras|orasul|com|comuna|sat|satul|loc|localitatea)\b\s*/;
 const sectorLabel = /^(sect|sector|sectorul)\s*(\d)$/;
+const buildingLabels = [
+  ['number', /(?:^|\s)(?:nr|num[aă]r(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
+  ['block', /(?:^|\s)(?:bl|bloc(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
+  ['entrance', /(?:^|\s)(?:sc|scara)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
+  ['floor', /(?:^|\s)(?:et|etaj(?:ul)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
+  ['apartment', /(?:^|\s)(?:ap|apart(?:ament(?:ul)?)?)(?:\.\s*|\s+)([\p{L}\d/-]+)/iu],
+] as const;
 
-/**
- * A first guess at the boxes from the worker record's one line, which the declarant corrects:
- * a labelled county or locality, a county named alone, and a place without digits beside a street.
- */
+// Only a first guess from the worker record's one line: the declarant sees every box and corrects it.
 export function domicileFromLine(line: string | null | undefined): DomicileValues {
   const domicile = { ...emptyDomicile };
   if (!line?.trim()) return domicile;
   const street: string[] = [];
   const plain: string[] = [];
   for (const raw of line.split(/[,;\n]/)) {
-    const part = raw.trim();
+    let part = raw.trim();
+    for (const [box, label] of buildingLabels) {
+      const found = part.match(label);
+      if (!found || domicile[box]) continue;
+      domicile[box] = found[1]!;
+      part = part.replace(found[0], '').trim();
+    }
     if (!part) continue;
     const folded = foldText(part);
     const labelEnd = (label: RegExp) => {
