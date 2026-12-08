@@ -31,6 +31,7 @@ import { isoToDate } from '@/lib/dates';
 import type { AccidentCase } from '../steps/step-parts';
 import { caseFormFailure } from '../use-case-actions';
 import type { Victim } from '../victim-input';
+import { stepTitles } from '../work-accident-labels';
 import { FiamCodePicker, FiamCodesPicker } from './fiam-code-picker';
 import {
   type FiamAnswers,
@@ -57,11 +58,6 @@ const optionalDay = z
 const fiamFormSchema = z.object({
   fiamNumber: z.string().trim().max(50, 'Numărul FIAM are cel mult 50 de caractere.'),
   registerSequence: wholeNumber(1, 9999, 'Scrie un număr de la 1 în sus.'),
-  itmReportNumber: z
-    .string()
-    .trim()
-    .max(100, 'Numărul procesului-verbal are cel mult 100 de caractere.'),
-  itmReportDate: optionalDay,
   employerType: z.string(),
   legalForm: z.string(),
   ownership: z.string(),
@@ -133,8 +129,6 @@ type Flag =
 
 const caseFields = [
   'registerSequence',
-  'itmReportNumber',
-  'itmReportDate',
   'employerType',
   'legalForm',
   'ownership',
@@ -194,8 +188,6 @@ function submittedAnswers(values: FiamFormValues, data: FiamData, kind: Kind) {
   const {
     fiamNumber,
     registerSequence,
-    itmReportNumber,
-    itmReportDate,
     employerType,
     legalForm,
     ownership,
@@ -209,8 +201,6 @@ function submittedAnswers(values: FiamFormValues, data: FiamData, kind: Kind) {
       caseAnswers: {
         ...mergedAnswers(data.caseAnswers, {
           registerSequence: toNumber(registerSequence),
-          itmReportNumber,
-          itmReportDate,
           employerType,
           legalForm,
           ownership,
@@ -269,7 +259,7 @@ function DerivedRow({
   value,
   source,
 }: {
-  name: TextField;
+  name: TextField | 'itmReportNumber' | 'itmReportReceivedOn';
   label: string;
   value: string;
   source: string;
@@ -379,10 +369,7 @@ export default function FiamForm({
     );
   }
 
-  function date(
-    name: 'itmReportDate' | 'workplaceStartedOn' | 'invalidityDecisionDate',
-    label: string
-  ) {
+  function date(name: 'workplaceStartedOn' | 'invalidityDecisionDate', label: string) {
     const id = `fiam-${name}`;
     return (
       <Field id={id} label={label} error={errors[name]}>
@@ -631,8 +618,18 @@ export default function FiamForm({
               )}
               {data.route === 'itm' && (
                 <>
-                  {input('itmReportNumber', 'Numărul procesului-verbal ITM')}
-                  {date('itmReportDate', 'Data procesului-verbal ITM')}
+                  <DerivedRow
+                    name="itmReportNumber"
+                    label="Numărul procesului-verbal ITM"
+                    value={data.itmReport?.number ?? '—'}
+                    source={`Din pasul „${stepTitles.itm_report}”`}
+                  />
+                  <DerivedRow
+                    name="itmReportReceivedOn"
+                    label="Data primirii procesului-verbal ITM"
+                    value={data.itmReport ? printedDate(data.itmReport.receivedOn) : '—'}
+                    source={`Din pasul „${stepTitles.itm_report}”`}
+                  />
                 </>
               )}
               {choices('safetyOrganization', 'Organizarea activității de prevenire și protecție')}

@@ -36,7 +36,7 @@ import { ApiError } from '../../lib/errors';
 import { romanianDay, romanianTime } from '../../lib/romanian';
 import { builtInTemplates, merge } from '../../lib/templates';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
-import { type CaseDetailRow, toWorkAccident } from './cases';
+import { type CaseDetailRow, currentRouteEvidence, toWorkAccident } from './cases';
 import {
   assertCaseDocumentsWritable,
   type CaseDocumentScope,
@@ -209,6 +209,11 @@ export function buildFiamFacts(sources: FiamSources) {
   const { accident, victim, client, organization, workplace, worker, answers } = sources;
   const caseAnswers = readWorkAccidentFiamCaseAnswers(accident.fiam_answers);
   const route: WorkAccidentRoute = accident.route_override ?? accident.suggested_route;
+  const report = route === 'itm' ? currentRouteEvidence(accident).itmReport : undefined;
+  const itmReport =
+    report?.report_number && report.report_received_on
+      ? { number: report.report_number, receivedOn: report.report_received_on }
+      : null;
   const day = romanianDay(accident.occurred_at);
   const time = eventTime(accident.occurred_at);
   const override = workerFactsPatchSchema.safeParse(victim.worker_facts_override).data ?? {};
@@ -353,8 +358,8 @@ export function buildFiamFacts(sources: FiamSources) {
       employerSeatItm,
       investigatorItmCode: itmInvestigates ? ((placeCounty ?? seat)?.fiam.code ?? '') : '',
       investigatorItmName: itmInvestigates ? ((placeCounty ?? seat)?.name ?? '') : '',
-      reportNumber: itmInvestigates ? (caseAnswers.itmReportNumber ?? '') : '',
-      reportDate: itmInvestigates ? printed(caseAnswers.itmReportDate) : '',
+      reportNumber: itmReport?.number ?? '',
+      reportDate: printed(itmReport?.receivedOn),
       investigatingEmployer: route === 'commission' ? upper(client.legal_name) : '',
       labourInspection: false,
       place: upper([accident.exact_place, ...placeText].filter(Boolean).join(', ')),
@@ -426,7 +431,7 @@ export function buildFiamFacts(sources: FiamSources) {
 
   const gaps = fiamGaps({
     sources,
-    route,
+    missingItmReport: route === 'itm' && !itmReport,
     facts,
     seat,
     hostCounty,
@@ -442,6 +447,7 @@ export function buildFiamFacts(sources: FiamSources) {
     caseAnswers,
     updatedAt: accident.updated_at,
     hasWorkerRecord: Boolean(worker),
+    itmReport,
     form,
     annex,
     derived,
@@ -453,7 +459,7 @@ export function buildFiamFacts(sources: FiamSources) {
 
 function fiamGaps({
   sources,
-  route,
+  missingItmReport,
   facts,
   seat,
   hostCounty,
@@ -465,7 +471,7 @@ function fiamGaps({
   incapacity,
 }: {
   sources: FiamSources;
-  route: WorkAccidentRoute;
+  missingItmReport: boolean;
   facts: WorkerFacts;
   seat: ReturnType<typeof countyOf>;
   hostCounty: ReturnType<typeof countyOf>;
@@ -522,10 +528,10 @@ function fiamGaps({
   );
   lack(
     form,
-    route === 'itm' && (!caseAnswers.itmReportNumber || !caseAnswers.itmReportDate),
+    missingItmReport,
     'A3',
-    'numărul și data procesului-verbal ITM',
-    'fiam_case'
+    'numărul și data primirii procesului-verbal ITM',
+    'itm_report'
   );
   lack(form, !client.contact_phone, 'B16', 'telefonul clientului', 'client');
   lack(
@@ -622,6 +628,7 @@ function fiamGaps({
     'fiam'
   );
 
+  lack(annex, missingItmReport, 'itm_report', 'procesul-verbal ITM', 'itm_report');
   return { form: [...employer, ...form], annex: [...employer, ...annex] };
 }
 
@@ -669,6 +676,7 @@ export function presentFiam(facts: ReturnType<typeof buildFiamFacts>): WorkAccid
     caseAnswers: facts.caseAnswers,
     updatedAt: facts.updatedAt,
     hasWorkerRecord: facts.hasWorkerRecord,
+    itmReport: facts.itmReport,
     derived: facts.derived,
     route: facts.route,
     incapacityOutcome: facts.incapacityOutcome,
@@ -733,7 +741,11 @@ export async function generateFiamDocument(
       title: template.title,
       bytes: merged.bytes,
       templateVersionId: template.versionId,
-      snapshot: { ...merged.snapshot, fiamGaps: gaps.map(({ field }) => field) } as Json,
+      snapshot: {
+        ...merged.snapshot,
+        ...(facts.itmReport && { itmReport: facts.itmReport }),
+        fiamGaps: gaps.map(({ field }) => field),
+      } as Json,
     }
   );
 }

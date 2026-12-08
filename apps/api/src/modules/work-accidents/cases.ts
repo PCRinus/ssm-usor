@@ -34,7 +34,7 @@ const victimState =
 export const sendingColumns =
   'id, step, victim_id, sent_on, recipient, channel, registration_number, answer, answer_note, created_at, work_accident_sending_files(evidence_file_id), work_accident_sending_documents(revision_id)';
 const caseStateRelations = `${steps},
-  route_files:work_accident_evidence_files(id, replaces_id, purpose, ready_at, deleting_at, report_received_on, created_at),
+  route_files:work_accident_evidence_files(id, replaces_id, purpose, ready_at, deleting_at, report_number, report_received_on, created_at),
   declarations:work_accident_statements(role, state, signed_at, requested_at, signed_pdf_path, paper_original_path, paper_original_uploaded_at)` as const;
 const caseStateColumns = `id, kind, occurred_at, suggested_route, route_override,
   start, ending, deleting_at, scene_changed, minor_statements_taken, minor_dossier_requested, missing_person_court_ruled,
@@ -200,7 +200,7 @@ type CaseStateRow = Omit<CaseListRow, 'description' | 'work_accident_victims'> &
   >[];
 };
 
-function caseState(row: CaseStateRow, now: Date) {
+export function currentRouteEvidence(row: Pick<CaseStateRow, 'route_files' | 'itm_followup_at'>) {
   const readyFiles = (row.route_files ?? []).filter((file) => file.ready_at && !file.deleting_at);
   const replacedIds = new Set(readyFiles.map(({ replaces_id }) => replaces_id));
   const currentFiles = readyFiles.filter(({ id }) => !replacedIds.has(id));
@@ -212,6 +212,11 @@ function caseState(row: CaseStateRow, now: Date) {
     )
     .sort((a, b) => b.ready_at!.localeCompare(a.ready_at!) || b.id.localeCompare(a.id))[0];
   const minorReport = currentFiles.find(({ purpose }) => purpose === 'minor_report');
+  return { currentFiles, itmReport, minorReport };
+}
+
+function caseState(row: CaseStateRow, now: Date) {
+  const { currentFiles, itmReport, minorReport } = currentRouteEvidence(row);
   const declaration = (row.declarations ?? []).find(
     ({ role, state, signed_pdf_path, paper_original_path }) =>
       role === 'medical_declaration' &&
@@ -228,7 +233,8 @@ function caseState(row: CaseStateRow, now: Date) {
       investigationEndedOn: row.investigation_ended_on,
       dossierReturnedOn: row.dossier_returned_on,
       itmApprovalReceivedOn: row.itm_approval_received_on,
-      itmReportReceivedOn: itmReport?.report_received_on ?? row.itm_report_received_on,
+      itmReportReceivedOn:
+        itmReport?.report_received_on ?? (row.itm_followup_at ? null : row.itm_report_received_on),
     },
     sceneChanged: row.scene_changed,
     minorStatementsTaken: row.minor_statements_taken,

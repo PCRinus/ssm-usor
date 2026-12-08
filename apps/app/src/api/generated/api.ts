@@ -18238,6 +18238,18 @@ export interface GenerateWorkAccidentDocumentRequest {
   dossierEvidence?: GenerateWorkAccidentDocumentRequestDossierEvidenceItem[];
 }
 
+/**
+ * @nullable
+ */
+export type WorkAccidentFiamResponseItmReport = {
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  number: string;
+  receivedOn: string;
+} | null;
+
 export type WorkAccidentFiamResponseDerivedCitizenshipSource =
   (typeof WorkAccidentFiamResponseDerivedCitizenshipSource)[keyof typeof WorkAccidentFiamResponseDerivedCitizenshipSource];
 
@@ -18290,6 +18302,7 @@ export type WorkAccidentFiamGapSource =
 export const WorkAccidentFiamGapSource = {
   fiam: 'fiam',
   fiam_case: 'fiam_case',
+  itm_report: 'itm_report',
   profile: 'profile',
   case: 'case',
   client: 'client',
@@ -18403,12 +18416,6 @@ export interface WorkAccidentFiamCaseAnswers {
    * @maximum 9999
    */
   registerSequence?: number;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  itmReportNumber?: string;
-  itmReportDate?: string;
   employerType?: string;
   legalForm?: string;
   ownership?: string;
@@ -18421,6 +18428,8 @@ export interface WorkAccidentFiamResponse {
   caseAnswers: WorkAccidentFiamCaseAnswers;
   updatedAt: string;
   hasWorkerRecord: boolean;
+  /** @nullable */
+  itmReport: WorkAccidentFiamResponseItmReport;
   derived: WorkAccidentFiamResponseDerived;
   route: WorkAccidentFiamResponseRoute;
   /** @nullable */

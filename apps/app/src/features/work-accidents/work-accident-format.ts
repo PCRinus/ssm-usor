@@ -24,6 +24,7 @@ export const eventDay = (accident: { occurredAt: string }) =>
   romanianCalendarDay(accident.occurredAt);
 
 export type DeadlineTone = 'done' | 'late' | 'todo' | 'plain' | 'quiet';
+export const itmReportStepId = 'work-accident-itm-report';
 
 type StepDeadline = Pick<
   WorkAccidentStep,

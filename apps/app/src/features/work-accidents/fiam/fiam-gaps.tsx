@@ -1,8 +1,10 @@
 import { replayMask } from '@/app/observability/replay-masking';
 
+import { itmReportStepId } from '../work-accident-format';
+import { stepTitles } from '../work-accident-labels';
 import type { FiamGap } from './fiam-data';
 
-const places: Record<FiamGap['source'], string> = {
+const places: Record<Exclude<FiamGap['source'], 'itm_report'>, string> = {
   fiam_case: 'De completat în datele comune FIAM',
   profile: 'De completat în profilul tău',
   fiam: 'De completat în datele formularului',
@@ -12,6 +14,7 @@ const places: Record<FiamGap['source'], string> = {
   organization: 'De completat la datele firmei tale',
 };
 const order: FiamGap['source'][] = [
+  'itm_report',
   'fiam_case',
   'fiam',
   'case',
@@ -30,7 +33,19 @@ export function FiamGaps({ gaps, testId }: { gaps: readonly FiamGap[]; testId: s
         if (items.length === 0) return null;
         return (
           <p key={source} data-source={source} {...replayMask}>
-            <span className="text-muted-foreground">{places[source]}: </span>
+            <span className="text-muted-foreground">
+              {source === 'itm_report' ? (
+                <>
+                  De completat la pasul{' '}
+                  <a href={`#${itmReportStepId}`} className="underline underline-offset-2">
+                    {stepTitles.itm_report}
+                  </a>
+                </>
+              ) : (
+                places[source]
+              )}
+              {': '}
+            </span>
             {items.map((gap) => gap.label).join(', ')}.
           </p>
         );

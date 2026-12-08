@@ -30289,6 +30289,22 @@
           "hasWorkerRecord": {
             "type": "boolean"
           },
+          "itmReport": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "receivedOn": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": ["number", "receivedOn"]
+          },
           "derived": {
             "type": "object",
             "properties": {
@@ -30365,6 +30381,7 @@
           "caseAnswers",
           "updatedAt",
           "hasWorkerRecord",
+          "itmReport",
           "derived",
           "route",
           "incapacityOutcome",
@@ -30558,15 +30575,6 @@
             "minimum": 1,
             "maximum": 9999
           },
-          "itmReportNumber": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "itmReportDate": {
-            "type": "string",
-            "format": "date"
-          },
           "employerType": {
             "type": "string"
           },
@@ -30603,7 +30611,16 @@
       },
       "WorkAccidentFiamGapSource": {
         "type": "string",
-        "enum": ["fiam", "fiam_case", "profile", "case", "client", "worker", "organization"]
+        "enum": [
+          "fiam",
+          "fiam_case",
+          "itm_report",
+          "profile",
+          "case",
+          "client",
+          "worker",
+          "organization"
+        ]
       },
       "SaveWorkAccidentFiamRequest": {
         "type": "object",

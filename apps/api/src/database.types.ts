@@ -11558,8 +11558,11 @@ export type Database = {
           mime_type: string;
           organization_id: string;
           original_file_name: string;
+          purpose: string | null;
           ready_at: string | null;
           replaces_id: string | null;
+          report_number: string | null;
+          report_received_on: string | null;
           sha256: string;
           size_bytes: number;
           storage_path: string | null;

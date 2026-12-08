@@ -102,6 +102,7 @@ const accident: CaseDetailRow = {
   start: 'event',
   ending: 'none',
   closed_at: null,
+  last_closed_at: null,
   hours_worked: 8,
   shifts_worked: 1,
   unit_caen: '4941',
@@ -114,17 +115,30 @@ const accident: CaseDetailRow = {
   dossier_returned_on: null,
   itm_approval_received_on: '2026-11-30',
   itm_report_received_on: null,
+  itm_followup_at: null,
   deleting_at: null,
   communication_completed_at: now,
   created_by: testUser.id,
   created_at: now,
   updated_at: now,
   work_accident_steps: [],
+  route_files: [],
+  declarations: [],
   work_accident_sendings: [],
   work_accident_evidence_files: [],
   work_accident_commission_members: [],
   work_accident_statements: [],
   work_accident_victims: [victim, outsideVictim],
+};
+const itmReport: CaseDetailRow['route_files'][number] = {
+  id: 'initial-report',
+  replaces_id: null,
+  purpose: 'itm_report',
+  report_number: 'ITM-142',
+  report_received_on: '2026-11-30',
+  created_at: '2026-11-30T09:00:00Z',
+  ready_at: '2026-11-30T09:01:00Z',
+  deleting_at: null,
 };
 const clientRow = {
   id: clientId,
@@ -271,7 +285,7 @@ describe('the FIAM facts', () => {
     const gaps = Object.fromEntries(facts.gaps.form.map((gap) => [gap.field, gap.source]));
     expect(gaps).toMatchObject({
       A1: 'fiam_case',
-      A3: 'fiam_case',
+      A3: 'itm_report',
       B3: 'client',
       C2: 'fiam_case',
       C3: 'fiam_case',
@@ -321,12 +335,11 @@ describe('the FIAM facts', () => {
     const shared = {
       ...accident,
       route_override: 'itm' as const,
+      route_files: [itmReport],
       work_accident_victims: [victim, outside],
       fiam_answers: {
         ...(accident.fiam_answers as object),
         ownership: 'privat_integral',
-        itmReportNumber: 'ITM-142',
-        itmReportDate: '2026-11-30',
       },
     };
     const first = buildFiamFacts(sources({ accident: shared }));
@@ -362,12 +375,49 @@ describe('the FIAM facts', () => {
       D6: first.form.choices.D6,
       G3: '12_ore',
     });
-    expect(first.form.case).toMatchObject({ registerNumber: '01/02/01', reportNumber: 'ITM-142' });
+    expect(first.form.case).toMatchObject({
+      registerNumber: '01/02/01',
+      reportNumber: 'ITM-142',
+      reportDate: '30.11.2026',
+    });
     expect(second.form.case).toMatchObject({ registerNumber: '01/02/02', reportNumber: 'ITM-142' });
     expect(second.form.preparer.name).toBe('');
     expect(second.gaps.form).toContainEqual(
       expect.objectContaining({ field: 'L1', source: 'profile' })
     );
+  });
+
+  it('uses only the current ITM report after a follow-up and prints its receipt date', () => {
+    const reopened = {
+      ...accident,
+      route_override: 'itm' as const,
+      itm_followup_at: '2026-12-01T10:00:00Z',
+      fiam_answers: { itmReportNumber: 'ITM-OLD', itmReportDate: '2026-11-30' },
+      route_files: [itmReport],
+    };
+    const waiting = buildFiamFacts(sources({ accident: reopened }));
+    expect(waiting.itmReport).toBeNull();
+    expect(waiting.form.case).toMatchObject({ reportNumber: '', reportDate: '' });
+    expect(waiting.gaps.form).toContainEqual(expect.objectContaining({ source: 'itm_report' }));
+    expect(waiting.gaps.annex).toContainEqual(expect.objectContaining({ source: 'itm_report' }));
+
+    const current = {
+      ...itmReport,
+      id: 'follow-up-report',
+      report_number: 'ITM-251',
+      report_received_on: '2026-12-02',
+      created_at: '2026-12-03T08:00:00Z',
+      ready_at: '2026-12-03T08:01:00Z',
+    };
+    const facts = buildFiamFacts(
+      sources({ accident: { ...reopened, route_files: [...reopened.route_files, current] } })
+    );
+    expect(facts.itmReport).toEqual({ number: 'ITM-251', receivedOn: '2026-12-02' });
+    expect(facts.gaps.form).not.toContainEqual(expect.objectContaining({ source: 'itm_report' }));
+    expect(facts.gaps.annex).not.toContainEqual(expect.objectContaining({ source: 'itm_report' }));
+    const form = renderTemplate(template('work_accident_fiam'), buildFiamData(facts.form));
+    expect(documentText(form.document)).toContain('ITM-251');
+    expect(documentText(form.document)).toContain('02.12.2026');
   });
 
   it('counts a death recorded as an incapacity outcome in both sections', () => {

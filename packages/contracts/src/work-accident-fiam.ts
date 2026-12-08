@@ -31,8 +31,6 @@ const text = (length: number) => z.string().trim().min(1).max(length);
 export const workAccidentFiamCaseAnswersSchema = z
   .object({
     registerSequence: z.int().min(1).max(9999),
-    itmReportNumber: text(100),
-    itmReportDate: day,
     employerType: option('employerType'),
     legalForm: option('legalForm'),
     ownership: option('ownership'),
@@ -128,7 +126,7 @@ export function readWorkAccidentFiamCaseAnswers(stored: unknown): WorkAccidentFi
 }
 
 export const workAccidentFiamGapSourceSchema = z
-  .enum(['fiam', 'fiam_case', 'profile', 'case', 'client', 'worker', 'organization'])
+  .enum(['fiam', 'fiam_case', 'itm_report', 'profile', 'case', 'client', 'worker', 'organization'])
   .meta({ id: 'WorkAccidentFiamGapSource' });
 export const workAccidentFiamGapSchema = z
   .object({
@@ -145,6 +143,7 @@ export const workAccidentFiamResponseSchema = z.object({
   caseAnswers: workAccidentFiamCaseAnswersSchema,
   updatedAt: z.iso.datetime({ offset: true }),
   hasWorkerRecord: z.boolean(),
+  itmReport: z.object({ number: text(150), receivedOn: day }).nullable(),
   derived: z.object({
     legalForm: derivedCode,
     ownership: derivedCode,

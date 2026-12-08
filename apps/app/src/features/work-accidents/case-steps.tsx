@@ -28,6 +28,7 @@ import type { AccidentCase, AccidentStep, StepBodyProps } from './steps/step-par
 import {
   type DeadlineTone,
   deadlineToneText,
+  itmReportStepId,
   stepDeadline,
   stepKey,
   stepTitle,
@@ -154,6 +155,7 @@ function StepItem({
       className="border-t border-row-rule py-1 first:border-t-0"
     >
       <button
+        id={step.step === 'itm_report' ? itmReportStepId : undefined}
         type="button"
         aria-expanded={open}
         aria-controls={bodyId}

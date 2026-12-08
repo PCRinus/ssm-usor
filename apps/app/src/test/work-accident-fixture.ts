@@ -171,6 +171,7 @@ export function workAccidentFiamRecord(
     caseAnswers: {},
     updatedAt: caseUpdatedAt,
     hasWorkerRecord: true,
+    itmReport: null,
     derived: {
       legalForm: 'SRL',
       ownership: null,
