@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { documentRevisionSchema } from './documents';
+import { documentRevisionSchema, documentRevisionStatusSchema } from './documents';
 import {
   workAccidentDocumentTypeKeySchema,
   workAccidentDossierEvidenceSectionSchema,
@@ -47,28 +47,47 @@ export const workAccidentCaseDocumentSchema = z
   })
   .meta({ id: 'WorkAccidentCaseDocument' });
 
+export const workAccidentDossierEntrySectionSchema = z.enum([
+  'b',
+  'c',
+  'd',
+  'e',
+  'f',
+  'g',
+  'h',
+  'i',
+  'j',
+  'k',
+  'l',
+  'm',
+  'n',
+  'o',
+  'p',
+  'q',
+  'r',
+]);
+export type WorkAccidentDossierEntrySection = z.infer<typeof workAccidentDossierEntrySectionSchema>;
 const dossierMissingItemSchema = z.object({
   id: z.string(),
-  section: z.enum([
-    'b',
-    'c',
-    'd',
-    'e',
-    'f',
-    'g',
-    'h',
-    'i',
-    'j',
-    'k',
-    'l',
-    'm',
-    'n',
-    'o',
-    'p',
-    'q',
-    'r',
-  ]),
+  section: workAccidentDossierEntrySectionSchema,
   title: z.string(),
+});
+// The numbered dossier's last revision, draft or issued, as its opis lists it. The opis itself
+// takes the first `indexPages` pages.
+const dossierIndexSchema = z.object({
+  revisionId: z.uuid(),
+  status: documentRevisionStatusSchema,
+  indexPages: z.int().positive(),
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      section: workAccidentDossierEntrySectionSchema,
+      title: z.string(),
+      annex: z.string().nullable(),
+      firstPage: z.int().positive(),
+      lastPage: z.int().positive(),
+    })
+  ),
 });
 const workAccidentDocumentWarningSchema = z.object({
   code: z.literal('invalid_worker_facts_override'),
@@ -80,6 +99,7 @@ export type WorkAccidentDocumentWarning = z.infer<typeof workAccidentDocumentWar
 export const workAccidentCaseDocumentsResponseSchema = z.object({
   documents: z.array(workAccidentCaseDocumentSchema),
   missingDossierItems: z.array(dossierMissingItemSchema),
+  dossierIndex: dossierIndexSchema.nullable(),
 });
 export const workAccidentCaseDocumentResponseSchema = z.object({
   document: workAccidentCaseDocumentSchema,

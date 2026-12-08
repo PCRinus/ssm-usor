@@ -17,7 +17,14 @@ import { fullContext } from '../../../../../packages/document-engine/tools/work-
 import type { ApiEnv } from '../../lib/env';
 import { createPdfConverter } from '../../lib/pdf';
 import type { EvidenceRow } from './cases';
-import { assembleDossier, DossierBudget, type DossierEntry, evidencePdfs } from './dossier';
+import type { readCaseDocuments } from './documents';
+import {
+  assembleDossier,
+  DossierBudget,
+  type DossierEntry,
+  evidencePdfs,
+  presentDossierIndex,
+} from './dossier';
 import {
   dossierNote,
   imageNote,
@@ -354,3 +361,76 @@ it.skipIf(!process.env.GOTENBERG_URL)(
   },
   30_000
 );
+
+type CaseDocuments = Awaited<ReturnType<typeof readCaseDocuments>>;
+const dossierDocument = (
+  revisions: { id: string; status: 'draft' | 'issued' | 'superseded'; data_snapshot: unknown }[]
+) =>
+  [
+    {
+      type_key: 'accident_dossier',
+      document_revisions: revisions,
+    },
+  ] as unknown as CaseDocuments;
+
+it('reads the page ranges and annexes of the newest dossier revision', () => {
+  const sources = [
+    { id: 'report', section: 'b', title: 'Procesul-verbal de cercetare', annex: null, pages: 3 },
+    { id: 'photo', section: 'd', title: 'Rampa.png', annex: '1', pages: 1 },
+    { id: 'contract', section: 'j', title: 'Contract.pdf', annex: '2', pages: 4 },
+  ];
+  expect(
+    presentDossierIndex(
+      dossierDocument([
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'issued',
+          data_snapshot: { indexPages: 1, sources: sources.slice(0, 1) },
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          status: 'draft',
+          data_snapshot: { indexPages: 2, sources },
+        },
+      ])
+    )
+  ).toEqual({
+    revisionId: '22222222-2222-4222-8222-222222222222',
+    status: 'draft',
+    indexPages: 2,
+    entries: [
+      {
+        id: 'report',
+        section: 'b',
+        title: sources[0]!.title,
+        annex: null,
+        firstPage: 3,
+        lastPage: 5,
+      },
+      { id: 'photo', section: 'd', title: 'Rampa.png', annex: '1', firstPage: 6, lastPage: 6 },
+      {
+        id: 'contract',
+        section: 'j',
+        title: 'Contract.pdf',
+        annex: '2',
+        firstPage: 7,
+        lastPage: 10,
+      },
+    ],
+  });
+});
+
+it('has no dossier index without a dossier or with a snapshot that lacks its page counts', () => {
+  expect(presentDossierIndex([] as unknown as CaseDocuments)).toBeNull();
+  expect(
+    presentDossierIndex(
+      dossierDocument([
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'issued',
+          data_snapshot: { sources: [] },
+        },
+      ])
+    )
+  ).toBeNull();
+});

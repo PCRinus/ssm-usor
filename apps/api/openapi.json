@@ -28951,9 +28951,80 @@
               },
               "required": ["id", "section", "title"]
             }
+          },
+          "dossierIndex": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["draft", "issued", "superseded"]
+              },
+              "indexPages": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "section": {
+                      "type": "string",
+                      "enum": [
+                        "b",
+                        "c",
+                        "d",
+                        "e",
+                        "f",
+                        "g",
+                        "h",
+                        "i",
+                        "j",
+                        "k",
+                        "l",
+                        "m",
+                        "n",
+                        "o",
+                        "p",
+                        "q",
+                        "r"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "annex": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "firstPage": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true
+                    },
+                    "lastPage": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true
+                    }
+                  },
+                  "required": ["id", "section", "title", "annex", "firstPage", "lastPage"]
+                }
+              }
+            },
+            "required": ["revisionId", "status", "indexPages", "entries"]
           }
         },
-        "required": ["documents", "missingDossierItems"]
+        "required": ["documents", "missingDossierItems", "dossierIndex"]
       },
       "WorkAccidentCaseDocument": {
         "type": "object",

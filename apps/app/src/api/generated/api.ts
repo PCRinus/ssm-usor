@@ -17788,6 +17788,61 @@ export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItem = {
   title: string;
 };
 
+export type WorkAccidentCaseDocumentsResponseDossierIndexStatus =
+  (typeof WorkAccidentCaseDocumentsResponseDossierIndexStatus)[keyof typeof WorkAccidentCaseDocumentsResponseDossierIndexStatus];
+
+export const WorkAccidentCaseDocumentsResponseDossierIndexStatus = {
+  draft: 'draft',
+  issued: 'issued',
+  superseded: 'superseded',
+} as const;
+
+export type WorkAccidentCaseDocumentsResponseDossierIndexEntriesItemSection =
+  (typeof WorkAccidentCaseDocumentsResponseDossierIndexEntriesItemSection)[keyof typeof WorkAccidentCaseDocumentsResponseDossierIndexEntriesItemSection];
+
+export const WorkAccidentCaseDocumentsResponseDossierIndexEntriesItemSection = {
+  b: 'b',
+  c: 'c',
+  d: 'd',
+  e: 'e',
+  f: 'f',
+  g: 'g',
+  h: 'h',
+  i: 'i',
+  j: 'j',
+  k: 'k',
+  l: 'l',
+  m: 'm',
+  n: 'n',
+  o: 'o',
+  p: 'p',
+  q: 'q',
+  r: 'r',
+} as const;
+
+export type WorkAccidentCaseDocumentsResponseDossierIndexEntriesItem = {
+  id: string;
+  section: WorkAccidentCaseDocumentsResponseDossierIndexEntriesItemSection;
+  title: string;
+  /** @nullable */
+  annex: string | null;
+  /** @exclusiveMinimum 0 */
+  firstPage: number;
+  /** @exclusiveMinimum 0 */
+  lastPage: number;
+};
+
+/**
+ * @nullable
+ */
+export type WorkAccidentCaseDocumentsResponseDossierIndex = {
+  revisionId: string;
+  status: WorkAccidentCaseDocumentsResponseDossierIndexStatus;
+  /** @exclusiveMinimum 0 */
+  indexPages: number;
+  entries: WorkAccidentCaseDocumentsResponseDossierIndexEntriesItem[];
+} | null;
+
 export type WorkAccidentCaseDocumentTypeKey =
   (typeof WorkAccidentCaseDocumentTypeKey)[keyof typeof WorkAccidentCaseDocumentTypeKey];
 
@@ -17821,6 +17876,8 @@ export interface WorkAccidentCaseDocument {
 export interface WorkAccidentCaseDocumentsResponse {
   documents: WorkAccidentCaseDocument[];
   missingDossierItems: WorkAccidentCaseDocumentsResponseMissingDossierItemsItem[];
+  /** @nullable */
+  dossierIndex: WorkAccidentCaseDocumentsResponseDossierIndex;
 }
 
 export type WorkAccidentCaseDocumentResponseMissingDossierItemsItemSection =

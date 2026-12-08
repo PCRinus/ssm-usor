@@ -1,6 +1,7 @@
 import {
   type GenerateWorkAccidentDocumentRequest,
   type WorkAccidentDocumentWarning,
+  workAccidentDossierEntrySectionSchema as dossierSectionSchema,
   workAccidentDossierEvidenceSectionSchema,
 } from '@ssm-usor/contracts';
 import type { WorkAccidentDocumentContext } from '@ssm-usor/document-engine';
@@ -12,7 +13,7 @@ import { ApiError } from '../../lib/errors';
 import type { FileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { isPdf, type PdfConverter } from '../../lib/pdf';
-import { issuedOf } from '../documents/rows';
+import { draftOf, issuedOf } from '../documents/rows';
 import { type CaseDetailRow, type EvidenceRow, findWorkAccident } from './cases';
 import {
   loadWorkAccidentDocumentContext,
@@ -482,7 +483,7 @@ export async function assembleDossier(
     if (indexBytes.length > budget.remaining) throw dossierTooLarge();
     await writer.append(pdf, null, true);
     const bytes = await writer.save();
-    const snapshot = { index: index.snapshot, commission: names, sources: rendered };
+    const snapshot = { index: index.snapshot, indexPages, commission: names, sources: rendered };
     return { bytes, snapshot };
   }
   throw ApiError.conflict('dossier_index_unstable', 'The index did not settle on a page count.');
@@ -539,6 +540,38 @@ function previousAnnexNumbers(documents: Awaited<ReturnType<typeof readCaseDocum
       annexes.set(key, annex);
   }
   return annexes;
+}
+
+const pageCount = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
+
+export function presentDossierIndex(documents: Awaited<ReturnType<typeof readCaseDocuments>>) {
+  const dossier = documents.find(({ type_key }) => type_key === 'accident_dossier');
+  const revision = dossier && (draftOf(dossier) ?? issuedOf(dossier));
+  const snapshot = revision?.data_snapshot;
+  if (!revision || !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))
+    return null;
+  const indexPages = pageCount(snapshot.indexPages);
+  if (!indexPages || !Array.isArray(snapshot.sources)) return null;
+  let lastPage = indexPages;
+  const entries = [];
+  for (const source of snapshot.sources) {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) return null;
+    const pages = pageCount(source.pages);
+    const section = dossierSectionSchema.safeParse(source.section).data;
+    if (!pages || !section || typeof source.id !== 'string' || typeof source.title !== 'string')
+      return null;
+    entries.push({
+      id: source.id,
+      section,
+      title: source.title,
+      annex: typeof source.annex === 'string' ? source.annex : null,
+      firstPage: lastPage + 1,
+      lastPage: lastPage + pages,
+    });
+    lastPage += pages;
+  }
+  return { revisionId: revision.id, status: revision.status, indexPages, entries };
 }
 
 export async function generateNumberedDossier(

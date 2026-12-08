@@ -38,6 +38,7 @@ import {
 import {
   generateNumberedDossier,
   loadDossierEntries,
+  presentDossierIndex,
   saveDossierEvidenceSections,
   unnumberedDossierIndex,
 } from './dossier';
@@ -87,6 +88,7 @@ export const listWorkAccidentDocuments: RouteHandler<
   return c.json(
     {
       missingDossierItems: missingItems,
+      dossierIndex: presentDossierIndex(documents),
       documents: documents.map((document) =>
         presentCaseDocument(document, !client.archived_at && accident.ending === 'none')
       ),
