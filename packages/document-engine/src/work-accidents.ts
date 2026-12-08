@@ -1,8 +1,8 @@
 import type {
   WorkAccidentConsequence,
+  WorkAccidentIdDocumentType,
   WorkAccidentKind,
   WorkAccidentRoute,
-  WorkAccidentStatement,
   WorkerFacts,
 } from '@ssm-usor/contracts';
 import { countOf, printedDate } from '@ssm-usor/contracts/romanian';
@@ -24,7 +24,7 @@ export type WorkAccidentTypeKey = (typeof workAccidentTypeKeys)[keyof typeof wor
 export type { WorkAccidentKind } from '@ssm-usor/contracts';
 export type VictimConsequence = WorkAccidentConsequence;
 export type MaritalStatus = NonNullable<WorkerFacts['maritalStatus']>;
-export type IdentityDocumentType = NonNullable<WorkAccidentStatement['idDocumentType']>;
+export type IdentityDocumentType = WorkAccidentIdDocumentType;
 
 /** ISO date, `yyyy-mm-dd`. */
 type Day = string;
@@ -41,8 +41,6 @@ export interface WorkAccidentEmployer {
   caen: string | null;
   representativeName: string | null;
   representativeRole: string | null;
-  /** Art. 129 (4) of the Norme: the document that authorised its operation for SSM, where one exists. */
-  ssmAuthorization: string | null;
 }
 
 export interface WorkAccidentVictim {
@@ -67,16 +65,10 @@ export interface WorkAccidentVictim {
   corCode: string | null;
   firstEmployedOn: Day | null;
   occupationSince: Day | null;
-  workplaceSince: Day | null;
   lastTrainingOn: Day | null;
   /** The authorisation an activity needs (art. 129 (5)), where it needs one. */
   authorization: string | null;
   consequence: VictimConsequence;
-  /** The injuries as known, in words. */
-  injury: string | null;
-  hospital: string | null;
-  diedAt: { date: Day; time: Hour | null } | null;
-  invalidityDecision: { number: string | null; date: Day | null; grade: string | null } | null;
 }
 
 export interface CommissionMember {
@@ -146,93 +138,35 @@ export interface WorkAccidentDocumentContext {
   };
   victims: WorkAccidentVictim[];
   commission: {
-    decisionNumber: string | null;
-    decisionDate: Day | null;
     members: CommissionMember[];
   };
   communication?: {
-    number: string | null;
     date: Day | null;
-    communicatorName: string | null;
-    communicatorRole: string | null;
-  };
-  sceneNote?: {
-    date: Day | null;
-    time: Hour | null;
-    authorName: string | null;
-    authorRole: string | null;
-    victimPosition: string | null;
-    protectiveEquipment: string | null;
-    workEquipment: string | null;
-    trainingSheets: string | null;
-    findings: string | null;
-    documentsAndSamples: string | null;
-    otherClues: string | null;
-    witnesses: string | null;
-  };
-  sceneChanges?: {
-    date: Day | null;
-    reasons: string | null;
-    changes: { description: string; when: string | null; by: string | null }[];
-    sketchesAndPhotos: string | null;
-    objects: string | null;
   };
   statement?: {
     declarant: DeclarantFacts;
     takenOn: Day | null;
     /** The commission member, or inspector, the statement was given before. */
     takenBy: string | null;
-    badge: string | null;
     pageCount: number | null;
     workplace: string | null;
-    workplaceAddress: string | null;
-    /** „și în care au fost implicați numiții”; the victims' names when null. */
-    involved: string | null;
     text: string | null;
     /** The member who certifies the typed copy (art. 123 h)). */
     certifiedBy: string | null;
   };
   report?: {
-    number: string | null;
-    date: Day | null;
-    firstInvestigators: string | null;
-    from: Day | null;
     to: Day | null;
-    where: string | null;
-    extensionReasons: string | null;
     place: string | null;
-    equipment: string | null;
-    circumstances: string | null;
     howItHappened: string | null;
-    consequences: string | null;
-    cause: string | null;
-    otherCauses: string | null;
-    otherFindings: string | null;
-    responsible: string | null;
-    sanctionProposals: string | null;
-    criminalProposals: string | null;
     workAccident: boolean | null;
-    character: string | null;
-    /** Chapter r); null uses the default wording for the outcome. */
-    registration: string | null;
-    measures: { measure: string; deadline: string | null; responsible: string | null }[];
-    reportingDeadline: string | null;
-    /** Chapter u); null uses the distribution in art. 132 (1) a) and b) where applicable. */
-    copies: string | null;
   };
   dossier?: {
     documents: { title: string; annex: string | null; pages: number | null }[];
   };
   letter?: {
-    number: string | null;
     date: Day | null;
     recipient: string;
-    recipientAddress: string | null;
-    attention: string | null;
-    subject: string | null;
-    items: { title: string; pages: number | null }[];
-    purpose: string | null;
-    preparedBy: string | null;
+    items: { title: string }[];
   };
 }
 
@@ -304,12 +238,10 @@ const emptySlot = (number: number) => ({
   firstName: '',
   occupation: '',
   occupationSeniority: '',
-  workplaceSeniority: '',
   age: '',
   maritalStatus: '',
   childrenInCare: '',
   otherDependants: '',
-  hospital: '',
 });
 
 const victimSlot = (victim: WorkAccidentVictim, number: number, on: Day) => ({
@@ -318,12 +250,10 @@ const victimSlot = (victim: WorkAccidentVictim, number: number, on: Day) => ({
   firstName: text(victim.firstName),
   occupation: text(victim.occupation),
   occupationSeniority: seniority(victim.occupationSince, on),
-  workplaceSeniority: seniority(victim.workplaceSince, on),
   age: age(victim.birthDate, on),
   maritalStatus: victim.maritalStatus ? communicationMaritalStatus[victim.maritalStatus] : '',
   childrenInCare: count(victim.childrenInCare),
   otherDependants: count(victim.otherDependants),
-  hospital: text(victim.hospital),
 });
 
 // Annex 13 prints three victims side by side; a fourth opens another block of three, so no
@@ -349,7 +279,6 @@ function employerData(employer: WorkAccidentEmployer) {
     registrationNumber: text(employer.registrationNumber),
     caen: text(employer.caen),
     representative: joined([employer.representativeName, employer.representativeRole]),
-    ssmAuthorization: text(employer.ssmAuthorization),
   };
 }
 
@@ -376,7 +305,6 @@ function eventMarks(context: WorkAccidentDocumentContext) {
   const individual = !incident && !collective && victims.length > 0;
   const has = (consequence: VictimConsequence) =>
     individual && victims.some((victim) => victim.consequence === consequence) ? 'X' : '';
-  const decision = victims.find((victim) => victim.invalidityDecision)?.invalidityDecision;
   return {
     collectiveMark: collective ? '☒' : '☐',
     individualMark: individual ? '☒' : '☐',
@@ -388,20 +316,12 @@ function eventMarks(context: WorkAccidentDocumentContext) {
     invalidity: has('confirmed_invalidity'),
     death: has('death'),
     dangerousIncident: incident ? 'X' : '',
-    invalidityDecision: decision ? joined([decision.number, day(decision.date)], ' / ') : '',
-    invalidityGrade: text(decision?.grade),
   };
 }
 
 function consequences(victims: WorkAccidentVictim[]) {
   return victims
-    .map((victim) => {
-      const death = victim.diedAt
-        ? `, ${victim.consequence === 'death' ? '' : 'decedat '}la data de ${day(victim.diedAt.date)}${victim.diedAt.time ? `, ora ${victim.diedAt.time}` : ''}`
-        : '';
-      const injury = text(victim.injury);
-      return `${personName(victim)}: ${consequenceLabels[victim.consequence]}${injury ? ` – ${injury}` : ''}${death}`;
-    })
+    .map((victim) => `${personName(victim)}: ${consequenceLabels[victim.consequence]}`)
     .join('\n');
 }
 
@@ -478,7 +398,6 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
   const documents = context.dossier?.documents ?? [];
   const ranges = pageRanges(documents);
   const letter = context.letter;
-  const deaths = victims.filter((victim) => victim.diedAt);
 
   return {
     branding: context.branding,
@@ -508,12 +427,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       ...eventMarks(context),
     },
     communication: {
-      number: text(context.communication?.number),
       date: day(context.communication?.date),
-      communicator: joined([
-        context.communication?.communicatorName,
-        context.communication?.communicatorRole,
-      ]),
     },
     victimGroups: victimGroups(victims, on),
     victims: victims.map((victim, index) => ({
@@ -531,12 +445,9 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       corCode: text(victim.corCode),
       workSeniority: seniority(victim.firstEmployedOn, on),
       occupationSeniority: seniority(victim.occupationSince, on),
-      workplaceSeniority: seniority(victim.workplaceSince, on),
       authorization: text(victim.authorization),
     })),
     commission: {
-      decisionNumber: text(commission.decisionNumber),
-      decisionDate: day(commission.decisionDate),
       members,
       blankRows: members.length ? [] : [{}, {}, {}],
       memberNames: members
@@ -545,41 +456,12 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
         )
         .join('; '),
     },
-    sceneNote: {
-      date: day(context.sceneNote?.date),
-      time: text(context.sceneNote?.time),
-      author: joined([context.sceneNote?.authorName, context.sceneNote?.authorRole]),
-      authorName: text(context.sceneNote?.authorName),
-      authorRole: text(context.sceneNote?.authorRole),
-      victimPosition: text(context.sceneNote?.victimPosition),
-      protectiveEquipment: text(context.sceneNote?.protectiveEquipment),
-      workEquipment: text(context.sceneNote?.workEquipment),
-      trainingSheets: text(context.sceneNote?.trainingSheets),
-      findings: text(context.sceneNote?.findings),
-      documentsAndSamples: text(context.sceneNote?.documentsAndSamples),
-      otherClues: text(context.sceneNote?.otherClues),
-      witnesses: text(context.sceneNote?.witnesses),
-    },
-    sceneChanges: {
-      date: day(context.sceneChanges?.date),
-      reasons: text(context.sceneChanges?.reasons),
-      changes: (context.sceneChanges?.changes ?? []).map((change) => ({
-        description: text(change.description),
-        when: text(change.when),
-        by: text(change.by),
-      })),
-      blankRows: context.sceneChanges?.changes.length ? [] : [{}, {}, {}],
-      sketchesAndPhotos: text(context.sceneChanges?.sketchesAndPhotos),
-      objects: text(context.sceneChanges?.objects),
-    },
     statement: {
       pageCount: count(statement?.pageCount),
       takenOn: day(statement?.takenOn),
       takenBy: text(statement?.takenBy),
-      badge: text(statement?.badge),
       workplace: text(statement?.workplace ?? event.place.name),
-      workplaceAddress: text(statement?.workplaceAddress ?? event.place.address),
-      involved: text(statement?.involved ?? victimNames),
+      workplaceAddress: text(event.place.address),
       text: text(statement?.text),
       certifiedBy: text(statement?.certifiedBy),
       declarant: {
@@ -615,18 +497,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       },
     },
     report: {
-      number: text(report?.number),
-      date: day(report?.date),
-      firstInvestigators: text(report?.firstInvestigators),
-      from: day(report?.from),
       to: day(report?.to),
-      where: text(report?.where),
-      extension: text(report?.extensionReasons),
-      deaths: deaths.map((victim) => ({
-        name: personName(victim),
-        date: day(victim.diedAt!.date),
-        time: text(victim.diedAt!.time),
-      })),
       employers: [
         ...(event.placeOwner
           ? [
@@ -665,33 +536,14 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
               caen: null,
               representativeName: null,
               representativeRole: null,
-              ssmAuthorization: null,
             }),
           })),
       ],
       place: text(report?.place),
-      equipment: text(report?.equipment),
-      circumstances: text(report?.circumstances),
       howItHappened: text(report?.howItHappened),
-      consequences: text(report?.consequences),
-      cause: text(report?.cause),
-      otherCauses: text(report?.otherCauses),
-      otherFindings: text(report?.otherFindings),
-      responsible: text(report?.responsible),
-      sanctionProposals: text(report?.sanctionProposals),
-      criminalProposals: text(report?.criminalProposals),
-      character: outsideWork ? outsideWorkFinding : text(report?.character),
-      registration: outsideWork
-        ? outsideWorkFinding
-        : text(report?.registration ?? registration(victims)),
-      measures: (report?.measures ?? []).map((measure) => ({
-        measure: text(measure.measure),
-        deadline: text(measure.deadline),
-        responsible: text(measure.responsible),
-      })),
-      blankMeasures: report?.measures.length ? [] : [{}, {}, {}],
-      reportingDeadline: text(report?.reportingDeadline),
-      copies: text(report?.copies ?? (outsideWork ? '' : copies(context.route, victims))),
+      character: outsideWork ? outsideWorkFinding : '',
+      registration: outsideWork ? outsideWorkFinding : registration(victims),
+      copies: outsideWork ? '' : copies(context.route, victims),
     },
     dossier: {
       documents: documents.map((document, index) => ({
@@ -707,18 +559,11 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
           : '',
     },
     letter: {
-      number: text(letter?.number),
       date: day(letter?.date),
       recipient: text(letter?.recipient),
-      recipientAddress: text(letter?.recipientAddress),
-      attention: text(letter?.attention),
-      subject: text(letter?.subject ?? `evenimentul din ${day(event.date)}`),
       items: (letter?.items ?? []).map((entry) => ({
         title: text(entry.title),
-        pages: count(entry.pages),
       })),
-      purpose: text(letter?.purpose),
-      preparedBy: text(letter?.preparedBy),
     },
   };
 }

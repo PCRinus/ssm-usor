@@ -14,7 +14,6 @@ const client: WorkAccidentEmployer = {
   caen: '5320',
   representativeName: 'Elena Rusu',
   representativeRole: 'Administrator',
-  ssmAuthorization: null,
 };
 
 const yardOwner: WorkAccidentEmployer = {
@@ -26,7 +25,6 @@ const yardOwner: WorkAccidentEmployer = {
   caen: '6820',
   representativeName: 'Mihai Oprea',
   representativeRole: 'Director general',
-  ssmAuthorization: null,
 };
 
 const andrei: WorkAccidentVictim = {
@@ -47,14 +45,9 @@ const andrei: WorkAccidentVictim = {
   corCode: '962101',
   firstEmployedOn: '2012-09-01',
   occupationSince: '2019-03-01',
-  workplaceSince: '2021-06-14',
   lastTrainingOn: '2026-10-05',
   authorization: null,
   consequence: 'temporary_incapacity',
-  injury: 'fractură închisă a gleznei drepte',
-  hospital: 'Spitalul Clinic Județean de Urgență Cluj',
-  diedAt: null,
-  invalidityDecision: null,
 };
 
 export const fullContext: WorkAccidentDocumentContext = {
@@ -79,8 +72,6 @@ export const fullContext: WorkAccidentDocumentContext = {
   },
   victims: [andrei],
   commission: {
-    decisionNumber: '27',
-    decisionDate: '2026-12-03',
     members: [
       {
         name: 'Ioana Petrescu',
@@ -103,51 +94,7 @@ export const fullContext: WorkAccidentDocumentContext = {
     ],
   },
   communication: {
-    number: '1',
     date: '2026-12-03',
-    communicatorName: 'Elena Rusu',
-    communicatorRole: 'Administrator',
-  },
-  sceneNote: {
-    date: '2026-12-03',
-    time: '12:15',
-    authorName: 'Cristina Dobre',
-    authorRole: 'Inspector SSM, Prevenire Plus S.R.L.',
-    victimPosition:
-      'Victima a fost găsită așezată pe marginea gurii de scurgere, cu piciorul drept în interior, la circa 1,5 m în spatele autoutilitarei.',
-    protectiveEquipment:
-      'Victima purta încălțăminte de protecție, vestă reflectorizantă și mănuși, conform listei de echipament individual de protecție.',
-    workEquipment:
-      'Autoutilitara Ford Transit CJ-12-RAP, cu rampa hidraulică în stare de funcționare. Capacul metalic al gurii de scurgere lipsea și nu se afla în curte.',
-    trainingSheets:
-      'Fișa de instruire individuală este ținută electronic în SSM Ușor; ultima instruire periodică, din 05.10.2026, este semnată.',
-    findings:
-      'Gura de scurgere, de 40 × 40 cm și adâncă de 60 cm, nu era acoperită, semnalizată sau îngrădită. Zona era iluminată natural.',
-    documentsAndSamples:
-      'Foaia de parcurs a autoutilitarei din 03.12.2026 (copie); 6 fotografii ale locului.',
-    otherClues: null,
-    witnesses:
-      'Vasile Pop, magazioner, Imobiliara Nord S.R.L.\nDaniel Stan, curier, Rapid Livrări S.R.L.',
-  },
-  sceneChanges: {
-    date: '2026-12-03',
-    reasons:
-      'Autoutilitara a fost mutată pentru a permite accesul ambulanței, iar gura de scurgere a fost îngrădită pentru a nu se mai produce alte accidentări.',
-    changes: [
-      {
-        description: 'Autoutilitara CJ-12-RAP a fost mutată cu 6 m spre poartă.',
-        when: '03.12.2026, 10:55',
-        by: 'Daniel Stan, curier',
-      },
-      {
-        description: 'Gura de scurgere a fost îngrădită cu bandă de avertizare și două conuri.',
-        when: '03.12.2026, 11:10',
-        by: 'Vasile Pop, magazioner',
-      },
-    ],
-    sketchesAndPhotos:
-      'Înainte de mutarea autoutilitarei s-au făcut 4 fotografii, anexate la dosar.',
-    objects: null,
   },
   statement: {
     declarant: {
@@ -184,56 +131,18 @@ export const fullContext: WorkAccidentDocumentContext = {
     },
     takenOn: '2026-12-04',
     takenBy: 'Cristina Dobre',
-    badge: '17/2026',
     pageCount: 2,
     workplace: 'curtea Imobiliara Nord S.R.L.',
-    workplaceAddress: 'Bd. Muncii nr. 80, Cluj-Napoca',
-    involved: null,
     text: 'Pe 3 decembrie 2026, în jurul orei 10:40, livram colete la sediul Imobiliara Nord S.R.L. Am oprit autoutilitara lângă rampa de descărcare și am coborât coletul cu rampa hidraulică.\nCând am făcut un pas înapoi ca să închid ușa, am călcat în gura de scurgere din spatele mașinii, care nu avea capac. Nu am văzut-o, pentru că era acoperită de frunze. Am căzut și m-am lovit la glezna dreaptă.\nColegul meu, Daniel Stan, a sunat la 112 și am fost dus la spital.',
     certifiedBy: 'Cristina Dobre',
   },
   report: {
-    number: '31',
-    date: '2026-12-12',
-    firstInvestigators: null,
-    from: '2026-12-03',
     to: '2026-12-12',
-    where: 'sediul Rapid Livrări S.R.L. și curtea Imobiliara Nord S.R.L.',
-    extensionReasons: null,
     place:
       'Curtea interioară a Imobiliara Nord S.R.L., betonată, cu o rampă de descărcare. La 1,5 m de rampă se află o gură de scurgere de 40 × 40 cm.',
-    equipment:
-      'Autoutilitara Ford Transit CJ-12-RAP, cu rampă hidraulică, ITP valabilă până la 14.05.2027.',
-    circumstances:
-      'Curierul livra 3 colete conform foii de parcurs. Livrarea în curte era obișnuită, de două ori pe săptămână.',
     howItHappened:
       'La coborârea ultimului colet, victima a pășit înapoi și a căzut cu piciorul drept în gura de scurgere neacoperită.',
-    consequences: 'Fractură închisă a gleznei drepte, cu incapacitate temporară de muncă.',
-    cause: 'Gura de scurgere din curte nu era acoperită, semnalizată sau îngrădită.',
-    otherCauses: null,
-    otherFindings: null,
-    responsible: null,
-    sanctionProposals: null,
-    criminalProposals: 'Nu este cazul.',
     workAccident: true,
-    character:
-      'Evenimentul a avut loc în timpul îndeplinirii îndatoririlor de serviciu și este accident de muncă cu incapacitate temporară de muncă, conform art. 5 lit. g) din Legea 319/2006.',
-    registration: null,
-    measures: [
-      {
-        measure:
-          'Instruirea suplimentară a curierilor privind riscurile din zonele de descărcare ale clienților.',
-        deadline: '20.12.2026',
-        responsible: 'Ioana Petrescu',
-      },
-      {
-        measure: 'Revizuirea evaluării riscurilor pentru postul de curier.',
-        deadline: '31.12.2026',
-        responsible: 'Elena Rusu',
-      },
-    ],
-    reportingDeadline: '15.01.2027',
-    copies: null,
   },
   dossier: {
     documents: [
@@ -246,20 +155,13 @@ export const fullContext: WorkAccidentDocumentContext = {
     ],
   },
   letter: {
-    number: '412',
     date: '2026-12-15',
     recipient: 'Inspectoratul Teritorial de Muncă Cluj',
-    recipientAddress: 'Str. Constanța nr. 12, Cluj-Napoca, jud. Cluj',
-    attention: null,
-    subject: 'dosarul de cercetare a accidentului de muncă din 03.12.2026',
     items: [
       {
         title: 'Dosarul de cercetare a accidentului de muncă suferit de Andrei Mihăilescu',
-        pages: 19,
       },
     ],
-    purpose: 'Vă rugăm să avizați dosarul, conform art. 125 alin. (1) din H.G. 1425/2006.',
-    preparedBy: 'Cristina Dobre, Prevenire Plus S.R.L., 0740 000 111',
   },
 };
 
@@ -278,11 +180,8 @@ const unknownFacts: WorkAccidentVictim = {
   corCode: null,
   firstEmployedOn: null,
   occupationSince: null,
-  workplaceSince: null,
   lastTrainingOn: null,
   consequence: 'unknown',
-  injury: null,
-  hospital: null,
 };
 
 // Every fact a case can lack is missing, and four victims open a second block of annex 13.
@@ -323,10 +222,9 @@ export const sparseContext: WorkAccidentDocumentContext = {
       lastName: 'Georgescu-Vlădulescu',
       firstName: 'Ana-Maria',
       consequence: 'death',
-      diedAt: { date: '2026-12-04', time: null },
     },
   ],
-  commission: { decisionNumber: null, decisionDate: null, members: [] },
+  commission: { members: [] },
 };
 
 export const workAccidentSamples = () => [

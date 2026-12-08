@@ -41,7 +41,6 @@ describe('the data of an accident case', () => {
       age: '34 de ani',
       workSeniority: '14 ani și 3 luni',
       occupationSeniority: '7 ani și 9 luni',
-      workplaceSeniority: '5 ani și 5 luni',
     });
   });
 
@@ -111,7 +110,6 @@ describe('the data of an accident case', () => {
       report: {
         ...fullContext.report!,
         workAccident: false,
-        registration: full.report.registration,
       },
     });
     const report = printed(workAccidentTypeKeys.investigationReport, data);
@@ -121,16 +119,6 @@ describe('the data of an accident case', () => {
     expect(report).not.toContain('se înregistrează de Rapid Livrări');
     expect(report).not.toContain('un exemplar pentru');
     expect(data.report.copies).toBe('');
-  });
-
-  it('preserves empty strings in place of generated prose', () => {
-    const data = buildWorkAccidentDocumentData({
-      ...fullContext,
-      report: { ...fullContext.report!, registration: '', copies: '' },
-      letter: { ...fullContext.letter!, subject: '' },
-    });
-    expect(data.report).toMatchObject({ registration: '', copies: '' });
-    expect(data.letter.subject).toBe('');
   });
 
   it.each([
@@ -199,7 +187,7 @@ describe('the data of an accident case', () => {
     );
     expect(decision).toContain('semnătura și ștampila\nMihai Oprea');
     expect(printed(workAccidentTypeKeys.investigationReport, data)).toContain(
-      'Decizia nr. 27 din 03.12.2026 a Imobiliara Nord S.R.L.'
+      'Decizia nr. ______ din __________ a Imobiliara Nord S.R.L.'
     );
     expect(
       buildWorkAccidentDocumentData({ ...context, appointingEmployer: context.client })
@@ -249,15 +237,13 @@ describe('the data of an accident case', () => {
 
   it('leaves rows to fill in by hand where a list is still empty', () => {
     expect(sparse.commission.blankRows).toHaveLength(3);
-    expect(sparse.sceneChanges.blankRows).toHaveLength(3);
-    expect(sparse.report.blankMeasures).toHaveLength(3);
     expect(sparse.dossier.blankRows).toHaveLength(8);
     expect(full.commission.blankRows).toEqual([]);
   });
 
-  it('prints a death with its date as the consequence of an accident', () => {
+  it('prints each victim consequence in the communication summary', () => {
     expect(sparse.event.consequences.split('\n').at(-1)).toBe(
-      'GEORGESCU-VLĂDULESCU Ana-Maria: deces, la data de 04.12.2026'
+      'GEORGESCU-VLĂDULESCU Ana-Maria: deces'
     );
   });
 });
@@ -294,7 +280,6 @@ describe('the documents of an accident case', () => {
     expect(one).not.toContain('Victima 4');
     expect(four).toContain('Victima 6');
     expect(four).toContain('GEORGESCU-VLĂDULESCU');
-    expect(one).toContain('Numele/Funcția persoanei care comunică\nElena Rusu, Administrator');
     expect(one.indexOf('Numele/Funcția persoanei care comunică')).toBeGreaterThan(
       one.indexOf('Prenume')
     );
@@ -309,7 +294,7 @@ describe('the documents of an accident case', () => {
       'Dată în fața mea/noastră, azi',
       'Membru comisie de cercetare/inspector de muncă',
       'Conține 2 pagini',
-      'Posesor legitimație nr. 17/2026',
+      'Posesor legitimație nr. ______/______',
       'Membrii comisiei de cercetare a evenimentului',
       'fiul (fiica) lui',
       'posesor al BI/CI seria\nCI CJ',
