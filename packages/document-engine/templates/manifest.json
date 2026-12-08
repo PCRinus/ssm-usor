@@ -302,11 +302,11 @@
       "number": "14",
       "stage": 1,
       "typeKey": "signing_regulation_annex",
-      "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire",
+      "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor",
       "file": "14_signing_regulation_annex.docx",
       "change": {
-        "kind": "layout",
-        "note": "Fișierul nu mai numește alte fonturi decât Arial; aspectul rămâne același."
+        "kind": "legal",
+        "note": "Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează electronic cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei. O declarație semnată nu se mai modifică: o greșeală se corectează prin anularea ei și cererea uneia noi."
       }
     },
     {
@@ -325,8 +325,8 @@
       "title": "Act adițional privind semnarea electronică",
       "file": "act_aditional_semnare_electronica.docx",
       "change": {
-        "kind": "layout",
-        "note": "Numele părților apar îngroșat, numărul contractului se completează când este cunoscut, blocurile de semnătură sunt aliniate, cu numele reprezentantului și câmpuri de dată completate la semnarea electronică."
+        "kind": "legal",
+        "note": "Actul adițional acoperă și declarațiile pe care salariatul le dă în cercetarea unui eveniment, pe lângă fișele de instruire."
       }
     },
     {

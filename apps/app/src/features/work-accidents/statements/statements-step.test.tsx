@@ -1,0 +1,295 @@
+import { Toaster } from '@ssm-usor/ui/components/sonner';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import type { WorkAccidentStatementsResponse } from '@/api/generated/api';
+import { AuthContext } from '@/features/auth/auth-context';
+import type { AuthStore } from '@/features/auth/auth-store';
+import { createQueryClient } from '@/lib/query-client';
+import type { RouterContext } from '@/routes/__root';
+import { bodyOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
+import { makeSession } from '@/test/auth-fixture';
+
+import { StatementsStepBody } from './statements-step';
+
+const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+const caseId = 'c3c3c3c3-0000-4000-8000-000000000001';
+const base = `/clients/${clientId}/work-accidents/${caseId}/statements`;
+const ids = {
+  andrei: 'e1e1e1e1-0000-4000-8000-000000000001',
+  ioana: 'e1e1e1e1-0000-4000-8000-000000000002',
+  florin: 'e1e1e1e1-0000-4000-8000-000000000003',
+  cosmin: 'e1e1e1e1-0000-4000-8000-000000000004',
+};
+const victimId = 'f1f1f1f1-0000-4000-8000-000000000001';
+const statementIds = {
+  andrei: 'd4d4d4d4-0000-4000-8000-000000000001',
+  ioana: 'd4d4d4d4-0000-4000-8000-000000000002',
+  cosmin: 'd4d4d4d4-0000-4000-8000-000000000003',
+  florin: 'd4d4d4d4-0000-4000-8000-000000000004',
+};
+
+type Detail = WorkAccidentStatementsResponse['statements'][number];
+
+const detail = (overrides: Partial<Detail>): Detail => ({
+  id: statementIds.ioana,
+  role: 'witness',
+  state: 'requested',
+  declarantName: 'Ioana Pătrașcu',
+  employeeId: ids.ioana,
+  declarantJobTitle: 'gestionar',
+  outsideEmployerName: null,
+  victimId: null,
+  requestedAt: '2026-11-15T07:00:00Z',
+  notifiedAt: null,
+  notifiedChannel: null,
+  notifiedAddressHint: null,
+  signedAt: null,
+  filedAt: null,
+  filedByName: null,
+  voidedAt: null,
+  voidReason: null,
+  paperReceivedAt: null,
+  pageCount: null,
+  correctionReportedAt: null,
+  correctionNote: null,
+  files: [],
+  ...overrides,
+});
+
+const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
+  ({
+    canFile: true,
+    statements: [
+      detail({
+        id: statementIds.andrei,
+        role: 'victim',
+        state: 'in_dossier',
+        declarantName: 'Andrei Mihăilescu',
+        employeeId: ids.andrei,
+        declarantJobTitle: 'șofer',
+        victimId,
+        signedAt: '2026-11-17T08:00:00Z',
+        filedAt: '2026-11-18T07:15:00Z',
+        filedByName: 'Daniela Popescu',
+        files: ['signed', 'typed_copy'],
+      }),
+      detail({ state: 'signed', signedAt: '2026-11-17T16:42:00Z', files: ['signed'] }),
+      detail({
+        id: statementIds.cosmin,
+        declarantName: 'Cosmin Vlad',
+        employeeId: ids.cosmin,
+        declarantJobTitle: 'manipulant mărfuri',
+        notifiedAt: '2026-11-17T09:00:00Z',
+        notifiedChannel: 'sms',
+        notifiedAddressHint: '0744 ••• 318',
+      }),
+      detail({
+        id: statementIds.florin,
+        state: 'on_paper',
+        declarantName: 'Florin Stan',
+        employeeId: ids.florin,
+        declarantJobTitle: 'șef de tură',
+        paperReceivedAt: '2026-11-18T10:00:00Z',
+        pageCount: 2,
+        files: ['typed_copy'],
+      }),
+    ],
+    candidates: [
+      {
+        employeeId: ids.andrei,
+        name: 'Andrei Mihăilescu',
+        jobTitle: 'șofer',
+        workplace: 'Depozit Cluj',
+        victimId,
+        reach: 'participant',
+      },
+      {
+        employeeId: ids.ioana,
+        name: 'Ioana Pătrașcu',
+        jobTitle: 'gestionar',
+        workplace: 'Depozit Cluj',
+        victimId: null,
+        reach: 'participant',
+      },
+      {
+        employeeId: ids.cosmin,
+        name: 'Cosmin Vlad',
+        jobTitle: 'manipulant mărfuri',
+        workplace: 'Depozit Cluj',
+        victimId: null,
+        reach: 'participant',
+      },
+      {
+        employeeId: ids.florin,
+        name: 'Florin Stan',
+        jobTitle: 'șef de tură',
+        workplace: 'Depozit Cluj',
+        victimId: null,
+        reach: 'invitable',
+      },
+    ],
+    ...overrides,
+  }) satisfies WorkAccidentStatementsResponse;
+
+const snapshot = { status: 'ready', session: makeSession() };
+const auth = {
+  subscribe: () => () => {},
+  getSnapshot: () => snapshot,
+} as unknown as AuthStore;
+
+function mount() {
+  const queryClient = createQueryClient();
+  const context = {
+    auth,
+    queryClient,
+    apiRequest: { baseUrl: 'http://localhost:8787', getAccessToken: () => 'token' },
+  } satisfies RouterContext;
+  const root = createRootRouteWithContext<RouterContext>()({ component: () => <Outlet /> });
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/caz',
+    component: () => <StatementsStepBody clientId={clientId} caseId={caseId} />,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([page]),
+    context,
+    history: createMemoryHistory({ initialEntries: ['/caz'] }),
+  });
+  render(
+    <AuthContext.Provider value={auth}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+        <Toaster />
+      </QueryClientProvider>
+    </AuthContext.Provider>
+  );
+}
+
+installFetchMock();
+
+const rowOf = (name: string) =>
+  screen.getAllByTestId('statement-row').find((row) => row.textContent?.includes(name))!;
+
+describe('the statements step', () => {
+  it('shows each person with their state, and the action that state allows', async () => {
+    mockApi((_init, url) => (url.pathname === base ? Response.json(list()) : undefined));
+    mount();
+    await screen.findByTestId('statements-list');
+    expect(screen.getAllByTestId('statement-row').map((row) => row.dataset.state)).toEqual([
+      'in_dossier',
+      'signed',
+      'requested',
+      'on_paper',
+    ]);
+    expect(rowOf('Andrei').textContent).toContain('În dosar');
+    expect(within(rowOf('Andrei')).getByTestId('statement-download')).toBeTruthy();
+    expect(within(rowOf('Ioana')).getByTestId('statement-file')).toBeTruthy();
+    expect(rowOf('Cosmin').textContent).toContain('SMS la 0744 ••• 318');
+    expect(within(rowOf('Cosmin')).getByTestId('statement-resend')).toBeTruthy();
+    expect(rowOf('Florin').textContent).toContain('2 pagini');
+  });
+
+  it('offers „Pune în dosar” only to a member on the commission', async () => {
+    mockApi((_init, url) =>
+      url.pathname === base ? Response.json(list({ canFile: false })) : undefined
+    );
+    mount();
+    await screen.findByTestId('statements-list');
+    expect(within(rowOf('Ioana')).queryByTestId('statement-file')).toBeNull();
+  });
+
+  it('asks only workers without an open request, with the role each gives', async () => {
+    const user = userEvent.setup();
+    mockApi((init, url) => {
+      if (url.pathname !== base) return undefined;
+      if (init?.method === 'POST')
+        return Response.json({ ...list(), unreached: [] }, { status: 201 });
+      return Response.json(list());
+    });
+    mount();
+    await user.click(await screen.findByTestId('statements-request'));
+    const dialog = await screen.findByTestId('request-statements-dialog');
+    const offered = within(dialog)
+      .getAllByTestId('request-statements-candidate')
+      .map((row) => row.textContent);
+    expect(offered.some((text) => text?.includes('Cosmin Vlad'))).toBe(false);
+    await user.click(within(dialog).getByLabelText(/Andrei Mihăilescu/));
+    await user.click(within(dialog).getByLabelText(/Florin Stan/));
+    await user.click(within(dialog).getByTestId('request-statements-send'));
+    await waitFor(() => expect(requestsTo(base, 'POST')).toHaveLength(1));
+    expect(bodyOf(base, 'POST')).toEqual({
+      requests: [
+        { employeeId: ids.andrei, role: 'victim', victimId },
+        { employeeId: ids.florin, role: 'witness', victimId: null },
+      ],
+    });
+  });
+
+  it('puts a signed statement in the dossier with the member’s own code', async () => {
+    const user = userEvent.setup();
+    const sessionId = '5e5e5e5e-0000-4000-8000-000000000001';
+    mockApi((init, url) => {
+      if (url.pathname === base) return Response.json(list());
+      if (url.pathname === '/me/signing-sessions' && init?.method === 'POST')
+        return Response.json({
+          sessionId,
+          channel: 'email',
+          addressHint: 'd***@example.test',
+          expiresAt: '2026-11-18T08:10:00Z',
+          items: [],
+        });
+      if (url.pathname === `/me/signing-sessions/${sessionId}/sign`)
+        return Response.json({
+          signed: [],
+          failed: [],
+          agreements: [],
+          statements: [{ statementId: statementIds.ioana, signed: true, reason: null }],
+        });
+    });
+    mount();
+    await screen.findByTestId('statements-list');
+    await user.click(within(rowOf('Ioana')).getByTestId('statement-file'));
+    await user.click(await screen.findByTestId('file-statement-send'));
+    expect(bodyOf('/me/signing-sessions', 'POST')).toEqual({
+      requestIds: [],
+      statementIds: [statementIds.ioana],
+    });
+    await user.type(await screen.findByTestId('file-statement-code'), '123456');
+    await user.click(screen.getByTestId('file-statement-submit'));
+    await waitFor(() => expect(screen.queryByTestId('file-statement-dialog')).toBeNull());
+    expect(bodyOf(`/me/signing-sessions/${sessionId}/sign`, 'POST')).toEqual({ code: '123456' });
+  });
+
+  it('voids a statement with its reason and asks the same person again', async () => {
+    const user = userEvent.setup();
+    const voidPath = `${base}/${statementIds.ioana}/void`;
+    mockApi((_init, url) => {
+      if (url.pathname === base || url.pathname === voidPath) return Response.json(list());
+    });
+    mount();
+    await screen.findByTestId('statements-list');
+    await user.click(within(rowOf('Ioana')).getByTestId('statement-more'));
+    await user.click(await screen.findByTestId('statement-void'));
+    await user.type(
+      await screen.findByTestId('void-statement-reason'),
+      'A scris despre alt eveniment.'
+    );
+    await user.click(screen.getByTestId('void-statement-confirm'));
+    await waitFor(() => expect(requestsTo(voidPath, 'POST')).toHaveLength(1));
+    expect(bodyOf(voidPath, 'POST')).toEqual({
+      reason: 'A scris despre alt eveniment.',
+      requestAgain: true,
+    });
+  });
+});

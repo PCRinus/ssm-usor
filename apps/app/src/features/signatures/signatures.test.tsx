@@ -2127,6 +2127,7 @@ describe('signing from the Semnături place', () => {
           signed: [{ requestId: firstId, agreementState: null }],
           failed: [{ requestId: secondId, reason: 'missing_sheet_data' }],
           agreements: [],
+          statements: [],
         });
       },
     });
@@ -2372,6 +2373,7 @@ describe('signing from the Semnături place', () => {
           signed: [{ requestId: firstId, agreementState: null }],
           failed: [{ requestId: secondId, reason: 'request_not_pending' }],
           agreements: [],
+          statements: [],
         }),
     });
     await user.type(await askForCode(user, dialog), '123456');

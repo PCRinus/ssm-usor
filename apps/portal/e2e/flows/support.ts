@@ -29,6 +29,7 @@ export async function api<T>(
   if (!response.ok) {
     throw new Error(`${init.method} ${path}: ${response.status} ${await response.text()}`);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -87,6 +88,7 @@ export async function createProvider(
     clientId: client.data.id as string,
     organizationId: organization.data.id as string,
     userId: user.data.user.id,
+    email,
   };
 }
 

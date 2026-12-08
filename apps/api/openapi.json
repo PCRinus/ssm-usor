@@ -27604,6 +27604,426 @@
         },
         "required": ["id", "domain", "test", "finishedAt", "score", "total", "passed", "mistakes"]
       },
+      "PortalStatementList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["victim", "witness", "other", "medical_declaration"]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "requestedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "requestedByName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "signedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "role",
+                "state",
+                "occurredAt",
+                "requestedAt",
+                "requestedByName",
+                "signedAt"
+              ]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "PortalStatementResponse": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": ["victim", "witness", "other", "medical_declaration"]
+              },
+              "state": {
+                "type": "string",
+                "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "requestedByName": {
+                "type": "string",
+                "nullable": true
+              },
+              "signedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "clientName": {
+                "type": "string"
+              },
+              "event": {
+                "type": "object",
+                "properties": {
+                  "occurredAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "place": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "involved": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["occurredAt", "place", "involved"]
+              },
+              "declarant": {
+                "type": "object",
+                "properties": {
+                  "lastName": {
+                    "type": "string"
+                  },
+                  "firstName": {
+                    "type": "string"
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  },
+                  "birthPlace": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "homeAddress": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "profession": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "employer": {
+                    "type": "string"
+                  },
+                  "employedSince": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  },
+                  "jobTitle": {
+                    "type": "string"
+                  },
+                  "workplace": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "lastName",
+                  "firstName",
+                  "cnp",
+                  "birthDate",
+                  "birthPlace",
+                  "homeAddress",
+                  "profession",
+                  "employer",
+                  "employedSince",
+                  "jobTitle",
+                  "workplace"
+                ]
+              },
+              "draft": {
+                "type": "object",
+                "properties": {
+                  "parentOneFirstName": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "parentTwoFirstName": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "idDocumentType": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": ["ci", "passport", "residence_permit", null]
+                  },
+                  "idDocumentSeries": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "idDocumentNumber": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 30
+                  },
+                  "idDocumentIssuer": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "idDocumentIssuedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  },
+                  "missingWorkerFields": {
+                    "type": "object",
+                    "properties": {
+                      "cnp": {
+                        "type": "string",
+                        "pattern": "^\\d{13}$"
+                      },
+                      "birthDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "birthPlace": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "homeAddress": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "profession": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    }
+                  },
+                  "statementText": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 20000
+                  }
+                },
+                "required": [
+                  "parentOneFirstName",
+                  "parentTwoFirstName",
+                  "idDocumentType",
+                  "idDocumentSeries",
+                  "idDocumentNumber",
+                  "idDocumentIssuer",
+                  "idDocumentIssuedOn",
+                  "missingWorkerFields",
+                  "statementText"
+                ]
+              },
+              "idPhotoUploaded": {
+                "type": "boolean"
+              },
+              "correctionReportedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "signing": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": ["email", "sms", null]
+                  },
+                  "addressHint": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "blocked": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": ["sms_on_trial", "no_address", null]
+                  }
+                },
+                "required": ["channel", "addressHint", "blocked"]
+              }
+            },
+            "required": [
+              "id",
+              "role",
+              "state",
+              "occurredAt",
+              "requestedAt",
+              "requestedByName",
+              "signedAt",
+              "clientName",
+              "event",
+              "declarant",
+              "draft",
+              "idPhotoUploaded",
+              "correctionReportedAt",
+              "signing"
+            ]
+          }
+        },
+        "required": ["statement"]
+      },
+      "PortalStatementDraft": {
+        "type": "object",
+        "properties": {
+          "parentOneFirstName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "parentTwoFirstName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "idDocumentType": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["ci", "passport", "residence_permit", null]
+          },
+          "idDocumentSeries": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "idDocumentNumber": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "idDocumentIssuer": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "idDocumentIssuedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "missingWorkerFields": {
+            "type": "object",
+            "properties": {
+              "cnp": {
+                "type": "string",
+                "pattern": "^\\d{13}$"
+              },
+              "birthDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "birthPlace": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "homeAddress": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "profession": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            }
+          },
+          "statementText": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "parentOneFirstName",
+          "parentTwoFirstName",
+          "idDocumentType",
+          "idDocumentSeries",
+          "idDocumentNumber",
+          "idDocumentIssuer",
+          "idDocumentIssuedOn",
+          "missingWorkerFields",
+          "statementText"
+        ]
+      },
+      "ReportPortalStatementCorrection": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": ["note"]
+      },
+      "PortalStatementPhotoResponse": {
+        "type": "object",
+        "properties": {
+          "idPhotoUploaded": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["idPhotoUploaded"]
+      },
       "SignerCandidatesResponse": {
         "type": "object",
         "properties": {
@@ -28331,6 +28751,24 @@
                     }
                   },
                   "required": ["kind", "employeeId", "party"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["statement"]
+                    },
+                    "statementId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "party": {
+                      "type": "string",
+                      "enum": ["declarant", "commission_member"]
+                    }
+                  },
+                  "required": ["kind", "statementId", "party"]
                 }
               ]
             }
@@ -28350,6 +28788,14 @@
             "maxItems": 30
           },
           "agreementEmployeeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 30
+          },
+          "statementIds": {
             "type": "array",
             "items": {
               "type": "string",
@@ -28403,6 +28849,8 @@
                     "request_not_pending",
                     "agreement_not_awaiting",
                     "agreement_changed",
+                    "statement_not_awaiting",
+                    "statement_changed",
                     "missing_document_data",
                     "client_archived",
                     "signer_not_of_client",
@@ -28448,6 +28896,8 @@
                     "request_not_pending",
                     "agreement_not_awaiting",
                     "agreement_changed",
+                    "statement_not_awaiting",
+                    "statement_changed",
                     "missing_document_data",
                     "client_archived",
                     "signer_not_of_client",
@@ -28482,9 +28932,53 @@
               },
               "required": ["employeeId", "party", "signed", "reason", "agreementState"]
             }
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "statementId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "signed": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "request_not_pending",
+                    "agreement_not_awaiting",
+                    "agreement_changed",
+                    "statement_not_awaiting",
+                    "statement_changed",
+                    "missing_document_data",
+                    "client_archived",
+                    "signer_not_of_client",
+                    "sheet_busy",
+                    "slot_not_on_sheet",
+                    "missing_sheet_data",
+                    "row_locked",
+                    "already_signed",
+                    "locked_field",
+                    "unknown_fields",
+                    "cannot_certify",
+                    "signer_refused",
+                    "signer_unavailable",
+                    "pdf_unavailable",
+                    "template_missing",
+                    "signing_failed",
+                    null
+                  ]
+                }
+              },
+              "required": ["statementId", "signed", "reason"]
+            }
           }
         },
-        "required": ["signed", "failed", "agreements"]
+        "required": ["signed", "failed", "agreements", "statements"]
       },
       "SignCodeRequest": {
         "type": "object",
@@ -30978,6 +31472,486 @@
           }
         },
         "required": ["ending"]
+      },
+      "WorkAccidentStatementsResponse": {
+        "type": "object",
+        "properties": {
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["victim", "witness", "other", "medical_declaration"]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+                },
+                "declarantName": {
+                  "type": "string"
+                },
+                "employeeId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "declarantJobTitle": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "outsideEmployerName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "victimId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "requestedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "notifiedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "notifiedChannel": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["email", "sms", null]
+                },
+                "notifiedAddressHint": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "signedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "filedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "filedByName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "voidedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "voidReason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "paperReceivedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "pageCount": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "correctionReportedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "correctionNote": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["signed", "typed_copy", "paper_original", "id_photo"]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "role",
+                "state",
+                "declarantName",
+                "employeeId",
+                "declarantJobTitle",
+                "outsideEmployerName",
+                "victimId",
+                "requestedAt",
+                "notifiedAt",
+                "notifiedChannel",
+                "notifiedAddressHint",
+                "signedAt",
+                "filedAt",
+                "filedByName",
+                "voidedAt",
+                "voidReason",
+                "paperReceivedAt",
+                "pageCount",
+                "correctionReportedAt",
+                "correctionNote",
+                "files"
+              ]
+            }
+          },
+          "canFile": {
+            "type": "boolean"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "employeeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "jobTitle": {
+                  "type": "string"
+                },
+                "workplace": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "victimId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "reach": {
+                  "type": "string",
+                  "enum": ["participant", "invitable", "unreachable"]
+                }
+              },
+              "required": ["employeeId", "name", "jobTitle", "workplace", "victimId", "reach"]
+            }
+          }
+        },
+        "required": ["statements", "canFile", "candidates"]
+      },
+      "RequestWorkAccidentStatementsResponse": {
+        "type": "object",
+        "properties": {
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["victim", "witness", "other", "medical_declaration"]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+                },
+                "declarantName": {
+                  "type": "string"
+                },
+                "employeeId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "declarantJobTitle": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "outsideEmployerName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "victimId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "requestedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "notifiedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "notifiedChannel": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["email", "sms", null]
+                },
+                "notifiedAddressHint": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "signedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "filedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "filedByName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "voidedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "voidReason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "paperReceivedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "pageCount": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "correctionReportedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "correctionNote": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["signed", "typed_copy", "paper_original", "id_photo"]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "role",
+                "state",
+                "declarantName",
+                "employeeId",
+                "declarantJobTitle",
+                "outsideEmployerName",
+                "victimId",
+                "requestedAt",
+                "notifiedAt",
+                "notifiedChannel",
+                "notifiedAddressHint",
+                "signedAt",
+                "filedAt",
+                "filedByName",
+                "voidedAt",
+                "voidReason",
+                "paperReceivedAt",
+                "pageCount",
+                "correctionReportedAt",
+                "correctionNote",
+                "files"
+              ]
+            }
+          },
+          "canFile": {
+            "type": "boolean"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "employeeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "jobTitle": {
+                  "type": "string"
+                },
+                "workplace": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "victimId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "reach": {
+                  "type": "string",
+                  "enum": ["participant", "invitable", "unreachable"]
+                }
+              },
+              "required": ["employeeId", "name", "jobTitle", "workplace", "victimId", "reach"]
+            }
+          },
+          "unreached": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": ["statements", "canFile", "candidates", "unreached"]
+      },
+      "RequestWorkAccidentStatementsRequest": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "employeeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["victim", "witness", "other"]
+                },
+                "victimId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                }
+              },
+              "required": ["employeeId", "role", "victimId"]
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": ["requests"]
+      },
+      "PaperWorkAccidentStatementRequest": {
+        "type": "object",
+        "properties": {
+          "statementId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "declarant": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["employee"]
+                  },
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["type", "employeeId"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["outside"]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "employerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "name", "employerName"]
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "role": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["victim", "witness", "other", null]
+          },
+          "victimId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "statementText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "pageCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        },
+        "required": ["statementId", "declarant", "role", "victimId", "statementText", "pageCount"]
+      },
+      "VoidWorkAccidentStatementRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "requestAgain": {
+            "type": "boolean"
+          }
+        },
+        "required": ["reason", "requestAgain"]
+      },
+      "WorkAccidentStatementLinkResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresInSeconds": {
+            "type": "integer"
+          }
+        },
+        "required": ["url", "expiresInSeconds"]
       }
     },
     "parameters": {}
@@ -61723,6 +62697,600 @@
         }
       }
     },
+    "/portal/participants/{participantId}/work-accident-statements": {
+      "get": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "listPortalStatements",
+        "summary": "The statements asked of the participant, open ones first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalStatementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or the statement is not asked of it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The statement is signed, voided or its case closed (reason `statement_not_awaiting`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/work-accident-statements/{statementId}": {
+      "get": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getPortalStatement",
+        "summary": "A statement's form: what the app holds, the draft, and how the code would go",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statement as its form shows it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalStatementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or the statement is not asked of it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The statement is signed, voided or its case closed (reason `statement_not_awaiting`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/work-accident-statements/{statementId}/draft": {
+      "put": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "savePortalStatementDraft",
+        "summary": "Save what the declarant has written so far",
+        "description": "A field the worker record already holds is ignored under `missingWorkerFields`: it shows read-only.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalStatementDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The statement as its form shows it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalStatementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or the statement is not asked of it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The statement is signed, voided or its case closed (reason `statement_not_awaiting`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/work-accident-statements/{statementId}/correction": {
+      "post": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "reportPortalStatementCorrection",
+        "summary": "Tell the specialist that data the app holds is wrong; nothing else changes",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportPortalStatementCorrection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The statement as its form shows it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalStatementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or the statement is not asked of it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The statement is signed, voided or its case closed (reason `statement_not_awaiting`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/work-accident-statements/{statementId}/id-photo": {
+      "put": {
+        "tags": ["portal"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "uploadPortalStatementIdPhoto",
+        "summary": "Keep the photo of the ID document with the statement",
+        "description": "Only the members on the case commission can read it; it is deleted when it has served.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The photo is kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalStatementPhotoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or the statement is not asked of it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The statement is signed, voided or its case closed (reason `statement_not_awaiting`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/clients/{clientId}/signer-candidates": {
       "get": {
         "operationId": "listSignerCandidates",
@@ -67444,6 +69012,893 @@
           },
           "409": {
             "description": "The case or client is read-only, the record changed, or the action conflicts with the current state; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/statements": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "listWorkAccidentStatements",
+        "summary": "List the statements of an accident case, with the workers who can be asked",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statements, oldest request first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentStatementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "requestWorkAccidentStatements",
+        "summary": "Ask workers for statements in the portal",
+        "description": "A worker in the portal gets a message; a worker who is not yet is invited to it. Requests that reached nobody are listed under `unreached`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestWorkAccidentStatementsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The statements after the requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestWorkAccidentStatementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/statements/paper": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "recordPaperWorkAccidentStatement",
+        "summary": "Record a statement given on paper, with its typed text",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperWorkAccidentStatementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The statements with the paper one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentStatementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/statements/{statementId}/resend": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "resendWorkAccidentStatement",
+        "summary": "Send the request for a statement again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statements after the resend",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentStatementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/statements/{statementId}/void": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "voidWorkAccidentStatement",
+        "summary": "Void a statement, and optionally ask the same person again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidWorkAccidentStatementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The statements after the void",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentStatementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/statements/{statementId}/paper-original": {
+      "put": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "uploadWorkAccidentStatementPaperOriginal",
+        "summary": "Upload the scan of a statement given on paper",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "required": true,
+            "name": "fileName",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The statements with the scan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentStatementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/work-accidents/{caseId}/statements/{statementId}/files/{kind}": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getWorkAccidentStatementFileLink",
+        "summary": "A short-lived download link to a file of a statement",
+        "description": "The ID photo is readable only by members on the case commission.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "caseId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["signed", "typed_copy", "paper_original", "id_photo"]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAccidentStatementLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path, query, or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client, case or statement was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The case is closed or the client archived, or the statement is not in a state that allows this; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

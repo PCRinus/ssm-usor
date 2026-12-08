@@ -57,6 +57,24 @@ import {
   updateWorkAccidentStepRoute,
   uploadWorkAccidentEvidenceRoute,
 } from './routes';
+import {
+  getWorkAccidentStatementFileRoute,
+  listWorkAccidentStatementsRoute,
+  recordPaperWorkAccidentStatementRoute,
+  requestWorkAccidentStatementsRoute,
+  resendWorkAccidentStatementRoute,
+  uploadPaperOriginalRoute,
+  voidWorkAccidentStatementRoute,
+} from './statement-routes';
+import {
+  getWorkAccidentStatementFileLink,
+  listWorkAccidentStatements,
+  recordPaperWorkAccidentStatement,
+  requestWorkAccidentStatements,
+  resendWorkAccidentStatement,
+  uploadPaperOriginal,
+  voidWorkAccidentStatement,
+} from './statements';
 
 export const workAccidentsRouter = createRouter()
   .openapi(listWorkAccidentDocumentsRoute, listWorkAccidentDocuments)
@@ -82,4 +100,11 @@ export const workAccidentsRouter = createRouter()
   .openapi(deleteWorkAccidentEvidenceRoute, deleteWorkAccidentEvidence)
   .openapi(closeWorkAccidentRoute, closeWorkAccident)
   .openapi(reopenWorkAccidentRoute, reopenWorkAccident)
-  .openapi(deleteWorkAccidentRoute, deleteWorkAccident);
+  .openapi(deleteWorkAccidentRoute, deleteWorkAccident)
+  .openapi(listWorkAccidentStatementsRoute, listWorkAccidentStatements)
+  .openapi(requestWorkAccidentStatementsRoute, requestWorkAccidentStatements)
+  .openapi(recordPaperWorkAccidentStatementRoute, recordPaperWorkAccidentStatement)
+  .openapi(resendWorkAccidentStatementRoute, resendWorkAccidentStatement)
+  .openapi(voidWorkAccidentStatementRoute, voidWorkAccidentStatement)
+  .openapi(uploadPaperOriginalRoute, uploadPaperOriginal)
+  .openapi(getWorkAccidentStatementFileRoute, getWorkAccidentStatementFileLink);

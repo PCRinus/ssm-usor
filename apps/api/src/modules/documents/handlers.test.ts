@@ -1365,7 +1365,8 @@ describe('POST /clients/{clientId}/documents/generate', () => {
   it('makes the annex on the electronic signature only for a client with participants', async () => {
     const annexTemplate = {
       type_key: 'signing_regulation_annex',
-      title: 'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire',
+      title:
+        'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor',
       document_template_versions: [
         { id: 'v5', version: 1, storage_path: 'built-in/signing_regulation_annex/one.docx' },
       ],

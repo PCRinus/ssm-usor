@@ -39,6 +39,8 @@ topics:
 sources:
   - docs/architecture/adr-022-participants-and-the-portal.md
   - docs/architecture/adr-023-advanced-electronic-signature.md
+  - docs/architecture/adr-050-work-accidents.md
+  - packages/document-engine/tools/import/signing.ro.json
   - docs/architecture/adr-032-employees-imported-from-training-sheets.md
   - packages/contracts/src/participants.ts
   - apps/app/src/features/participants/employee-portal-card.tsx
@@ -190,11 +192,11 @@ La un client arhivat pagina rămâne de citit: nu mai inviți pe nimeni, nu retr
 
 ## Actul adițional privind semnarea electronică
 
-Actul adițional la contractul individual de muncă e acordul lucrătorului de a semna electronic fișele de instruire. HG 1425/2006, art. 81, cere ca procedura semnării electronice a fișei să fie cuprinsă în contractul individual de muncă (alin. (3²)). Actul adițional modifică contractul, care se modifică doar prin acordul părților (Codul muncii, art. 41 alin. (1)), iar angajatorul nu-l poate obliga pe lucrător să-l semneze electronic (art. 16 alin. (1⁶)). De aceea fiecare lucrător își dă acordul separat.
+Actul adițional la contractul individual de muncă e acordul lucrătorului de a semna electronic fișele de instruire și declarațiile pe care le dă în cercetarea unui eveniment. HG 1425/2006, art. 81, cere ca procedura semnării electronice a fișei să fie cuprinsă în contractul individual de muncă (alin. (3²)). Actul adițional modifică contractul, care se modifică doar prin acordul părților (Codul muncii, art. 41 alin. (1)), iar angajatorul nu-l poate obliga pe lucrător să-l semneze electronic (art. 16 alin. (1⁶)). De aceea fiecare lucrător își dă acordul separat.
 
 Lucrătorul semnează actul în portal, unde îl găsește de la prima autentificare, înaintea oricărei instruiri. Apoi administratorul clientului îl contrasemnează în portal pentru angajator, pentru că la modificarea contractului părțile folosesc același tip de semnătură: dacă lucrătorul semnează electronic, semnează electronic și angajatorul (Codul muncii, art. 16 alin. (1⁷)).
 
-Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile. Lipsa apare ca avertisment, **Act adițional nesemnat**, pe pagina lui și în portal, dar nu blochează nimic. Pe pagina lucrătorului, avertismentul stă și în capul paginii, iar tabul **Portal** are un triunghi galben; după semnătura lucrătorului, până contrasemnează administratorul, scrie **Act adițional așteaptă angajatorul**. Capul paginii nu-l arată la un lucrător fără acces și fără invitație în portal, după revenirea la semnarea de mână, la un fost lucrător și la un client arhivat.
+Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile și declarațiile. Lipsa apare ca avertisment, **Act adițional nesemnat**, pe pagina lui și în portal, dar nu blochează nimic. Pe pagina lucrătorului, avertismentul stă și în capul paginii, iar tabul **Portal** are un triunghi galben; după semnătura lucrătorului, până contrasemnează administratorul, scrie **Act adițional așteaptă angajatorul**. Capul paginii nu-l arată la un lucrător fără acces și fără invitație în portal, după revenirea la semnarea de mână, la un fost lucrător și la un client arhivat.
 
 ### Stările actului adițional
 
@@ -242,6 +244,6 @@ Revenirea are efect din momentul în care o înregistrezi, nu din data cererii: 
 
 ### Anexa 14 la regulamentul intern
 
-Angajatorul hotărăște în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). În setul SSM, asta face anexa 14 la regulamentul intern, care se aplică unui client cu participanți în portal.
+Angajatorul hotărăște în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). În setul SSM, asta face anexa 14 la regulamentul intern, care se aplică unui client cu participanți în portal. Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei de cercetare.
 
 Cât timp anexa nu e emisă, panoul actului adițional arată un rând galben și te trimite la **Documentație SSM**. Emite anexa odată cu actele adiționale.

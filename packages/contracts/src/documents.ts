@@ -201,7 +201,7 @@ export const occupationalSafetyDocumentTitles = {
   ssm_duties:
     'Atribuții și răspunderi în domeniul securității și sănătății în muncă – anexe la fișele posturilor',
   signing_regulation_annex:
-    'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire',
+    'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor',
 } as const satisfies Record<DocumentTypeKey, string>;
 
 /**

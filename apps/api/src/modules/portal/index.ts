@@ -32,6 +32,20 @@ import {
   setPortalLanguageRoute,
 } from './routes';
 import {
+  getPortalStatementRoute,
+  listPortalStatementsRoute,
+  reportPortalStatementCorrectionRoute,
+  savePortalStatementDraftRoute,
+  uploadPortalStatementIdPhotoRoute,
+} from './statement-routes';
+import {
+  getPortalStatement,
+  listPortalStatements,
+  reportPortalStatementCorrection,
+  savePortalStatementDraft,
+  uploadPortalStatementIdPhoto,
+} from './statements';
+import {
   answerPortalTestAttempt,
   finishPortalTestAttempt,
   getPortalMaterial,
@@ -77,4 +91,9 @@ export const portalRouter = createRouter()
   .openapi(getPortalMaterialRoute, getPortalMaterial)
   .openapi(getPortalMaterialLinkRoute, getPortalMaterialLink)
   .openapi(getPortalTestSheetRoute, getPortalTestSheet)
-  .openapi(getPortalTestSheetLinkRoute, getPortalTestSheetLink);
+  .openapi(getPortalTestSheetLinkRoute, getPortalTestSheetLink)
+  .openapi(listPortalStatementsRoute, listPortalStatements)
+  .openapi(getPortalStatementRoute, getPortalStatement)
+  .openapi(savePortalStatementDraftRoute, savePortalStatementDraft)
+  .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection)
+  .openapi(uploadPortalStatementIdPhotoRoute, uploadPortalStatementIdPhoto);

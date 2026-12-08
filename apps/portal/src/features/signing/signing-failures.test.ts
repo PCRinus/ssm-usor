@@ -135,7 +135,12 @@ describe('outcomesOf', () => {
   });
 
   it('counts an agreement the answer does not mention as not signed', () => {
-    const result = { signed: [], failed: [], agreements: [] } as unknown as SignSessionResponse;
+    const result = {
+      signed: [],
+      failed: [],
+      agreements: [],
+      statements: [],
+    } as unknown as SignSessionResponse;
     expect(outcomesOf([agreement], result)).toEqual([
       { item: agreement, signed: false, reason: null },
     ]);

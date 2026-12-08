@@ -283,6 +283,7 @@ describe('test-sheet requests', () => {
       ],
       failed: [],
       agreements: [],
+      statements: [],
     });
     const user = await askForCode();
     expect(createPortalSigningSession).toHaveBeenCalledWith(
@@ -305,6 +306,7 @@ describe('test-sheet requests', () => {
       signed: [{ requestId: testSheetRequest.id, agreementState: 'generated' }],
       failed: [],
       agreements: [],
+      statements: [],
     });
     const user = await askForCode();
     await user.type(screen.getByTestId('signing-code'), '123456');
@@ -383,6 +385,7 @@ describe('the signing screen', () => {
     vi.mocked(signPortalSigningSession)
       .mockRejectedValueOnce(refusal('code_invalid', 'Wrong code.', { attemptsLeft: 2 }))
       .mockResolvedValueOnce({
+        statements: [],
         signed: [{ requestId: requestA.id, agreementState: 'generated' }],
         failed: [{ requestId: requestB.id, reason: 'sheet_busy' }],
         agreements: [
@@ -441,6 +444,7 @@ describe('the signing screen', () => {
   it('says what one signed item was, by its kind and whose record it is', async () => {
     mockQuery(useListPortalSignatureRequests, { items: [] });
     vi.mocked(signPortalSigningSession).mockResolvedValueOnce({
+      statements: [],
       signed: [],
       failed: [],
       agreements: [
@@ -653,6 +657,7 @@ describe('an outdated portal while signing', () => {
   it('says what is signed stays signed when the retry after a partial signing is refused', async () => {
     vi.mocked(signPortalSigningSession)
       .mockResolvedValueOnce({
+        statements: [],
         signed: [{ requestId: requestA.id, agreementState: 'generated' }],
         failed: [{ requestId: requestB.id, reason: 'sheet_busy' }],
         agreements: [

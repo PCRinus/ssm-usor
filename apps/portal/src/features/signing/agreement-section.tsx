@@ -37,8 +37,8 @@ export function AgreementSection({ participation }: { participation: Participati
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           <Trans>
-            Actul adițional la contractul de muncă prin care accepți să semnezi fișele de instruire
-            în portal.
+            Actul adițional la contractul de muncă prin care accepți să semnezi în portal fișele de
+            instruire și declarațiile date în cercetarea unui eveniment.
           </Trans>
         </p>
       </div>

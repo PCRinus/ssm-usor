@@ -1,0 +1,262 @@
+import { countOf } from '@ssm-usor/contracts';
+import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
+import {
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@ssm-usor/ui/components/dialog';
+import { Input } from '@ssm-usor/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
+import { Notice } from '@ssm-usor/ui/components/notice';
+import { Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+
+import {
+  getListWorkAccidentStatementsQueryKey,
+  requestWorkAccidentStatements,
+  type WorkAccidentStatementsResponse,
+} from '@/api/generated/api';
+import { useApi } from '@/api/use-api';
+import { useHoldOpen } from '@/components/close-guard';
+import { FormDialog } from '@/components/form-dialog';
+
+import { type StatementCandidate, statementFailure } from './statement-format';
+
+type AskedRole = 'victim' | 'witness' | 'other';
+
+export type RequestStatementsDialogProps = {
+  clientId: string;
+  caseId: string;
+  candidates: StatementCandidate[];
+  // The API refuses a second open request for a worker, so those are not offered.
+  waitingEmployeeIds: ReadonlySet<string>;
+  open: boolean;
+  onClose: () => void;
+};
+
+export function RequestStatementsDialog(props: RequestStatementsDialogProps) {
+  return (
+    <FormDialog open={props.open} onClose={props.onClose}>
+      {props.open && <RequestForm {...props} />}
+    </FormDialog>
+  );
+}
+
+function RequestForm({
+  clientId,
+  caseId,
+  candidates,
+  waitingEmployeeIds,
+  onClose,
+}: RequestStatementsDialogProps) {
+  const { request, queryClient, key } = useApi();
+  const [search, setSearch] = useState('');
+  const [chosen, setChosen] = useState<Map<string, AskedRole>>(new Map());
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [unreached, setUnreached] = useState<string[] | null>(null);
+  useHoldOpen(busy);
+
+  const askable = useMemo(
+    () => candidates.filter((candidate) => !waitingEmployeeIds.has(candidate.employeeId)),
+    [candidates, waitingEmployeeIds]
+  );
+  const shown = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase('ro');
+    if (!needle) return askable;
+    return askable.filter((candidate) =>
+      `${candidate.name} ${candidate.jobTitle} ${candidate.workplace ?? ''}`
+        .toLocaleLowerCase('ro')
+        .includes(needle)
+    );
+  }, [askable, search]);
+
+  function toggle(candidate: StatementCandidate, on: boolean) {
+    setChosen((current) => {
+      const next = new Map(current);
+      if (on) next.set(candidate.employeeId, candidate.victimId ? 'victim' : 'witness');
+      else next.delete(candidate.employeeId);
+      return next;
+    });
+  }
+
+  async function send() {
+    if (chosen.size === 0 || busy) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const byId = new Map(candidates.map((candidate) => [candidate.employeeId, candidate]));
+      const response = await requestWorkAccidentStatements(
+        clientId,
+        caseId,
+        {
+          requests: [...chosen].map(([employeeId, role]) => ({
+            employeeId,
+            role,
+            victimId: role === 'victim' ? (byId.get(employeeId)?.victimId ?? null) : null,
+          })),
+        },
+        request
+      );
+      const { unreached: missed, ...list } = response;
+      queryClient.setQueryData<WorkAccidentStatementsResponse>(
+        key(getListWorkAccidentStatementsQueryKey(clientId, caseId)),
+        list
+      );
+      if (missed.length === 0) return onClose();
+      setUnreached(
+        list.statements
+          .filter((statement) => missed.includes(statement.id))
+          .map((statement) => statement.declarantName)
+      );
+    } catch (cause) {
+      setFailure(statementFailure(cause, 'Nu am putut trimite cererile. Încearcă din nou.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (unreached) {
+    return (
+      <DialogContent data-testid="request-statements-dialog" className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Cererile sunt trimise</DialogTitle>
+          <DialogDescription>
+            Unele cereri nu au ajuns la nimeni, pentru că lucrătorul nu are e-mail sau telefon.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <Notice variant="warning" data-testid="request-statements-unreached">
+            {unreached.join(', ')}: adaugă un e-mail sau un telefon în datele lucrătorului și
+            trimite din nou, sau ia declarația pe hârtie.
+          </Notice>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" onClick={onClose}>
+            Am înțeles
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    );
+  }
+
+  return (
+    <DialogContent data-testid="request-statements-dialog" className="sm:max-w-xl">
+      <DialogHeader>
+        <DialogTitle>Cere declarații</DialogTitle>
+        <DialogDescription>
+          Lucrătorii din portal primesc cererea pe e-mail sau prin SMS. Ceilalți primesc întâi
+          invitația în portal.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody className="grid gap-3">
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="Caută un lucrător"
+            placeholder="Caută un lucrător"
+            className="pl-9"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        {askable.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Toți lucrătorii activi au deja o declarație cerută.
+          </p>
+        ) : (
+          <ul
+            className="max-h-80 divide-y overflow-y-auto rounded-md border"
+            data-testid="request-statements-candidates"
+          >
+            {shown.map((candidate) => {
+              const role = chosen.get(candidate.employeeId);
+              const id = `ask-${candidate.employeeId}`;
+              return (
+                <li
+                  key={candidate.employeeId}
+                  data-testid="request-statements-candidate"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5"
+                >
+                  <Checkbox
+                    id={id}
+                    checked={role !== undefined}
+                    onCheckedChange={(checked) => toggle(candidate, checked === true)}
+                  />
+                  <label htmlFor={id} className="min-w-0 flex-1 text-sm">
+                    <span className="font-medium">{candidate.name}</span>
+                    <span className="text-muted-foreground">
+                      , {[candidate.jobTitle, candidate.workplace].filter(Boolean).join(', ')}
+                    </span>
+                    {candidate.reach !== 'participant' && (
+                      <span className="block text-xs text-muted-foreground">
+                        {candidate.reach === 'invitable'
+                          ? 'Nu e încă în portal: primește invitația.'
+                          : 'Nu are e-mail sau telefon: declarația se ia pe hârtie.'}
+                      </span>
+                    )}
+                  </label>
+                  {role !== undefined && (
+                    <div className="basis-full pl-7 sm:w-36 sm:shrink-0 sm:basis-auto sm:pl-0">
+                      <NativeSelect
+                        size="sm"
+                        aria-label={`Rolul lui ${candidate.name}`}
+                        value={role}
+                        onChange={(event) =>
+                          setChosen((current) =>
+                            new Map(current).set(
+                              candidate.employeeId,
+                              event.target.value as AskedRole
+                            )
+                          )
+                        }
+                      >
+                        {candidate.victimId && (
+                          <NativeSelectOption value="victim">Victimă</NativeSelectOption>
+                        )}
+                        <NativeSelectOption value="witness">Martor</NativeSelectOption>
+                        <NativeSelectOption value="other">Altă persoană</NativeSelectOption>
+                      </NativeSelect>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="text-sm text-muted-foreground">
+          Persoanele din afara firmei dau declarația pe hârtie: încarc-o din pasul declarațiilor.
+        </p>
+      </DialogBody>
+      {failure && (
+        <Notice variant="destructive" data-testid="request-statements-error">
+          {failure}
+        </Notice>
+      )}
+      <DialogFooter>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          Renunță
+        </Button>
+        <Button
+          type="button"
+          data-testid="request-statements-send"
+          disabled={busy || chosen.size === 0}
+          onClick={() => void send()}
+        >
+          {busy
+            ? 'Se trimite…'
+            : chosen.size === 0
+              ? 'Cere declarații'
+              : `Cere ${countOf(chosen.size, 'declarație', 'declarații')}`}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+}

@@ -91,6 +91,8 @@ export const workAccidentStatementDetailSchema = z.object({
   role: workAccidentStatementRoleSchema,
   state: workAccidentStatementStateSchema,
   declarantName: z.string(),
+  // Null for a person from outside the client.
+  employeeId: z.uuid().nullable(),
   declarantJobTitle: z.string().nullable(),
   outsideEmployerName: z.string().nullable(),
   victimId: z.uuid().nullable(),
@@ -137,12 +139,15 @@ export const requestWorkAccidentStatementsResponseSchema =
 
 export const workAccidentStatementErrorReasons = {
   notAwaiting: 'statement_not_awaiting',
+  changed: 'statement_changed',
   alreadyRequested: 'statement_already_requested',
+  notReached: 'statement_not_reached',
   notCommissionMember: 'statement_not_commission_member',
   fileMissing: 'statement_file_missing',
   photoTooLarge: 'statement_photo_too_large',
   photoInvalid: 'statement_photo_invalid',
   textMissing: 'statement_text_missing',
+  caseHasSigned: 'work_accident_statements_signed',
 } as const;
 
 const editableWorkerFields = [

@@ -1397,6 +1397,317 @@ export interface TestAttemptOutcome {
   mistakes: TestAttemptOutcomeMistakesItem[];
 }
 
+export type PortalStatementListItemsItemRole =
+  (typeof PortalStatementListItemsItemRole)[keyof typeof PortalStatementListItemsItemRole];
+
+export const PortalStatementListItemsItemRole = {
+  victim: 'victim',
+  witness: 'witness',
+  other: 'other',
+  medical_declaration: 'medical_declaration',
+} as const;
+
+export type PortalStatementListItemsItemState =
+  (typeof PortalStatementListItemsItemState)[keyof typeof PortalStatementListItemsItemState];
+
+export const PortalStatementListItemsItemState = {
+  requested: 'requested',
+  signed: 'signed',
+  in_dossier: 'in_dossier',
+  on_paper: 'on_paper',
+  voided: 'voided',
+} as const;
+
+export type PortalStatementListItemsItem = {
+  id: string;
+  role: PortalStatementListItemsItemRole;
+  state: PortalStatementListItemsItemState;
+  occurredAt: string;
+  requestedAt: string;
+  /** @nullable */
+  requestedByName: string | null;
+  /** @nullable */
+  signedAt: string | null;
+};
+
+export interface PortalStatementList {
+  items: PortalStatementListItemsItem[];
+}
+
+export type PortalStatementResponseStatementRole =
+  (typeof PortalStatementResponseStatementRole)[keyof typeof PortalStatementResponseStatementRole];
+
+export const PortalStatementResponseStatementRole = {
+  victim: 'victim',
+  witness: 'witness',
+  other: 'other',
+  medical_declaration: 'medical_declaration',
+} as const;
+
+export type PortalStatementResponseStatementState =
+  (typeof PortalStatementResponseStatementState)[keyof typeof PortalStatementResponseStatementState];
+
+export const PortalStatementResponseStatementState = {
+  requested: 'requested',
+  signed: 'signed',
+  in_dossier: 'in_dossier',
+  on_paper: 'on_paper',
+  voided: 'voided',
+} as const;
+
+export type PortalStatementResponseStatementEvent = {
+  occurredAt: string;
+  /** @nullable */
+  place: string | null;
+  involved: string[];
+};
+
+export type PortalStatementResponseStatementDeclarant = {
+  lastName: string;
+  firstName: string;
+  /** @nullable */
+  cnp: string | null;
+  /** @nullable */
+  birthDate: string | null;
+  /** @nullable */
+  birthPlace: string | null;
+  /** @nullable */
+  homeAddress: string | null;
+  /** @nullable */
+  profession: string | null;
+  employer: string;
+  /** @nullable */
+  employedSince: string | null;
+  jobTitle: string;
+  /** @nullable */
+  workplace: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type PortalStatementResponseStatementDraftIdDocumentType =
+  | (typeof PortalStatementResponseStatementDraftIdDocumentType)[keyof typeof PortalStatementResponseStatementDraftIdDocumentType]
+  | null;
+
+export const PortalStatementResponseStatementDraftIdDocumentType = {
+  ci: 'ci',
+  passport: 'passport',
+  residence_permit: 'residence_permit',
+} as const;
+
+export type PortalStatementResponseStatementDraftMissingWorkerFields = {
+  /** @pattern ^\d{13}$ */
+  cnp?: string;
+  birthDate?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  birthPlace?: string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  homeAddress?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  profession?: string;
+};
+
+export type PortalStatementResponseStatementDraft = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  parentOneFirstName: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  parentTwoFirstName: string | null;
+  /** @nullable */
+  idDocumentType: PortalStatementResponseStatementDraftIdDocumentType;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  idDocumentSeries: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 30
+   * @nullable
+   */
+  idDocumentNumber: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @nullable
+   */
+  idDocumentIssuer: string | null;
+  /** @nullable */
+  idDocumentIssuedOn: string | null;
+  missingWorkerFields: PortalStatementResponseStatementDraftMissingWorkerFields;
+  /**
+   * @minLength 1
+   * @maxLength 20000
+   * @nullable
+   */
+  statementText: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type PortalStatementResponseStatementSigningChannel =
+  | (typeof PortalStatementResponseStatementSigningChannel)[keyof typeof PortalStatementResponseStatementSigningChannel]
+  | null;
+
+export const PortalStatementResponseStatementSigningChannel = {
+  email: 'email',
+  sms: 'sms',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PortalStatementResponseStatementSigningBlocked =
+  | (typeof PortalStatementResponseStatementSigningBlocked)[keyof typeof PortalStatementResponseStatementSigningBlocked]
+  | null;
+
+export const PortalStatementResponseStatementSigningBlocked = {
+  sms_on_trial: 'sms_on_trial',
+  no_address: 'no_address',
+} as const;
+
+export type PortalStatementResponseStatementSigning = {
+  /** @nullable */
+  channel: PortalStatementResponseStatementSigningChannel;
+  /** @nullable */
+  addressHint: string | null;
+  /** @nullable */
+  blocked: PortalStatementResponseStatementSigningBlocked;
+};
+
+export type PortalStatementResponseStatement = {
+  id: string;
+  role: PortalStatementResponseStatementRole;
+  state: PortalStatementResponseStatementState;
+  occurredAt: string;
+  requestedAt: string;
+  /** @nullable */
+  requestedByName: string | null;
+  /** @nullable */
+  signedAt: string | null;
+  clientName: string;
+  event: PortalStatementResponseStatementEvent;
+  declarant: PortalStatementResponseStatementDeclarant;
+  draft: PortalStatementResponseStatementDraft;
+  idPhotoUploaded: boolean;
+  /** @nullable */
+  correctionReportedAt: string | null;
+  signing: PortalStatementResponseStatementSigning;
+};
+
+export interface PortalStatementResponse {
+  statement: PortalStatementResponseStatement;
+}
+
+/**
+ * @nullable
+ */
+export type PortalStatementDraftIdDocumentType =
+  | (typeof PortalStatementDraftIdDocumentType)[keyof typeof PortalStatementDraftIdDocumentType]
+  | null;
+
+export const PortalStatementDraftIdDocumentType = {
+  ci: 'ci',
+  passport: 'passport',
+  residence_permit: 'residence_permit',
+} as const;
+
+export type PortalStatementDraftMissingWorkerFields = {
+  /** @pattern ^\d{13}$ */
+  cnp?: string;
+  birthDate?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  birthPlace?: string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  homeAddress?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  profession?: string;
+};
+
+export interface PortalStatementDraft {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  parentOneFirstName: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  parentTwoFirstName: string | null;
+  /** @nullable */
+  idDocumentType: PortalStatementDraftIdDocumentType;
+  /**
+   * @minLength 1
+   * @maxLength 20
+   * @nullable
+   */
+  idDocumentSeries: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 30
+   * @nullable
+   */
+  idDocumentNumber: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @nullable
+   */
+  idDocumentIssuer: string | null;
+  /** @nullable */
+  idDocumentIssuedOn: string | null;
+  missingWorkerFields: PortalStatementDraftMissingWorkerFields;
+  /**
+   * @minLength 1
+   * @maxLength 20000
+   * @nullable
+   */
+  statementText: string | null;
+}
+
+export interface ReportPortalStatementCorrection {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  note: string;
+}
+
+export interface PortalStatementPhotoResponse {
+  idPhotoUploaded: true;
+}
+
 export type PortalSignatureRequestsResponseItemsItemKind =
   (typeof PortalSignatureRequestsResponseItemsItemKind)[keyof typeof PortalSignatureRequestsResponseItemsItemKind];
 
@@ -1748,6 +2059,8 @@ export interface SigningSessionRequest {
   requestIds: string[];
   /** @maxItems 30 */
   agreementEmployeeIds?: string[];
+  /** @maxItems 30 */
+  statementIds?: string[];
 }
 
 export type SigningSessionResponseChannel =
@@ -1767,6 +2080,11 @@ export type SigningSessionResponseItemsItem =
       kind: 'agreement';
       employeeId: string;
       party: 'employee' | 'employer';
+    }
+  | {
+      kind: 'statement';
+      statementId: string;
+      party: 'declarant' | 'commission_member';
     };
 
 export interface SigningSessionResponse {
@@ -1810,6 +2128,8 @@ export const SignSessionResponseFailedItemReason = {
   request_not_pending: 'request_not_pending',
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
+  statement_not_awaiting: 'statement_not_awaiting',
+  statement_changed: 'statement_changed',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -1852,6 +2172,8 @@ export const SignSessionResponseAgreementsItemReason = {
   request_not_pending: 'request_not_pending',
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
+  statement_not_awaiting: 'statement_not_awaiting',
+  statement_changed: 'statement_changed',
   missing_document_data: 'missing_document_data',
   client_archived: 'client_archived',
   signer_not_of_client: 'signer_not_of_client',
@@ -1895,10 +2217,49 @@ export type SignSessionResponseAgreementsItem = {
   agreementState: SignSessionResponseAgreementsItemAgreementState;
 };
 
+/**
+ * @nullable
+ */
+export type SignSessionResponseStatementsItemReason =
+  | (typeof SignSessionResponseStatementsItemReason)[keyof typeof SignSessionResponseStatementsItemReason]
+  | null;
+
+export const SignSessionResponseStatementsItemReason = {
+  request_not_pending: 'request_not_pending',
+  agreement_not_awaiting: 'agreement_not_awaiting',
+  agreement_changed: 'agreement_changed',
+  statement_not_awaiting: 'statement_not_awaiting',
+  statement_changed: 'statement_changed',
+  missing_document_data: 'missing_document_data',
+  client_archived: 'client_archived',
+  signer_not_of_client: 'signer_not_of_client',
+  sheet_busy: 'sheet_busy',
+  slot_not_on_sheet: 'slot_not_on_sheet',
+  missing_sheet_data: 'missing_sheet_data',
+  row_locked: 'row_locked',
+  already_signed: 'already_signed',
+  locked_field: 'locked_field',
+  unknown_fields: 'unknown_fields',
+  cannot_certify: 'cannot_certify',
+  signer_refused: 'signer_refused',
+  signer_unavailable: 'signer_unavailable',
+  pdf_unavailable: 'pdf_unavailable',
+  template_missing: 'template_missing',
+  signing_failed: 'signing_failed',
+} as const;
+
+export type SignSessionResponseStatementsItem = {
+  statementId: string;
+  signed: boolean;
+  /** @nullable */
+  reason: SignSessionResponseStatementsItemReason;
+};
+
 export interface SignSessionResponse {
   signed: SignSessionResponseSignedItem[];
   failed: SignSessionResponseFailedItem[];
   agreements: SignSessionResponseAgreementsItem[];
+  statements: SignSessionResponseStatementsItem[];
 }
 
 export type GetPortalTrainingSheetParams = {
@@ -5425,6 +5786,585 @@ export function useGetPortalTestSheetLink<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListPortalStatementsUrl = (participantId: string) => {
+  return `/portal/participants/${participantId}/work-accident-statements`;
+};
+
+/**
+ * @summary The statements asked of the participant, open ones first
+ */
+export const listPortalStatements = async (
+  participantId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalStatementList> => {
+  return apiFetch<PortalStatementList>(getListPortalStatementsUrl(participantId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListPortalStatementsQueryKey = (participantId: string) => {
+  return [`/portal/participants/${participantId}/work-accident-statements`] as const;
+};
+
+export const getListPortalStatementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPortalStatements>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalStatements>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPortalStatementsQueryKey(participantId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPortalStatements>>> = ({ signal }) =>
+    listPortalStatements(participantId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: participantId !== null && participantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listPortalStatements>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListPortalStatementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPortalStatements>>
+>;
+export type ListPortalStatementsQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary The statements asked of the participant, open ones first */
+export function useListPortalStatements<
+  TData = Awaited<ReturnType<typeof listPortalStatements>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalStatements>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPortalStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listPortalStatements>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary The statements asked of the participant, open ones first */
+export function useListPortalStatements<
+  TData = Awaited<ReturnType<typeof listPortalStatements>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalStatements>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPortalStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listPortalStatements>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary The statements asked of the participant, open ones first */
+export function useListPortalStatements<
+  TData = Awaited<ReturnType<typeof listPortalStatements>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalStatements>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary The statements asked of the participant, open ones first */
+export function useListPortalStatements<
+  TData = Awaited<ReturnType<typeof listPortalStatements>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPortalStatements>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListPortalStatementsQueryOptions(participantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPortalStatementUrl = (participantId: string, statementId: string) => {
+  return `/portal/participants/${participantId}/work-accident-statements/${statementId}`;
+};
+
+/**
+ * @summary A statement's form: what the app holds, the draft, and how the code would go
+ */
+export const getPortalStatement = async (
+  participantId: string,
+  statementId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalStatementResponse> => {
+  return apiFetch<PortalStatementResponse>(getGetPortalStatementUrl(participantId, statementId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetPortalStatementQueryKey = (participantId: string, statementId: string) => {
+  return [`/portal/participants/${participantId}/work-accident-statements/${statementId}`] as const;
+};
+
+export const getGetPortalStatementQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortalStatement>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  statementId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalStatement>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPortalStatementQueryKey(participantId, statementId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalStatement>>> = ({ signal }) =>
+    getPortalStatement(participantId, statementId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      participantId !== null &&
+      participantId !== undefined &&
+      statementId !== null &&
+      statementId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getPortalStatement>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetPortalStatementQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortalStatement>>
+>;
+export type GetPortalStatementQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary A statement's form: what the app holds, the draft, and how the code would go */
+export function useGetPortalStatement<
+  TData = Awaited<ReturnType<typeof getPortalStatement>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  statementId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalStatement>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalStatement>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalStatement>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A statement's form: what the app holds, the draft, and how the code would go */
+export function useGetPortalStatement<
+  TData = Awaited<ReturnType<typeof getPortalStatement>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  statementId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalStatement>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalStatement>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalStatement>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A statement's form: what the app holds, the draft, and how the code would go */
+export function useGetPortalStatement<
+  TData = Awaited<ReturnType<typeof getPortalStatement>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  statementId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalStatement>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A statement's form: what the app holds, the draft, and how the code would go */
+export function useGetPortalStatement<
+  TData = Awaited<ReturnType<typeof getPortalStatement>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  statementId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalStatement>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPortalStatementQueryOptions(participantId, statementId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSavePortalStatementDraftUrl = (participantId: string, statementId: string) => {
+  return `/portal/participants/${participantId}/work-accident-statements/${statementId}/draft`;
+};
+
+/**
+ * A field the worker record already holds is ignored under `missingWorkerFields`: it shows read-only.
+ * @summary Save what the declarant has written so far
+ */
+export const savePortalStatementDraft = async (
+  participantId: string,
+  statementId: string,
+  portalStatementDraft: PortalStatementDraft,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalStatementResponse> => {
+  return apiFetch<PortalStatementResponse>(
+    getSavePortalStatementDraftUrl(participantId, statementId),
+    {
+      ...options,
+      method: 'PUT',
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+      body: JSON.stringify(portalStatementDraft),
+    }
+  );
+};
+
+export const getSavePortalStatementDraftMutationKey = () => ['savePortalStatementDraft'] as const;
+
+export const getSavePortalStatementDraftMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof savePortalStatementDraft>>,
+    TError,
+    SavePortalStatementDraftMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof savePortalStatementDraft>>,
+  TError,
+  SavePortalStatementDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSavePortalStatementDraftMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof savePortalStatementDraft>>,
+    SavePortalStatementDraftMutationVariables
+  > = (props) => {
+    const { participantId, statementId, data } = props ?? {};
+
+    return savePortalStatementDraft(participantId, statementId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SavePortalStatementDraftMutationResult = NonNullable<
+  Awaited<ReturnType<typeof savePortalStatementDraft>>
+>;
+export type SavePortalStatementDraftMutationBody = PortalStatementDraft;
+export type SavePortalStatementDraftMutationError = ErrorType<ApiErrorResponse>;
+export type SavePortalStatementDraftMutationVariables = {
+  participantId: string;
+  statementId: string;
+  data: PortalStatementDraft;
+};
+
+/**
+ * A field the worker record already holds is ignored under `missingWorkerFields`: it shows read-only.
+ * @summary Save what the declarant has written so far
+ */
+export const useSavePortalStatementDraft = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof savePortalStatementDraft>>,
+      TError,
+      SavePortalStatementDraftMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof savePortalStatementDraft>>,
+  TError,
+  SavePortalStatementDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getSavePortalStatementDraftMutationOptions(options), queryClient);
+};
+
+export const getReportPortalStatementCorrectionUrl = (
+  participantId: string,
+  statementId: string
+) => {
+  return `/portal/participants/${participantId}/work-accident-statements/${statementId}/correction`;
+};
+
+/**
+ * @summary Tell the specialist that data the app holds is wrong; nothing else changes
+ */
+export const reportPortalStatementCorrection = async (
+  participantId: string,
+  statementId: string,
+  reportPortalStatementCorrectionBody: ReportPortalStatementCorrection,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalStatementResponse> => {
+  return apiFetch<PortalStatementResponse>(
+    getReportPortalStatementCorrectionUrl(participantId, statementId),
+    {
+      ...options,
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+      body: JSON.stringify(reportPortalStatementCorrectionBody),
+    }
+  );
+};
+
+export const getReportPortalStatementCorrectionMutationKey = () =>
+  ['reportPortalStatementCorrection'] as const;
+
+export const getReportPortalStatementCorrectionMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reportPortalStatementCorrection>>,
+    TError,
+    ReportPortalStatementCorrectionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reportPortalStatementCorrection>>,
+  TError,
+  ReportPortalStatementCorrectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReportPortalStatementCorrectionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reportPortalStatementCorrection>>,
+    ReportPortalStatementCorrectionMutationVariables
+  > = (props) => {
+    const { participantId, statementId, data } = props ?? {};
+
+    return reportPortalStatementCorrection(participantId, statementId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReportPortalStatementCorrectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reportPortalStatementCorrection>>
+>;
+export type ReportPortalStatementCorrectionMutationBody = ReportPortalStatementCorrection;
+export type ReportPortalStatementCorrectionMutationError = ErrorType<ApiErrorResponse>;
+export type ReportPortalStatementCorrectionMutationVariables = {
+  participantId: string;
+  statementId: string;
+  data: ReportPortalStatementCorrection;
+};
+
+/** @summary Tell the specialist that data the app holds is wrong; nothing else changes */
+export const useReportPortalStatementCorrection = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reportPortalStatementCorrection>>,
+      TError,
+      ReportPortalStatementCorrectionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof reportPortalStatementCorrection>>,
+  TError,
+  ReportPortalStatementCorrectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getReportPortalStatementCorrectionMutationOptions(options), queryClient);
+};
+
+export const getUploadPortalStatementIdPhotoUrl = (participantId: string, statementId: string) => {
+  return `/portal/participants/${participantId}/work-accident-statements/${statementId}/id-photo`;
+};
+
+/**
+ * Only the members on the case commission can read it; it is deleted when it has served.
+ * @summary Keep the photo of the ID document with the statement
+ */
+export const uploadPortalStatementIdPhoto = async (
+  participantId: string,
+  statementId: string,
+  uploadPortalStatementIdPhotoBody: Blob,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<PortalStatementPhotoResponse> => {
+  return apiFetch<PortalStatementPhotoResponse>(
+    getUploadPortalStatementIdPhotoUrl(participantId, statementId),
+    {
+      ...options,
+      method: 'PUT',
+      headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+      body: uploadPortalStatementIdPhotoBody,
+    }
+  );
+};
+
+export const getUploadPortalStatementIdPhotoMutationKey = () =>
+  ['uploadPortalStatementIdPhoto'] as const;
+
+export const getUploadPortalStatementIdPhotoMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
+    TError,
+    UploadPortalStatementIdPhotoMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
+  TError,
+  UploadPortalStatementIdPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadPortalStatementIdPhotoMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
+    UploadPortalStatementIdPhotoMutationVariables
+  > = (props) => {
+    const { participantId, statementId, data } = props ?? {};
+
+    return uploadPortalStatementIdPhoto(participantId, statementId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadPortalStatementIdPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>
+>;
+export type UploadPortalStatementIdPhotoMutationBody = Blob;
+export type UploadPortalStatementIdPhotoMutationError = ErrorType<ApiErrorResponse>;
+export type UploadPortalStatementIdPhotoMutationVariables = {
+  participantId: string;
+  statementId: string;
+  data: Blob;
+};
+
+/**
+ * Only the members on the case commission can read it; it is deleted when it has served.
+ * @summary Keep the photo of the ID document with the statement
+ */
+export const useUploadPortalStatementIdPhoto = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
+      TError,
+      UploadPortalStatementIdPhotoMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
+  TError,
+  UploadPortalStatementIdPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadPortalStatementIdPhotoMutationOptions(options), queryClient);
+};
 
 export const getListPortalSignatureRequestsUrl = (participantId: string) => {
   return `/portal/participants/${participantId}/signature-requests`;

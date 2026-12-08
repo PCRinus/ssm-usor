@@ -202,6 +202,8 @@ def build(desktop, definition, with_header):
         article(text, cursor, item)
     if 'compact' in definition:
         tighten(text, definition['compact'])
+    elif 'paragraphSpacing' in definition:
+        tighten(text, {'spacing': definition['paragraphSpacing']})
     signatures(document, text, cursor, definition)
 
     target = f'/work/templates/{definition["file"]}'

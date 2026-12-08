@@ -1,4 +1,4 @@
-import { workAccidentErrorReasons } from '@ssm-usor/contracts';
+import { workAccidentErrorReasons, workAccidentStatementErrorReasons } from '@ssm-usor/contracts';
 
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
@@ -57,6 +57,11 @@ export function workAccidentDatabaseError(
       return evidenceUnavailable();
     case 'WAC08':
       return documentRevisionUnavailable();
+    case 'WAS05':
+      return ApiError.conflict(
+        workAccidentStatementErrorReasons.caseHasSigned,
+        'The case holds signed statements, which are kept.'
+      );
     case 'WAS02':
     case 'WAC05':
     case '40P01':

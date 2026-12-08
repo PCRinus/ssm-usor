@@ -33,6 +33,8 @@ export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescri
   template_missing: msg`Documentul nu poate fi întocmit încă. Spune-i specialistului.`,
   signing_failed: msg`Nu a putut fi semnat. Încearcă din nou; dacă se repetă, spune-i specialistului.`,
   agreement_changed: msg`Actul adițional s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou.`,
+  statement_not_awaiting: msg`Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp.`,
+  statement_changed: msg`Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou.`,
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   client_archived: msg`Firma nu mai este activă în aplicație, așa că nu se mai semnează nimic pentru ea.`,
   signer_not_of_client: msg`Nu mai poți semna pentru această firmă. Spune-i specialistului.`,
@@ -42,6 +44,19 @@ export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescri
   unknown_fields: msg`Fișa nu are rubricile așteptate. Spune-i specialistului.`,
   cannot_certify: msg`Fișa nu a putut fi certificată. Spune-i specialistului.`,
   signer_refused: msg`Serviciul de semnare a refuzat documentul. Spune-i specialistului.`,
+};
+
+export const statementFailureMessages: Record<SigningItemFailureReason, MessageDescriptor> = {
+  ...itemFailureMessages,
+  sheet_busy: msg`Declarația primea chiar atunci altă semnătură. Încearcă din nou peste un minut.`,
+  slot_not_on_sheet: msg`Declarația nu are loc pentru această semnătură. Spune-i specialistului.`,
+  missing_sheet_data: msg`Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul.`,
+  missing_document_data: msg`Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul.`,
+  row_locked: msg`Declarația nu poate primi semnătura acum. Spune-i specialistului.`,
+  already_signed: msg`Declarația era deja semnată.`,
+  locked_field: msg`Declarația nu mai poate primi această semnătură. Spune-i specialistului.`,
+  unknown_fields: msg`Declarația nu are rubricile așteptate. Spune-i specialistului.`,
+  cannot_certify: msg`Declarația nu a putut fi certificată. Spune-i specialistului.`,
 };
 
 type SessionReason = Extract<

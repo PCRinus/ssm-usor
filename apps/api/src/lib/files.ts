@@ -317,6 +317,29 @@ function fileStore(
     removeClientObjects: (bucket: ClientObjectBucket, paths: string[]) =>
       removeObjects(bucket, paths),
 
+    readStatementObject: (path: string) =>
+      read(workAccidentStatementsBucket, path, 'read accident statement file'),
+
+    /** The row must exist first; the policy follows its state. */
+    async writeStatementObject(path: string, bytes: Uint8Array, contentType: string) {
+      const { error } = await storage
+        .from(workAccidentStatementsBucket)
+        .upload(path, bytes, { contentType, upsert: false });
+      if (error) throw fileError('write accident statement file', error);
+    },
+
+    async removeStatementObjects(paths: string[]) {
+      await removeObjects(workAccidentStatementsBucket, paths);
+    },
+
+    async statementObjectLink(path: string, fileName: string, expiresInSeconds: number) {
+      const { data, error } = await storage
+        .from(workAccidentStatementsBucket)
+        .createSignedUrl(path, expiresInSeconds, { download: fileName });
+      if (error || !data) throw fileError('sign accident statement link', error);
+      return data.signedUrl;
+    },
+
     async removeWorkAccidentFolder(
       bucket: typeof documentsBucket | typeof workAccidentStatementsBucket,
       folder: string

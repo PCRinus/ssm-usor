@@ -1,0 +1,615 @@
+import type { MessageDescriptor } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import type { StatementWorkerField } from '@ssm-usor/contracts';
+import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
+import { Input } from '@ssm-usor/ui/components/input';
+import { Label } from '@ssm-usor/ui/components/label';
+import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
+import { Notice } from '@ssm-usor/ui/components/notice';
+import { Textarea } from '@ssm-usor/ui/components/textarea';
+import { cn } from '@ssm-usor/ui/lib/utils';
+import { CircleCheck, IdCard, LoaderCircle, PenLine } from 'lucide-react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+
+import { savePortalStatementDraft, uploadPortalStatementIdPhoto } from '@/api/generated/api';
+import { apiErrorReason, isClientOutdatedError } from '@/api/http';
+import { Fact, Facts } from '@/components/facts';
+import { cardClass } from '@/components/page';
+import { useApiRequest } from '@/lib/request';
+
+import { StatementCorrectionDialog } from './statement-correction-dialog';
+import { StatementIdPhotoSlot, type StatementIdReadFields } from './statement-id-photo-slot';
+import {
+  draftOf,
+  eventDayOf,
+  eventTimeOf,
+  type IdDocumentType,
+  missingFieldsOf,
+  type PortalStatement,
+  problemsOf,
+  romanianDayString,
+  type StatementProblem,
+  type StatementValues,
+  valuesOf,
+} from './statement-values';
+
+const saveDelayMs = 1200;
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
+type PhotoState = 'none' | 'uploading' | 'kept' | 'failed' | 'too_large' | 'invalid';
+
+const problemMessages: Record<StatementProblem, MessageDescriptor> = {
+  text: msg`Scrie ce s-a întâmplat.`,
+  idNumber: msg`Scrie numărul actului de identitate.`,
+  cnp: msg`CNP-ul are 13 cifre.`,
+  confirm: msg`Bifează că datele tale sunt corecte sau spune ce nu e corect.`,
+};
+
+const workerFieldLabels: Record<StatementWorkerField, MessageDescriptor> = {
+  cnp: msg`CNP`,
+  birthDate: msg`Data nașterii`,
+  birthPlace: msg`Locul nașterii`,
+  homeAddress: msg`Domiciliul`,
+  profession: msg`Profesia`,
+};
+
+export function StatementForm({
+  participantId,
+  organizationName,
+  statement,
+  onStatement,
+  onSign,
+  starting,
+  startError,
+}: {
+  participantId: string;
+  organizationName: string;
+  statement: PortalStatement;
+  onStatement: (statement: PortalStatement) => void;
+  onSign: () => void;
+  starting: boolean;
+  startError: ReactNode;
+}) {
+  const { t, i18n } = useLingui();
+  const apiRequest = useApiRequest();
+  const [values, setValues] = useState(() => valuesOf(statement));
+  const [confirmed, setConfirmed] = useState(false);
+  const [problems, setProblems] = useState<StatementProblem[]>([]);
+  const [save, setSave] = useState<SaveState>('idle');
+  const [photo, setPhoto] = useState<PhotoState>(statement.idPhotoUploaded ? 'kept' : 'none');
+  const [correcting, setCorrecting] = useState(false);
+  const pending = useRef<StatementValues | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const ids = useId();
+  const blocked = statement.signing.blocked;
+
+  async function persist(): Promise<boolean> {
+    if (inFlight.current) await inFlight.current;
+    const next = pending.current;
+    if (!next) return true;
+    pending.current = null;
+    setSave('saving');
+    const run = savePortalStatementDraft(participantId, statement.id, draftOf(next), apiRequest)
+      .then(({ statement: saved }) => {
+        onStatement(saved);
+        setSave('saved');
+        return true;
+      })
+      .catch((cause: unknown) => {
+        if (!isClientOutdatedError(cause)) setSave('failed');
+        if (pending.current === null) pending.current = next;
+        return false;
+      });
+    inFlight.current = run;
+    const ok = await run;
+    inFlight.current = null;
+    return ok;
+  }
+
+  const persistLatest = useRef(persist);
+  useEffect(() => {
+    persistLatest.current = persist;
+  });
+  useEffect(
+    () => () => {
+      if (!timer.current) return;
+      clearTimeout(timer.current);
+      void persistLatest.current();
+    },
+    []
+  );
+
+  function change(patch: Partial<StatementValues>) {
+    setValues((current) => {
+      const next = { ...current, ...patch, missing: { ...current.missing, ...patch.missing } };
+      pending.current = next;
+      return next;
+    });
+    if (problems.length > 0) setProblems([]);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void persist(), saveDelayMs);
+  }
+
+  async function keepPhoto(file: File) {
+    setPhoto('uploading');
+    try {
+      await uploadPortalStatementIdPhoto(participantId, statement.id, file, apiRequest);
+      setPhoto('kept');
+    } catch (cause) {
+      if (isClientOutdatedError(cause)) return setPhoto('none');
+      const reason = apiErrorReason(cause);
+      setPhoto(
+        reason === 'statement_photo_too_large'
+          ? 'too_large'
+          : reason === 'statement_photo_invalid'
+            ? 'invalid'
+            : 'failed'
+      );
+    }
+  }
+
+  function read(fields: StatementIdReadFields, file: File) {
+    change({
+      idType: fields.documentType,
+      idSeries: fields.series ?? values.idSeries,
+      idNumber: fields.number ?? values.idNumber,
+      idIssuer: fields.issuer ?? values.idIssuer,
+      idIssuedOn: fields.issuedOn ?? values.idIssuedOn,
+    });
+    void keepPhoto(file);
+  }
+
+  async function sign() {
+    const found = problemsOf(values, confirmed);
+    setProblems(found);
+    if (found.length > 0 || blocked) return;
+    if (timer.current) clearTimeout(timer.current);
+    if (!(await persist())) return;
+    onSign();
+  }
+
+  const day = eventDayOf(statement.occurredAt, i18n.locale);
+  const missing = missingFieldsOf(statement);
+  const { declarant, event } = statement;
+  const problemOf = (problem: StatementProblem) =>
+    problems.includes(problem) ? i18n._(problemMessages[problem]) : null;
+
+  return (
+    <div className="grid gap-6" data-testid="statement-form">
+      {blocked && <BlockedNotice blocked={blocked} organizationName={organizationName} />}
+      <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
+        <div className="grid gap-5 lg:col-span-7 lg:gap-6">
+          <section
+            aria-labelledby={`${ids}-text`}
+            className={cn(cardClass, 'grid gap-3 p-4 max-lg:order-last sm:p-5')}
+          >
+            <Label id={`${ids}-text`} htmlFor={`${ids}-text-field`} className="text-base">
+              <Trans>Ce s-a întâmplat</Trans>
+            </Label>
+            <p className="text-sm text-muted-foreground" id={`${ids}-text-hint`}>
+              <Trans>
+                Scrie cu cuvintele tale ce ai văzut sau ce ai făcut: unde erai, ce s-a întâmplat și
+                în ce ordine.
+              </Trans>
+            </p>
+            <Textarea
+              id={`${ids}-text-field`}
+              data-testid="statement-text"
+              className="min-h-56 text-base leading-relaxed sm:min-h-72"
+              maxLength={20000}
+              value={values.statementText}
+              aria-describedby={`${ids}-text-hint`}
+              aria-invalid={problems.includes('text')}
+              onChange={(e) => change({ statementText: e.target.value })}
+            />
+            <FieldError message={problemOf('text')} />
+          </section>
+
+          <section className={cn(cardClass, 'grid divide-y')}>
+            <div className="grid gap-3 p-4 sm:p-5">
+              <h2 className="text-base font-semibold">
+                <Trans>Părinții</Trans>
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id={`${ids}-father`} label={t`Tatăl, prenumele`}>
+                  <Input
+                    id={`${ids}-father`}
+                    data-testid="statement-parent-one"
+                    className="h-11"
+                    autoComplete="off"
+                    value={values.parentOne}
+                    onChange={(e) => change({ parentOne: e.target.value })}
+                  />
+                </Field>
+                <Field id={`${ids}-mother`} label={t`Mama, prenumele`}>
+                  <Input
+                    id={`${ids}-mother`}
+                    data-testid="statement-parent-two"
+                    className="h-11"
+                    autoComplete="off"
+                    value={values.parentTwo}
+                    onChange={(e) => change({ parentTwo: e.target.value })}
+                  />
+                </Field>
+              </div>
+            </div>
+            <IdBlock
+              ids={ids}
+              values={values}
+              change={change}
+              photo={photo}
+              idNumberError={problemOf('idNumber')}
+              slot={
+                <StatementIdPhotoSlot
+                  participantId={participantId}
+                  statementId={statement.id}
+                  onRead={read}
+                  onPhoto={(file) => void keepPhoto(file)}
+                />
+              }
+            />
+          </section>
+        </div>
+
+        <div className="grid gap-5 max-lg:order-first lg:col-span-5 lg:gap-6">
+          <section
+            aria-labelledby={`${ids}-event`}
+            className={cn(cardClass, 'grid gap-3 p-4 sm:p-5')}
+          >
+            <h2 id={`${ids}-event`} className="text-base font-semibold">
+              <Trans>Evenimentul</Trans>
+            </h2>
+            <Facts layout="rows" testId="statement-event">
+              <Fact label={t`Data și ora`}>
+                {day}, {eventTimeOf(statement.occurredAt, i18n.locale)}
+              </Fact>
+              <Fact label={t`Locul`}>{event.place ?? '—'}</Fact>
+              {event.involved.length > 0 && (
+                <Fact label={t`Implicat`}>{event.involved.join(', ')}</Fact>
+              )}
+            </Facts>
+          </section>
+
+          <section
+            aria-labelledby={`${ids}-you`}
+            data-testid="statement-declarant"
+            className={cn(cardClass, 'grid gap-3 p-4 sm:p-5')}
+          >
+            <h2 id={`${ids}-you`} className="text-base font-semibold">
+              <Trans>Datele tale</Trans>
+            </h2>
+            <Facts layout="rows">
+              <Fact label={t`Nume`}>
+                {declarant.firstName} {declarant.lastName}
+              </Fact>
+              {declarant.cnp !== null && (
+                <Fact label={t`CNP`}>
+                  <span className="tracking-wide tabular-nums">{declarant.cnp}</span>
+                </Fact>
+              )}
+              {declarant.birthDate !== null && (
+                <Fact label={t`Data nașterii`}>
+                  {romanianDayString(declarant.birthDate, i18n.locale)}
+                  {declarant.birthPlace !== null && `, ${declarant.birthPlace}`}
+                </Fact>
+              )}
+              {declarant.homeAddress !== null && (
+                <Fact label={t`Domiciliul`}>{declarant.homeAddress}</Fact>
+              )}
+              {declarant.profession !== null && (
+                <Fact label={t`Profesia`}>{declarant.profession}</Fact>
+              )}
+              <Fact label={t`Angajator`}>
+                {declarant.employedSince
+                  ? t`${declarant.employer}, din ${romanianDayString(declarant.employedSince, i18n.locale)}`
+                  : declarant.employer}
+              </Fact>
+              <Fact label={t`Funcția`}>{declarant.jobTitle}</Fact>
+              {declarant.workplace !== null && (
+                <Fact label={t`Locul de muncă`}>{declarant.workplace}</Fact>
+              )}
+            </Facts>
+
+            {missing.length > 0 && (
+              <div className="grid gap-3 border-t pt-4" data-testid="statement-missing-fields">
+                <p className="text-sm text-muted-foreground">
+                  <Trans>
+                    Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație.
+                  </Trans>
+                </p>
+                {missing.map((field) => (
+                  <Field
+                    key={field}
+                    id={`${ids}-${field}`}
+                    label={i18n._(workerFieldLabels[field])}
+                  >
+                    <Input
+                      id={`${ids}-${field}`}
+                      data-testid={`statement-missing-${field}`}
+                      className="h-11"
+                      type={field === 'birthDate' ? 'date' : 'text'}
+                      inputMode={field === 'cnp' ? 'numeric' : undefined}
+                      maxLength={field === 'cnp' ? 13 : 500}
+                      autoComplete="off"
+                      value={values.missing[field] ?? ''}
+                      aria-invalid={field === 'cnp' && problems.includes('cnp')}
+                      onChange={(e) => change({ missing: { [field]: e.target.value } })}
+                    />
+                    {field === 'cnp' && <FieldError message={problemOf('cnp')} />}
+                  </Field>
+                ))}
+              </div>
+            )}
+
+            <div className="grid gap-2 border-t pt-4 sm:flex sm:items-center sm:justify-between">
+              <Label className="flex min-h-11 items-center gap-3 text-[0.9375rem] font-medium">
+                <Checkbox
+                  data-testid="statement-confirm"
+                  checked={confirmed}
+                  aria-invalid={problems.includes('confirm')}
+                  onCheckedChange={(checked) => {
+                    setConfirmed(checked === true);
+                    setProblems([]);
+                  }}
+                />
+                <Trans>Datele sunt corecte</Trans>
+              </Label>
+              <button
+                type="button"
+                data-testid="statement-correction"
+                className="min-h-11 w-fit text-sm font-medium underline underline-offset-4"
+                onClick={() => setCorrecting(true)}
+              >
+                <Trans>Ceva nu e corect?</Trans>
+              </button>
+            </div>
+            <FieldError message={problemOf('confirm')} />
+            {statement.correctionReportedAt && (
+              <p
+                data-testid="statement-correction-reported"
+                className="flex items-start gap-2 text-sm text-foreground/80"
+              >
+                <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                <Trans>Am anunțat specialistul. Când corectează datele, le vezi aici.</Trans>
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <div className="grid gap-3">
+        {problems.length > 0 && (
+          <p role="alert" data-testid="statement-problems" className="text-sm text-destructive">
+            <Trans>Mai e ceva de completat înainte de semnare.</Trans>
+          </p>
+        )}
+        {startError}
+        {!blocked && (
+          <div className="grid gap-2 sm:flex sm:items-center sm:gap-4">
+            <Button
+              type="button"
+              data-testid="statement-sign"
+              className="h-12 w-full text-base sm:w-fit sm:px-8"
+              disabled={starting}
+              onClick={() => void sign()}
+            >
+              {starting ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+              ) : (
+                <PenLine aria-hidden="true" />
+              )}
+              {statement.signing.channel === 'sms' ? t`Semnează cu cod SMS` : t`Semnează cu cod`}
+            </Button>
+            {statement.signing.addressHint && (
+              <p className="text-sm text-muted-foreground" data-testid="statement-code-hint">
+                {statement.signing.channel === 'sms'
+                  ? t`Codul vine prin SMS la ${statement.signing.addressHint}.`
+                  : t`Codul vine pe e-mail la ${statement.signing.addressHint}.`}
+              </p>
+            )}
+          </div>
+        )}
+        <SaveStatus state={save} />
+      </div>
+
+      <StatementCorrectionDialog
+        participantId={participantId}
+        statementId={statement.id}
+        organizationName={organizationName}
+        open={correcting}
+        onOpenChange={setCorrecting}
+        onReported={onStatement}
+      />
+    </div>
+  );
+}
+
+function IdBlock({
+  ids,
+  values,
+  change,
+  photo,
+  idNumberError,
+  slot,
+}: {
+  ids: string;
+  values: StatementValues;
+  change: (patch: Partial<StatementValues>) => void;
+  photo: PhotoState;
+  idNumberError: string | null;
+  slot: ReactNode;
+}) {
+  const { t } = useLingui();
+  const ci = values.idType === 'ci';
+  const photoMessages: Record<Exclude<PhotoState, 'none' | 'kept'>, string> = {
+    uploading: t`Se trimite poza…`,
+    failed: t`Poza nu a putut fi trimisă. Încearcă din nou sau completează doar datele.`,
+    too_large: t`Poza e mai mare de 10 MB. Fă una mai mică.`,
+    invalid: t`Fișierul nu e o poză. Alege o poză JPG, PNG sau HEIC.`,
+  };
+  return (
+    <div className="grid gap-3 p-4 sm:p-5" data-testid="statement-id-block">
+      <h2 className="text-base font-semibold">
+        <Trans>Actul de identitate</Trans>
+      </h2>
+      <div className="grid gap-3 rounded-lg border bg-muted/60 p-3 sm:p-4">
+        <Field id={`${ids}-id-type`} label={t`Tipul actului`}>
+          <NativeSelect
+            id={`${ids}-id-type`}
+            data-testid="statement-id-type"
+            value={values.idType}
+            onChange={(e) => change({ idType: e.target.value as IdDocumentType })}
+          >
+            <NativeSelectOption value="ci">{t`Carte de identitate (buletin)`}</NativeSelectOption>
+            <NativeSelectOption value="passport">{t`Pașaport`}</NativeSelectOption>
+            <NativeSelectOption value="residence_permit">{t`Permis de ședere`}</NativeSelectOption>
+          </NativeSelect>
+        </Field>
+        {ci && slot}
+        <div className={cn('grid gap-3', ci ? 'grid-cols-[5.5rem_1fr]' : 'grid-cols-1')}>
+          {ci && (
+            <Field id={`${ids}-id-series`} label={t`Seria`}>
+              <Input
+                id={`${ids}-id-series`}
+                data-testid="statement-id-series"
+                className="h-11 uppercase"
+                maxLength={20}
+                autoComplete="off"
+                value={values.idSeries}
+                onChange={(e) => change({ idSeries: e.target.value.toUpperCase() })}
+              />
+            </Field>
+          )}
+          <Field id={`${ids}-id-number`} label={t`Numărul`}>
+            <Input
+              id={`${ids}-id-number`}
+              data-testid="statement-id-number"
+              className="h-11 tabular-nums"
+              maxLength={30}
+              autoComplete="off"
+              value={values.idNumber}
+              aria-invalid={idNumberError !== null}
+              onChange={(e) => change({ idNumber: e.target.value })}
+            />
+            <FieldError message={idNumberError} />
+          </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id={`${ids}-id-issuer`} label={t`Eliberat de`}>
+            <Input
+              id={`${ids}-id-issuer`}
+              data-testid="statement-id-issuer"
+              className="h-11"
+              maxLength={200}
+              autoComplete="off"
+              value={values.idIssuer}
+              onChange={(e) => change({ idIssuer: e.target.value })}
+            />
+          </Field>
+          <Field id={`${ids}-id-issued-on`} label={t`Eliberat la`}>
+            <Input
+              id={`${ids}-id-issued-on`}
+              data-testid="statement-id-issued-on"
+              className="h-11"
+              type="date"
+              value={values.idIssuedOn}
+              onChange={(e) => change({ idIssuedOn: e.target.value })}
+            />
+          </Field>
+        </div>
+        {photo === 'kept' ? (
+          <p
+            data-testid="statement-id-photo-kept"
+            className="flex items-center gap-2 text-sm text-foreground/80"
+          >
+            <IdCard aria-hidden="true" className="size-4 text-primary" />
+            <Trans>Poza actului e păstrată cu declarația.</Trans>
+          </p>
+        ) : (
+          photo !== 'none' && (
+            <p
+              role={photo === 'uploading' ? 'status' : 'alert'}
+              data-testid="statement-id-photo-state"
+              className={cn(
+                'text-sm',
+                photo === 'uploading' ? 'text-muted-foreground' : 'text-destructive'
+              )}
+            >
+              {photoMessages[photo]}
+            </p>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BlockedNotice({
+  blocked,
+  organizationName,
+}: {
+  blocked: NonNullable<PortalStatement['signing']['blocked']>;
+  organizationName: string;
+}) {
+  return (
+    <Notice
+      variant="info"
+      data-testid="statement-blocked"
+      data-reason={blocked}
+      title={<Trans>Declarația ta se dă pe hârtie</Trans>}
+    >
+      {blocked === 'sms_on_trial' ? (
+        <Trans>
+          Codul de semnare ți-ar veni prin SMS, dar {organizationName} nu trimite încă SMS-uri.
+          Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână.
+        </Trans>
+      ) : (
+        <Trans>
+          Nu avem un e-mail sau un telefon la care să-ți trimitem codul de semnare. Specialistul îți
+          dă declarația pe hârtie, s-o completezi și s-o semnezi de mână.
+        </Trans>
+      )}
+    </Notice>
+  );
+}
+
+function SaveStatus({ state }: { state: SaveState }) {
+  if (state === 'idle') return null;
+  return (
+    <p
+      role="status"
+      data-testid="statement-save-status"
+      data-state={state}
+      className={cn('text-sm', state === 'failed' ? 'text-destructive' : 'text-muted-foreground')}
+    >
+      {state === 'saving' ? (
+        <Trans>Se salvează…</Trans>
+      ) : state === 'saved' ? (
+        <Trans>Salvat. Poți reveni oricând să continui.</Trans>
+      ) : (
+        <Trans>Nu am putut salva. Încercăm din nou la următoarea modificare.</Trans>
+      )}
+    </p>
+  );
+}
+
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function FieldError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {message}
+    </p>
+  );
+}

@@ -23,6 +23,7 @@ import { SignaturesPanel } from '@/features/signing/signatures-panel';
 import { AwaitingTestsPanel } from '@/features/tests/awaiting-tests-panel';
 import { useOwnSheetAccess } from '@/features/training/sheet-access';
 import { TrainingSummary } from '@/features/training/training-summary';
+import { StatementsPanel } from '@/features/work-accidents/statements-panel';
 import { useFormatDate } from '@/lib/format';
 import { participationKindMessages } from '@/lib/labels';
 import { useApiRequest } from '@/lib/request';
@@ -52,6 +53,7 @@ function EmployeeHome({ participation }: { participation: Participation }) {
       </PageHeader>
       <PageGrid>
         <div className="grid gap-6 sm:gap-7 lg:col-span-7">
+          <StatementsPanel participation={participation} />
           <AwaitingTestsPanel participantId={participation.participantId} />
           <SignaturesPanel participation={participation} />
           <OwnTraining participantId={participation.participantId} />
@@ -95,6 +97,7 @@ function AdministratorHome({ participation }: { participation: Participation }) 
       />
       <PageGrid>
         <div className="grid gap-6 sm:gap-7 lg:col-span-7">
+          {employee && <StatementsPanel participation={participation} />}
           {employee && <AwaitingTestsPanel participantId={participation.participantId} />}
           <SignaturesPanel participation={participation} />
           <EmployeesCard participantId={participation.participantId} />

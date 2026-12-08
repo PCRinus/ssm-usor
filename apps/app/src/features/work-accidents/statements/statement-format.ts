@@ -1,0 +1,100 @@
+import {
+  signatureErrorReasons,
+  workAccidentErrorReasons,
+  workAccidentStatementErrorReasons,
+} from '@ssm-usor/contracts';
+
+import type { WorkAccidentStatementsResponse } from '@/api/generated/api';
+import { apiErrorReason } from '@/api/http';
+import { commonFailure } from '@/lib/api-errors';
+import { formatRoDateOf, timeFormat } from '@/lib/dates';
+
+export type StatementDetail = WorkAccidentStatementsResponse['statements'][number];
+export type StatementCandidate = WorkAccidentStatementsResponse['candidates'][number];
+export type StatementRole = StatementDetail['role'];
+export type StatementState = StatementDetail['state'];
+
+export const statementRoleLabels: Record<StatementRole, string> = {
+  victim: 'Victimă',
+  witness: 'Martor',
+  other: 'Altă persoană',
+  medical_declaration: 'Declarație medicală',
+};
+
+export const statementStateLabels: Record<StatementState, string> = {
+  requested: 'Cerută',
+  signed: 'Semnată',
+  in_dossier: 'În dosar',
+  on_paper: 'Pe hârtie',
+  voided: 'Anulată',
+};
+
+export const statementStateClasses: Record<StatementState, string> = {
+  requested: 'text-foreground',
+  signed: 'text-warning-foreground',
+  in_dossier: 'text-success-foreground',
+  on_paper: 'text-foreground',
+  voided: 'text-muted-foreground',
+};
+
+export const momentOf = (timestamp: string) =>
+  `${formatRoDateOf(timestamp)}, ${timeFormat.format(new Date(timestamp))}`;
+
+export function statementWhen(statement: StatementDetail) {
+  switch (statement.state) {
+    case 'requested':
+      if (!statement.notifiedAt)
+        return 'Nu a ajuns la nimeni: lucrătorul nu are e-mail sau telefon';
+      return statement.notifiedChannel === 'sms'
+        ? `SMS la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`
+        : `E-mail la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`;
+    case 'signed':
+      return statement.signedAt ? momentOf(statement.signedAt) : '';
+    case 'in_dossier':
+      return statement.filedAt
+        ? `${momentOf(statement.filedAt)}${statement.filedByName ? `, de ${statement.filedByName}` : ''}`
+        : '';
+    case 'on_paper': {
+      const received = statement.paperReceivedAt ? formatRoDateOf(statement.paperReceivedAt) : null;
+      const pages = statement.pageCount
+        ? statement.pageCount === 1
+          ? '1 pagină'
+          : `${statement.pageCount} pagini`
+        : null;
+      return [received, pages].filter(Boolean).join(', ');
+    }
+    case 'voided':
+      return statement.voidedAt
+        ? `${formatRoDateOf(statement.voidedAt)}: ${statement.voidReason ?? ''}`
+        : '';
+  }
+}
+
+export function declarantLine(statement: StatementDetail) {
+  const role = statementRoleLabels[statement.role];
+  const detail = statement.outsideEmployerName ?? statement.declarantJobTitle;
+  return detail ? `${role}, ${detail}` : role;
+}
+
+const statementMessages: Partial<Record<string, string>> = {
+  [workAccidentStatementErrorReasons.notAwaiting]:
+    'Declarația nu mai este în starea de dinainte: a fost semnată, anulată sau pusă în dosar între timp.',
+  [workAccidentStatementErrorReasons.changed]:
+    'Declarația s-a schimbat de când ai cerut codul. Cere un cod nou.',
+  [workAccidentStatementErrorReasons.alreadyRequested]:
+    'Unui lucrător ales i s-a cerut deja o declarație care încă așteaptă.',
+  [workAccidentStatementErrorReasons.notReached]:
+    'Cererea nu a ajuns la nimeni: lucrătorul nu are e-mail sau telefon. Adaugă unul în datele lui sau ia declarația pe hârtie.',
+  [workAccidentStatementErrorReasons.notCommissionMember]:
+    'Doar membrii comisiei de cercetare pot face asta.',
+  [workAccidentStatementErrorReasons.fileMissing]: 'Fișierul nu mai există.',
+  [workAccidentStatementErrorReasons.textMissing]: 'Scrie textul declarației.',
+  [signatureErrorReasons.signingItemNotFound]:
+    'Declarația nu mai așteaptă să fie pusă în dosar, sau nu ești în comisia de cercetare.',
+  [workAccidentErrorReasons.closed]: 'Cazul este închis; redeschide-l ca să schimbi declarațiile.',
+};
+
+export function statementFailure(cause: unknown, fallback: string) {
+  const reason = apiErrorReason(cause);
+  return commonFailure(cause) ?? (reason ? statementMessages[reason] : undefined) ?? fallback;
+}

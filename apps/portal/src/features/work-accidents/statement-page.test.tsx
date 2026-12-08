@@ -1,0 +1,301 @@
+import '@/test/api-mock';
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  createPortalSigningSession,
+  type PortalStatementResponseStatement,
+  reportPortalStatementCorrection,
+  savePortalStatementDraft,
+  signPortalSigningSession,
+  uploadPortalStatementIdPhoto,
+  useGetPortalStatement,
+  useListPortalStatements,
+} from '@/api/generated/api';
+import {
+  disposeRuntimes,
+  fakeAuthClient,
+  fakeSession,
+  mockQuery,
+  mountPortal,
+  stubEmployeePortal,
+} from '@/test/portal';
+
+const statementId = '6f0c3e43-0c1b-4f4b-8a1e-0000000005d1';
+const sessionId = '6f0c3e43-0c1b-4f4b-8a1e-0000000005e2';
+const path = `/declaratii/${statementId}`;
+
+const emptyDraft = {
+  parentOneFirstName: null,
+  parentTwoFirstName: null,
+  idDocumentType: null,
+  idDocumentSeries: null,
+  idDocumentNumber: null,
+  idDocumentIssuer: null,
+  idDocumentIssuedOn: null,
+  missingWorkerFields: {},
+  statementText: null,
+};
+
+function statement(
+  overrides: Partial<PortalStatementResponseStatement> = {}
+): PortalStatementResponseStatement {
+  return {
+    id: statementId,
+    role: 'witness',
+    state: 'requested',
+    occurredAt: '2026-11-14T08:40:00Z',
+    requestedAt: '2026-11-15T07:00:00Z',
+    requestedByName: 'Daniela Popescu',
+    signedAt: null,
+    clientName: 'Rapid Livrări S.R.L.',
+    event: {
+      occurredAt: '2026-11-14T08:40:00Z',
+      place: 'Curtea Imobiliara Nord S.R.L., Cluj-Napoca',
+      involved: ['Andrei Mihăilescu'],
+    },
+    declarant: {
+      lastName: 'Pătrașcu',
+      firstName: 'Ioana',
+      cnp: null,
+      birthDate: '1991-06-22',
+      birthPlace: 'Turda, jud. Cluj',
+      homeAddress: 'Cluj-Napoca, str. Horea nr. 41, ap. 7',
+      profession: 'gestionar',
+      employer: 'Rapid Livrări S.R.L.',
+      employedSince: '2022-03-03',
+      jobTitle: 'gestionar',
+      workplace: 'Depozit Cluj',
+    },
+    draft: emptyDraft,
+    idPhotoUploaded: false,
+    correctionReportedAt: null,
+    signing: { channel: 'sms', addressHint: '0731 ••• 902', blocked: null },
+    ...overrides,
+  };
+}
+
+const session = {
+  sessionId,
+  channel: 'sms' as const,
+  addressHint: '0731 ••• 902',
+  expiresAt: '2026-11-15T08:10:00Z',
+  items: [],
+};
+
+const signedIn = () => fakeAuthClient(fakeSession());
+
+beforeEach(() => {
+  stubEmployeePortal();
+  mockQuery(useGetPortalStatement, { statement: statement() });
+  vi.mocked(savePortalStatementDraft).mockImplementation(async (_p, _s, draft) => ({
+    statement: statement({ draft: { ...emptyDraft, ...draft } }),
+  }));
+  vi.mocked(createPortalSigningSession).mockResolvedValue(session);
+});
+
+afterEach(() => {
+  disposeRuntimes();
+});
+
+async function fillAndSign(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByTestId('statement-text'), 'Am văzut cum a alunecat pe rampă.');
+  await user.type(screen.getByTestId('statement-parent-one'), 'Gheorghe');
+  await user.type(screen.getByTestId('statement-id-number'), '482913');
+  await user.type(screen.getByTestId('statement-missing-cnp'), '2910622125784');
+  await user.click(screen.getByTestId('statement-confirm'));
+  await user.click(screen.getByTestId('statement-sign'));
+}
+
+describe('Acasă', () => {
+  it('shows a requested statement above the signatures, with a way to write it', async () => {
+    mockQuery(useListPortalStatements, {
+      items: [
+        {
+          id: statementId,
+          role: 'witness',
+          state: 'requested',
+          occurredAt: '2026-11-14T08:40:00Z',
+          requestedAt: '2026-11-15T07:00:00Z',
+          requestedByName: 'Daniela Popescu',
+          signedAt: null,
+        },
+      ],
+    });
+    mountPortal(signedIn());
+    const panel = await screen.findByTestId('home-statements');
+    expect(within(panel).getByTestId('home-statements-count').textContent).toBe('1');
+    expect(panel.textContent).toContain('Evenimentul din 14.11.2026');
+    expect(panel.textContent).toContain('Cerută de Daniela Popescu, comisia de cercetare');
+    expect(within(panel).getByTestId('home-statement-write').getAttribute('href')).toBe(path);
+  });
+
+  it('shows nothing when no statement waits', async () => {
+    mockQuery(useListPortalStatements, { items: [] });
+    mountPortal(signedIn());
+    await screen.findByTestId('home-todo');
+    expect(screen.queryByTestId('home-statements')).toBeNull();
+  });
+});
+
+describe('Declarația', () => {
+  it('shows the privacy notice before the declarant writes, naming the AI read', async () => {
+    const user = userEvent.setup();
+    mountPortal(signedIn(), path);
+    const notice = await screen.findByTestId('statement-privacy-notice');
+    expect(notice.textContent).toContain('Rapid Livrări S.R.L.');
+    expect(within(notice).getByTestId('statement-privacy-notice-ai').textContent).toContain(
+      'înregistrarea cererilor și a răspunsurilor oprită'
+    );
+    expect(screen.queryByTestId('statement-form')).toBeNull();
+    await user.click(screen.getByTestId('statement-notice-continue'));
+    expect(await screen.findByTestId('statement-form')).toBeTruthy();
+  });
+
+  it('goes straight to the form once a draft exists', async () => {
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
+    });
+    mountPortal(signedIn(), path);
+    const text = await screen.findByTestId<HTMLTextAreaElement>('statement-text');
+    expect(text.value).toBe('Început.');
+  });
+
+  it('shows the record read-only and asks only for what it lacks', async () => {
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
+    });
+    mountPortal(signedIn(), path);
+    const declarant = await screen.findByTestId('statement-declarant');
+    expect(declarant.textContent).toContain('Ioana Pătrașcu');
+    expect(declarant.textContent).toContain('Cluj-Napoca, str. Horea nr. 41, ap. 7');
+    expect(within(declarant).getByTestId('statement-missing-cnp')).toBeTruthy();
+    expect(within(declarant).queryByTestId('statement-missing-homeAddress')).toBeNull();
+  });
+
+  it('refuses to sign before the text, the ID number and the confirmation are there', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, parentOneFirstName: 'Gheorghe' } }),
+    });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-sign'));
+    expect(screen.getByTestId('statement-problems')).toBeTruthy();
+    expect(screen.getByText('Scrie ce s-a întâmplat.')).toBeTruthy();
+    expect(screen.getByText('Scrie numărul actului de identitate.')).toBeTruthy();
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+  });
+
+  it('saves the draft, then signs it with the code', async () => {
+    const user = userEvent.setup();
+    vi.mocked(signPortalSigningSession).mockResolvedValueOnce({
+      signed: [],
+      failed: [],
+      agreements: [],
+      statements: [{ statementId, signed: true, reason: null }],
+    });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-notice-continue'));
+    await fillAndSign(user);
+
+    await screen.findByTestId('statement-code');
+    const saved = vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2];
+    expect(saved).toMatchObject({
+      statementText: 'Am văzut cum a alunecat pe rampă.',
+      parentOneFirstName: 'Gheorghe',
+      idDocumentType: 'ci',
+      idDocumentNumber: '482913',
+      missingWorkerFields: { cnp: '2910622125784' },
+    });
+    expect(createPortalSigningSession).toHaveBeenCalledWith(
+      expect.any(String),
+      { requestIds: [], statementIds: [statementId] },
+      expect.anything()
+    );
+    expect(screen.getByTestId('statement-address-hint').textContent).toBe('0731 ••• 902');
+
+    await user.type(screen.getByTestId('statement-code'), '123456');
+    await user.click(screen.getByTestId('statement-code-sign'));
+    expect(vi.mocked(signPortalSigningSession).mock.calls[0]![2]).toEqual({ code: '123456' });
+    expect((await screen.findByTestId('statement-done')).dataset.state).toBe('signed');
+  });
+
+  it('says why the statement was not signed', async () => {
+    const user = userEvent.setup();
+    vi.mocked(signPortalSigningSession).mockResolvedValueOnce({
+      signed: [],
+      failed: [],
+      agreements: [],
+      statements: [{ statementId, signed: false, reason: 'statement_not_awaiting' }],
+    });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-notice-continue'));
+    await fillAndSign(user);
+    await user.type(await screen.findByTestId('statement-code'), '123456');
+    await user.click(screen.getByTestId('statement-code-sign'));
+    expect((await screen.findByTestId('statement-sign-refused')).textContent).toContain(
+      'a fost semnată sau anulată'
+    );
+  });
+
+  it('tells a declarant who cannot get a code to give the statement on paper', async () => {
+    mockQuery(useGetPortalStatement, {
+      statement: statement({
+        draft: { ...emptyDraft, statementText: 'Început.' },
+        signing: { channel: 'sms', addressHint: null, blocked: 'sms_on_trial' },
+      }),
+    });
+    mountPortal(signedIn(), path);
+    const notice = await screen.findByTestId('statement-blocked');
+    expect(notice.dataset.reason).toBe('sms_on_trial');
+    expect(notice.textContent).toContain('pe hârtie');
+    expect(screen.queryByTestId('statement-sign')).toBeNull();
+  });
+
+  it('reports a correction without changing the data', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
+    });
+    vi.mocked(reportPortalStatementCorrection).mockResolvedValueOnce({
+      statement: statement({
+        draft: { ...emptyDraft, statementText: 'Început.' },
+        correctionReportedAt: '2026-11-15T09:00:00Z',
+      }),
+    });
+    mountPortal(signedIn(), path);
+    await user.click(await screen.findByTestId('statement-correction'));
+    await user.type(screen.getByTestId('statement-correction-note'), 'Domiciliul s-a schimbat.');
+    await user.click(screen.getByTestId('statement-correction-send'));
+    expect(vi.mocked(reportPortalStatementCorrection).mock.calls[0]![2]).toEqual({
+      note: 'Domiciliul s-a schimbat.',
+    });
+    expect(await screen.findByTestId('statement-correction-reported')).toBeTruthy();
+  });
+
+  it('keeps the photo of the ID with the statement, and typing still works without it', async () => {
+    const user = userEvent.setup();
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
+    });
+    vi.mocked(uploadPortalStatementIdPhoto).mockResolvedValueOnce({ idPhotoUploaded: true });
+    mountPortal(signedIn(), path);
+    const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', {
+      type: 'image/jpeg',
+    });
+    await user.upload(await screen.findByTestId('statement-id-photo-input'), photo);
+    await waitFor(() => expect(screen.getByTestId('statement-id-photo-kept')).toBeTruthy());
+    expect(vi.mocked(uploadPortalStatementIdPhoto).mock.calls[0]![2]).toBe(photo);
+  });
+
+  it('shows a signed statement as done, without the form', async () => {
+    mockQuery(useGetPortalStatement, {
+      statement: statement({ state: 'signed', signedAt: '2026-11-15T09:00:00Z' }),
+    });
+    mountPortal(signedIn(), path);
+    expect((await screen.findByTestId('statement-done')).textContent).toContain('15.11.2026');
+    expect(screen.queryByTestId('statement-form')).toBeNull();
+  });
+});

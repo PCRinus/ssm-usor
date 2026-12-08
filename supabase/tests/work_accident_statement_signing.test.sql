@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(26);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1c00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -128,6 +128,10 @@ select is((select state::text || ' ' || (filed_by = pg_temp.key(1))::text || ' '
   from public.work_accident_statements where id = pg_temp.key(60)), 'in_dossier true true',
   'filing records who filed it and the certified copy');
 
+select throws_ok(
+  $$ select public.prepare_work_accident_delete(pg_temp.key(20), pg_temp.key(40)) $$,
+  'WAS05', null, 'a case holding signed statements is not deleted, so its files stay');
+
 select is((select count(*) from public.work_accident_id_photos_due()), 0::bigint,
   'no photo is due while every case is open and nothing was voided');
 update public.work_accident_statements
@@ -145,6 +149,17 @@ update public.work_accident_statements set id_photo_path = null, id_photo_delete
 where id = pg_temp.key(62);
 select is((select count(*) from public.work_accident_id_photos_due()), 2::bigint,
   'a deleted photo is not due again, even on a closed case');
+
+select pg_temp.act_as(null);
+-- The writes above left deferred checks queued; a real deletion runs in a transaction of its own.
+set constraints all immediate;
+update public.clients set archived_at = now() where id = pg_temp.key(20);
+select lives_ok(
+  $$ select * from public.delete_archived_client(pg_temp.key(10), pg_temp.key(20)) $$,
+  'an archived client whose cases hold signed statements is deleted');
+select is((select count(*) from public.work_accident_statement_signatures where client_id = pg_temp.key(20)),
+  0::bigint, 'the deletion takes the statements’ signature evidence with it');
+select ok(not exists (select 1 from public.clients where id = pg_temp.key(20)), 'the client is gone');
 
 select * from finish();
 rollback;

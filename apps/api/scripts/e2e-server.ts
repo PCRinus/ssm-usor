@@ -63,6 +63,8 @@ const mail: MailService = {
     record('employees-over-step-notice', to, `${subscriptionUrl} kind=${kind} lastDay=${lastDay}`),
   sendExtrasNotice: ({ to, kind, level, subscriptionUrl }) =>
     record('extras-notice', to, `${subscriptionUrl} kind=${kind} level=${level}`),
+  sendStatementRequest: ({ to, portalUrl }) => record('statement-request', to, portalUrl),
+  sendStatementCorrection: ({ to, caseUrl }) => record('statement-correction', to, caseUrl),
 };
 const sms: SmsService = {
   sendParticipantInvitation: ({ to, portalUrl }) =>
@@ -71,6 +73,7 @@ const sms: SmsService = {
   sendSigningCode: ({ to, code }) => record('signing-code-sms', to, `code=${code}`),
   sendSignatureRequest: ({ to, signUrl, count }) =>
     record('signature-request-sms', to, `${signUrl} count=${count}`),
+  sendStatementRequest: ({ to, portalUrl }) => record('statement-request-sms', to, portalUrl),
 };
 
 // Every message arrives as its last delivery: an error fails its item instead of waiting for a

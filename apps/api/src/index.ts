@@ -9,6 +9,7 @@ import { scheduledBlockReports } from './modules/extras/reporting';
 import { scheduledImportCleanUp } from './modules/imports/cleanup';
 import { consumeImportBatch, consumeImportDeadLetters } from './modules/imports/queue';
 import { scheduledOverageReports } from './modules/sms-usage/overage';
+import { scheduledIdPhotoDeletion } from './modules/work-accidents/id-photo-deletion';
 
 const app = createApp();
 const adminApp = createAdminApp();
@@ -37,6 +38,7 @@ export default {
         scheduledOverageReports(env),
         scheduledEmployeesOverStep(env),
         scheduledBlockReports(env),
+        scheduledIdPhotoDeletion(env),
       ])
     ),
 } satisfies ExportedHandler<ApiEnv['Bindings']>;
