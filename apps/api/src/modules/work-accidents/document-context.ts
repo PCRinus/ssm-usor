@@ -113,7 +113,7 @@ export function caseFacts(accident: CaseEvent, client: CaseClient, workplace: Ca
     county: workplace ? countyName(workplace.county_code) : null,
     locality: workplace?.locality ?? null,
     place: {
-      name: workplace?.name ?? accident.outside_company_name,
+      name: workplace?.name ?? null,
       address: workplace ? address(workplace) : accident.outside_address,
       exactPlace: accident.exact_place,
     },

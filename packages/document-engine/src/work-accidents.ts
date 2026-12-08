@@ -392,6 +392,9 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
     role: member.chair ? 'președinte' : 'membru',
   }));
   const statement = context.statement;
+  // The scene note follows the place with its owner („aparținând …”), so only a statement takes the
+  // owner as the place's name.
+  const placeName = event.place.name ?? (statement ? event.placeOwner?.legalName : null);
   const declarant = statement?.declarant;
   const identity = declarant?.identityDocument;
   const issuedBy = text(identity?.issuedBy);
@@ -426,7 +429,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       dateTime: `${day(event.date)}, ora ${text(event.time)}`,
       county: text(event.county),
       locality: text(event.locality),
-      place: joined([event.place.exactPlace, event.place.name, event.place.address]),
+      place: joined([event.place.exactPlace, placeName, event.place.address]),
       victimNames,
       description: text(event.description),
       consequences: consequences(victims),
@@ -466,7 +469,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       pageCount: count(statement?.pageCount),
       takenOn: day(statement?.takenOn),
       takenBy: text(statement?.takenBy),
-      workplace: text(event.place.name),
+      workplace: text(placeName),
       workplaceAddress: text(event.place.address),
       text: text(statement?.text),
       certifiedBy: text(statement?.certifiedBy),

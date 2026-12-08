@@ -270,6 +270,26 @@ describe('the documents of an accident case', () => {
     );
   });
 
+  it('name the owner of a place outside the client once in the scene note, and on a statement where the place has no name', () => {
+    const outside = {
+      ...fullContext,
+      statement: undefined,
+      event: { ...fullContext.event, place: { ...fullContext.event.place, name: null } },
+    };
+    const note = printed(workAccidentTypeKeys.sceneNote, buildWorkAccidentDocumentData(outside));
+    expect(note).toContain(
+      'la lângă rampa de descărcare, la gura de scurgere fără capac, Bd. Muncii nr. 80, Cluj-Napoca, jud. Cluj, aparținând Imobiliara Nord S.R.L., de'
+    );
+    expect(note.match(/Imobiliara Nord/g)).toHaveLength(1);
+
+    const statement = buildWorkAccidentDocumentData({
+      ...outside,
+      statement: fullContext.statement,
+    });
+    expect(statement.event.place).toContain('capac, Imobiliara Nord S.R.L., Bd. Muncii');
+    expect(statement.statement.workplace).toBe('Imobiliara Nord S.R.L.');
+  });
+
   it('have the witnesses sign the scene note, as the model of the ITM Iași does', () => {
     expect(printed(workAccidentTypeKeys.sceneNote, full)).toContain('Semnăturile martorilor');
   });

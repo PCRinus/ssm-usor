@@ -42,7 +42,7 @@ describe('the statement’s merge data', () => {
     expect(printed.workplace).toBe('Depozit Cluj');
   });
 
-  it('names the outside company where the event happened outside the client', () => {
+  it('names the outside company where the event happened outside the client, which the case documents name as the place’s owner', () => {
     const row = statement();
     row.work_accident_cases = {
       ...row.work_accident_cases,
@@ -50,8 +50,14 @@ describe('the statement’s merge data', () => {
       outside_company_name: 'Beta Construct S.A.',
       outside_address: 'Bd. Muncii 7, Cluj-Napoca',
     };
-    const { event } = buildWorkAccidentDocumentData(statementContext(row));
+    const context = statementContext(row);
+    const { event, statement: printed } = buildWorkAccidentDocumentData(context);
     expect(event.place).toBe('rampa 2, Beta Construct S.A., Bd. Muncii 7, Cluj-Napoca');
+    expect(printed.workplace).toBe('Beta Construct S.A.');
+
+    const caseDocument = buildWorkAccidentDocumentData({ ...context, statement: undefined });
+    expect(caseDocument.event.place).toBe('rampa 2, Bd. Muncii 7, Cluj-Napoca');
+    expect(caseDocument.sceneEmployer.legalName).toBe('Beta Construct S.A.');
   });
 
   it('follows the route the specialist chose over the suggested one', () => {
