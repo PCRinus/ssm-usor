@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(31);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('b2000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -18,6 +18,11 @@ create function pg_temp.send(revisions uuid[]) returns uuid language sql as $$
     '{"step":"dossier_to_itm","sent_on":"2026-10-27","recipient":"ITM Cluj","channel":"post"}',
     '{}'::uuid[], revisions)
   from public.work_accident_cases where id = pg_temp.key(40);
+$$;
+create function pg_temp.snapshot_sources() returns void language sql as $$
+  update public.document_revisions
+  set data_snapshot = jsonb_build_object('sourceState', public.work_accident_dossier_source_state(pg_temp.key(40)))
+  where id = pg_temp.key(60);
 $$;
 
 insert into auth.users (id, email, raw_app_meta_data)
@@ -104,9 +109,39 @@ update public.work_accident_cases set occurred_at = occurred_at + interval '1 mi
 where id = pg_temp.key(40);
 select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
   'WAC07', null, 'a draft whose event time changed cannot issue through the RPC');
-update public.document_revisions
-set data_snapshot = jsonb_build_object('sourceState', public.work_accident_dossier_source_state(pg_temp.key(40)))
-where id = pg_temp.key(60);
+select pg_temp.snapshot_sources();
+select pg_temp.act_as(null);
+update public.employees set last_name = 'Mihăilă' where id = pg_temp.key(30);
+select pg_temp.act_as(1);
+select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+  'WAC07', null, 'a draft cannot issue after the victim is renamed');
+select pg_temp.snapshot_sources();
+select pg_temp.act_as(null);
+insert into public.work_accident_evidence_files
+  (organization_id, client_id, case_id, original_file_name, explanation, mime_type, sha256, size_bytes, ready_at)
+values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'schita.pdf', 'Schița locului.', 'application/pdf',
+  repeat('e', 64), 1000, now());
+select pg_temp.act_as(1);
+select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+  'WAC07', null, 'a draft cannot issue after a new evidence file is ready');
+select pg_temp.snapshot_sources();
+select pg_temp.act_as(null);
+insert into public.client_documents (id, organization_id, client_id, work_accident_case_id, type_key, title, document_group)
+values (pg_temp.key(52), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'accident_scene_note', 'Nota', 'other');
+insert into public.document_revisions (organization_id, document_id, revision, docx_path, status, issued_at, docx_sha256)
+values (pg_temp.key(10), pg_temp.key(52), 1,
+  pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(52) || '/1.docx', 'issued', now(), repeat('a', 64));
+select pg_temp.act_as(1);
+select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+  'WAC07', null, 'a draft cannot issue after a source document is issued');
+select pg_temp.snapshot_sources();
+select pg_temp.act_as(null);
+insert into public.work_accident_commission_members (organization_id, client_id, case_id, name, job_title, role, sort_order)
+values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'Ioana Pop', 'Inspector SSM', 'member', 0);
+select pg_temp.act_as(1);
+select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+  'WAC07', null, 'a draft cannot issue after the commission changes');
+select pg_temp.snapshot_sources();
 select lives_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
   'the dossier issues with a PDF hash alone');
 select lives_ok($$ select pg_temp.send(array[pg_temp.key(60), pg_temp.key(60)]) $$, 'a sending records the issued revision once');

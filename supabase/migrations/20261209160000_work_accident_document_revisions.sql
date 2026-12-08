@@ -148,14 +148,18 @@ returns text language sql stable set search_path = '' as $$
        'accident_commission_appointment', 'accident_scene_changes', 'work_accident_fiam', 'work_accident_fiam_annex'
      )),
     (select jsonb_agg(jsonb_build_array(s.id, s.victim_id, s.role, s.filed_at,
-       s.signed_pdf_path, s.paper_original_path, s.typed_copy_path, s.signature_evidence_path) order by s.id)
+       s.signed_pdf_path, s.paper_original_path, s.typed_copy_path, s.signature_evidence_path,
+       e.first_name, e.last_name) order by s.id)
      from public.work_accident_statements s
+     left join public.employees e on e.id = s.employee_id
      where s.case_id = a.id and s.state = 'in_dossier' and s.role <> 'medical_declaration'),
     (select jsonb_agg(jsonb_build_array(f.id, f.replaces_id, f.dossier_section, f.sha256) order by f.id)
      from public.work_accident_evidence_files f
      where f.case_id = a.id and f.ready_at is not null and f.deleting_at is null),
-    (select jsonb_agg(to_jsonb(t) order by t.employee_id, t.sequence)
-     from public.work_accident_training_sheet_copies(a.id) t),
+    (select jsonb_agg(to_jsonb(t) || jsonb_build_object('first_name', e.first_name, 'last_name', e.last_name)
+       order by t.employee_id, t.sequence)
+     from public.work_accident_training_sheet_copies(a.id) t
+     left join public.employees e on e.id = t.employee_id),
     (select jsonb_agg(jsonb_build_array(m.id, m.name, m.user_id, m.sort_order) order by m.id)
      from public.work_accident_commission_members m where m.case_id = a.id)
   )::text, 'UTF8')), 'hex')
