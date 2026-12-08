@@ -8,7 +8,7 @@ NUMBERED = re.compile(r'<w:t>\d+\.</w:t>')
 
 
 WIDTHS = {
-    15: [410, 1100, 1150, 720, 810, 800, 875, 880, 820, 820, 862, 700, 862, 830, 830, 862, 800, 439],
+    15: [311, 940, 1052, 870, 960, 815, 1070, 1038, 780, 755, 810, 694, 755, 775, 755, 795, 690, 705],
     18: [450, 1200, 1150, 850, 970, 950, 1180, 1110, 1080, 990, 1020, 990, 990, 1050, 590],
 }
 
@@ -52,11 +52,15 @@ def register_rows(xml):
                 if column == len(cells) - 1:
                     value += '{{/' + annex + '}}'
                 updated = cell.group().replace('</w:r>', '<w:t>' + value + '</w:t></w:r>', 1)
-                if number == 15 and 8 <= column <= 15:
-                    updated = updated.replace('<w:w w:val="100"/>', '<w:w w:val="80"/>')
+                if number == 15:
+                    updated = re.sub(r'(<w:sz(?:Cs)? w:val=")16(")', r'\g<1>14\2', updated)
+                    if column == 11:
+                        updated = updated.replace('<w:spacing w:val="0"/>', '<w:spacing w:val="-5"/>')
             row = row[:cell.start()] + updated + row[cell.end():]
         layout = layout[:rows[0].start()] + row + layout[rows[-1].end():]
         if number in WIDTHS:
             layout = set_widths(layout, WIDTHS[number])
+            padding = 12 if number == 15 else 28
+            layout = re.sub(r'(<w:(?:left|right) w:w=")85(" w:type="dxa"/>)', rf'\g<1>{padding}\2', layout)
         xml = xml[:table.start()] + layout + xml[table.end():]
     return xml

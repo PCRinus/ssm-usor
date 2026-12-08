@@ -108,7 +108,12 @@ describe('the table house style of the occupational safety set', () => {
   );
 
   it.each(bothSets)('%s, %s: pads every cell alike', (...[, , table]) => {
-    expect(table).toContain(padding(85));
+    const side = table.includes('{{#eventRegisters.annex15}}')
+      ? 12
+      : table.includes('{{#eventRegisters.annex18}}')
+        ? 28
+        : 85;
+    expect(table).toContain(padding(side));
     for (const cell of cellsOf(table).filter((each) => each.includes('<w:tcMar>'))) {
       expect(cell).toContain('<w:textDirection');
     }

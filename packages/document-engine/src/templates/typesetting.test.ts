@@ -746,7 +746,7 @@ describe('house styles of the occupational safety set', () => {
 
   // The sheets fit a training on one page in 7 and 9 pt.
   it.each(ssmFiles.filter(([name]) => !/^(fire\/)?fisa_/.test(name)))(
-    "%s sets its house tables at 10 or 8 pt, the registers' headers at 7",
+    '%s uses the house table sizes, with 7 pt in the widest register and register headers',
     (name, bytes) => {
       for (const table of houseTablesOf(bytes)) {
         const sizes = (row: string) =>
@@ -758,7 +758,9 @@ describe('house styles of the occupational safety set', () => {
         const rows = table.match(/<w:tr\b[\s\S]*?<\/w:tr>/g)!;
         const header = rows.filter((row) => row.includes('<w:tblHeader/>')).flatMap(sizes);
         const body = rows.filter((row) => !row.includes('<w:tblHeader/>')).flatMap(sizes);
-        expect(body.filter((size) => size === 14 || size === 18)).toEqual([]);
+        if (table.includes('{{#eventRegisters.annex15}}'))
+          expect(new Set(body)).toEqual(new Set([14, 16]));
+        else expect(body.filter((size) => size === 14 || size === 18)).toEqual([]);
         if (name === '7.1_event_registers.docx') expect(new Set(header)).toEqual(new Set([14]));
         else expect(header.filter((size) => size === 14 || size === 18)).toEqual([]);
       }
