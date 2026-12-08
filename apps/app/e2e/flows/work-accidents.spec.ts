@@ -188,11 +188,13 @@ test('an owner issues the communication, names the commission, sends with the do
   const organizationId = await createOrganization('Prevenire Plus E2E', owner.id);
   const clientId = await createClientCompany(organizationId, 'RAPID LIVRĂRI E2E S.R.L.');
   await updateClient(clientId, { county_code: 'CJ', locality: 'Cluj-Napoca' });
-  await createEmployee(organizationId, clientId, {
-    firstName: 'Florin',
-    lastName: 'Stan',
-    jobTitle: 'Șef de tură',
-  });
+  for (const [firstName, lastName, jobTitle] of [
+    ['Florin', 'Stan', 'Șef de tură'],
+    ['Gabriel', 'Toma', 'Stivuitorist'],
+    ['Mihai', 'Rusu', 'Manipulant marfă'],
+  ] as const) {
+    await createEmployee(organizationId, clientId, { firstName, lastName, jobTitle });
+  }
   const created = await request.post(
     new URL(`/clients/${clientId}/work-accidents`, process.env.E2E_API_URL!).href,
     {
@@ -317,21 +319,41 @@ test('an owner issues the communication, names the commission, sends with the do
   const signing = Boolean(process.env.SIGNER_URL && process.env.SIGNING_CA_KEY);
   if (signing) {
     const statements = step('statements');
-    const witness = await admin
+    const people = await admin
       .from('employees')
-      .select('id')
+      .select('id, first_name')
       .eq('client_id', clientId)
-      .eq('first_name', 'Florin')
-      .eq('last_name', 'Stan')
-      .single();
-    if (witness.error) throw witness.error;
-    const agreement = await admin.from('employee_signing_agreements').insert({
-      employee_id: witness.data.id,
-      organization_id: organizationId,
-      client_id: clientId,
-      state: 'withdrawn',
-    });
-    if (agreement.error) throw agreement.error;
+      .in('first_name', ['Florin', 'Gabriel']);
+    if (people.error) throw people.error;
+    const idOf = (name: string) => people.data.find((person) => person.first_name === name)!.id;
+    const agreements = await admin.from('employee_signing_agreements').insert([
+      {
+        employee_id: idOf('Florin'),
+        organization_id: organizationId,
+        client_id: clientId,
+        state: 'withdrawn',
+        text_version: 1,
+      },
+      {
+        employee_id: idOf('Gabriel'),
+        organization_id: organizationId,
+        client_id: clientId,
+        state: 'in_contract',
+        text_version: 1,
+      },
+    ]);
+    if (agreements.error) throw agreements.error;
+    for (const [firstName, email] of [
+      ['Gabriel', 'gabriel.toma@example.test'],
+      ['Mihai', 'mihai.rusu@example.test'],
+    ]) {
+      const reachable = await admin
+        .from('employees')
+        .update({ email })
+        .eq('client_id', clientId)
+        .eq('first_name', firstName);
+      if (reachable.error) throw reachable.error;
+    }
     await page.reload();
     await statements.getByTestId('work-accident-step-toggle').click();
     await statements.getByTestId('statements-request').click();
@@ -340,7 +362,13 @@ test('an owner issues the communication, names the commission, sends with the do
       .getByTestId('request-statements-candidate')
       .filter({ hasText: 'Florin Stan' });
     await expect(withdrawn).toContainText('A retras acordul. Declarația se ia pe hârtie.');
-    await captureStatementDialog('cerere-acord-retras');
+    const candidate = (name: string) =>
+      dialog.getByTestId('request-statements-candidate').filter({ hasText: name });
+    await expect(candidate('Gabriel Toma')).toContainText(
+      'Act adițional vechi: semnează în portal versiunea nouă'
+    );
+    await expect(candidate('Mihai Rusu')).toContainText('Fără act adițional');
+    await captureStatementDialog('cerere-stari-acord');
     await withdrawn.getByRole('button', { name: 'Declarație pe hârtie' }).click();
     const paper = page.getByTestId('paper-statement-dialog');
     await expect(paper.getByTestId('paper-statement-who')).toContainText('Florin Stan');

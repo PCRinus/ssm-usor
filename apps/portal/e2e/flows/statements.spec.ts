@@ -71,6 +71,11 @@ test('a witness writes and signs an accident statement, and a commission member 
     signed_at: new Date().toISOString(),
   });
   if (oldAgreement.error) throw oldAgreement.error;
+  const record = await admin
+    .from('employees')
+    .update({ birth_place: 'Turda', home_address: 'Str. Fabricii nr. 12, Cluj-Napoca, jud. Cluj' })
+    .eq('id', witnessId);
+  if (record.error) throw record.error;
   await signIn(page, email);
 
   const created = await api<{ case: { id: string; updatedAt: string } }>(
@@ -121,11 +126,12 @@ test('a witness writes and signs an accident statement, and a commission member 
   await page.reload();
   await expect(page.getByTestId('home-statement')).toHaveCount(1);
   await page.getByTestId('home-statement-write').click();
+  const folder = process.env.STATEMENT_SCREENSHOT_DIR;
+  if (folder) await screenshots(page, folder, 'portal-informare', true);
   await page.getByTestId('statement-notice-continue').click();
   const agreement = page.getByTestId('statement-agreement');
   await expect(agreement).toContainText('Semnează-l mai întâi.');
   await expect(page.getByTestId('statement-sign')).toHaveCount(0);
-  const folder = process.env.STATEMENT_SCREENSHOT_DIR;
   if (folder) {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
@@ -155,12 +161,22 @@ test('a witness writes and signs an accident statement, and a commission member 
   await page.goto(statementUrl);
   await page.getByTestId('statement-notice-continue').click();
   await page.getByTestId('statement-text').fill('Am văzut cum a alunecat pe rampă și l-am ajutat.');
+  await expect(page.getByTestId('statement-domicile-locality')).toHaveValue('Cluj-Napoca');
+  await expect(page.getByTestId('statement-domicile-county')).toHaveValue('Cluj');
+  await page.getByTestId('statement-sign').click();
+  await expect(page.getByText('Completează sau bifează „nu e cazul”.')).toHaveCount(6);
+  if (folder) await screenshots(page, folder, 'portal-rubrici-lipsa', true);
   await page.getByTestId('statement-parent-one').fill('Gheorghe');
-  await page.getByTestId('statement-parent-two').fill('Elena');
+  await page.getByTestId('statement-absent-parentTwo').click();
   await page.getByTestId('statement-id-series').fill('CJ');
   await page.getByTestId('statement-id-number').fill('482913');
+  await page.getByTestId('statement-id-issuer').fill('SPCLEP Turda');
+  await page.getByTestId('statement-id-issued-on').fill('2021-05-04');
+  await page.getByTestId('statement-birth-county').selectOption('Cluj');
   await page.getByTestId('statement-missing-cnp').fill('2910622125784');
+  await page.getByTestId('statement-absent-profession').click();
   await page.getByTestId('statement-confirm').click();
+  if (folder) await screenshots(page, folder, 'portal-rubrici-completate', true);
   const previous = await lastSigningCode(email);
   const wait = nextStatementCode - Date.now();
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
@@ -216,6 +232,18 @@ test('a witness writes and signs an accident statement, and a commission member 
     );
   }
 });
+
+async function screenshots(page: Page, folder: string, name: string, fullPage = false) {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.screenshot({
+      path: join(folder, `${name}-${width}.png`),
+      fullPage,
+      // A full-page capture otherwise paints the sticky header and the phone's bottom bar over the form.
+      style: fullPage ? 'header, header * { position: static !important; }' : undefined,
+    });
+  }
+}
 
 async function enterAgreementCode(page: Page, email: string) {
   await expect(page.getByTestId('signing-address-hint')).toBeVisible();
