@@ -1539,7 +1539,7 @@ export type Database = {
           created_by: string | null;
           data_snapshot: Json | null;
           document_id: string;
-          docx_path: string;
+          docx_path: string | null;
           docx_sha256: string | null;
           duty_fingerprints: Json | null;
           edited_at: string | null;
@@ -1563,7 +1563,7 @@ export type Database = {
           created_by?: string | null;
           data_snapshot?: Json | null;
           document_id: string;
-          docx_path: string;
+          docx_path?: string | null;
           docx_sha256?: string | null;
           duty_fingerprints?: Json | null;
           edited_at?: string | null;
@@ -1586,7 +1586,7 @@ export type Database = {
           created_by?: string | null;
           data_snapshot?: Json | null;
           document_id?: string;
-          docx_path?: string;
+          docx_path?: string | null;
           docx_sha256?: string | null;
           duty_fingerprints?: Json | null;
           edited_at?: string | null;
@@ -8482,6 +8482,63 @@ export type Database = {
           },
         ];
       };
+      work_accident_sending_documents: {
+        Row: {
+          case_id: string;
+          client_id: string;
+          id: string;
+          organization_id: string;
+          revision_id: string;
+          sending_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          case_id: string;
+          client_id: string;
+          id?: string;
+          organization_id: string;
+          revision_id: string;
+          sending_id: string;
+        };
+        Update: {
+          case_id?: string;
+          client_id?: string;
+          id?: string;
+          organization_id?: string;
+          revision_id?: string;
+          sending_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'work_accident_sending_documents_case';
+            columns: ['case_id', 'client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_cases';
+            referencedColumns: ['id', 'client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_sending_documents_revision_id_fkey';
+            columns: ['revision_id'];
+            isOneToOne: false;
+            referencedRelation: 'document_revisions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'work_accident_sending_documents_revision_id_fkey';
+            columns: ['revision_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['revision_id'];
+          },
+          {
+            foreignKeyName: 'work_accident_sending_documents_sending';
+            columns: ['sending_id', 'case_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_sendings';
+            referencedColumns: ['id', 'case_id'];
+          },
+        ];
+      };
       work_accident_sending_files: {
         Row: {
           case_id: string;
@@ -9830,16 +9887,28 @@ export type Database = {
         };
         Returns: string;
       };
-      add_work_accident_sending: {
-        Args: {
-          p_case_id: string;
-          p_client_id: string;
-          p_evidence_file_ids: string[];
-          p_expected_updated_at: string;
-          p_sending: Json;
-        };
-        Returns: string;
-      };
+      add_work_accident_sending:
+        | {
+            Args: {
+              p_case_id: string;
+              p_client_id: string;
+              p_evidence_file_ids: string[];
+              p_expected_updated_at: string;
+              p_sending: Json;
+            };
+            Returns: string;
+          }
+        | {
+            Args: {
+              p_case_id: string;
+              p_client_id: string;
+              p_document_revision_ids: string[];
+              p_evidence_file_ids: string[];
+              p_expected_updated_at: string;
+              p_sending: Json;
+            };
+            Returns: string;
+          };
       admin_accounts: {
         Args: { p_user_ids: string[] };
         Returns: {
@@ -10607,6 +10676,10 @@ export type Database = {
           training_record_id: string;
         }[];
       };
+      issue_work_accident_dossier: {
+        Args: { p_pdf_sha256: string; p_revision_id: string };
+        Returns: undefined;
+      };
       library_part_charge_key: {
         Args: {
           p_attempt: number;
@@ -10735,6 +10808,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      lock_work_accident_document: {
+        Args: { p_document_id: string; p_token: string };
+        Returns: boolean;
       };
       mark_found_sheets_uploaded: {
         Args: { p_file_ids: string[]; p_import_id: string };
@@ -11490,6 +11567,10 @@ export type Database = {
         };
       };
       unaccent_immutable: { Args: { '': string }; Returns: string };
+      unlock_work_accident_document: {
+        Args: { p_document_id: string; p_token: string };
+        Returns: undefined;
+      };
       void_requests_without_standing: {
         Args: { p_account_id: string; p_client_id: string; p_organization_id: string };
         Returns: undefined;
@@ -11497,6 +11578,27 @@ export type Database = {
       void_training_signatures: {
         Args: { p_reason: string; p_record_id: string };
         Returns: number;
+      };
+      work_accident_dossier_signature_details: {
+        Args: { p_case_id: string };
+        Returns: {
+          certificate_serial: string;
+          channel: string;
+          party: string;
+          signed_at: string;
+          signer_name: string;
+          statement_id: string;
+        }[];
+      };
+      work_accident_training_sheet_copies: {
+        Args: { p_case_id: string };
+        Returns: {
+          employee_id: string;
+          issued_at: string;
+          sequence: number;
+          storage_path: string;
+          version: number;
+        }[];
       };
     };
     Enums: {
