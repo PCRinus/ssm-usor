@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(34);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('9b100000-0000-4000-8000-000000000001', 'routes-owner@example.test', '{"provider":"email"}'),
@@ -106,7 +106,8 @@ select lives_ok($$ select public.prepare_work_accident_delete('9b300000-0000-400
 select pg_temp.remember('itm', pg_temp.new_case('event', 'itm', '[
   {"outside_name":"Andrei Mihăilescu","outside_employer_name":"Imobiliara Nord S.R.L.","consequence":"temporary_incapacity","periods":[{"started_on":"2026-12-07"}]},
   {"outside_name":"Ana Dumitrescu","outside_employer_name":"Imobiliara Nord S.R.L.","consequence":"unknown"},
-  {"outside_name":"Ion Popa","outside_employer_name":"Imobiliara Nord S.R.L.","consequence":"minor"}
+  {"outside_name":"Ion Popa","outside_employer_name":"Imobiliara Nord S.R.L.","consequence":"minor"},
+  {"outside_name":"Mihai Ionescu","outside_employer_name":"Imobiliara Nord S.R.L.","consequence":"obvious_invalidity"}
 ]'));
 select throws_ok($$ select pg_temp.add_file(gen_random_uuid(), pg_temp.the('itm'), 'itm_report') $$,
   '23514', null, 'an ITM report needs its number and receipt date');
@@ -172,9 +173,6 @@ select ok((select itm_followup_at is not null and itm_report_received_on is null
 select is(pg_temp.completed_steps(pg_temp.the('itm')), array['fiam:Ana Dumitrescu', 'investigation'],
   'the follow-up reopens the victim''s FIAM steps, the inspector''s documents, the ITM report and the registers');
 
-update public.work_accident_evidence_files set deleting_at = now() where id = '9b500000-0000-4000-8000-000000000011';
-select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), null::date,
-  'a report from before the follow-up does not set the report date');
 reset role;
 select set_config('request.jwt.claims', '', true);
 select pg_temp.add_file('9b500000-0000-4000-8000-000000000013', pg_temp.the('itm'), 'itm_report', null, '202', '2026-12-10');
@@ -183,6 +181,9 @@ select pg_temp.act_as('9b100000-0000-4000-8000-000000000002');
 select pg_temp.ready('9b500000-0000-4000-8000-000000000013');
 select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), '2026-12-10'::date,
   'the new report after the follow-up sets the report date');
+update public.work_accident_evidence_files set deleting_at = now() where id = '9b500000-0000-4000-8000-000000000013';
+select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), null::date,
+  'a report from before the follow-up does not set the report date');
 
 insert into public.work_accident_victims (organization_id, client_id, case_id, outside_name, outside_employer_name, consequence)
 values ('9b200000-0000-4000-8000-000000000001', '9b300000-0000-4000-8000-000000000001', pg_temp.the('itm'),
@@ -198,6 +199,12 @@ select is((select itm_followup_at::text from public.work_accident_cases where id
   'a victim added after the case was closed starts no follow-up');
 select ok('registers' = any (pg_temp.completed_steps(pg_temp.the('itm'))),
   'a victim added after the case was closed keeps the registers done');
+
+update public.work_accident_victims set consequence = 'confirmed_invalidity' where id = pg_temp.victim(pg_temp.the('itm'), 'Mihai Ionescu');
+select ok((select itm_followup_at::text from public.work_accident_cases where id = pg_temp.the('itm')) <> current_setting('routes.followup'),
+  'an obvious invalidity confirmed on a reopened case starts the follow-up again');
+select ok(not 'registers' = any (pg_temp.completed_steps(pg_temp.the('itm'))),
+  'the confirmed invalidity reopens the registers');
 
 select * from finish();
 rollback;
