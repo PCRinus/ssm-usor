@@ -9,7 +9,6 @@ import {
   updateWorkAccidentRequestSchema,
   updateWorkAccidentSendingRequestSchema,
   updateWorkAccidentStepRequestSchema,
-  updateWorkAccidentTriggersRequestSchema,
   uploadWorkAccidentEvidenceQuerySchema,
   workAccidentCaseResponseSchema,
   workAccidentEvidenceLinkResponseSchema,
@@ -127,7 +126,7 @@ export const updateWorkAccidentRoute = createRoute({
   method: 'patch',
   path: one,
   operationId: 'updateWorkAccident',
-  summary: 'Update the case facts, route override, or victims',
+  summary: 'Update the case facts, deadline trigger dates, route override, or victims',
   description:
     'When supplied, victims is the whole list. Keep the existing victim IDs to update those victims and preserve their related records.',
   request: {
@@ -161,20 +160,6 @@ export const updateWorkAccidentStepRoute = createRoute({
   request: {
     params: caseParams.extend({ step: workAccidentStepKeySchema }),
     body: body(updateWorkAccidentStepRequestSchema.meta({ id: 'UpdateWorkAccidentStepRequest' })),
-  },
-  responses: { ...errors, 200: caseResponse },
-});
-export const updateWorkAccidentTriggersRoute = createRoute({
-  ...standard,
-  method: 'patch',
-  path: `${one}/triggers`,
-  operationId: 'updateWorkAccidentTriggers',
-  summary: 'Record dates that start employer deadlines',
-  request: {
-    params: caseParams,
-    body: body(
-      updateWorkAccidentTriggersRequestSchema.meta({ id: 'UpdateWorkAccidentTriggersRequest' })
-    ),
   },
   responses: { ...errors, 200: caseResponse },
 });

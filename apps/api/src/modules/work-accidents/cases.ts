@@ -292,7 +292,6 @@ export function toWorkAccident(row: CaseDetailRow, now: Date): WorkAccidentCase 
     unitCaen: row.unit_caen,
     ownershipForm: row.ownership_form,
     closedAt: row.closed_at,
-    reopenable: row.reopenable,
     availableEndings: availableWorkAccidentEndings(facts, stepList, communicationSent),
     victims: row.work_accident_victims.map(toVictim),
     steps: stepList,

@@ -38,28 +38,11 @@ export const romanianPublicHolidays: Readonly<Record<number, readonly string[]>>
     ])
   );
 
-// Julian computus covers dates outside the published holiday table under the same holiday rules.
-function orthodoxEaster(year: number) {
-  const epact = (19 * (year % 19) + 15) % 30;
-  const correction = (2 * (year % 4) + 4 * (year % 7) - epact + 34) % 7;
-  const daysFromMarch = epact + correction + 114;
-  const month = Math.floor(daysFromMarch / 31);
-  const day = (daysFromMarch % 31) + 1;
-  const julianDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  const calendarOffset = Math.floor(year / 100) - Math.floor(year / 400) - 2;
-  return addCalendarDays(julianDate, calendarOffset);
-}
-
 export function isRomanianWorkingDay(day: string) {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   if (weekday === 0 || weekday === 6) return false;
-  const year = Number(day.slice(0, 4));
-  const holidays = romanianPublicHolidays[year];
-  if (holidays) return !holidays.includes(day);
-  return (
-    !fixedHolidays.includes(day.slice(5)) &&
-    ![-2, 0, 1, 49, 50].some((offset) => addCalendarDays(orthodoxEaster(year), offset) === day)
-  );
+  const holidays = romanianPublicHolidays[Number(day.slice(0, 4))];
+  return holidays ? !holidays.includes(day) : !fixedHolidays.includes(day.slice(5));
 }
 
 export function addRomanianWorkingDays(day: string, count: number) {

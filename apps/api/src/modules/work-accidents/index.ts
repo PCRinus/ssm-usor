@@ -17,7 +17,6 @@ import {
   updateWorkAccident,
   updateWorkAccidentSending,
   updateWorkAccidentStep,
-  updateWorkAccidentTriggers,
 } from './handlers';
 import {
   closeWorkAccidentRoute,
@@ -34,7 +33,6 @@ import {
   updateWorkAccidentRoute,
   updateWorkAccidentSendingRoute,
   updateWorkAccidentStepRoute,
-  updateWorkAccidentTriggersRoute,
   uploadWorkAccidentEvidenceRoute,
 } from './routes';
 
@@ -45,7 +43,6 @@ export const workAccidentsRouter = createRouter()
   .openapi(updateWorkAccidentRoute, updateWorkAccident)
   .openapi(replaceWorkAccidentCommissionRoute, replaceWorkAccidentCommission)
   .openapi(updateWorkAccidentStepRoute, updateWorkAccidentStep)
-  .openapi(updateWorkAccidentTriggersRoute, updateWorkAccidentTriggers)
   .openapi(createWorkAccidentSendingRoute, createWorkAccidentSending)
   .openapi(updateWorkAccidentSendingRoute, updateWorkAccidentSending)
   .openapi(uploadWorkAccidentEvidenceRoute, uploadWorkAccidentEvidence)

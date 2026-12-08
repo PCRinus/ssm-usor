@@ -2690,63 +2690,7 @@
                 "nullable": true
               },
               "workerFacts": {
-                "type": "object",
-                "properties": {
-                  "corCode": {
-                    "type": "string",
-                    "nullable": true,
-                    "pattern": "^\\d{6}$"
-                  },
-                  "citizenship": {
-                    "type": "string",
-                    "nullable": true,
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "firstEmploymentOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "occupationStartedOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "maritalStatus": {
-                    "type": "string",
-                    "nullable": true,
-                    "enum": ["married", "single", "divorced", "widowed", null]
-                  },
-                  "childrenInCare": {
-                    "type": "integer",
-                    "nullable": true,
-                    "minimum": 0,
-                    "maximum": 32767
-                  },
-                  "minorChildrenInCare": {
-                    "type": "integer",
-                    "nullable": true,
-                    "minimum": 0,
-                    "maximum": 32767
-                  },
-                  "otherDependants": {
-                    "type": "integer",
-                    "nullable": true,
-                    "minimum": 0,
-                    "maximum": 32767
-                  }
-                },
-                "required": [
-                  "corCode",
-                  "citizenship",
-                  "firstEmploymentOn",
-                  "occupationStartedOn",
-                  "maritalStatus",
-                  "childrenInCare",
-                  "minorChildrenInCare",
-                  "otherDependants"
-                ]
+                "$ref": "#/components/schemas/WorkerFacts"
               },
               "createdAt": {
                 "type": "string",
@@ -2941,6 +2885,65 @@
         },
         "required": ["employee"]
       },
+      "WorkerFacts": {
+        "type": "object",
+        "properties": {
+          "corCode": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{6}$"
+          },
+          "citizenship": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "firstEmploymentOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "occupationStartedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["married", "single", "divorced", "widowed", null]
+          },
+          "childrenInCare": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "minorChildrenInCare": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "otherDependants": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          }
+        },
+        "required": [
+          "corCode",
+          "citizenship",
+          "firstEmploymentOn",
+          "occupationStartedOn",
+          "maritalStatus",
+          "childrenInCare",
+          "minorChildrenInCare",
+          "otherDependants"
+        ]
+      },
       "CreateEmployeeRequest": {
         "type": "object",
         "properties": {
@@ -3092,56 +3095,59 @@
             "maximum": 600
           },
           "workerFacts": {
-            "type": "object",
-            "properties": {
-              "corCode": {
-                "type": "string",
-                "nullable": true,
-                "pattern": "^\\d{6}$"
-              },
-              "citizenship": {
-                "type": "string",
-                "nullable": true,
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "firstEmploymentOn": {
-                "type": "string",
-                "nullable": true,
-                "format": "date"
-              },
-              "occupationStartedOn": {
-                "type": "string",
-                "nullable": true,
-                "format": "date"
-              },
-              "maritalStatus": {
-                "type": "string",
-                "nullable": true,
-                "enum": ["married", "single", "divorced", "widowed", null]
-              },
-              "childrenInCare": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 32767
-              },
-              "minorChildrenInCare": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 32767
-              },
-              "otherDependants": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 32767
-              }
-            }
+            "$ref": "#/components/schemas/WorkerFactsPatch"
           }
         },
         "required": ["lastName", "firstName", "jobTitle", "hiredAt"]
+      },
+      "WorkerFactsPatch": {
+        "type": "object",
+        "properties": {
+          "corCode": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{6}$"
+          },
+          "citizenship": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "firstEmploymentOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "occupationStartedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["married", "single", "divorced", "widowed", null]
+          },
+          "childrenInCare": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "minorChildrenInCare": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "otherDependants": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 32767
+          }
+        }
       },
       "UpdateEmployeeRequest": {
         "type": "object",
@@ -3294,53 +3300,7 @@
             "maximum": 600
           },
           "workerFacts": {
-            "type": "object",
-            "properties": {
-              "corCode": {
-                "type": "string",
-                "nullable": true,
-                "pattern": "^\\d{6}$"
-              },
-              "citizenship": {
-                "type": "string",
-                "nullable": true,
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "firstEmploymentOn": {
-                "type": "string",
-                "nullable": true,
-                "format": "date"
-              },
-              "occupationStartedOn": {
-                "type": "string",
-                "nullable": true,
-                "format": "date"
-              },
-              "maritalStatus": {
-                "type": "string",
-                "nullable": true,
-                "enum": ["married", "single", "divorced", "widowed", null]
-              },
-              "childrenInCare": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 32767
-              },
-              "minorChildrenInCare": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 32767
-              },
-              "otherDependants": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 32767
-              }
-            }
+            "$ref": "#/components/schemas/WorkerFactsPatch"
           }
         },
         "required": ["lastName", "firstName", "jobTitle", "hiredAt"]
@@ -29798,1094 +29758,886 @@
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": ["accident", "dangerous_incident", "commute", "road", "missing_person"]
-                },
-                "occurredAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "description": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 10000
-                },
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "suggestedRoute": {
-                  "type": "string",
-                  "enum": ["commission", "itm", "minor"]
-                },
-                "route": {
-                  "type": "string",
-                  "enum": ["commission", "itm", "minor"]
-                },
-                "routeOverride": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": ["itm"]
-                },
-                "ending": {
-                  "type": "string",
-                  "enum": ["none", "registered", "not_work_accident", "declaration_archived"]
-                },
-                "deletingAt": {
-                  "type": "string",
-                  "nullable": true,
-                  "format": "date-time"
-                },
-                "nextStep": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "step": {
-                      "type": "string",
-                      "enum": [
-                        "medical_declaration",
-                        "communication",
-                        "commission_decision",
-                        "scene_note",
-                        "scene_changes",
-                        "statements",
-                        "evidence",
-                        "investigation",
-                        "dossier_to_itm",
-                        "dossier_rework",
-                        "itm_approval",
-                        "inspector_documents",
-                        "itm_report",
-                        "minor_report",
-                        "fiam",
-                        "fiam_annex",
-                        "registers"
-                      ]
-                    },
-                    "victimId": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "uuid"
-                    },
-                    "state": {
-                      "type": "string",
-                      "enum": ["done", "due", "overdue", "waiting_for_trigger"]
-                    },
-                    "dueOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dueAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "completedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "note": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "extendedDueOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    }
-                  },
-                  "required": [
-                    "step",
-                    "victimId",
-                    "state",
-                    "dueOn",
-                    "dueAt",
-                    "completedAt",
-                    "note",
-                    "extendedDueOn"
-                  ]
-                },
-                "victims": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "displayName": {
-                        "type": "string"
-                      },
-                      "consequence": {
-                        "type": "string",
-                        "enum": [
-                          "unknown",
-                          "minor",
-                          "temporary_incapacity",
-                          "obvious_invalidity",
-                          "confirmed_invalidity",
-                          "death"
-                        ]
-                      }
-                    },
-                    "required": ["id", "displayName", "consequence"]
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "occurredAt",
-                "description",
-                "id",
-                "suggestedRoute",
-                "route",
-                "routeOverride",
-                "ending",
-                "deletingAt",
-                "nextStep",
-                "victims"
-              ]
+              "$ref": "#/components/schemas/WorkAccidentCaseSummary"
             }
           }
         },
         "required": ["items"]
       },
+      "WorkAccidentCaseSummary": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["accident", "dangerous_incident", "commute", "road", "missing_person"]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suggestedRoute": {
+            "type": "string",
+            "enum": ["commission", "itm", "minor"]
+          },
+          "route": {
+            "type": "string",
+            "enum": ["commission", "itm", "minor"]
+          },
+          "routeOverride": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["itm"]
+          },
+          "ending": {
+            "type": "string",
+            "enum": ["none", "registered", "not_work_accident", "declaration_archived"]
+          },
+          "deletingAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "nextStep": {
+            "$ref": "#/components/schemas/WorkAccidentStep"
+          },
+          "victims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "consequence": {
+                  "type": "string",
+                  "enum": [
+                    "unknown",
+                    "minor",
+                    "temporary_incapacity",
+                    "obvious_invalidity",
+                    "confirmed_invalidity",
+                    "death"
+                  ]
+                }
+              },
+              "required": ["id", "displayName", "consequence"]
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "occurredAt",
+          "description",
+          "id",
+          "suggestedRoute",
+          "route",
+          "routeOverride",
+          "ending",
+          "deletingAt",
+          "nextStep",
+          "victims"
+        ]
+      },
+      "WorkAccidentStep": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "medical_declaration",
+              "communication",
+              "commission_decision",
+              "scene_note",
+              "scene_changes",
+              "statements",
+              "evidence",
+              "investigation",
+              "dossier_to_itm",
+              "dossier_rework",
+              "itm_approval",
+              "inspector_documents",
+              "itm_report",
+              "minor_report",
+              "fiam",
+              "fiam_annex",
+              "registers"
+            ]
+          },
+          "victimId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["done", "due", "overdue", "waiting_for_trigger"]
+          },
+          "dueOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dueAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "extendedDueOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          }
+        },
+        "required": [
+          "step",
+          "victimId",
+          "state",
+          "dueOn",
+          "dueAt",
+          "completedAt",
+          "note",
+          "extendedDueOn"
+        ]
+      },
       "WorkAccidentCaseResponse": {
         "type": "object",
         "properties": {
           "case": {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": ["accident", "dangerous_incident", "commute", "road", "missing_person"]
-              },
-              "occurredAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "description": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 10000
-              },
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "suggestedRoute": {
-                "type": "string",
-                "enum": ["commission", "itm", "minor"]
-              },
-              "route": {
-                "type": "string",
-                "enum": ["commission", "itm", "minor"]
-              },
-              "routeOverride": {
-                "type": "string",
-                "nullable": true,
-                "enum": ["itm"]
-              },
-              "ending": {
-                "type": "string",
-                "enum": ["none", "registered", "not_work_accident", "declaration_archived"]
-              },
-              "deletingAt": {
-                "type": "string",
-                "nullable": true,
-                "format": "date-time"
-              },
-              "nextStep": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "step": {
-                    "type": "string",
-                    "enum": [
-                      "medical_declaration",
-                      "communication",
-                      "commission_decision",
-                      "scene_note",
-                      "scene_changes",
-                      "statements",
-                      "evidence",
-                      "investigation",
-                      "dossier_to_itm",
-                      "dossier_rework",
-                      "itm_approval",
-                      "inspector_documents",
-                      "itm_report",
-                      "minor_report",
-                      "fiam",
-                      "fiam_annex",
-                      "registers"
-                    ]
-                  },
-                  "victimId": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "uuid"
-                  },
-                  "state": {
-                    "type": "string",
-                    "enum": ["done", "due", "overdue", "waiting_for_trigger"]
-                  },
-                  "dueOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "dueAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "completedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "note": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "extendedDueOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  }
-                },
-                "required": [
-                  "step",
-                  "victimId",
-                  "state",
-                  "dueOn",
-                  "dueAt",
-                  "completedAt",
-                  "note",
-                  "extendedDueOn"
-                ]
-              },
-              "victims": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "consequence": {
-                      "type": "string",
-                      "enum": [
-                        "unknown",
-                        "minor",
-                        "temporary_incapacity",
-                        "obvious_invalidity",
-                        "confirmed_invalidity",
-                        "death"
-                      ]
-                    },
-                    "incapacityPeriods": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "startedOn": {
-                            "type": "string",
-                            "format": "date"
-                          },
-                          "endedOn": {
-                            "type": "string",
-                            "nullable": true,
-                            "format": "date"
-                          },
-                          "outcome": {
-                            "type": "string",
-                            "nullable": true,
-                            "enum": ["return_to_work", "invalidity", "death", null]
-                          }
-                        },
-                        "required": ["startedOn", "endedOn", "outcome"]
-                      }
-                    },
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "person": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["employee"]
-                            },
-                            "employeeId": {
-                              "type": "string",
-                              "format": "uuid"
-                            }
-                          },
-                          "required": ["type", "employeeId"]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["outside"]
-                            },
-                            "name": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            },
-                            "cnp": {
-                              "type": "string",
-                              "nullable": true,
-                              "pattern": "^\\d{13}$"
-                            },
-                            "employerName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            }
-                          },
-                          "required": ["type", "name", "employerName"]
-                        }
-                      ]
-                    },
-                    "displayName": {
-                      "type": "string"
-                    },
-                    "registration": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["client"]
-                            }
-                          },
-                          "required": ["type"]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["other_employer"]
-                            },
-                            "employerName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            }
-                          },
-                          "required": ["type", "employerName"]
-                        }
-                      ]
-                    },
-                    "workerFacts": {
-                      "type": "object",
-                      "properties": {
-                        "corCode": {
-                          "type": "string",
-                          "nullable": true,
-                          "pattern": "^\\d{6}$"
-                        },
-                        "citizenship": {
-                          "type": "string",
-                          "nullable": true,
-                          "minLength": 1,
-                          "maxLength": 100
-                        },
-                        "firstEmploymentOn": {
-                          "type": "string",
-                          "nullable": true,
-                          "format": "date"
-                        },
-                        "occupationStartedOn": {
-                          "type": "string",
-                          "nullable": true,
-                          "format": "date"
-                        },
-                        "maritalStatus": {
-                          "type": "string",
-                          "nullable": true,
-                          "enum": ["married", "single", "divorced", "widowed", null]
-                        },
-                        "childrenInCare": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "maximum": 32767
-                        },
-                        "minorChildrenInCare": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "maximum": 32767
-                        },
-                        "otherDependants": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "maximum": 32767
-                        }
-                      },
-                      "required": [
-                        "corCode",
-                        "citizenship",
-                        "firstEmploymentOn",
-                        "occupationStartedOn",
-                        "maritalStatus",
-                        "childrenInCare",
-                        "minorChildrenInCare",
-                        "otherDependants"
-                      ]
-                    },
-                    "workerFactsOverride": {
-                      "type": "object",
-                      "properties": {
-                        "corCode": {
-                          "type": "string",
-                          "nullable": true,
-                          "pattern": "^\\d{6}$"
-                        },
-                        "citizenship": {
-                          "type": "string",
-                          "nullable": true,
-                          "minLength": 1,
-                          "maxLength": 100
-                        },
-                        "firstEmploymentOn": {
-                          "type": "string",
-                          "nullable": true,
-                          "format": "date"
-                        },
-                        "occupationStartedOn": {
-                          "type": "string",
-                          "nullable": true,
-                          "format": "date"
-                        },
-                        "maritalStatus": {
-                          "type": "string",
-                          "nullable": true,
-                          "enum": ["married", "single", "divorced", "widowed", null]
-                        },
-                        "childrenInCare": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "maximum": 32767
-                        },
-                        "minorChildrenInCare": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "maximum": 32767
-                        },
-                        "otherDependants": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "maximum": 32767
-                        }
-                      }
-                    }
-                  },
-                  "required": [
-                    "consequence",
-                    "incapacityPeriods",
-                    "id",
-                    "person",
-                    "displayName",
-                    "registration",
-                    "workerFacts",
-                    "workerFactsOverride"
-                  ]
-                }
-              },
-              "place": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string",
-                        "enum": ["client_workplace"]
-                      },
-                      "workplaceId": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": ["type", "workplaceId"]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string",
-                        "enum": ["other"]
-                      },
-                      "companyName": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 300
-                      },
-                      "address": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 500
-                      }
-                    },
-                    "required": ["type", "companyName", "address"]
-                  }
-                ]
-              },
-              "exactPlace": {
-                "type": "string",
-                "nullable": true,
-                "minLength": 1,
-                "maxLength": 500
-              },
-              "hoursWorked": {
-                "type": "number",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 24
-              },
-              "shiftsWorked": {
-                "type": "integer",
-                "nullable": true,
-                "minimum": 0,
-                "maximum": 24
-              },
-              "unitCaen": {
-                "type": "string",
-                "nullable": true,
-                "pattern": "^\\d{4}$"
-              },
-              "ownershipForm": {
-                "type": "string",
-                "nullable": true,
-                "minLength": 1,
-                "maxLength": 150
-              },
-              "sceneChanged": {
-                "type": "boolean"
-              },
-              "minorStatementsTaken": {
-                "type": "boolean"
-              },
-              "minorDossierRequested": {
-                "type": "boolean"
-              },
-              "missingPersonCourtRuled": {
-                "type": "boolean"
-              },
-              "clientId": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "start": {
-                "type": "string",
-                "enum": ["event", "medical_certificate"]
-              },
-              "closedAt": {
-                "type": "string",
-                "nullable": true,
-                "format": "date-time"
-              },
-              "reopenable": {
-                "type": "boolean"
-              },
-              "availableEndings": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": ["registered", "not_work_accident", "declaration_archived"]
-                }
-              },
-              "triggers": {
-                "type": "object",
-                "properties": {
-                  "investigationEndedOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "dossierReturnedOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "itmApprovalReceivedOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  },
-                  "itmReportReceivedOn": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date"
-                  }
-                },
-                "required": [
-                  "investigationEndedOn",
-                  "dossierReturnedOn",
-                  "itmApprovalReceivedOn",
-                  "itmReportReceivedOn"
-                ]
-              },
-              "steps": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "step": {
-                      "type": "string",
-                      "enum": [
-                        "medical_declaration",
-                        "communication",
-                        "commission_decision",
-                        "scene_note",
-                        "scene_changes",
-                        "statements",
-                        "evidence",
-                        "investigation",
-                        "dossier_to_itm",
-                        "dossier_rework",
-                        "itm_approval",
-                        "inspector_documents",
-                        "itm_report",
-                        "minor_report",
-                        "fiam",
-                        "fiam_annex",
-                        "registers"
-                      ]
-                    },
-                    "victimId": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "uuid"
-                    },
-                    "state": {
-                      "type": "string",
-                      "enum": ["done", "due", "overdue", "waiting_for_trigger"]
-                    },
-                    "dueOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "dueAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "completedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "note": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "extendedDueOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    }
-                  },
-                  "required": [
-                    "step",
-                    "victimId",
-                    "state",
-                    "dueOn",
-                    "dueAt",
-                    "completedAt",
-                    "note",
-                    "extendedDueOn"
-                  ]
-                }
-              },
-              "sendings": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "step": {
-                      "type": "string",
-                      "enum": [
-                        "medical_declaration",
-                        "communication",
-                        "commission_decision",
-                        "scene_note",
-                        "scene_changes",
-                        "statements",
-                        "evidence",
-                        "investigation",
-                        "dossier_to_itm",
-                        "dossier_rework",
-                        "itm_approval",
-                        "inspector_documents",
-                        "itm_report",
-                        "minor_report",
-                        "fiam",
-                        "fiam_annex",
-                        "registers"
-                      ]
-                    },
-                    "victimId": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "uuid"
-                    },
-                    "sentOn": {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    "recipient": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 300
-                    },
-                    "channel": {
-                      "type": "string",
-                      "enum": ["email", "post", "in_person", "online_form"]
-                    },
-                    "registrationNumber": {
-                      "type": "string",
-                      "nullable": true,
-                      "minLength": 1,
-                      "maxLength": 150
-                    },
-                    "answer": {
-                      "type": "string",
-                      "nullable": true,
-                      "enum": ["approved", "returned", "other", null]
-                    },
-                    "answerNote": {
-                      "type": "string",
-                      "nullable": true,
-                      "minLength": 1,
-                      "maxLength": 4000
-                    },
-                    "evidenceFileIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    },
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "step",
-                    "victimId",
-                    "sentOn",
-                    "recipient",
-                    "channel",
-                    "registrationNumber",
-                    "answer",
-                    "answerNote",
-                    "evidenceFileIds",
-                    "id",
-                    "createdAt"
-                  ]
-                }
-              },
-              "files": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "replacesId": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "uuid"
-                    },
-                    "fileName": {
-                      "type": "string"
-                    },
-                    "explanation": {
-                      "type": "string"
-                    },
-                    "mimeType": {
-                      "type": "string"
-                    },
-                    "sizeBytes": {
-                      "type": "integer"
-                    },
-                    "uploadedBy": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "uuid"
-                    },
-                    "state": {
-                      "type": "string",
-                      "enum": ["pending", "ready", "deleting"]
-                    },
-                    "lockedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "replacesId",
-                    "fileName",
-                    "explanation",
-                    "mimeType",
-                    "sizeBytes",
-                    "uploadedBy",
-                    "state",
-                    "lockedAt",
-                    "createdAt"
-                  ]
-                }
-              },
-              "commission": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "role": {
-                      "type": "string",
-                      "enum": ["chair", "member"]
-                    },
-                    "person": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["organization_member"]
-                            },
-                            "userId": {
-                              "type": "string",
-                              "format": "uuid"
-                            }
-                          },
-                          "required": ["type", "userId"]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["named"]
-                            },
-                            "name": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            },
-                            "jobTitle": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            }
-                          },
-                          "required": ["type", "name", "jobTitle"]
-                        }
-                      ]
-                    },
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "sortOrder": {
-                      "type": "integer",
-                      "minimum": 0
-                    }
-                  },
-                  "required": ["role", "person", "id", "sortOrder"]
-                }
-              },
-              "commissionWarnings": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": ["commission_too_small"]
-                }
-              },
-              "statements": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "declarant": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["employee"]
-                            },
-                            "employeeId": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "displayName": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["type", "employeeId", "displayName"]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "enum": ["outside"]
-                            },
-                            "displayName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            },
-                            "employerName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
-                            }
-                          },
-                          "required": ["type", "displayName", "employerName"]
-                        }
-                      ]
-                    },
-                    "victimId": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "uuid"
-                    },
-                    "role": {
-                      "type": "string",
-                      "enum": ["victim", "witness", "other", "medical_declaration"]
-                    },
-                    "state": {
-                      "type": "string",
-                      "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
-                    },
-                    "requestedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "signedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "filedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    },
-                    "voidedAt": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "declarant",
-                    "victimId",
-                    "role",
-                    "state",
-                    "requestedAt",
-                    "signedAt",
-                    "filedAt",
-                    "voidedAt"
-                  ]
-                }
-              },
-              "createdBy": {
-                "type": "string",
-                "nullable": true,
-                "format": "uuid"
-              },
-              "createdAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "updatedAt": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "kind",
-              "occurredAt",
-              "description",
-              "id",
-              "suggestedRoute",
-              "route",
-              "routeOverride",
-              "ending",
-              "deletingAt",
-              "nextStep",
-              "victims",
-              "place",
-              "exactPlace",
-              "hoursWorked",
-              "shiftsWorked",
-              "unitCaen",
-              "ownershipForm",
-              "sceneChanged",
-              "minorStatementsTaken",
-              "minorDossierRequested",
-              "missingPersonCourtRuled",
-              "clientId",
-              "start",
-              "closedAt",
-              "reopenable",
-              "availableEndings",
-              "triggers",
-              "steps",
-              "sendings",
-              "files",
-              "commission",
-              "commissionWarnings",
-              "statements",
-              "createdBy",
-              "createdAt",
-              "updatedAt"
-            ]
+            "$ref": "#/components/schemas/WorkAccidentCase"
           }
         },
         "required": ["case"]
+      },
+      "WorkAccidentCase": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["accident", "dangerous_incident", "commute", "road", "missing_person"]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suggestedRoute": {
+            "type": "string",
+            "enum": ["commission", "itm", "minor"]
+          },
+          "route": {
+            "type": "string",
+            "enum": ["commission", "itm", "minor"]
+          },
+          "routeOverride": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["itm"]
+          },
+          "ending": {
+            "type": "string",
+            "enum": ["none", "registered", "not_work_accident", "declaration_archived"]
+          },
+          "deletingAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "nextStep": {
+            "$ref": "#/components/schemas/WorkAccidentStep"
+          },
+          "victims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentVictim"
+            }
+          },
+          "place": {
+            "$ref": "#/components/schemas/WorkAccidentPlace"
+          },
+          "exactPlace": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "hoursWorked": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 24
+          },
+          "shiftsWorked": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 24
+          },
+          "unitCaen": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{4}$"
+          },
+          "ownershipForm": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "sceneChanged": {
+            "type": "boolean"
+          },
+          "minorStatementsTaken": {
+            "type": "boolean"
+          },
+          "minorDossierRequested": {
+            "type": "boolean"
+          },
+          "missingPersonCourtRuled": {
+            "type": "boolean"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "enum": ["event", "medical_certificate"]
+          },
+          "closedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "availableEndings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["registered", "not_work_accident", "declaration_archived"]
+            }
+          },
+          "triggers": {
+            "$ref": "#/components/schemas/WorkAccidentTriggers"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentStep"
+            }
+          },
+          "sendings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentSending"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentEvidence"
+            }
+          },
+          "commission": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentCommissionMember"
+            }
+          },
+          "commissionWarnings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["commission_too_small"]
+            }
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentStatementSummary"
+            }
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "occurredAt",
+          "description",
+          "id",
+          "suggestedRoute",
+          "route",
+          "routeOverride",
+          "ending",
+          "deletingAt",
+          "nextStep",
+          "victims",
+          "place",
+          "exactPlace",
+          "hoursWorked",
+          "shiftsWorked",
+          "unitCaen",
+          "ownershipForm",
+          "sceneChanged",
+          "minorStatementsTaken",
+          "minorDossierRequested",
+          "missingPersonCourtRuled",
+          "clientId",
+          "start",
+          "closedAt",
+          "availableEndings",
+          "triggers",
+          "steps",
+          "sendings",
+          "files",
+          "commission",
+          "commissionWarnings",
+          "statements",
+          "createdBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "WorkAccidentVictim": {
+        "type": "object",
+        "properties": {
+          "consequence": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "minor",
+              "temporary_incapacity",
+              "obvious_invalidity",
+              "confirmed_invalidity",
+              "death"
+            ]
+          },
+          "incapacityPeriods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentIncapacityPeriod"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["employee"]
+                  },
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["type", "employeeId"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["outside"]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^\\d{13}$"
+                  },
+                  "employerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "name", "employerName"]
+              }
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "registration": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["client"]
+                  }
+                },
+                "required": ["type"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["other_employer"]
+                  },
+                  "employerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "employerName"]
+              }
+            ]
+          },
+          "workerFacts": {
+            "$ref": "#/components/schemas/WorkerFacts"
+          },
+          "workerFactsOverride": {
+            "$ref": "#/components/schemas/WorkerFactsPatch"
+          }
+        },
+        "required": [
+          "consequence",
+          "incapacityPeriods",
+          "id",
+          "person",
+          "displayName",
+          "registration",
+          "workerFacts",
+          "workerFactsOverride"
+        ]
+      },
+      "WorkAccidentIncapacityPeriod": {
+        "type": "object",
+        "properties": {
+          "startedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["return_to_work", "invalidity", "death", null]
+          }
+        },
+        "required": ["startedOn", "endedOn", "outcome"]
+      },
+      "WorkAccidentPlace": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["client_workplace"]
+              },
+              "workplaceId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": ["type", "workplaceId"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["other"]
+              },
+              "companyName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": ["type", "companyName", "address"]
+          }
+        ]
+      },
+      "WorkAccidentTriggers": {
+        "type": "object",
+        "properties": {
+          "investigationEndedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dossierReturnedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "itmApprovalReceivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "itmReportReceivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          }
+        },
+        "required": [
+          "investigationEndedOn",
+          "dossierReturnedOn",
+          "itmApprovalReceivedOn",
+          "itmReportReceivedOn"
+        ]
+      },
+      "WorkAccidentSending": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "medical_declaration",
+              "communication",
+              "commission_decision",
+              "scene_note",
+              "scene_changes",
+              "statements",
+              "evidence",
+              "investigation",
+              "dossier_to_itm",
+              "dossier_rework",
+              "itm_approval",
+              "inspector_documents",
+              "itm_report",
+              "minor_report",
+              "fiam",
+              "fiam_annex",
+              "registers"
+            ]
+          },
+          "victimId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "sentOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "recipient": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["email", "post", "in_person", "online_form"]
+          },
+          "registrationNumber": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "answer": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["approved", "returned", "other", null]
+          },
+          "answerNote": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "evidenceFileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "step",
+          "victimId",
+          "sentOn",
+          "recipient",
+          "channel",
+          "registrationNumber",
+          "answer",
+          "answerNote",
+          "evidenceFileIds",
+          "id",
+          "createdAt"
+        ]
+      },
+      "WorkAccidentEvidence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replacesId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "uploadedBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["pending", "ready", "deleting"]
+          },
+          "lockedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "replacesId",
+          "fileName",
+          "explanation",
+          "mimeType",
+          "sizeBytes",
+          "uploadedBy",
+          "state",
+          "lockedAt",
+          "createdAt"
+        ]
+      },
+      "WorkAccidentCommissionMember": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["chair", "member"]
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["organization_member"]
+                  },
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["type", "userId"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["named"]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "jobTitle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "name", "jobTitle"]
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["role", "person", "id", "sortOrder"]
+      },
+      "WorkAccidentStatementSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "declarant": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["employee"]
+                  },
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  }
+                },
+                "required": ["type", "employeeId", "displayName"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["outside"]
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "employerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "displayName", "employerName"]
+              }
+            ]
+          },
+          "victimId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["victim", "witness", "other", "medical_declaration"]
+          },
+          "state": {
+            "type": "string",
+            "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "signedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "filedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "voidedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "declarant",
+          "victimId",
+          "role",
+          "state",
+          "requestedAt",
+          "signedAt",
+          "filedAt",
+          "voidedAt"
+        ]
       },
       "CreateWorkAccidentRequest": {
         "type": "object",
@@ -30899,42 +30651,7 @@
             "format": "date-time"
           },
           "place": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": ["client_workplace"]
-                  },
-                  "workplaceId": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                },
-                "required": ["type", "workplaceId"]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": ["other"]
-                  },
-                  "companyName": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  },
-                  "address": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  }
-                },
-                "required": ["type", "companyName", "address"]
-              }
-            ]
+            "$ref": "#/components/schemas/WorkAccidentPlace"
           },
           "exactPlace": {
             "type": "string",
@@ -31010,24 +30727,7 @@
                 "incapacityPeriods": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "startedOn": {
-                        "type": "string",
-                        "format": "date"
-                      },
-                      "endedOn": {
-                        "type": "string",
-                        "nullable": true,
-                        "format": "date"
-                      },
-                      "outcome": {
-                        "type": "string",
-                        "nullable": true,
-                        "enum": ["return_to_work", "invalidity", "death", null]
-                      }
-                    },
-                    "required": ["startedOn", "endedOn", "outcome"]
+                    "$ref": "#/components/schemas/WorkAccidentIncapacityPeriod"
                   },
                   "maxItems": 100
                 },
@@ -31104,53 +30804,7 @@
                   ]
                 },
                 "workerFactsOverride": {
-                  "type": "object",
-                  "properties": {
-                    "corCode": {
-                      "type": "string",
-                      "nullable": true,
-                      "pattern": "^\\d{6}$"
-                    },
-                    "citizenship": {
-                      "type": "string",
-                      "nullable": true,
-                      "minLength": 1,
-                      "maxLength": 100
-                    },
-                    "firstEmploymentOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "occupationStartedOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "maritalStatus": {
-                      "type": "string",
-                      "nullable": true,
-                      "enum": ["married", "single", "divorced", "widowed", null]
-                    },
-                    "childrenInCare": {
-                      "type": "integer",
-                      "nullable": true,
-                      "minimum": 0,
-                      "maximum": 32767
-                    },
-                    "minorChildrenInCare": {
-                      "type": "integer",
-                      "nullable": true,
-                      "minimum": 0,
-                      "maximum": 32767
-                    },
-                    "otherDependants": {
-                      "type": "integer",
-                      "nullable": true,
-                      "minimum": 0,
-                      "maximum": 32767
-                    }
-                  }
+                  "$ref": "#/components/schemas/WorkerFactsPatch"
                 }
               },
               "required": ["consequence", "person"]
@@ -31172,42 +30826,7 @@
             "format": "date-time"
           },
           "place": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": ["client_workplace"]
-                  },
-                  "workplaceId": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                },
-                "required": ["type", "workplaceId"]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": ["other"]
-                  },
-                  "companyName": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  },
-                  "address": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  }
-                },
-                "required": ["type", "companyName", "address"]
-              }
-            ]
+            "$ref": "#/components/schemas/WorkAccidentPlace"
           },
           "exactPlace": {
             "type": "string",
@@ -31260,177 +30879,137 @@
           "missingPersonCourtRuled": {
             "type": "boolean"
           },
+          "investigationEndedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dossierReturnedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "itmApprovalReceivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "itmReportReceivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
           "victims": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "consequence": {
-                  "type": "string",
-                  "enum": [
-                    "unknown",
-                    "minor",
-                    "temporary_incapacity",
-                    "obvious_invalidity",
-                    "confirmed_invalidity",
-                    "death"
-                  ]
-                },
-                "incapacityPeriods": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "startedOn": {
-                        "type": "string",
-                        "format": "date"
-                      },
-                      "endedOn": {
-                        "type": "string",
-                        "nullable": true,
-                        "format": "date"
-                      },
-                      "outcome": {
-                        "type": "string",
-                        "nullable": true,
-                        "enum": ["return_to_work", "invalidity", "death", null]
-                      }
-                    },
-                    "required": ["startedOn", "endedOn", "outcome"]
-                  },
-                  "maxItems": 100
-                },
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "person": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "enum": ["employee"]
-                        },
-                        "employeeId": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": ["type", "employeeId"]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "enum": ["outside"]
-                        },
-                        "name": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
-                        },
-                        "cnp": {
-                          "type": "string",
-                          "nullable": true,
-                          "pattern": "^\\d{13}$"
-                        },
-                        "employerName": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
-                        }
-                      },
-                      "required": ["type", "name", "employerName"]
-                    }
-                  ]
-                },
-                "registration": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "enum": ["client"]
-                        }
-                      },
-                      "required": ["type"]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "enum": ["other_employer"]
-                        },
-                        "employerName": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
-                        }
-                      },
-                      "required": ["type", "employerName"]
-                    }
-                  ]
-                },
-                "workerFactsOverride": {
-                  "type": "object",
-                  "properties": {
-                    "corCode": {
-                      "type": "string",
-                      "nullable": true,
-                      "pattern": "^\\d{6}$"
-                    },
-                    "citizenship": {
-                      "type": "string",
-                      "nullable": true,
-                      "minLength": 1,
-                      "maxLength": 100
-                    },
-                    "firstEmploymentOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "occupationStartedOn": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date"
-                    },
-                    "maritalStatus": {
-                      "type": "string",
-                      "nullable": true,
-                      "enum": ["married", "single", "divorced", "widowed", null]
-                    },
-                    "childrenInCare": {
-                      "type": "integer",
-                      "nullable": true,
-                      "minimum": 0,
-                      "maximum": 32767
-                    },
-                    "minorChildrenInCare": {
-                      "type": "integer",
-                      "nullable": true,
-                      "minimum": 0,
-                      "maximum": 32767
-                    },
-                    "otherDependants": {
-                      "type": "integer",
-                      "nullable": true,
-                      "minimum": 0,
-                      "maximum": 32767
-                    }
-                  }
-                }
-              },
-              "required": ["consequence", "person"]
+              "$ref": "#/components/schemas/WorkAccidentVictimInput"
             },
             "maxItems": 250
           }
         }
+      },
+      "WorkAccidentVictimInput": {
+        "type": "object",
+        "properties": {
+          "consequence": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "minor",
+              "temporary_incapacity",
+              "obvious_invalidity",
+              "confirmed_invalidity",
+              "death"
+            ]
+          },
+          "incapacityPeriods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAccidentIncapacityPeriod"
+            },
+            "maxItems": 100
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["employee"]
+                  },
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["type", "employeeId"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["outside"]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^\\d{13}$"
+                  },
+                  "employerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "name", "employerName"]
+              }
+            ]
+          },
+          "registration": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["client"]
+                  }
+                },
+                "required": ["type"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["other_employer"]
+                  },
+                  "employerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "employerName"]
+              }
+            ]
+          },
+          "workerFactsOverride": {
+            "$ref": "#/components/schemas/WorkerFactsPatch"
+          }
+        },
+        "required": ["consequence", "person"]
       },
       "ReplaceWorkAccidentCommissionRequest": {
         "type": "object",
@@ -31438,56 +31017,59 @@
           "members": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "role": {
-                  "type": "string",
-                  "enum": ["chair", "member"]
-                },
-                "person": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "enum": ["organization_member"]
-                        },
-                        "userId": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": ["type", "userId"]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "enum": ["named"]
-                        },
-                        "name": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
-                        },
-                        "jobTitle": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
-                        }
-                      },
-                      "required": ["type", "name", "jobTitle"]
-                    }
-                  ]
-                }
-              },
-              "required": ["role", "person"]
+              "$ref": "#/components/schemas/WorkAccidentCommissionMemberInput"
             }
           }
         },
         "required": ["members"]
+      },
+      "WorkAccidentCommissionMemberInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["chair", "member"]
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["organization_member"]
+                  },
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["type", "userId"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["named"]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "jobTitle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["type", "name", "jobTitle"]
+              }
+            ]
+          }
+        },
+        "required": ["role", "person"]
       },
       "UpdateWorkAccidentStepRequest": {
         "type": "object",
@@ -31512,123 +31094,11 @@
           }
         }
       },
-      "UpdateWorkAccidentTriggersRequest": {
-        "type": "object",
-        "properties": {
-          "investigationEndedOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "dossierReturnedOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "itmApprovalReceivedOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "itmReportReceivedOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          }
-        }
-      },
       "WorkAccidentSendingResponse": {
         "type": "object",
         "properties": {
           "sending": {
-            "type": "object",
-            "properties": {
-              "step": {
-                "type": "string",
-                "enum": [
-                  "medical_declaration",
-                  "communication",
-                  "commission_decision",
-                  "scene_note",
-                  "scene_changes",
-                  "statements",
-                  "evidence",
-                  "investigation",
-                  "dossier_to_itm",
-                  "dossier_rework",
-                  "itm_approval",
-                  "inspector_documents",
-                  "itm_report",
-                  "minor_report",
-                  "fiam",
-                  "fiam_annex",
-                  "registers"
-                ]
-              },
-              "victimId": {
-                "type": "string",
-                "nullable": true,
-                "format": "uuid"
-              },
-              "sentOn": {
-                "type": "string",
-                "format": "date"
-              },
-              "recipient": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "channel": {
-                "type": "string",
-                "enum": ["email", "post", "in_person", "online_form"]
-              },
-              "registrationNumber": {
-                "type": "string",
-                "nullable": true,
-                "minLength": 1,
-                "maxLength": 150
-              },
-              "answer": {
-                "type": "string",
-                "nullable": true,
-                "enum": ["approved", "returned", "other", null]
-              },
-              "answerNote": {
-                "type": "string",
-                "nullable": true,
-                "minLength": 1,
-                "maxLength": 4000
-              },
-              "evidenceFileIds": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              },
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "createdAt": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "step",
-              "victimId",
-              "sentOn",
-              "recipient",
-              "channel",
-              "registrationNumber",
-              "answer",
-              "answerNote",
-              "evidenceFileIds",
-              "id",
-              "createdAt"
-            ]
+            "$ref": "#/components/schemas/WorkAccidentSending"
           }
         },
         "required": ["sending"]
@@ -31731,60 +31201,7 @@
         "type": "object",
         "properties": {
           "file": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "replacesId": {
-                "type": "string",
-                "nullable": true,
-                "format": "uuid"
-              },
-              "fileName": {
-                "type": "string"
-              },
-              "explanation": {
-                "type": "string"
-              },
-              "mimeType": {
-                "type": "string"
-              },
-              "sizeBytes": {
-                "type": "integer"
-              },
-              "uploadedBy": {
-                "type": "string",
-                "nullable": true,
-                "format": "uuid"
-              },
-              "state": {
-                "type": "string",
-                "enum": ["pending", "ready", "deleting"]
-              },
-              "lockedAt": {
-                "type": "string",
-                "nullable": true,
-                "format": "date-time"
-              },
-              "createdAt": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "id",
-              "replacesId",
-              "fileName",
-              "explanation",
-              "mimeType",
-              "sizeBytes",
-              "uploadedBy",
-              "state",
-              "lockedAt",
-              "createdAt"
-            ]
+            "$ref": "#/components/schemas/WorkAccidentEvidence"
           }
         },
         "required": ["file"]
@@ -65422,7 +64839,7 @@
           }
         ],
         "operationId": "updateWorkAccident",
-        "summary": "Update the case facts, route override, or victims",
+        "summary": "Update the case facts, deadline trigger dates, route override, or victims",
         "description": "When supplied, victims is the whole list. Keep the existing victim IDs to update those victims and preserve their related records.",
         "parameters": [
           {
@@ -65827,129 +65244,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateWorkAccidentStepRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The accident case",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkAccidentCaseResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid path, query, or request body",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "A valid user access token is required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The account is not a member of an organization",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The client or the requested case record was not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The case or client is read-only, the record changed, or the action conflicts with the current state; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "A dependency is temporarily unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/clients/{clientId}/work-accidents/{caseId}/triggers": {
-      "patch": {
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "operationId": "updateWorkAccidentTriggers",
-        "summary": "Record dates that start employer deadlines",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "clientId",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "caseId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateWorkAccidentTriggersRequest"
               }
             }
           }

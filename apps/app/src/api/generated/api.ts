@@ -1913,58 +1913,6 @@ export const EmployeeResponseEmployeeCommuteMeansItem = {
 /**
  * @nullable
  */
-export type EmployeeResponseEmployeeWorkerFactsMaritalStatus =
-  | (typeof EmployeeResponseEmployeeWorkerFactsMaritalStatus)[keyof typeof EmployeeResponseEmployeeWorkerFactsMaritalStatus]
-  | null;
-
-export const EmployeeResponseEmployeeWorkerFactsMaritalStatus = {
-  married: 'married',
-  single: 'single',
-  divorced: 'divorced',
-  widowed: 'widowed',
-} as const;
-
-export type EmployeeResponseEmployeeWorkerFacts = {
-  /**
-   * @nullable
-   * @pattern ^\d{6}$
-   */
-  corCode: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   * @nullable
-   */
-  citizenship: string | null;
-  /** @nullable */
-  firstEmploymentOn: string | null;
-  /** @nullable */
-  occupationStartedOn: string | null;
-  /** @nullable */
-  maritalStatus: EmployeeResponseEmployeeWorkerFactsMaritalStatus;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  childrenInCare: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  minorChildrenInCare: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  otherDependants: number | null;
-};
-
-/**
- * @nullable
- */
 export type EmployeeResponseEmployeeTrainingSsmState =
   | (typeof EmployeeResponseEmployeeTrainingSsmState)[keyof typeof EmployeeResponseEmployeeTrainingSsmState]
   | null;
@@ -2132,6 +2080,57 @@ export type EmployeeResponseEmployeeTests = {
   su: EmployeeResponseEmployeeTestsSu;
 };
 
+/**
+ * @nullable
+ */
+export type WorkerFactsMaritalStatus =
+  (typeof WorkerFactsMaritalStatus)[keyof typeof WorkerFactsMaritalStatus] | null;
+
+export const WorkerFactsMaritalStatus = {
+  married: 'married',
+  single: 'single',
+  divorced: 'divorced',
+  widowed: 'widowed',
+} as const;
+
+export interface WorkerFacts {
+  /**
+   * @nullable
+   * @pattern ^\d{6}$
+   */
+  corCode: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  citizenship: string | null;
+  /** @nullable */
+  firstEmploymentOn: string | null;
+  /** @nullable */
+  occupationStartedOn: string | null;
+  /** @nullable */
+  maritalStatus: WorkerFactsMaritalStatus;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  childrenInCare: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  minorChildrenInCare: number | null;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   * @nullable
+   */
+  otherDependants: number | null;
+}
+
 export type EmployeeResponseEmployee = {
   id: string;
   clientId: string;
@@ -2182,7 +2181,7 @@ export type EmployeeResponseEmployee = {
   commuteMeansOther: string | null;
   /** @nullable */
   commuteMinutes: number | null;
-  workerFacts: EmployeeResponseEmployeeWorkerFacts;
+  workerFacts: WorkerFacts;
   createdAt: string;
   updatedAt: string;
   /** @nullable */
@@ -2233,18 +2232,17 @@ export const CreateEmployeeRequestCommuteMeansItem = {
 /**
  * @nullable
  */
-export type CreateEmployeeRequestWorkerFactsMaritalStatus =
-  | (typeof CreateEmployeeRequestWorkerFactsMaritalStatus)[keyof typeof CreateEmployeeRequestWorkerFactsMaritalStatus]
-  | null;
+export type WorkerFactsPatchMaritalStatus =
+  (typeof WorkerFactsPatchMaritalStatus)[keyof typeof WorkerFactsPatchMaritalStatus] | null;
 
-export const CreateEmployeeRequestWorkerFactsMaritalStatus = {
+export const WorkerFactsPatchMaritalStatus = {
   married: 'married',
   single: 'single',
   divorced: 'divorced',
   widowed: 'widowed',
 } as const;
 
-export type CreateEmployeeRequestWorkerFacts = {
+export interface WorkerFactsPatch {
   /**
    * @nullable
    * @pattern ^\d{6}$
@@ -2261,7 +2259,7 @@ export type CreateEmployeeRequestWorkerFacts = {
   /** @nullable */
   occupationStartedOn?: string | null;
   /** @nullable */
-  maritalStatus?: CreateEmployeeRequestWorkerFactsMaritalStatus;
+  maritalStatus?: WorkerFactsPatchMaritalStatus;
   /**
    * @minimum 0
    * @maximum 32767
@@ -2280,7 +2278,7 @@ export type CreateEmployeeRequestWorkerFacts = {
    * @nullable
    */
   otherDependants?: number | null;
-};
+}
 
 export interface CreateEmployeeRequest {
   /**
@@ -2399,7 +2397,7 @@ export interface CreateEmployeeRequest {
    * @nullable
    */
   commuteMinutes?: number | null;
-  workerFacts?: CreateEmployeeRequestWorkerFacts;
+  workerFacts?: WorkerFactsPatch;
 }
 
 /**
@@ -2436,58 +2434,6 @@ export const UpdateEmployeeRequestCommuteMeansItem = {
   employer_transport: 'employer_transport',
   public_transport: 'public_transport',
 } as const;
-
-/**
- * @nullable
- */
-export type UpdateEmployeeRequestWorkerFactsMaritalStatus =
-  | (typeof UpdateEmployeeRequestWorkerFactsMaritalStatus)[keyof typeof UpdateEmployeeRequestWorkerFactsMaritalStatus]
-  | null;
-
-export const UpdateEmployeeRequestWorkerFactsMaritalStatus = {
-  married: 'married',
-  single: 'single',
-  divorced: 'divorced',
-  widowed: 'widowed',
-} as const;
-
-export type UpdateEmployeeRequestWorkerFacts = {
-  /**
-   * @nullable
-   * @pattern ^\d{6}$
-   */
-  corCode?: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   * @nullable
-   */
-  citizenship?: string | null;
-  /** @nullable */
-  firstEmploymentOn?: string | null;
-  /** @nullable */
-  occupationStartedOn?: string | null;
-  /** @nullable */
-  maritalStatus?: UpdateEmployeeRequestWorkerFactsMaritalStatus;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  childrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  minorChildrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  otherDependants?: number | null;
-};
 
 export interface UpdateEmployeeRequest {
   /**
@@ -2606,7 +2552,7 @@ export interface UpdateEmployeeRequest {
    * @nullable
    */
   commuteMinutes?: number | null;
-  workerFacts?: UpdateEmployeeRequestWorkerFacts;
+  workerFacts?: WorkerFactsPatch;
 }
 
 export type UpdateEmployeeStatusRequest =
@@ -18347,10 +18293,10 @@ export interface WaitlistSubscribeRequest {
   turnstileToken: string;
 }
 
-export type WorkAccidentListResponseItemsItemKind =
-  (typeof WorkAccidentListResponseItemsItemKind)[keyof typeof WorkAccidentListResponseItemsItemKind];
+export type WorkAccidentCaseSummaryKind =
+  (typeof WorkAccidentCaseSummaryKind)[keyof typeof WorkAccidentCaseSummaryKind];
 
-export const WorkAccidentListResponseItemsItemKind = {
+export const WorkAccidentCaseSummaryKind = {
   accident: 'accident',
   dangerous_incident: 'dangerous_incident',
   commute: 'commute',
@@ -18358,19 +18304,19 @@ export const WorkAccidentListResponseItemsItemKind = {
   missing_person: 'missing_person',
 } as const;
 
-export type WorkAccidentListResponseItemsItemSuggestedRoute =
-  (typeof WorkAccidentListResponseItemsItemSuggestedRoute)[keyof typeof WorkAccidentListResponseItemsItemSuggestedRoute];
+export type WorkAccidentCaseSummarySuggestedRoute =
+  (typeof WorkAccidentCaseSummarySuggestedRoute)[keyof typeof WorkAccidentCaseSummarySuggestedRoute];
 
-export const WorkAccidentListResponseItemsItemSuggestedRoute = {
+export const WorkAccidentCaseSummarySuggestedRoute = {
   commission: 'commission',
   itm: 'itm',
   minor: 'minor',
 } as const;
 
-export type WorkAccidentListResponseItemsItemRoute =
-  (typeof WorkAccidentListResponseItemsItemRoute)[keyof typeof WorkAccidentListResponseItemsItemRoute];
+export type WorkAccidentCaseSummaryRoute =
+  (typeof WorkAccidentCaseSummaryRoute)[keyof typeof WorkAccidentCaseSummaryRoute];
 
-export const WorkAccidentListResponseItemsItemRoute = {
+export const WorkAccidentCaseSummaryRoute = {
   commission: 'commission',
   itm: 'itm',
   minor: 'minor',
@@ -18379,28 +18325,27 @@ export const WorkAccidentListResponseItemsItemRoute = {
 /**
  * @nullable
  */
-export type WorkAccidentListResponseItemsItemRouteOverride =
-  | (typeof WorkAccidentListResponseItemsItemRouteOverride)[keyof typeof WorkAccidentListResponseItemsItemRouteOverride]
+export type WorkAccidentCaseSummaryRouteOverride =
+  | (typeof WorkAccidentCaseSummaryRouteOverride)[keyof typeof WorkAccidentCaseSummaryRouteOverride]
   | null;
 
-export const WorkAccidentListResponseItemsItemRouteOverride = {
+export const WorkAccidentCaseSummaryRouteOverride = {
   itm: 'itm',
 } as const;
 
-export type WorkAccidentListResponseItemsItemEnding =
-  (typeof WorkAccidentListResponseItemsItemEnding)[keyof typeof WorkAccidentListResponseItemsItemEnding];
+export type WorkAccidentCaseSummaryEnding =
+  (typeof WorkAccidentCaseSummaryEnding)[keyof typeof WorkAccidentCaseSummaryEnding];
 
-export const WorkAccidentListResponseItemsItemEnding = {
+export const WorkAccidentCaseSummaryEnding = {
   none: 'none',
   registered: 'registered',
   not_work_accident: 'not_work_accident',
   declaration_archived: 'declaration_archived',
 } as const;
 
-export type WorkAccidentListResponseItemsItemNextStepStep =
-  (typeof WorkAccidentListResponseItemsItemNextStepStep)[keyof typeof WorkAccidentListResponseItemsItemNextStepStep];
+export type WorkAccidentStepStep = (typeof WorkAccidentStepStep)[keyof typeof WorkAccidentStepStep];
 
-export const WorkAccidentListResponseItemsItemNextStepStep = {
+export const WorkAccidentStepStep = {
   medical_declaration: 'medical_declaration',
   communication: 'communication',
   commission_decision: 'commission_decision',
@@ -18420,10 +18365,10 @@ export const WorkAccidentListResponseItemsItemNextStepStep = {
   registers: 'registers',
 } as const;
 
-export type WorkAccidentListResponseItemsItemNextStepState =
-  (typeof WorkAccidentListResponseItemsItemNextStepState)[keyof typeof WorkAccidentListResponseItemsItemNextStepState];
+export type WorkAccidentStepState =
+  (typeof WorkAccidentStepState)[keyof typeof WorkAccidentStepState];
 
-export const WorkAccidentListResponseItemsItemNextStepState = {
+export const WorkAccidentStepState = {
   done: 'done',
   due: 'due',
   overdue: 'overdue',
@@ -18433,11 +18378,11 @@ export const WorkAccidentListResponseItemsItemNextStepState = {
 /**
  * @nullable
  */
-export type WorkAccidentListResponseItemsItemNextStep = {
-  step: WorkAccidentListResponseItemsItemNextStepStep;
+export type WorkAccidentStep = {
+  step: WorkAccidentStepStep;
   /** @nullable */
   victimId: string | null;
-  state: WorkAccidentListResponseItemsItemNextStepState;
+  state: WorkAccidentStepState;
   /** @nullable */
   dueOn: string | null;
   /** @nullable */
@@ -18450,10 +18395,10 @@ export type WorkAccidentListResponseItemsItemNextStep = {
   extendedDueOn: string | null;
 } | null;
 
-export type WorkAccidentListResponseItemsItemVictimsItemConsequence =
-  (typeof WorkAccidentListResponseItemsItemVictimsItemConsequence)[keyof typeof WorkAccidentListResponseItemsItemVictimsItemConsequence];
+export type WorkAccidentCaseSummaryVictimsItemConsequence =
+  (typeof WorkAccidentCaseSummaryVictimsItemConsequence)[keyof typeof WorkAccidentCaseSummaryVictimsItemConsequence];
 
-export const WorkAccidentListResponseItemsItemVictimsItemConsequence = {
+export const WorkAccidentCaseSummaryVictimsItemConsequence = {
   unknown: 'unknown',
   minor: 'minor',
   temporary_incapacity: 'temporary_incapacity',
@@ -18462,14 +18407,14 @@ export const WorkAccidentListResponseItemsItemVictimsItemConsequence = {
   death: 'death',
 } as const;
 
-export type WorkAccidentListResponseItemsItemVictimsItem = {
+export type WorkAccidentCaseSummaryVictimsItem = {
   id: string;
   displayName: string;
-  consequence: WorkAccidentListResponseItemsItemVictimsItemConsequence;
+  consequence: WorkAccidentCaseSummaryVictimsItemConsequence;
 };
 
-export type WorkAccidentListResponseItemsItem = {
-  kind: WorkAccidentListResponseItemsItemKind;
+export interface WorkAccidentCaseSummary {
+  kind: WorkAccidentCaseSummaryKind;
   occurredAt: string;
   /**
    * @minLength 1
@@ -18477,26 +18422,24 @@ export type WorkAccidentListResponseItemsItem = {
    */
   description: string;
   id: string;
-  suggestedRoute: WorkAccidentListResponseItemsItemSuggestedRoute;
-  route: WorkAccidentListResponseItemsItemRoute;
+  suggestedRoute: WorkAccidentCaseSummarySuggestedRoute;
+  route: WorkAccidentCaseSummaryRoute;
   /** @nullable */
-  routeOverride: WorkAccidentListResponseItemsItemRouteOverride;
-  ending: WorkAccidentListResponseItemsItemEnding;
+  routeOverride: WorkAccidentCaseSummaryRouteOverride;
+  ending: WorkAccidentCaseSummaryEnding;
   /** @nullable */
   deletingAt: string | null;
-  /** @nullable */
-  nextStep: WorkAccidentListResponseItemsItemNextStep;
-  victims: WorkAccidentListResponseItemsItemVictimsItem[];
-};
-
-export interface WorkAccidentListResponse {
-  items: WorkAccidentListResponseItemsItem[];
+  nextStep: WorkAccidentStep | null;
+  victims: WorkAccidentCaseSummaryVictimsItem[];
 }
 
-export type WorkAccidentCaseResponseCaseKind =
-  (typeof WorkAccidentCaseResponseCaseKind)[keyof typeof WorkAccidentCaseResponseCaseKind];
+export interface WorkAccidentListResponse {
+  items: WorkAccidentCaseSummary[];
+}
 
-export const WorkAccidentCaseResponseCaseKind = {
+export type WorkAccidentCaseKind = (typeof WorkAccidentCaseKind)[keyof typeof WorkAccidentCaseKind];
+
+export const WorkAccidentCaseKind = {
   accident: 'accident',
   dangerous_incident: 'dangerous_incident',
   commute: 'commute',
@@ -18504,19 +18447,19 @@ export const WorkAccidentCaseResponseCaseKind = {
   missing_person: 'missing_person',
 } as const;
 
-export type WorkAccidentCaseResponseCaseSuggestedRoute =
-  (typeof WorkAccidentCaseResponseCaseSuggestedRoute)[keyof typeof WorkAccidentCaseResponseCaseSuggestedRoute];
+export type WorkAccidentCaseSuggestedRoute =
+  (typeof WorkAccidentCaseSuggestedRoute)[keyof typeof WorkAccidentCaseSuggestedRoute];
 
-export const WorkAccidentCaseResponseCaseSuggestedRoute = {
+export const WorkAccidentCaseSuggestedRoute = {
   commission: 'commission',
   itm: 'itm',
   minor: 'minor',
 } as const;
 
-export type WorkAccidentCaseResponseCaseRoute =
-  (typeof WorkAccidentCaseResponseCaseRoute)[keyof typeof WorkAccidentCaseResponseCaseRoute];
+export type WorkAccidentCaseRoute =
+  (typeof WorkAccidentCaseRoute)[keyof typeof WorkAccidentCaseRoute];
 
-export const WorkAccidentCaseResponseCaseRoute = {
+export const WorkAccidentCaseRoute = {
   commission: 'commission',
   itm: 'itm',
   minor: 'minor',
@@ -18525,81 +18468,27 @@ export const WorkAccidentCaseResponseCaseRoute = {
 /**
  * @nullable
  */
-export type WorkAccidentCaseResponseCaseRouteOverride =
-  | (typeof WorkAccidentCaseResponseCaseRouteOverride)[keyof typeof WorkAccidentCaseResponseCaseRouteOverride]
-  | null;
+export type WorkAccidentCaseRouteOverride =
+  (typeof WorkAccidentCaseRouteOverride)[keyof typeof WorkAccidentCaseRouteOverride] | null;
 
-export const WorkAccidentCaseResponseCaseRouteOverride = {
+export const WorkAccidentCaseRouteOverride = {
   itm: 'itm',
 } as const;
 
-export type WorkAccidentCaseResponseCaseEnding =
-  (typeof WorkAccidentCaseResponseCaseEnding)[keyof typeof WorkAccidentCaseResponseCaseEnding];
+export type WorkAccidentCaseEnding =
+  (typeof WorkAccidentCaseEnding)[keyof typeof WorkAccidentCaseEnding];
 
-export const WorkAccidentCaseResponseCaseEnding = {
+export const WorkAccidentCaseEnding = {
   none: 'none',
   registered: 'registered',
   not_work_accident: 'not_work_accident',
   declaration_archived: 'declaration_archived',
 } as const;
 
-export type WorkAccidentCaseResponseCaseNextStepStep =
-  (typeof WorkAccidentCaseResponseCaseNextStepStep)[keyof typeof WorkAccidentCaseResponseCaseNextStepStep];
+export type WorkAccidentVictimConsequence =
+  (typeof WorkAccidentVictimConsequence)[keyof typeof WorkAccidentVictimConsequence];
 
-export const WorkAccidentCaseResponseCaseNextStepStep = {
-  medical_declaration: 'medical_declaration',
-  communication: 'communication',
-  commission_decision: 'commission_decision',
-  scene_note: 'scene_note',
-  scene_changes: 'scene_changes',
-  statements: 'statements',
-  evidence: 'evidence',
-  investigation: 'investigation',
-  dossier_to_itm: 'dossier_to_itm',
-  dossier_rework: 'dossier_rework',
-  itm_approval: 'itm_approval',
-  inspector_documents: 'inspector_documents',
-  itm_report: 'itm_report',
-  minor_report: 'minor_report',
-  fiam: 'fiam',
-  fiam_annex: 'fiam_annex',
-  registers: 'registers',
-} as const;
-
-export type WorkAccidentCaseResponseCaseNextStepState =
-  (typeof WorkAccidentCaseResponseCaseNextStepState)[keyof typeof WorkAccidentCaseResponseCaseNextStepState];
-
-export const WorkAccidentCaseResponseCaseNextStepState = {
-  done: 'done',
-  due: 'due',
-  overdue: 'overdue',
-  waiting_for_trigger: 'waiting_for_trigger',
-} as const;
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseResponseCaseNextStep = {
-  step: WorkAccidentCaseResponseCaseNextStepStep;
-  /** @nullable */
-  victimId: string | null;
-  state: WorkAccidentCaseResponseCaseNextStepState;
-  /** @nullable */
-  dueOn: string | null;
-  /** @nullable */
-  dueAt: string | null;
-  /** @nullable */
-  completedAt: string | null;
-  /** @nullable */
-  note: string | null;
-  /** @nullable */
-  extendedDueOn: string | null;
-} | null;
-
-export type WorkAccidentCaseResponseCaseVictimsItemConsequence =
-  (typeof WorkAccidentCaseResponseCaseVictimsItemConsequence)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemConsequence];
-
-export const WorkAccidentCaseResponseCaseVictimsItemConsequence = {
+export const WorkAccidentVictimConsequence = {
   unknown: 'unknown',
   minor: 'minor',
   temporary_incapacity: 'temporary_incapacity',
@@ -18611,25 +18500,25 @@ export const WorkAccidentCaseResponseCaseVictimsItemConsequence = {
 /**
  * @nullable
  */
-export type WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome =
-  | (typeof WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome]
+export type WorkAccidentIncapacityPeriodOutcome =
+  | (typeof WorkAccidentIncapacityPeriodOutcome)[keyof typeof WorkAccidentIncapacityPeriodOutcome]
   | null;
 
-export const WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome = {
+export const WorkAccidentIncapacityPeriodOutcome = {
   return_to_work: 'return_to_work',
   invalidity: 'invalidity',
   death: 'death',
 } as const;
 
-export type WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItem = {
+export interface WorkAccidentIncapacityPeriod {
   startedOn: string;
   /** @nullable */
   endedOn: string | null;
   /** @nullable */
-  outcome: WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItemOutcome;
-};
+  outcome: WorkAccidentIncapacityPeriodOutcome;
+}
 
-export type WorkAccidentCaseResponseCaseVictimsItemPerson =
+export type WorkAccidentVictimPerson =
   | {
       type: 'employee';
       employeeId: string;
@@ -18653,7 +18542,7 @@ export type WorkAccidentCaseResponseCaseVictimsItemPerson =
       employerName: string;
     };
 
-export type WorkAccidentCaseResponseCaseVictimsItemRegistration =
+export type WorkAccidentVictimRegistration =
   | {
       type: 'client';
     }
@@ -18666,122 +18555,18 @@ export type WorkAccidentCaseResponseCaseVictimsItemRegistration =
       employerName: string;
     };
 
-/**
- * @nullable
- */
-export type WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus =
-  | (typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus]
-  | null;
-
-export const WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus = {
-  married: 'married',
-  single: 'single',
-  divorced: 'divorced',
-  widowed: 'widowed',
-} as const;
-
-export type WorkAccidentCaseResponseCaseVictimsItemWorkerFacts = {
-  /**
-   * @nullable
-   * @pattern ^\d{6}$
-   */
-  corCode: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   * @nullable
-   */
-  citizenship: string | null;
-  /** @nullable */
-  firstEmploymentOn: string | null;
-  /** @nullable */
-  occupationStartedOn: string | null;
-  /** @nullable */
-  maritalStatus: WorkAccidentCaseResponseCaseVictimsItemWorkerFactsMaritalStatus;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  childrenInCare: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  minorChildrenInCare: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  otherDependants: number | null;
-};
-
-/**
- * @nullable
- */
-export type WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus =
-  | (typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus)[keyof typeof WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus]
-  | null;
-
-export const WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus = {
-  married: 'married',
-  single: 'single',
-  divorced: 'divorced',
-  widowed: 'widowed',
-} as const;
-
-export type WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverride = {
-  /**
-   * @nullable
-   * @pattern ^\d{6}$
-   */
-  corCode?: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   * @nullable
-   */
-  citizenship?: string | null;
-  /** @nullable */
-  firstEmploymentOn?: string | null;
-  /** @nullable */
-  occupationStartedOn?: string | null;
-  /** @nullable */
-  maritalStatus?: WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverrideMaritalStatus;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  childrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  minorChildrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  otherDependants?: number | null;
-};
-
-export type WorkAccidentCaseResponseCaseVictimsItem = {
-  consequence: WorkAccidentCaseResponseCaseVictimsItemConsequence;
-  incapacityPeriods: WorkAccidentCaseResponseCaseVictimsItemIncapacityPeriodsItem[];
+export interface WorkAccidentVictim {
+  consequence: WorkAccidentVictimConsequence;
+  incapacityPeriods: WorkAccidentIncapacityPeriod[];
   id: string;
-  person: WorkAccidentCaseResponseCaseVictimsItemPerson;
+  person: WorkAccidentVictimPerson;
   displayName: string;
-  registration: WorkAccidentCaseResponseCaseVictimsItemRegistration;
-  workerFacts: WorkAccidentCaseResponseCaseVictimsItemWorkerFacts;
-  workerFactsOverride: WorkAccidentCaseResponseCaseVictimsItemWorkerFactsOverride;
-};
+  registration: WorkAccidentVictimRegistration;
+  workerFacts: WorkerFacts;
+  workerFactsOverride: WorkerFactsPatch;
+}
 
-export type WorkAccidentCaseResponseCasePlace =
+export type WorkAccidentPlace =
   | {
       type: 'client_workplace';
       workplaceId: string;
@@ -18800,24 +18585,24 @@ export type WorkAccidentCaseResponseCasePlace =
       address: string;
     };
 
-export type WorkAccidentCaseResponseCaseStart =
-  (typeof WorkAccidentCaseResponseCaseStart)[keyof typeof WorkAccidentCaseResponseCaseStart];
+export type WorkAccidentCaseStart =
+  (typeof WorkAccidentCaseStart)[keyof typeof WorkAccidentCaseStart];
 
-export const WorkAccidentCaseResponseCaseStart = {
+export const WorkAccidentCaseStart = {
   event: 'event',
   medical_certificate: 'medical_certificate',
 } as const;
 
-export type WorkAccidentCaseResponseCaseAvailableEndingsItem =
-  (typeof WorkAccidentCaseResponseCaseAvailableEndingsItem)[keyof typeof WorkAccidentCaseResponseCaseAvailableEndingsItem];
+export type WorkAccidentCaseAvailableEndingsItem =
+  (typeof WorkAccidentCaseAvailableEndingsItem)[keyof typeof WorkAccidentCaseAvailableEndingsItem];
 
-export const WorkAccidentCaseResponseCaseAvailableEndingsItem = {
+export const WorkAccidentCaseAvailableEndingsItem = {
   registered: 'registered',
   not_work_accident: 'not_work_accident',
   declaration_archived: 'declaration_archived',
 } as const;
 
-export type WorkAccidentCaseResponseCaseTriggers = {
+export interface WorkAccidentTriggers {
   /** @nullable */
   investigationEndedOn: string | null;
   /** @nullable */
@@ -18826,12 +18611,12 @@ export type WorkAccidentCaseResponseCaseTriggers = {
   itmApprovalReceivedOn: string | null;
   /** @nullable */
   itmReportReceivedOn: string | null;
-};
+}
 
-export type WorkAccidentCaseResponseCaseStepsItemStep =
-  (typeof WorkAccidentCaseResponseCaseStepsItemStep)[keyof typeof WorkAccidentCaseResponseCaseStepsItemStep];
+export type WorkAccidentSendingStep =
+  (typeof WorkAccidentSendingStep)[keyof typeof WorkAccidentSendingStep];
 
-export const WorkAccidentCaseResponseCaseStepsItemStep = {
+export const WorkAccidentSendingStep = {
   medical_declaration: 'medical_declaration',
   communication: 'communication',
   commission_decision: 'commission_decision',
@@ -18851,60 +18636,10 @@ export const WorkAccidentCaseResponseCaseStepsItemStep = {
   registers: 'registers',
 } as const;
 
-export type WorkAccidentCaseResponseCaseStepsItemState =
-  (typeof WorkAccidentCaseResponseCaseStepsItemState)[keyof typeof WorkAccidentCaseResponseCaseStepsItemState];
+export type WorkAccidentSendingChannel =
+  (typeof WorkAccidentSendingChannel)[keyof typeof WorkAccidentSendingChannel];
 
-export const WorkAccidentCaseResponseCaseStepsItemState = {
-  done: 'done',
-  due: 'due',
-  overdue: 'overdue',
-  waiting_for_trigger: 'waiting_for_trigger',
-} as const;
-
-export type WorkAccidentCaseResponseCaseStepsItem = {
-  step: WorkAccidentCaseResponseCaseStepsItemStep;
-  /** @nullable */
-  victimId: string | null;
-  state: WorkAccidentCaseResponseCaseStepsItemState;
-  /** @nullable */
-  dueOn: string | null;
-  /** @nullable */
-  dueAt: string | null;
-  /** @nullable */
-  completedAt: string | null;
-  /** @nullable */
-  note: string | null;
-  /** @nullable */
-  extendedDueOn: string | null;
-};
-
-export type WorkAccidentCaseResponseCaseSendingsItemStep =
-  (typeof WorkAccidentCaseResponseCaseSendingsItemStep)[keyof typeof WorkAccidentCaseResponseCaseSendingsItemStep];
-
-export const WorkAccidentCaseResponseCaseSendingsItemStep = {
-  medical_declaration: 'medical_declaration',
-  communication: 'communication',
-  commission_decision: 'commission_decision',
-  scene_note: 'scene_note',
-  scene_changes: 'scene_changes',
-  statements: 'statements',
-  evidence: 'evidence',
-  investigation: 'investigation',
-  dossier_to_itm: 'dossier_to_itm',
-  dossier_rework: 'dossier_rework',
-  itm_approval: 'itm_approval',
-  inspector_documents: 'inspector_documents',
-  itm_report: 'itm_report',
-  minor_report: 'minor_report',
-  fiam: 'fiam',
-  fiam_annex: 'fiam_annex',
-  registers: 'registers',
-} as const;
-
-export type WorkAccidentCaseResponseCaseSendingsItemChannel =
-  (typeof WorkAccidentCaseResponseCaseSendingsItemChannel)[keyof typeof WorkAccidentCaseResponseCaseSendingsItemChannel];
-
-export const WorkAccidentCaseResponseCaseSendingsItemChannel = {
+export const WorkAccidentSendingChannel = {
   email: 'email',
   post: 'post',
   in_person: 'in_person',
@@ -18914,18 +18649,17 @@ export const WorkAccidentCaseResponseCaseSendingsItemChannel = {
 /**
  * @nullable
  */
-export type WorkAccidentCaseResponseCaseSendingsItemAnswer =
-  | (typeof WorkAccidentCaseResponseCaseSendingsItemAnswer)[keyof typeof WorkAccidentCaseResponseCaseSendingsItemAnswer]
-  | null;
+export type WorkAccidentSendingAnswer =
+  (typeof WorkAccidentSendingAnswer)[keyof typeof WorkAccidentSendingAnswer] | null;
 
-export const WorkAccidentCaseResponseCaseSendingsItemAnswer = {
+export const WorkAccidentSendingAnswer = {
   approved: 'approved',
   returned: 'returned',
   other: 'other',
 } as const;
 
-export type WorkAccidentCaseResponseCaseSendingsItem = {
-  step: WorkAccidentCaseResponseCaseSendingsItemStep;
+export interface WorkAccidentSending {
+  step: WorkAccidentSendingStep;
   /** @nullable */
   victimId: string | null;
   sentOn: string;
@@ -18934,7 +18668,7 @@ export type WorkAccidentCaseResponseCaseSendingsItem = {
    * @maxLength 300
    */
   recipient: string;
-  channel: WorkAccidentCaseResponseCaseSendingsItemChannel;
+  channel: WorkAccidentSendingChannel;
   /**
    * @minLength 1
    * @maxLength 150
@@ -18942,7 +18676,7 @@ export type WorkAccidentCaseResponseCaseSendingsItem = {
    */
   registrationNumber: string | null;
   /** @nullable */
-  answer: WorkAccidentCaseResponseCaseSendingsItemAnswer;
+  answer: WorkAccidentSendingAnswer;
   /**
    * @minLength 1
    * @maxLength 4000
@@ -18952,18 +18686,18 @@ export type WorkAccidentCaseResponseCaseSendingsItem = {
   evidenceFileIds: string[];
   id: string;
   createdAt: string;
-};
+}
 
-export type WorkAccidentCaseResponseCaseFilesItemState =
-  (typeof WorkAccidentCaseResponseCaseFilesItemState)[keyof typeof WorkAccidentCaseResponseCaseFilesItemState];
+export type WorkAccidentEvidenceState =
+  (typeof WorkAccidentEvidenceState)[keyof typeof WorkAccidentEvidenceState];
 
-export const WorkAccidentCaseResponseCaseFilesItemState = {
+export const WorkAccidentEvidenceState = {
   pending: 'pending',
   ready: 'ready',
   deleting: 'deleting',
 } as const;
 
-export type WorkAccidentCaseResponseCaseFilesItem = {
+export interface WorkAccidentEvidence {
   id: string;
   /** @nullable */
   replacesId: string | null;
@@ -18973,21 +18707,21 @@ export type WorkAccidentCaseResponseCaseFilesItem = {
   sizeBytes: number;
   /** @nullable */
   uploadedBy: string | null;
-  state: WorkAccidentCaseResponseCaseFilesItemState;
+  state: WorkAccidentEvidenceState;
   /** @nullable */
   lockedAt: string | null;
   createdAt: string;
-};
+}
 
-export type WorkAccidentCaseResponseCaseCommissionItemRole =
-  (typeof WorkAccidentCaseResponseCaseCommissionItemRole)[keyof typeof WorkAccidentCaseResponseCaseCommissionItemRole];
+export type WorkAccidentCommissionMemberRole =
+  (typeof WorkAccidentCommissionMemberRole)[keyof typeof WorkAccidentCommissionMemberRole];
 
-export const WorkAccidentCaseResponseCaseCommissionItemRole = {
+export const WorkAccidentCommissionMemberRole = {
   chair: 'chair',
   member: 'member',
 } as const;
 
-export type WorkAccidentCaseResponseCaseCommissionItemPerson =
+export type WorkAccidentCommissionMemberPerson =
   | {
       type: 'organization_member';
       userId: string;
@@ -19006,22 +18740,43 @@ export type WorkAccidentCaseResponseCaseCommissionItemPerson =
       jobTitle: string;
     };
 
-export type WorkAccidentCaseResponseCaseCommissionItem = {
-  role: WorkAccidentCaseResponseCaseCommissionItemRole;
-  person: WorkAccidentCaseResponseCaseCommissionItemPerson;
+export interface WorkAccidentCommissionMember {
+  role: WorkAccidentCommissionMemberRole;
+  person: WorkAccidentCommissionMemberPerson;
   id: string;
   /** @minimum 0 */
   sortOrder: number;
-};
+}
 
-export type WorkAccidentCaseResponseCaseCommissionWarningsItem =
-  (typeof WorkAccidentCaseResponseCaseCommissionWarningsItem)[keyof typeof WorkAccidentCaseResponseCaseCommissionWarningsItem];
+export type WorkAccidentCaseCommissionWarningsItem =
+  (typeof WorkAccidentCaseCommissionWarningsItem)[keyof typeof WorkAccidentCaseCommissionWarningsItem];
 
-export const WorkAccidentCaseResponseCaseCommissionWarningsItem = {
+export const WorkAccidentCaseCommissionWarningsItem = {
   commission_too_small: 'commission_too_small',
 } as const;
 
-export type WorkAccidentCaseResponseCaseStatementsItemDeclarant =
+export type WorkAccidentStatementSummaryRole =
+  (typeof WorkAccidentStatementSummaryRole)[keyof typeof WorkAccidentStatementSummaryRole];
+
+export const WorkAccidentStatementSummaryRole = {
+  victim: 'victim',
+  witness: 'witness',
+  other: 'other',
+  medical_declaration: 'medical_declaration',
+} as const;
+
+export type WorkAccidentStatementSummaryState =
+  (typeof WorkAccidentStatementSummaryState)[keyof typeof WorkAccidentStatementSummaryState];
+
+export const WorkAccidentStatementSummaryState = {
+  requested: 'requested',
+  signed: 'signed',
+  in_dossier: 'in_dossier',
+  on_paper: 'on_paper',
+  voided: 'voided',
+} as const;
+
+export type WorkAccidentStatementSummaryDeclarant =
   | {
       type: 'employee';
       employeeId: string;
@@ -19041,34 +18796,13 @@ export type WorkAccidentCaseResponseCaseStatementsItemDeclarant =
       employerName: string;
     };
 
-export type WorkAccidentCaseResponseCaseStatementsItemRole =
-  (typeof WorkAccidentCaseResponseCaseStatementsItemRole)[keyof typeof WorkAccidentCaseResponseCaseStatementsItemRole];
-
-export const WorkAccidentCaseResponseCaseStatementsItemRole = {
-  victim: 'victim',
-  witness: 'witness',
-  other: 'other',
-  medical_declaration: 'medical_declaration',
-} as const;
-
-export type WorkAccidentCaseResponseCaseStatementsItemState =
-  (typeof WorkAccidentCaseResponseCaseStatementsItemState)[keyof typeof WorkAccidentCaseResponseCaseStatementsItemState];
-
-export const WorkAccidentCaseResponseCaseStatementsItemState = {
-  requested: 'requested',
-  signed: 'signed',
-  in_dossier: 'in_dossier',
-  on_paper: 'on_paper',
-  voided: 'voided',
-} as const;
-
-export type WorkAccidentCaseResponseCaseStatementsItem = {
+export interface WorkAccidentStatementSummary {
   id: string;
-  declarant: WorkAccidentCaseResponseCaseStatementsItemDeclarant;
+  declarant: WorkAccidentStatementSummaryDeclarant;
   /** @nullable */
   victimId: string | null;
-  role: WorkAccidentCaseResponseCaseStatementsItemRole;
-  state: WorkAccidentCaseResponseCaseStatementsItemState;
+  role: WorkAccidentStatementSummaryRole;
+  state: WorkAccidentStatementSummaryState;
   requestedAt: string;
   /** @nullable */
   signedAt: string | null;
@@ -19076,10 +18810,10 @@ export type WorkAccidentCaseResponseCaseStatementsItem = {
   filedAt: string | null;
   /** @nullable */
   voidedAt: string | null;
-};
+}
 
-export type WorkAccidentCaseResponseCase = {
-  kind: WorkAccidentCaseResponseCaseKind;
+export interface WorkAccidentCase {
+  kind: WorkAccidentCaseKind;
   occurredAt: string;
   /**
    * @minLength 1
@@ -19087,17 +18821,16 @@ export type WorkAccidentCaseResponseCase = {
    */
   description: string;
   id: string;
-  suggestedRoute: WorkAccidentCaseResponseCaseSuggestedRoute;
-  route: WorkAccidentCaseResponseCaseRoute;
+  suggestedRoute: WorkAccidentCaseSuggestedRoute;
+  route: WorkAccidentCaseRoute;
   /** @nullable */
-  routeOverride: WorkAccidentCaseResponseCaseRouteOverride;
-  ending: WorkAccidentCaseResponseCaseEnding;
+  routeOverride: WorkAccidentCaseRouteOverride;
+  ending: WorkAccidentCaseEnding;
   /** @nullable */
   deletingAt: string | null;
-  /** @nullable */
-  nextStep: WorkAccidentCaseResponseCaseNextStep;
-  victims: WorkAccidentCaseResponseCaseVictimsItem[];
-  place: WorkAccidentCaseResponseCasePlace;
+  nextStep: WorkAccidentStep | null;
+  victims: WorkAccidentVictim[];
+  place: WorkAccidentPlace;
   /**
    * @minLength 1
    * @maxLength 500
@@ -19132,26 +18865,25 @@ export type WorkAccidentCaseResponseCase = {
   minorDossierRequested: boolean;
   missingPersonCourtRuled: boolean;
   clientId: string;
-  start: WorkAccidentCaseResponseCaseStart;
+  start: WorkAccidentCaseStart;
   /** @nullable */
   closedAt: string | null;
-  reopenable: boolean;
-  availableEndings: WorkAccidentCaseResponseCaseAvailableEndingsItem[];
-  triggers: WorkAccidentCaseResponseCaseTriggers;
-  steps: WorkAccidentCaseResponseCaseStepsItem[];
-  sendings: WorkAccidentCaseResponseCaseSendingsItem[];
-  files: WorkAccidentCaseResponseCaseFilesItem[];
-  commission: WorkAccidentCaseResponseCaseCommissionItem[];
-  commissionWarnings: WorkAccidentCaseResponseCaseCommissionWarningsItem[];
-  statements: WorkAccidentCaseResponseCaseStatementsItem[];
+  availableEndings: WorkAccidentCaseAvailableEndingsItem[];
+  triggers: WorkAccidentTriggers;
+  steps: (WorkAccidentStep | null)[];
+  sendings: WorkAccidentSending[];
+  files: WorkAccidentEvidence[];
+  commission: WorkAccidentCommissionMember[];
+  commissionWarnings: WorkAccidentCaseCommissionWarningsItem[];
+  statements: WorkAccidentStatementSummary[];
   /** @nullable */
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
-};
+}
 
 export interface WorkAccidentCaseResponse {
-  case: WorkAccidentCaseResponseCase;
+  case: WorkAccidentCase;
 }
 
 export type CreateWorkAccidentRequestKind =
@@ -19164,25 +18896,6 @@ export const CreateWorkAccidentRequestKind = {
   road: 'road',
   missing_person: 'missing_person',
 } as const;
-
-export type CreateWorkAccidentRequestPlace =
-  | {
-      type: 'client_workplace';
-      workplaceId: string;
-    }
-  | {
-      type: 'other';
-      /**
-       * @minLength 1
-       * @maxLength 300
-       */
-      companyName: string;
-      /**
-       * @minLength 1
-       * @maxLength 500
-       */
-      address: string;
-    };
 
 /**
  * @nullable
@@ -19214,27 +18927,6 @@ export const CreateWorkAccidentRequestVictimsItemConsequence = {
   confirmed_invalidity: 'confirmed_invalidity',
   death: 'death',
 } as const;
-
-/**
- * @nullable
- */
-export type CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome =
-  | (typeof CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome)[keyof typeof CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome]
-  | null;
-
-export const CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome = {
-  return_to_work: 'return_to_work',
-  invalidity: 'invalidity',
-  death: 'death',
-} as const;
-
-export type CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItem = {
-  startedOn: string;
-  /** @nullable */
-  endedOn: string | null;
-  /** @nullable */
-  outcome: CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome;
-};
 
 export type CreateWorkAccidentRequestVictimsItemPerson =
   | {
@@ -19273,71 +18965,19 @@ export type CreateWorkAccidentRequestVictimsItemRegistration =
       employerName: string;
     };
 
-/**
- * @nullable
- */
-export type CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus =
-  | (typeof CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus)[keyof typeof CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus]
-  | null;
-
-export const CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus = {
-  married: 'married',
-  single: 'single',
-  divorced: 'divorced',
-  widowed: 'widowed',
-} as const;
-
-export type CreateWorkAccidentRequestVictimsItemWorkerFactsOverride = {
-  /**
-   * @nullable
-   * @pattern ^\d{6}$
-   */
-  corCode?: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   * @nullable
-   */
-  citizenship?: string | null;
-  /** @nullable */
-  firstEmploymentOn?: string | null;
-  /** @nullable */
-  occupationStartedOn?: string | null;
-  /** @nullable */
-  maritalStatus?: CreateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  childrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  minorChildrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  otherDependants?: number | null;
-};
-
 export type CreateWorkAccidentRequestVictimsItem = {
   consequence: CreateWorkAccidentRequestVictimsItemConsequence;
   /** @maxItems 100 */
-  incapacityPeriods?: CreateWorkAccidentRequestVictimsItemIncapacityPeriodsItem[];
+  incapacityPeriods?: WorkAccidentIncapacityPeriod[];
   person: CreateWorkAccidentRequestVictimsItemPerson;
   registration?: CreateWorkAccidentRequestVictimsItemRegistration;
-  workerFactsOverride?: CreateWorkAccidentRequestVictimsItemWorkerFactsOverride;
+  workerFactsOverride?: WorkerFactsPatch;
 };
 
 export interface CreateWorkAccidentRequest {
   kind: CreateWorkAccidentRequestKind;
   occurredAt: string;
-  place: CreateWorkAccidentRequestPlace;
+  place: WorkAccidentPlace;
   /**
    * @minLength 1
    * @maxLength 500
@@ -19394,25 +19034,6 @@ export const UpdateWorkAccidentRequestKind = {
   missing_person: 'missing_person',
 } as const;
 
-export type UpdateWorkAccidentRequestPlace =
-  | {
-      type: 'client_workplace';
-      workplaceId: string;
-    }
-  | {
-      type: 'other';
-      /**
-       * @minLength 1
-       * @maxLength 300
-       */
-      companyName: string;
-      /**
-       * @minLength 1
-       * @maxLength 500
-       */
-      address: string;
-    };
-
 /**
  * @nullable
  */
@@ -19424,10 +19045,10 @@ export const UpdateWorkAccidentRequestRouteOverride = {
   itm: 'itm',
 } as const;
 
-export type UpdateWorkAccidentRequestVictimsItemConsequence =
-  (typeof UpdateWorkAccidentRequestVictimsItemConsequence)[keyof typeof UpdateWorkAccidentRequestVictimsItemConsequence];
+export type WorkAccidentVictimInputConsequence =
+  (typeof WorkAccidentVictimInputConsequence)[keyof typeof WorkAccidentVictimInputConsequence];
 
-export const UpdateWorkAccidentRequestVictimsItemConsequence = {
+export const WorkAccidentVictimInputConsequence = {
   unknown: 'unknown',
   minor: 'minor',
   temporary_incapacity: 'temporary_incapacity',
@@ -19436,28 +19057,7 @@ export const UpdateWorkAccidentRequestVictimsItemConsequence = {
   death: 'death',
 } as const;
 
-/**
- * @nullable
- */
-export type UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome =
-  | (typeof UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome)[keyof typeof UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome]
-  | null;
-
-export const UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome = {
-  return_to_work: 'return_to_work',
-  invalidity: 'invalidity',
-  death: 'death',
-} as const;
-
-export type UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItem = {
-  startedOn: string;
-  /** @nullable */
-  endedOn: string | null;
-  /** @nullable */
-  outcome: UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItemOutcome;
-};
-
-export type UpdateWorkAccidentRequestVictimsItemPerson =
+export type WorkAccidentVictimInputPerson =
   | {
       type: 'employee';
       employeeId: string;
@@ -19481,7 +19081,7 @@ export type UpdateWorkAccidentRequestVictimsItemPerson =
       employerName: string;
     };
 
-export type UpdateWorkAccidentRequestVictimsItemRegistration =
+export type WorkAccidentVictimInputRegistration =
   | {
       type: 'client';
     }
@@ -19494,72 +19094,20 @@ export type UpdateWorkAccidentRequestVictimsItemRegistration =
       employerName: string;
     };
 
-/**
- * @nullable
- */
-export type UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus =
-  | (typeof UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus)[keyof typeof UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus]
-  | null;
-
-export const UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus = {
-  married: 'married',
-  single: 'single',
-  divorced: 'divorced',
-  widowed: 'widowed',
-} as const;
-
-export type UpdateWorkAccidentRequestVictimsItemWorkerFactsOverride = {
-  /**
-   * @nullable
-   * @pattern ^\d{6}$
-   */
-  corCode?: string | null;
-  /**
-   * @minLength 1
-   * @maxLength 100
-   * @nullable
-   */
-  citizenship?: string | null;
-  /** @nullable */
-  firstEmploymentOn?: string | null;
-  /** @nullable */
-  occupationStartedOn?: string | null;
-  /** @nullable */
-  maritalStatus?: UpdateWorkAccidentRequestVictimsItemWorkerFactsOverrideMaritalStatus;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  childrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  minorChildrenInCare?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   * @nullable
-   */
-  otherDependants?: number | null;
-};
-
-export type UpdateWorkAccidentRequestVictimsItem = {
-  consequence: UpdateWorkAccidentRequestVictimsItemConsequence;
+export interface WorkAccidentVictimInput {
+  consequence: WorkAccidentVictimInputConsequence;
   /** @maxItems 100 */
-  incapacityPeriods?: UpdateWorkAccidentRequestVictimsItemIncapacityPeriodsItem[];
+  incapacityPeriods?: WorkAccidentIncapacityPeriod[];
   id?: string;
-  person: UpdateWorkAccidentRequestVictimsItemPerson;
-  registration?: UpdateWorkAccidentRequestVictimsItemRegistration;
-  workerFactsOverride?: UpdateWorkAccidentRequestVictimsItemWorkerFactsOverride;
-};
+  person: WorkAccidentVictimInputPerson;
+  registration?: WorkAccidentVictimInputRegistration;
+  workerFactsOverride?: WorkerFactsPatch;
+}
 
 export interface UpdateWorkAccidentRequest {
   kind?: UpdateWorkAccidentRequestKind;
   occurredAt?: string;
-  place?: UpdateWorkAccidentRequestPlace;
+  place?: WorkAccidentPlace;
   /**
    * @minLength 1
    * @maxLength 500
@@ -19600,19 +19148,27 @@ export interface UpdateWorkAccidentRequest {
   minorStatementsTaken?: boolean;
   minorDossierRequested?: boolean;
   missingPersonCourtRuled?: boolean;
+  /** @nullable */
+  investigationEndedOn?: string | null;
+  /** @nullable */
+  dossierReturnedOn?: string | null;
+  /** @nullable */
+  itmApprovalReceivedOn?: string | null;
+  /** @nullable */
+  itmReportReceivedOn?: string | null;
   /** @maxItems 250 */
-  victims?: UpdateWorkAccidentRequestVictimsItem[];
+  victims?: WorkAccidentVictimInput[];
 }
 
-export type ReplaceWorkAccidentCommissionRequestMembersItemRole =
-  (typeof ReplaceWorkAccidentCommissionRequestMembersItemRole)[keyof typeof ReplaceWorkAccidentCommissionRequestMembersItemRole];
+export type WorkAccidentCommissionMemberInputRole =
+  (typeof WorkAccidentCommissionMemberInputRole)[keyof typeof WorkAccidentCommissionMemberInputRole];
 
-export const ReplaceWorkAccidentCommissionRequestMembersItemRole = {
+export const WorkAccidentCommissionMemberInputRole = {
   chair: 'chair',
   member: 'member',
 } as const;
 
-export type ReplaceWorkAccidentCommissionRequestMembersItemPerson =
+export type WorkAccidentCommissionMemberInputPerson =
   | {
       type: 'organization_member';
       userId: string;
@@ -19631,13 +19187,13 @@ export type ReplaceWorkAccidentCommissionRequestMembersItemPerson =
       jobTitle: string;
     };
 
-export type ReplaceWorkAccidentCommissionRequestMembersItem = {
-  role: ReplaceWorkAccidentCommissionRequestMembersItemRole;
-  person: ReplaceWorkAccidentCommissionRequestMembersItemPerson;
-};
+export interface WorkAccidentCommissionMemberInput {
+  role: WorkAccidentCommissionMemberInputRole;
+  person: WorkAccidentCommissionMemberInputPerson;
+}
 
 export interface ReplaceWorkAccidentCommissionRequest {
-  members: ReplaceWorkAccidentCommissionRequestMembersItem[];
+  members: WorkAccidentCommissionMemberInput[];
 }
 
 export interface UpdateWorkAccidentStepRequest {
@@ -19653,95 +19209,8 @@ export interface UpdateWorkAccidentStepRequest {
   extendedDueOn?: string | null;
 }
 
-export interface UpdateWorkAccidentTriggersRequest {
-  /** @nullable */
-  investigationEndedOn?: string | null;
-  /** @nullable */
-  dossierReturnedOn?: string | null;
-  /** @nullable */
-  itmApprovalReceivedOn?: string | null;
-  /** @nullable */
-  itmReportReceivedOn?: string | null;
-}
-
-export type WorkAccidentSendingResponseSendingStep =
-  (typeof WorkAccidentSendingResponseSendingStep)[keyof typeof WorkAccidentSendingResponseSendingStep];
-
-export const WorkAccidentSendingResponseSendingStep = {
-  medical_declaration: 'medical_declaration',
-  communication: 'communication',
-  commission_decision: 'commission_decision',
-  scene_note: 'scene_note',
-  scene_changes: 'scene_changes',
-  statements: 'statements',
-  evidence: 'evidence',
-  investigation: 'investigation',
-  dossier_to_itm: 'dossier_to_itm',
-  dossier_rework: 'dossier_rework',
-  itm_approval: 'itm_approval',
-  inspector_documents: 'inspector_documents',
-  itm_report: 'itm_report',
-  minor_report: 'minor_report',
-  fiam: 'fiam',
-  fiam_annex: 'fiam_annex',
-  registers: 'registers',
-} as const;
-
-export type WorkAccidentSendingResponseSendingChannel =
-  (typeof WorkAccidentSendingResponseSendingChannel)[keyof typeof WorkAccidentSendingResponseSendingChannel];
-
-export const WorkAccidentSendingResponseSendingChannel = {
-  email: 'email',
-  post: 'post',
-  in_person: 'in_person',
-  online_form: 'online_form',
-} as const;
-
-/**
- * @nullable
- */
-export type WorkAccidentSendingResponseSendingAnswer =
-  | (typeof WorkAccidentSendingResponseSendingAnswer)[keyof typeof WorkAccidentSendingResponseSendingAnswer]
-  | null;
-
-export const WorkAccidentSendingResponseSendingAnswer = {
-  approved: 'approved',
-  returned: 'returned',
-  other: 'other',
-} as const;
-
-export type WorkAccidentSendingResponseSending = {
-  step: WorkAccidentSendingResponseSendingStep;
-  /** @nullable */
-  victimId: string | null;
-  sentOn: string;
-  /**
-   * @minLength 1
-   * @maxLength 300
-   */
-  recipient: string;
-  channel: WorkAccidentSendingResponseSendingChannel;
-  /**
-   * @minLength 1
-   * @maxLength 150
-   * @nullable
-   */
-  registrationNumber: string | null;
-  /** @nullable */
-  answer: WorkAccidentSendingResponseSendingAnswer;
-  /**
-   * @minLength 1
-   * @maxLength 4000
-   * @nullable
-   */
-  answerNote: string | null;
-  evidenceFileIds: string[];
-  id: string;
-  createdAt: string;
-};
-
 export interface WorkAccidentSendingResponse {
-  sending: WorkAccidentSendingResponseSending;
+  sending: WorkAccidentSending;
 }
 
 export type CreateWorkAccidentSendingRequestStep =
@@ -19849,33 +19318,8 @@ export interface UpdateWorkAccidentSendingRequest {
   answerNote?: string | null;
 }
 
-export type WorkAccidentEvidenceResponseFileState =
-  (typeof WorkAccidentEvidenceResponseFileState)[keyof typeof WorkAccidentEvidenceResponseFileState];
-
-export const WorkAccidentEvidenceResponseFileState = {
-  pending: 'pending',
-  ready: 'ready',
-  deleting: 'deleting',
-} as const;
-
-export type WorkAccidentEvidenceResponseFile = {
-  id: string;
-  /** @nullable */
-  replacesId: string | null;
-  fileName: string;
-  explanation: string;
-  mimeType: string;
-  sizeBytes: number;
-  /** @nullable */
-  uploadedBy: string | null;
-  state: WorkAccidentEvidenceResponseFileState;
-  /** @nullable */
-  lockedAt: string | null;
-  createdAt: string;
-};
-
 export interface WorkAccidentEvidenceResponse {
-  file: WorkAccidentEvidenceResponseFile;
+  file: WorkAccidentEvidence;
 }
 
 export interface WorkAccidentEvidenceLinkResponse {
@@ -52241,7 +51685,7 @@ export const getUpdateWorkAccidentUrl = (clientId: string, caseId: string) => {
 
 /**
  * When supplied, victims is the whole list. Keep the existing victim IDs to update those victims and preserve their related records.
- * @summary Update the case facts, route override, or victims
+ * @summary Update the case facts, deadline trigger dates, route override, or victims
  */
 export const updateWorkAccident = async (
   clientId: string,
@@ -52308,7 +51752,7 @@ export type UpdateWorkAccidentMutationVariables = {
 
 /**
  * When supplied, victims is the whole list. Keep the existing victim IDs to update those victims and preserve their related records.
- * @summary Update the case facts, route override, or victims
+ * @summary Update the case facts, deadline trigger dates, route override, or victims
  */
 export const useUpdateWorkAccident = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
   options?: {
@@ -52655,101 +52099,6 @@ export const useUpdateWorkAccidentStep = <TError = ErrorType<ApiErrorResponse>, 
   TContext
 > => {
   return useMutation(getUpdateWorkAccidentStepMutationOptions(options), queryClient);
-};
-
-export const getUpdateWorkAccidentTriggersUrl = (clientId: string, caseId: string) => {
-  return `/clients/${clientId}/work-accidents/${caseId}/triggers`;
-};
-
-/**
- * @summary Record dates that start employer deadlines
- */
-export const updateWorkAccidentTriggers = async (
-  clientId: string,
-  caseId: string,
-  updateWorkAccidentTriggersRequest: UpdateWorkAccidentTriggersRequest,
-  options?: Parameters<typeof apiFetch>[1]
-): Promise<WorkAccidentCaseResponse> => {
-  return apiFetch<WorkAccidentCaseResponse>(getUpdateWorkAccidentTriggersUrl(clientId, caseId), {
-    ...options,
-    method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(updateWorkAccidentTriggersRequest),
-  });
-};
-
-export const getUpdateWorkAccidentTriggersMutationKey = () =>
-  ['updateWorkAccidentTriggers'] as const;
-
-export const getUpdateWorkAccidentTriggersMutationOptions = <
-  TError = ErrorType<ApiErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
-    TError,
-    UpdateWorkAccidentTriggersMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
-  TError,
-  UpdateWorkAccidentTriggersMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUpdateWorkAccidentTriggersMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
-    UpdateWorkAccidentTriggersMutationVariables
-  > = (props) => {
-    const { clientId, caseId, data } = props ?? {};
-
-    return updateWorkAccidentTriggers(clientId, caseId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateWorkAccidentTriggersMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateWorkAccidentTriggers>>
->;
-export type UpdateWorkAccidentTriggersMutationBody = UpdateWorkAccidentTriggersRequest;
-export type UpdateWorkAccidentTriggersMutationError = ErrorType<ApiErrorResponse>;
-export type UpdateWorkAccidentTriggersMutationVariables = {
-  clientId: string;
-  caseId: string;
-  data: UpdateWorkAccidentTriggersRequest;
-};
-
-/** @summary Record dates that start employer deadlines */
-export const useUpdateWorkAccidentTriggers = <
-  TError = ErrorType<ApiErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
-      TError,
-      UpdateWorkAccidentTriggersMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateWorkAccidentTriggers>>,
-  TError,
-  UpdateWorkAccidentTriggersMutationVariables,
-  TContext
-> => {
-  return useMutation(getUpdateWorkAccidentTriggersMutationOptions(options), queryClient);
 };
 
 export const getCreateWorkAccidentSendingUrl = (clientId: string, caseId: string) => {

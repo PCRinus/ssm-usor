@@ -42,7 +42,6 @@ import type {
   updateWorkAccidentRoute,
   updateWorkAccidentSendingRoute,
   updateWorkAccidentStepRoute,
-  updateWorkAccidentTriggersRoute,
 } from './routes';
 
 function caseChanges(body: UpdateWorkAccidentRequest) {
@@ -64,6 +63,10 @@ function caseChanges(body: UpdateWorkAccidentRequest) {
     minor_statements_taken: body.minorStatementsTaken,
     minor_dossier_requested: body.minorDossierRequested,
     missing_person_court_ruled: body.missingPersonCourtRuled,
+    investigation_ended_on: body.investigationEndedOn,
+    dossier_returned_on: body.dossierReturnedOn,
+    itm_approval_received_on: body.itmApprovalReceivedOn,
+    itm_report_received_on: body.itmReportReceivedOn,
   });
 }
 
@@ -215,10 +218,11 @@ export const replaceWorkAccidentCommission: RouteHandler<
   const { clientId, caseId } = c.req.valid('param');
   const { members } = c.req.valid('json');
   const db = createDataClient(c);
-  await requireWritableClient(db, clientId, { lead: 'refused' });
+  const current = await requireOpenCase(db, clientId, caseId);
   const { error } = await db.rpc('replace_work_accident_commission', {
     p_client_id: clientId,
     p_case_id: caseId,
+    p_expected_updated_at: current.updated_at,
     p_members: members.map(({ person, role }) =>
       person.type === 'organization_member'
         ? { role, user_id: person.userId }
@@ -227,31 +231,6 @@ export const replaceWorkAccidentCommission: RouteHandler<
   });
   if (error) throw workAccidentDatabaseError(error, 'replace accident commission');
   return c.json(await readCase(db, clientId, caseId), 200);
-};
-
-export const updateWorkAccidentTriggers: RouteHandler<
-  typeof updateWorkAccidentTriggersRoute,
-  ApiEnv
-> = async (c) => {
-  const { clientId, caseId } = c.req.valid('param');
-  const body = c.req.valid('json');
-  const db = createDataClient(c);
-  const current = await requireOpenCase(db, clientId, caseId);
-  return c.json(
-    await saveCase(
-      db,
-      clientId,
-      current,
-      sentColumns({
-        investigation_ended_on: body.investigationEndedOn,
-        dossier_returned_on: body.dossierReturnedOn,
-        itm_approval_received_on: body.itmApprovalReceivedOn,
-        itm_report_received_on: body.itmReportReceivedOn,
-      }),
-      null
-    ),
-    200
-  );
 };
 
 export const updateWorkAccidentStep: RouteHandler<
@@ -396,7 +375,6 @@ export const reopenWorkAccident: RouteHandler<typeof reopenWorkAccidentRoute, Ap
   const db = createDataClient(c);
   await requireWritableClient(db, clientId, { lead: 'refused' });
   const current = await findWorkAccident(db, clientId, caseId);
-  if (!current.reopenable) throw workAccidentClosed();
   if (current.ending === 'none') return c.json({ case: toWorkAccident(current, new Date()) }, 200);
   return c.json(await saveEnding(db, clientId, current, 'none', new Date()), 200);
 };

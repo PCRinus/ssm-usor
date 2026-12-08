@@ -56,6 +56,7 @@ const row: CaseDetailRow = {
   workplace_id: null,
   outside_company_name: place.companyName,
   outside_address: place.address,
+  outside_county_code: null,
   exact_place: 'Rampa de încărcare',
   description: 'O cădere la rampă.',
   suggested_route: 'commission',
@@ -63,7 +64,6 @@ const row: CaseDetailRow = {
   start: 'event',
   ending: 'none',
   closed_at: null,
-  reopenable: true,
   hours_worked: null,
   shifts_worked: null,
   unit_caen: null,
@@ -241,7 +241,7 @@ it('returns 404 for a case outside the client and scopes lookup using both ids',
 
 it('checks archive state before creating or mutating case data', async () => {
   upstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });
-  const response = await request(`${path}/triggers`, 'PATCH', {
+  const response = await request(path, 'PATCH', {
     investigationEndedOn: '2026-12-05',
   });
   expect(response.status).toBe(409);
@@ -251,9 +251,7 @@ it('checks archive state before creating or mutating case data', async () => {
 
 it('keeps trigger updates separate from completions and sends a note with an extension', async () => {
   upstream();
-  expect(
-    (await request(`${path}/triggers`, 'PATCH', { dossierReturnedOn: '2026-12-05' })).status
-  ).toBe(200);
+  expect((await request(path, 'PATCH', { dossierReturnedOn: '2026-12-05' })).status).toBe(200);
   expect(callsTo(saveCase)[0]?.body).toMatchObject({
     p_changes: { dossier_returned_on: '2026-12-05' },
   });
@@ -577,6 +575,7 @@ it('replaces the commission in the given order and saves a small one with a warn
   expect(callsTo(replaceCommission)[0]?.body).toEqual({
     p_client_id: clientId,
     p_case_id: caseId,
+    p_expected_updated_at: happened,
     p_members: [
       { role: 'member', name: named.name, job_title: named.job_title },
       { role: 'chair', user_id: testUser.id },

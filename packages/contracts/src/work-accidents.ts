@@ -64,10 +64,12 @@ export type WorkAccidentRoute = z.infer<typeof workAccidentRouteSchema>;
 export type WorkAccidentEnding = z.infer<typeof workAccidentEndingSchema>;
 export type WorkAccidentStepKey = z.infer<typeof workAccidentStepKeySchema>;
 
-const workplace = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('client_workplace'), workplaceId: z.uuid() }),
-  z.object({ type: z.literal('other'), companyName: text(300), address: text(500) }),
-]);
+const workplace = z
+  .discriminatedUnion('type', [
+    z.object({ type: z.literal('client_workplace'), workplaceId: z.uuid() }),
+    z.object({ type: z.literal('other'), companyName: text(300), address: text(500) }),
+  ])
+  .meta({ id: 'WorkAccidentPlace' });
 
 const incapacityPeriod = z
   .object({
@@ -82,7 +84,8 @@ const incapacityPeriod = z
       path: ['endedOn'],
       message: 'An ended period needs a date on or after its start and an outcome.',
     }
-  );
+  )
+  .meta({ id: 'WorkAccidentIncapacityPeriod' });
 
 const person = z.discriminatedUnion('type', [
   z.object({ type: z.literal('employee'), employeeId: z.uuid() }),
@@ -105,21 +108,25 @@ const victimFacts = z.object({
   consequence: workAccidentConsequenceSchema,
   incapacityPeriods: z.array(incapacityPeriod),
 });
-export const workAccidentVictimInputSchema = victimFacts.extend({
-  id: z.uuid().optional(),
-  person,
-  registration: registration.optional(),
-  workerFactsOverride: workerFactsPatchSchema.optional(),
-  incapacityPeriods: victimFacts.shape.incapacityPeriods.max(100).optional(),
-});
-export const workAccidentVictimSchema = victimFacts.extend({
-  id: z.uuid(),
-  person,
-  displayName: z.string(),
-  registration,
-  workerFacts: workerFactsSchema,
-  workerFactsOverride: workerFactsPatchSchema,
-});
+export const workAccidentVictimInputSchema = victimFacts
+  .extend({
+    id: z.uuid().optional(),
+    person,
+    registration: registration.optional(),
+    workerFactsOverride: workerFactsPatchSchema.optional(),
+    incapacityPeriods: victimFacts.shape.incapacityPeriods.max(100).optional(),
+  })
+  .meta({ id: 'WorkAccidentVictimInput' });
+export const workAccidentVictimSchema = victimFacts
+  .extend({
+    id: z.uuid(),
+    person,
+    displayName: z.string(),
+    registration,
+    workerFacts: workerFactsSchema,
+    workerFactsOverride: workerFactsPatchSchema,
+  })
+  .meta({ id: 'WorkAccidentVictim' });
 
 const caseFacts = z.object({
   kind: workAccidentKindSchema,
@@ -149,20 +156,34 @@ export const createWorkAccidentRequestSchema = optionalCaseFacts.extend({
   victims: z.array(workAccidentVictimInputSchema.omit({ id: true })).max(250),
 });
 
-export const updateWorkAccidentRequestSchema = optionalCaseFacts.partial().extend({
-  victims: z.array(workAccidentVictimInputSchema).max(250).optional(),
-});
+const triggers = z
+  .object({
+    investigationEndedOn: day.nullable(),
+    dossierReturnedOn: day.nullable(),
+    itmApprovalReceivedOn: day.nullable(),
+    itmReportReceivedOn: day.nullable(),
+  })
+  .meta({ id: 'WorkAccidentTriggers' });
 
-export const workAccidentStepSchema = z.object({
-  step: workAccidentStepKeySchema,
-  victimId: z.uuid().nullable(),
-  state: z.enum(['done', 'due', 'overdue', 'waiting_for_trigger']),
-  dueOn: day.nullable(),
-  dueAt: timestamp.nullable(),
-  completedAt: timestamp.nullable(),
-  note: z.string().nullable(),
-  extendedDueOn: day.nullable(),
-});
+export const updateWorkAccidentRequestSchema = optionalCaseFacts
+  .partial()
+  .extend(triggers.partial().shape)
+  .extend({
+    victims: z.array(workAccidentVictimInputSchema).max(250).optional(),
+  });
+
+export const workAccidentStepSchema = z
+  .object({
+    step: workAccidentStepKeySchema,
+    victimId: z.uuid().nullable(),
+    state: z.enum(['done', 'due', 'overdue', 'waiting_for_trigger']),
+    dueOn: day.nullable(),
+    dueAt: timestamp.nullable(),
+    completedAt: timestamp.nullable(),
+    note: z.string().nullable(),
+    extendedDueOn: day.nullable(),
+  })
+  .meta({ id: 'WorkAccidentStep' });
 
 export const updateWorkAccidentStepRequestSchema = z.object({
   victimId: z.uuid().optional(),
@@ -170,14 +191,6 @@ export const updateWorkAccidentStepRequestSchema = z.object({
   note: text(4000).nullable().optional(),
   extendedDueOn: day.nullable().optional(),
 });
-
-const triggers = z.object({
-  investigationEndedOn: day.nullable(),
-  dossierReturnedOn: day.nullable(),
-  itmApprovalReceivedOn: day.nullable(),
-  itmReportReceivedOn: day.nullable(),
-});
-export const updateWorkAccidentTriggersRequestSchema = triggers.partial();
 
 const sendingFacts = z.object({
   step: workAccidentStepKeySchema,
@@ -204,45 +217,53 @@ export const updateWorkAccidentSendingRequestSchema = sendingFacts
   .partial()
   .strict()
   .refine((fields) => Object.keys(fields).length > 0, 'At least one field is required.');
-export const workAccidentSendingSchema = sendingFacts.extend({
-  id: z.uuid(),
-  createdAt: timestamp,
-});
+export const workAccidentSendingSchema = sendingFacts
+  .extend({
+    id: z.uuid(),
+    createdAt: timestamp,
+  })
+  .meta({ id: 'WorkAccidentSending' });
 
 export const maxWorkAccidentEvidenceBytes = maxClientFileBytes;
 export const uploadWorkAccidentEvidenceQuerySchema = z.object({
   fileName: text(255),
   explanation: text(4000),
 });
-export const workAccidentEvidenceSchema = z.object({
-  id: z.uuid(),
-  replacesId: z.uuid().nullable(),
-  fileName: z.string(),
-  explanation: z.string(),
-  mimeType: z.string(),
-  sizeBytes: z.int(),
-  uploadedBy: z.uuid().nullable(),
-  state: z.enum(['pending', 'ready', 'deleting']),
-  lockedAt: timestamp.nullable(),
-  createdAt: timestamp,
-});
+export const workAccidentEvidenceSchema = z
+  .object({
+    id: z.uuid(),
+    replacesId: z.uuid().nullable(),
+    fileName: z.string(),
+    explanation: z.string(),
+    mimeType: z.string(),
+    sizeBytes: z.int(),
+    uploadedBy: z.uuid().nullable(),
+    state: z.enum(['pending', 'ready', 'deleting']),
+    lockedAt: timestamp.nullable(),
+    createdAt: timestamp,
+  })
+  .meta({ id: 'WorkAccidentEvidence' });
 
 export const closeWorkAccidentRequestSchema = z.object({
   ending: workAccidentEndingSchema.exclude(['none']),
 });
 
 export const workAccidentCommissionRoleSchema = z.enum(['chair', 'member']);
-export const workAccidentCommissionMemberInputSchema = z.object({
-  role: workAccidentCommissionRoleSchema,
-  person: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('organization_member'), userId: z.uuid() }),
-    z.object({ type: z.literal('named'), name: text(300), jobTitle: text(300) }),
-  ]),
-});
-export const workAccidentCommissionMemberSchema = workAccidentCommissionMemberInputSchema.extend({
-  id: z.uuid(),
-  sortOrder: z.int().nonnegative(),
-});
+export const workAccidentCommissionMemberInputSchema = z
+  .object({
+    role: workAccidentCommissionRoleSchema,
+    person: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('organization_member'), userId: z.uuid() }),
+      z.object({ type: z.literal('named'), name: text(300), jobTitle: text(300) }),
+    ]),
+  })
+  .meta({ id: 'WorkAccidentCommissionMemberInput' });
+export const workAccidentCommissionMemberSchema = workAccidentCommissionMemberInputSchema
+  .extend({
+    id: z.uuid(),
+    sortOrder: z.int().nonnegative(),
+  })
+  .meta({ id: 'WorkAccidentCommissionMember' });
 export const minimumWorkAccidentCommissionSize = 3;
 export const replaceWorkAccidentCommissionRequestSchema = z.object({
   members: z.array(workAccidentCommissionMemberInputSchema).superRefine((members, ctx) => {
@@ -277,39 +298,19 @@ export const workAccidentStatementDeclarantSchema = z.discriminatedUnion('type',
   z.object({ type: z.literal('employee'), employeeId: z.uuid(), displayName: z.string() }),
   z.object({ type: z.literal('outside'), displayName: text(300), employerName: text(300) }),
 ]);
-export const workAccidentStatementSummarySchema = z.object({
-  id: z.uuid(),
-  declarant: workAccidentStatementDeclarantSchema,
-  victimId: z.uuid().nullable(),
-  role: workAccidentStatementRoleSchema,
-  state: workAccidentStatementStateSchema,
-  requestedAt: timestamp,
-  signedAt: timestamp.nullable(),
-  filedAt: timestamp.nullable(),
-  voidedAt: timestamp.nullable(),
-});
-export const workAccidentStatementSchema = workAccidentStatementSummarySchema.extend({
-  caseId: z.uuid(),
-  requestedBy: z.uuid().nullable(),
-  filedBy: z.uuid().nullable(),
-  voidedBy: z.uuid().nullable(),
-  voidReason: text(4000).nullable(),
-  parentOneFirstName: z.string().nullable(),
-  parentTwoFirstName: z.string().nullable(),
-  idDocumentType: workAccidentIdDocumentTypeSchema.nullable(),
-  idDocumentSeries: z.string().nullable(),
-  idDocumentNumber: z.string().nullable(),
-  idDocumentIssuer: z.string().nullable(),
-  idDocumentIssuedOn: day.nullable(),
-  missingWorkerFields: z.record(z.string(), z.json()).nullable(),
-  statementText: z.string().nullable(),
-  idPhotoPath: z.string().nullable(),
-  signedPdfPath: z.string().nullable(),
-  signatureEvidencePath: z.string().nullable(),
-  typedCopyPath: z.string().nullable(),
-  paperOriginalPath: z.string().nullable(),
-  idPhotoDeletedAt: timestamp.nullable(),
-});
+export const workAccidentStatementSummarySchema = z
+  .object({
+    id: z.uuid(),
+    declarant: workAccidentStatementDeclarantSchema,
+    victimId: z.uuid().nullable(),
+    role: workAccidentStatementRoleSchema,
+    state: workAccidentStatementStateSchema,
+    requestedAt: timestamp,
+    signedAt: timestamp.nullable(),
+    filedAt: timestamp.nullable(),
+    voidedAt: timestamp.nullable(),
+  })
+  .meta({ id: 'WorkAccidentStatementSummary' });
 export const workAccidentStatementsBucket = 'work-accident-statements';
 
 export const workAccidentDocumentTypeKeys = [
@@ -328,36 +329,41 @@ export const workAccidentDocumentTypeKeys = [
 ] as const;
 export const workAccidentDocumentTypeKeySchema = z.enum(workAccidentDocumentTypeKeys);
 
-const caseSummary = caseFacts.pick({ kind: true, occurredAt: true, description: true }).extend({
-  id: z.uuid(),
-  suggestedRoute: workAccidentRouteSchema,
-  route: workAccidentRouteSchema,
-  routeOverride: caseFacts.shape.routeOverride,
-  ending: workAccidentEndingSchema,
-  deletingAt: timestamp.nullable(),
-  nextStep: workAccidentStepSchema.nullable(),
-  victims: z.array(
-    workAccidentVictimSchema.pick({ id: true, displayName: true, consequence: true })
-  ),
-});
-export const workAccidentCaseSchema = caseSummary.extend(caseFacts.shape).extend({
-  clientId: z.uuid(),
-  start: workAccidentStartSchema,
-  closedAt: timestamp.nullable(),
-  reopenable: z.boolean(),
-  availableEndings: z.array(closeWorkAccidentRequestSchema.shape.ending),
-  triggers,
-  victims: z.array(workAccidentVictimSchema),
-  steps: z.array(workAccidentStepSchema),
-  sendings: z.array(workAccidentSendingSchema),
-  files: z.array(workAccidentEvidenceSchema),
-  commission: z.array(workAccidentCommissionMemberSchema),
-  commissionWarnings: z.array(workAccidentCommissionWarningSchema),
-  statements: z.array(workAccidentStatementSummarySchema),
-  createdBy: z.uuid().nullable(),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-});
+const caseSummary = caseFacts
+  .pick({ kind: true, occurredAt: true, description: true })
+  .extend({
+    id: z.uuid(),
+    suggestedRoute: workAccidentRouteSchema,
+    route: workAccidentRouteSchema,
+    routeOverride: caseFacts.shape.routeOverride,
+    ending: workAccidentEndingSchema,
+    deletingAt: timestamp.nullable(),
+    nextStep: workAccidentStepSchema.nullable(),
+    victims: z.array(
+      workAccidentVictimSchema.pick({ id: true, displayName: true, consequence: true })
+    ),
+  })
+  .meta({ id: 'WorkAccidentCaseSummary' });
+export const workAccidentCaseSchema = caseSummary
+  .extend(caseFacts.shape)
+  .extend({
+    clientId: z.uuid(),
+    start: workAccidentStartSchema,
+    closedAt: timestamp.nullable(),
+    availableEndings: z.array(closeWorkAccidentRequestSchema.shape.ending),
+    triggers,
+    victims: z.array(workAccidentVictimSchema),
+    steps: z.array(workAccidentStepSchema),
+    sendings: z.array(workAccidentSendingSchema),
+    files: z.array(workAccidentEvidenceSchema),
+    commission: z.array(workAccidentCommissionMemberSchema),
+    commissionWarnings: z.array(workAccidentCommissionWarningSchema),
+    statements: z.array(workAccidentStatementSummarySchema),
+    createdBy: z.uuid().nullable(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  })
+  .meta({ id: 'WorkAccidentCase' });
 export const workAccidentCaseResponseSchema = z.object({ case: workAccidentCaseSchema });
 export const workAccidentListResponseSchema = z.object({ items: z.array(caseSummary) });
 export const workAccidentSendingResponseSchema = z.object({ sending: workAccidentSendingSchema });
@@ -377,9 +383,6 @@ export const workAccidentOverviewSchema = z
 export type CreateWorkAccidentRequest = z.infer<typeof createWorkAccidentRequestSchema>;
 export type UpdateWorkAccidentRequest = z.infer<typeof updateWorkAccidentRequestSchema>;
 export type UpdateWorkAccidentStepRequest = z.infer<typeof updateWorkAccidentStepRequestSchema>;
-export type UpdateWorkAccidentTriggersRequest = z.infer<
-  typeof updateWorkAccidentTriggersRequestSchema
->;
 export type CreateWorkAccidentSendingRequest = z.infer<
   typeof createWorkAccidentSendingRequestSchema
 >;
@@ -393,7 +396,7 @@ export type WorkAccidentCommissionMember = z.infer<typeof workAccidentCommission
 export type ReplaceWorkAccidentCommissionRequest = z.infer<
   typeof replaceWorkAccidentCommissionRequestSchema
 >;
-export type WorkAccidentStatement = z.infer<typeof workAccidentStatementSchema>;
+export type WorkAccidentIdDocumentType = z.infer<typeof workAccidentIdDocumentTypeSchema>;
 export type WorkAccidentStatementSummary = z.infer<typeof workAccidentStatementSummarySchema>;
 export type WorkAccidentDocumentTypeKey = z.infer<typeof workAccidentDocumentTypeKeySchema>;
 export type WorkAccidentCase = z.infer<typeof workAccidentCaseSchema>;
