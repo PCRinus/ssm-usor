@@ -69,7 +69,7 @@ function EvidenceState({ file, replaced }: { file: Evidence; replaced: boolean }
     return (
       <>
         Trimis
-        <CellNote>Nu se mai poate șterge</CellNote>
+        <CellNote>{replaced ? 'Înlocuit de o versiune nouă' : 'Nu se mai poate șterge'}</CellNote>
       </>
     );
   }
