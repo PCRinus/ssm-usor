@@ -115,4 +115,43 @@ test('an owner announces an accident, sees it listed and on the client home, and
   await expect(answer).toBeHidden();
   await expect(sendingRow).toContainText('Confirmare primită pe email.');
   await expect(page.getByTestId('work-accident-delete')).toHaveCount(0);
+
+  await communication.getByTestId('work-accident-step-toggle').click();
+  await communication.getByTestId('worker-facts-edit').click();
+  const facts = page.getByTestId('worker-facts-dialog');
+  await expect(facts.getByTestId('facts-target-worker')).toBeChecked();
+  await facts.getByTestId('facts-corCode').fill('832201');
+  await facts.getByTestId('worker-facts-save').click();
+  await expect(facts).toBeHidden();
+  await expect(communication.getByTestId('worker-fact-corCode')).toContainText('832201');
+
+  const people = page.getByTestId('work-accident-victims-section');
+  await people.getByTestId('work-accident-victim-edit').click();
+  const victimDialog = page.getByTestId('work-accident-victim-dialog');
+  await victimDialog.getByTestId('victim-consequence').selectOption('obvious_invalidity');
+  await victimDialog.getByTestId('victim-save').click();
+  await expect(victimDialog).toBeHidden();
+  await expect(people.getByTestId('work-accident-victim')).toContainText('Invaliditate');
+
+  await people.getByTestId('work-accident-victim-add').click();
+  const addVictim = page.getByTestId('work-accident-add-victim');
+  await addVictim.getByTestId('intake-add-outside').click();
+  await addVictim.getByTestId('intake-victim-name').fill('Ion Vasilescu');
+  await addVictim.getByTestId('intake-victim-employer').fill('Imobiliara Nord S.R.L.');
+  await addVictim.getByTestId('add-victim-save').click();
+  await expect(addVictim).toBeHidden();
+  await expect(people.getByTestId('work-accident-victim')).toHaveCount(2);
+
+  await page.getByTestId('work-accident-facts-edit').click();
+  const factsDialog = page.getByTestId('work-accident-facts-dialog');
+  await factsDialog.getByTestId('facts-place').selectOption('other');
+  await factsDialog.getByTestId('facts-other-address').fill('Bd. Unirii nr. 10, București');
+  await factsDialog.getByTestId('facts-other-company').fill('Imobiliara Nord S.R.L.');
+  await factsDialog.getByTestId('facts-other-county').click();
+  await page.getByRole('option', { name: /București/ }).click();
+  await factsDialog.getByTestId('work-accident-facts-save').click();
+  await expect(factsDialog).toBeHidden();
+  await expect(page.getByTestId('work-accident-place')).toContainText('județul București');
+  await expect(communication.getByTestId('work-accident-itm')).toContainText('București');
+  await expect(communication.getByTestId('work-accident-seat-itm')).toHaveCount(0);
 });
