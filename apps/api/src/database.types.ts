@@ -24,6 +24,7 @@ export type Database = {
           signer_name: string;
           signing_session_id: string;
           storage_path: string;
+          text_version: number;
           user_agent: string | null;
         };
         ComputedFields: never;
@@ -47,6 +48,7 @@ export type Database = {
           signer_name: string;
           signing_session_id: string;
           storage_path: string;
+          text_version?: number;
           user_agent?: string | null;
         };
         Update: {
@@ -69,6 +71,7 @@ export type Database = {
           signer_name?: string;
           signing_session_id?: string;
           storage_path?: string;
+          text_version?: number;
           user_agent?: string | null;
         };
         Relationships: [
@@ -2009,6 +2012,7 @@ export type Database = {
           signed_at: string | null;
           state: string;
           storage_path: string | null;
+          text_version: number;
           updated_at: string;
           withdrawal_file_id: string | null;
           withdrawal_requested_on: string | null;
@@ -2028,6 +2032,7 @@ export type Database = {
           signed_at?: string | null;
           state?: string;
           storage_path?: string | null;
+          text_version?: number;
           updated_at?: string;
           withdrawal_file_id?: string | null;
           withdrawal_requested_on?: string | null;
@@ -2046,6 +2051,7 @@ export type Database = {
           signed_at?: string | null;
           state?: string;
           storage_path?: string | null;
+          text_version?: number;
           updated_at?: string;
           withdrawal_file_id?: string | null;
           withdrawal_requested_on?: string | null;
@@ -8675,6 +8681,8 @@ export type Database = {
       work_accident_statement_signatures: {
         Row: {
           address: string;
+          attested_original_digest: string | null;
+          attested_original_path: string | null;
           case_id: string;
           certificate_serial: string;
           channel: string;
@@ -8701,6 +8709,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address: string;
+          attested_original_digest?: string | null;
+          attested_original_path?: string | null;
           case_id: string;
           certificate_serial: string;
           channel: string;
@@ -8726,6 +8736,8 @@ export type Database = {
         };
         Update: {
           address?: string;
+          attested_original_digest?: string | null;
+          attested_original_path?: string | null;
           case_id?: string;
           certificate_serial?: string;
           channel?: string;
@@ -11713,6 +11725,17 @@ export type Database = {
       void_training_signatures: {
         Args: { p_reason: string; p_record_id: string };
         Returns: number;
+      };
+      void_work_accident_statement: {
+        Args: {
+          p_case_id: string;
+          p_client_id: string;
+          p_expected_state: Database['public']['Enums']['work_accident_statement_state'];
+          p_reason: string;
+          p_request_again: boolean;
+          p_statement_id: string;
+        };
+        Returns: string;
       };
       work_accident_dossier_source_state: { Args: { p_case_id: string }; Returns: string };
       work_accident_id_photos_due: {

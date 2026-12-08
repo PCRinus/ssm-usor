@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(46);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1b00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -109,16 +109,20 @@ select throws_ok(
 select throws_ok(
   $$ update public.work_accident_statements set signed_pdf_path = pg_temp.statement_path(60, 'signed.pdf') $$,
   '42501', null, 'the participant cannot set signing artifacts');
-select lives_ok(
+select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('work-accident-statements', pg_temp.statement_path(60, 'id-photo')) $$,
-  'a participant can upload their requested ID photo');
+  '42501', null, 'the ID photo requires the API upload');
 select is((select count(*) from storage.objects where bucket_id = 'work-accident-statements'), 0::bigint,
   'the participant cannot read the photo back');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy.pdf')) $$,
   '42501', null, 'the participant cannot upload a typed copy');
+
+select pg_temp.act_as(null);
+insert into storage.objects (bucket_id, name)
+values ('work-accident-statements', pg_temp.statement_path(60, 'id-photo'));
 
 select pg_temp.act_as(5);
 with changed as (update public.work_accident_statements set statement_text = 'Alt text'
@@ -139,10 +143,28 @@ select is((select count(*) from storage.objects where bucket_id = 'work-accident
 select pg_temp.act_as(1);
 select is((select count(*) from storage.objects where bucket_id = 'work-accident-statements'), 1::bigint,
   'an organization member on the commission can read the photo');
+select pg_temp.act_as(2);
+select throws_ok(
+  $$ update public.work_accident_statements set state = 'signed', signed_at = now(),
+       signed_pdf_path = pg_temp.statement_path(60, 'signed.pdf') where id = pg_temp.key(60) $$,
+  'WAS01', null, 'a specialist cannot advance a requested statement without signature evidence');
+select pg_temp.act_as(1);
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('work-accident-statements', pg_temp.statement_path(60, 'signed.pdf')) $$,
+  '42501', null, 'a member cannot upload an electronic statement');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('work-accident-statements', pg_temp.statement_path(60, 'signature-evidence')) $$,
+  '42501', null, 'a member cannot upload electronic signature evidence');
+select pg_temp.act_as(null);
 insert into storage.objects (bucket_id, name)
 values ('work-accident-statements', pg_temp.statement_path(60, 'signed.pdf'));
+set constraints all immediate;
+alter table public.work_accident_statements disable trigger protect_statement;
 update public.work_accident_statements set state = 'signed', signed_at = now(),
   signed_pdf_path = pg_temp.statement_path(60, 'signed.pdf') where id = pg_temp.key(60);
+alter table public.work_accident_statements enable trigger protect_statement;
 
 select pg_temp.act_as(4);
 with changed as (update public.work_accident_statements set statement_text = 'Alt text' returning id)
@@ -166,10 +188,19 @@ select throws_ok(
   $$ update public.work_accident_statements set state = 'in_dossier', filed_at = now(), filed_by = pg_temp.key(1),
        id_document_number = '009999' where id = pg_temp.key(60) $$,
   'WAS01', null, 'filing cannot alter the signed identity block');
-select lives_ok(
+select throws_ok(
   $$ update public.work_accident_statements set state = 'in_dossier', filed_at = now(), filed_by = pg_temp.key(1),
        typed_copy_path = pg_temp.statement_path(60, 'typed-copy.pdf') where id = pg_temp.key(60) $$,
-  'the commission member can file the statement and record the typed copy');
+  'WAS01', null, 'a commission member cannot file the statement without signature evidence');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('work-accident-statements', pg_temp.statement_path(60, 'typed-copy.pdf')) $$,
+  '42501', null, 'a commission member cannot upload a certified copy directly');
+select pg_temp.act_as(null);
+alter table public.work_accident_statements disable trigger protect_statement;
+update public.work_accident_statements set state = 'in_dossier', filed_at = now(), filed_by = pg_temp.key(1),
+  typed_copy_path = pg_temp.statement_path(60, 'typed-copy.pdf') where id = pg_temp.key(60);
+alter table public.work_accident_statements enable trigger protect_statement;
 select pg_temp.act_as(4);
 select is((select array_agg(storage.filename(name)) from storage.objects where bucket_id = 'work-accident-statements'),
   array['signed.pdf'], 'the participant can get their filed PDF without access to the ID photo');

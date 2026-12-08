@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(36);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1c00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -32,7 +32,7 @@ insert into public.work_accident_cases
   (id, organization_id, client_id, kind, occurred_at, outside_company_name, outside_address, description, suggested_route, start)
 select pg_temp.key(n), pg_temp.key(10), pg_temp.key(20), 'accident', now() - interval '40 days',
   'Imobiliara Nord S.R.L.', 'Cluj-Napoca', 'A călcat pe un capac de canal nefixat.', 'commission', 'event'
-from generate_series(40, 41) n;
+from generate_series(40, 42) n;
 insert into public.work_accident_victims (id, organization_id, client_id, case_id, employee_id, consequence)
 values (pg_temp.key(50), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(30), 'temporary_incapacity'),
   (pg_temp.key(51), pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), pg_temp.key(30), 'temporary_incapacity');
@@ -42,9 +42,10 @@ values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(1), 'chai
 insert into public.work_accident_statements (id, organization_id, client_id, case_id, employee_id, victim_id, role)
 values (pg_temp.key(60), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(31), null, 'witness'),
   (pg_temp.key(61), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(30), pg_temp.key(50), 'victim'),
-  (pg_temp.key(62), pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), pg_temp.key(31), null, 'witness');
+  (pg_temp.key(62), pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), pg_temp.key(31), null, 'witness'),
+  (pg_temp.key(63), pg_temp.key(10), pg_temp.key(20), pg_temp.key(42), pg_temp.key(31), null, 'witness');
 update public.work_accident_statements set id_photo_path = storage_prefix || '/id-photo'
-where id in (pg_temp.key(60), pg_temp.key(61), pg_temp.key(62));
+where id in (pg_temp.key(60), pg_temp.key(61), pg_temp.key(62), pg_temp.key(63));
 insert into public.signing_sessions (id, account_id, channel, address, code_hash, place, participant_id, verified_at)
 values (pg_temp.key(70), pg_temp.key(5), 'sms', '+40731000902', 'x', 'portal', pg_temp.key(36), now()),
   (pg_temp.key(71), pg_temp.key(2), 'email', 'statement-signing-2@example.test', 'x', 'app', null, now()),
@@ -66,16 +67,18 @@ values (pg_temp.key(70), 0, pg_temp.key(60), 'declarant', repeat('a', 64)),
   (pg_temp.key(73), 0, pg_temp.key(61), 'declarant', repeat('d', 64));
 
 create function pg_temp.evidence(statement_n integer, case_n integer, party text, session_n integer,
-  signer_n integer, channel text, address text, filename text)
+  signer_n integer, channel text, address text, filename text, attested boolean default true)
 returns void language sql as $$
   insert into public.work_accident_statement_signatures
     (organization_id, client_id, case_id, statement_id, party, document, storage_path, printed_data,
      signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, digest_before,
-     digest_after, certificate_serial, signing_session_id)
+     digest_after, certificate_serial, signing_session_id, attested_original_path, attested_original_digest)
   values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(case_n), pg_temp.key(statement_n), party,
     case party when 'declarant' then 'statement' else 'typed_copy' end,
     pg_temp.prefix(statement_n) || '/' || filename, '{"text":"Am văzut cum a căzut."}', pg_temp.key(signer_n),
-    'Semnatar', channel, address, now(), now(), repeat('0', 64), repeat('1', 64), '01', pg_temp.key(session_n));
+    'Semnatar', channel, address, now(), now(), repeat('0', 64), repeat('1', 64), '01', pg_temp.key(session_n),
+    case when party = 'commission_member' and attested then pg_temp.prefix(statement_n) || '/attested-original.pdf' end,
+    case when party = 'commission_member' and attested then repeat('2', 64) end);
 $$;
 
 select throws_ok(
@@ -84,6 +87,25 @@ select throws_ok(
 select throws_ok(
   $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy.pdf') $$,
   'WAS03', null, 'a requested statement cannot be put in the dossier');
+select throws_ok(
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  'WAS06', null, 'a statement cannot be signed without an agreement');
+insert into public.employee_signing_agreements (employee_id, organization_id, client_id, state, signed_at)
+values (pg_temp.key(31), pg_temp.key(10), pg_temp.key(20), 'signed_on_paper', now());
+select throws_ok(
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  'WAS06', null, 'an agreement recorded without a version defaults to the old text');
+update public.employee_signing_agreements set text_version = 2, state = 'withdrawn'
+where employee_id = pg_temp.key(31);
+select throws_ok(
+  $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'signed.pdf') $$,
+  'SIG05', null, 'a withdrawn version 2 agreement cannot authorize a signature');
+select throws_ok(
+  $$ insert into public.work_accident_statements (organization_id, client_id, case_id, employee_id, role)
+     values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), pg_temp.key(31), 'witness') $$,
+  'SIG05', null, 'a withdrawn agreement routes new requests to paper');
+update public.employee_signing_agreements set state = 'signed_on_paper'
+where employee_id = pg_temp.key(31);
 select throws_ok(
   $$ select pg_temp.evidence(60, 40, 'declarant', 70, 5, 'sms', '+40731000902', 'other.pdf') $$,
   '22023', null, 'the signed statement is stored at its own path');
@@ -120,13 +142,17 @@ select throws_ok(
 select throws_ok(
   $$ select pg_temp.evidence(60, 40, 'commission_member', 70, 1, 'sms', '+40731000902', 'typed-copy.pdf') $$,
   'SIG09', null, 'the member signs only in a session of their own that lists the statement');
+select throws_ok(
+  $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy.pdf', false) $$,
+  'WAS03', null, 'electronic filing requires the attested original too');
 select lives_ok(
   $$ select pg_temp.evidence(60, 40, 'commission_member', 72, 1, 'email', 'statement-signing-1@example.test', 'typed-copy.pdf') $$,
   'a commission member puts the signed statement in the dossier');
 select is((select state::text || ' ' || (filed_by = pg_temp.key(1))::text || ' ' ||
-    (typed_copy_path = storage_prefix || '/typed-copy.pdf')::text
-  from public.work_accident_statements where id = pg_temp.key(60)), 'in_dossier true true',
-  'filing records who filed it and the certified copy');
+    (typed_copy_path = storage_prefix || '/typed-copy.pdf')::text || ' ' ||
+    (signed_pdf_path = storage_prefix || '/attested-original.pdf')::text
+  from public.work_accident_statements where id = pg_temp.key(60)), 'in_dossier true true true',
+  'filing records who filed it, the certified copy and the attested original');
 
 select throws_ok(
   $$ select public.prepare_work_accident_delete(pg_temp.key(20), pg_temp.key(40)) $$,
@@ -142,13 +168,36 @@ select is((select array_agg(statement_id) from public.work_accident_id_photos_du
 update public.work_accident_cases set itm_approval_received_on = current_date where id = pg_temp.key(40);
 select is((select count(*) from public.work_accident_id_photos_due()), 2::bigint,
   'every photo of a case is due once the ITM approves its dossier');
-update public.work_accident_cases set ending = 'not_work_accident', closed_at = now() where id = pg_temp.key(41);
-select ok(pg_temp.key(62) in (select statement_id from public.work_accident_id_photos_due()),
+update public.work_accident_statements set state = 'on_paper' where id = pg_temp.key(62);
+insert into public.work_accident_sendings (organization_id, client_id, case_id, step, sent_on, recipient, channel)
+values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), 'dossier_to_itm', current_date - 35, 'ITM Cluj', 'post');
+update public.work_accident_cases set ending = 'not_work_accident', closed_at = now() - interval '20 days'
+where id = pg_temp.key(41);
+select ok(pg_temp.key(62) not in (select statement_id from public.work_accident_id_photos_due()),
+  'a filed dossier with no approval keeps the photo in the first 30 days after closure');
+select ok(pg_temp.key(62) in (select statement_id from public.work_accident_id_photos_due(now() + interval '11 days')),
+  'the photo of a paper statement is due 30 days after a sent case ends without an approval');
+update public.work_accident_cases set ending = 'not_work_accident', closed_at = now() where id = pg_temp.key(42);
+select ok(pg_temp.key(63) in (select statement_id from public.work_accident_id_photos_due()),
   'the photos of a case that ended with no dossier sent are due');
 update public.work_accident_statements set id_photo_path = null, id_photo_deleted_at = now()
-where id = pg_temp.key(62);
+where id = pg_temp.key(63);
 select is((select count(*) from public.work_accident_id_photos_due()), 2::bigint,
   'a deleted photo is not due again, even on a closed case');
+
+insert into public.work_accident_statements (organization_id, client_id, case_id, employee_id, role)
+values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(31), 'witness');
+select pg_temp.act_as(1);
+select throws_ok(
+  $$ select public.void_work_accident_statement(pg_temp.key(20), pg_temp.key(40), pg_temp.key(60),
+       'signed', 'Stare veche', true) $$,
+  'WAS03', null, 'a stale void request reports the changed state');
+select throws_ok(
+  $$ select public.void_work_accident_statement(pg_temp.key(20), pg_temp.key(40), pg_temp.key(60),
+       'in_dossier', 'A doua cerere', true) $$,
+  '23505', null, 'a void and its replacement fail together when another request exists');
+select is((select state::text from public.work_accident_statements where id = pg_temp.key(60)),
+  'in_dossier', 'the failed replacement leaves the original in the dossier');
 
 select pg_temp.act_as(null);
 -- The writes above left deferred checks queued; a real deletion runs in a transaction of its own.

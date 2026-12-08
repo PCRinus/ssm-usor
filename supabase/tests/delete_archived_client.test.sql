@@ -97,11 +97,11 @@ returns void language sql as $$
   insert into public.agreement_signatures (
     organization_id, client_id, employee_id, party, signer_account_id, signer_name, channel, address,
     code_sent_at, code_verified_at, digest_before, digest_after, certificate_serial, signing_session_id,
-    storage_path
+    storage_path, text_version
   )
   select '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001',
     party, s.account_id, signer_name, s.channel, s.address, now(), now(), repeat('a', 64), repeat('b', 64), serial, s.id,
-    '11111111-0000-4000-8000-000000000001/signing-agreements/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/v1-d.pdf'
+    '11111111-0000-4000-8000-000000000001/signing-agreements/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/v1-d.pdf', 2
   from public.signing_sessions s where s.id = session::uuid;
 $$;
 
@@ -217,9 +217,18 @@ from public.work_accident_cases where id = pg_temp.accident_key(1);
 insert into public.work_accident_statements (id, organization_id, client_id, case_id, employee_id, role)
 select pg_temp.accident_key(2), organization_id, client_id, id, 'e1e1e1e1-0000-4000-8000-000000000001', 'witness'
 from public.work_accident_cases where id = pg_temp.accident_key(1);
-update public.work_accident_statements set state = 'signed', signed_at = now(),
-  signed_pdf_path = storage_prefix || '/signed.pdf'
-where id = pg_temp.accident_key(2);
+insert into public.signing_session_items (session_id, position, statement_id, statement_party, statement_digest)
+values ('5e5e5e5e-0000-4000-8000-000000000001', 2, pg_temp.accident_key(2), 'declarant', repeat('a', 64));
+insert into public.work_accident_statement_signatures
+  (organization_id, client_id, case_id, statement_id, party, document, storage_path, printed_data,
+   signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, digest_before,
+   digest_after, certificate_serial, signing_session_id)
+select s.organization_id, s.client_id, s.case_id, s.id, 'declarant', 'statement',
+  s.storage_prefix || '/signed.pdf', '{}', x.account_id, 'Ion Popescu', x.channel, x.address,
+  x.code_sent_at, x.verified_at, repeat('a', 64), repeat('b', 64), '01AB', x.id
+from public.work_accident_statements s
+cross join public.signing_sessions x
+where s.id = pg_temp.accident_key(2) and x.id = '5e5e5e5e-0000-4000-8000-000000000001';
 
 insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group,
   work_accident_case_id, work_accident_statement_id)
