@@ -26,6 +26,8 @@ sources:
   - apps/app/src/features/work-accidents/steps/simple-steps.tsx
   - apps/app/src/features/work-accidents/steps/date-steps.tsx
   - apps/app/src/features/work-accidents/case-ending-actions.tsx
+  - apps/app/src/features/work-accidents/statements/medical-declaration.tsx
+  - apps/portal/src/features/work-accidents/statement-form.tsx
   - apps/api/src/modules/work-accidents/cases.ts
   - packages/contracts/src/work-accidents.ts
 ---
@@ -58,9 +60,14 @@ Un accident ușor înseamnă **leziuni superficiale care necesită numai primele
 
 ## Declarația lucrătorului
 
-Dacă lucrătorul îți prezintă un certificat medical cu cod **accident de muncă**, alege **De la un certificat medical** în **Cum începe dosarul** și încarcă certificatul. Cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului (H.G. nr. 1425/2006, art. 134 alin. (1)). Când vezi **În curând** la pasul **Declarația lucrătorului**, ia declarația pe hârtie și păstrează originalul. Cât timp pasul arată **În curând**, **Arhivează declarația** nu apare în dosar.
+Dacă lucrătorul îți prezintă un certificat medical cu cod **accident de muncă**, alege **De la un certificat medical** în **Cum începe dosarul** și încarcă certificatul. Cere lucrătorului o declarație scrisă despre data, locul, modul și împrejurările evenimentului (H.G. nr. 1425/2006, art. 134 alin. (1)).
 
-Pe baza declarației, urmează comunicarea și cercetarea, după caz. Dacă reiese că evenimentul a avut loc în afara procesului de muncă, a îndatoririlor de serviciu și a deplasării în timpul și pe traseul normal dintre domiciliu și locul de muncă, folosește **Arhivează declarația**. Păstrează declarația în original și o copie a certificatului medical în dosarul cu starea **Declarație arhivată** (H.G. nr. 1425/2006, art. 134 alin. (2)).
+În pasul **Declarația lucrătorului**, ai două opțiuni.
+
+- **Cere declarația**. Lucrătorul primește cererea pe email sau prin SMS. Dacă încă nu are acces la portal, primește întâi invitația. În portal descrie evenimentul, confirmă datele afișate și semnează cu un cod, după ce [acordul de semnare electronică](/clienti/angajati/portal-si-act-aditional/#actul-adițional-privind-semnarea-electronică) care acoperă declarațiile a intrat în vigoare.
+- **Încarcă declarația pe hârtie**. Încarcă scanarea declarației scrise și semnate de mână și păstrează originalul. Aplicația oferă doar încărcarea pe hârtie dacă persoana lucrează la altă firmă, nu mai este lucrător activ al clientului, nu are email sau telefon ori și-a retras acordul de semnare electronică. În perioada de probă, ia declarația pe hârtie și de la lucrătorul care poate primi codul doar prin SMS.
+
+După ce primești declarația, verifică împrejurările. Dacă evenimentul s-a produs în afara procesului de muncă, a îndatoririlor de serviciu și a deplasării în timpul și pe traseul normal dintre domiciliu și locul de muncă, alege **Arhivează declarația**. Păstrează declarația originală împreună cu o copie a certificatului medical. Dosarul se închide cu starea **Declarație arhivată**. În celelalte situații, continuă cu [comunicarea evenimentului](/clienti/accidente-de-munca/#comunicarea-evenimentului) și cu cercetarea, după caz (H.G. nr. 1425/2006, art. 134 alin. (2)).
 
 ## Redeschiderea dosarului
 

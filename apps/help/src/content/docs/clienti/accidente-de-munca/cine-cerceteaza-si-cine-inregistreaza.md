@@ -21,7 +21,9 @@ sources:
   - apps/app/src/features/work-accidents/steps/simple-steps.tsx
   - apps/app/src/features/work-accidents/work-accident-labels.ts
   - apps/api/src/modules/work-accidents/cases.ts
+  - apps/api/src/modules/work-accidents/registers.ts
   - packages/contracts/src/work-accidents.ts
+  - packages/document-engine/src/event-registers.ts
 ---
 
 ## Cum alegi cine cercetează
@@ -48,11 +50,13 @@ Regula este că accidentul îl înregistrează angajatorul victimei, pe baza pro
 
 ## Registrele clientului
 
-În **Registrele clientului** urmărești înregistrarea. H.G. nr. 1425/2006, art. 141 alin. (1)–(2), prevede patru registre:
+În pasul **Registrele clientului**, vezi dacă rândurile dosarului sunt deja incluse sau vor intra la următoarea generare. **Deschide documentul 7.1** te duce la registrele din **Documentație SSM**. Dacă pasul îți spune că documentul are date anterioare, generează-l din nou.
 
-- anexa nr. 15, pentru accidentații în muncă;
-- anexa nr. 16, pentru incidentele periculoase;
-- anexa nr. 17, pentru accidentele ușoare;
-- anexa nr. 18, pentru accidentații cu minimum patru zile de lucru de incapacitate temporară, fără ziua accidentului.
+H.G. nr. 1425/2006, art. 141 alin. (1)–(2), prevede patru registre. Aplicația adaugă rândurile astfel.
 
-Când vezi **în curând** la acest pas, ține înregistrarea în registrul aplicabil. Pentru accidentele ușoare și incidentele periculoase, marchează pasul după ce ai făcut înregistrarea.
+- **Anexele nr. 15 și 18.** După ce înregistrezi avizarea FIAM de către ITM, anexa nr. 15 cuprinde câte un rând pentru fiecare persoană accidentată pe care o înregistrează clientul. În anexa nr. 18 intră și persoanele cu cel puțin patru zile lucrătoare de incapacitate temporară. Aplicația numără zilele lucrătoare din perioadele de incapacitate consemnate în dosar și lasă deoparte ziua accidentului. Pentru o perioadă încă deschisă, numără până în ziua curentă.
+- **Anexele nr. 16 și 17.** Rândul pentru incidentul periculos sau pentru accidentul ușor apare după ce închizi dosarul ca înregistrat. Anexa nr. 17 preia și accidentele ușoare din dosarele cercetate de comisie sau de ITM.
+
+Dacă redeschizi un dosar, registrul păstrează pentru persoana respectivă rândul bazat pe FIAM deja avizat. Îl actualizează după ce înregistrezi avizarea noului FIAM.
+
+Registrele preiau datele disponibile despre eveniment, loc, persoana accidentată, trimiterea comunicării către ITM și, după caz, leziunile și cauzele consemnate în FIAM. Rubricile pentru care lipsesc date rămân goale, ca să le completezi de mână. După rândurile din aplicație găsești rânduri libere pentru evidența ținută pe hârtie. La un client fără cazuri înregistrate, toate rândurile rămân libere.
