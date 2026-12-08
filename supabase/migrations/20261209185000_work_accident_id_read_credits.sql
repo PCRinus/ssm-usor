@@ -174,10 +174,13 @@ begin
 end;
 $$;
 
-create function public.refund_id_read_credits(p_key text)
+create function private.refund_credits(
+  p_key text,
+  p_kind public.credit_entry_kind,
+  p_refund_kind public.credit_entry_kind
+)
 returns int
 language plpgsql
-security definer
 set search_path = ''
 as $$
 declare
@@ -185,7 +188,7 @@ declare
   refund_key text := 'refund:' || p_key;
 begin
   select * into charge from public.credit_entries e
-  where e.key = p_key and e.kind = 'id_read';
+  where e.key = p_key and e.kind = p_kind;
   if not found or charge.credits = 0 then
     return 0;
   end if;
@@ -194,10 +197,34 @@ begin
     return 0;
   end if;
   insert into public.credit_entries (organization_id, kind, credits, gift_credits, key)
-  values (
-    charge.organization_id, 'id_read_refund', -charge.credits, -charge.gift_credits, refund_key
-  );
+  values (charge.organization_id, p_refund_kind, -charge.credits, -charge.gift_credits, refund_key);
   return -charge.credits;
+end;
+$$;
+
+revoke all on function private.refund_credits(text, public.credit_entry_kind, public.credit_entry_kind)
+  from public, anon, authenticated;
+
+-- plpgsql, because a SQL body would check the kinds added above inside this same transaction.
+create function public.refund_id_read_credits(p_key text)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return private.refund_credits(p_key, 'id_read', 'id_read_refund');
+end;
+$$;
+
+create or replace function public.refund_safety_sheet_credits(p_key text)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return private.refund_credits(p_key, 'safety_sheet', 'safety_sheet_refund');
 end;
 $$;
 
