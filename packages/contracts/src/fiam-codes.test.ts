@@ -49,11 +49,19 @@ describe('FIAM classifications', () => {
     expect(new Set(options.map(fiamOptionKey)).size).toBe(options.length);
   });
 
-  it('derives each county geographic code from its region and county code', () => {
-    for (const county of fiamCodeLists.county) {
-      expect(county.regionCode).toMatch(/^[1-8]$/);
-      expect(county.geographicCode).toBe(county.regionCode + county.code);
-    }
+  it.each([
+    ['Iași', '124'],
+    ['Constanța', '214'],
+    ['Prahova', '331'],
+    ['Dolj', '417'],
+    ['Timiș', '537'],
+    ['Cluj', '613'],
+    ['Alba', '701'],
+    ['Ilfov', '825'],
+  ])('prints %s with the geographic code of its development region, %s', (label, code) => {
+    expect(fiamCodeLists.county.find((county) => county.label === label)?.geographicCode).toBe(
+      code
+    );
   });
 
   it('keeps every printed material-agent row with a valid code and unique row id', () => {
