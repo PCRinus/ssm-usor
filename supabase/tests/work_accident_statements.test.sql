@@ -1,5 +1,5 @@
 begin;
-select plan(48);
+select plan(51);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a1b00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -99,8 +99,7 @@ select is((select count(*) from public.work_accident_cases), 0::bigint,
   'that participant still has no direct access to the case');
 select lives_ok(
   $$ update public.work_accident_statements set statement_text = 'Am alunecat.',
-       parent_one_first_name = 'Tudor', id_document_type = 'ci', id_document_number = '001234',
-       id_photo_path = pg_temp.statement_path(60, 'id-photo')
+       parent_one_first_name = 'Tudor', id_document_type = 'ci', id_document_number = '001234'
      where id = pg_temp.key(60) $$,
   'the declarant can edit the requested statement');
 select throws_ok(
@@ -123,6 +122,12 @@ select throws_ok(
 select pg_temp.act_as(null);
 insert into storage.objects (bucket_id, name)
 values ('work-accident-statements', pg_temp.statement_path(60, 'id-photo'));
+select is((select id_photo_path from public.work_accident_statements where id = pg_temp.key(60)),
+  pg_temp.statement_path(60, 'id-photo'), 'the first storage write attaches the photo to the statement');
+select lives_ok(
+  $$ update storage.objects set metadata = '{"revision": 2}'
+     where bucket_id = 'work-accident-statements' and name = pg_temp.statement_path(60, 'id-photo') $$,
+  'another read can replace the photo in the same storage slot');
 
 select pg_temp.act_as(5);
 with changed as (update public.work_accident_statements set statement_text = 'Alt text'
@@ -165,6 +170,10 @@ alter table public.work_accident_statements disable trigger protect_statement;
 update public.work_accident_statements set state = 'signed', signed_at = now(),
   signed_pdf_path = pg_temp.statement_path(60, 'signed-0a1b2c3d.pdf') where id = pg_temp.key(60);
 alter table public.work_accident_statements enable trigger protect_statement;
+select throws_ok(
+  $$ update storage.objects set metadata = '{"revision": 3}'
+     where bucket_id = 'work-accident-statements' and name = pg_temp.statement_path(60, 'id-photo') $$,
+  'WAS01', 'statement_not_awaiting', 'a replacement cannot change the photo of a signed statement');
 
 select pg_temp.act_as(4);
 with changed as (update public.work_accident_statements set statement_text = 'Alt text' returning id)

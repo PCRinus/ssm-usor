@@ -1283,6 +1283,7 @@ export type Database = {
           extra_credits: number;
           gift_credits: number;
           id: number;
+          id_read_statement_id: string | null;
           import_file_id: string | null;
           import_id: string | null;
           import_part: Database['public']['Enums']['import_library_part'] | null;
@@ -1300,6 +1301,7 @@ export type Database = {
           extra_credits?: number;
           gift_credits?: number;
           id?: never;
+          id_read_statement_id?: string | null;
           import_file_id?: string | null;
           import_id?: string | null;
           import_part?: Database['public']['Enums']['import_library_part'] | null;
@@ -1316,6 +1318,7 @@ export type Database = {
           extra_credits?: number;
           gift_credits?: number;
           id?: never;
+          id_read_statement_id?: string | null;
           import_file_id?: string | null;
           import_id?: string | null;
           import_part?: Database['public']['Enums']['import_library_part'] | null;
@@ -1326,6 +1329,13 @@ export type Database = {
           reason?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'credit_entries_id_read_statement_id_fkey';
+            columns: ['id_read_statement_id'];
+            isOneToOne: false;
+            referencedRelation: 'work_accident_statements';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'credit_entries_import_file_id_fkey';
             columns: ['import_file_id'];
@@ -10578,6 +10588,20 @@ export type Database = {
           gift_left: number;
           refused: boolean;
         }[];
+      };
+      charge_statement_id_read: {
+        Args: {
+          p_allowance: number;
+          p_key: string;
+          p_organization_id: string;
+          p_period_end: string;
+          p_period_start: string;
+          p_previous_allowance: number;
+          p_previous_end: string;
+          p_previous_start: string;
+          p_statement_id: string;
+        };
+        Returns: string;
       };
       check_participant_invitation: {
         Args: {
