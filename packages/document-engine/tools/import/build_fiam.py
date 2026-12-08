@@ -10,7 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from build_sheets import escape, write  # noqa: E402
+from build_sheets import cell, paragraph, row, rpr, run, table, write  # noqa: E402
 
 PACKAGE = Path(__file__).resolve().parents[2]
 PALE = 'E3E8E0'
@@ -74,56 +74,32 @@ def pt(v):
     return round(v * 20)
 
 
+SINGLE = (240, 'auto')
+
+
+def exactly(points):
+    return (pt(points), 'exact')
+
+
 def val(path):
     return '{{' + path + '}}'
 
 
-def run_props(size=10, *, bold=False, italic=False, hidden=False, color=None, scale=None):
-    half = int(round(size * 2))
-    parts = [
-        '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/>',
-        '<w:b/>' if bold else '<w:b w:val="false"/>',
-        '<w:i/>' if italic else '<w:i w:val="false"/>',
-    ]
-    if hidden:
-        parts.append('<w:vanish/>')
-    if color:
-        parts.append(f'<w:color w:val="{color}"/>')
-    if scale is not None:
-        parts.append(f'<w:w w:val="{scale}"/>')
-    parts.append(f'<w:sz w:val="{half}"/><w:szCs w:val="{half}"/><w:lang w:val="ro-RO"/>')
-    return f'<w:rPr>{"".join(parts)}</w:rPr>'
-
-
-def styled_run(content, size=10, *, bold=False, italic=False, hidden=False, color=None, scale=None):
-    rpr = run_props(size, bold=bold, italic=italic, hidden=hidden, color=color, scale=scale)
-    parts = []
-    for li, line in enumerate(content.split('\n')):
-        if li:
-            parts.append('<w:br/>')
-        for ti, seg in enumerate(line.split('\t')):
-            if ti:
-                parts.append('<w:tab/>')
-            if seg:
-                parts.append(f'<w:t xml:space="preserve">{escape(seg)}</w:t>')
-    return f'<w:r>{rpr}{"".join(parts)}</w:r>'
-
-
 def runs(content, *, size=10, bold=False, italic=False, hidden=False):
-    if hidden:
-        return styled_run(content, size, bold=bold, italic=italic, hidden=True)
-    tags = list(TAG.finditer(content))
+    # The sheets' package kerns by default; kerning narrows the FIAM's lines and moves its breaks.
+    look = {'italic': italic, 'kern': 0}
+    tags = [] if hidden else list(TAG.finditer(content))
     if not tags:
-        return styled_run(content, size, bold=bold, italic=italic)
+        return run(content, size, bold, hidden=hidden, **look)
     # Keep placeholder names compact in the authoring view. The merger takes the
     # replacement's typography from the run with the opening braces.
     out, prev = [], 0
     for tag in tags:
-        out.append(styled_run(content[prev:tag.start()] + '{{', size, bold=bold, italic=italic))
-        out.append(styled_run(tag[1] + '}}', min(size, 6.5), bold=bold, italic=italic, scale=82))
+        out.append(run(content[prev:tag.start()] + '{{', size, bold, **look))
+        out.append(run(tag[1] + '}}', min(size, 6.5), bold, scale=82, **look))
         prev = tag.end()
     if prev < len(content):
-        out.append(styled_run(content[prev:], size, bold=bold, italic=italic))
+        out.append(run(content[prev:], size, bold, **look))
     return ''.join(out)
 
 
@@ -142,82 +118,24 @@ def inline_check(label, path):
     return runs(label + '\u00a0') + check(path)
 
 
-def para(inner='', *, align='left', before=0, after=0, line=None, keep=False, page=False, indent=0,
-         tabs=(), style='Normal', rpr_extra=''):
-    parts = [f'<w:pStyle w:val="{style}"/>']
-    if keep:
-        parts.append('<w:keepNext/>')
-    if page:
-        parts.append('<w:pageBreakBefore/>')
-    parts.append('<w:widowControl/>')
-    if tabs:
-        stops = ''.join(f'<w:tab w:val="left" w:pos="{mm(pos)}"/>' for pos in tabs)
-        parts.append(f'<w:tabs>{stops}</w:tabs>')
-    if line is None:
-        line_attr = ' w:line="240" w:lineRule="auto"'
-    elif isinstance(line, tuple):
-        line_attr = f' w:line="{line[0]}" w:lineRule="{line[1]}"'
-    else:
-        line_attr = f' w:line="{pt(line)}" w:lineRule="exact"'
-    parts.append(f'<w:spacing w:before="{pt(before)}" w:after="{pt(after)}"{line_attr}/>')
-    if indent:
-        parts.append(f'<w:ind w:left="{mm(indent)}"/>')
-    parts.append(f'<w:jc w:val="{align}"/>')
-    if rpr_extra:
-        parts.append(rpr_extra)
-    return f'<w:p><w:pPr>{"".join(parts)}</w:pPr>{inner}</w:p>'
+def para(inner='', *, line=SINGLE, after=0, **options):
+    return paragraph(runs=inner, after=after, line=line, **options)
 
 
 def separator(*, new_page=False):
-    return para(keep=new_page, page=new_page, line=1, rpr_extra='<w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr>')
+    return para(size=1, keep=new_page, page=new_page, line=exactly(1))
 
 
-def tc(width_mm, content, *, span=1, fill=None):
-    props = [f'<w:tcW w:w="{mm(width_mm)}" w:type="dxa"/>']
-    if span > 1:
-        props.append(f'<w:gridSpan w:val="{span}"/>')
-    if fill:
-        props.append(f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/>')
-    props.append('<w:vAlign w:val="top"/>')
-    return f'<w:tc><w:tcPr>{"".join(props)}</w:tcPr>{content or para()}</w:tc>'
+def edges(outer, inside_h, inside_v):
+    def edge(side, drawn, size):
+        return f'<w:{side} w:val="{"single" if drawn else "nil"}" w:sz="{size}" w:space="0" w:color="000000"/>'
+    return (''.join(edge(side, outer, 8) for side in ('top', 'left', 'bottom', 'right'))
+            + edge('insideH', inside_h, 4) + edge('insideV', inside_v, 4))
 
 
-def tr(cells, *, height=None, repeat=False, split=False):
-    props = []
-    if not split:
-        props.append('<w:cantSplit/>')
-    if height is not None:
-        props.append(f'<w:trHeight w:val="{mm(height)}" w:hRule="atLeast"/>')
-    if repeat:
-        props.append('<w:tblHeader/>')
-    trpr = f'<w:trPr>{"".join(props)}</w:trPr>' if props else ''
-    return f'<w:tr>{trpr}{"".join(cells)}</w:tr>'
-
-
-def tbl(widths, rows_xml, *, grid=True, outer=True, pad=(23, 70), vertical=True):
-    total = sum(widths)
-    edge_outer = 'single' if outer else 'nil'
-    edge_h = 'single' if grid else 'nil'
-    edge_v = 'single' if vertical else 'nil'
-    borders = (
-        f'<w:top w:val="{edge_outer}" w:sz="8" w:space="0" w:color="000000"/>'
-        f'<w:left w:val="{edge_outer}" w:sz="8" w:space="0" w:color="000000"/>'
-        f'<w:bottom w:val="{edge_outer}" w:sz="8" w:space="0" w:color="000000"/>'
-        f'<w:right w:val="{edge_outer}" w:sz="8" w:space="0" w:color="000000"/>'
-        f'<w:insideH w:val="{edge_h}" w:sz="4" w:space="0" w:color="000000"/>'
-        f'<w:insideV w:val="{edge_v}" w:sz="4" w:space="0" w:color="000000"/>'
-    )
-    mar = (
-        f'<w:top w:w="{pad[0]}" w:type="dxa"/><w:left w:w="{pad[1]}" w:type="dxa"/>'
-        f'<w:bottom w:w="{pad[0]}" w:type="dxa"/><w:right w:w="{pad[1]}" w:type="dxa"/>'
-    )
-    grid_cols = ''.join(f'<w:gridCol w:w="{mm(w)}"/>' for w in widths)
-    return (
-        f'<w:tbl><w:tblPr><w:tblW w:w="{mm(total)}" w:type="dxa"/><w:jc w:val="center"/>'
-        f'<w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>{borders}</w:tblBorders>'
-        f'<w:tblLayout w:type="fixed"/><w:tblCellMar>{mar}</w:tblCellMar></w:tblPr>'
-        f'<w:tblGrid>{grid_cols}</w:tblGrid>{"".join(rows_xml)}</w:tbl>'
-    )
+def tbl(widths, rows, *, grid=True, outer=True, pad=(23, 70), vertical=True):
+    return table([mm(w) for w in widths], rows, width=mm(sum(widths)), align='center',
+                 padding=pad[1], padding_y=pad[0], borders=edges(outer, grid, vertical))
 
 
 def span_widths(widths, spans):
@@ -232,16 +150,15 @@ def field_para(label, path, *, align='left', keep=False):
     return para(runs(label, size=8, bold=True) + runs('\n' + val(path), bold=True), align=align, keep=keep)
 
 
-def rubric_row(widths, fields, spans=None, *, height=None, keep=False):
+def rubric_row(widths, fields, spans=None, *, keep=False):
     sw = span_widths(widths, spans)
-    return tr([tc(w, field_para(label, path, keep=keep), span=s) for (w, s), (label, path) in zip(sw, fields)],
-              height=height)
+    return row([cell(mm(w), [field_para(label, path, keep=keep)], span=s) for (w, s), (label, path) in zip(sw, fields)])
 
 
 def ribbon_row(widths, heading, *, tint=PALE, centered=True, repeat=False, indent=0, before=0, after=0, subnote=None):
     inner = runs(heading, bold=True) + (runs('\n' + subnote, size=8, italic=True) if subnote else '')
-    p = para(inner, align='center' if centered else 'left', keep=True, indent=indent, before=before, after=after)
-    return tr([tc(sum(widths), p, span=len(widths), fill=tint)], repeat=repeat)
+    p = para(inner, align='center' if centered else 'left', keep=True, indent=mm(indent), before=pt(before), after=pt(after))
+    return row([cell(mm(sum(widths)), [p], span=len(widths), fill=tint)], header=repeat)
 
 
 def title_row(widths, section, **kwargs):
@@ -249,12 +166,12 @@ def title_row(widths, section, **kwargs):
 
 
 def note_row(widths, content):
-    return tr([tc(sum(widths), para(runs(content, size=8, italic=True), indent=0.8), span=len(widths))])
+    return row([cell(mm(sum(widths)), [para(runs(content, size=8, italic=True), indent=mm(0.8))], span=len(widths))])
 
 
 def line_row(widths, label, path=None, *, keep=False, extra='', tabs=()):
     inner = runs(label, bold=True) + (runs(' ' + val(path)) if path else '') + extra
-    return tr([tc(sum(widths), para(inner, keep=keep, tabs=tabs), span=len(widths))])
+    return row([cell(mm(sum(widths)), [para(inner, keep=keep, tabs=[mm(tab) for tab in tabs])], span=len(widths))])
 
 
 def option_path(field_id, item):
@@ -272,12 +189,12 @@ def option_row(widths, name, field_id, *, leading=None, spans=None, keep=False):
     cells = []
     if leading is not None:
         w, s = sw.pop(0)
-        cells.append(tc(w, para(runs(leading, bold=True), keep=keep), span=s))
+        cells.append(cell(mm(w), [para(runs(leading, bold=True), keep=keep)], span=s))
     assert len(items) == len(sw), (name, len(items), len(sw))
     for (w, s), item in zip(sw, items):
         label = item['label'] if field_id in {'I7', 'I8'} else option_label(item)
-        cells.append(tc(w, para(inline_check(label, option_path(field_id, item)), keep=keep), span=s))
-    return tr(cells)
+        cells.append(cell(mm(w), [para(inline_check(label, option_path(field_id, item)), keep=keep)], span=s))
+    return row(cells)
 
 
 def grid_block(heading, collection, field_id, *, section=None, foot=None, subnote=None, breaks=None, size=9, repeat=True):
@@ -300,13 +217,13 @@ def grid_block(heading, collection, field_id, *, section=None, foot=None, subnot
                 lbl = runs(item['code'] + ' – ', size=size, bold=True) + runs(item['label'], size=size)
             else:
                 lbl = runs(item['label'], size=size)
-            inner_rows.append(tr([
-                tc(w - 8.5, para(lbl, line=10)),
-                tc(8.5, para(check(option_path(field_id, item)), align='center', line=10)),
+            inner_rows.append(row([
+                cell(mm(w - 8.5), [para(lbl, line=exactly(10))]),
+                cell(mm(8.5), [para(check(option_path(field_id, item)), align='center', line=exactly(10))]),
             ]))
         inner = tbl([w - 8.5, 8.5], inner_rows, grid=False, outer=False, vertical=False, pad=(2, 55))
-        col_cells.append(tc(w, inner + separator()))
-    rows.append(tr(col_cells, split=True))
+        col_cells.append(cell(mm(w), [inner + separator()]))
+    rows.append(row(col_cells, split=True))
     if foot:
         rows.append(note_row(widths, foot))
     return tbl(widths, rows, grid=False, pad=(0, 0))
@@ -314,24 +231,24 @@ def grid_block(heading, collection, field_id, *, section=None, foot=None, subnot
 
 def date_row(widths, label, path, *, spans=None):
     sw = span_widths(widths, spans)
-    cells = [tc(sw[0][0], para(runs(label, bold=True)), span=sw[0][1])]
+    cells = [cell(mm(sw[0][0]), [para(runs(label, bold=True))], span=sw[0][1])]
     for (w, s), part, short in zip(sw[1:], ('ziua', 'luna', 'anul'), ('d', 'm', 'y')):
-        cells.append(tc(w, para(runs(part + ': ', size=8) + runs(val(f'{path}.{short}'), bold=True),
-                                align='center'), span=s))
-    return tr(cells)
+        cells.append(cell(mm(w), [para(runs(part + ': ', size=8) + runs(val(f'{path}.{short}'), bold=True),
+                                align='center')], span=s))
+    return row(cells)
 
 
 def caen_row(widths, label, path='', *, repeat=False):
     sw = span_widths(widths, [4, 2, 2, 2])
     first_inner = runs(val('#employer.otherCaen'), hidden=True) if repeat else runs(label, bold=True)
-    cells = [tc(sw[0][0], para(first_inner), span=sw[0][1])]
+    cells = [cell(mm(sw[0][0]), [para(first_inner)], span=sw[0][1])]
     prefix = f'{path}.' if path else ''
     for idx, ((w, s), key) in enumerate(zip(sw[1:], ('division', 'group', 'class'))):
         inner = runs(val(prefix + key), bold=True)
         if repeat and idx == 2:
             inner += runs(val('/employer.otherCaen'), hidden=True)
-        cells.append(tc(w, para(inner, align='center'), span=s))
-    return tr(cells)
+        cells.append(cell(mm(w), [para(inner, align='center')], span=s))
+    return row(cells)
 
 
 def field_code(label, path):
@@ -342,10 +259,10 @@ def material_block(heading, path, instruction):
     widths = [125, 40]
     rows = [
         ribbon_row(widths, heading, tint=SUB, centered=False, subnote=instruction),
-        tr([
-            tc(125, para(runs(val(path + '.name')))),
-            tc(40, para(field_code('Cod: ', path + '.code'))),
-        ], height=6),
+        row([
+            cell(mm(125), [para(runs(val(path + '.name')))]),
+            cell(mm(40), [para(field_code('Cod: ', path + '.code'))]),
+        ], height=mm(6)),
     ]
     return tbl(widths, rows)
 
@@ -383,7 +300,7 @@ def employer_sections(*, annex):
     c_tbl = tbl(w_c, [
         title_row(w_c, 'C'),
         line_row(w_c, '1. Tip Angajator:', keep=True),
-        *[tr([tc(41.25, para(inline_check(item['label'], option_path('C1', item)))) for item in chunk])
+        *[row([cell(mm(41.25), [para(inline_check(item['label'], option_path('C1', item)))]) for item in chunk])
           for chunk in (c1[:4], c1[4:])],
     ])
     w_c4 = [82.5, 82.5]
@@ -394,11 +311,11 @@ def employer_sections(*, annex):
     ])
 
     w_d = [28, 22, 18, 16, 11, 12, 12, 12, 16, 18]
-    d_hdr = [tc(w, para(runs(lbl, size=8, bold=True), align='center', keep=True), span=s)
+    d_hdr = [cell(mm(w), [para(runs(lbl, size=8, bold=True), align='center', keep=True)], span=s)
              for (w, s), lbl in zip(span_widths(w_d, [4, 2, 2, 2]), ('', 'Diviziunea', 'Grupa', 'Clasa'))]
     d_tbl = tbl(w_d, [
         title_row(w_d, 'D'),
-        tr(d_hdr),
+        row(d_hdr),
         caen_row(w_d, '1. Activitatea economică principală*:', 'employer.primaryCaen'),
         rubric_row(w_d, [('2. Nr. angajați', 'employer.headcount')], [10]),
         caen_row(w_d, '3. Activ. ec. în care este impl. accidentatul*:', 'employer.assignmentCaen'),
@@ -436,29 +353,29 @@ def signature_strip():
         ('5. Numele și prenumele inspectorului de muncă ce a verificat formularul', 'inspection.inspector'),
     )
     t1 = tbl([102, 63], [
-        tr([
-            tc(102, para(runs(label, size=9), keep=idx < 4)),
-            tc(63, para(runs(val(path), bold=True), keep=idx < 4) if path else para(line=18, keep=idx < 4)),
-        ], height=16 if path is None else None)
+        row([
+            cell(mm(102), [para(runs(label, size=9), keep=idx < 4)]),
+            cell(mm(63), [para(runs(val(path), bold=True), keep=idx < 4) if path else para(line=exactly(18), keep=idx < 4)]),
+        ], height=mm(16) if path is None else None)
         for idx, (label, path) in enumerate(items)
     ], pad=(36, 90))
 
     t2 = tbl([82.5, 82.5], [
-        tr([
-            tc(82.5, para(runs('Semnătura conducătorului\nunității (angajatorului)', bold=True), align='center', keep=True)),
-            tc(82.5, para(runs('Semnătura inspectorului de muncă\ncare a verificat formularul', bold=True), align='center', keep=True)),
+        row([
+            cell(mm(82.5), [para(runs('Semnătura conducătorului\nunității (angajatorului)', bold=True), align='center', keep=True)]),
+            cell(mm(82.5), [para(runs('Semnătura inspectorului de muncă\ncare a verificat formularul', bold=True), align='center', keep=True)]),
         ]),
-        tr([tc(82.5, para(runs('L.S.'), align='center', keep=True)), tc(82.5, para(keep=True))], height=16),
-        tr([
-            tc(82.5, para(runs('Data: ' + val('employer.signedDate')), align='center')),
-            tc(82.5, para(runs('Data: ' + val('inspection.verificationDate')), align='center')),
+        row([cell(mm(82.5), [para(runs('L.S.'), align='center', keep=True)]), cell(mm(82.5), [para(keep=True)])], height=mm(16)),
+        row([
+            cell(mm(82.5), [para(runs('Data: ' + val('employer.signedDate')), align='center')]),
+            cell(mm(82.5), [para(runs('Data: ' + val('inspection.verificationDate')), align='center')]),
         ]),
-        tr([tc(165, (
+        row([cell(mm(165), [(
             para(runs('Semnătura inspectorului șef', bold=True), align='center', keep=True)
             + para(runs('I.T.M. ' + val('inspection.approvingItm'))
                    + runs('\nData: ' + val('inspection.approvalDate'))
-                   + runs('\nL.S.', bold=True), align='center', before=16 * 72 / 25.4)
-        ), span=2)]),
+                   + runs('\nL.S.', bold=True), align='center', before=mm(16))
+        )], span=2)]),
     ], grid=False, outer=False, vertical=False, pad=(40, 90))
     return [t1, t2]
 
@@ -472,9 +389,9 @@ def citations(annex):
 
 def build_fiam_body():
     fiam_box = tbl([30, 24], [
-        tr([
-            tc(30, field_para('Număr', 'fiam.number', align='center')),
-            tc(24, field_para('An', 'fiam.year', align='center')),
+        row([
+            cell(mm(30), [field_para('Număr', 'fiam.number', align='center')]),
+            cell(mm(24), [field_para('An', 'fiam.year', align='center')]),
         ])
     ])
     a_left = (
@@ -487,15 +404,15 @@ def build_fiam_body():
         + para(runs('1. Nr. Accident la angajator*: ', bold=True)
                + runs(val('case.registerNumber'), bold=True)
                + runs('\n* Nr. accident la angajator – va fi completat de angajatorul care înregistrează accidentul de muncă.', size=8, italic=True),
-               before=3)
+               before=pt(3))
         + para(runs('2. ITM care ia în evidență accidentul:', bold=True)
                + runs('\nCod județ**: ' + val('case.employerSeatItm.code') + '\tNume Județ: ' + val('case.employerSeatItm.name'))
                + runs('\n** COD JUDEȚ – Se completează conform ANEXA CLASIFICĂRI – CLASIFICARE 1 – Codul județului.', size=8, italic=True),
-               before=3, tabs=(35,))
+               before=pt(3), tabs=[mm(35)])
     )
     w_a = [58, 107]
     a_tbl = tbl(w_a, [
-        tr([tc(58, a_left), tc(107, a_right, fill=PALE)]),
+        row([cell(mm(58), [a_left]), cell(mm(107), [a_right], fill=PALE)]),
         line_row(w_a, '3. Cine a efectuat cercetarea accidentului:', keep=True, tabs=(72, 115), extra=(
             runs('\nITM: ' + val('case.investigatorItmCode') + ' ' + val('case.investigatorItmName')
                  + '\tNr. P.V.*: ' + val('case.reportNumber') + '\tdata: ' + val('case.reportDate'))
@@ -528,13 +445,13 @@ def build_fiam_body():
         rubric_row(w_f, [('Localitate', 'victim.city'), ('Strada', 'victim.street'), ('Nr.', 'victim.no')], [3, 4, 1]),
         rubric_row(w_f, [('Bloc', 'victim.block'), ('Scara', 'victim.stairs'), ('Etaj', 'victim.floor'),
                          ('Ap.', 'victim.flat'), ('Tel.', 'victim.phone'), ('Județul', 'victim.county')], [1, 1, 1, 1, 2, 2]),
-        tr([
-            tc(sum(w_f[:4]), para(
+        row([
+            cell(mm(sum(w_f[:4])), [para(
                 runs('6. Carnet Muncă', size=8, bold=True)
                 + runs('\nSeria ' + val('victim.workBookSeries') + '\tNr. ' + val('victim.workBookNumber')),
-                tabs=(29,),
-            ), span=4),
-            tc(sum(w_f[4:]), field_para('7. Contract de asigurare nr.', 'victim.insurance'), span=4),
+                tabs=[mm(29)],
+            )], span=4),
+            cell(mm(sum(w_f[4:])), [field_para('7. Contract de asigurare nr.', 'victim.insurance')], span=4),
         ]),
     ])
 
@@ -558,10 +475,10 @@ def build_fiam_body():
         title_row(w_g, 'G'),
         rubric_row(w_g, [('1. Ocupația accidentatului', 'victim.occupation'), ('Codificare conform COR', 'victim.cor')], [4, 2]),
         note_row(w_g, '(Denumirea în clar a ocupației lucrătorului, conform COR.)'),
-        tr([
-            tc(w_g[0], field_para('2. Nr. de schimburi', 'victim.shifts')),
-            tc(w_g[1], para(runs('3. Nr. total ore de lucru', bold=True))),
-            *[tc(w, para(inline_check(item['label'], option_path('G3', item))))
+        row([
+            cell(mm(w_g[0]), [field_para('2. Nr. de schimburi', 'victim.shifts')]),
+            cell(mm(w_g[1]), [para(runs('3. Nr. total ore de lucru', bold=True))]),
+            *[cell(mm(w), [para(inline_check(item['label'], option_path('G3', item)))])
               for w, item in zip(w_g[2:], LISTS['shiftLength'])],
         ]),
         line_row(w_g, '4. Nr. zile lucrătoare pe săptămână la angajator:', 'victim.workDays',
@@ -577,7 +494,7 @@ def build_fiam_body():
         date_row(w_h, '1. Data producerii accidentului', 'dates.event'),
         rubric_row(w_h, [('2. Ziua din săptămână*', 'case.weekday'), ('3. Ora din zi*', 'case.hour'),
                          ('4. Ora de la încep. schimbului*', 'case.shiftHour')], [2, 1, 1]),
-        tr([tc(w, para(runs(inst, size=8, italic=True)), span=s)
+        row([cell(mm(w), [para(runs(inst, size=8, italic=True))], span=s)
             for (w, s), inst in zip(span_widths(w_h, [2, 1, 1]), (
                 '*(Completați în clar și codificat – valori de la 1 la 7)',
                 '*(Valori de la 00 la 23)',
@@ -588,12 +505,12 @@ def build_fiam_body():
     w_i = [30, 29, 39, 26, 41]
     i_tbl = tbl(w_i, [
         title_row(w_i, 'I'),
-        tr([
-            tc(w_i[0], para(runs('1. FEL ACCIDENT:', bold=True))),
-            *[tc(w, para(inline_check(item['label'], option_path('I1', item))))
+        row([
+            cell(mm(w_i[0]), [para(runs('1. FEL ACCIDENT:', bold=True))]),
+            *[cell(mm(w), [para(inline_check(item['label'], option_path('I1', item)))])
               for w, item in zip(w_i[1:3], LISTS['accidentScope'])],
-            tc(w_i[3], field_para('Nr. accidentați', 'case.injured')),
-            tc(w_i[4], field_para('Din care decedați', 'case.deceased')),
+            cell(mm(w_i[3]), [field_para('Nr. accidentați', 'case.injured')]),
+            cell(mm(w_i[4]), [field_para('Din care decedați', 'case.deceased')]),
         ]),
         option_row(w_i, 'accidentType', 'I2', leading='2. TIP ACCIDENT:', spans=[1, 3, 1]),
         date_row(w_i, '3. Data începerii incapacității', 'dates.itmStart', spans=[2, 1, 1, 1]),
@@ -602,12 +519,12 @@ def build_fiam_body():
                          ('6. Din care câte zile de spitalizare?', 'case.hospitalDays')], [3, 2]),
         option_row(w_i, 'incapacityEnding', 'I7', leading='7. Modalitate de terminare a ITM:', spans=[2, 1, 1, 1]),
         note_row(w_i, '(În cazul încadrării accidentatului într-un grad de INVALIDITATE – se vor completa informațiile de la poziția 8.)'),
-        tr([
-            tc(w_i[0], para(runs('8. Grad INVALIDITATE:', bold=True))),
-            *[tc(w, para(inline_check(item['label'], option_path('I8', item))))
+        row([
+            cell(mm(w_i[0]), [para(runs('8. Grad INVALIDITATE:', bold=True))]),
+            *[cell(mm(w), [para(inline_check(item['label'], option_path('I8', item)))])
               for w, item in zip(w_i[1:4], LISTS['invalidityGrade'])],
-            tc(w_i[4], para(field_code('9. Nr. decizie INV: ', 'case.invalidityDecision')
-                            + field_code('\nData: ', 'case.invalidityDate'))),
+            cell(mm(w_i[4]), [para(field_code('9. Nr. decizie INV: ', 'case.invalidityDecision')
+                            + field_code('\nData: ', 'case.invalidityDate'))]),
         ]),
         note_row(w_i, '(Se vor bifa căsuțele corespunzătoare situației accidentatului. Data emiterii deciziei de INVALIDITATE are forma: zz/ll/aaaa.)'),
     ])
@@ -618,16 +535,16 @@ def build_fiam_body():
         option_row(w_k, 'activityFrequency', 'K1', leading='1. Victima efectua activitatea respectivă în mod:'),
         option_row(w_k, 'activityParticipation', 'K2', leading='2. În cadrul activității efectuate, persoana accidentată acționa:', spans=[1, 1, 2]),
         option_row(w_k, 'activityTraining', 'K3', leading='3. Pentru activitatea desfășurată, persoana accidentată era:'),
-        tr([
-            tc(w_k[0], para(inline_check('4. Persoana accidentată trebuia să poarte/utilizeze echipament de protecție?', 'case.ppeRequired'))),
-            tc(sum(w_k[1:]), para(inline_check('dacă DA – utiliza echipamentul de protecție?', 'case.ppeUsed')), span=3),
+        row([
+            cell(mm(w_k[0]), [para(inline_check('4. Persoana accidentată trebuia să poarte/utilizeze echipament de protecție?', 'case.ppeRequired'))]),
+            cell(mm(sum(w_k[1:])), [para(inline_check('dacă DA – utiliza echipamentul de protecție?', 'case.ppeUsed'))], span=3),
         ]),
         option_row(w_k, 'rescue', 'K5',
                    leading='5. Accidentul a avut loc în urma unei acțiuni întreprinse din proprie inițiativă pentru salvare:', spans=[2, 1, 1]),
     ])
 
     k_bools = tbl([156.5, 8.5], [
-        *[tr([tc(156.5, para(runs(prompt))), tc(8.5, para(check('case.' + name), align='center'))])
+        *[row([cell(mm(156.5), [para(runs(prompt))]), cell(mm(8.5), [para(check('case.' + name), align='center')])])
           for prompt, name in (
               ('6. Accidentul a avut loc în urma unei acțiuni întreprinse din proprie inițiativă pentru prevenirea sau înlăturarea unui pericol', 'preventedDanger'),
               ('7. Accidentul a avut loc în timpul îndeplinirii îndatoririlor de serviciu în afara granițelor țării', 'workAbroad'),
@@ -643,7 +560,7 @@ def build_fiam_body():
 
     l_tbl = tbl([165], [
         title_row([165], 'L'),
-        tr([tc(165, para(runs(val('case.description'))))], height=23),
+        row([cell(mm(165), [para(runs(val('case.description')))])], height=mm(23)),
     ], pad=(65, 110))
 
     blocks = [
@@ -699,19 +616,19 @@ def build_fiam_body():
 
 def build_annex_body():
     a_tbl = tbl([77, 88], [
-        tr([
-            tc(77, (
+        row([
+            cell(mm(77), [(
                 para(runs('ANEXA LA FIAM NR. ', size=12, bold=True)
                      + runs(val('fiam.number') + ' / ' + val('fiam.year'), bold=True), align='center')
                 + para(runs('PENTRU ÎNREGISTRAREA FINALIZĂRII INCAPACITĂȚII TEMPORARE DE MUNCĂ', bold=True),
-                       align='center', before=3)
-            )),
-            tc(88, (
+                       align='center', before=pt(3))
+            )]),
+            cell(mm(88), [(
                 para(runs('A. DATE DE IDENTIFICARE A FORMULARULUI', bold=True))
-                + para(runs('1. ITM care a înregistrat accidentul', bold=True), before=3)
+                + para(runs('1. ITM care a înregistrat accidentul', bold=True), before=pt(3))
                 + para(runs('Cod județ ' + val('case.registeringItm.code') + '\tNume județ ' + val('case.registeringItm.name')),
-                       tabs=(32,))
-            ), fill=PALE),
+                       tabs=[mm(32)])
+            )], fill=PALE),
         ]),
     ], pad=(38, 90))
 
@@ -745,44 +662,39 @@ def build_annex_body():
     ])
 
     sigs = tbl([82.5, 82.5], [
-        tr([
-            tc(82.5, para(runs('Semnătura conducătorului unității (angajatorului)', size=9, bold=True), align='center', keep=True)),
-            tc(82.5, para(runs('Semnătura inspectorului de muncă care a verificat formularul', size=9, bold=True), align='center', keep=True)),
+        row([
+            cell(mm(82.5), [para(runs('Semnătura conducătorului unității (angajatorului)', size=9, bold=True), align='center', keep=True)]),
+            cell(mm(82.5), [para(runs('Semnătura inspectorului de muncă care a verificat formularul', size=9, bold=True), align='center', keep=True)]),
         ]),
-        tr([tc(82.5, para(runs('L.S.', size=9), align='center', keep=True)), tc(82.5, para(keep=True))], height=16),
-        tr([
-            tc(82.5, para(runs('Data ' + val('employer.signedDate'), size=9), align='center')),
-            tc(82.5, para(runs('Data ' + val('inspection.verificationDate'), size=9), align='center')),
+        row([cell(mm(82.5), [para(runs('L.S.', size=9), align='center', keep=True)]), cell(mm(82.5), [para(keep=True)])], height=mm(16)),
+        row([
+            cell(mm(82.5), [para(runs('Data ' + val('employer.signedDate'), size=9), align='center')]),
+            cell(mm(82.5), [para(runs('Data ' + val('inspection.verificationDate'), size=9), align='center')]),
         ]),
     ], grid=False, outer=False, vertical=False, pad=(40, 90))
 
     return join_blocks([a_tbl, *employer_sections(annex=True), e_tbl, f_tbl, g_tbl, sigs, *citations(2)])
 
 
-def field_run(instr, size):
-    rpr = run_props(size)
+def page_field(instruction):
+    look = rpr(8)
     return (
-        f'<w:r>{rpr}<w:fldChar w:fldCharType="begin"/></w:r>'
-        f'<w:r>{rpr}<w:instrText xml:space="preserve"> {instr} </w:instrText></w:r>'
-        f'<w:r>{rpr}<w:fldChar w:fldCharType="separate"/></w:r>'
-        f'{styled_run("1", size)}'
-        f'<w:r>{rpr}<w:fldChar w:fldCharType="end"/></w:r>'
+        f'<w:r>{look}<w:fldChar w:fldCharType="begin"/></w:r>'
+        f'<w:r>{look}<w:instrText xml:space="preserve"> {instruction} </w:instrText></w:r>'
+        f'<w:r>{look}<w:fldChar w:fldCharType="separate"/></w:r>'
+        f'{run("1", 8)}'
+        f'<w:r>{look}<w:fldChar w:fldCharType="end"/></w:r>'
     )
 
 
 def fiam_footer():
-    page_num = (
-        styled_run('Pag. ', 8)
-        + field_run('PAGE', 8)
-        + styled_run(' din ', 8)
-        + field_run('NUMPAGES', 8)
-    )
-    brand = styled_run('{{#branding}}Document generat cu SSM Ușor · ssmusor.ro{{/branding}}', 7.5, color='7A7A7A')
+    pages = run('Pag. ', 8) + page_field('PAGE') + run(' din ', 8) + page_field('NUMPAGES')
+    brand = run('{{#branding}}Document generat cu SSM Ușor · ssmusor.ro{{/branding}}', 7.5, color='7A7A7A')
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-        + para(page_num, align='center', style='Footer', rpr_extra=run_props(8))
-        + para(brand, align='center', style='Footer', rpr_extra=run_props(7.5))
+        + para(pages, size=8, align='center', style='Footer')
+        + para(brand, size=7.5, align='center', style='Footer')
         + '</w:ftr>'
     )
 
