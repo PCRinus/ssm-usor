@@ -111,7 +111,10 @@ export function StatementsStepBody({
     );
   }
 
-  const { statements, candidates, canFile } = query.data;
+  const { candidates, canFile } = query.data;
+  const statements = query.data.statements.filter(
+    (statement) => statement.role !== 'medical_declaration'
+  );
   const shown = statements.filter((statement) => statement.state !== 'voided');
   const voided = statements.filter((statement) => statement.state === 'voided');
   const waiting = new Set(

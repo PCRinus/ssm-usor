@@ -472,4 +472,28 @@ describe('the statements step', () => {
       requestAgain: true,
     });
   });
+
+  it('leaves the worker’s art. 134 declaration to its own step', async () => {
+    mockApi((_init, url) =>
+      url.pathname === base
+        ? Response.json(
+            list({
+              statements: [
+                detail({ state: 'signed', files: ['signed'] }),
+                detail({
+                  id: statementIds.andrei,
+                  role: 'medical_declaration',
+                  declarantName: 'Andrei Mihăilescu',
+                  employeeId: ids.andrei,
+                }),
+              ],
+            })
+          )
+        : undefined
+    );
+    mount();
+    await screen.findByTestId('statements-list');
+    expect(screen.getAllByTestId('statement-row')).toHaveLength(1);
+    expect(screen.queryByText('Andrei Mihăilescu')).toBeNull();
+  });
 });

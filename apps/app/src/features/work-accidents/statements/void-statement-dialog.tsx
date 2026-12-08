@@ -45,7 +45,9 @@ function VoidForm({
   const { request } = useApi();
   const cache = useStatementsCache(clientId, caseId);
   const [reason, setReason] = useState('');
-  const [again, setAgain] = useState(statement.outsideEmployerName === null);
+  const [again, setAgain] = useState(
+    statement.outsideEmployerName === null && statement.role !== 'medical_declaration'
+  );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   useHoldOpen(busy);
@@ -91,7 +93,7 @@ function VoidForm({
             onChange={(event) => setReason(event.target.value)}
           />
         </div>
-        {statement.outsideEmployerName === null && (
+        {statement.outsideEmployerName === null && statement.role !== 'medical_declaration' && (
           <Label className="flex items-center gap-3 font-normal">
             <Checkbox
               data-testid="void-statement-again"

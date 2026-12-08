@@ -310,7 +310,9 @@ it('archives a medical declaration, then reopens the case after confirmation', a
     workAccidentCaseRecord({ start }, { now })
   );
   const user = await openWorkAccidentPage();
-  expect(within(workAccidentStep('medical_declaration')).getByText('În curând')).toBeTruthy();
+  expect(
+    await within(workAccidentStep('medical_declaration')).findByTestId('medical-declaration-paper')
+  ).toBeTruthy();
   expect(screen.getByTestId('work-accident-case-close').textContent).toBe('Arhivează declarația…');
   await user.click(screen.getByTestId('work-accident-case-close'));
   await user.click(await screen.findByTestId('work-accident-ending-confirm'));

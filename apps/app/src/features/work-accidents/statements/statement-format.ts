@@ -19,7 +19,7 @@ export const statementRoleLabels: Record<StatementRole, string> = {
   victim: 'Persoana accidentată',
   witness: 'Martor',
   other: 'Altă persoană',
-  medical_declaration: 'Declarație medicală',
+  medical_declaration: 'Declarația lucrătorului',
 };
 
 export const agreementStandingLines: Record<StatementAgreementStanding, string> = {
@@ -102,6 +102,8 @@ const statementMessages: Partial<Record<string, string>> = {
   [workAccidentStatementErrorReasons.textMissing]: 'Scrie textul declarației.',
   [signatureErrorReasons.signingItemNotFound]:
     'Declarația nu mai așteaptă să fie pusă în dosar, sau nu ești în comisia de cercetare.',
+  [workAccidentStatementErrorReasons.declarationRefused]:
+    'Cazul are deja o declarație a lucrătorului, sau nu a pornit de la un certificat medical.',
   [workAccidentErrorReasons.closed]: 'Cazul este închis; redeschide-l ca să schimbi declarațiile.',
 };
 

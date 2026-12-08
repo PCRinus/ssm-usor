@@ -7,6 +7,7 @@ import type { GeneratedType } from '../case-documents';
 import { CommissionBlock } from '../commission-block';
 import { StepEvidence } from '../evidence-section';
 import { FiamDocument } from '../fiam/fiam-document';
+import { MedicalDeclaration } from '../statements/medical-declaration';
 import { StatementsStepBody } from '../statements/statements-step';
 import { caseDocumentTitles } from '../work-accident-labels';
 import { CaseDocumentLine } from './case-document-line';
@@ -151,8 +152,12 @@ export function RegistersStep(props: StepBodyProps) {
 export function MedicalDeclarationStep(props: StepBodyProps) {
   return (
     <>
-      {props.step.state !== 'done' && <ComingSoon>În curând</ComingSoon>}
       <StepEvidence {...props} purpose="medical_certificate" />
+      <MedicalDeclaration
+        accident={props.accident}
+        readOnly={props.readOnly}
+        current={props.current}
+      />
     </>
   );
 }
