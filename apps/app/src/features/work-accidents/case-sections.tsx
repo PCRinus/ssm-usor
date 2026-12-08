@@ -24,6 +24,7 @@ import { CaseFactsDialog } from './case-facts-dialog';
 import { currentEvidence } from './evidence-files';
 import { EvidenceDownload } from './evidence-section';
 import { SendingAnswerDialog } from './sending-answer-dialog';
+import { statementStateLabels } from './statements/statement-format';
 import type { AccidentCase } from './steps/step-parts';
 import { VictimDialog } from './victim-dialog';
 import type { Victim } from './victim-input';
@@ -192,8 +193,6 @@ export function VictimsSection({
   );
 }
 
-const soon = <span className="text-muted-foreground">în curând</span>;
-
 type OpisRow = {
   key: string;
   name: string;
@@ -205,6 +204,31 @@ type OpisRow = {
 
 const pageRange = (first: number, last: number) =>
   first === last ? String(first) : `${first}–${last}`;
+
+function statementRows(accident: AccidentCase): OpisRow[] {
+  const statements = accident.statements
+    .filter(({ state, role }) => state !== 'voided' && role !== 'medical_declaration')
+    .sort((a, b) => Number(b.role === 'victim') - Number(a.role === 'victim'));
+  if (statements.length === 0)
+    return [
+      {
+        key: 'statements',
+        name: 'Declarațiile',
+        file: null,
+        annex: null,
+        pages: null,
+        state: <span className="text-muted-foreground">Niciuna cerută</span>,
+      },
+    ];
+  return statements.map((statement) => ({
+    key: statement.id,
+    name: `Declarație – ${statement.declarant.displayName}`,
+    file: null,
+    annex: null,
+    pages: null,
+    state: statementStateLabels[statement.state],
+  }));
+}
 
 function expectedRows(accident: AccidentCase, documents: CaseDocument[]): OpisRow[] {
   const generated = (typeKey: keyof typeof caseDocumentTitles): OpisRow => ({
@@ -219,7 +243,7 @@ function expectedRows(accident: AccidentCase, documents: CaseDocument[]): OpisRo
     generated('accident_dossier_index'),
     generated('accident_investigation_report'),
     generated('accident_scene_note'),
-    { key: 'statements', name: 'Declarațiile', file: null, annex: null, pages: null, state: soon },
+    ...statementRows(accident),
     ...currentEvidence(accident.files).map((file) => ({
       key: file.id,
       name: file.fileName,
