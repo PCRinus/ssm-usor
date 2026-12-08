@@ -13,6 +13,7 @@ import {
   createEmployee,
   createOrganization,
   createWorkplace,
+  emailsTo,
   openClientSection,
   signIn,
   updateClient,
@@ -185,6 +186,11 @@ test('an owner issues the communication, names the commission, sends with the do
   const organizationId = await createOrganization('Prevenire Plus E2E', owner.id);
   const clientId = await createClientCompany(organizationId, 'RAPID LIVRĂRI E2E S.R.L.');
   await updateClient(clientId, { county_code: 'CJ', locality: 'Cluj-Napoca' });
+  await createEmployee(organizationId, clientId, {
+    firstName: 'Florin',
+    lastName: 'Stan',
+    jobTitle: 'Șef de tură',
+  });
   const created = await request.post(
     new URL(`/clients/${clientId}/work-accidents`, process.env.E2E_API_URL!).href,
     {
@@ -295,6 +301,39 @@ test('an owner issues the communication, names the commission, sends with the do
   await appointment.getByTestId('work-accident-document-generate').click();
   await expect(appointment).toHaveAttribute('data-state', 'draft');
 
+  const signing = Boolean(process.env.SIGNER_URL && process.env.SIGNING_CA_KEY);
+  if (signing) {
+    const statements = step('statements');
+    await statements.getByTestId('work-accident-step-toggle').click();
+    await statements.getByTestId('statements-paper').click();
+    const paper = page.getByTestId('paper-statement-dialog');
+    await expect(paper.getByTestId('paper-statement-who')).toContainText('Florin Stan');
+    await paper.getByTestId('paper-statement-text').fill('Am văzut cum a alunecat pe rampă.');
+    await paper.getByTestId('paper-statement-file').setInputFiles({
+      name: 'declaratie Florin Stan.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64'
+      ),
+    });
+    await paper.getByTestId('paper-statement-save').click();
+    await expect(paper).toBeHidden();
+    const row = statements.getByTestId('statement-row').filter({ hasText: 'Florin Stan' });
+    await expect(row).toHaveAttribute('data-state', 'on_paper');
+    await row.getByTestId('statement-file').click();
+    const filing = page.getByTestId('file-statement-dialog');
+    await filing.getByTestId('file-statement-send').click();
+    await expect(filing).toHaveAttribute('data-step', 'code');
+    const [message] = (await emailsTo(owner.email, 'signing-code')).slice(-1);
+    const code = message?.url.match(/code=(\d{6})/)?.[1];
+    expect(code).toBeDefined();
+    await filing.getByTestId('file-statement-code').fill(code!);
+    await filing.getByTestId('file-statement-submit').click();
+    await expect(filing).toBeHidden({ timeout: 60_000 });
+    await expect(row).toHaveAttribute('data-state', 'in_dossier');
+  }
+
   const dossierStep = step('dossier_to_itm');
   await dossierStep.getByTestId('work-accident-step-toggle').click();
   const dossier = dossierStep.getByTestId('work-accident-dossier');
@@ -306,4 +345,11 @@ test('an owner issues the communication, names the commission, sends with the do
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
   const opis = page.getByTestId('work-accident-opis');
   await expect(opis.getByTestId('work-accident-opis-pages').first()).toHaveText(/^\d/);
+  if (signing) {
+    const statementRow = opis
+      .getByTestId('work-accident-opis-row')
+      .filter({ hasText: 'Declarație – Florin Stan' });
+    // The scan, the certified typed copy and the page with the member's signature.
+    await expect(statementRow.getByTestId('work-accident-opis-pages')).toHaveText(/^\d+–\d+$/);
+  }
 });
