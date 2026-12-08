@@ -1,6 +1,6 @@
 import '@/test/api-mock';
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +10,6 @@ import {
   reportPortalStatementCorrection,
   savePortalStatementDraft,
   signPortalSigningSession,
-  uploadPortalStatementIdPhoto,
   useGetPortalSigningAgreementState,
   useGetPortalStatement,
   useListPortalStatements,
@@ -86,7 +85,6 @@ function statement(
       workplace: 'Depozit Cluj',
     },
     draft: emptyDraft,
-    idPhotoUploaded: false,
     correctionReportedAt: null,
     signing: { channel: 'sms', addressHint: '0731 ••• 902', blocked: null },
     ...overrides,
@@ -455,21 +453,6 @@ describe('Declarația', () => {
       note: 'Domiciliul s-a schimbat.',
     });
     expect(await screen.findByTestId('statement-correction-reported')).toBeTruthy();
-  });
-
-  it('keeps the photo of the ID with the statement, and typing still works without it', async () => {
-    const user = userEvent.setup();
-    mockQuery(useGetPortalStatement, {
-      statement: statement({ draft: { ...emptyDraft, statementText: 'Început.' } }),
-    });
-    vi.mocked(uploadPortalStatementIdPhoto).mockResolvedValueOnce({ idPhotoUploaded: true });
-    mountPortal(signedIn(), path);
-    const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', {
-      type: 'image/jpeg',
-    });
-    await user.upload(await screen.findByTestId('statement-id-photo-input'), photo);
-    await waitFor(() => expect(screen.getByTestId('statement-id-photo-kept')).toBeTruthy());
-    expect(vi.mocked(uploadPortalStatementIdPhoto).mock.calls[0]![2]).toBe(photo);
   });
 
   it('shows a signed statement as done, without the form', async () => {

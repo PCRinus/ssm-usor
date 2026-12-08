@@ -190,10 +190,6 @@ msgstr "Actul adițional s-a schimbat de când ai cerut codul. Cere un cod nou �
 msgid "Actul de identitate"
 msgstr "Actul de identitate"
 
-#: src/features/work-accidents/statement-id-photo-slot.tsx
-msgid "Adaugă poza actului"
-msgstr "Adaugă poza actului"
-
 #: src/lib/labels.ts
 msgid "Administratorul clientului"
 msgstr "Administratorul clientului"
@@ -1054,10 +1050,6 @@ msgstr "Fișele individuale"
 msgid "Fișele tale"
 msgstr "Fișele tale"
 
-#: src/features/work-accidents/statement-form.tsx
-msgid "Fișierul nu e o poză. Alege o poză JPG, PNG sau HEIC."
-msgstr "Fișierul nu e o poză. Alege o poză JPG, PNG sau HEIC."
-
 #: src/features/auth/sign-in-page.tsx
 msgid "Folosește altă adresă"
 msgstr "Folosește altă adresă"
@@ -1631,25 +1623,9 @@ msgstr "Poți cere altul în {secondsLeft} s."
 msgid "Poți semna instruirile și fără actul adițional, dar specialistul le va vedea cu mențiunea „act adițional nesemnat” până îl semnezi."
 msgstr "Poți semna instruirile și fără actul adițional, dar specialistul le va vedea cu mențiunea „act adițional nesemnat” până îl semnezi."
 
-#: src/features/work-accidents/statement-id-photo-slot.tsx
-msgid "Poza actului de identitate"
-msgstr "Poza actului de identitate"
-
 #: src/features/work-accidents/statement-privacy-notice.tsx
 msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
 msgstr "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
-
-#: src/features/work-accidents/statement-form.tsx
-msgid "Poza actului e păstrată cu declarația."
-msgstr "Poza actului e păstrată cu declarația."
-
-#: src/features/work-accidents/statement-form.tsx
-msgid "Poza e mai mare de 10 MB. Fă una mai mică."
-msgstr "Poza e mai mare de 10 MB. Fă una mai mică."
-
-#: src/features/work-accidents/statement-form.tsx
-msgid "Poza nu a putut fi trimisă. Încearcă din nou sau completează doar datele."
-msgstr "Poza nu a putut fi trimisă. Încearcă din nou sau completează doar datele."
 
 #: src/features/auth/sign-in-page.tsx
 msgid "Prea multe încercări. Așteaptă puțin și încearcă din nou."
@@ -1861,10 +1837,6 @@ msgstr "Se salvează…"
 #: src/features/work-accidents/statement-page.tsx
 msgid "Se semnează…"
 msgstr "Se semnează…"
-
-#: src/features/work-accidents/statement-form.tsx
-msgid "Se trimite poza…"
-msgstr "Se trimite poza…"
 
 #: src/features/auth/sign-in-page.tsx
 #: src/features/signing/signing-page.tsx

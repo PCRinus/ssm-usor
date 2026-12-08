@@ -14,7 +14,6 @@ import { createAdminClient } from '../../lib/admin-db';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, appOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { createAdminFileStore } from '../../lib/files';
 import {
   createPortalReadClient,
   employeeOfParticipation,
@@ -32,7 +31,6 @@ import type {
   listPortalStatementsRoute,
   reportPortalStatementCorrectionRoute,
   savePortalStatementDraftRoute,
-  uploadPortalStatementIdPhotoRoute,
 } from './statement-routes';
 
 type StatementRow = Database['public']['Tables']['work_accident_statements']['Row'];
@@ -223,7 +221,6 @@ async function toStatement(
       declaredDetails: declaredDetailsOf(row.declared_details),
       statementText: row.statement_text,
     },
-    idPhotoUploaded: row.id_photo_path !== null,
     correctionReportedAt: row.correction_reported_at,
     signing,
   };
@@ -327,52 +324,4 @@ export const reportPortalStatementCorrection: RouteHandler<
   }
   const [saved] = await ownStatements(c, participation, row.id);
   return c.json({ statement: await toStatement(c, participation, saved!) }, 200);
-};
-
-function photoTypeOf(bytes: Uint8Array) {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if ([0x89, 0x50, 0x4e, 0x47].every((byte, index) => bytes[index] === byte)) return 'image/png';
-  const box = new TextDecoder().decode(bytes.slice(4, 12));
-  if (box.startsWith('ftyp')) {
-    const brand = box.slice(4);
-    if (['heic', 'heix', 'heim', 'heis'].includes(brand)) return 'image/heic';
-    if (['mif1', 'msf1', 'heif'].includes(brand)) return 'image/heif';
-  }
-  return null;
-}
-
-export const uploadPortalStatementIdPhoto: RouteHandler<
-  typeof uploadPortalStatementIdPhotoRoute,
-  ApiEnv
-> = async (c) => {
-  const { participantId, statementId } = c.req.valid('param');
-  const { row } = await ownStatement(c, participantId, statementId);
-  if (!editable(row) || row.id_photo_deleted_at) throw notAwaiting();
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  const type = photoTypeOf(bytes);
-  if (!type) {
-    throw new ApiError(
-      'validation_error',
-      'The photo must be a JPEG, PNG or HEIC image.',
-      undefined,
-      workAccidentStatementErrorReasons.photoInvalid
-    );
-  }
-  const path = `${row.storage_prefix}/id-photo`;
-  // A new photo replaces the last; the participant's token may add the object but not remove it.
-  const files = createAdminFileStore(c);
-  if (row.id_photo_path) await files.removeStatementObjects([path]);
-  await files.writeStatementObject(path, bytes, type);
-  if (!row.id_photo_path) {
-    const { error } = await createDataClient(c)
-      .from('work_accident_statements')
-      .update({ id_photo_path: path })
-      .eq('id', row.id)
-      .eq('state', 'requested');
-    if (error) {
-      await files.removeStatementObjects([path]).catch(() => undefined);
-      throw workAccidentDatabaseError(error, 'keep statement ID photo');
-    }
-  }
-  return c.json({ idPhotoUploaded: true as const }, 200);
 };

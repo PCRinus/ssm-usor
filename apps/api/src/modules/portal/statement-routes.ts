@@ -1,17 +1,12 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
-  maxWorkAccidentIdPhotoBytes,
   portalStatementListSchema,
-  portalStatementPhotoResponseSchema,
   portalStatementResponseSchema,
   reportStatementCorrectionSchema,
   statementDraftSchema,
-  workAccidentStatementErrorReasons,
 } from '@ssm-usor/contracts';
-import { bodyLimit } from 'hono/body-limit';
 
 import { requireAuth } from '../../lib/auth';
-import { ApiError } from '../../lib/errors';
 import { authErrors, bearerSecurity, errorContent } from '../../lib/openapi';
 import { requireParticipant } from '../../lib/participant';
 
@@ -46,21 +41,6 @@ const statementResponse = {
   description: 'The statement as its form shows it',
   content: json(portalStatementResponseSchema.meta({ id: 'PortalStatementResponse' })),
 };
-
-export const statementPhotoTooLarge = () =>
-  new ApiError(
-    'validation_error',
-    'The photo is larger than 10 MiB.',
-    undefined,
-    workAccidentStatementErrorReasons.photoTooLarge
-  );
-
-const limitPhoto = bodyLimit({
-  maxSize: maxWorkAccidentIdPhotoBytes,
-  onError: () => {
-    throw statementPhotoTooLarge();
-  },
-});
 
 export const listPortalStatementsRoute = createRoute({
   ...standard,
@@ -122,36 +102,4 @@ export const reportPortalStatementCorrectionRoute = createRoute({
     },
   },
   responses: { ...errors, 200: statementResponse },
-});
-
-export const uploadPortalStatementIdPhotoRoute = createRoute({
-  tags,
-  security: bearerSecurity,
-  middleware: [requireAuth, requireParticipant, limitPhoto],
-  method: 'put',
-  path: `${one}/id-photo`,
-  operationId: 'uploadPortalStatementIdPhoto',
-  summary: 'Keep the photo of the ID document with the statement',
-  description:
-    'Only the members on the case commission can read it; it is deleted when it has served.',
-  request: {
-    params: statementParams,
-    body: {
-      required: true,
-      content: {
-        'application/octet-stream': {
-          schema: z.string().openapi({ type: 'string', format: 'binary' }),
-        },
-      },
-    },
-  },
-  responses: {
-    ...errors,
-    200: {
-      description: 'The photo is kept',
-      content: json(
-        portalStatementPhotoResponseSchema.meta({ id: 'PortalStatementPhotoResponse' })
-      ),
-    },
-  },
 });

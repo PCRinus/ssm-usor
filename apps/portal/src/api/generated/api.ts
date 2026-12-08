@@ -1697,7 +1697,6 @@ export type PortalStatementResponseStatement = {
   event: PortalStatementResponseStatementEvent;
   declarant: PortalStatementResponseStatementDeclarant;
   draft: PortalStatementResponseStatementDraft;
-  idPhotoUploaded: boolean;
   /** @nullable */
   correctionReportedAt: string | null;
   signing: PortalStatementResponseStatementSigning;
@@ -1877,10 +1876,6 @@ export interface ReportPortalStatementCorrection {
    * @maxLength 2000
    */
   note: string;
-}
-
-export interface PortalStatementPhotoResponse {
-  idPhotoUploaded: true;
 }
 
 export type PortalSignatureRequestsResponseItemsItemKind =
@@ -6484,108 +6479,6 @@ export const useReportPortalStatementCorrection = <
   TContext
 > => {
   return useMutation(getReportPortalStatementCorrectionMutationOptions(options), queryClient);
-};
-
-export const getUploadPortalStatementIdPhotoUrl = (participantId: string, statementId: string) => {
-  return `/portal/participants/${participantId}/work-accident-statements/${statementId}/id-photo`;
-};
-
-/**
- * Only the members on the case commission can read it; it is deleted when it has served.
- * @summary Keep the photo of the ID document with the statement
- */
-export const uploadPortalStatementIdPhoto = async (
-  participantId: string,
-  statementId: string,
-  uploadPortalStatementIdPhotoBody: Blob,
-  options?: Parameters<typeof apiFetch>[1]
-): Promise<PortalStatementPhotoResponse> => {
-  return apiFetch<PortalStatementPhotoResponse>(
-    getUploadPortalStatementIdPhotoUrl(participantId, statementId),
-    {
-      ...options,
-      method: 'PUT',
-      headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
-      body: uploadPortalStatementIdPhotoBody,
-    }
-  );
-};
-
-export const getUploadPortalStatementIdPhotoMutationKey = () =>
-  ['uploadPortalStatementIdPhoto'] as const;
-
-export const getUploadPortalStatementIdPhotoMutationOptions = <
-  TError = ErrorType<ApiErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
-    TError,
-    UploadPortalStatementIdPhotoMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
-  TError,
-  UploadPortalStatementIdPhotoMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUploadPortalStatementIdPhotoMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
-    UploadPortalStatementIdPhotoMutationVariables
-  > = (props) => {
-    const { participantId, statementId, data } = props ?? {};
-
-    return uploadPortalStatementIdPhoto(participantId, statementId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UploadPortalStatementIdPhotoMutationResult = NonNullable<
-  Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>
->;
-export type UploadPortalStatementIdPhotoMutationBody = Blob;
-export type UploadPortalStatementIdPhotoMutationError = ErrorType<ApiErrorResponse>;
-export type UploadPortalStatementIdPhotoMutationVariables = {
-  participantId: string;
-  statementId: string;
-  data: Blob;
-};
-
-/**
- * Only the members on the case commission can read it; it is deleted when it has served.
- * @summary Keep the photo of the ID document with the statement
- */
-export const useUploadPortalStatementIdPhoto = <
-  TError = ErrorType<ApiErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
-      TError,
-      UploadPortalStatementIdPhotoMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof uploadPortalStatementIdPhoto>>,
-  TError,
-  UploadPortalStatementIdPhotoMutationVariables,
-  TContext
-> => {
-  return useMutation(getUploadPortalStatementIdPhotoMutationOptions(options), queryClient);
 };
 
 export const getListPortalSignatureRequestsUrl = (participantId: string) => {

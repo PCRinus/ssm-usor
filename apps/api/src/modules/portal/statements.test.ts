@@ -263,21 +263,3 @@ it('tells the specialist of a correction without the note, changing no worker da
     caseUrl: `https://app.ssmusor.test/clienti/${clientId}/accidente-de-munca/${caseId}`,
   });
 });
-
-it('refuses an ID photo that is not an image', async () => {
-  upstream(() => statement());
-  const response = await apiRequest(
-    `${base}/${statementId}/id-photo`,
-    {
-      method: 'PUT',
-      body: new TextEncoder().encode('%PDF-1.7'),
-      headers: { 'Content-Type': 'application/octet-stream' },
-    },
-    env
-  );
-  expect(response.status).toBe(400);
-  expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
-    'statement_photo_invalid'
-  );
-  expect(callsTo('/storage/v1/object/work-accident-statements/*')).toHaveLength(0);
-});

@@ -36,14 +36,12 @@ import {
   listPortalStatementsRoute,
   reportPortalStatementCorrectionRoute,
   savePortalStatementDraftRoute,
-  uploadPortalStatementIdPhotoRoute,
 } from './statement-routes';
 import {
   getPortalStatement,
   listPortalStatements,
   reportPortalStatementCorrection,
   savePortalStatementDraft,
-  uploadPortalStatementIdPhoto,
 } from './statements';
 import {
   answerPortalTestAttempt,
@@ -95,5 +93,4 @@ export const portalRouter = createRouter()
   .openapi(listPortalStatementsRoute, listPortalStatements)
   .openapi(getPortalStatementRoute, getPortalStatement)
   .openapi(savePortalStatementDraftRoute, savePortalStatementDraft)
-  .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection)
-  .openapi(uploadPortalStatementIdPhotoRoute, uploadPortalStatementIdPhoto);
+  .openapi(reportPortalStatementCorrectionRoute, reportPortalStatementCorrection);

@@ -15,17 +15,16 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { CircleCheck, IdCard, LoaderCircle, PenLine } from 'lucide-react';
+import { CircleCheck, LoaderCircle, PenLine } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
-import { savePortalStatementDraft, uploadPortalStatementIdPhoto } from '@/api/generated/api';
-import { apiErrorReason, isClientOutdatedError } from '@/api/http';
+import { savePortalStatementDraft } from '@/api/generated/api';
+import { isClientOutdatedError } from '@/api/http';
 import { Fact, Facts } from '@/components/facts';
 import { cardClass } from '@/components/page';
 import { useApiRequest } from '@/lib/request';
 
 import { StatementCorrectionDialog } from './statement-correction-dialog';
-import { StatementIdPhotoSlot, type StatementIdReadFields } from './statement-id-photo-slot';
 import {
   type DomicilePart,
   draftOf,
@@ -44,7 +43,6 @@ import {
 const saveDelayMs = 1200;
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
-type PhotoState = 'none' | 'uploading' | 'kept' | 'failed' | 'too_large' | 'invalid';
 
 const problemMessages: Record<
   'text' | 'idSeries' | 'idNumber' | 'cnp' | 'confirm',
@@ -93,7 +91,6 @@ export function StatementForm({
   const [confirmed, setConfirmed] = useState(false);
   const [problems, setProblems] = useState<StatementProblem[]>([]);
   const [save, setSave] = useState<SaveState>('idle');
-  const [photo, setPhoto] = useState<PhotoState>(statement.idPhotoUploaded ? 'kept' : 'none');
   const [correcting, setCorrecting] = useState(false);
   const pending = useRef<StatementValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,35 +152,6 @@ export function StatementForm({
     if (problems.length > 0) setProblems([]);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void persist(), saveDelayMs);
-  }
-
-  async function keepPhoto(file: File) {
-    setPhoto('uploading');
-    try {
-      await uploadPortalStatementIdPhoto(participantId, statement.id, file, apiRequest);
-      setPhoto('kept');
-    } catch (cause) {
-      if (isClientOutdatedError(cause)) return setPhoto('none');
-      const reason = apiErrorReason(cause);
-      setPhoto(
-        reason === 'statement_photo_too_large'
-          ? 'too_large'
-          : reason === 'statement_photo_invalid'
-            ? 'invalid'
-            : 'failed'
-      );
-    }
-  }
-
-  function read(fields: StatementIdReadFields, file: File) {
-    change({
-      idType: fields.documentType,
-      idSeries: fields.series ?? values.idSeries,
-      idNumber: fields.number ?? values.idNumber,
-      idIssuer: fields.issuer ?? values.idIssuer,
-      idIssuedOn: fields.issuedOn ?? values.idIssuedOn,
-    });
-    void keepPhoto(file);
   }
 
   async function sign() {
@@ -421,19 +389,10 @@ export function StatementForm({
               ids={ids}
               values={values}
               change={change}
-              photo={photo}
               idSeriesError={problemOf('idSeries')}
               idNumberError={problemOf('idNumber')}
               declared={declared}
               onAbsent={toggleAbsent}
-              slot={
-                <StatementIdPhotoSlot
-                  participantId={participantId}
-                  statementId={statement.id}
-                  onRead={read}
-                  onPhoto={(file) => void keepPhoto(file)}
-                />
-              }
             />
           </section>
         </div>
@@ -625,33 +584,23 @@ function IdBlock({
   ids,
   values,
   change,
-  photo,
   idSeriesError,
   idNumberError,
   declared,
   onAbsent,
-  slot,
 }: {
   ids: string;
   values: StatementValues;
   change: (patch: Partial<StatementValues>) => void;
-  photo: PhotoState;
   idSeriesError: string | null;
   idNumberError: string | null;
   declared: (field: StatementDeclaredField) => DeclaredState;
   onAbsent: (field: StatementDeclaredField, on: boolean) => void;
-  slot: ReactNode;
 }) {
   const { t } = useLingui();
   const ci = values.idType === 'ci';
   const issuer = declared('idIssuer');
   const issuedOn = declared('idIssuedOn');
-  const photoMessages: Record<Exclude<PhotoState, 'none' | 'kept'>, string> = {
-    uploading: t`Se trimite poza…`,
-    failed: t`Poza nu a putut fi trimisă. Încearcă din nou sau completează doar datele.`,
-    too_large: t`Poza e mai mare de 10 MB. Fă una mai mică.`,
-    invalid: t`Fișierul nu e o poză. Alege o poză JPG, PNG sau HEIC.`,
-  };
   return (
     <div className="grid gap-3 p-4 sm:p-5" data-testid="statement-id-block">
       <h2 className="text-base font-semibold">
@@ -670,7 +619,6 @@ function IdBlock({
             <NativeSelectOption value="residence_permit">{t`Permis de ședere`}</NativeSelectOption>
           </NativeSelect>
         </Field>
-        {ci && slot}
         <div className={cn('grid gap-3', ci ? 'grid-cols-[5.5rem_1fr]' : 'grid-cols-1')}>
           {ci && (
             <Field id={`${ids}-id-series`} label={t`Seria`}>
@@ -741,28 +689,6 @@ function IdBlock({
             />
           </Field>
         </div>
-        {photo === 'kept' ? (
-          <p
-            data-testid="statement-id-photo-kept"
-            className="flex items-center gap-2 text-sm text-foreground/80"
-          >
-            <IdCard aria-hidden="true" className="size-4 text-primary" />
-            <Trans>Poza actului e păstrată cu declarația.</Trans>
-          </p>
-        ) : (
-          photo !== 'none' && (
-            <p
-              role={photo === 'uploading' ? 'status' : 'alert'}
-              data-testid="statement-id-photo-state"
-              className={cn(
-                'text-sm',
-                photo === 'uploading' ? 'text-muted-foreground' : 'text-destructive'
-              )}
-            >
-              {photoMessages[photo]}
-            </p>
-          )
-        )}
       </div>
     </div>
   );

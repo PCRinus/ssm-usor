@@ -21,8 +21,6 @@ export const workAccidentStatementFieldNames = {
 
 export const maxWorkAccidentStatementText = 20_000;
 export const maxWorkAccidentPaperOriginalBytes = maxClientFileBytes;
-export const maxWorkAccidentIdPhotoBytes = 10 * 1024 * 1024;
-export const workAccidentIdPhotoTypes = ['image/jpeg', 'image/png', 'image/heic', 'image/heif'];
 
 export const requestableStatementRoles = ['victim', 'witness', 'other'] as const;
 const requestableRoleSchema = z.enum(requestableStatementRoles);
@@ -162,8 +160,6 @@ export const workAccidentStatementErrorReasons = {
   notReached: 'statement_not_reached',
   notCommissionMember: 'statement_not_commission_member',
   fileMissing: 'statement_file_missing',
-  photoTooLarge: 'statement_photo_too_large',
-  photoInvalid: 'statement_photo_invalid',
   textMissing: 'statement_text_missing',
   agreementRequired: 'statement_agreement_required',
   fieldsMissing: 'statement_fields_missing',
@@ -297,7 +293,6 @@ export const portalStatementSchema = portalStatementSummarySchema.extend({
     workplace: z.string().nullable(),
   }),
   draft: statementDraftSchema,
-  idPhotoUploaded: z.boolean(),
   correctionReportedAt: timestamp.nullable(),
   signing: z.object({
     channel: participantChannelSchema.nullable(),
@@ -310,8 +305,6 @@ export type PortalStatement = z.infer<typeof portalStatementSchema>;
 export const portalStatementResponseSchema = z.object({ statement: portalStatementSchema });
 
 export const reportStatementCorrectionSchema = z.object({ note: text(2000) });
-
-export const portalStatementPhotoResponseSchema = z.object({ idPhotoUploaded: z.literal(true) });
 
 export type RequestWorkAccidentStatements = z.infer<typeof requestWorkAccidentStatementsSchema>;
 export type VoidWorkAccidentStatement = z.infer<typeof voidWorkAccidentStatementSchema>;
