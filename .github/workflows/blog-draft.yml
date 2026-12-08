@@ -117,7 +117,9 @@ jobs:
           LEGISLATION_RELAY_CLIENT_SECRET: ${{ secrets.LEGISLATION_RELAY_CLIENT_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
           LEGISLATION_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          # The pipeline's notices go to the blog-non-prod channel, whose webhook this production job
+          # can only read as a second production secret.
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_PIPELINE_WEBHOOK }}
           # Optional: Unsplash is searched when Pixabay finds nothing that fits; without either key
           # the post goes out without a photo, and its pull request says so.
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}

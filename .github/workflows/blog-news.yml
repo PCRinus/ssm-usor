@@ -60,7 +60,9 @@ jobs:
           NEWS_RELAY_CDEP_ORIGIN: ${{ vars.NEWS_RELAY_CDEP_ORIGIN }}
           LEGISLATION_RELAY_CLIENT_ID: ${{ secrets.LEGISLATION_RELAY_CLIENT_ID }}
           LEGISLATION_RELAY_CLIENT_SECRET: ${{ secrets.LEGISLATION_RELAY_CLIENT_SECRET }}
-          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          # The pipeline's notices go to the blog-non-prod channel, whose webhook this production job
+          # can only read as a second production secret.
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_PIPELINE_WEBHOOK }}
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |

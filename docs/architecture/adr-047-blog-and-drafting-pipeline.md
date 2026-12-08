@@ -117,7 +117,7 @@ For one post the chain is:
 
 - **Its description:** the search preview, the review report (every claim and its article), the sources and the run's cost.
 - **It carries no `## Actualizări` block:** the marketing site is not something members see in the app.
-- **Discord:** the blog channel gets a message with the link and the review's verdict.
+- **Discord:** the blog channel gets a message with the link and the review's verdict. (Amended 2026-12-09.) There are two blog channels, split by stage: `blog-non-prod` gets the pipeline's work in progress (the news digest, a new draft, an empty backlog, posts waiting for a release) and `blog-prod` only says when a post is live on ssmusor.ro.
 
 Three reviewers from the first proposal of 26 November are dropped:
 
