@@ -60,6 +60,7 @@ const clientAreas = [
   { label: 'Lucrători', directory: 'angajati' },
   { label: 'Posturi și echipament', directory: 'posturi' },
   { label: 'Instruire și fișe', directory: 'instruire' },
+  { label: 'Accidente de muncă', directory: 'accidente-de-munca' },
   { label: 'Evaluarea riscurilor', directory: 'evaluarea-riscurilor' },
   { label: 'Documentație SSM', directory: 'documente-ssm' },
   { label: 'Documentație SU', directory: 'documente-su' },
