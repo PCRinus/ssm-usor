@@ -2,6 +2,7 @@ import {
   clientConflictReasons,
   type WorkAccidentCase,
   workAccidentErrorReasons,
+  workAccidentStatementErrorReasons,
   type WorkAccidentStepKey,
 } from '@ssm-usor/contracts';
 
@@ -43,6 +44,8 @@ export function caseFailure(cause: unknown, fallback: string) {
       return 'Unul dintre fișierele alese nu mai este disponibil.';
     case workAccidentErrorReasons.invalidStep:
       return 'Pasul nu se mai aplică acestui dosar.';
+    case workAccidentStatementErrorReasons.caseHasSigned:
+      return 'Dosarul are declarații semnate și nu se poate șterge. Se șterge doar odată cu clientul arhivat.';
     case workAccidentErrorReasons.victimInUse:
       return 'Persoana are deja trimiteri, declarații sau acte în dosar și nu se mai poate scoate.';
     case clientConflictReasons.clientArchived:
