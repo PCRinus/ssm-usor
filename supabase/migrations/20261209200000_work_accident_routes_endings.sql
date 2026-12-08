@@ -11,15 +11,18 @@ alter table public.work_accident_evidence_files
 
 grant insert (purpose, report_number, report_received_on) on public.work_accident_evidence_files to authenticated;
 
-alter table public.work_accident_cases add column itm_followup_at timestamptz;
-grant update (itm_followup_at) on public.work_accident_cases to authenticated;
+alter table public.work_accident_cases add column itm_followup_at timestamptz, add column last_closed_at timestamptz;
 
 create function private.require_work_accident_followup()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  if (select auth.uid()) is not null and new.organization_id is distinct from public.current_organization_id() then
+    raise insufficient_privilege;
+  end if;
   update public.work_accident_cases
   set itm_followup_at = clock_timestamp(), itm_report_received_on = null
-  where id = new.case_id;
+  where id = new.case_id and last_closed_at >= old.created_at;
+  if not found then return new; end if;
 
   update public.work_accident_steps set completed_at = null
   where case_id = new.case_id
@@ -35,18 +38,36 @@ revoke all on function private.require_work_accident_followup() from public, ano
 
 create trigger require_itm_followup after update of consequence on public.work_accident_victims
   for each row when (
-    old.consequence is distinct from new.consequence
+    old.consequence in ('temporary_incapacity', 'obvious_invalidity')
     and new.consequence in ('confirmed_invalidity', 'death')
   )
   execute function private.require_work_accident_followup();
 
-create function private.check_work_accident_archive()
+create or replace function public.protect_work_accident_case()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  if old.ending = 'declaration_archived' and new.deleting_at is not null then
+  if tg_op = 'UPDATE' then
+    new.updated_at := clock_timestamp();
+    if old.ending <> 'none' and new.ending <> 'none' and old.deleting_at is null and new.deleting_at is null then
+      raise exception 'work_accident_closed' using errcode = 'WAC01';
+    end if;
+    if old.deleting_at is not null and new.deleting_at is distinct from old.deleting_at then
+      raise exception 'work_accident_closed' using errcode = 'WAC01';
+    end if;
+    if old.ending <> 'none' and new.ending = 'none' then
+      new.last_closed_at := old.closed_at;
+    end if;
+  end if;
+  if tg_op = 'DELETE' or new.deleting_at is not null or new.ending = 'declaration_archived' then
+    if old.communication_completed_at is not null
+      or exists (select 1 from public.work_accident_sendings where case_id = old.id and step = 'communication') then
+      raise exception 'work_accident_communicated' using errcode = 'WAC02';
+    end if;
+  end if;
+  if old.ending = 'declaration_archived' and (tg_op = 'DELETE' or new.deleting_at is not null) then
     raise exception 'work_accident_closed' using errcode = 'WAC01';
   end if;
-  if old.ending <> 'declaration_archived' and new.ending = 'declaration_archived' and (
+  if tg_op = 'UPDATE' and old.ending <> 'declaration_archived' and new.ending = 'declaration_archived' and (
     not exists (
       select 1 from public.work_accident_evidence_files
       where case_id = new.id and purpose = 'medical_certificate' and ready_at is not null and deleting_at is null
@@ -60,14 +81,13 @@ begin
   ) then
     raise exception 'work_accident_evidence_unavailable' using errcode = 'WAC04';
   end if;
-  return new;
+  if (tg_op = 'DELETE' or new.deleting_at is not null) and not (select public.is_organization_owner())
+    and (select auth.uid()) is not null then
+    raise insufficient_privilege;
+  end if;
+  return coalesce(new, old);
 end;
 $$;
-
-revoke all on function private.check_work_accident_archive() from public, anon, authenticated;
-
-create trigger check_declaration_archive before update of ending, deleting_at on public.work_accident_cases
-  for each row execute function private.check_work_accident_archive();
 
 create function private.sync_work_accident_itm_report_date()
 returns trigger language plpgsql set search_path = '' as $$
