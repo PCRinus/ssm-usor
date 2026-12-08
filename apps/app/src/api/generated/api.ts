@@ -18375,10 +18375,7 @@ export const WorkAccidentStepState = {
   waiting_for_trigger: 'waiting_for_trigger',
 } as const;
 
-/**
- * @nullable
- */
-export type WorkAccidentStep = {
+export interface WorkAccidentStep {
   step: WorkAccidentStepStep;
   /** @nullable */
   victimId: string | null;
@@ -18393,7 +18390,7 @@ export type WorkAccidentStep = {
   note: string | null;
   /** @nullable */
   extendedDueOn: string | null;
-} | null;
+}
 
 export type WorkAccidentCaseSummaryVictimsItemConsequence =
   (typeof WorkAccidentCaseSummaryVictimsItemConsequence)[keyof typeof WorkAccidentCaseSummaryVictimsItemConsequence];
@@ -18870,7 +18867,7 @@ export interface WorkAccidentCase {
   closedAt: string | null;
   availableEndings: WorkAccidentCaseAvailableEndingsItem[];
   triggers: WorkAccidentTriggers;
-  steps: (WorkAccidentStep | null)[];
+  steps: WorkAccidentStep[];
   sendings: WorkAccidentSending[];
   files: WorkAccidentEvidence[];
   commission: WorkAccidentCommissionMember[];

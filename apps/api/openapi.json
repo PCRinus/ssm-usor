@@ -29807,7 +29807,14 @@
             "format": "date-time"
           },
           "nextStep": {
-            "$ref": "#/components/schemas/WorkAccidentStep"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkAccidentStep"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "victims": {
             "type": "array",
@@ -29853,7 +29860,6 @@
       },
       "WorkAccidentStep": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "step": {
             "type": "string",
@@ -29974,7 +29980,14 @@
             "format": "date-time"
           },
           "nextStep": {
-            "$ref": "#/components/schemas/WorkAccidentStep"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkAccidentStep"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "victims": {
             "type": "array",

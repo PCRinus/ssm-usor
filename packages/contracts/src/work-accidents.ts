@@ -338,7 +338,7 @@ const caseSummary = caseFacts
     routeOverride: caseFacts.shape.routeOverride,
     ending: workAccidentEndingSchema,
     deletingAt: timestamp.nullable(),
-    nextStep: workAccidentStepSchema.nullable(),
+    nextStep: z.union([workAccidentStepSchema, z.null()]),
     victims: z.array(
       workAccidentVictimSchema.pick({ id: true, displayName: true, consequence: true })
     ),
