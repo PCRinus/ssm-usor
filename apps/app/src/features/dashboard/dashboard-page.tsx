@@ -102,6 +102,8 @@ export function DashboardPage() {
 
 const withCount = (items: CardItem[]) => items.filter((item) => item.count > 0);
 
+const shownAccidents = 3;
+
 const todoTotal = (data: DashboardSummary) =>
   data.todo.mySignatures +
   data.todo.draftsToIssue +
@@ -194,6 +196,8 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
     },
   ]);
   const bottomCards = 1 + (waiting.length > 0 ? 1 : 0) + (contractItems.length > 0 ? 1 : 0);
+  const accidentTiles = todo.workAccidents.slice(0, shownAccidents);
+  const moreAccidents = todo.workAccidents.length - accidentTiles.length;
 
   return (
     <>
@@ -217,11 +221,11 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
         </div>
         {total > 0 ? (
           <div className={cn(autoFitGrid, 'gap-2.5 sm:gap-3')}>
-            {todo.workAccidents.map((accident) => (
+            {accidentTiles.map((accident) => (
               <DashboardItem
-                key={`${accident.caseId}:${accident.step}:${accident.victimId ?? ''}`}
+                key={accident.caseId}
                 icon={TriangleAlert}
-                tone={accident.overdue ? 'red' : 'lime'}
+                tone={accident.overdue ? 'red' : 'amber'}
                 surface="tile"
                 label={stepTitles[accident.step]}
                 detail={
@@ -235,6 +239,22 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
                 testId="dashboard-todo-work-accident"
               />
             ))}
+            {moreAccidents > 0 && (
+              <DashboardItem
+                icon={TriangleAlert}
+                tone={
+                  todo.workAccidents.slice(shownAccidents).some(({ overdue }) => overdue)
+                    ? 'red'
+                    : 'amber'
+                }
+                surface="tile"
+                count={moreAccidents}
+                label={countNoun(moreAccidents, 'alt dosar de accident', 'alte dosare de accident')}
+                detail="Cu termen azi sau depășit"
+                target={dashboardLinks.clients()}
+                testId="dashboard-todo-work-accidents-more"
+              />
+            )}
             {tiles.map((tile) => (
               <DashboardItem
                 key={tile.testId}

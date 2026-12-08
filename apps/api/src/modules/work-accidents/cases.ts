@@ -122,24 +122,22 @@ export async function loadWorkAccidentTodos(db: DataClient, organizationId: stri
   );
   const today = romanianCalendarDay(now);
   return rows
-    .flatMap((row): DashboardSummary['todo']['workAccidents'] =>
-      caseState(row, now).steps.flatMap(({ step, state, victimId, dueOn, dueAt }) =>
-        dueOn && dueOn <= today && (state === 'overdue' || state === 'due')
-          ? [
-              {
-                clientId: row.client_id,
-                clientName: row.clients.legal_name,
-                caseId: row.id,
-                step,
-                victimId,
-                dueOn,
-                dueAt,
-                overdue: state === 'overdue',
-              },
-            ]
-          : []
-      )
-    )
+    .flatMap((row): DashboardSummary['todo']['workAccidents'] => {
+      const nearest = nearestWorkAccidentDeadline(caseState(row, now).steps);
+      if (!nearest?.dueOn || nearest.dueOn > today) return [];
+      return [
+        {
+          clientId: row.client_id,
+          clientName: row.clients.legal_name,
+          caseId: row.id,
+          step: nearest.step,
+          victimId: nearest.victimId,
+          dueOn: nearest.dueOn,
+          dueAt: nearest.dueAt,
+          overdue: nearest.state === 'overdue',
+        },
+      ];
+    })
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
 }
 

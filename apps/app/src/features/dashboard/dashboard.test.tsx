@@ -313,3 +313,40 @@ it('includes an overdue accident step in the to-do count and opens its case', as
   );
   expect(screen.getByTestId('dashboard-todo-total').textContent).toBe('1 în total');
 });
+
+it('shows the three most urgent accident cases, amber when due today, and counts the rest', async () => {
+  const item = (index: number, overdue: boolean) => ({
+    caseId: `91300000-0000-4000-8000-00000000000${index}`,
+    clientId: '91400000-0000-4000-8000-000000000001',
+    clientName: 'Rapid Livrări S.R.L.',
+    step: 'communication' as const,
+    victimId: null,
+    dueOn: overdue ? '2026-10-23' : '2026-10-24',
+    dueAt: null,
+    overdue,
+  });
+  mockDashboardApi({
+    ...quietSummary,
+    todo: {
+      ...quietSummary.todo,
+      workAccidents: [
+        item(1, true),
+        item(2, false),
+        item(3, false),
+        item(4, false),
+        item(5, false),
+      ],
+    },
+  });
+  mount();
+  await screen.findByTestId('dashboard-todo');
+  const tiles = screen.getAllByTestId('dashboard-todo-work-accident');
+  expect(tiles).toHaveLength(3);
+  expect(tiles[0]!.querySelector('.bg-destructive-soft')).toBeTruthy();
+  expect(tiles[1]!.querySelector('.bg-warning')).toBeTruthy();
+  expect(tiles[1]!.textContent).toContain('azi');
+  const more = screen.getByTestId('dashboard-todo-work-accidents-more');
+  expect(more.textContent).toContain('2 alte dosare de accident');
+  expect(more.querySelector('.bg-warning')).toBeTruthy();
+  expect(screen.getByTestId('dashboard-todo-total').textContent).toBe('5 în total');
+});

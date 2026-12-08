@@ -167,7 +167,7 @@ describe('GET /dashboard/summary', () => {
   });
 });
 
-it('includes only open-case steps due today or overdue using the case deadlines', async () => {
+it('lists each open case once, by its nearest step due today or overdue', async () => {
   vi.useFakeTimers({ now: new Date('2026-12-05T07:00:00Z'), toFake: ['Date'] });
   onTestFinished(() => {
     vi.useRealTimers();
@@ -202,10 +202,19 @@ it('includes only open-case steps due today or overdue using the case deadlines'
         occurred_at: older,
         work_accident_steps: [{ step: 'communication', victim_id: null, completed_at: older }],
       },
+      {
+        ...baseCase,
+        id: 'a9300000-0000-4000-8000-000000000005',
+        suggested_route: 'commission',
+        occurred_at: '2026-11-02T09:00:00Z',
+        investigation_ended_on: null,
+        itm_approval_received_on: null,
+      },
     ],
   });
   const body = dashboardSummarySchema.parse(await (await request()).json());
   expect(body.todo.workAccidents).toMatchObject([
+    { step: 'communication', caseId: 'a9300000-0000-4000-8000-000000000005', overdue: true },
     { step: 'communication', caseId: 'a9300000-0000-4000-8000-000000000002', overdue: true },
     {
       step: 'communication',

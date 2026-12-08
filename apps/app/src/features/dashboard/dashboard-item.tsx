@@ -7,6 +7,7 @@ import type { DashboardTarget } from './dashboard-links';
 
 const badgeTones = {
   lime: 'bg-brand-lime text-foreground',
+  amber: 'bg-warning text-warning-foreground',
   ink: 'bg-muted text-foreground',
   red: 'bg-destructive-soft text-destructive',
 } as const;
