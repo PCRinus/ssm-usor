@@ -181,7 +181,7 @@ export const readPortalStatementId: RouteHandler<
         key,
         name: error instanceof Error ? error.name : 'unknown',
         reason,
-        status: status ?? errorStatus[refusal.code],
+        status: status === undefined ? errorStatus[refusal.code] : status,
       });
       const refundFailure = await store.refundIdRead(key);
       if (refundFailure)

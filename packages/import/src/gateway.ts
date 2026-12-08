@@ -166,7 +166,8 @@ export function createModelClient(options: GatewayOptions) {
           },
           body: JSON.stringify(body),
           signal: request.signal ? AbortSignal.any([request.signal, timeout]) : timeout,
-          ...(request.omitPayloadLogs ? { redirect: 'error' } : {}),
+          // Workers reject `redirect: 'error'` before sending; a redirect then fails as a non-ok status.
+          ...(request.omitPayloadLogs ? { redirect: 'manual' } : {}),
         });
       } catch (error) {
         const timedOut =
