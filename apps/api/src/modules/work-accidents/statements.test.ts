@@ -277,6 +277,64 @@ it('refuses the ID photo link to a member outside the commission', async () => {
   expect(callsTo('/storage/v1/object/sign/work-accident-statements/*')).toHaveLength(0);
 });
 
+it.each([
+  ['id_photo', 'image/jpeg', 'act-de-identitate.jpg'],
+  ['id_photo', 'image/png', 'act-de-identitate.png'],
+  ['id_photo', 'image/heic', 'act-de-identitate.heic'],
+  ['id_photo', 'image/heif', 'act-de-identitate.heif'],
+  ['paper_original', 'application/pdf', 'declaratie-original.pdf'],
+  ['paper_original', 'image/jpeg', 'declaratie-original.jpg'],
+  ['paper_original', 'image/png', 'declaratie-original.png'],
+  ['paper_original', 'application/octet-stream', 'declaratie-original'],
+] as const)(
+  'downloads %s with the extension of its stored %s object',
+  async (kind, contentType, expectedFileName) => {
+    const row = statement({
+      paper_original_path: `${prefix}/paper-original`,
+      id_photo_path: `${prefix}/id-photo`,
+    });
+    const path = kind === 'id_photo' ? row.id_photo_path! : row.paper_original_path!;
+    upstream(() => [row], {
+      [commissionCheck]: () => true,
+      [`GET /storage/v1/object/info/work-accident-statements/${path}`]: () => ({
+        id: 'obj-1',
+        name: path,
+        content_type: contentType,
+      }),
+      [`POST /storage/v1/object/sign/work-accident-statements/${path}`]: () => ({
+        signedURL: `/object/sign/work-accident-statements/${path}?token=abc`,
+      }),
+    });
+    const response = await request(`${base}/${statementId}/files/${kind}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { url: string; expiresInSeconds: number };
+    expect(new URL(body.url).searchParams.get('download')).toBe(expectedFileName);
+  }
+);
+
+it('downloads signed and typed copy PDFs without reading object info', async () => {
+  const row = statement({
+    signed_pdf_path: `${prefix}/signed.pdf`,
+    typed_copy_path: `${prefix}/typed-copy.pdf`,
+  });
+  upstream(() => [row], {
+    'POST /storage/v1/object/sign/work-accident-statements/*': (call) => ({
+      signedURL: `${call.url.pathname.replace('/storage/v1', '')}?token=abc`,
+    }),
+  });
+  const signed = (await (await request(`${base}/${statementId}/files/signed`)).json()) as {
+    url: string;
+  };
+  const copy = (await (await request(`${base}/${statementId}/files/typed_copy`)).json()) as {
+    url: string;
+  };
+  expect(new URL(signed.url).searchParams.get('download')).toBe('declaratie-semnata.pdf');
+  expect(new URL(copy.url).searchParams.get('download')).toBe(
+    'declaratie-copie-tehnoredactata.pdf'
+  );
+  expect(callsTo('/storage/v1/object/info/work-accident-statements/*')).toHaveLength(0);
+});
+
 it('asks a worker in the portal by email and keeps who could not be reached', async () => {
   let saved: unknown[] = [];
   upstream(() => saved, {
