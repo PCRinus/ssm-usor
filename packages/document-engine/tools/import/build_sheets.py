@@ -768,7 +768,7 @@ def has_covers(body):
     return '<w:sectPr>' in body
 
 
-def document_xml(body, namespaces):
+def document_xml(body, namespaces, headed=True):
     # Word needs a paragraph after a closing table; at 1 pt it cannot spill onto a page of its own.
     closing = (
         '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:spacing w:before="0" w:after="0" w:line="20" '
@@ -776,7 +776,9 @@ def document_xml(body, namespaces):
         '</w:rPr></w:pPr></w:p>'
     )
     running = f'<w:headerReference w:type="default" r:id="{HEADER_ID}"/>'
-    if has_covers(body):
+    if not headed:
+        last = section_properties()
+    elif has_covers(body):
         last = section_properties(running)
     else:
         # A first page of its own takes no footer from the default one, so it names it again.
@@ -804,12 +806,13 @@ RELS = (
 
 
 def write(name, domain, body):
+    """`domain` names the running header; None leaves the sheet without one."""
     with zipfile.ZipFile(PACKAGE) as source:
         parts = {item: source.read(item) for item in source.namelist() if not item.startswith('word/header')}
     original = parts['word/document.xml'].decode('utf-8')
     namespaces = original[original.index('<w:document ') + len('<w:document '):original.index('>', original.index('<w:document '))]
-    headers = {'header1.xml': (HEADER_ID, header(HEADER_LINES[domain]))}
-    if not has_covers(body):
+    headers = {'header1.xml': (HEADER_ID, header(HEADER_LINES[domain]))} if domain else {}
+    if domain and not has_covers(body):
         headers['header2.xml'] = (FIRST_HEADER_ID, header())
     types = parts['[Content_Types].xml'].decode('utf-8')
     for part in ('header1', 'header2', 'header3'):
@@ -819,7 +822,7 @@ def write(name, domain, body):
     rels = RELS.replace('</Relationships>', ''.join(
         f'<Relationship Id="{identifier}" Type="{HEADER_RELATIONSHIP}" Target="{part}"/>'
         for part, (identifier, _) in headers.items()) + '</Relationships>')
-    document = document_xml(body, namespaces)
+    document = document_xml(body, namespaces, headed=bool(domain))
     parts.update({f'word/{part}': xml.encode('utf-8') for part, (_, xml) in headers.items()})
     parts['word/document.xml'] = document.encode('utf-8')
     parts['word/_rels/document.xml.rels'] = rels.encode('utf-8')
