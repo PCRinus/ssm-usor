@@ -517,9 +517,15 @@ export const signingSessionRequestSchema = z
     // Only in the portal: an employee's own agreement, or for the client administrator the
     // agreements of the client's employees that await the employer.
     agreementEmployeeIds: idList.optional(),
+    // Accident statements: the declarant's own in the portal, those a commission member puts in
+    // the dossier in the app (ADR 050).
+    statementIds: idList.optional(),
   })
   .superRefine((body, ctx) => {
-    const total = body.requestIds.length + (body.agreementEmployeeIds?.length ?? 0);
+    const total =
+      body.requestIds.length +
+      (body.agreementEmployeeIds?.length ?? 0) +
+      (body.statementIds?.length ?? 0);
     if (total === 0) {
       ctx.addIssue({ code: 'custom', path: ['requestIds'], message: 'Nothing to sign.' });
     }
@@ -541,9 +547,16 @@ export const signingSessionRequestSchema = z
         message: 'Each agreement once.',
       });
     }
+    const statements = body.statementIds ?? [];
+    if (new Set(statements).size !== statements.length) {
+      ctx.addIssue({ code: 'custom', path: ['statementIds'], message: 'Each statement once.' });
+    }
   });
 
 export type SigningSessionRequest = z.infer<typeof signingSessionRequestSchema>;
+
+export const statementSigningPartySchema = z.enum(['declarant', 'commission_member']);
+export type StatementSigningParty = z.infer<typeof statementSigningPartySchema>;
 
 export const signingSessionItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('request'), requestId: z.uuid() }),
@@ -551,6 +564,11 @@ export const signingSessionItemSchema = z.discriminatedUnion('kind', [
     kind: z.literal('agreement'),
     employeeId: z.uuid(),
     party: signingAgreementPartySchema,
+  }),
+  z.object({
+    kind: z.literal('statement'),
+    statementId: z.uuid(),
+    party: statementSigningPartySchema,
   }),
 ]);
 
@@ -580,7 +598,8 @@ export type SignCodeRequest = z.infer<typeof signCodeRequestSchema>;
 /**
  * Why one item of a session was not signed while the others were: `request_not_pending` and
  * `agreement_not_awaiting` when it was signed, voided or changed since the code was asked for,
- * `agreement_changed` when the agreement no longer says what it said then,
+ * `agreement_changed` when the agreement no longer says what it said then, and likewise
+ * `statement_not_awaiting` and `statement_changed` for an accident statement,
  * `missing_document_data` for an agreement of a client without its legal representative's name
  * or role,
  * `client_archived`, `signer_not_of_client` when the signer left the organization or the client,
@@ -596,6 +615,8 @@ export const signingItemFailureReasons = [
   'request_not_pending',
   'agreement_not_awaiting',
   'agreement_changed',
+  'statement_not_awaiting',
+  'statement_changed',
   'missing_document_data',
   'client_archived',
   'signer_not_of_client',
@@ -634,6 +655,14 @@ export const signSessionResponseSchema = z.object({
       // Null when signed.
       reason: signingItemFailureReasonSchema.nullable(),
       agreementState: signingAgreementStateSchema.nullable(),
+    })
+  ),
+  statements: z.array(
+    z.object({
+      statementId: z.uuid(),
+      signed: z.boolean(),
+      // Null when signed.
+      reason: signingItemFailureReasonSchema.nullable(),
     })
   ),
 });

@@ -143,6 +143,28 @@ export const signatureRequestEmailSchema = z.object({
 
 export type SignatureRequestEmail = z.infer<typeof signatureRequestEmailSchema>;
 
+/** Asks a worker for a statement about an accident (ADR 050): nothing of the event itself. */
+export const statementRequestEmailSchema = z.object({
+  to: z.email(),
+  organizationName: z.string().trim().min(2).max(200),
+  portalUrl: z.url(),
+});
+
+export type StatementRequestEmail = z.infer<typeof statementRequestEmailSchema>;
+
+/**
+ * Tells the specialist who asked for a statement that the declarant reported a wrong fact. The
+ * note stays in the app, so no personal data travels by email.
+ */
+export const statementCorrectionEmailSchema = z.object({
+  to: z.email(),
+  declarantName: z.string().trim().min(1).max(300),
+  clientName: z.string().trim().min(1).max(300),
+  caseUrl: z.url(),
+});
+
+export type StatementCorrectionEmail = z.infer<typeof statementCorrectionEmailSchema>;
+
 export const smsUsageNoticeKinds = ['sms_80', 'sms_100'] as const;
 export type SmsUsageNoticeKind = (typeof smsUsageNoticeKinds)[number];
 
@@ -241,6 +263,8 @@ export interface MailService {
   sendSignInCode(input: SignInCodeEmail): Promise<MailReceipt>;
   sendSigningCode(input: SigningCodeEmail): Promise<MailReceipt>;
   sendSignatureRequest(input: SignatureRequestEmail): Promise<MailReceipt>;
+  sendStatementRequest(input: StatementRequestEmail): Promise<MailReceipt>;
+  sendStatementCorrection(input: StatementCorrectionEmail): Promise<MailReceipt>;
   sendSmsUsageNotice(input: SmsUsageNoticeEmail): Promise<MailReceipt>;
   sendEmployeesOverStepNotice(input: EmployeesOverStepNoticeEmail): Promise<MailReceipt>;
   sendExtrasNotice(input: ExtrasNoticeEmail): Promise<MailReceipt>;

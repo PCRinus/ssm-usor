@@ -190,6 +190,7 @@ export type ApiErrorResponse = Omit<z.infer<typeof apiErrorResponseSchema>, 'rea
 
 export * from './work-accident-deadlines';
 export * from './work-accident-documents';
+export * from './work-accident-statements';
 export * from './work-accidents';
 export * from './worker-facts';
 export * from './working-days';

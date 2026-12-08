@@ -9,6 +9,8 @@ import {
   signingCodeSmsSchema,
   type SmsReceipt,
   type SmsService,
+  type StatementRequestSms,
+  statementRequestSmsSchema,
 } from '@ssm-usor/contracts/sms';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 
@@ -18,6 +20,7 @@ import {
   signatureRequestText,
   signInCodeText,
   signingCodeText,
+  statementRequestText,
 } from './messages';
 import { createProvider } from './provider';
 
@@ -47,6 +50,11 @@ export class Sms extends WorkerEntrypoint<SmsEnv> implements SmsService {
     const request = signatureRequestSmsSchema.parse(input);
 
     return createProvider(this.env).send({ to: request.to, body: signatureRequestText(request) });
+  }
+
+  async sendStatementRequest(input: StatementRequestSms): Promise<SmsReceipt> {
+    const request = statementRequestSmsSchema.parse(input);
+    return createProvider(this.env).send({ to: request.to, body: statementRequestText(request) });
   }
 }
 
