@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import { expect, test } from '@playwright/test';
 import {
   workAccidentCaseResponseSchema,
@@ -305,17 +303,6 @@ test('an owner issues the communication, names the commission, sends with the do
   await appointment.getByTestId('work-accident-document-generate').click();
   await expect(appointment).toHaveAttribute('data-state', 'draft');
 
-  async function captureStatementDialog(name: string) {
-    const folder = process.env.STATEMENT_SCREENSHOT_DIR;
-    if (!folder) return;
-    const viewport = page.viewportSize()!;
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-      await page.screenshot({ path: join(folder, `${name}-${width}.png`), animations: 'disabled' });
-    }
-    await page.setViewportSize(viewport);
-  }
-
   const signing = Boolean(process.env.SIGNER_URL && process.env.SIGNING_CA_KEY);
   if (signing) {
     const statements = step('statements');
@@ -368,7 +355,6 @@ test('an owner issues the communication, names the commission, sends with the do
       'Act adițional vechi: semnează în portal versiunea nouă'
     );
     await expect(candidate('Mihai Rusu')).toContainText('Fără act adițional');
-    await captureStatementDialog('cerere-stari-acord');
     await withdrawn.getByRole('button', { name: 'Declarație pe hârtie' }).click();
     const paper = page.getByTestId('paper-statement-dialog');
     await expect(paper.getByTestId('paper-statement-who')).toContainText('Florin Stan');
@@ -388,7 +374,6 @@ test('an owner issues the communication, names the commission, sends with the do
     await row.getByTestId('statement-file').click();
     const filing = page.getByTestId('file-statement-dialog');
     await expect(filing.getByRole('button', { name: 'Vezi originalul' })).toBeVisible();
-    await captureStatementDialog('pune-in-dosar-hartie');
     await filing.getByTestId('file-statement-send').click();
     await expect(filing).toHaveAttribute('data-step', 'code');
     const [message] = (await emailsTo(owner.email, 'signing-code')).slice(-1);
