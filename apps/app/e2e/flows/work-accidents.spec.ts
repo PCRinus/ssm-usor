@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import {
+  type CreateWorkAccidentRequest,
+  romanianCalendarDay,
+  workAccidentCaseDocumentResponseSchema,
+  workAccidentCaseDocumentsResponseSchema,
   workAccidentCaseResponseSchema,
   workAccidentSendingResponseSchema,
 } from '@ssm-usor/contracts';
@@ -573,4 +580,310 @@ test('an owner shares FIAM case facts while editing and generating each victim�
     await line.getByTestId('work-accident-document-generate').click();
     await expect(line).toHaveAttribute('data-state', 'draft');
   }
+});
+
+async function routeFixture(request: APIRequestContext, name: string) {
+  const owner = await createAccount(`work-accident-${name}`, 'Ioana Pătrașcu');
+  const organizationId = await createOrganization(`Accidente ${name} E2E`, owner.id);
+  const clientId = await createClientCompany(organizationId, 'Rapid Livrări S.R.L.');
+  await updateClient(clientId, { county_code: 'CJ', locality: 'Cluj-Napoca' });
+  await createEmployee(organizationId, clientId, {
+    firstName: 'Andrei',
+    lastName: 'Mihăilescu',
+    jobTitle: 'Șofer livrator',
+  });
+  const workplaceId = await createWorkplace(organizationId, clientId, {
+    name: 'Depozit Cluj',
+    county_code: 'CJ',
+    locality: 'Cluj-Napoca',
+    address_line: 'Str. Fabricii nr. 12',
+  });
+  const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
+  const employee = await admin.from('employees').select('id').eq('client_id', clientId).single();
+  if (employee.error) throw employee.error;
+  const employeeId = employee.data.id;
+  const token = await accessTokenOf(owner.email);
+  const base = `/clients/${clientId}/work-accidents`;
+  async function api(path: string, method = 'GET', data?: unknown, expected = 200) {
+    const response = await request.fetch(new URL(`${base}${path}`, process.env.E2E_API_URL!).href, {
+      method,
+      headers: { Authorization: `Bearer ${token}` },
+      data,
+    });
+    expect(response.status(), await response.text()).toBe(expected);
+    return response.json();
+  }
+  async function create(
+    overrides: Partial<CreateWorkAccidentRequest> = {},
+    consequence: CreateWorkAccidentRequest['victims'][number]['consequence'] = 'temporary_incapacity'
+  ) {
+    return workAccidentCaseResponseSchema.parse(
+      await api(
+        '',
+        'POST',
+        {
+          kind: 'accident',
+          start: 'event',
+          occurredAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+          place: { type: 'client_workplace', workplaceId },
+          exactPlace: 'Rampa de încărcare',
+          description: 'A alunecat în timpul descărcării unui palet.',
+          victims: [{ person: { type: 'employee', employeeId }, consequence }],
+          ...overrides,
+        },
+        201
+      )
+    ).case;
+  }
+  return { owner, organizationId, clientId, employeeId, api, create };
+}
+
+const casePage = (clientId: string, caseId: string) =>
+  `/clienti/${clientId}/accidente-de-munca/${caseId}`;
+const caseStep = (page: Page, key: string) =>
+  page.locator(`[data-testid="work-accident-step"][data-step="${key}"]`);
+const examplePdf = (name: string) => ({
+  name,
+  mimeType: 'application/pdf',
+  buffer: Buffer.from('%PDF-1.7\n'),
+});
+
+async function captureCase(page: Page, name: string) {
+  const destination = process.env.WORK_ACCIDENT_C2_SCREENSHOTS;
+  if (!destination) return;
+  const previous = page.viewportSize()!;
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 1050 : 844 });
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll<HTMLElement>('*')) {
+        if (element.scrollTop) element.scrollTop = 0;
+      }
+      window.scrollTo(0, 0);
+    });
+    await page.screenshot({
+      path: join(destination, `${name}-${width}.png`),
+      animations: 'disabled',
+      style: '[data-sonner-toaster] { visibility: hidden }',
+    });
+  }
+  await page.setViewportSize(previous);
+}
+
+test('moves a case to ITM and back, and receives the ITM report with its date and number', async ({
+  page,
+  request,
+}) => {
+  const { owner, clientId, api, create } = await routeFixture(request, 'itm-route');
+  const accident = await create({ sceneChanged: true });
+  const path = `/${accident.id}`;
+  for (const step of ['communication', 'scene_note']) {
+    await api(`${path}/steps/${step}`, 'PATCH', { completed: true });
+  }
+
+  await signIn(page, owner.email, casePage(clientId, accident.id));
+  const move = async () => {
+    await page.getByTestId('work-accident-facts-edit').click();
+    const dialog = page.getByTestId('work-accident-facts-dialog');
+    await dialog.getByLabel('Cercetează ITM').click();
+    await dialog.getByTestId('work-accident-facts-save').click();
+    await expect(dialog).toBeHidden();
+  };
+  await move();
+  await expect(caseStep(page, 'inspector_documents')).toBeVisible();
+  await expect(caseStep(page, 'investigation')).toHaveCount(0);
+  await move();
+  await expect(caseStep(page, 'scene_note')).toHaveAttribute('data-state', 'done');
+  await move();
+  await expect(caseStep(page, 'communication')).toHaveAttribute('data-state', 'done');
+  await expect(caseStep(page, 'scene_changes')).toBeVisible();
+
+  const inspector = caseStep(page, 'inspector_documents');
+  await inspector.getByTestId('work-accident-step-toggle').click();
+  await inspector.getByTestId('work-accident-step-upload').click();
+  let dialog = page.getByTestId('work-accident-evidence-dialog');
+  await dialog
+    .getByTestId('work-accident-evidence-file')
+    .setInputFiles(examplePdf('Schiță rampă.pdf'));
+  await dialog.getByTestId('work-accident-evidence-explanation').fill('Schița rampei de încărcare');
+  await dialog.getByTestId('work-accident-evidence-save').click();
+  await expect(inspector.getByText('Schiță rampă.pdf')).toBeVisible();
+
+  const report = caseStep(page, 'itm_report');
+  await report.getByTestId('work-accident-step-toggle').click();
+  await report.getByTestId('work-accident-step-upload').click();
+  dialog = page.getByTestId('work-accident-evidence-dialog');
+  await dialog
+    .getByTestId('work-accident-evidence-file')
+    .setInputFiles(examplePdf('Proces-verbal ITM.pdf'));
+  await dialog.getByTestId('work-accident-report-number').fill('CJ-492');
+  await dialog.getByTestId('work-accident-report-date').fill(printed(new Date()));
+  await dialog.getByTestId('work-accident-evidence-save').click();
+  await expect(report).toHaveAttribute('data-state', 'done');
+  await expect(report.getByText(/CJ-492/)).toBeVisible();
+  await expect(caseStep(page, 'fiam')).toHaveAttribute('data-state', 'due');
+  await caseStep(page, 'scene_changes').getByTestId('work-accident-step-toggle').click();
+  await inspector.getByTestId('work-accident-step-toggle').click();
+  await captureCase(page, 'itm');
+});
+
+test('records an uploaded minor accident report and shows its annex 17 register', async ({
+  page,
+  request,
+}) => {
+  const { owner, clientId, create } = await routeFixture(request, 'minor-route');
+  const accident = await create(
+    { minorStatementsTaken: true, minorDossierRequested: true },
+    'minor'
+  );
+  await signIn(page, owner.email, casePage(clientId, accident.id));
+
+  const report = caseStep(page, 'minor_report');
+  await report.getByTestId('work-accident-step-toggle').click();
+  await report.getByTestId('work-accident-step-upload').click();
+  const dialog = page.getByTestId('work-accident-evidence-dialog');
+  await dialog
+    .getByTestId('work-accident-evidence-file')
+    .setInputFiles(examplePdf('Proces-verbal accident ușor.pdf'));
+  await dialog.getByTestId('work-accident-evidence-save').click();
+  await expect(report).toHaveAttribute('data-state', 'done');
+  await expect(caseStep(page, 'dossier_to_itm')).toContainText('Dosarul cerut de ITM');
+  await expect(caseStep(page, 'registers')).toContainText('anexa 17');
+  await expect(caseStep(page, 'fiam')).toHaveCount(0);
+  await caseStep(page, 'communication').getByTestId('work-accident-step-toggle').click();
+  await captureCase(page, 'minor');
+});
+
+test('opens from a certificate, lists its overdue communication and archives a medical declaration', async ({
+  page,
+  request,
+}) => {
+  const { owner, organizationId, clientId, employeeId } = await routeFixture(
+    request,
+    'medical-start'
+  );
+  await signIn(page, owner.email, `/clienti/${clientId}/accidente-de-munca`);
+  await page.getByTestId('work-accidents-announce').click();
+  const intake = page.getByTestId('work-accident-intake');
+  await intake.getByTestId('intake-start').selectOption('medical_certificate');
+  await intake
+    .getByTestId('intake-certificate')
+    .setInputFiles(examplePdf('Certificat medical.pdf'));
+  await intake.getByTestId('intake-date').fill(printed(new Date(Date.now() - 3 * 86_400_000)));
+  await intake.getByTestId('intake-time').fill('08:40');
+  await intake.getByTestId('intake-kind').selectOption('accident');
+  await captureCase(page, 'certificate-start');
+  await intake.getByTestId('intake-place').filter({ hasText: 'Depozit Cluj' }).click();
+  await intake.getByTestId('intake-employee').click();
+  await page.getByTestId('intake-employee-search').fill('mihăilescu');
+  await page.getByRole('option', { name: /Mihăilescu/ }).click();
+  await intake.getByTestId('intake-description').fill('A prezentat un certificat medical.');
+  await expect(intake.getByTestId('intake-communication')).toContainText('termen depășit');
+  await intake.getByTestId('intake-save').click();
+  await expect(page.getByTestId('work-accident-page')).toBeVisible();
+  await expect(caseStep(page, 'medical_declaration')).toContainText('În curând');
+  await expect(caseStep(page, 'medical_declaration')).toContainText('Certificat medical.pdf');
+  const caseId = new URL(page.url()).pathname.split('/').at(-1)!;
+  await page.goto('/dashboard');
+  const tile = page
+    .getByTestId('dashboard-todo-work-accident')
+    .filter({ hasText: 'Comunicarea evenimentului' });
+  await expect(tile).toContainText('termen depășit');
+  await captureCase(page, 'dashboard');
+  await tile.click();
+
+  const admin = stackClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_SECRET_KEY!);
+  const id = randomUUID();
+  const storagePath = `${organizationId}/${clientId}/work-accidents/${caseId}/statements/${id}/paper-original`;
+  const receiptColumn = await admin
+    .from('work_accident_statements')
+    .select('paper_received_at')
+    .limit(0);
+  if (receiptColumn.error && receiptColumn.error.code !== '42703') throw receiptColumn.error;
+  const paper = await admin.from('work_accident_statements').insert({
+    id,
+    organization_id: organizationId,
+    client_id: clientId,
+    case_id: caseId,
+    employee_id: employeeId,
+    role: 'medical_declaration',
+    state: 'on_paper',
+    paper_original_path: storagePath,
+    ...(receiptColumn.error ? {} : { paper_received_at: new Date().toISOString() }),
+  });
+  expect(paper.error).toBeNull();
+  const upload = await admin.storage
+    .from('work-accident-statements')
+    .upload(storagePath, examplePdf('Declarație.pdf').buffer, { contentType: 'application/pdf' });
+  expect(upload.error).toBeNull();
+  await page.reload();
+  await page.getByTestId('work-accident-case-close').click();
+  await page.getByTestId('work-accident-ending-confirm').click();
+  await expect(page.getByTestId('work-accident-header-ending')).toHaveText('Declarație arhivată');
+  await expect(caseStep(page, 'communication')).toHaveCount(0);
+  await expect(page.getByTestId('work-accident-facts-edit')).toHaveCount(0);
+  await expect(caseStep(page, 'medical_declaration')).toContainText('Certificat medical.pdf');
+  await captureCase(page, 'archived');
+});
+
+test('reopens a registered case for a changed consequence and keeps the issued revision', async ({
+  page,
+  request,
+}) => {
+  test.skip(!process.env.GOTENBERG_URL, 'The issued revision needs the PDF converter.');
+  test.setTimeout(90_000);
+  const { owner, clientId, api, create } = await routeFixture(request, 'follow-up');
+  const accident = await create({ routeOverride: 'itm' });
+  const path = `/${accident.id}`;
+  const victim = accident.victims[0]!;
+  const originalReport = new URLSearchParams({
+    purpose: 'itm_report',
+    fileName: 'Proces-verbal inițial.pdf',
+    explanation: 'Procesul-verbal de la ITM',
+    reportNumber: 'ITM-300',
+    reportReceivedOn: romanianCalendarDay(new Date(Date.now() - 86_400_000)),
+  });
+  await api(
+    `${path}/evidence?${originalReport}`,
+    'POST',
+    examplePdf('Proces-verbal inițial.pdf').buffer,
+    201
+  );
+  const generated = workAccidentCaseDocumentResponseSchema.parse(
+    await api(`${path}/documents/accident_communication/generate`, 'POST', {})
+  ).document;
+  const revision = generated.revisions[0]!;
+  await api(`${path}/documents/${generated.id}/revisions/${revision.id}/issue`, 'POST', {
+    acceptUnfilled: true,
+  });
+  for (const [step, victimId] of [
+    ['communication', undefined],
+    ['fiam', victim.id],
+    ['fiam_annex', victim.id],
+    ['registers', undefined],
+  ]) {
+    await api(`${path}/steps/${step}`, 'PATCH', { completed: true, victimId });
+  }
+  await api(`${path}/ending`, 'PUT', { ending: 'registered' });
+
+  await signIn(page, owner.email, casePage(clientId, accident.id));
+  await page.getByTestId('work-accident-case-reopen').click();
+  await page.getByTestId('work-accident-ending-confirm').click();
+  await expect(page.getByTestId('work-accident-header-ending')).toHaveCount(0);
+  await page.getByTestId('work-accident-victim-edit').click();
+  const dialog = page.getByTestId('work-accident-victim-dialog');
+  await dialog.getByTestId('victim-consequence').selectOption('confirmed_invalidity');
+  await dialog.getByTestId('victim-save').click();
+
+  await expect(caseStep(page, 'communication')).toHaveAttribute('data-state', 'done');
+  await expect(caseStep(page, 'itm_report')).toHaveAttribute('data-state', 'due');
+  await expect(caseStep(page, 'fiam')).toHaveAttribute('data-state', 'waiting_for_trigger');
+  await expect(caseStep(page, 'registers')).toHaveAttribute('data-state', 'due');
+  await expect(page.getByTestId('work-accident-evidence')).toContainText(
+    'Proces-verbal inițial.pdf'
+  );
+  const documents = workAccidentCaseDocumentsResponseSchema.parse(await api(`${path}/documents`));
+  expect(documents.documents.find(({ id }) => id === generated.id)?.revisions).toMatchObject([
+    { id: revision.id, revision: 1, status: 'issued', hasPdf: true },
+  ]);
+  await captureCase(page, 'reopened');
 });
