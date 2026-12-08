@@ -25,6 +25,7 @@ import {
   employeeOfParticipation,
   participationOf,
 } from '../../lib/participant';
+import { contentMatches } from '../client-files/file-type';
 import { creditPolicy } from '../credits/policy';
 import { creditsStore } from '../credits/store';
 import { dataUrl } from '../imports/pipeline-files';
@@ -71,12 +72,11 @@ async function requireOwnOpenStatement(
   return { organizationId, storagePrefix: data.storage_prefix };
 }
 
-const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 const heicBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'];
 
 function statementPhotoType(bytes: Uint8Array) {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if (pngSignature.every((byte, index) => byte === bytes[index])) return 'image/png';
+  if (contentMatches('image/jpeg', bytes)) return 'image/jpeg';
+  if (contentMatches('image/png', bytes)) return 'image/png';
   if (bytes.length < 16 || String.fromCharCode(...bytes.subarray(4, 8)) !== 'ftyp') return null;
 
   const firstBoxSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
