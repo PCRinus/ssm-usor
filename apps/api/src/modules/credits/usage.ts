@@ -199,12 +199,12 @@ export function importCharges(store: CreditsStore, now: () => Date = () => new D
 
 export type ImportCharges = ReturnType<typeof importCharges>;
 
-export async function chargeStandaloneRead(
+async function chargeStandaloneRead(
   store: CreditsStore,
   input: {
     organizationId: string;
     key: string;
-    kind: 'safety_sheet' | 'id_read';
+    kind: 'safety_sheet';
     credits: number;
   },
   policy: CreditPolicy

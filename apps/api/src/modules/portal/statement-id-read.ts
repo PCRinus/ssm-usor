@@ -3,14 +3,23 @@ import {
   importErrorReasons,
   statementIdReadErrorReasons,
   statementIdReadLimits,
+  workAccidentStatementErrorReasons,
 } from '@ssm-usor/contracts';
-import { statementIdFields, statementIdReadRequest } from '@ssm-usor/import';
+import {
+  GatewayError,
+  ModelAnswerError,
+  statementIdFields,
+  statementIdReadRequest,
+} from '@ssm-usor/import';
+import { StorageApiError } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 
 import { createLastingAdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
-import { ApiError } from '../../lib/errors';
+import { ApiError, errorStatus } from '../../lib/errors';
+import { adminFileStore } from '../../lib/files';
+import { later } from '../../lib/later';
 import {
   createPortalReadClient,
   employeeOfParticipation,
@@ -18,15 +27,12 @@ import {
 } from '../../lib/participant';
 import { creditPolicy } from '../credits/policy';
 import { creditsStore } from '../credits/store';
-import { chargeStandaloneRead } from '../credits/usage';
-import { blocksReporterOf } from '../extras/reporting';
 import { dataUrl } from '../imports/pipeline-files';
 import { importModel } from '../imports/settings';
 import {
   type readPortalStatementIdRoute,
   statementPhotoTooLarge,
 } from './statement-id-read-routes';
-import { keepStatementIdPhoto, statementPhotoType } from './statements';
 
 async function requireOwnOpenStatement(
   c: Context<ApiEnv>,
@@ -39,7 +45,7 @@ async function requireOwnOpenStatement(
   const { data, error } = await createPortalReadClient(c)
     .from('work_accident_statements')
     .select(
-      'id, storage_prefix, id_photo_path, id_document_type, work_accident_cases!work_accident_statements_case!inner(clients!work_accident_cases_client_in_organization!inner(id))'
+      'storage_prefix, id_document_type, work_accident_cases!work_accident_statements_case!inner(clients!work_accident_cases_client_in_organization!inner(id))'
     )
     .eq('id', statementId)
     .eq('employee_id', employeeId)
@@ -47,7 +53,6 @@ async function requireOwnOpenStatement(
     .eq('organization_id', organizationId)
     .eq('state', 'requested')
     .is('id_photo_deleted_at', null)
-    .eq('work_accident_cases.start', 'event')
     .eq('work_accident_cases.ending', 'none')
     .is('work_accident_cases.deleting_at', null)
     .is('work_accident_cases.itm_approval_received_on', null)
@@ -60,10 +65,26 @@ async function requireOwnOpenStatement(
       'unprocessable',
       'Only Romanian identity cards can be read.',
       undefined,
-      statementIdReadErrorReasons.unavailable
+      statementIdReadErrorReasons.unsupportedDocument
     );
   }
-  return { organizationId, statement: data };
+  return { organizationId, storagePrefix: data.storage_prefix };
+}
+
+const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+const heicBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'];
+
+function statementPhotoType(bytes: Uint8Array) {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (pngSignature.every((byte, index) => byte === bytes[index])) return 'image/png';
+  if (bytes.length < 16 || String.fromCharCode(...bytes.subarray(4, 8)) !== 'ftyp') return null;
+
+  const firstBoxSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+  if (firstBoxSize < 16 || firstBoxSize > bytes.length) return null;
+  const brand = String.fromCharCode(...bytes.subarray(8, 12));
+  if (heicBrands.includes(brand)) return 'image/heic';
+  if (['mif1', 'msf1', 'heif'].includes(brand)) return 'image/heif';
+  return null;
 }
 
 const unavailable = () =>
@@ -95,52 +116,84 @@ export const readPortalStatementId: RouteHandler<
     );
   }
 
-  const store = creditsStore(createLastingAdminClient(c), blocksReporterOf(c));
+  const store = creditsStore(createLastingAdminClient(c));
   const key = `id-read:${crypto.randomUUID()}`;
-  const charge = await chargeStandaloneRead(
-    store,
-    { organizationId, key, kind: 'id_read', credits: statementIdReadLimits.credits },
-    creditPolicy(await store.subscription(organizationId), new Date())
-  );
-  if (!charge.started) {
-    throw new ApiError(
-      'conflict',
-      'Identity card reading requires one AI credit.',
-      undefined,
-      importErrorReasons.creditsInsufficient,
-      undefined,
-      { credits: charge.short }
-    );
-  }
+  const policy = creditPolicy(await store.subscription(organizationId), new Date());
+  const signal = c.req.raw.signal;
 
-  const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(25_000)]);
-  const fields = await model
-    .complete(statementIdReadRequest(dataUrl(bytes, type), signal))
-    .then(async ({ value }) => {
+  const work = (async () => {
+    signal.throwIfAborted();
+    const charge = await store.chargeStatementIdRead(organizationId, statementId, key, policy);
+    if (charge === 'limit_reached') {
+      throw ApiError.conflict(
+        statementIdReadErrorReasons.limitReached,
+        'This statement has already used all five identity card reads.'
+      );
+    }
+    if (charge === 'insufficient_credits') {
+      throw ApiError.conflict(
+        importErrorReasons.creditsInsufficient,
+        'Identity card reading requires one AI credit.'
+      );
+    }
+    if (charge === 'statement_not_awaiting') {
+      throw ApiError.conflict(
+        workAccidentStatementErrorReasons.notAwaiting,
+        'The statement is no longer awaiting a response.'
+      );
+    }
+    if (charge !== 'charged') throw unavailable();
+
+    try {
+      const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
+      const { value } = await model.complete(
+        statementIdReadRequest(dataUrl(bytes, type), modelSignal)
+      );
       const fields = statementIdFields(value);
-      if (!fields) return null;
-      const { statement } = await requireOwnOpenStatement(c, participantId, statementId);
-      c.req.raw.signal.throwIfAborted();
-      await keepStatementIdPhoto(c, statement, bytes, type);
-      return fields;
-    })
-    .catch(() => undefined);
-  if (fields) return c.json(fields, 200);
-
-  const refunded = await store.refundIdRead(key).then(
-    () => true,
-    () => false
-  );
-  const error =
-    fields === null
-      ? new ApiError(
+      if (!fields) {
+        throw new ApiError(
           'unprocessable',
           'No Romanian identity card fields could be read from this photo.',
           undefined,
           statementIdReadErrorReasons.unreadable
-        )
-      : unavailable();
-  throw new ApiError(error.code, error.message, undefined, error.reason, undefined, {
-    creditsRefunded: refunded,
-  });
+        );
+      }
+      signal.throwIfAborted();
+      const { storagePrefix } = await requireOwnOpenStatement(c, participantId, statementId);
+      signal.throwIfAborted();
+      await adminFileStore(c.env).writeStatementIdPhoto(`${storagePrefix}/id-photo`, bytes, type);
+      return fields;
+    } catch (error) {
+      const refusal =
+        error instanceof ApiError && error.reason === statementIdReadErrorReasons.unreadable
+          ? error
+          : unavailable();
+      const reason =
+        error instanceof ModelAnswerError || error instanceof ApiError ? error.reason : undefined;
+      const status =
+        error instanceof GatewayError || error instanceof StorageApiError
+          ? error.status
+          : error instanceof ApiError
+            ? errorStatus[error.code]
+            : undefined;
+      console.error('Statement ID read failed', {
+        key,
+        name: error instanceof Error ? error.name : 'unknown',
+        reason,
+        status: status ?? errorStatus[refusal.code],
+      });
+      const refundFailure = await store.refundIdRead(key);
+      if (refundFailure)
+        console.error('Statement ID read refund failed', { key, ...refundFailure });
+      throw new ApiError(refusal.code, refusal.message, undefined, refusal.reason, undefined, {
+        creditsRefunded: !refundFailure,
+      });
+    }
+  })();
+  // Workers can cancel an awaited request when the caller disconnects, including its refund.
+  later(
+    c,
+    work.catch(() => undefined)
+  );
+  return c.json(await work, 200);
 };

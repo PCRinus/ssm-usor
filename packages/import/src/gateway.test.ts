@@ -306,7 +306,7 @@ describe('a request that keeps no logs', () => {
     expect(headers.get('cf-aig-metadata')).toBeNull();
   });
 
-  it('is tried once and quotes nothing of the answer in its errors', async () => {
+  it('only retries malformed answers and keeps both requests free of payload logging', async () => {
     const failed = fakeGateway(() => new Response('private mock payload', { status: 503 }));
     const error = await failed.client.complete(unlogged).catch((cause: unknown) => cause);
     expect(error).toBeInstanceOf(GatewayError);
@@ -324,6 +324,7 @@ describe('a request that keeps no logs', () => {
     const refusal = await refused.client.complete(unlogged).catch((cause: unknown) => cause);
     expect(refusal).toBeInstanceOf(ModelAnswerError);
     expect((refusal as Error).message).not.toContain('private refusal');
+    expect(refused.requests).toHaveLength(1);
 
     const outside = fakeGateway(
       () => completion({ files: 'private value' }),
@@ -331,6 +332,12 @@ describe('a request that keeps no logs', () => {
     );
     const invalid = await outside.client.complete(unlogged).catch((cause: unknown) => cause);
     expect((invalid as Error).message).not.toContain('private value');
+    expect(outside.requests).toHaveLength(2);
+    for (const { init } of outside.requests) {
+      const headers = new Headers(init.headers);
+      expect(headers.get('cf-aig-collect-log')).toBe('false');
+      expect(headers.get('cf-aig-collect-log-payload')).toBe('false');
+    }
   });
 });
 

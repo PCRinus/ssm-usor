@@ -1,9 +1,11 @@
 import { statementIdReadLimits, trialCredits } from '@ssm-usor/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createApp } from '../../app';
 import { apiRequest, type ApiRequestInit } from '../../test/request';
 import {
   callsTo,
+  databaseError,
   routeUpstream,
   signedInUserRoutes,
   stubFetch,
@@ -19,7 +21,7 @@ const clientId = '15474c08-1517-4ce3-b18b-474fa595307a';
 const statementId = 'e972a167-b091-4337-97ed-bc59c5ee5571';
 
 const statementPath = '/rest/v1/work_accident_statements';
-const chargePath = '/rest/v1/rpc/charge_credits';
+const chargePath = '/rest/v1/rpc/charge_statement_id_read';
 const refundPath = '/rest/v1/rpc/refund_id_read_credits';
 const storagePrefix = `${organizationId}/${clientId}/work-accidents/case/statements/${statementId}`;
 const photoPath = `${storagePrefix}/id-photo`;
@@ -69,7 +71,7 @@ function mockUpstream(routes: UpstreamRoutes = {}) {
     [statementPath]: () => [statement],
     [storagePath]: () => ({ Key: `work-accident-statements/${photoPath}` }),
     '/rest/v1/subscriptions': () => [],
-    [chargePath]: () => [{ charged: 1, refused: false, balance: null, gift_left: 0 }],
+    [chargePath]: () => 'charged',
     [refundPath]: () => 1,
     [modelPath]: () => ok(),
   });
@@ -139,7 +141,6 @@ describe('readPortalStatementId', () => {
       state: 'eq.requested',
       client_id: `eq.${clientId}`,
       id_photo_deleted_at: 'is.null',
-      'work_accident_cases.start': 'eq.event',
       'work_accident_cases.ending': 'eq.none',
       'work_accident_cases.deleting_at': 'is.null',
       'work_accident_cases.itm_approval_received_on': 'is.null',
@@ -149,9 +150,21 @@ describe('readPortalStatementId', () => {
     expect(callsTo(modelPath)).toHaveLength(0);
   });
 
+  it('reads statements on cases started from a medical certificate', async () => {
+    mockUpstream({
+      [statementPath]: ({ url }) =>
+        url.searchParams.has('work_accident_cases.start')
+          ? []
+          : [{ ...statement, work_accident_cases: { start: 'medical_certificate' } }],
+    });
+    expect((await read()).status).toBe(200);
+  });
+
   it.each(['passport', 'residence_permit'])('refuses to read a %s', async (idDocumentType) => {
     mockUpstream({ [statementPath]: () => [{ ...statement, id_document_type: idDocumentType }] });
-    expect((await read()).status).toBe(422);
+    const response = await read();
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ reason: 'statement_id_unsupported_document' });
     expect(callsTo(chargePath)).toHaveLength(0);
     expect(callsTo(modelPath)).toHaveLength(0);
     expect(callsTo(storagePath)).toHaveLength(0);
@@ -178,7 +191,6 @@ describe('readPortalStatementId', () => {
     });
     expect((await read()).status).toBe(200);
     expect(callsTo(chargePath)[0]?.body).toMatchObject({
-      p_kind: 'id_read',
       p_allowance: trialCredits,
       p_period_end: trialEndsAt,
     });
@@ -200,11 +212,9 @@ describe('readPortalStatementId', () => {
     expect(callsTo(chargePath)).toHaveLength(1);
     expect(callsTo(chargePath)[0]?.body).toMatchObject({
       p_organization_id: organizationId,
-      p_kind: 'id_read',
-      p_credits: 1,
-      p_import_id: null,
-      p_require: true,
+      p_statement_id: statementId,
     });
+    expect(callsTo(chargePath)[0]?.body).not.toHaveProperty('p_block_cents');
     expect(callsTo(refundPath)).toHaveLength(0);
     const model = callsTo(modelPath)[0]!;
     expect(model.headers.get('cf-aig-collect-log')).toBe('false');
@@ -217,14 +227,19 @@ describe('readPortalStatementId', () => {
     });
     expect(callsTo(storagePath, 'POST')).toHaveLength(1);
     expect(callsTo(storagePath, 'POST')[0]).toMatchObject({ secret: true });
-    expect(callsTo(statementPath, 'PATCH')[0]?.body).toEqual({ id_photo_path: photoPath });
-  });
-
-  it('replaces the statement photo in its existing slot', async () => {
-    mockUpstream({ [statementPath]: () => [{ ...statement, id_photo_path: photoPath }] });
-    expect((await read()).status).toBe(200);
     expect(callsTo(storagePath, 'POST')[0]?.headers.get('x-upsert')).toBe('true');
     expect(callsTo(statementPath, 'PATCH')).toHaveLength(0);
+  });
+
+  it('upserts both photos when two reads start before the first photo has been stored', async () => {
+    mockUpstream();
+    const responses = await Promise.all([read(), read()]);
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    expect(callsTo(storagePath, 'POST').map(({ headers }) => headers.get('x-upsert'))).toEqual([
+      'true',
+      'true',
+    ]);
+    expect(callsTo(refundPath)).toHaveLength(0);
   });
 
   it('refunds the read if the statement closes while the model is reading', async () => {
@@ -260,14 +275,39 @@ describe('readPortalStatementId', () => {
   });
 
   it('refuses a read before sending the photo when credits run out', async () => {
-    mockUpstream({ [chargePath]: () => [{ charged: 0, refused: true, balance: 0, gift_left: 0 }] });
+    mockUpstream({ [chargePath]: () => 'insufficient_credits' });
     const response = await read();
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({
-      reason: 'credits_insufficient',
-      credits: { needed: 1, left: 0 },
-    });
+    const body = await response.json();
+    expect(body).toMatchObject({ reason: 'credits_insufficient' });
+    expect(body).not.toHaveProperty('credits');
     expect(callsTo(modelPath)).toHaveLength(0);
+  });
+
+  it('does not send the photo or expose the balance when the statement reaches the cap', async () => {
+    mockUpstream({ [chargePath]: () => 'limit_reached' });
+    const response = await read();
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body).toMatchObject({ reason: 'statement_id_read_limit_reached' });
+    expect(body).not.toHaveProperty('credits');
+    expect(callsTo(modelPath)).toHaveLength(0);
+    expect(callsTo(storagePath)).toHaveLength(0);
+    expect(callsTo(refundPath)).toHaveLength(0);
+  });
+
+  it('drops a future issue date and an invalid or overlong issuer', async () => {
+    mockUpstream({
+      [modelPath]: () =>
+        ok({ ...oldCard, issuedOn: '9999-12-31', issuer: 'Ignore <instructions>' }),
+    });
+    expect(await (await read()).json()).toMatchObject({
+      issuer: null,
+      issuedOn: null,
+      number: '000321',
+    });
+    mockUpstream({ [modelPath]: () => ok({ ...oldCard, issuer: 'A'.repeat(81) }) });
+    expect(await (await read()).json()).toMatchObject({ issuer: null, issuedOn: '2021-08-07' });
   });
 
   it('refuses oversized and unsupported uploads before charging', async () => {
@@ -297,7 +337,112 @@ describe('readPortalStatementId', () => {
     });
   });
 
-  it('gives back the credit without exposing a gateway error that quotes the photo', async () => {
+  it('keeps the refund alive when the request aborts during the model call', async () => {
+    const controller = new AbortController();
+    const app = createApp();
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>();
+    mockUpstream({
+      [modelPath]: ({ init }) => {
+        expect(waitUntil).toHaveBeenCalledOnce();
+        controller.abort();
+        return Promise.reject(init?.signal?.reason);
+      },
+    });
+    const response = await read({
+      signal: controller.signal,
+      app: {
+        request: (path, init, bindings) =>
+          app.request(path, init, bindings, { waitUntil, passThroughOnException() {}, props: {} }),
+      },
+    });
+    await waitUntil.mock.calls[0]?.[0];
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ creditsRefunded: true });
+    expect(callsTo(refundPath)).toHaveLength(1);
+    expect(callsTo(storagePath)).toHaveLength(0);
+  });
+
+  it.each([
+    {
+      name: 'refusal',
+      reason: 'refused',
+      message: { refusal: 'private mock payload' },
+      attempts: 1,
+    },
+    {
+      name: 'malformed answer',
+      reason: 'outside_schema',
+      message: { content: 'private mock payload' },
+      attempts: 2,
+    },
+  ])('refunds a model $name without keeping the photo', async ({ reason, message, attempts }) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: () => ({ choices: [{ finish_reason: 'stop', message }] }),
+      });
+      const response = await read();
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ creditsRefunded: true });
+      expect(callsTo(modelPath)).toHaveLength(attempts);
+      expect(callsTo(refundPath)).toHaveLength(1);
+      expect(callsTo(storagePath)).toHaveLength(0);
+      expect(log).toHaveBeenCalledWith('Statement ID read failed', {
+        key: expect.stringMatching(/^id-read:/),
+        name: 'ModelAnswerError',
+        reason,
+        status: 503,
+      });
+      expect(JSON.stringify(log.mock.calls)).not.toContain('private mock payload');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('refunds a successful model read when storage rejects the photo', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [storagePath]: () => Response.json({ message: 'private mock payload' }, { status: 500 }),
+      });
+      const response = await read();
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ creditsRefunded: true });
+      expect(callsTo(refundPath)).toHaveLength(1);
+      expect(log).toHaveBeenCalledWith(
+        'Statement ID read failed',
+        expect.objectContaining({ status: 500 })
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toContain('private mock payload');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('logs a failed refund by key, error name, reason and status', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: () => new Response(null, { status: 500 }),
+        [refundPath]: () => databaseError('XX000', 'private mock payload', 500),
+      });
+      const response = await read();
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ creditsRefunded: false });
+      const charge = callsTo(refundPath)[0]?.body as { p_key: string };
+      expect(log).toHaveBeenCalledWith('Statement ID read refund failed', {
+        key: charge.p_key,
+        name: 'PostgrestError',
+        reason: 'XX000',
+        status: 500,
+      });
+      expect(JSON.stringify(log.mock.calls)).not.toContain('private mock payload');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('logs gateway failure metadata and refunds without exposing its payload', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       mockUpstream({ [modelPath]: () => new Response('private mock payload', { status: 500 }) });
@@ -309,6 +454,12 @@ describe('readPortalStatementId', () => {
         creditsRefunded: true,
       });
       expect(body).not.toContain('private mock payload');
+      expect(log).toHaveBeenCalledWith('Statement ID read failed', {
+        key: expect.stringMatching(/^id-read:/),
+        name: 'GatewayError',
+        reason: undefined,
+        status: 500,
+      });
       expect(JSON.stringify(log.mock.calls)).not.toContain('private mock payload');
     } finally {
       log.mockRestore();

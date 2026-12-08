@@ -11,7 +11,6 @@ import type { Context } from 'hono';
 
 import type { Database, Json } from '../../database.types';
 import { createAdminClient } from '../../lib/admin-db';
-import { createAdminFileStore } from '../../lib/files';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, appOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -326,45 +325,3 @@ export const reportPortalStatementCorrection: RouteHandler<
   const [saved] = await ownStatements(c, participation, row.id);
   return c.json({ statement: await toStatement(c, participation, saved!) }, 200);
 };
-
-const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
-const heicBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'];
-
-export function statementPhotoType(bytes: Uint8Array) {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if (pngSignature.every((byte, index) => byte === bytes[index])) return 'image/png';
-  if (bytes.length < 16 || String.fromCharCode(...bytes.subarray(4, 8)) !== 'ftyp') return null;
-
-  const firstBoxSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
-  if (firstBoxSize < 16 || firstBoxSize > bytes.length) return null;
-  const brand = String.fromCharCode(...bytes.subarray(8, 12));
-  if (heicBrands.includes(brand)) return 'image/heic';
-  if (['mif1', 'msf1', 'heif'].includes(brand)) return 'image/heif';
-  return null;
-}
-
-export async function keepStatementIdPhoto(
-  c: Context<ApiEnv>,
-  row: Pick<StatementRow, 'id' | 'storage_prefix' | 'id_photo_path'>,
-  bytes: Uint8Array,
-  type: string
-) {
-  const path = `${row.storage_prefix}/id-photo`;
-  const files = createAdminFileStore(c);
-  await files.writeStatementObject(path, bytes, type, Boolean(row.id_photo_path));
-  if (!row.id_photo_path) {
-    const { data, error } = await createDataClient(c)
-      .from('work_accident_statements')
-      .update({ id_photo_path: path })
-      .eq('id', row.id)
-      .eq('state', 'requested')
-      .is('id_photo_deleted_at', null)
-      .select('id')
-      .maybeSingle();
-    if (error || !data) {
-      await files.removeStatementObjects([path]).catch(() => undefined);
-      if (error) throw workAccidentDatabaseError(error, 'keep statement ID photo');
-      throw notAwaiting();
-    }
-  }
-}

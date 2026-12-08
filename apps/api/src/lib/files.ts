@@ -333,6 +333,13 @@ function fileStore(
       if (error) throw fileError('write accident statement file', error);
     },
 
+    async writeStatementIdPhoto(path: string, bytes: Uint8Array, contentType: string) {
+      const { error } = await storage
+        .from(workAccidentStatementsBucket)
+        .upload(path, bytes, { contentType, upsert: true });
+      if (error) throw error;
+    },
+
     async removeStatementObjects(paths: string[]) {
       await removeObjects(workAccidentStatementsBucket, paths);
     },

@@ -6514,7 +6514,7 @@ export const getReadPortalStatementIdUrl = (participantId: string, statementId: 
 };
 
 /**
- * Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.
+ * Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. Up to five successful reads are allowed per statement. The photo is sent to the model again only if the first answer is malformed, and both requests have payload logging disabled. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.
  * @summary Read a Romanian identity card for a work accident statement
  */
 export const readPortalStatementId = async (
@@ -6581,7 +6581,7 @@ export type ReadPortalStatementIdMutationVariables = {
 };
 
 /**
- * Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.
+ * Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. Up to five successful reads are allowed per statement. The photo is sent to the model again only if the first answer is malformed, and both requests have payload logging disabled. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.
  * @summary Read a Romanian identity card for a work accident statement
  */
 export const useReadPortalStatementId = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(

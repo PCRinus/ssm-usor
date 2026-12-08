@@ -7,6 +7,8 @@ export const statementIdReadLimits = {
 } as const;
 
 export const statementIdReadErrorReasons = {
+  limitReached: 'statement_id_read_limit_reached',
+  unsupportedDocument: 'statement_id_unsupported_document',
   invalidPhoto: 'statement_id_invalid_photo',
   tooLarge: 'statement_id_photo_too_large',
   unreadable: 'statement_id_unreadable',
