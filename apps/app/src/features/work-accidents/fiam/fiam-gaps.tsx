@@ -3,13 +3,23 @@ import { replayMask } from '@/app/observability/replay-masking';
 import type { FiamGap } from './fiam-data';
 
 const places: Record<FiamGap['source'], string> = {
+  fiam_case: 'De completat în datele comune FIAM',
+  profile: 'De completat în profilul tău',
   fiam: 'De completat în datele formularului',
   case: 'De completat la datele cazului',
   worker: 'De completat la datele lucrătorului',
   client: 'De completat pe pagina clientului',
   organization: 'De completat la datele firmei tale',
 };
-const order: FiamGap['source'][] = ['fiam', 'case', 'worker', 'client', 'organization'];
+const order: FiamGap['source'][] = [
+  'fiam_case',
+  'fiam',
+  'case',
+  'worker',
+  'client',
+  'profile',
+  'organization',
+];
 
 export function FiamGaps({ gaps, testId }: { gaps: readonly FiamGap[]; testId: string }) {
   if (gaps.length === 0) return null;

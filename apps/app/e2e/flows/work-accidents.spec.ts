@@ -405,7 +405,7 @@ test('an owner issues the communication, names the commission, sends with the do
   }
 });
 
-test('an owner fills in a worker’s FIAM codes and generates the form with them', async ({
+test('an owner shares FIAM case facts while editing and generating each victim’s form', async ({
   page,
   request,
 }) => {
@@ -413,10 +413,10 @@ test('an owner fills in a worker’s FIAM codes and generates the form with them
   const templates = await admin
     .from('document_templates')
     .select('id')
-    .eq('type_key', 'work_accident_fiam')
+    .in('type_key', ['work_accident_fiam', 'work_accident_fiam_annex'])
     .is('organization_id', null);
   if (templates.error) throw templates.error;
-  test.skip(templates.data.length !== 1, 'Register the built-in FIAM template locally.');
+  test.skip(templates.data.length !== 2, 'Register the built-in FIAM template locally.');
 
   const owner = await createAccount('work-accident-fiam', 'Cristina Dobre');
   const organizationId = await createOrganization('Prevenire Plus E2E', owner.id);
@@ -427,16 +427,28 @@ test('an owner fills in a worker’s FIAM codes and generates the form with them
     firstName: 'Andrei',
     jobTitle: 'Șofer livrator',
   });
-  const employee = await admin.from('employees').select('id').eq('client_id', clientId).single();
+  const employee = await admin
+    .from('employees')
+    .update({ citizenship: 'română' })
+    .eq('client_id', clientId)
+    .select('id')
+    .single();
   if (employee.error) throw employee.error;
   const authorization = `Bearer ${await accessTokenOf(owner.email)}`;
   const api = (path: string) => new URL(path, process.env.E2E_API_URL!).href;
+  const occurredAt = new Date(Date.now() - 86_400_000).toISOString();
+  const day = occurredAt.slice(0, 10);
+  const incapacityPeriods = [{ startedOn: day, endedOn: day, outcome: 'return_to_work' }];
   const created = await request.post(api(`/clients/${clientId}/work-accidents`), {
     headers: { Authorization: authorization },
     data: {
       kind: 'accident',
       start: 'event',
-      occurredAt: new Date(Date.now() - 86_400_000).toISOString(),
+      occurredAt,
+      shiftsWorked: 1,
+      hoursWorked: 8,
+      ownershipForm: 'privat_integral',
+      unitCaen: '4941',
       place: {
         type: 'other',
         address: 'Str. Fabricii nr. 12, Cluj-Napoca',
@@ -449,24 +461,54 @@ test('an owner fills in a worker’s FIAM codes and generates the form with them
         {
           person: { type: 'employee', employeeId: employee.data.id },
           consequence: 'temporary_incapacity',
+          incapacityPeriods,
+        },
+        {
+          person: {
+            type: 'outside',
+            name: 'Ioana Pătrașcu',
+            employerName: 'Imobiliara Nord S.R.L.',
+          },
+          consequence: 'temporary_incapacity',
+          registration: { type: 'client' },
+          incapacityPeriods,
         },
       ],
     },
   });
   expect(created.status(), await created.text()).toBe(201);
   const accident = workAccidentCaseResponseSchema.parse(await created.json()).case;
-  const victimId = accident.victims[0]!.id;
+  const worker = accident.victims.find(({ person }) => person.type === 'employee')!;
+  const outside = accident.victims.find(({ person }) => person.type === 'outside')!;
+  const casePath = `/clients/${clientId}/work-accidents/${accident.id}`;
+  const fiamPath = (victimId: string) => api(`${casePath}/victims/${victimId}/fiam`);
+  const headers = { Authorization: authorization };
 
   await signIn(page, owner.email, `/clienti/${clientId}/accidente-de-munca/${accident.id}`);
-  const fiam = page.locator('[data-testid="work-accident-step"][data-step="fiam"]');
+  const forms = page.locator('[data-testid="work-accident-step"][data-step="fiam"]');
+  const fiam = forms.filter({ hasText: worker.displayName });
+  const outsideFiam = forms.filter({ hasText: outside.displayName });
   await fiam.getByTestId('work-accident-step-toggle').click();
+  await outsideFiam.getByTestId('work-accident-step-toggle').click();
+  await expect(page.getByTestId('fiam-case-fill')).toHaveCount(1);
   const gaps = fiam.getByTestId('fiam-form-gaps');
   await expect(gaps).toContainText('tipul angajatorului');
   await expect(gaps).toContainText('tipul leziunii');
 
+  await page.getByTestId('fiam-case-fill').click();
+  const shared = page.getByTestId('fiam-case-dialog');
+  await shared.getByTestId('fiam-employerType').selectOption('unitate_principala');
+  await shared.getByTestId('fiam-registerSequence').fill('14');
+  await expect(shared.getByTestId('fiam-legalForm-derived')).not.toBeEditable();
+  await expect(shared.getByTestId('fiam-ownership-derived')).not.toBeEditable();
+  await shared.getByTestId('fiam-save').click();
+  await expect(shared).toBeHidden();
+
   await fiam.getByTestId('fiam-form-fill').click();
   const dialog = page.getByTestId('fiam-dialog');
-  await dialog.getByTestId('fiam-employerType').selectOption('unitate_principala');
+  await expect(dialog.getByTestId('fiam-citizenship-derived')).not.toBeEditable();
+  await expect(dialog.getByTestId('fiam-shifts-derived')).toHaveValue('1');
+  await expect(dialog.getByTestId('fiam-workplaceStartedOn-derived')).toHaveValue('15.02.2024');
   await dialog.getByTestId('fiam-injuryType').click();
   await page.getByTestId('fiam-injuryType-search').fill('fracturi inchise');
   await page.getByRole('option', { name: /021/ }).click();
@@ -478,15 +520,57 @@ test('an owner fills in a worker’s FIAM codes and generates the form with them
   await expect(gaps).not.toContainText('tipul angajatorului');
   await expect(gaps).not.toContainText('tipul leziunii');
 
-  const saved = await request.get(
-    api(`/clients/${clientId}/work-accidents/${accident.id}/victims/${victimId}/fiam`),
-    { headers: { Authorization: authorization } }
-  );
-  expect(await saved.json()).toMatchObject({
-    answers: { employerType: 'unitate_principala', injuryType: '021', contactAgent: '10.05.01.03' },
+  await outsideFiam.getByTestId('fiam-form-fill').click();
+  await dialog.getByTestId('fiam-outsideSurname').fill('Pătrașcu');
+  await dialog.getByTestId('fiam-outsideGivenName').fill('Ioana');
+  await dialog.getByTestId('fiam-outsideDomicile').fill('Str. Fabricii 14, Cluj-Napoca');
+  await dialog.getByTestId('fiam-outsideOccupation').fill('Gestionar');
+  await dialog.getByTestId('fiam-shifts').fill('2');
+  await dialog.getByTestId('fiam-shiftLength').selectOption('12_ore');
+  await dialog.getByTestId('fiam-save').click();
+  await expect(dialog).toBeHidden();
+
+  const saved = await request.get(fiamPath(worker.id), { headers });
+  const savedWorker = await saved.json();
+  expect(savedWorker).toMatchObject({
+    caseAnswers: {
+      employerType: 'unitate_principala',
+      registerSequence: 14,
+      safetyOrganization: ['servicii_externe'],
+    },
+    answers: { injuryType: '021', contactAgent: '10.05.01.03' },
+  });
+  const savedOutside = await request.get(fiamPath(outside.id), { headers });
+  expect(await savedOutside.json()).toMatchObject({
+    caseAnswers: savedWorker.caseAnswers,
+    answers: {
+      outsideSurname: 'Pătrașcu',
+      outsideGivenName: 'Ioana',
+      shifts: 2,
+      shiftLength: '12_ore',
+    },
   });
 
-  const line = fiam.getByTestId('work-accident-document');
-  await line.getByTestId('work-accident-document-generate').click();
-  await expect(line).toHaveAttribute('data-state', 'draft');
+  const annex = await request.put(fiamPath(worker.id), {
+    headers,
+    data: {
+      expectedUpdatedAt: savedWorker.updatedAt,
+      answers: { ...savedWorker.answers, fiamNumber: '247' },
+    },
+  });
+  expect(annex.status(), await annex.text()).toBe(200);
+  const stale = await request.put(fiamPath(worker.id), {
+    headers,
+    data: { expectedUpdatedAt: savedWorker.updatedAt, answers: savedWorker.answers },
+  });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({ reason: 'work_accident_changed' });
+  const current = await request.get(fiamPath(worker.id), { headers });
+  expect(await current.json()).toMatchObject({ answers: { fiamNumber: '247' } });
+
+  for (const step of [fiam, outsideFiam]) {
+    const line = step.getByTestId('work-accident-document');
+    await line.getByTestId('work-accident-document-generate').click();
+    await expect(line).toHaveAttribute('data-state', 'draft');
+  }
 });

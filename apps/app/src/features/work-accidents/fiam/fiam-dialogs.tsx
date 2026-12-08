@@ -26,7 +26,7 @@ function FiamContent({
   draftExists,
   onClose,
 }: {
-  kind: 'form' | 'annex';
+  kind: 'form' | 'annex' | 'case';
   accident: AccidentCase;
   victim: Victim;
   draftExists: boolean;
@@ -48,13 +48,14 @@ function FiamContent({
     );
   }
   if (!data.data) return <Loading />;
-  const Form = kind === 'form' ? FiamForm : FiamAnnexForm;
+  const Form = kind === 'annex' ? FiamAnnexForm : FiamForm;
   return (
     <Suspense fallback={<Loading />}>
       <Form
         accident={accident}
         victim={victim}
         data={data.data}
+        caseOnly={kind === 'case'}
         draftExists={draftExists}
         onClose={onClose}
       />
@@ -70,7 +71,7 @@ export function FiamDialog({
   open,
   onClose,
 }: {
-  kind: 'form' | 'annex';
+  kind: 'form' | 'annex' | 'case';
   accident: AccidentCase;
   victim: Victim;
   draftExists: boolean;

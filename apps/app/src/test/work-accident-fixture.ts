@@ -19,6 +19,8 @@ import { clientId, employeeId, workplaceId } from './records';
 export const workAccidentId = '4f6a2c1e-8b3d-4e5f-9a7b-1c2d3e4f5a6b';
 export const victimId = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 
+const caseUpdatedAt = '2026-12-07T09:00:00.000Z';
+
 const noFacts = {
   corCode: null,
   citizenship: null,
@@ -102,7 +104,7 @@ export function workAccidentCaseRecord(
     statements: [],
     createdBy: null,
     createdAt: '2026-12-07T09:00:00.000Z',
-    updatedAt: '2026-12-07T09:00:00.000Z',
+    updatedAt: caseUpdatedAt,
     ...overrides,
     victims,
   };
@@ -166,12 +168,23 @@ export function workAccidentFiamRecord(
 ): WorkAccidentFiamResponse {
   return {
     answers: {},
-    derived: { legalForm: 'SRL', ownership: null, citizenship: '1', shiftLength: null },
+    caseAnswers: {},
+    updatedAt: caseUpdatedAt,
+    hasWorkerRecord: true,
+    derived: {
+      legalForm: 'SRL',
+      ownership: null,
+      citizenship: '1',
+      citizenshipSource: 'worker',
+      shiftLength: '8_ore',
+      shifts: 1,
+      workplaceStartedOn: '2023-03-15',
+    },
     route: 'commission',
     incapacityOutcome: null,
     gaps: {
       form: [
-        { field: 'C1', label: 'tipul angajatorului', source: 'fiam' },
+        { field: 'C1', label: 'tipul angajatorului', source: 'fiam_case' },
         { field: 'J1', label: 'tipul leziunii', source: 'fiam' },
         { field: 'G1', label: 'ocupația și codul COR', source: 'worker' },
       ],

@@ -65,7 +65,6 @@ export function CaseDocumentLine({
   typeKey: Exclude<GeneratedType, 'accident_cover_letter' | 'accident_dossier'>;
   name: string;
   readOnly: boolean;
-  // A FIAM and its annex are one per person; every other case document is one per case.
   victimId?: string;
   request?: () => GenerateWorkAccidentDocumentRequest;
   unfilledNote?: string;

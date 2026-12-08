@@ -1,8 +1,8 @@
 import {
   getGetWorkAccidentFiamQueryKey,
   saveWorkAccidentFiam,
+  type SaveWorkAccidentFiamRequest,
   useGetWorkAccidentFiam,
-  type WorkAccidentFiamAnswers,
   type WorkAccidentFiamResponse,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
@@ -11,7 +11,8 @@ import type { AccidentCase } from '../steps/step-parts';
 import { refreshWorkAccidents } from '../work-accident-queries';
 
 export type FiamData = WorkAccidentFiamResponse;
-export type FiamAnswers = WorkAccidentFiamAnswers;
+export type FiamAnswers = FiamData['answers'];
+export type FiamCaseAnswers = FiamData['caseAnswers'];
 export type FiamGap = FiamData['gaps']['form'][number];
 
 export function useFiamData(accident: Pick<AccidentCase, 'clientId' | 'id'>, victimId: string) {
@@ -30,9 +31,9 @@ export function useSaveFiamAnswers(
   victimId: string
 ) {
   const { request, queryClient } = useApi();
-  return async (answers: FiamAnswers) => {
+  return async (data: SaveWorkAccidentFiamRequest) => {
     try {
-      return await saveWorkAccidentFiam(accident.clientId, accident.id, victimId, answers, request);
+      return await saveWorkAccidentFiam(accident.clientId, accident.id, victimId, data, request);
     } finally {
       await refreshWorkAccidents(queryClient, accident.clientId, accident.id);
     }
@@ -41,9 +42,9 @@ export function useSaveFiamAnswers(
 
 // The dialog shows some of the answers; the others stay as they were, and a field emptied in it
 // is dropped from what is saved.
-export function mergedAnswers(
-  saved: FiamAnswers,
-  changed: Partial<Record<keyof FiamAnswers, unknown>>
+export function mergedAnswers<Answers extends FiamAnswers | FiamCaseAnswers>(
+  saved: Answers,
+  changed: Partial<Record<keyof Answers, unknown>>
 ) {
   const next: Record<string, unknown> = { ...saved };
   for (const [field, value] of Object.entries(changed)) {
@@ -55,5 +56,5 @@ export function mergedAnswers(
     if (empty) delete next[field];
     else next[field] = value;
   }
-  return next as FiamAnswers;
+  return next as Answers;
 }

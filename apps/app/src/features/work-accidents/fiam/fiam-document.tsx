@@ -16,14 +16,14 @@ const kinds = {
     name: 'FIAM',
     fill: 'Completează datele FIAM',
     unfilled:
-      'Ciorna a fost generată când formularului îi lipseau unele date, iar rubricile lor au rămas goale. Dacă le-ai completat între timp, alege „Generează din nou” din meniul documentului. Altfel le poți completa de mână, în editor sau pe hârtie. Dacă îl emiți așa, nu se mai modifică decât printr-o ciornă nouă.',
+      'Unele rubrici au rămas goale. Completează datele și generează din nou ciorna, sau completează-le de mână. Emis așa, nu se mai modifică decât printr-o ciornă nouă.',
   },
   annex: {
     typeKey: 'work_accident_fiam_annex',
     name: 'Anexa FIAM',
     fill: 'Completează datele anexei',
     unfilled:
-      'Ciorna a fost generată când anexei îi lipseau unele date, iar rubricile lor au rămas goale. Dacă le-ai completat între timp, alege „Generează din nou” din meniul documentului. Altfel le poți completa de mână, în editor sau pe hârtie. Dacă o emiți așa, nu se mai modifică decât printr-o ciornă nouă.',
+      'Unele rubrici au rămas goale. Completează datele și generează din nou ciorna, sau completează-le de mână. Emisă așa, nu se mai modifică decât printr-o ciornă nouă.',
   },
 } as const;
 
@@ -38,12 +38,19 @@ export function FiamDocument({
   victim: Victim;
   readOnly: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<'person' | 'case' | null>(null);
+  const showCaseEditor =
+    kind === 'form' && accident.steps.find((step) => step.step === 'fiam')?.victimId === victim.id;
   const data = useFiamData(accident, victim.id);
   const { typeKey, name, fill, unfilled } = kinds[kind];
   const gaps = data.data?.gaps[kind] ?? [];
   const documents = useCaseDocuments(accident);
   const { draft } = revisionsOf(findCaseDocument(documents.data, typeKey, victim.id));
+  const sharedDraftExists = documents.data?.documents.some(
+    (document) =>
+      (document.typeKey === kinds.form.typeKey || document.typeKey === kinds.annex.typeKey) &&
+      revisionsOf(document).draft
+  );
   return (
     <>
       <CaseDocumentLine
@@ -55,28 +62,41 @@ export function FiamDocument({
         unfilledNote={unfilled}
         fillAction={
           !readOnly && (
-            <Button
-              size="sm"
-              variant="secondary"
-              data-testid={`fiam-${kind}-fill`}
-              className="max-sm:h-11 max-sm:w-full"
-              onClick={() => setEditing(true)}
-            >
-              <ListChecks aria-hidden="true" />
-              {fill}
-            </Button>
+            <>
+              {showCaseEditor && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  data-testid="fiam-case-fill"
+                  className="max-sm:h-11 max-sm:w-full"
+                  onClick={() => setEditing('case')}
+                >
+                  Datele comune FIAM
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                data-testid={`fiam-${kind}-fill`}
+                className="max-sm:h-11 max-sm:w-full"
+                onClick={() => setEditing('person')}
+              >
+                <ListChecks aria-hidden="true" />
+                {fill}
+              </Button>
+            </>
           )
         }
       >
         <FiamGaps gaps={gaps} testId={`fiam-${kind}-gaps`} />
       </CaseDocumentLine>
       <FiamDialog
-        kind={kind}
+        kind={editing === 'case' ? 'case' : kind}
         accident={accident}
         victim={victim}
-        draftExists={Boolean(draft)}
-        open={editing}
-        onClose={() => setEditing(false)}
+        draftExists={Boolean(editing === 'case' ? sharedDraftExists : draft)}
+        open={editing !== null}
+        onClose={() => setEditing(null)}
       />
     </>
   );

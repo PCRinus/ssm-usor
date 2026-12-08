@@ -11,6 +11,7 @@ import {
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -20,7 +21,7 @@ import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { isoToDate } from '@/lib/dates';
 
-import { caseFailure } from '../use-case-actions';
+import { caseFormFailure } from '../use-case-actions';
 import { type FiamData, mergedAnswers, useSaveFiamAnswers } from './fiam-data';
 import type { FiamDialogProps } from './fiam-dialog-props';
 import { InvalidityFields } from './invalidity-fields';
@@ -51,7 +52,7 @@ export default function FiamAnnexForm({
   onClose,
 }: FiamDialogProps & { data: FiamData }) {
   const save = useSaveFiamAnswers(accident, victim.id);
-  const { answers } = data;
+  const [{ answers, updatedAt }] = useState(data);
   const form = useForm<AnnexFormValues>({
     resolver: zodResolver(annexFormSchema),
     defaultValues: {
@@ -68,12 +69,13 @@ export default function FiamAnnexForm({
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      await save(
-        mergedAnswers(answers, {
+      await save({
+        expectedUpdatedAt: updatedAt,
+        answers: mergedAnswers(answers, {
           ...values,
           hospitalDays: values.hospitalDays === '' ? undefined : Number(values.hospitalDays),
-        })
-      );
+        }),
+      });
       toast.success(
         draftExists
           ? 'Datele anexei au fost salvate. Generează din nou ciorna ca să le cuprindă.'
@@ -82,7 +84,7 @@ export default function FiamAnnexForm({
       onClose();
     } catch (cause) {
       form.setError('root.server', {
-        message: caseFailure(cause, 'Nu am putut salva datele anexei. Încearcă din nou.'),
+        message: caseFormFailure(cause, 'Nu am putut salva datele anexei. Încearcă din nou.'),
       });
     }
   });

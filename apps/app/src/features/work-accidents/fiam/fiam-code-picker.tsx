@@ -1,5 +1,6 @@
 import { type FiamOption, fiamOptionKey, searchFiamCodes } from '@ssm-usor/contracts/fiam-codes';
 import { Button } from '@ssm-usor/ui/components/button';
+import { Combobox } from '@ssm-usor/ui/components/combobox';
 import {
   Command,
   CommandEmpty,
@@ -10,7 +11,7 @@ import {
 } from '@ssm-usor/ui/components/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@ssm-usor/ui/components/popover';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
@@ -221,42 +222,57 @@ export function FiamCodesPicker({
           align="start"
           {...replayMask}
         >
-          <Command shouldFilter={false}>
-            <CommandInput
-              data-testid={`${testId}-search`}
-              placeholder="Caută după cod sau cuvinte"
-              value={search}
-              onValueChange={setSearch}
-            />
-            <CommandList className="max-h-80">
-              <CommandEmpty>Niciun cod nu se potrivește.</CommandEmpty>
-              <CommandGroup>
-                {shown.map((option) => {
-                  const key = fiamOptionKey(option);
-                  return (
-                    <CommandItem
-                      key={key}
-                      value={key}
-                      data-testid={`${testId}-option`}
-                      aria-checked={value.includes(key)}
-                      onSelect={() => toggle(key)}
-                      className="items-baseline"
-                    >
-                      <OptionText option={option} />
-                      <Check
-                        className={cn(
-                          'ml-auto size-4 shrink-0',
-                          value.includes(key) ? '' : 'invisible'
-                        )}
-                        aria-hidden="true"
-                      />
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-              <MoreMatches total={matches.length} />
-            </CommandList>
-          </Command>
+          <Combobox.Root<string, true>
+            multiple
+            inline
+            open
+            filter={null}
+            value={value}
+            inputValue={search}
+            onInputValueChange={(next, details) => {
+              if (!details.isItemPress) setSearch(next);
+            }}
+            onValueChange={(next, details) => {
+              if (details.reason === 'item-press') onChange(next);
+            }}
+          >
+            <div className="flex h-9 items-center gap-2 border-b px-3">
+              <Search className="size-4 shrink-0 opacity-50" aria-hidden="true" />
+              <Combobox.Input
+                data-testid={`${testId}-search`}
+                aria-label="Caută după cod sau cuvinte"
+                placeholder="Caută după cod sau cuvinte"
+                className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+            <Combobox.List aria-label="Cauze" className="max-h-80 overflow-y-auto p-1">
+              {shown.map((option, index) => {
+                const key = fiamOptionKey(option);
+                return (
+                  <Combobox.Item
+                    key={key}
+                    index={index}
+                    value={key}
+                    data-testid={`${testId}-option`}
+                    className="flex cursor-default items-baseline gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                  >
+                    <OptionText option={option} />
+                    <Check
+                      className={cn(
+                        'ml-auto size-4 shrink-0',
+                        value.includes(key) ? '' : 'invisible'
+                      )}
+                      aria-hidden="true"
+                    />
+                  </Combobox.Item>
+                );
+              })}
+            </Combobox.List>
+            {shown.length === 0 && (
+              <p className="py-6 text-center text-sm">Niciun cod nu se potrivește.</p>
+            )}
+            <MoreMatches total={matches.length} />
+          </Combobox.Root>
         </PopoverContent>
       </Popover>
       {chosen.length > 0 && (
@@ -273,6 +289,7 @@ export function FiamCodesPicker({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="max-sm:h-11"
                   disabled={disabled}
                   aria-label={`Scoate cauza ${option.code ?? ''} ${option.label}`}
                   onClick={() => toggle(key)}

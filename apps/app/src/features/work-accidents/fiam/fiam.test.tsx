@@ -130,7 +130,9 @@ describe('the FIAM code pickers', () => {
     render(<Several />);
     await user.click(screen.getByTestId('causes'));
     await user.type(screen.getByTestId('causes-search'), '01');
-    await user.click(screen.getByRole('option', { name: /Neutilizarea mijloacelor/ }));
+    const cause = screen.getByRole('option', { name: /Neutilizarea mijloacelor/ });
+    await user.click(cause);
+    expect(cause.getAttribute('aria-selected')).toBe('true');
     await user.clear(screen.getByTestId('causes-search'));
     await user.type(screen.getByTestId('causes-search'), 'oboseala');
     await user.click(screen.getAllByTestId('causes-option')[0]!);
@@ -144,16 +146,22 @@ describe('the FIAM code pickers', () => {
   });
 });
 
-function twoPeople() {
+function twoPeople(registerSecond = false) {
   return workAccidentCaseRecord(
     {
       victims: [
         workAccidentVictimRecord(),
         workAccidentVictimRecord({
           id: otherVictimId,
-          person: { type: 'outside', name: 'Ioana Mureșan' } as never,
-          displayName: 'Ioana Mureșan',
-          registration: { type: 'other_employer', employerName: 'Imobiliara Nord S.R.L.' },
+          person: {
+            type: 'outside',
+            name: 'Ioana Pătrașcu',
+            employerName: 'Imobiliara Nord S.R.L.',
+          },
+          displayName: 'Ioana Pătrașcu',
+          registration: registerSecond
+            ? { type: 'client' }
+            : { type: 'other_employer', employerName: 'Imobiliara Nord S.R.L.' },
         }),
       ],
     },
@@ -229,7 +237,8 @@ describe('the FIAM step', () => {
     expect(
       [...gaps.querySelectorAll('p')].map((line) => [line.dataset.source, line.textContent])
     ).toEqual([
-      ['fiam', 'De completat în datele formularului: tipul angajatorului, tipul leziunii.'],
+      ['fiam_case', 'De completat în datele comune FIAM: tipul angajatorului.'],
+      ['fiam', 'De completat în datele formularului: tipul leziunii.'],
       ['worker', 'De completat la datele lucrătorului: ocupația și codul COR.'],
     ]);
   });
@@ -264,11 +273,17 @@ describe('the FIAM step', () => {
         }),
       ],
     };
-    mockCase(twoPeople(), documents);
+    mockCase(twoPeople(true), documents);
     const user = await openPage();
     await openSteps(user, 'fiam');
 
-    await waitFor(() => expect(fiamLines()[0]?.dataset.state).toBe('none'));
+    await waitFor(() =>
+      expect(fiamLines().map((line) => [line.dataset.victim, line.dataset.state])).toEqual([
+        [victimId, 'none'],
+        [otherVictimId, 'draft'],
+      ])
+    );
+    expect(screen.getAllByTestId('fiam-case-fill')).toHaveLength(1);
   });
 
   it('asks again before issuing a form that still has empty fields', async () => {
@@ -294,7 +309,7 @@ describe('the FIAM step', () => {
     const dialog = await screen.findByTestId('work-accident-document-dialog');
     await user.click(within(dialog).getByTestId('work-accident-document-confirm'));
 
-    expect(await within(dialog).findByText(/formularului îi lipseau unele date/)).toBeTruthy();
+    expect(await within(dialog).findByText(/Unele rubrici au rămas goale/)).toBeTruthy();
     await user.click(within(dialog).getByTestId('work-accident-document-confirm'));
     await waitFor(() =>
       expect(bodiesOf(issuePath, 'POST')).toEqual([
@@ -306,7 +321,7 @@ describe('the FIAM step', () => {
 });
 
 describe('the FIAM dialog', () => {
-  it('asks only for what the app cannot read, and saves the chosen codes', async () => {
+  it('shows derived values and saves the chosen personal codes and overrides', async () => {
     mockCase(twoPeople(), noCaseDocuments(), workAccidentFiamRecord(), {
       [`PUT ${fiamPath}`]: () => Response.json(workAccidentFiamRecord()),
     });
@@ -315,13 +330,15 @@ describe('the FIAM dialog', () => {
     await user.click(await screen.findByTestId('fiam-form-fill'));
     const dialog = await screen.findByTestId('fiam-dialog');
 
-    expect(within(dialog).queryByTestId('fiam-legalForm')).toBeNull();
-    expect(within(dialog).queryByTestId('fiam-citizenship')).toBeNull();
-    expect(within(dialog).queryByTestId('fiam-itmReportNumber')).toBeNull();
-    expect(within(dialog).getByTestId('fiam-ownership')).toBeTruthy();
-    expect(within(dialog).getByTestId('fiam-shiftLength')).toBeTruthy();
-
-    await user.selectOptions(within(dialog).getByTestId('fiam-employerType'), 'unitate_principala');
+    expect(within(dialog).queryByTestId('fiam-employerType')).toBeNull();
+    expect(within(dialog).getByTestId('fiam-citizenship-derived')).toHaveProperty('readOnly', true);
+    expect(within(dialog).getByTestId('fiam-shifts-derived')).toHaveProperty('value', '1');
+    expect(within(dialog).getByTestId('fiam-workplaceStartedOn-derived')).toHaveProperty(
+      'value',
+      '15.03.2023'
+    );
+    await user.type(within(dialog).getByTestId('fiam-shifts'), '2');
+    await user.selectOptions(within(dialog).getByTestId('fiam-shiftLength'), '12_ore');
     await user.click(within(dialog).getByTestId('fiam-injuryType'));
     await user.type(screen.getByTestId('fiam-injuryType-search'), 'fracturi inchise');
     await user.click(screen.getByRole('option', { name: /021/ }));
@@ -336,14 +353,35 @@ describe('the FIAM dialog', () => {
     await waitFor(() =>
       expect(bodiesOf(fiamPath, 'PUT')).toEqual([
         {
-          employerType: 'unitate_principala',
-          safetyOrganization: ['servicii_externe'],
-          injuryType: '021',
-          contactAgent: '10.05.01.03',
+          expectedUpdatedAt: workAccidentFiamRecord().updatedAt,
+          answers: {
+            injuryType: '021',
+            contactAgent: '10.05.01.03',
+            shifts: 2,
+            shiftLength: '12_ore',
+          },
         },
       ])
     );
     await waitFor(() => expect(screen.queryByTestId('fiam-dialog')).toBeNull());
+  });
+
+  it('asks the specialist to reopen the dialog after a version conflict', async () => {
+    mockCase(twoPeople(), noCaseDocuments(), workAccidentFiamRecord(), {
+      [`PUT ${fiamPath}`]: () =>
+        Response.json(
+          { error: 'conflict', message: 'Refused.', reason: 'work_accident_changed' },
+          { status: 409 }
+        ),
+    });
+    const user = await openPage();
+    await openSteps(user, 'fiam');
+    await user.click(await screen.findByTestId('fiam-form-fill'));
+    const dialog = await screen.findByTestId('fiam-dialog');
+    await user.click(within(dialog).getByTestId('fiam-save'));
+    expect((await within(dialog).findByTestId('fiam-error')).textContent).toContain(
+      'Închide fereastra și deschide-o din nou'
+    );
   });
 
   it('asks for the ITM report on the ITM route and the invalidity once it is known', async () => {
@@ -354,10 +392,18 @@ describe('the FIAM dialog', () => {
     );
     const user = await openPage();
     await openSteps(user, 'fiam');
+    await user.click(await screen.findByTestId('fiam-case-fill'));
+    const shared = await screen.findByTestId('fiam-case-dialog');
+    expect(within(shared).getByTestId('fiam-itmReportNumber')).toBeTruthy();
+    expect(within(shared).getByTestId('fiam-legalForm-derived')).toHaveProperty(
+      'value',
+      'Societate cu Răspundere Limitată'
+    );
+    expect(within(shared).getByTestId('fiam-ownership')).toBeTruthy();
+    await user.click(within(shared).getByRole('button', { name: 'Renunță' }));
+
     await user.click(await screen.findByTestId('fiam-form-fill'));
     const dialog = await screen.findByTestId('fiam-dialog');
-
-    expect(within(dialog).getByTestId('fiam-itmReportNumber')).toBeTruthy();
     expect(within(dialog).getByTestId('fiam-invalidityGrade')).toBeTruthy();
   });
 });
@@ -376,7 +422,6 @@ describe('data completed after a draft was generated', () => {
     await waitFor(() => expect(fiamLines()[0]?.dataset.state).toBe('draft'));
     await user.click(screen.getByTestId('fiam-form-fill'));
     const dialog = await screen.findByTestId('fiam-dialog');
-    await user.selectOptions(within(dialog).getByTestId('fiam-employerType'), 'unitate_principala');
     await user.click(within(dialog).getByTestId('fiam-save'));
 
     expect(
@@ -412,7 +457,12 @@ describe('the FIAM annex step', () => {
     await user.click(within(dialog).getByTestId('fiam-save'));
 
     await waitFor(() =>
-      expect(bodiesOf(fiamPath, 'PUT')).toEqual([{ fiamNumber: '127/2026', hospitalDays: 4 }])
+      expect(bodiesOf(fiamPath, 'PUT')).toEqual([
+        {
+          expectedUpdatedAt: workAccidentFiamRecord().updatedAt,
+          answers: { fiamNumber: '127/2026', hospitalDays: 4 },
+        },
+      ])
     );
   });
 });
