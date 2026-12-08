@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
