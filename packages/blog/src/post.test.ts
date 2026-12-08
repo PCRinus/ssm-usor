@@ -3,7 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { BacklogEntry } from './backlog';
-import { formatPost, postMarkdown, readFrontMatter, withImage, withLede } from './post';
+import {
+  formatPost,
+  isIsoDate,
+  postMarkdown,
+  readFrontMatter,
+  withImage,
+  withLede,
+  withPublished,
+} from './post';
 
 const entry: BacklogEntry = {
   slug: 'raportul-semestrial-serviciu-extern-ssm',
@@ -167,5 +175,53 @@ describe('withLede', () => {
       lede: 'Afli tot.',
       topic: 'servicii-externe',
     });
+  });
+});
+
+describe('withPublished', () => {
+  const post = [
+    '---',
+    "title: 'Titlu: cu două puncte'",
+    'description: D',
+    "lede: 'Lede-ul articolului.'",
+    'topic: ssm',
+    'published: 2026-12-02 # draft date',
+    'sources:',
+    '  - act: oug-99-2000',
+    '    portalId: 23101',
+    "    articles: ['art. 1–11']",
+    '---',
+    '',
+    'Corpul articolului.',
+    '',
+  ].join('\n');
+
+  it('replaces only published, preserving every other byte of the front matter and body', async () => {
+    const updated = withPublished(post, '2026-12-09');
+    expect(updated).toBe(post.replace('published: 2026-12-02', 'published: 2026-12-09'));
+    expect(readFrontMatter(updated).published).toBe('2026-12-09');
+    const cleanPost = post.replace(' # draft date', '');
+    const formatted = await formatPost(cleanPost, target);
+    const bumped = withPublished(formatted, '2026-12-09');
+    expect(await formatPost(bumped, target)).toBe(bumped);
+  });
+
+  it('rewrites a quoted published date to an unquoted scalar', () => {
+    const quoted = post.replace('published: 2026-12-02', "published: '2026-12-02'");
+    expect(withPublished(quoted, '2026-12-09')).toBe(
+      post.replace('published: 2026-12-02', 'published: 2026-12-09')
+    );
+  });
+
+  it('returns the post unchanged when published already matches', () => {
+    expect(withPublished(post, '2026-12-02')).toBe(post);
+  });
+
+  it('adds published when missing and rejects invalid dates', () => {
+    const without = post.replace('published: 2026-12-02 # draft date\n', '');
+    expect(readFrontMatter(withPublished(without, '2026-12-09')).published).toBe('2026-12-09');
+    expect(isIsoDate('2026-12-09')).toBe(true);
+    expect(isIsoDate('2026-02-30')).toBe(false);
+    expect(() => withPublished(post, '2026-02-30')).toThrow(/not an ISO date/);
   });
 });

@@ -75,6 +75,34 @@ export function withLede(post: string, lede: string) {
   return `---\n${updated}---\n${text.slice(match[0].length)}`;
 }
 
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isIsoDate(value: string): boolean {
+  if (!isoDatePattern.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+// Replaces only the published scalar's characters so the rest of the front matter stays byte for
+// byte as written.
+export function withPublished(post: string, published: string) {
+  if (!isIsoDate(published)) throw new Error(`${published} is not an ISO date like 2026-12-09.`);
+  const text = post.replace(/\r\n/g, '\n');
+  const match = frontMatterPattern.exec(text);
+  if (!match) throw new Error('The post has no front matter.');
+  const yaml = match[1] ?? '';
+  const node = parseDocument(yaml).get('published', true);
+  if (isScalar(node) && String(node.value) === published) return post;
+  if (!isScalar(node) || !node.range) {
+    return `---\n${yaml}published: ${published}\n---\n${text.slice(match[0].length)}`;
+  }
+  const [start, valueEnd] = node.range;
+  let end = valueEnd;
+  while (end > start && yaml[end - 1] === '\n') end--;
+  const updated = `${yaml.slice(0, start)}${published}${yaml.slice(end)}`;
+  return `---\n${updated}---\n${text.slice(match[0].length)}`;
+}
+
 export function withBody(post: string, body: string) {
   const text = post.replace(/\r\n/g, '\n');
   const match = frontMatterPattern.exec(text);

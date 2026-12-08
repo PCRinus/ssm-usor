@@ -488,7 +488,7 @@ dry run still asks the model, which is paid, about a cent per change. From a lap
 without the model, and `SUPABASE_URL` and `SUPABASE_SECRET_KEY` point it at a hosted one.
 
 The pull request is opened, and its branch pushed, with the token of the GitHub App
-`LEGISLATION_APP_ID`, because one opened with the workflow's own token starts no CI. The App is
+`LEGISLATION_APP_CLIENT_ID`, because one opened with the workflow's own token starts no CI. The App is
 installed on this repository only, with **Contents**, **Pull requests** and **Issues** read and
 write; the token the workflow makes asks for contents and pull requests only. The checkout keeps
 no credentials, and the App's token reaches git only for the calls to GitHub (the branch's
@@ -500,7 +500,7 @@ App's, as `<app slug>[bot]`.
 
 | Name                          | Kind                  | Value                                                                       |
 | ----------------------------- | --------------------- | --------------------------------------------------------------------------- |
-| `LEGISLATION_APP_ID`          | Repository variable   | The App's id                                                                |
+| `LEGISLATION_APP_CLIENT_ID`   | Repository variable   | The App's client id                                                         |
 | `LEGISLATION_APP_PRIVATE_KEY` | Repository secret     | A private key of the App, the whole `.pem`                                  |
 | `VITE_SUPABASE_URL`           | `production` variable | Production's Supabase URL, as the deploy uses it                            |
 | `SUPABASE_SECRET_KEY`         | `production` secret   | Production's secret key: reads the changes and the run log                  |
@@ -544,17 +544,17 @@ pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by t
 rests on, and about $0.15 more for each drawing. The run's files (the law
 text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
 
-| Name                              | Kind                | Value                                                                      |
-| --------------------------------- | ------------------- | -------------------------------------------------------------------------- |
-| `LEGISLATION_APP_ID`              | Repository variable | The legislation App, which opens the pull request so that CI runs on it    |
-| `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                            |
-| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                            |
-| `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                  |
-| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret | The relay's Access service token, as for the [Worker](#legislation-worker) |
-| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret | Its secret                                                                 |
-| `DISCORD_BLOG_WEBHOOK`            | `production` secret | Optional: the blog channel's webhook; without it nothing is posted         |
-| `PIXABAY_API_KEY`                 | `production` secret | Optional: the Pixabay API key, the first source searched for a photo       |
-| `UNSPLASH_ACCESS_KEY`             | `production` secret | Optional: the Unsplash Access Key, searched when Pixabay gives no photo    |
+| Name                              | Kind                | Value                                                                               |
+| --------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| `LEGISLATION_APP_CLIENT_ID`       | Repository variable | The legislation App's client id, which opens the pull request so that CI runs on it |
+| `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                                     |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                                     |
+| `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                           |
+| `LEGISLATION_RELAY_CLIENT_ID`     | `production` secret | The relay's Access service token, as for the [Worker](#legislation-worker)          |
+| `LEGISLATION_RELAY_CLIENT_SECRET` | `production` secret | Its secret                                                                          |
+| `DISCORD_BLOG_WEBHOOK`            | `production` secret | Optional: the blog channel's webhook; without it nothing is posted                  |
+| `PIXABAY_API_KEY`                 | `production` secret | Optional: the Pixabay API key, the first source searched for a photo                |
+| `UNSPLASH_ACCESS_KEY`             | `production` secret | Optional: the Unsplash Access Key, searched when Pixabay gives no photo             |
 
 The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
 laptop the same command reads the portal directly, which answers home networks:
@@ -568,6 +568,15 @@ it reads the acts its front matter cites, as `review` does, replaces the post's 
 removes them when Sonnet draws none) and writes the SVGs beside its photo; commit them with the
 post. `--dry-run --out <folder>` writes the drawings, their pictures and the changed post to the
 folder instead. A run costs about $0.15 a drawing.
+
+`.github/workflows/blog-date.yml` (**Blog date**) runs shortly after midnight in `Europe/Bucharest`
+(at 21:05 and 22:05 UTC to cover both EEST and EET) and when started by hand from `main`. For each
+open `blog` pull request whose newly added post has a `published` date different from today
+(Bucharest time), it rewrites `published` with `pnpm --filter @ssm-usor/blog date <post.md>` and
+pushes one commit as the legislation App so that the post goes live dated the day it is merged.
+Launch posts already on `main` are never touched. By hand, `pnpm --filter @ssm-usor/blog date
+<post.md> [--date YYYY-MM-DD]` updates `published` in place while keeping every other byte of the
+front matter.
 
 The Pixabay key is free with a Pixabay account, on <https://pixabay.com/api/docs/>; the API
 allows 100 requests a minute, and a post makes about four. Photos are downloaded and served from

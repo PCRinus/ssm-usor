@@ -73,11 +73,13 @@ import {
   bodyOf,
   formatPost,
   fromPost,
+  isIsoDate,
   photoFile,
   postAssetsPath,
   postMarkdown,
   readFrontMatter,
   withBody,
+  withPublished,
 } from '../src/post';
 import { renderSvg } from '../src/render';
 import type { StepCost } from '../src/report';
@@ -86,12 +88,13 @@ import {
   discordMessage,
   drawingsSection,
   isFlagged,
+  notifyEmptyBacklog,
   pullRequestBody,
   pullRequestTitle,
   totalCost,
   verdictLine,
 } from '../src/report';
-import { flaggedClaims } from '../src/review';
+import { datedClaims, flaggedClaims } from '../src/review';
 
 // blog-draft.yml runs this weekly and by hand (ADR 047):
 //   pnpm --filter @ssm-usor/blog draft [--slug <slug>] [--dry-run] [--no-pr] [--out <dir>]
@@ -101,9 +104,10 @@ import { flaggedClaims } from '../src/review';
 //     [--alt <text>]
 //   pnpm --filter @ssm-usor/blog draw <post.md> [--dry-run] [--out <dir>]
 //   pnpm --filter @ssm-usor/blog style <slug or post.md> [--dry-run] [--out <dir>]
+//   pnpm --filter @ssm-usor/blog date <post.md> [more.md …] [--date YYYY-MM-DD]
 // blog-news.yml runs this weekly and by hand:
 //   pnpm --filter @ssm-usor/blog news [--dry-run] [--direct] [--max-items <n>]
-// All of them ask the models, which is paid; photo with --pick or --file and --alt asks none.
+// All of them ask the models, which is paid; date, and photo with --pick or --file and --alt, ask none.
 // --no-pr writes the post into --out (a new temporary folder by default) and touches neither git
 // nor GitHub; --dry-run does the same and also prints the pull request and the Discord message it
 // would send. draw --dry-run writes the drawings and the post into --out instead of the site. style
@@ -294,7 +298,7 @@ function summarize(result: ChainResult) {
     );
   }
   log(`Total $${totalCost(result.steps).toFixed(4)}. ${verdictLine(result)}.`);
-  for (const claim of flaggedClaims(result.review)) {
+  for (const claim of [...flaggedClaims(result.review), ...datedClaims(result.review)]) {
     log(
       `  ${claim.verdict}: „${claim.claim}” ${claim.article ? `(${claim.article})` : ''} ${claim.note}`
     );
@@ -322,6 +326,12 @@ async function draft(args: string[]) {
   const entry = pickEntry(entries, postExistsIn(contentDir), values.slug?.trim() || undefined);
   if (!entry) {
     log('Every backlog entry has its post; add topics to packages/blog/backlog.yaml.');
+    await notifyEmptyBacklog({
+      openPr,
+      dryRun: values['dry-run'],
+      webhook: env.DISCORD_BLOG_WEBHOOK,
+      log,
+    });
     return;
   }
   if (openPr && postExistsIn(contentDir)(entry.slug)) {
@@ -394,7 +404,7 @@ async function draft(args: string[]) {
     postMarkdown(
       entry,
       { ...result.draft, body: drawn.body },
-      result.readOn,
+      bucharestDate(new Date()),
       photo ? postImage(entry.slug, photo) : undefined
     ),
     fileURLToPath(target)
@@ -738,6 +748,33 @@ async function draw(args: string[]) {
   logCost(outcome.steps);
 }
 
+function date(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { date: { type: 'string' } },
+  });
+  if (positionals.length === 0) {
+    throw new Error('Usage: date <post.md> [more.md ...] [--date YYYY-MM-DD]');
+  }
+  const targetDate = values.date?.trim() || bucharestDate(new Date());
+  if (!isIsoDate(targetDate)) {
+    throw new Error(`--date must be an ISO date like 2026-12-09, not "${targetDate}".`);
+  }
+  const cwd = process.env.INIT_CWD ?? process.cwd();
+  for (const file of positionals) {
+    const path = resolve(cwd, file);
+    const before = readFileSync(path, 'utf8');
+    const after = withPublished(before, targetDate);
+    if (after === before) {
+      log(`${shownPath(path)}: already ${targetDate}.`);
+    } else {
+      writeFileSync(path, after);
+      log(`${shownPath(path)}: published set to ${targetDate}.`);
+    }
+  }
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'draft') await draft(args);
@@ -746,7 +783,8 @@ try {
   else if (command === 'photo') await photo(args);
   else if (command === 'draw') await draw(args);
   else if (command === 'style') await style(args);
-  else throw new Error('Usage: cli.ts draft|review|news|photo|draw|style …');
+  else if (command === 'date') date(args);
+  else throw new Error('Usage: cli.ts draft|review|news|photo|draw|style|date …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

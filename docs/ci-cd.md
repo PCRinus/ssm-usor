@@ -34,6 +34,10 @@ delays a fix that waits for a review anyway. See the
 **Blog draft** (`.github/workflows/blog-draft.yml`) drafts a blog post every Monday and by hand,
 and opens its pull request with the same App, so that this CI runs on it too. See the
 [deployment guide](deployment.md#blog-drafts).
+**Blog date** (`.github/workflows/blog-date.yml`) runs shortly after midnight Bucharest time and by
+hand, updating `published` to today on open `blog` pull requests' newly added posts with the same
+App so a merged post goes live with its merge date. See the
+[deployment guide](deployment.md#blog-drafts).
 **Blog news** (`.github/workflows/blog-news.yml`) posts the week's news for the blog to Discord
 every Friday and by hand; it opens nothing. See the
 [deployment guide](deployment.md#blog-news-scan).
