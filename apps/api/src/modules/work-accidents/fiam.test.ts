@@ -273,7 +273,7 @@ describe('the FIAM facts', () => {
       A3: 'fiam',
       B3: 'client',
       C2: 'fiam',
-      C3: 'case',
+      C3: 'fiam',
       D2: 'client',
       F11: 'fiam',
       G1: 'worker',

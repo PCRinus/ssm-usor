@@ -491,13 +491,7 @@ function fiamGaps({
   lack(employer, !client.address_line, 'B7', 'adresa sediului clientului', 'client');
   lack(employer, !answers.employerType, 'C1', 'tipul angajatorului', 'fiam');
   lack(employer, !choice.legalForm, 'C2', 'forma juridică', 'fiam');
-  lack(
-    employer,
-    !choice.ownership,
-    'C3',
-    'forma de proprietate',
-    accident.ownership_form ? 'fiam' : 'case'
-  );
+  lack(employer, !choice.ownership, 'C3', 'forma de proprietate', 'fiam');
   lack(employer, !client.caen_code, 'D1', 'codul CAEN al clientului', 'client');
   lack(employer, headcount === null, 'D2', 'numărul de angajați al clientului', 'client');
   lack(employer, !accident.unit_caen, 'D3', 'codul CAEN al unității', 'case');
