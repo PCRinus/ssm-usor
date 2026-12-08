@@ -172,7 +172,6 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
       takenOn: null,
       takenBy: null,
       pageCount: row.page_count,
-      workplace: row.employees?.client_workplaces?.name ?? null,
       text: row.statement_text,
       certifiedBy: null,
     },

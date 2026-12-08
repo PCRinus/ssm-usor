@@ -299,7 +299,6 @@ function statementFacts(
     pageCount: null,
     takenOn: statement.filed_at ? romanianDay(statement.filed_at) : null,
     takenBy: certifier,
-    workplace: worker?.client_workplaces?.name ?? null,
     text: statement.statement_text,
     certifiedBy: certifier,
     declarant: statementDeclarant(statement, worker, clientName),

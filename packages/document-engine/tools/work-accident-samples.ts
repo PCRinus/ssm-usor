@@ -132,7 +132,6 @@ export const fullContext: WorkAccidentDocumentContext = {
     takenOn: '2026-12-04',
     takenBy: 'Cristina Dobre',
     pageCount: 2,
-    workplace: 'curtea Imobiliara Nord S.R.L.',
     text: 'Pe 3 decembrie 2026, în jurul orei 10:40, livram colete la sediul Imobiliara Nord S.R.L. Am oprit autoutilitara lângă rampa de descărcare și am coborât coletul cu rampa hidraulică.\nCând am făcut un pas înapoi ca să închid ușa, am călcat în gura de scurgere din spatele mașinii, care nu avea capac. Nu am văzut-o, pentru că era acoperită de frunze. Am căzut și m-am lovit la glezna dreaptă.\nColegul meu, Daniel Stan, a sunat la 112 și am fost dus la spital.',
     certifiedBy: 'Cristina Dobre',
   },

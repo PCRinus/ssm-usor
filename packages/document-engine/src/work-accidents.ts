@@ -154,7 +154,6 @@ export interface WorkAccidentDocumentContext {
     /** The commission member, or inspector, the statement was given before. */
     takenBy: string | null;
     pageCount: number | null;
-    workplace: string | null;
     text: string | null;
     /** The member who certifies the typed copy (art. 123 h)). */
     certifiedBy: string | null;
@@ -467,7 +466,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
       pageCount: count(statement?.pageCount),
       takenOn: day(statement?.takenOn),
       takenBy: text(statement?.takenBy),
-      workplace: text(statement?.workplace ?? event.place.name),
+      workplace: text(event.place.name),
       workplaceAddress: text(event.place.address),
       text: text(statement?.text),
       certifiedBy: text(statement?.certifiedBy),

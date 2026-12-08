@@ -29,7 +29,7 @@ describe('the statement’s merge data', () => {
     expect(data.statement.declarant.identity.series).toBe('pașaport');
   });
 
-  it('prints the employer, the event and the declarant’s workplace as the case documents do', () => {
+  it('prints the employer, the event and the event’s workplace as the case documents do', () => {
     const {
       client,
       event,
@@ -39,7 +39,7 @@ describe('the statement’s merge data', () => {
       'Sediul: Str. Depozitului 3, Cluj-Napoca, Cluj · CUI RO12345678 · Nr. Reg. Com. J12/345/2015'
     );
     expect(event.place).toBe('rampa 2, Depozit Cluj, Str. Depozitului 3, Cluj-Napoca, Cluj');
-    expect(printed.workplace).toBe('Magazia de piese');
+    expect(printed.workplace).toBe('Depozit Cluj');
   });
 
   it('names the outside company where the event happened outside the client', () => {
