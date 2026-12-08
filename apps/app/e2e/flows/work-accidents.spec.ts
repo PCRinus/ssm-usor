@@ -1,15 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Locator, type Page, test } from '@playwright/test';
 import {
+  addCalendarDays,
+  addRomanianWorkingDays,
   type CreateWorkAccidentRequest,
+  printedDate,
   romanianCalendarDay,
   workAccidentCaseDocumentResponseSchema,
   workAccidentCaseDocumentsResponseSchema,
   workAccidentCaseResponseSchema,
   workAccidentSendingResponseSchema,
 } from '@ssm-usor/contracts';
+import { workAccidentFiamResponseSchema } from '@ssm-usor/contracts/work-accident-fiam';
 import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
 
 import {
@@ -635,7 +639,7 @@ async function routeFixture(request: APIRequestContext, name: string) {
       )
     ).case;
   }
-  return { owner, organizationId, clientId, employeeId, api, create };
+  return { owner, organizationId, clientId, employeeId, api, create, admin };
 }
 
 const casePage = (clientId: string, caseId: string) =>
@@ -648,17 +652,27 @@ const examplePdf = (name: string) => ({
   buffer: Buffer.from('%PDF-1.7\n'),
 });
 
-async function captureCase(page: Page, name: string) {
-  const destination = process.env.WORK_ACCIDENT_C2_SCREENSHOTS;
+async function captureCase(
+  page: Page,
+  name: string,
+  destination = process.env.WORK_ACCIDENT_C2_SCREENSHOTS,
+  focus?: Locator
+) {
   if (!destination) return;
   const previous = page.viewportSize()!;
   for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: width === 1440 ? 1050 : 844 });
+    await page.setViewportSize({ width, height: width === 1440 || focus ? 1050 : 844 });
     await page.evaluate(() => {
       for (const element of document.querySelectorAll<HTMLElement>('*')) {
         if (element.scrollTop) element.scrollTop = 0;
       }
       window.scrollTo(0, 0);
+    });
+    await focus?.evaluate((element) => {
+      const previousMargin = element.style.scrollMarginTop;
+      element.style.scrollMarginTop = '4.5rem';
+      element.scrollIntoView({ block: 'start' });
+      element.style.scrollMarginTop = previousMargin;
     });
     await page.screenshot({
       path: join(destination, `${name}-${width}.png`),
@@ -669,12 +683,16 @@ async function captureCase(page: Page, name: string) {
   await page.setViewportSize(previous);
 }
 
-test('moves a case to ITM and back, and receives the ITM report with its date and number', async ({
+test('moves a case to ITM and back, and generates the FIAM from the uploaded report', async ({
   page,
   request,
 }) => {
-  const { owner, clientId, api, create } = await routeFixture(request, 'itm-route');
-  const accident = await create({ sceneChanged: true });
+  const { owner, clientId, api, create, admin } = await routeFixture(request, 'itm-route');
+  const receipt = addCalendarDays(romanianCalendarDay(new Date()), -10);
+  const accident = await create({
+    sceneChanged: true,
+    occurredAt: `${addCalendarDays(receipt, -2)}T06:40:00Z`,
+  });
   const path = `/${accident.id}`;
   for (const step of ['communication', 'scene_note']) {
     await api(`${path}/steps/${step}`, 'PATCH', { completed: true });
@@ -709,6 +727,14 @@ test('moves a case to ITM and back, and receives the ITM report with its date an
   await expect(inspector.getByText('Schiță rampă.pdf')).toBeVisible();
 
   const report = caseStep(page, 'itm_report');
+  const fiam = caseStep(page, 'fiam');
+  const fiamGaps = fiam.getByTestId('fiam-form-gaps');
+  await fiam.getByTestId('work-accident-step-toggle').click();
+  const reportGap = fiamGaps.getByRole('link', { name: 'Procesul-verbal de cercetare de la ITM' });
+  await expect(reportGap).toBeVisible();
+  expect(await reportGap.getAttribute('href')).toBe(
+    `#${await report.getByTestId('work-accident-step-toggle').getAttribute('id')}`
+  );
   await report.getByTestId('work-accident-step-toggle').click();
   await report.getByTestId('work-accident-step-upload').click();
   dialog = page.getByTestId('work-accident-evidence-dialog');
@@ -716,14 +742,58 @@ test('moves a case to ITM and back, and receives the ITM report with its date an
     .getByTestId('work-accident-evidence-file')
     .setInputFiles(examplePdf('Proces-verbal ITM.pdf'));
   await dialog.getByTestId('work-accident-report-number').fill('CJ-492');
-  await dialog.getByTestId('work-accident-report-date').fill(printed(new Date()));
+  await dialog.getByTestId('work-accident-report-date').fill(printedDate(receipt));
   await dialog.getByTestId('work-accident-evidence-save').click();
   await expect(report).toHaveAttribute('data-state', 'done');
   await expect(report.getByText(/CJ-492/)).toBeVisible();
-  await expect(caseStep(page, 'fiam')).toHaveAttribute('data-state', 'due');
-  await caseStep(page, 'scene_changes').getByTestId('work-accident-step-toggle').click();
+  const due = printedDate(addRomanianWorkingDays(receipt, 3));
+  await expect(fiam).toHaveAttribute('data-state', 'overdue');
+  await expect(fiam.getByTestId('work-accident-step-deadline')).toContainText(due);
+  await expect(reportGap).toHaveCount(0);
+  await fiam.getByTestId('fiam-case-fill').click();
+  const common = page.getByTestId('fiam-case-dialog');
+  const number = common.getByTestId('fiam-itmReportNumber-derived');
+  const receivedOn = common.getByTestId('fiam-itmReportReceivedOn-derived');
+  await expect(number).toHaveValue('CJ-492');
+  await expect(number).not.toBeEditable();
+  await expect(receivedOn).toHaveValue(printedDate(receipt));
+  await expect(receivedOn).not.toBeEditable();
+  await expect(
+    common.getByText('Din pasul „Procesul-verbal de cercetare de la ITM”').first()
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(common).toBeHidden();
+
+  const line = fiam.getByTestId('work-accident-document');
+  await line.getByTestId('work-accident-document-generate').click();
+  await expect(line).toHaveAttribute('data-state', 'draft');
+  const documents = workAccidentCaseDocumentsResponseSchema.parse(await api(`${path}/documents`));
+  const revision = documents.documents.find(({ typeKey }) => typeKey === 'work_accident_fiam')!
+    .revisions[0]!;
+  const stored = await admin
+    .from('document_revisions')
+    .select('data_snapshot')
+    .eq('id', revision.id)
+    .single();
+  expect(stored.error).toBeNull();
+  expect(stored.data?.data_snapshot).toMatchObject({
+    case: { reportNumber: 'CJ-492', reportDate: printedDate(receipt) },
+  });
   await inspector.getByTestId('work-accident-step-toggle').click();
   await captureCase(page, 'itm');
+  if (process.env.WORK_ACCIDENT_S1_SCREENSHOTS) {
+    await captureCase(page, 'itm-fiam', process.env.WORK_ACCIDENT_S1_SCREENSHOTS, report);
+  }
+
+  await page.goto(`/clienti/${clientId}`);
+  const homeRow = page
+    .getByTestId('client-section')
+    .and(page.locator('[data-key="workAccidents"]'));
+  await expect(homeRow.getByTestId('client-section-state')).toContainText(/FIAM/i);
+  await expect(homeRow.getByTestId('client-section-state')).toContainText(due);
+  await page.goto('/dashboard');
+  const tile = page.getByTestId('dashboard-todo-work-accident').filter({ hasText: 'FIAM' });
+  await expect(tile).toContainText(due);
 });
 
 test('records an uploaded minor accident report and shows its annex 17 register', async ({
@@ -749,6 +819,7 @@ test('records an uploaded minor accident report and shows its annex 17 register'
   await expect(caseStep(page, 'dossier_to_itm')).toContainText('Dosarul cerut de ITM');
   await expect(caseStep(page, 'registers')).toContainText('anexa 17');
   await expect(caseStep(page, 'fiam')).toHaveCount(0);
+  await expect(caseStep(page, 'fiam_annex')).toHaveCount(0);
   await caseStep(page, 'communication').getByTestId('work-accident-step-toggle').click();
   await captureCase(page, 'minor');
 });
@@ -826,13 +897,13 @@ test('opens from a certificate, lists its overdue communication and archives a m
   await captureCase(page, 'archived');
 });
 
-test('reopens a registered case for a changed consequence and keeps the issued revision', async ({
+test('uses the follow-up ITM report for the new FIAM and annex while keeping the issued revision', async ({
   page,
   request,
 }) => {
   test.skip(!process.env.GOTENBERG_URL, 'The issued revision needs the PDF converter.');
   test.setTimeout(90_000);
-  const { owner, clientId, api, create } = await routeFixture(request, 'follow-up');
+  const { owner, clientId, api, create, admin } = await routeFixture(request, 'follow-up');
   const accident = await create({ routeOverride: 'itm' });
   const path = `/${accident.id}`;
   const victim = accident.victims[0]!;
@@ -883,9 +954,42 @@ test('reopens a registered case for a changed consequence and keeps the issued r
   await expect(page.getByTestId('work-accident-evidence')).toContainText(
     'Proces-verbal inițial.pdf'
   );
+  const fiamPath = `${path}/victims/${victim.id}/fiam`;
+  const waiting = workAccidentFiamResponseSchema.parse(await api(fiamPath));
+  expect(waiting.itmReport).toBeNull();
+  expect(waiting.gaps.form).toContainEqual(expect.objectContaining({ source: 'itm_report' }));
+  await captureCase(page, 'reopened');
+
+  const receipt = romanianCalendarDay(new Date());
+  const followup = new URLSearchParams({
+    purpose: 'itm_report',
+    fileName: 'Proces-verbal de completare.pdf',
+    explanation: 'Procesul-verbal de completare de la ITM',
+    reportNumber: 'ITM-301',
+    reportReceivedOn: receipt,
+  });
+  await api(
+    `${path}/evidence?${followup}`,
+    'POST',
+    examplePdf('Proces-verbal de completare.pdf').buffer,
+    201
+  );
+  for (const type of ['work_accident_fiam', 'work_accident_fiam_annex']) {
+    const updated = workAccidentCaseDocumentResponseSchema.parse(
+      await api(`${path}/documents/${type}/generate`, 'POST', { victimId: victim.id })
+    ).document;
+    const stored = await admin
+      .from('document_revisions')
+      .select('data_snapshot')
+      .eq('id', updated.revisions[0]!.id)
+      .single();
+    expect(stored.error).toBeNull();
+    expect(stored.data?.data_snapshot).toMatchObject({
+      itmReport: { number: 'ITM-301', receivedOn: receipt },
+    });
+  }
   const documents = workAccidentCaseDocumentsResponseSchema.parse(await api(`${path}/documents`));
   expect(documents.documents.find(({ id }) => id === generated.id)?.revisions).toMatchObject([
     { id: revision.id, revision: 1, status: 'issued', hasPdf: true },
   ]);
-  await captureCase(page, 'reopened');
 });

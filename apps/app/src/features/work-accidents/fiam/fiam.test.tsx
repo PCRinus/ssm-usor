@@ -427,17 +427,28 @@ describe('the FIAM dialog', () => {
     );
   });
 
-  it('asks for the ITM report on the ITM route and the invalidity once it is known', async () => {
+  it('shows the received ITM report as read-only and asks for invalidity once it is known', async () => {
     mockCase(
-      twoPeople(),
+      workAccidentCaseRecord({ routeOverride: 'itm' }, { now }),
       noCaseDocuments(),
-      workAccidentFiamRecord({ route: 'itm', incapacityOutcome: 'invalidity' })
+      workAccidentFiamRecord({
+        route: 'itm',
+        itmReport: { number: 'CJ-492', receivedOn: '2026-12-08' },
+        incapacityOutcome: 'invalidity',
+      })
     );
     const user = await openPage();
     await openSteps(user, 'fiam');
     await user.click(await screen.findByTestId('fiam-case-fill'));
     const shared = await screen.findByTestId('fiam-case-dialog');
-    expect(within(shared).getByTestId('fiam-itmReportNumber')).toBeTruthy();
+    expect(within(shared).getByTestId('fiam-itmReportNumber-derived')).toMatchObject({
+      value: 'CJ-492',
+      readOnly: true,
+    });
+    expect(within(shared).getByTestId('fiam-itmReportReceivedOn-derived')).toMatchObject({
+      value: '08.12.2026',
+      readOnly: true,
+    });
     expect(within(shared).getByTestId('fiam-legalForm-derived')).toHaveProperty(
       'value',
       'Societate cu Răspundere Limitată'
