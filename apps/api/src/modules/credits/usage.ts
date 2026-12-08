@@ -199,36 +199,34 @@ export function importCharges(store: CreditsStore, now: () => Date = () => new D
 
 export type ImportCharges = ReturnType<typeof importCharges>;
 
-async function chargeStandaloneRead(
-  store: CreditsStore,
-  input: {
-    organizationId: string;
-    key: string;
-    kind: 'safety_sheet';
-    credits: number;
-  },
-  policy: CreditPolicy
-): Promise<StartCharge> {
-  const result = await store.charge({ ...input, policy, importId: null, require: true });
-  if (!result.refused) return { started: true };
-  return {
-    started: false,
-    short: {
-      needed: input.credits,
-      left: (result.balance ?? 0) + result.giftLeft,
-      renewsAt: renewsAt(policy),
-    },
-  };
-}
-
+/**
+ * One reading of a safety data sheet, refused unless the balance covers it, and given back when
+ * it fails or the file is refused (ADR 030).
+ */
 export function safetySheetCharges(store: CreditsStore, now: () => Date = () => new Date()) {
   return {
-    charge: async (organizationId: string, key: string) =>
-      chargeStandaloneRead(
-        store,
-        { organizationId, key, kind: 'safety_sheet', credits: importCredits.safetySheet },
-        creditPolicy(await store.subscription(organizationId), now())
-      ),
+    async charge(organizationId: string, key: string): Promise<StartCharge> {
+      const policy = creditPolicy(await store.subscription(organizationId), now());
+      const credits = importCredits.safetySheet;
+      const result = await store.charge({
+        organizationId,
+        policy,
+        kind: 'safety_sheet',
+        credits,
+        importId: null,
+        key,
+        require: true,
+      });
+      if (!result.refused) return { started: true };
+      return {
+        started: false,
+        short: {
+          needed: credits,
+          left: (result.balance ?? 0) + result.giftLeft,
+          renewsAt: renewsAt(policy),
+        },
+      };
+    },
     refund: (key: string) => store.refundSafetySheet(key),
   };
 }
