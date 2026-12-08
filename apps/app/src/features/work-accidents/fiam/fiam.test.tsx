@@ -6,32 +6,32 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { WorkAccidentFiamResponse } from '@/api/generated/api';
-import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
-import { authFixture, makeSession } from '@/test/auth-fixture';
-import { mountApp } from '@/test/mount';
-import { clientId, clientRecord, workplaceListItem } from '@/test/records';
+import { bodiesOf, installFetchMock, requestsTo } from '@/test/api';
 import { replayedInput, replayedText } from '@/test/replay';
 import {
   caseDocumentRecord,
   type CaseDocumentsRecord,
   caseRevisionRecord,
-  caseSideRequest,
   noCaseDocuments,
   victimId,
   workAccidentCaseRecord,
   workAccidentFiamRecord,
-  workAccidentId,
   workAccidentVictimRecord,
 } from '@/test/work-accident-fixture';
+import {
+  type CaseAnswer,
+  mockWorkAccidentCase,
+  openWorkAccidentPage,
+  workAccidentCasePath,
+} from '@/test/work-accident-page';
 
 import { FiamCodePicker, FiamCodesPicker } from './fiam-code-picker';
 
 installFetchMock();
 
-const casePath = `/clients/${clientId}/work-accidents/${workAccidentId}`;
+const casePath = workAccidentCasePath;
 const documentsPath = `${casePath}/documents`;
 const fiamPath = `${casePath}/victims/${victimId}/fiam`;
-const casePage = `/clienti/${clientId}/accidente-de-munca/${workAccidentId}`;
 const now = new Date('2026-12-08T09:00:00Z');
 const otherVictimId = '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e';
 
@@ -173,28 +173,18 @@ function mockCase(
   accident: WorkAccidentCase,
   documents: CaseDocumentsRecord = noCaseDocuments(),
   fiam: WorkAccidentFiamResponse = workAccidentFiamRecord(),
-  answers: Record<string, (body: unknown) => Response> = {}
+  answers: Record<string, CaseAnswer> = {}
 ) {
-  mockApi((init, url) => {
-    const method = init?.method ?? 'GET';
-    const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : null;
-    const answer = answers[`${method} ${url.pathname}`];
-    if (answer) return answer(body);
-    if (url.pathname === fiamPath && method === 'GET') return Response.json(fiam);
-    const side = caseSideRequest(url, method, documents);
-    if (side) return side;
-    if (url.pathname === `/clients/${clientId}`) return Response.json({ client: clientRecord() });
-    if (url.pathname === `/clients/${clientId}/workplaces`) {
-      return Response.json({ items: [workplaceListItem()] });
-    }
-    if (url.pathname === casePath && method === 'GET') return Response.json({ case: accident });
+  mockWorkAccidentCase(accident, {
+    answers,
+    documents,
+    route: (method, url) =>
+      url.pathname === fiamPath && method === 'GET' ? Response.json(fiam) : undefined,
   });
 }
 
 async function openPage() {
-  const user = userEvent.setup();
-  mountApp(authFixture(makeSession()).client, casePage);
-  await screen.findByTestId('work-accident-page');
+  const user = await openWorkAccidentPage();
   await waitFor(() => expect(requestsTo(documentsPath)).not.toHaveLength(0));
   return user;
 }
