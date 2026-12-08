@@ -48,6 +48,7 @@ sources:
   - apps/api/src/modules/sms-usage/policy.ts
   - apps/app/src/features/subscription/credits-copy.ts
   - apps/api/src/modules/credits/policy.ts
+  - apps/api/src/modules/portal/statement-id-read.ts
   - docs/architecture/adr-030-import-from-documents.md
   - apps/api/src/modules/extras/policy.ts
   - apps/app/src/features/subscription/extras-copy.ts
@@ -155,7 +156,7 @@ Din 80 %, o bandă galbenă deasupra paginii le spune tuturor membrilor câte co
 
 ### Creditele AI
 
-Cu creditele AI, inteligența artificială citește documentația și fișele pe care le ai deja, iar tu verifici ce a citit înainte să se salveze. Documentele unui client folosesc 25 de credite AI, plus unul pentru fiecare pagină scanată; un document scris pe calculator, cum e unul din Word, intră în cele 25. Fiecare fotografie a unei fișe folosește unul.
+Cu creditele AI, inteligența artificială citește documentația și fișele pe care le ai deja, iar tu verifici ce a citit înainte să se salveze. Documentele unui client folosesc 25 de credite AI, plus unul pentru fiecare pagină scanată; un document scris pe calculator, cum e unul din Word, intră în cele 25. Fiecare fotografie a unei fișe folosește unul. Când un lucrător fotografiază buletinul în portal, pentru declarația dintr-o cercetare, citirea lui folosește tot un credit AI; dacă buletinul nu se poate citi, creditul se întoarce. Fără credite, lucrătorul completează datele de mână.
 
 Câte credite AI ai:
 
