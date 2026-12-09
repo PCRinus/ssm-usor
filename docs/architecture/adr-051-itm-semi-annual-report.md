@@ -24,7 +24,7 @@ The law was read on 2026-12-02 and 2026-12-10 in the consolidation of 07.03.2022
 
 **No online filing exists.** A service files on paper or by email. A draft emergency ordinance of 17 Nov 2026 would create an online inbox of the Labour Inspection (SPV-IM). It was not adopted when last checked (4 Dec 2026), and it does not name this report.
 
-**The ITMs' own forms.** All 42 ITMs were checked on 2026-12-02 and 2026-12-09 (Ialomița and Vaslui could not be). Several publish or send a form of their own. Every one keeps the 18 columns of anexa nr. 10; they differ in the header, in how cells are filled and in the file type:
+**The ITMs' own forms.** All 42 ITMs were checked on 2026-12-02 and 2026-12-09 (Ialomița and Vaslui could not be). Several publish or send a form of their own. Every one keeps the 18 columns, numbered 0 to 17, of anexa nr. 10; they differ in the header, in how cells are filled and in the file type:
 
 | Format                    | ITMs                                                | Evidence                                                                                                          | How it differs from anexa nr. 10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ Its document engine writes Word only, and the PDF converter takes Word only.
 
 ### One report per semester, on the organization
 
-A **semi-annual report** (_raportul semestrial de activitate_) belongs to the organization, not to a client: one per semester, S1 (January–June) or S2 (July–December) of a year. Only owners open it. Like the certificate of authorization, it is the service's own filing, not a client's document, and it lists every client with the hours spent on it.
+A **semi-annual report** (_raportul semestrial de activitate_) belongs to the organization, not to a client: one per semester, S1 (January–June) or S2 (July–December) of a year, by the calendar in Romanian time (Europe/Bucharest): an event or an issue dated by a timestamp falls in the semester of its Romanian day. Only owners open it. Like the certificate of authorization, it is the service's own filing, not a client's document, and it lists every client with the hours spent on it.
 
 The report is in every plan. ADR 029 says a plan is about scale and team, never about compliance, and this report is the service's legal duty. Gating it was considered and left for later.
 
@@ -82,8 +82,10 @@ The app computes every value of the report from what it holds, at the moment the
 The values aim at what happened, not at what was practical on paper. The contact's practice was weighed and set aside where the app knows better:
 
 - **Which clients.** Every client served at any time in the semester, one row per client, written once.
-  - A client is served from its service contract's start date. A non-renewing contract ends after its duration, and archiving the client also ends it.
-  - When the app is set up and clients are typed in, their records are created after the work began, so the date a client was created or promoted never counts. A client without a contract counts as served.
+  - A client is served from its service contract's start date. A non-renewing contract ends on its start date plus its duration, less one day, as the organization's statuses already count it. Archiving the client also ends it.
+  - A client whose contract covers fire safety only is left out: the report is about occupational safety.
+  - When the app is set up and clients are typed in, their records are created after the work began, so the date a client was created or promoted never counts.
+  - A client without a contract is served from its first recorded work (a training, a test, an issued document or an accident case), until it is archived. Without any recorded work, it is left out.
   - A member can exclude or include any client by hand.
   - A client that ended in May got work from January to May, and the report is about that work.
   - Clients with no work in the semester appear with zeros.
@@ -94,10 +96,12 @@ The values aim at what happened, not at what was practical on paper. The contact
 - **Col. 5, participants.** The distinct employees with an occupational safety training of any phase, or a test, dated in the semester. It counts trainings of any source, the paper ones included: a training dated in the semester was held in it.
 - **Col. 1, activities.** The points of art. 15 (1) the app sees done for the client in the semester, from the table below, as "Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006". A client with nothing seen gets an empty cell to fill in. One phrase for every client was rejected: it claims work that was not done, in a report the service signs.
 - **Cols. 6–12, events.** The accident cases of ADR 050 whose event happened in the semester:
-  - **Col. 8:** minor accidents.
-  - **Col. 9:** other work accidents.
-  - **Col. 10:** commuting and road accidents.
-  - **Col. 11:** dangerous incidents.
+  - **Col. 8:** an accident case whose victims are all minor (`consequence` `minor`).
+  - **Col. 9:** an accident case with at least one victim whose consequence is temporary incapacity, invalidity or death.
+  - **Col. 10:** a commuting or road case, whatever the consequence.
+  - **Col. 11:** a dangerous incident.
+  - **An accident whose consequence is not yet known** counts in col. 6 but in no type column. Col. 17 notes it as an event whose character is not yet settled, as Bihor's instructions ask.
+  - **A case ended as „Nu este accident de muncă” or „Declarație arhivată”** counts nowhere.
   - **Col. 12:** occupational diseases, which the app does not record, so the specialist types them.
   - **Col. 6 ("Da"):** the sum of cols. 8–12.
   - **Col. 7 ("Nu"):** 0 in the formats that ask for counts. Timiș's instructions say so. The standard format marks an X under Da or Nu instead, below.
@@ -105,7 +109,7 @@ The values aim at what happened, not at what was practical on paper. The contact
 
   Cases count, not victims.
 
-- **Col. 13, cause.** For a case with a FIAM, the causes written in it. Otherwise typed.
+- **Col. 13, cause.** For a case with a FIAM, the causes chosen in it, as their text (Caraș-Severin's format takes their codes). Otherwise typed.
 - **Col. 14, person.** The members who did the work: the trainers of the semester's trainings who are members (through their trainer signature slot, or a trainer name equal to a member's), and the members who issued the semester's documents. Several names are separated by commas. Trainings held by the client's own managers are not the service's work, but the app cannot always tell them apart, so the cell stays open to correction.
 - **Col. 15, time allocated.** Hours with at most one decimal:
   - The duration of the client's occupational safety trainings held in the semester, once per training, not per attendee.
@@ -114,7 +118,7 @@ The values aim at what happened, not at what was practical on paper. The contact
 - **Col. 16, ITM controls.** Typed. The app keeps no record of controls. The meaning follows the format, below.
 - **Col. 17, remarks.** Typed, empty by default.
 - **Filling a whole column.** A member can type one value into every row of a column at once, as overrides: a phrase for col. 1, a number of hours, a word for col. 16. A service that starts using the app partway through a semester has few records for it, and its first report would otherwise be filled in row by row.
-- **The TOTAL row.** The sums of cols. 6–12 and 15, and in col. 14 the number of distinct people named in the rows. In an Excel format the sums are formulas, so a sheet edited by hand adds up again.
+- **The TOTAL row.** The sums of cols. 6–12 and 15 (in the standard format, cols. 6 and 7 count the rows marked Da and Nu), and in col. 14 the number of distinct people named in the rows. In an Excel format the sums are formulas, so a sheet edited by hand adds up again.
 
 **Which documents count as which point of art. 15 (1).** Only an issued revision counts, dated by its issue in the semester; drafts and covers count for nothing. A bulk regeneration writes drafts, so it counts only when someone issues them. The mapping, for Mircea to check:
 
@@ -170,7 +174,7 @@ The report's own **registration number and date**, footnote \*1), are the servic
 
 ### Formats: the ITM's own where we have it, ours everywhere else
 
-A **report format** (_modelul raportului_) is the layout and the filling rules of one ITM. The app ships five:
+A **report format** (_modelul raportului_) is the layout and the filling rules of one ITM. Five are planned. Until a county's format is built, that county gets the standard:
 
 | Format            | Default for                                                                                               | File  |
 | ----------------- | --------------------------------------------------------------------------------------------------------- | ----- |
@@ -235,7 +239,7 @@ The Excel file is not signed. It travels beside the signed PDF, for the ITMs tha
 - the slots `legal_representative` and `head_of_service` are added;
 - the evidence row is the one of ADR 023;
 - the file is stored under `{organizationId}/itm-reports/{year}-{half}/`;
-- for a format made from an .xlsx, the PDF the converter returns has no form fields for the signatures to fill. Where the signature boxes go on that PDF is left open until step 6.
+- for a format made from an .xlsx, the PDF the converter returns has no form fields, and the signer signs only an existing empty field. The app adds the two empty signature fields to that PDF before signing starts, under the two signature labels, which the template keeps at a fixed place after the TOTAL row. If step 6 shows that cannot be done reliably, the signed PDF of an Excel format is drawn from a Word twin of the same layout.
 
 ### Sent, and the reminder
 
