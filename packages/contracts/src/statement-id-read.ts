@@ -24,6 +24,7 @@ export const portalStatementIdReadSchema = z.object({
   number: z.string().nullable(),
   issuer: z.string().nullable(),
   issuedOn: z.iso.date().nullable(),
+  expiresOn: z.iso.date().nullable(),
   remainingReads: z.int().min(0).max(statementIdReadLimits.maxReads),
 });
 

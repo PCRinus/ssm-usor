@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import {
   importErrorReasons,
   type PortalStatementIdRead,
+  romanianCalendarDay,
   statementIdReadErrorReasons,
   statementIdReadLimits,
 } from '@ssm-usor/contracts';
@@ -12,6 +13,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import { readPortalStatementId } from '@/api/generated/api';
 import { apiErrorReason } from '@/api/http';
+import { useFormatDate } from '@/lib/format';
 import { useApiRequest } from '@/lib/request';
 
 export type StatementIdReadFields = PortalStatementIdRead;
@@ -38,6 +40,7 @@ function PhotoReader({
   onLimitReached,
 }: StatementIdPhotoProps) {
   const { t } = useLingui();
+  const formatDate = useFormatDate();
   const apiRequest = useApiRequest();
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
@@ -47,6 +50,9 @@ function PhotoReader({
   const [error, setError] = useState<
     'tooLarge' | 'unavailable' | 'unreadable' | 'limitReached' | null
   >(null);
+  const [expiry, setExpiry] = useState<Pick<StatementIdReadFields, 'format' | 'expiresOn'> | null>(
+    null
+  );
 
   if (remainingReads !== syncedRemaining) {
     setSyncedRemaining(remainingReads);
@@ -83,6 +89,9 @@ function PhotoReader({
       });
       if (!controller.signal.aborted) {
         setRemaining(result.remainingReads);
+        // The electronic card prints its expiry on the front only, so reading its back keeps it.
+        if (result.expiresOn) setExpiry(result);
+        else if (expiry?.format !== result.format) setExpiry(null);
         onRead(result, photo);
       }
     } catch (failure) {
@@ -112,6 +121,10 @@ function PhotoReader({
     unreadable: t`Nu am putut citi buletinul. Completează datele de mână.`,
   };
   const status = error ? errors[error] : exhausted ? errors.limitReached : null;
+  const expiredOn =
+    expiry?.expiresOn && expiry.expiresOn < romanianCalendarDay(new Date())
+      ? expiry.expiresOn
+      : null;
 
   return (
     <div>
@@ -143,6 +156,14 @@ function PhotoReader({
       <p role="status" className="text-muted-foreground text-sm [&:not(:empty)]:mt-2">
         {status}
       </p>
+      {expiredOn && (
+        <p
+          data-testid="statement-id-expired"
+          className="mt-2 rounded-md bg-warning px-2.5 py-1.5 text-[0.8125rem] text-warning-foreground"
+        >
+          {t`Buletinul din fotografie a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, fotografiază-l pe acela.`}
+        </p>
+      )}
       {!exhausted && (
         <p
           data-testid="statement-id-reads-remaining"

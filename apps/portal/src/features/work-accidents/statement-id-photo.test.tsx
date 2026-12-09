@@ -22,6 +22,7 @@ const reading: PortalStatementIdRead = {
   number: '000321',
   issuer: 'SPCLEP Cluj-Napoca',
   issuedOn: null,
+  expiresOn: null,
   remainingReads: 4,
 };
 const photo = new File(['mock'], 'invented.jpg', { type: 'image/jpeg' });
@@ -100,6 +101,44 @@ describe(StatementIdPhoto, () => {
     expect(screen.getByTestId('statement-id-reads-remaining').textContent).toBe(
       'Mai ai 4 încercări.'
     );
+  });
+
+  it('warns about a card that has expired and drops the warning for a valid one', async () => {
+    const { picker } = mountReader();
+    read.mockResolvedValueOnce({ ...reading, expiresOn: '2020-03-12' });
+    await userEvent.upload(picker, photo);
+    await waitFor(() =>
+      expect(screen.getByTestId('statement-id-expired').textContent).toBe(
+        'Buletinul din fotografie a expirat pe 12 martie 2020. Dacă ai deja unul nou, fotografiază-l pe acela.'
+      )
+    );
+    expect(screen.getByRole('status').textContent).toBe('');
+
+    read.mockResolvedValueOnce({ ...reading, format: 'electronic', expiresOn: '2099-10-05' });
+    await userEvent.upload(picker, photo);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByTestId('statement-id-expired')).toBeNull());
+  });
+
+  it('keeps the expiry warning when the back of the same card is read next', async () => {
+    const { picker } = mountReader();
+    read.mockResolvedValueOnce({ ...reading, format: 'electronic', expiresOn: '2020-03-12' });
+    await userEvent.upload(picker, photo);
+    await screen.findByTestId('statement-id-expired');
+
+    read.mockResolvedValueOnce({ ...reading, format: 'electronic', expiresOn: null });
+    await userEvent.upload(picker, photo);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
+      ).toBe(false)
+    );
+    expect(screen.getByTestId('statement-id-expired')).toBeTruthy();
+
+    read.mockResolvedValueOnce({ ...reading, format: 'old', expiresOn: null });
+    await userEvent.upload(picker, photo);
+    await waitFor(() => expect(screen.queryByTestId('statement-id-expired')).toBeNull());
   });
 
   it('disables the button when the last read brings remainingReads to zero', async () => {

@@ -1910,6 +1910,8 @@ export interface PortalStatementIdRead {
   issuer: string | null;
   /** @nullable */
   issuedOn: string | null;
+  /** @nullable */
+  expiresOn: string | null;
   /**
    * @minimum 0
    * @maximum 5

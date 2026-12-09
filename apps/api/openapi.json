@@ -28328,6 +28328,11 @@
             "nullable": true,
             "format": "date"
           },
+          "expiresOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
           "remainingReads": {
             "type": "integer",
             "minimum": 0,
@@ -28341,6 +28346,7 @@
           "number",
           "issuer",
           "issuedOn",
+          "expiresOn",
           "remainingReads"
         ]
       },

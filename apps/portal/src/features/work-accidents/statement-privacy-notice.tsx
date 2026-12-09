@@ -40,11 +40,11 @@ export function StatementPrivacyNoticeText({
       <p data-testid="statement-privacy-notice-ai">
         <Trans>
           Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență
-          artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data
-          eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează
-          doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de
-          zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți
-          completa datele și de mână.
+          artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării
+          și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și
+          păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel
+          mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea
+          modelelor. Poți completa datele și de mână.
         </Trans>
       </p>
       <p>

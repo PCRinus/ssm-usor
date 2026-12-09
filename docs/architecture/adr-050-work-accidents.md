@@ -199,7 +199,7 @@ A statement belongs to the person who gives it. Workers already sign their train
   - A field the record leaves blank becomes editable and is kept on the statement only.
 - **What the declarant fills in.** The model asks for the parents' first names and the identity document as well. The declarant fills those in, and they are kept on the statement only, never on the worker.
 - **The identity document** has a type from the first version: buletin (CI), passport, or residence permit (_permis de ședere_).
-- **Reading the ID card from a photo.** „Fotografiază buletinul” reads a Romanian ID card, old format or new, through the AI gateway's image models. It fills in the series, the number, the issuer and the date.
+- **Reading the ID card from a photo.** „Fotografiază buletinul” reads a Romanian ID card, old format or new, through the AI gateway's image models. It fills in the series, the number, the issuer and the date, and warns the declarant, without blocking, when the expiry date printed on the card has passed. The expiry date is not stored.
   - **Cost:** 1 credit ([ADR 030](adr-030-import-from-documents.md#usage-is-counted-in-credits)), charged to the organization.
   - **Typing is never blocked,** with credits or without.
   - **Foreign documents:** reading them is idea #1349.
