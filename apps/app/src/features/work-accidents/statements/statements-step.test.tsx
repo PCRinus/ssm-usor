@@ -224,6 +224,24 @@ describe('the statements step', () => {
     expect(requestsTo(`${base}/${declaration.id}/paper-original`, 'PUT')).toHaveLength(0);
   });
 
+  it('gives a paper statement the role of the person it is from', async () => {
+    const user = userEvent.setup();
+    mockApi((_init, url) =>
+      url.pathname === base ? Response.json(list({ statements: [] })) : undefined
+    );
+    mount();
+    await user.click(await screen.findByTestId('statements-paper'));
+    const dialog = await screen.findByTestId('paper-statement-dialog');
+    const who = within(dialog).getByTestId<HTMLSelectElement>('paper-statement-who');
+    const role = () => within(dialog).getByLabelText<HTMLSelectElement>('Rolul').value;
+    expect(who.value).toBe(`e:${ids.andrei}`);
+    expect(role()).toBe('victim');
+    await user.selectOptions(who, `e:${ids.ioana}`);
+    expect(role()).toBe('witness');
+    await user.selectOptions(who, `e:${ids.andrei}`);
+    expect(role()).toBe('victim');
+  });
+
   it('offers the paper path for a worker who withdrew the agreement', async () => {
     const user = userEvent.setup();
     const existing = list();

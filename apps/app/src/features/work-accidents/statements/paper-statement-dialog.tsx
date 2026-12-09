@@ -96,7 +96,9 @@ function PaperForm(props: PaperStatementDialogProps) {
     if (initialEmployeeId) return `e:${initialEmployeeId}`;
     return options[0] ? whoKey(options[0].who) : '';
   });
-  const [role, setRole] = useState<PaperRole>('witness');
+  const roleFor = (key: string): PaperRole =>
+    options.find((option) => whoKey(option.who) === key)?.victimId ? 'victim' : 'witness';
+  const [role, setRole] = useState<PaperRole>(() => roleFor(whoValue));
   const [text, setText] = useState('');
   const [pages, setPages] = useState('1');
   const [file, setFile] = useState<File | null>(null);
@@ -245,14 +247,17 @@ function PaperForm(props: PaperStatementDialogProps) {
       <DialogBody className="grid gap-4">
         {!scanOnly && (
           <>
-            <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+            <div className="grid gap-3 sm:grid-cols-[1fr_13rem]">
               <div className="grid gap-1.5">
                 <Label htmlFor="paper-statement-who">Cine a dat-o</Label>
                 <NativeSelect
                   id="paper-statement-who"
                   data-testid="paper-statement-who"
                   value={whoValue}
-                  onChange={(event) => setWhoValue(event.target.value)}
+                  onChange={(event) => {
+                    setWhoValue(event.target.value);
+                    setRole(roleFor(event.target.value));
+                  }}
                 >
                   {options.map((option) => (
                     <NativeSelectOption key={whoKey(option.who)} value={whoKey(option.who)}>
