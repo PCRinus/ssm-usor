@@ -8,7 +8,7 @@ import {
   statementIdReadLimits,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import { Camera, LoaderCircle } from 'lucide-react';
+import { Camera, FileText, LoaderCircle } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import { readPortalStatementId } from '@/api/generated/api';
@@ -43,6 +43,7 @@ function PhotoReader({
   const formatDate = useFormatDate();
   const apiRequest = useApiRequest();
   const input = useRef<HTMLInputElement>(null);
+  const scanInput = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [remaining, setRemaining] = useState(remainingReads);
@@ -116,7 +117,7 @@ function PhotoReader({
 
   const errors = {
     limitReached: t`Ai folosit toate încercările. Completează datele de mână.`,
-    tooLarge: t`Fotografia este prea mare. Completează datele de mână.`,
+    tooLarge: t`Fișierul este prea mare. Completează datele de mână.`,
     unavailable: t`Citirea nu este disponibilă. Completează datele de mână.`,
     unreadable: t`Nu am putut citi buletinul. Completează datele de mână.`,
   };
@@ -138,21 +139,44 @@ function PhotoReader({
         onChange={readPhoto}
         aria-label={t`Fotografia buletinului`}
       />
-      <Button
-        type="button"
-        variant="secondary"
-        className="max-sm:w-full"
+      <input
+        ref={scanInput}
+        type="file"
+        accept="application/pdf,.pdf"
+        hidden
         disabled={busy || exhausted}
-        aria-busy={busy}
-        onClick={() => input.current?.click()}
-      >
-        {busy ? (
-          <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
-        ) : (
-          <Camera aria-hidden="true" />
+        onChange={readPhoto}
+        aria-label={t`Buletinul scanat, ca PDF`}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="max-sm:w-full"
+          disabled={busy || exhausted}
+          aria-busy={busy}
+          onClick={() => input.current?.click()}
+        >
+          {busy ? (
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+          ) : (
+            <Camera aria-hidden="true" />
+          )}
+          {busy ? t`Se citește buletinul…` : t`Fotografiază buletinul`}
+        </Button>
+        {!busy && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="max-sm:w-full"
+            disabled={exhausted}
+            onClick={() => scanInput.current?.click()}
+          >
+            <FileText aria-hidden="true" />
+            {t`Încarcă un PDF`}
+          </Button>
         )}
-        {busy ? t`Se citește buletinul…` : t`Fotografiază buletinul`}
-      </Button>
+      </div>
       <p role="status" className="text-muted-foreground text-sm [&:not(:empty)]:mt-2">
         {status}
       </p>
@@ -161,7 +185,7 @@ function PhotoReader({
           data-testid="statement-id-expired"
           className="mt-2 rounded-md bg-warning px-2.5 py-1.5 text-[0.8125rem] text-warning-foreground"
         >
-          {t`Buletinul din fotografie a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, fotografiază-l pe acela.`}
+          {t`Buletinul citit a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, citește-l pe acela.`}
         </p>
       )}
       {!exhausted && (

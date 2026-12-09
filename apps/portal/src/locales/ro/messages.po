@@ -460,8 +460,12 @@ msgstr "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal
 
 #. placeholder {0}: formatDate(expiredOn)
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Buletinul din fotografie a expirat pe {0}. Dacă ai deja unul nou, fotografiază-l pe acela."
-msgstr "Buletinul din fotografie a expirat pe {0}. Dacă ai deja unul nou, fotografiază-l pe acela."
+msgid "Buletinul citit a expirat pe {0}. Dacă ai deja unul nou, citește-l pe acela."
+msgstr "Buletinul citit a expirat pe {0}. Dacă ai deja unul nou, citește-l pe acela."
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Buletinul scanat, ca PDF"
+msgstr "Buletinul scanat, ca PDF"
 
 #. placeholder {0}: participation.fullName
 #: src/features/participation/privacy-notice.tsx
@@ -737,8 +741,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
-msgstr "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgid "Dacă fotografiezi buletinul sau încarci un PDF cu el ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgstr "Dacă fotografiezi buletinul sau încarci un PDF cu el ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
@@ -1102,6 +1106,10 @@ msgstr "Fișele individuale"
 msgid "Fișele tale"
 msgstr "Fișele tale"
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fișierul este prea mare. Completează datele de mână."
+msgstr "Fișierul este prea mare. Completează datele de mână."
+
 #: src/features/auth/sign-in-page.tsx
 msgid "Folosește altă adresă"
 msgstr "Folosește altă adresă"
@@ -1113,10 +1121,6 @@ msgstr "Formularul de înregistrare (FIAM)"
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Fotografia buletinului"
 msgstr "Fotografia buletinului"
-
-#: src/features/work-accidents/statement-id-photo.tsx
-msgid "Fotografia este prea mare. Completează datele de mână."
-msgstr "Fotografia este prea mare. Completează datele de mână."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Fotografiază buletinul"
@@ -1175,6 +1179,10 @@ msgstr "Înapoi la Instruiri"
 #: src/features/work-accidents/statement-page.tsx
 msgid "Înapoi la pagina principală"
 msgstr "Înapoi la pagina principală"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Încarcă un PDF"
+msgstr "Încarcă un PDF"
 
 #: src/app/App.tsx
 #: src/components/page.tsx

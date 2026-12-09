@@ -101,14 +101,14 @@ const M = legalEntity.filled ? 'span' : 'mark';
     </li>
     <li>
       <strong>Citirea actului de identitate.</strong> Dacă lucrătorul adaugă la declarație poza
-      cărții de identitate, un model de inteligență artificială al Google (Gemini 3.1 Flash-Lite)
-      citește de pe ea doar seria, numărul, emitentul, data eliberării și data expirării, ca să
-      completeze formularul și să-l avertizeze pe lucrător dacă buletinul a expirat, iar lucrătorul
-      verifică valorile înainte să semneze. Cloudflare AI Gateway, prin Unified Billing, are
-      jurnalele cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare
-      (modelul, numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului
-      cel mult 55 de zile, doar pentru depistarea abuzurilor, și nu le folosește la antrenarea
-      modelelor.
+      cărții de identitate sau un PDF scanat cu ea, un model de inteligență artificială al Google
+      (Gemini 3.1 Flash-Lite) citește de pe ea doar seria, numărul, emitentul, data eliberării și
+      data expirării, ca să completeze formularul și să-l avertizeze pe lucrător dacă buletinul a
+      expirat, iar lucrătorul verifică valorile înainte să semneze. Cloudflare AI Gateway, prin
+      Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar
+      metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia
+      și răspunsul modelului cel mult 55 de zile, doar pentru depistarea abuzurilor, și nu le
+      folosește la antrenarea modelelor.
     </li>
     <li>
       <strong>Importul din documente.</strong> Când serviciul extern importă documentele existente

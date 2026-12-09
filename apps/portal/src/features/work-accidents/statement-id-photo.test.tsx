@@ -109,7 +109,7 @@ describe(StatementIdPhoto, () => {
     await userEvent.upload(picker, photo);
     await waitFor(() =>
       expect(screen.getByTestId('statement-id-expired').textContent).toBe(
-        'Buletinul din fotografie a expirat pe 12 martie 2020. Dacă ai deja unul nou, fotografiază-l pe acela.'
+        'Buletinul citit a expirat pe 12 martie 2020. Dacă ai deja unul nou, citește-l pe acela.'
       )
     );
     expect(screen.getByRole('status').textContent).toBe('');
@@ -141,6 +141,26 @@ describe(StatementIdPhoto, () => {
     await waitFor(() => expect(screen.queryByTestId('statement-id-expired')).toBeNull());
   });
 
+  it('reads a scanned card picked as a PDF, without opening the camera', async () => {
+    const complete = holdRead();
+    const user = userEvent.setup();
+    const { onRead } = mountReader(5);
+    const scanPicker = screen.getByLabelText<HTMLInputElement>('Buletinul scanat, ca PDF');
+    const open = vi.spyOn(scanPicker, 'click');
+    expect(scanPicker.getAttribute('capture')).toBeNull();
+    expect(scanPicker.accept).toBe('application/pdf,.pdf');
+
+    await user.click(screen.getByRole('button', { name: 'Încarcă un PDF' }));
+    expect(open).toHaveBeenCalledOnce();
+    const scan = new File(['%PDF-1.7'], 'buletin.pdf', { type: 'application/pdf' });
+    await user.upload(scanPicker, scan);
+    expect(read).toHaveBeenCalledWith('participant', 'statement', scan, expect.anything());
+    expect(screen.queryByRole('button', { name: 'Încarcă un PDF' })).toBeNull();
+    await complete();
+    await waitFor(() => expect(onRead).toHaveBeenCalledExactlyOnceWith(reading, scan));
+    expect(screen.getByRole('button', { name: 'Încarcă un PDF' })).toBeTruthy();
+  });
+
   it('disables the button when the last read brings remainingReads to zero', async () => {
     const complete = holdRead({ ...reading, remainingReads: 0 });
     const { picker } = mountReader(1);
@@ -165,6 +185,9 @@ describe(StatementIdPhoto, () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
     ).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Încarcă un PDF' }).disabled).toBe(
+      true
+    );
     expect(screen.getByRole('status').textContent).toBe(
       'Ai folosit toate încercările. Completează datele de mână.'
     );

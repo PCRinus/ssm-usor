@@ -72,9 +72,9 @@ const M = legalEntity.filled ? 'span' : 'mark';
       Platforma arată și locul de pe fotografie sau de pe pagina scanată unde e scrisă fiecare
       valoare citită. Pentru cercetarea unui eveniment, Platforma cere declarațiile lucrătorilor
       aleși de Furnizor, pe care aceștia le scriu și le semnează în portal. Dacă lucrătorul adaugă
-      poza cărții de identitate, Platforma citește de pe ea, cu un model de inteligență artificială,
-      doar seria, numărul, emitentul, data eliberării și data expirării, iar lucrătorul verifică
-      valorile înainte să semneze și e avertizat dacă buletinul a expirat.
+      poza cărții de identitate sau un PDF scanat cu ea, Platforma citește de pe ea, cu un model de
+      inteligență artificială, doar seria, numărul, emitentul, data eliberării și data expirării,
+      iar lucrătorul verifică valorile înainte să semneze și e avertizat dacă buletinul a expirat.
     </li>
     <li>
       <strong>Îmbunătățirea Platformei:</strong> Furnizorul ne autorizează să folosim datele pe care
@@ -197,10 +197,11 @@ const M = legalEntity.filled ? 'span' : 'mark';
       instruire pe care Furnizorul le importă ajung prin Cloudflare AI Gateway: găsirea pe ele a
       locului unde e scrisă fiecare valoare citită. Google primește fotografia sau pagina scanată și
       valorile citite de pe ea. Tot Google, cu modelul Gemini 3.1 Flash-Lite, citește seria,
-      numărul, emitentul, data eliberării și data expirării de pe poza cărții de identitate pe care
-      un lucrător o adaugă la declarația lui. Google nu folosește aceste date pentru îmbunătățirea
-      produselor sale, le poate păstra cel mult 55 de zile, pentru depistarea abuzurilor, și le
-      poate prelucra în orice țară în care Google sau agenții săi au facilități.
+      numărul, emitentul, data eliberării și data expirării de pe poza cărții de identitate (sau de
+      pe primele două pagini ale PDF-ului scanat cu ea) pe care un lucrător o adaugă la declarația
+      lui. Google nu folosește aceste date pentru îmbunătățirea produselor sale, le poate păstra cel
+      mult 55 de zile, pentru depistarea abuzurilor, și le poate prelucra în orice țară în care
+      Google sau agenții săi au facilități.
     </li>
   </ul>
   <p>
