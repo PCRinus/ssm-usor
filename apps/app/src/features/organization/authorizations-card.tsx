@@ -73,7 +73,7 @@ export function AuthorizationsCard({
     query: { queryKey: key(getListOrganizationMembersQueryKey()) },
   });
   useFocusRequest(focus !== undefined, {
-    ready: !saved.isPending,
+    ready: !saved.isPending && !members.isPending,
     field: focus && saved.data ? fieldFor(focus, saved.data.authorizations) : undefined,
   });
 

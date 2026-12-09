@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(29);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -208,6 +208,18 @@ select results_eq(
      where table_name = 'itm_reports' and row_id = 'a1a1a1a1-0000-4000-8000-000000000001' and 'sent_on' = any (changed_columns) $$,
   $$ values ('update', '11111111-0000-4000-8000-000000000001'::uuid, '{"sent_on": [null, "2027-01-14"]}'::jsonb) $$,
   'marking it sent is in the audit log, under the organization'
+);
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('eeeeeeee-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'head-b@test', 'x', now(), '{"provider":"email"}', '{}', now(), now());
+insert into public.organization_members (user_id, organization_id, role) values
+  ('eeeeeeee-0000-4000-8000-000000000005', '22222222-0000-4000-8000-000000000002', 'specialist');
+update public.organizations set head_of_service_name = 'Ana Pop', head_of_service_user_id = 'eeeeeeee-0000-4000-8000-000000000005'
+where id = '22222222-0000-4000-8000-000000000002';
+
+select lives_ok(
+  $$ delete from public.organizations where id = '22222222-0000-4000-8000-000000000002' $$,
+  'an organization with a linked head and a report is deleted, its members and reports with it'
 );
 
 select * from finish();
