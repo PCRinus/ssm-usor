@@ -556,6 +556,33 @@ describe('readPortalStatementId', () => {
     }
   });
 
+  it('does not fall back for a HEIC photo, which OpenAI cannot read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: () => new Response(null, { status: 429 }),
+        [fallbackModelPath]: () => ok(),
+      });
+      const response = await read({
+        body: heicSignature,
+        headers: { 'Content-Type': 'image/heic' },
+      });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ creditsRefunded: true });
+      expect(callsTo(fallbackModelPath)).toHaveLength(0);
+      expect(callsTo(refundPath)).toHaveLength(1);
+      expect(warn).toHaveBeenCalledWith('Statement ID read fallback skipped', {
+        key: expect.stringMatching(/^id-read:/),
+        from: 'gemini-3.1-flash-lite',
+        to: 'gpt-6.1-terra',
+        status: 429,
+        unsupportedImage: true,
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('falls back to OpenAI when Google does not answer within 8 s', async () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -570,7 +597,9 @@ describe('readPortalStatementId', () => {
         [fallbackModelPath]: () => ok(),
       });
       const pending = read();
-      await vi.advanceTimersByTimeAsync(8_000);
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(callsTo(fallbackModelPath)).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1);
       const response = await pending;
       expect(response.status).toBe(200);
       expect(callsTo(modelPath)).toHaveLength(1);

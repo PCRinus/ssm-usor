@@ -200,6 +200,18 @@ async function completeStatementIdRead(
   const cause = fallbackCauseOf(primaryError, primary.timedOut());
   if (!cause) throw primaryError;
 
+  // OpenAI's image input takes PNG, JPEG, WEBP and GIF only, so a HEIC or HEIF photo has no fallback.
+  if (images.some((url) => /^data:image\/hei[cf];/.test(url))) {
+    console.warn('Statement ID read fallback skipped', {
+      key,
+      from: statementIdReadModel,
+      to: statementIdReadFallbackModel,
+      ...cause,
+      unsupportedImage: true,
+    });
+    throw primaryError;
+  }
+
   const remainingMs = deadline - Date.now();
   if (remainingMs < minFallbackBudgetMs) {
     console.warn('Statement ID read fallback skipped', {
