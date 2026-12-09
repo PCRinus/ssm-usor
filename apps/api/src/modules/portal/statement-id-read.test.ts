@@ -494,18 +494,18 @@ describe('readPortalStatementId', () => {
       expect(fallback.headers.get('cf-aig-skip-cache')).toBe('true');
       expect(fallback.headers.get('cf-aig-metadata')).toBeNull();
       expect(fallback.body).toMatchObject({
-        model: 'gpt-6-luna',
+        model: 'gpt-6.1-terra',
         response_format: { type: 'json_schema' },
       });
       expect(warn).toHaveBeenCalledWith('Statement ID read falling back', {
         key: expect.stringMatching(/^id-read:/),
         from: 'gemini-3.1-flash-lite',
-        to: 'gpt-6-luna',
+        to: 'gpt-6.1-terra',
         status: 429,
       });
       expect(log).toHaveBeenCalledWith('Statement ID read answered', {
         key: expect.stringMatching(/^id-read:/),
-        model: 'gpt-6-luna',
+        model: 'gpt-6.1-terra',
         fallback: true,
       });
       expect(JSON.stringify([...warn.mock.calls, ...log.mock.calls])).not.toContain(
@@ -548,7 +548,7 @@ describe('readPortalStatementId', () => {
       expect(warn).toHaveBeenCalledWith('Statement ID read falling back', {
         key: expect.stringMatching(/^id-read:/),
         from: 'gemini-3.1-flash-lite',
-        to: 'gpt-6-luna',
+        to: 'gpt-6.1-terra',
         ...cause,
       });
     } finally {
@@ -579,7 +579,7 @@ describe('readPortalStatementId', () => {
       expect(warn).toHaveBeenCalledWith('Statement ID read falling back', {
         key: expect.stringMatching(/^id-read:/),
         from: 'gemini-3.1-flash-lite',
-        to: 'gpt-6-luna',
+        to: 'gpt-6.1-terra',
         reason: 'timeout',
       });
     } finally {

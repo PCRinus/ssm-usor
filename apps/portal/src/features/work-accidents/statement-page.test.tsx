@@ -177,7 +177,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
     expect(aiNotice).toContain(
       'Google poate păstra poza și răspunsul modelului cel mult 55 de zile'
     );
-    expect(aiNotice).toContain('OpenAI (GPT-6 Luna)');
+    expect(aiNotice).toContain('OpenAI (GPT-6.1 Terra)');
     expect(aiNotice).toContain('cel mult 30 de zile');
     expect(notice.textContent).not.toMatch(/Unified Billing|tokeni/);
     expect(screen.queryByTestId('statement-form')).toBeNull();
