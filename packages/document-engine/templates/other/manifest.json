@@ -9,6 +9,15 @@
         "kind": "correction",
         "note": "Contractul cuprinde întotdeauna ambele servicii, securitatea și sănătatea în muncă și apărarea împotriva incendiilor."
       }
+    },
+    {
+      "typeKey": "itm_semiannual_report",
+      "title": "Raportul semestrial de activitate",
+      "file": "itm_semiannual_report.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, după modelul din anexa nr. 10 la normele metodologice aprobate prin H.G. nr. 1425/2006."
+      }
     }
   ]
 }
