@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { companyName, namesCompany, withLegalFormsKept } from './legal-forms';
+import { companyName, namesCompany, withLegalFormLast, withLegalFormsKept } from './legal-forms';
 import {
   foldName,
   registeredNameAsWritten,
@@ -274,5 +274,25 @@ describe('withLegalFormsKept', () => {
     expect(withLegalFormsKept('Brutăria Fictivă')).toBe('Brutăria Fictivă');
     expect(withLegalFormsKept('S.R.L.')).toBe('S.R.L.');
     expect(withLegalFormsKept('Mobila SA Prod')).toBe('Mobila SA Prod');
+  });
+});
+
+describe('withLegalFormLast', () => {
+  it.each([
+    ['S.C. Brutăria Fictivă S.R.L.', 'Brutăria Fictivă S.R.L.'],
+    ['SC Alfa SA', 'Alfa SA'],
+    ['S. C. Alfa Beta S. R. L.', 'Alfa Beta S. R. L.'],
+    ['S.C. S.R.L. Brutăria Fictivă', 'Brutăria Fictivă S.R.L.'],
+    ['SRL Velocita Urbană', 'Velocita Urbană SRL'],
+    ['PFA Popescu Ion', 'Popescu Ion PFA'],
+    ['  Popescu   Ion PFA ', 'Popescu Ion PFA'],
+  ])('writes %s as %s', (name, printed) => {
+    expect(withLegalFormLast(name)).toBe(printed);
+  });
+
+  it('leaves a name without a form, or only a form, as it is', () => {
+    expect(withLegalFormLast('Brutăria Fictivă')).toBe('Brutăria Fictivă');
+    expect(withLegalFormLast('S.R.L.')).toBe('S.R.L.');
+    expect(withLegalFormLast('S.C.')).toBe('S.C.');
   });
 });

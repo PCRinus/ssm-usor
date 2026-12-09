@@ -278,7 +278,8 @@ export const itmReportColumns = [
     number: 17,
     kind: 'text',
     label: 'Observații',
-    computed: false,
+    // Notes the events no column takes: a disappearance, an accident not yet settled.
+    computed: true,
     fillable: true,
   },
 ] as const satisfies readonly {
@@ -490,6 +491,23 @@ export type ItmReport = z.infer<typeof itmReportSchema>;
 
 export const itmReportResponseSchema = z.object({ report: itmReportSchema });
 
+const itmReportSummarySchema = z.object({
+  semester: itmReportSemesterSchema,
+  deadline: z.iso.date(),
+  state: itmReportStateSchema,
+  sentOn: z.iso.date().nullable(),
+});
+
+export type ItmReportSummary = z.infer<typeof itmReportSummarySchema>;
+
+/** The latest semester that has ended, and every semester with a stored report, newest first. */
+export const itmReportListResponseSchema = z.object({ items: z.array(itmReportSummarySchema) });
+
+export type ItmReportListResponse = z.infer<typeof itmReportListResponseSchema>;
+
+export const itmReportFileQuerySchema = z.object({
+  output: z.enum(['file', 'pdf']).default('file'),
+});
 // Null empties the cell. The column's kind decides which values it takes: `isValidItmReportValue`.
 const itmReportCellValueSchema = z
   .union([z.number().min(0).max(1_000_000), itmReportTextSchema])
