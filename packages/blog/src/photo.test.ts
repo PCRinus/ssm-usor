@@ -257,6 +257,7 @@ describe('photoForPost', () => {
     expect(fake.calls[0]!.user).toContain(
       '<lede>Afli ce depui, unde și în cât timp primești certificatul.</lede>'
     );
+    expect(fake.calls[0]!.user).toContain('<published>2026-12-02</published>');
     expect(readFrontMatter(result.post).image).toEqual({
       src: '../../assets/blog/posts/abilitarea-serviciului-extern-ssm.jpg',
       alt: 'Un clipboard cu o listă de verificare, pe un birou de lucru cu fișe.',

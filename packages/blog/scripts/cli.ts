@@ -387,9 +387,11 @@ async function draft(args: string[]) {
     `https://raw.githubusercontent.com/${env.GITHUB_REPOSITORY}/refs/heads/${branch}/${relativeAsset(file)}`;
   result.drawings = drawingsReport(entry.slug, drawn, openPr ? preview : null);
   log('photo: searching…');
+  const published = bucharestDate(new Date());
   const { outcome, steps: photoSteps } = await findPhoto(photoDeps(), {
     title: result.draft.title,
     lede: result.draft.lede || result.draft.description,
+    published,
   });
   result.steps.push(...photoSteps);
   const photo = 'photo' in outcome ? outcome.photo : null;
@@ -410,7 +412,7 @@ async function draft(args: string[]) {
     postMarkdown(
       entry,
       { ...result.draft, body: drawn.body },
-      bucharestDate(new Date()),
+      published,
       photo ? postImage(entry.slug, photo) : undefined
     ),
     fileURLToPath(target)

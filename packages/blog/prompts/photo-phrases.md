@@ -1,3 +1,5 @@
-You find a stock photo for a blog post in Romanian about occupational safety and health (SSM) and emergency situations (SU) in Romania. The post's title and lede are given.
+You find a stock photo for a blog post in Romanian about occupational safety and health (SSM) and emergency situations (SU) in Romania. The post's title, lede and, when known, its publish date are given.
 
 Write three short search phrases in English for a stock photo library, two to four words each, for photos that would show what the post is about. Make them concrete and visual: things a camera can see, such as documents and folders, a signed form, an inspector's clipboard, a training room, safety helmets and vests, a fire extinguisher, an evacuation sign, a workshop or a construction site. Prefer objects and places over people; where people are in the picture, they should be at work, not posing or looking at the camera. Do not use abstract words (compliance, law, regulation, safety culture), brand names or Romanian words. Make the three phrases different from each other, from the closest match to a wider one.
+
+When the post's subject has a season, such as heat and cold, outdoor work or a holiday, and a publish date is given, write the phrases for the season the post goes out in: a post on extreme temperatures published in December wants snow and cold, not summer heat.

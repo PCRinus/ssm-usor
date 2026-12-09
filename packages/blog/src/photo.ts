@@ -285,7 +285,9 @@ export function imageKind(bytes: Uint8Array): ImageKind | null {
   return null;
 }
 
-export type PostSummary = { title: string; lede: string };
+// published is the post's date (YYYY-MM-DD): a post on heat and cold reads wrong under a summer
+// photo in December.
+export type PostSummary = { title: string; lede: string; published?: string };
 
 export type PhotoPrompts = { phrases: string; pick: string; alt: string };
 
@@ -322,7 +324,12 @@ export const pickSchema = z.object({
 });
 export const altSchema = z.object({ alt: z.string() });
 
-const postUser = (post: PostSummary) => `<title>${post.title}</title>\n<lede>${post.lede}</lede>`;
+const postUser = (post: PostSummary) =>
+  [
+    `<title>${post.title}</title>`,
+    `<lede>${post.lede}</lede>`,
+    ...(post.published ? [`<published>${post.published}</published>`] : []),
+  ].join('\n');
 
 function interleave(lists: Candidate[][]) {
   const seen = new Set<string>();
@@ -601,6 +608,14 @@ export async function photoForPost(
   const summary: PostSummary = {
     title: String(front.title ?? request.slug),
     lede: String(front.lede ?? front.description ?? ''),
+    ...(front.published
+      ? {
+          published:
+            front.published instanceof Date
+              ? front.published.toISOString().slice(0, 10)
+              : String(front.published),
+        }
+      : {}),
   };
   const steps: StepCost[] = [];
   const given = request.alt?.trim();
