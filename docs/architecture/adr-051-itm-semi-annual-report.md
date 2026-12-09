@@ -83,9 +83,8 @@ The values aim at what happened, not at what was practical on paper. The contact
 
 - **Which clients.** Every client served at any time in the semester, one row per client, written once.
   - A client is served from its service contract's start date. A non-renewing contract ends on its start date plus its duration, less one day, as the organization's statuses already count it. Archiving the client also ends it.
-  - A client whose contract covers fire safety only is left out: the report is about occupational safety.
   - When the app is set up and clients are typed in, their records are created after the work began, so the date a client was created or promoted never counts.
-  - A client without a contract is served from its first recorded work (a training, a test, an issued document or an accident case), until it is archived. Without any recorded work, it is left out.
+  - A client without a contract is served from its first recorded occupational safety work (a training, a test, an issued document or an accident case), until it is archived. Without any recorded work, it is left out.
   - A member can exclude or include any client by hand.
   - A client that ended in May got work from January to May, and the report is about that work.
   - Clients with no work in the semester appear with zeros.
@@ -96,11 +95,10 @@ The values aim at what happened, not at what was practical on paper. The contact
 - **Col. 5, participants.** The distinct employees with an occupational safety training of any phase, or a test, dated in the semester. It counts trainings of any source, the paper ones included: a training dated in the semester was held in it.
 - **Col. 1, activities.** The points of art. 15 (1) the app sees done for the client in the semester, from the table below, as "Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006". A client with nothing seen gets an empty cell to fill in. One phrase for every client was rejected: it claims work that was not done, in a report the service signs.
 - **Cols. 6–12, events.** The accident cases of ADR 050 whose event happened in the semester:
-  - **Col. 8:** an accident case whose victims are all minor (`consequence` `minor`).
-  - **Col. 9:** an accident case with at least one victim whose consequence is temporary incapacity, invalidity or death.
+  - **An accident case** goes by its worst known consequence among its victims. **Col. 9** if any victim has temporary incapacity, invalidity or death. **Col. 8** if every victim's consequence is minor, or minor and not yet known.
   - **Col. 10:** a commuting or road case, whatever the consequence.
   - **Col. 11:** a dangerous incident.
-  - **An accident whose consequence is not yet known** counts in col. 6 but in no type column. Col. 17 notes it as an event whose character is not yet settled, as Bihor's instructions ask.
+  - **An accident whose every victim's consequence is not yet known** counts in no column. Col. 17 notes it as an event whose character is not yet settled, as Bihor's instructions ask, and the specialist moves it to a column by hand if the ITM wants it counted.
   - **A case ended as „Nu este accident de muncă” or „Declarație arhivată”** counts nowhere.
   - **Col. 12:** occupational diseases, which the app does not record, so the specialist types them.
   - **Col. 6 ("Da"):** the sum of cols. 8–12.
@@ -239,7 +237,7 @@ The Excel file is not signed. It travels beside the signed PDF, for the ITMs tha
 - the slots `legal_representative` and `head_of_service` are added;
 - the evidence row is the one of ADR 023;
 - the file is stored under `{organizationId}/itm-reports/{year}-{half}/`;
-- for a format made from an .xlsx, the PDF the converter returns has no form fields, and the signer signs only an existing empty field. The app adds the two empty signature fields to that PDF before signing starts, under the two signature labels, which the template keeps at a fixed place after the TOTAL row. If step 6 shows that cannot be done reliably, the signed PDF of an Excel format is drawn from a Word twin of the same layout.
+- for a format made from an .xlsx, the PDF the converter returns has no form fields, and the signer signs only an existing empty field. The app adds the two empty signature fields to that PDF before signing starts, under the two signature labels, which it finds on the converted pages, since the number of rows moves them. If step 6 shows that cannot be done reliably, the signed PDF of an Excel format is drawn from a Word twin of the same layout.
 
 ### Sent, and the reminder
 
@@ -275,7 +273,7 @@ It names the acts: Legea 319/2006 art. 40; H.G. 1425/2006 art. 15, 34 and 41 and
 - **Once the app holds a semester's work,** an owner prepares the report in minutes. They check the computed values, type the time, the controls and the remarks, sign, download and send.
 - **The first report after a service starts** has few records behind it. Cols. 1, 5, 14 and 15 come out mostly empty and are filled by hand, a column at a time.
 - The report is as accurate as the app's records. Hires, leavers, trainings and cases entered late change it until it is signed. Each computed cell says where its value comes from, so a gap shows.
-- Five formats are five templates to keep. A change to anexa nr. 10, or to an ITM's form, is a template change.
+- The five planned formats are five templates to keep. A change to anexa nr. 10, or to an ITM's form, is a template change.
 - Signing gets its first document that belongs to the organization, not to a client. The same path will serve other documents of the service.
 - The organization gains four fields: the postal code, the e-mail, the trade-register date and the head of the external service.
 - Test fixtures and screenshots use invented clients and people. A real report shared by a provider is never committed, nor anything copied from it.
