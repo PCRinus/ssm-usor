@@ -527,7 +527,8 @@ only plain drawing elements, renders each to a picture for Sonnet to fix once wh
 too small, and the reviewer checks the drawings' words against the law; a drawing that fails any
 of it is dropped, never the run. Then Claude Haiku 5.5 finds a photo on Pixabay: it writes three
 English search phrases, looks at the landscape results at least 1,200 px wide and picks one with
-its Romanian alt text. When Pixabay has no key, fails, finds nothing that wide or has nothing that
+its Romanian alt text. Both steps also get the post's publish date, so a subject with a season,
+such as heat and cold, gets a photo of the season the post goes out in. When Pixabay has no key, fails, finds nothing that wide or has nothing that
 fits, the same phrases search Unsplash and Haiku picks once more among its photos; the pull
 request then says why. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, the
 photo as `apps/marketing/src/assets/blog/posts/<slug>.jpg` and the drawings beside it as

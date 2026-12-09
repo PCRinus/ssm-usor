@@ -17,9 +17,9 @@ sources:
       - art. 11
 image:
   src: ../../assets/blog/posts/temperaturi-extreme-la-locul-de-munca.jpg
-  alt: Trei persoane cu veste reflectorizante și căști de protecție analizează un plan pe un șantier în aer liber.
-  credit: borevina
-  sourceUrl: https://pixabay.com/photos/architect-plan-construction-3979490/
+  alt: Șantier de construcții acoperit de zăpadă, cu cofraje din lemn, armături de oțel și o scară metalică.
+  credit: stux
+  sourceUrl: https://pixabay.com/photos/construction-site-winter-winterpause-1987353/
 ---
 
 Când un client te întreabă ce are de făcut pe caniculă sau ger, ai nevoie de o listă clară: ce asigură oamenilor, cum organizează munca și cine participă la decizii.
