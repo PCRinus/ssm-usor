@@ -350,14 +350,15 @@ def w_run(text, size=10, bold=False):
     )
 
 
-def w_paragraph(content='', *, align='left', before=0, after=0, keep=False, tab=None, size=10):
+def w_paragraph(content='', *, align='left', before=0, after=0, keep=False, tabs=(), size=10):
     """`content` is text, or runs already written."""
     runs = content if content.startswith('<w:r>') or not content else w_run(content, size)
-    tabs = f'<w:tabs><w:tab w:val="right" w:pos="{tab}"/></w:tabs>' if tab else ''
+    stops = ''.join(f'<w:tab w:val="{kind}" w:pos="{position}"/>' for kind, position in tabs)
     return (
         '<w:p><w:pPr>'
         + ('<w:keepNext/>' if keep else '')
-        + f'{tabs}<w:spacing w:before="{before}" w:after="{after}"/><w:jc w:val="{align}"/>'
+        + (f'<w:tabs>{stops}</w:tabs>' if stops else '')
+        + f'<w:spacing w:before="{before}" w:after="{after}"/><w:jc w:val="{align}"/>'
         f'<w:rPr><w:sz w:val="{size * 2}"/><w:szCs w:val="{size * 2}"/><w:lang w:val="ro-RO"/></w:rPr>'
         f'</w:pPr>{runs}</w:p>'
     )
@@ -465,20 +466,18 @@ def report_table():
 
 
 def signatures():
-    half = TEXT_WIDTH // 2
+    # Tabs rather than a table of two cells: LibreOffice keeps paragraphs with the next one, but
+    # not a table, and the signatures would stay behind when the legend under them moves on.
+    stops = [('center', TEXT_WIDTH // 4), ('center', TEXT_WIDTH * 3 // 4)]
 
-    def signer(label, name):
-        return (
-            f'<w:tc><w:tcPr><w:tcW w:w="{half}" w:type="dxa"/><w:tcBorders/></w:tcPr>'
-            + ''.join(w_paragraph(line, align='center', keep=True) for line in label.split('\n'))
-            + w_paragraph(name, align='center', before=600, keep=True)
-            + '</w:tc>'
-        )
+    def line(left, right, before=0):
+        return w_paragraph(w_tab() + w_run(left) + w_tab() + w_run(right), before=before, keep=True, tabs=stops)
 
-    return w_table([half, half], [w_row([
-        signer('Titularul certificatului*3)\n', '{{header.legalRepresentative}}'),
-        signer('Conducătorul serviciului extern\nde prevenire și protecție*4)', '{{header.headOfServiceName}}'),
-    ])], borders=False)
+    return (
+        line('Titularul certificatului*3)', 'Conducătorul serviciului extern', before=240)
+        + line('', 'de prevenire și protecție*4)')
+        + line('{{header.legalRepresentative}}', '{{header.headOfServiceName}}', before=600)
+    )
 
 
 def report_body():
@@ -486,7 +485,7 @@ def report_body():
         w_paragraph('ANEXA nr. 10', align='right'),
         w_paragraph('la normele metodologice', align='right', after=200),
         w_paragraph(w_run('Denumirea: {{header.serviceName}}') + w_tab()
-                    + w_run('Nr. {{header.reportNumber}}/{{header.reportDate}}*1)'), tab=TEXT_WIDTH),
+                    + w_run('Nr. {{header.reportNumber}}/{{header.reportDate}}*1)'), tabs=[('right', TEXT_WIDTH)]),
         w_paragraph('Sediu: {{header.address}}, {{header.locality}}, județul {{header.county}}'),
         w_paragraph('Codul poștal: {{header.postalCode}}   Telefon: {{header.phone}}   Fax: {{header.fax}}'),
         w_paragraph('Cod unic de înregistrare: {{header.cui}}'),
@@ -498,17 +497,17 @@ def report_body():
         w_paragraph('Semestrul {{semester.label}} anul {{semester.year}}', align='center', after=200, keep=True),
     ]
     legend = [
-        w_paragraph('SEMNIFICAȚIA COLOANELOR DIN TABEL ESTE URMĂTOAREA:', before=240, size=9),
-        w_paragraph('A – Profilul de activitate;', size=9),
-        w_paragraph('B – Numărul total de salariați;', size=9),
-        w_paragraph('C – Numărul de participanți la activitatea desfășurată.', size=9),
+        w_paragraph('SEMNIFICAȚIA COLOANELOR DIN TABEL ESTE URMĂTOAREA:', before=240, size=9, keep=True),
+        w_paragraph('A – Profilul de activitate;', size=9, keep=True),
+        w_paragraph('B – Numărul total de salariați;', size=9, keep=True),
+        w_paragraph('C – Numărul de participanți la activitatea desfășurată.', size=9, keep=True),
     ]
     notes = [
-        w_paragraph('*1) Numărul de înregistrare la emitent.', before=120, size=8),
+        w_paragraph('*1) Numărul de înregistrare la emitent.', before=120, size=8, keep=True),
         w_paragraph('*2) Se vor completa activitățile de prevenire și protecție desfășurate, dintre cele prevăzute la '
-                    'art. 15 din normele metodologice.', size=8),
+                    'art. 15 din normele metodologice.', size=8, keep=True),
         w_paragraph('*3) Se va specifica funcția, numele și prenumele reprezentantului legal al titularului și va '
-                    'purta semnătură și ștampilă.', size=8),
+                    'purta semnătură și ștampilă.', size=8, keep=True),
         w_paragraph('*4) Numele și prenumele conducătorului și semnătura.', size=8),
     ]
     return ''.join(header) + report_table() + signatures() + ''.join(legend) + ''.join(notes)

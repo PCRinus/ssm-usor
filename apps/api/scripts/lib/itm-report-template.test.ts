@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { documentText } from '@ssm-usor/document-engine';
 import { templatesUrl } from '@ssm-usor/document-engine/template-store';
+import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { sampleReport } from '../../src/modules/itm-reports/document.fixture';
@@ -46,5 +47,13 @@ describe('the standard report template', () => {
     expect(text).toContain('Conducătorul serviciului extern');
     expect(text).toContain('*4) Numele și prenumele conducătorului și semnătura.');
     expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
+  });
+
+  it('ends the table at the TOTAL row and keeps the signatures with the legend and the notes', () => {
+    const xml = strFromU8(unzipSync(template)['word/document.xml']!);
+    expect(xml.match(/<w:tbl>/g)).toHaveLength(1);
+    const afterTable = xml.slice(xml.indexOf('</w:tbl>')).match(/<w:p>[\s\S]*?<\/w:p>/g)!;
+    expect(afterTable.at(-1)).toContain('*4) Numele');
+    for (const paragraph of afterTable.slice(0, -1)) expect(paragraph).toContain('<w:keepNext/>');
   });
 });
