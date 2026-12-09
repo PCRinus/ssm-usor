@@ -104,11 +104,13 @@ const M = legalEntity.filled ? 'span' : 'mark';
       cărții de identitate sau un PDF scanat cu ea, un model de inteligență artificială al Google
       (Gemini 3.1 Flash-Lite) citește de pe ea doar seria, numărul, emitentul, data eliberării și
       data expirării, ca să completeze formularul și să-l avertizeze pe lucrător dacă buletinul a
-      expirat, iar lucrătorul verifică valorile înainte să semneze. Cloudflare AI Gateway, prin
-      Unified Billing, are jurnalele cererilor și ale răspunsurilor oprite și păstrează doar
-      metadate de facturare (modelul, numărul de tokeni și costul). Google poate păstra fotografia
-      și răspunsul modelului cel mult 55 de zile, doar pentru depistarea abuzurilor, și nu le
-      folosește la antrenarea modelelor.
+      expirat, iar lucrătorul verifică valorile înainte să semneze. Dacă Google nu o poate citi în
+      acel moment, imaginea ajunge în schimb la un model al OpenAI (GPT-6.1 Terra), în aceleași
+      condiții. În ambele cazuri, Cloudflare AI Gateway, prin Unified Billing, are jurnalele
+      cererilor și ale răspunsurilor oprite și păstrează doar metadate de facturare (modelul,
+      numărul de tokeni și costul). Google poate păstra fotografia și răspunsul modelului cel mult
+      55 de zile, iar OpenAI cel mult 30 de zile, doar pentru depistarea abuzurilor, și niciunul nu
+      le folosește la antrenarea modelelor.
     </li>
     <li>
       <strong>Importul din documente.</strong> Când serviciul extern importă documentele existente
@@ -179,8 +181,9 @@ const M = legalEntity.filled ? 'span' : 'mark';
   <p>
     Nu folosim datele din platformă pentru publicitate și nu le folosim pentru antrenarea unor
     modele de inteligență artificială, nici copiile pentru îmbunătățirea importului. Nici OpenAI nu
-    folosește pentru antrenare datele trimise la import, și nici Google nu folosește pentru
-    îmbunătățirea produselor sale datele trimise la import sau la citirea actului de identitate.
+    folosește pentru antrenare datele trimise la import sau la citirea actului de identitate, și
+    nici Google nu folosește pentru îmbunătățirea produselor sale datele trimise la import sau la
+    citirea actului de identitate.
   </p>
 
   <h2>4. Cookie-uri</h2>
@@ -205,8 +208,8 @@ const M = legalEntity.filled ? 'span' : 'mark';
   <ul>
     <li>
       găzduire și livrare a site-ului și a platformei, precum și transmiterea documentelor importate
-      către OpenAI și Google și a pozelor actelor de identitate către Google, prin Cloudflare AI
-      Gateway: Cloudflare, Inc.;
+      și a pozelor actelor de identitate către OpenAI și Google, prin Cloudflare AI Gateway:
+      Cloudflare, Inc.;
     </li>
     <li>autentificare și bază de date: Supabase, Inc., cu stocare în Uniunea Europeană;</li>
     <li>
@@ -223,9 +226,10 @@ const M = legalEntity.filled ? 'span' : 'mark';
       Uniunea Europeană;
     </li>
     <li>
-      citirea documentelor importate de serviciul extern: OpenAI, în Statele Unite, care nu
-      folosește datele pentru antrenarea modelelor și le poate păstra cel mult 30 de zile, pentru
-      depistarea abuzurilor;
+      citirea documentelor importate de serviciul extern și, atunci când Google nu poate citi în
+      acel moment actul de identitate adăugat la o declarație, citirea acestuia: OpenAI, în Statele
+      Unite, care nu folosește datele pentru antrenarea modelelor și le poate păstra cel mult 30 de
+      zile, pentru depistarea abuzurilor;
     </li>
     <li>
       găsirea pe fotografiile și paginile scanate ale fișelor de instruire importate a locului unde
@@ -301,7 +305,8 @@ const M = legalEntity.filled ? 'span' : 'mark';
       poza actului de identitate adăugată la o declarație: până când inspectoratul teritorial de
       muncă avizează dosarul, cercetarea se încheie fără să fi fost trimis dosarul sau trec 30 de
       zile de când declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a
-      fost trimis. Păstrarea datelor de către Google și Cloudflare este descrisă la punctul 3;
+      fost trimis. Păstrarea datelor de către Google, OpenAI și Cloudflare este descrisă la punctul
+      3;
     </li>
     <li>înregistrările sesiunilor în PostHog: 30 de zile;</li>
     <li>evenimentele de analiză și erorile în PostHog: ținta noastră este 12 luni;</li>

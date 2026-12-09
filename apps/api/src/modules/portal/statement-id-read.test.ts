@@ -33,6 +33,7 @@ const photoPath = `${storagePrefix}/id-photo`;
 const storagePath = `/storage/v1/object/work-accident-statements/${photoPath}`;
 const gateway = 'https://gateway.example/v1/account/ssm-usor';
 const modelPath = '/v1/account/ssm-usor/compat/chat/completions';
+const fallbackModelPath = '/v1/account/ssm-usor/openai/chat/completions';
 
 const env = testEnv({
   SUPABASE_SECRET_KEY: testSecretKey,
@@ -435,6 +436,7 @@ describe('readPortalStatementId', () => {
     expect(callsTo(chargePath)[0]?.body).toMatchObject({
       p_key: (callsTo(refundPath)[0]?.body as { p_key: string }).p_key,
     });
+    expect(callsTo(fallbackModelPath)).toHaveLength(0);
   });
 
   it('keeps the refund alive when the request aborts during the model call', async () => {
@@ -460,6 +462,259 @@ describe('readPortalStatementId', () => {
     expect(await response.json()).toMatchObject({ creditsRefunded: true });
     expect(callsTo(refundPath)).toHaveLength(1);
     expect(callsTo(storagePath)).toHaveLength(0);
+    expect(callsTo(fallbackModelPath)).toHaveLength(0);
+  });
+
+  it('falls back to OpenAI on 429 with no-log headers and logs the fallback without payloads', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: () => new Response('private rate limit payload', { status: 429 }),
+        [fallbackModelPath]: () => ok(),
+      });
+      const response = await read();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        documentType: 'ci',
+        format: 'old',
+        series: 'ZZ',
+        number: '000321',
+        issuer: 'SPCLEP Cluj-Napoca',
+        issuedOn: '2021-08-07',
+        expiresOn: '2031-08-07',
+        remainingReads: 4,
+      });
+      expect(callsTo(chargePath)).toHaveLength(1);
+      expect(callsTo(refundPath)).toHaveLength(0);
+      expect(callsTo(modelPath)).toHaveLength(1);
+      const fallback = callsTo(fallbackModelPath)[0]!;
+      expect(fallback.headers.get('cf-aig-collect-log')).toBe('false');
+      expect(fallback.headers.get('cf-aig-collect-log-payload')).toBe('false');
+      expect(fallback.headers.get('cf-aig-skip-cache')).toBe('true');
+      expect(fallback.headers.get('cf-aig-metadata')).toBeNull();
+      expect(fallback.body).toMatchObject({
+        model: 'gpt-6.1-terra',
+        response_format: { type: 'json_schema' },
+      });
+      expect(warn).toHaveBeenCalledWith('Statement ID read falling back', {
+        key: expect.stringMatching(/^id-read:/),
+        from: 'gemini-3.1-flash-lite',
+        to: 'gpt-6.1-terra',
+        status: 429,
+      });
+      expect(log).toHaveBeenCalledWith('Statement ID read answered', {
+        key: expect.stringMatching(/^id-read:/),
+        model: 'gpt-6.1-terra',
+        fallback: true,
+      });
+      expect(JSON.stringify([...warn.mock.calls, ...log.mock.calls])).not.toContain(
+        'private rate limit payload'
+      );
+    } finally {
+      warn.mockRestore();
+      log.mockRestore();
+    }
+  });
+
+  it.each([
+    {
+      name: 'a 5xx answer',
+      primary: () => new Response(null, { status: 503 }),
+      cause: { status: 503 },
+    },
+    {
+      name: 'an unreachable gateway',
+      primary: () => Promise.reject(new TypeError('network down')),
+      cause: { reason: 'unreachable' },
+    },
+    {
+      name: 'a malformed answer',
+      primary: () => ({ choices: [{ finish_reason: 'stop', message: { content: 'not json' } }] }),
+      cause: { reason: 'outside_schema' },
+    },
+  ])('falls back to OpenAI on $name', async ({ primary, cause }) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: primary,
+        [fallbackModelPath]: () => ok(),
+      });
+      const response = await read();
+      expect(response.status).toBe(200);
+      expect(callsTo(fallbackModelPath)).toHaveLength(1);
+      expect(callsTo(chargePath)).toHaveLength(1);
+      expect(callsTo(refundPath)).toHaveLength(0);
+      expect(warn).toHaveBeenCalledWith('Statement ID read falling back', {
+        key: expect.stringMatching(/^id-read:/),
+        from: 'gemini-3.1-flash-lite',
+        to: 'gpt-6.1-terra',
+        ...cause,
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('does not fall back for a HEIC photo, which OpenAI cannot read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: () => new Response(null, { status: 429 }),
+        [fallbackModelPath]: () => ok(),
+      });
+      const response = await read({
+        body: heicSignature,
+        headers: { 'Content-Type': 'image/heic' },
+      });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ creditsRefunded: true });
+      expect(callsTo(fallbackModelPath)).toHaveLength(0);
+      expect(callsTo(refundPath)).toHaveLength(1);
+      expect(warn).toHaveBeenCalledWith('Statement ID read fallback skipped', {
+        key: expect.stringMatching(/^id-read:/),
+        from: 'gemini-3.1-flash-lite',
+        to: 'gpt-6.1-terra',
+        status: 429,
+        unsupportedImage: true,
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('falls back to OpenAI when Google does not answer within 8 s', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      mockUpstream({
+        [modelPath]: ({ init }) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal!.reason), {
+              once: true,
+            });
+          }),
+        [fallbackModelPath]: () => ok(),
+      });
+      const pending = read();
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(callsTo(fallbackModelPath)).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1);
+      const response = await pending;
+      expect(response.status).toBe(200);
+      expect(callsTo(modelPath)).toHaveLength(1);
+      expect(callsTo(fallbackModelPath)).toHaveLength(1);
+      expect(callsTo(refundPath)).toHaveLength(0);
+      expect(warn).toHaveBeenCalledWith('Statement ID read falling back', {
+        key: expect.stringMatching(/^id-read:/),
+        from: 'gemini-3.1-flash-lite',
+        to: 'gpt-6.1-terra',
+        reason: 'timeout',
+      });
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('bounds the fallback to the remaining 20 s total budget and refunds once if it times out', async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = ({ init }: { init?: RequestInit }) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason), {
+            once: true,
+          });
+        });
+      mockUpstream({
+        [modelPath]: hang,
+        [fallbackModelPath]: hang,
+      });
+      const pending = read();
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(callsTo(fallbackModelPath)).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(12_000);
+      const response = await pending;
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({
+        reason: 'statement_id_read_unavailable',
+        creditsRefunded: true,
+      });
+      expect(callsTo(refundPath)).toHaveLength(1);
+      expect(callsTo(storagePath)).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('skips the fallback when fewer than 3 s of the read budget remain', async () => {
+    vi.useFakeTimers();
+    try {
+      mockUpstream({
+        [modelPath]: () => {
+          vi.setSystemTime(Date.now() + 17_500);
+          return new Response(null, { status: 429 });
+        },
+        [fallbackModelPath]: () => ok(),
+      });
+      const response = await read();
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({
+        reason: 'statement_id_read_unavailable',
+        creditsRefunded: true,
+      });
+      expect(callsTo(modelPath)).toHaveLength(1);
+      expect(callsTo(fallbackModelPath)).toHaveLength(0);
+      expect(callsTo(refundPath)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not fall back on a non-429 client error from Google', async () => {
+    mockUpstream({
+      [modelPath]: () => new Response(null, { status: 400 }),
+      [fallbackModelPath]: () => ok(),
+    });
+    const response = await read();
+    expect(response.status).toBe(503);
+    expect(callsTo(fallbackModelPath)).toHaveLength(0);
+    expect(callsTo(refundPath)).toHaveLength(1);
+  });
+
+  it('refunds once with 422 when the fallback finds no card fields', async () => {
+    mockUpstream({
+      [modelPath]: () => new Response(null, { status: 429 }),
+      [fallbackModelPath]: () =>
+        ok({ format: '', series: '', number: '', issuer: '', issuedOn: '', expiresOn: '' }),
+    });
+    const response = await read();
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      reason: 'statement_id_unreadable',
+      creditsRefunded: true,
+    });
+    expect(callsTo(chargePath)).toHaveLength(1);
+    expect(callsTo(refundPath)).toHaveLength(1);
+    expect(callsTo(storagePath)).toHaveLength(0);
+  });
+
+  it('refunds once with 503 when both Google and OpenAI fail', async () => {
+    mockUpstream({
+      [modelPath]: () => new Response(null, { status: 429 }),
+      [fallbackModelPath]: () => new Response(null, { status: 503 }),
+    });
+    const response = await read();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      reason: 'statement_id_read_unavailable',
+      creditsRefunded: true,
+    });
+    expect(callsTo(modelPath)).toHaveLength(1);
+    expect(callsTo(fallbackModelPath)).toHaveLength(1);
+    expect(callsTo(chargePath)).toHaveLength(1);
+    expect(callsTo(refundPath)).toHaveLength(1);
+    expect(callsTo(storagePath)).toHaveLength(0);
   });
 
   it.each([
@@ -480,11 +735,13 @@ describe('readPortalStatementId', () => {
     try {
       mockUpstream({
         [modelPath]: () => ({ choices: [{ finish_reason: 'stop', message }] }),
+        [fallbackModelPath]: () => ({ choices: [{ finish_reason: 'stop', message }] }),
       });
       const response = await read();
       expect(response.status).toBe(503);
       expect(await response.json()).toMatchObject({ creditsRefunded: true });
       expect(callsTo(modelPath)).toHaveLength(attempts);
+      expect(callsTo(fallbackModelPath)).toHaveLength(attempts);
       expect(callsTo(refundPath)).toHaveLength(1);
       expect(callsTo(storagePath)).toHaveLength(0);
       expect(log).toHaveBeenCalledWith('Statement ID read failed', {
@@ -524,6 +781,7 @@ describe('readPortalStatementId', () => {
     try {
       mockUpstream({
         [modelPath]: () => new Response(null, { status: 500 }),
+        [fallbackModelPath]: () => new Response(null, { status: 500 }),
         [refundPath]: () => databaseError('XX000', 'private mock payload', 500),
       });
       const response = await read();
@@ -545,7 +803,10 @@ describe('readPortalStatementId', () => {
   it('logs gateway failure metadata and refunds without exposing its payload', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      mockUpstream({ [modelPath]: () => new Response('private mock payload', { status: 500 }) });
+      mockUpstream({
+        [modelPath]: () => new Response('private mock payload', { status: 500 }),
+        [fallbackModelPath]: () => new Response('private mock payload', { status: 500 }),
+      });
       const response = await read();
       expect(response.status).toBe(503);
       const body = await response.text();

@@ -170,9 +170,9 @@ const M = legalEntity.filled ? 'span' : 'mark';
     <li>
       Cloudflare, Inc.: găzduirea și livrarea Platformei și, prin Cloudflare AI Gateway,
       transmiterea documentelor importate către OpenAI și Google, cu jurnalele cererilor păstrate 30
-      de zile, și a pozelor actelor de identitate către Google, fără jurnale ale cererii și ale
-      răspunsului: pentru ele se păstrează doar datele de facturare (modelul, volumul cererii și
-      costul);
+      de zile, și a pozelor actelor de identitate către Google sau, atunci când Google nu le poate
+      citi în acel moment, către OpenAI, fără jurnale ale cererii și ale răspunsului: pentru ele se
+      păstrează doar datele de facturare (modelul, volumul cererii și costul);
     </li>
     <li>Supabase, Inc.: autentificare și bază de date, cu stocare în Uniunea Europeană;</li>
     <li>
@@ -189,8 +189,12 @@ const M = legalEntity.filled ? 'span' : 'mark';
     <li>
       OpenAI, în Statele Unite, la care documentele ajung prin Cloudflare AI Gateway: citirea
       documentelor și a fotografiilor de fișe pe care Furnizorul le importă, ca să propună datele
-      firmei client și ale lucrătorilor. OpenAI nu folosește aceste date pentru antrenarea modelelor
-      și le poate păstra cel mult 30 de zile, pentru depistarea abuzurilor.
+      firmei client și ale lucrătorilor. Dacă Google nu poate citi în acel moment poza cărții de
+      identitate (sau primele două pagini ale PDF-ului scanat cu ea) pe care un lucrător o adaugă la
+      declarația lui, OpenAI, cu modelul GPT-6.1 Terra, citește în schimb seria, numărul, emitentul,
+      data eliberării și data expirării, în aceleași condiții. OpenAI nu folosește aceste date
+      pentru antrenarea modelelor și le poate păstra cel mult 30 de zile, pentru depistarea
+      abuzurilor.
     </li>
     <li>
       Google LLC, din Statele Unite, la care fotografiile și paginile scanate ale fișelor de
@@ -199,9 +203,10 @@ const M = legalEntity.filled ? 'span' : 'mark';
       valorile citite de pe ea. Tot Google, cu modelul Gemini 3.1 Flash-Lite, citește seria,
       numărul, emitentul, data eliberării și data expirării de pe poza cărții de identitate (sau de
       pe primele două pagini ale PDF-ului scanat cu ea) pe care un lucrător o adaugă la declarația
-      lui. Google nu folosește aceste date pentru îmbunătățirea produselor sale, le poate păstra cel
-      mult 55 de zile, pentru depistarea abuzurilor, și le poate prelucra în orice țară în care
-      Google sau agenții săi au facilități.
+      lui (cu preluare de către OpenAI dacă Google nu o poate citi în acel moment). Google nu
+      folosește aceste date pentru îmbunătățirea produselor sale, le poate păstra cel mult 55 de
+      zile, pentru depistarea abuzurilor, și le poate prelucra în orice țară în care Google sau
+      agenții săi au facilități.
     </li>
   </ul>
   <p>

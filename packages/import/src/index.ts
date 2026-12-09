@@ -53,6 +53,8 @@ export {
   safetySheetModel,
   similarityModel,
   sortingModel,
+  statementIdReadFallbackModel,
+  statementIdReadModel,
   type Usage,
 } from './models';
 export {
