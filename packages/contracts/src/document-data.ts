@@ -14,6 +14,8 @@ import { countOf } from './romanian';
 
 const optionalText = (min: number, max: number) => z.string().trim().min(min).max(max).nullish();
 
+export const postalCodeSchema = z.string().regex(/^[0-9]{6}$/, 'A postal code has six digits.');
+
 /** What documents and contracts print about the provider as a company. Owners write it. */
 export const organizationCompanyDetailsSchema = z.object({
   legalName: z.string().nullable(),
@@ -21,10 +23,14 @@ export const organizationCompanyDetailsSchema = z.object({
   // Decides the sentence about VAT beside the prices of a contract.
   vatPayer: z.boolean(),
   tradeRegisterNumber: z.string().nullable(),
+  tradeRegisterDate: z.iso.date().nullable(),
   countyCode: countyCodeSchema.nullable(),
   locality: z.string().nullable(),
   addressLine: z.string().nullable(),
+  postalCode: z.string().nullable(),
   phone: z.string().nullable(),
+  // The address the semi-annual report prints (ADR 051); invoices go to the billing address.
+  email: z.string().nullable(),
   legalRepresentativeName: z.string().nullable(),
   legalRepresentativeRole: z.string().nullable(),
   // Without spaces; `formatIban` prints it.
@@ -54,10 +60,13 @@ export const updateOrganizationCompanyDetailsRequestSchema = z.object({
     .nullish(),
   vatPayer: z.boolean().default(false),
   tradeRegisterNumber: optionalText(1, 40),
+  tradeRegisterDate: z.iso.date().nullish(),
   countyCode: countyCodeSchema.nullish(),
   locality: optionalText(1, 120),
   addressLine: optionalText(1, 240),
+  postalCode: postalCodeSchema.nullish(),
   phone: optionalText(5, 20),
+  email: z.email().max(254).nullish(),
   legalRepresentativeName: optionalText(2, 160),
   legalRepresentativeRole: optionalText(2, 80),
   iban: z
@@ -75,8 +84,8 @@ export type UpdateOrganizationCompanyDetailsRequest = z.infer<
 
 /**
  * The certificate of authorization, the fire-safety technician, the fire-safety authorization
- * (Legea 307/2006 art. 12^2) and the risk evaluator (ADR 015, amendment of 2026-10-22). Owners
- * write them.
+ * (Legea 307/2006 art. 12^2), the risk evaluator (ADR 015, amendment of 2026-10-22) and the head
+ * of the external service (ADR 051). Owners write them.
  */
 export const organizationAuthorizationsSchema = z.object({
   authorizationCertificateNumber: z.string().nullable(),
@@ -88,6 +97,10 @@ export const organizationAuthorizationsSchema = z.object({
   riskEvaluatorName: z.string().nullable(),
   riskEvaluatorTitle: z.string().nullable(),
   riskEvaluatorCertificate: z.string().nullable(),
+  headOfServiceName: z.string().nullable(),
+  // The member the head of the service is, so they can sign in the app; null for someone who
+  // does not use it. Cleared when they leave the organization; the name stays.
+  headOfServiceUserId: z.uuid().nullable(),
 });
 
 export type OrganizationAuthorizations = z.infer<typeof organizationAuthorizationsSchema>;
@@ -112,7 +125,16 @@ export const updateOrganizationAuthorizationsRequestSchema = z
     riskEvaluatorName: optionalText(2, 160),
     riskEvaluatorTitle: optionalText(2, 160),
     riskEvaluatorCertificate: optionalText(1, 80),
+    headOfServiceName: optionalText(2, 160),
+    headOfServiceUserId: z.uuid().nullish(),
   })
+  .refine(
+    ({ headOfServiceName, headOfServiceUserId }) => !headOfServiceUserId || headOfServiceName,
+    {
+      path: ['headOfServiceName'],
+      message: 'The head of the service linked to a member still needs the name the report prints.',
+    }
+  )
   .superRefine(({ riskEvaluatorName, riskEvaluatorTitle }, context) => {
     // The documents print the two together, so one without the other would fall back silently.
     if (Boolean(riskEvaluatorName) === Boolean(riskEvaluatorTitle)) return;

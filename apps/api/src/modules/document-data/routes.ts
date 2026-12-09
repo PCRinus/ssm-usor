@@ -76,7 +76,7 @@ export const getOrganizationCompanyDetailsRoute = createRoute({
   operationId: 'getOrganizationCompanyDetails',
   summary: 'Read what documents print about the organization as a company',
   description:
-    'Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.',
+    'Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   responses: {
@@ -119,7 +119,7 @@ export const getOrganizationAuthorizationsRoute = createRoute({
   operationId: 'getOrganizationAuthorizations',
   summary: "Read the organization's authorizations",
   description:
-    'The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.',
+    'The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   responses: {
@@ -133,7 +133,8 @@ export const updateOrganizationAuthorizationsRoute = createRoute({
   path: '/organization/authorizations',
   operationId: 'updateOrganizationAuthorizations',
   summary: "Replace the organization's authorizations",
-  description: 'Owners only. A field left out or null is cleared.',
+  description:
+    'Owners only. A field left out or null is cleared. The head of the service can be linked to a member of the organization, and keeps a name either way.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership, requireOwner] as const,
   request: {

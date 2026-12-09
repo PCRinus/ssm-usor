@@ -6656,13 +6656,19 @@ export type OrganizationCompanyDetailsResponseCompanyDetails = {
   /** @nullable */
   tradeRegisterNumber: string | null;
   /** @nullable */
+  tradeRegisterDate: string | null;
+  /** @nullable */
   countyCode: OrganizationCompanyDetailsResponseCompanyDetailsCountyCode;
   /** @nullable */
   locality: string | null;
   /** @nullable */
   addressLine: string | null;
   /** @nullable */
+  postalCode: string | null;
+  /** @nullable */
   phone: string | null;
+  /** @nullable */
+  email: string | null;
   /** @nullable */
   legalRepresentativeName: string | null;
   /** @nullable */
@@ -6750,6 +6756,8 @@ export interface UpdateOrganizationCompanyDetailsRequest {
    */
   tradeRegisterNumber?: string | null;
   /** @nullable */
+  tradeRegisterDate?: string | null;
+  /** @nullable */
   countyCode?: UpdateOrganizationCompanyDetailsRequestCountyCode;
   /**
    * @minLength 1
@@ -6764,11 +6772,21 @@ export interface UpdateOrganizationCompanyDetailsRequest {
    */
   addressLine?: string | null;
   /**
+   * @nullable
+   * @pattern ^[0-9]{6}$
+   */
+  postalCode?: string | null;
+  /**
    * @minLength 5
    * @maxLength 20
    * @nullable
    */
   phone?: string | null;
+  /**
+   * @maxLength 254
+   * @nullable
+   */
+  email?: string | null;
   /**
    * @minLength 2
    * @maxLength 160
@@ -6813,6 +6831,10 @@ export type OrganizationAuthorizationsResponseAuthorizations = {
   riskEvaluatorTitle: string | null;
   /** @nullable */
   riskEvaluatorCertificate: string | null;
+  /** @nullable */
+  headOfServiceName: string | null;
+  /** @nullable */
+  headOfServiceUserId: string | null;
 };
 
 export interface OrganizationAuthorizationsResponse {
@@ -6870,6 +6892,14 @@ export interface UpdateOrganizationAuthorizationsRequest {
    * @nullable
    */
   riskEvaluatorCertificate?: string | null;
+  /**
+   * @minLength 2
+   * @maxLength 160
+   * @nullable
+   */
+  headOfServiceName?: string | null;
+  /** @nullable */
+  headOfServiceUserId?: string | null;
 }
 
 /**
@@ -35648,7 +35678,7 @@ export const getGetOrganizationCompanyDetailsUrl = () => {
 };
 
 /**
- * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
  * @summary Read what documents print about the organization as a company
  */
 export const getOrganizationCompanyDetails = async (
@@ -35694,7 +35724,7 @@ export type GetOrganizationCompanyDetailsQueryResult = NonNullable<
 export type GetOrganizationCompanyDetailsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
  * @summary Read what documents print about the organization as a company
  */
 export function useGetOrganizationCompanyDetails<
@@ -35718,7 +35748,7 @@ export function useGetOrganizationCompanyDetails<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
  * @summary Read what documents print about the organization as a company
  */
 export function useGetOrganizationCompanyDetails<
@@ -35742,7 +35772,7 @@ export function useGetOrganizationCompanyDetails<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
  * @summary Read what documents print about the organization as a company
  */
 export function useGetOrganizationCompanyDetails<
@@ -35758,7 +35788,7 @@ export function useGetOrganizationCompanyDetails<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
+ * Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.
  * @summary Read what documents print about the organization as a company
  */
 export function useGetOrganizationCompanyDetails<
@@ -35882,7 +35912,7 @@ export const getGetOrganizationAuthorizationsUrl = () => {
 };
 
 /**
- * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.
  * @summary Read the organization's authorizations
  */
 export const getOrganizationAuthorizations = async (
@@ -35928,7 +35958,7 @@ export type GetOrganizationAuthorizationsQueryResult = NonNullable<
 export type GetOrganizationAuthorizationsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.
  * @summary Read the organization's authorizations
  */
 export function useGetOrganizationAuthorizations<
@@ -35952,7 +35982,7 @@ export function useGetOrganizationAuthorizations<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.
  * @summary Read the organization's authorizations
  */
 export function useGetOrganizationAuthorizations<
@@ -35976,7 +36006,7 @@ export function useGetOrganizationAuthorizations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.
  * @summary Read the organization's authorizations
  */
 export function useGetOrganizationAuthorizations<
@@ -35992,7 +36022,7 @@ export function useGetOrganizationAuthorizations<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.
+ * The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.
  * @summary Read the organization's authorizations
  */
 export function useGetOrganizationAuthorizations<
@@ -36021,7 +36051,7 @@ export const getUpdateOrganizationAuthorizationsUrl = () => {
 };
 
 /**
- * Owners only. A field left out or null is cleared.
+ * Owners only. A field left out or null is cleared. The head of the service can be linked to a member of the organization, and keeps a name either way.
  * @summary Replace the organization's authorizations
  */
 export const updateOrganizationAuthorizations = async (
@@ -36085,7 +36115,7 @@ export type UpdateOrganizationAuthorizationsMutationVariables = {
 };
 
 /**
- * Owners only. A field left out or null is cleared.
+ * Owners only. A field left out or null is cleared. The head of the service can be linked to a member of the organization, and keeps a name either way.
  * @summary Replace the organization's authorizations
  */
 export const useUpdateOrganizationAuthorizations = <

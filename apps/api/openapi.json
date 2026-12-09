@@ -9156,6 +9156,11 @@
                 "type": "string",
                 "nullable": true
               },
+              "tradeRegisterDate": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
+              },
               "countyCode": {
                 "type": "string",
                 "nullable": true,
@@ -9213,7 +9218,15 @@
                 "type": "string",
                 "nullable": true
               },
+              "postalCode": {
+                "type": "string",
+                "nullable": true
+              },
               "phone": {
+                "type": "string",
+                "nullable": true
+              },
+              "email": {
                 "type": "string",
                 "nullable": true
               },
@@ -9239,10 +9252,13 @@
               "cui",
               "vatPayer",
               "tradeRegisterNumber",
+              "tradeRegisterDate",
               "countyCode",
               "locality",
               "addressLine",
+              "postalCode",
               "phone",
+              "email",
               "legalRepresentativeName",
               "legalRepresentativeRole",
               "iban",
@@ -9276,6 +9292,11 @@
             "nullable": true,
             "minLength": 1,
             "maxLength": 40
+          },
+          "tradeRegisterDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
           },
           "countyCode": {
             "type": "string",
@@ -9338,11 +9359,22 @@
             "minLength": 1,
             "maxLength": 240
           },
+          "postalCode": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[0-9]{6}$"
+          },
           "phone": {
             "type": "string",
             "nullable": true,
             "minLength": 5,
             "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 254,
+            "format": "email"
           },
           "legalRepresentativeName": {
             "type": "string",
@@ -9411,6 +9443,15 @@
               "riskEvaluatorCertificate": {
                 "type": "string",
                 "nullable": true
+              },
+              "headOfServiceName": {
+                "type": "string",
+                "nullable": true
+              },
+              "headOfServiceUserId": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
               }
             },
             "required": [
@@ -9422,7 +9463,9 @@
               "fireSafetyAuthorization",
               "riskEvaluatorName",
               "riskEvaluatorTitle",
-              "riskEvaluatorCertificate"
+              "riskEvaluatorCertificate",
+              "headOfServiceName",
+              "headOfServiceUserId"
             ]
           }
         },
@@ -9483,6 +9526,17 @@
             "nullable": true,
             "minLength": 1,
             "maxLength": 80
+          },
+          "headOfServiceName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "headOfServiceUserId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
           }
         }
       },
@@ -46996,7 +47050,7 @@
       "get": {
         "operationId": "getOrganizationCompanyDetails",
         "summary": "Read what documents print about the organization as a company",
-        "description": "Its name, registration, VAT status, registered office, phone, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.",
+        "description": "Its name, registration, VAT status, registered office with postal code, phone, e-mail, legal representative and bank account. Any member reads them. All optional; generating a document or a contract is what asks for them.",
         "security": [
           {
             "bearerAuth": []
@@ -47162,7 +47216,7 @@
       "get": {
         "operationId": "getOrganizationAuthorizations",
         "summary": "Read the organization's authorizations",
-        "description": "The certificate of authorization and the fire-safety technician. Any member reads them. All optional; generating a contract is what asks for them.",
+        "description": "The certificate of authorization, the fire-safety technician, the risk evaluator and the head of the external service. Any member reads them. All optional; generating a contract is what asks for them.",
         "security": [
           {
             "bearerAuth": []
@@ -47234,7 +47288,7 @@
       "put": {
         "operationId": "updateOrganizationAuthorizations",
         "summary": "Replace the organization's authorizations",
-        "description": "Owners only. A field left out or null is cleared.",
+        "description": "Owners only. A field left out or null is cleared. The head of the service can be linked to a member of the organization, and keeps a name either way.",
         "security": [
           {
             "bearerAuth": []
