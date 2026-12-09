@@ -663,9 +663,11 @@ describe('organization sections', () => {
       'Date firmă',
       'Abilitări',
       'Abonament',
+      'Raport ITM',
     ]);
     expect(requestsTo('/organization/company-details')).toHaveLength(0);
     expect(requestsTo('/organization/authorizations')).toHaveLength(0);
+    expect(requestsTo('/organization/itm-reports')).toHaveLength(0);
   });
 
   it('moves between sections', async () => {

@@ -1,0 +1,424 @@
+import type { ItmReport, ItmReportCells, ItmReportRow } from '@ssm-usor/contracts';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
+import { authFixture, makeSession } from '@/test/auth-fixture';
+import { mountApp } from '@/test/mount';
+import { meRecord, meResponse } from '@/test/records';
+
+import type { ItmReportListResponse } from './api';
+
+const brutarie = '0b6d3a7e-1c2f-4a5b-8c9d-0e1f2a3b4c5d';
+const logistic = '1c7e4b8f-2d3a-4b6c-9d0e-1f2a3b4c5d6e';
+const cafenea = '2d8f5c9a-3e4b-4c7d-8e1f-2a3b4c5d6e7f';
+const atelier = '3e9a6d0b-4f5c-4d8e-9f2a-3b4c5d6e7f8a';
+const ferma = '4f0b7e1c-5a6d-4e9f-8a3b-4c5d6e7f8a9b';
+
+const computed = <Value extends string | number | null>(
+  value: Value,
+  source: string | null = null
+) => ({
+  value,
+  computed: value,
+  source,
+  overridden: false,
+});
+
+const typed = { value: null, computed: null, source: null, overridden: false };
+
+function cells(name: string, overrides: Partial<ItmReportCells> = {}): ItmReportCells {
+  return {
+    activities: computed(
+      'Art. 15 alin. (1) pct. 7 din H.G. 1425/2006',
+      '2 instruiri'
+    ) as ItmReportCells['activities'],
+    beneficiary: computed(name),
+    caen: computed('1071'),
+    employees: computed(12, 'lucrători la 31 decembrie'),
+    participants: computed(10, 'instruiți sau testați'),
+    eventsYes: computed(0),
+    eventsNo: computed(0),
+    minorAccidents: computed(0),
+    workAccidents: computed(0),
+    commuteAccidents: computed(0),
+    dangerousIncidents: computed(0),
+    occupationalDiseases: typed,
+    cause: computed(null),
+    people: computed('Ioana Dragomir', 'instruiri'),
+    hours: computed(6, '3 instruiri, 6 h'),
+    controls: typed,
+    remarks: typed,
+    ...overrides,
+  };
+}
+
+function row(clientId: string, name: string, overrides: Partial<ItmReportRow> = {}): ItmReportRow {
+  return {
+    clientId,
+    included: true,
+    includedComputed: true,
+    inclusionSource: 'contract din 15.03.2025',
+    cells: cells(name),
+    ...overrides,
+  };
+}
+
+const semester = { year: 2026, half: 2 } as const;
+const reportPath = '/organization/itm-reports/2026/2';
+
+function reportRecord(overrides: Partial<ItmReport> = {}): ItmReport {
+  return {
+    semester,
+    format: 'timis',
+    defaultFormat: 'timis',
+    countyFormat: 'timis',
+    offeredFormats: ['timis', 'standard'],
+    deadline: '2027-01-15',
+    state: 'draft',
+    sentOn: null,
+    registrationNumber: null,
+    frozenAt: null,
+    reportNumber: '12',
+    reportDate: '2027-01-08',
+    header: {
+      organizationName: 'Prevenția Vest S.R.L.',
+      countyCode: 'TM',
+      locality: 'Timișoara',
+      addressLine: 'Str. Lalelelor nr. 14',
+      postalCode: null,
+      phone: '0256 214 380',
+      email: 'birou@preventiavest.example',
+      cui: 'RO41872305',
+      tradeRegisterNumber: 'J35/1184/2019',
+      tradeRegisterDate: null,
+      authorizationCertificateNumber: '214',
+      authorizationCertificateDate: '2020-03-12',
+      legalRepresentativeName: 'Adrian Mureșan',
+      legalRepresentativeRole: 'administrator',
+      headOfServiceName: 'Ioana Dragomir',
+      missing: ['postalCode', 'tradeRegisterDate'],
+    },
+    rows: [
+      row(brutarie, 'Brutăria Dulce Banat S.R.L.', {
+        cells: cells('Brutăria Dulce Banat S.R.L.', {
+          eventsYes: computed(1, 'col. 8–12'),
+          minorAccidents: computed(1, 'caz din 03.09'),
+        }),
+      }),
+      row(logistic, 'Logistic Fructe Vest S.A.', {
+        cells: cells('Logistic Fructe Vest S.A.', {
+          hours: { value: 22, computed: 10, source: '5 instruiri, 10 h', overridden: true },
+        }),
+      }),
+      row(cafenea, 'Cafeneaua Bega Lounge S.R.L.', {
+        cells: cells('Cafeneaua Bega Lounge S.R.L.', {
+          activities: computed(null, 'nicio lucrare în aplicație'),
+          participants: computed(0, 'nicio instruire'),
+          hours: computed(0, 'nicio instruire'),
+        }),
+      }),
+      row(atelier, 'Atelier Croitorie Luminița S.R.L.', { included: false }),
+      row(ferma, 'Agro Ferma Sânandrei S.R.L.', {
+        included: false,
+        includedComputed: false,
+        inclusionSource: 'nicio activitate înregistrată',
+      }),
+    ],
+    totals: {
+      eventsYes: 1,
+      eventsNo: 0,
+      minorAccidents: 1,
+      workAccidents: 0,
+      commuteAccidents: 0,
+      dangerousIncidents: 0,
+      occupationalDiseases: 0,
+      people: 1,
+      hours: 28,
+    },
+    ...overrides,
+  };
+}
+
+const list: ItmReportListResponse = {
+  items: [{ semester, deadline: '2027-01-15', state: 'draft', sentOn: null }],
+};
+
+function mockReport({ role = 'owner' as 'owner' | 'specialist', report = reportRecord() } = {}) {
+  mockApi(
+    (init, { pathname }) => {
+      const method = init?.method ?? 'GET';
+      if (pathname === '/organization/itm-reports') return Response.json(list);
+      if (pathname === reportPath && method === 'GET') return Response.json({ report });
+      if (pathname === reportPath && method === 'PATCH') return Response.json({ report });
+      if (pathname === `${reportPath}/sent` && method === 'POST') {
+        const { sentOn, registrationNumber } = JSON.parse(String(init?.body)) as {
+          sentOn: string;
+          registrationNumber: string | null;
+        };
+        return Response.json({
+          report: {
+            ...report,
+            state: 'sent',
+            sentOn,
+            registrationNumber,
+            frozenAt: `${sentOn}T09:00:00.000Z`,
+          },
+        });
+      }
+      if (pathname === `${reportPath}/sent` && method === 'DELETE') {
+        return Response.json({ report: { ...report, state: 'draft', frozenAt: null } });
+      }
+      if (pathname === '/me/invitations') return Response.json({ items: [] });
+    },
+    {
+      me: meRecord({
+        membership: { ...meResponse.membership, role },
+      }),
+    }
+  );
+}
+
+const mount = (path = '/organizatie/raport-itm') =>
+  mountApp(authFixture(makeSession()).client, path);
+
+installFetchMock();
+
+const rowOf = (name: string) =>
+  screen.getAllByTestId('itm-report-row').find((element) => element.textContent?.includes(name))!;
+
+describe('the semi-annual report to the ITM', () => {
+  it('shows an owner the draft with its deadline, header, sources and overrides', async () => {
+    mockReport();
+    mount();
+
+    const state = await screen.findByTestId('itm-report-state');
+    expect(screen.getAllByTestId('organization-section').at(-1)!.textContent).toBe('Raport ITM');
+    expect(state.textContent).toContain('Ciornă');
+    expect(state.textContent).toContain('de trimis la ITM Timiș până pe 15 ianuarie 2027');
+    expect((screen.getByTestId('itm-report-semester') as HTMLSelectElement).value).toBe('2026-2');
+    expect(screen.getByText(/Ales după sediul tău, din județul Timiș/)).toBeTruthy();
+    expect(screen.getByTestId('itm-report-download-pdf').textContent).toBe(
+      'Descarcă PDF pentru semnare'
+    );
+    expect(screen.getByTestId('itm-report-download-file').textContent).toBe('Descarcă Excel');
+
+    const postalCode = screen.getByTestId('itm-report-header-postal-code');
+    expect(postalCode.textContent).toContain('Lipsește');
+    expect(within(postalCode).getByRole('link').getAttribute('href')).toBe(
+      '/organizatie/date-firma?focus=postal-code'
+    );
+    expect(screen.getByTestId('itm-report-header-trade-register').textContent).toContain(
+      'Lipsește data înregistrării'
+    );
+    expect(screen.getByTestId('itm-report-number-value').textContent).toBe('nr. 12 din 08.01.2027');
+
+    expect(screen.getAllByTestId('itm-report-row')).toHaveLength(3);
+    expect(screen.getByTestId('itm-report-head-hours').textContent).toBe('15Ore alocate');
+    const overridden = within(rowOf('Logistic')).getAllByTestId('itm-report-cell-hours')[0]!;
+    expect(overridden.textContent).toBe('22Modificat de tinecalculat: 10');
+    expect(within(rowOf('Cafeneaua')).getByTestId('itm-report-cell-activities').textContent).toBe(
+      'De completatnicio lucrare în aplicație'
+    );
+    expect(screen.getByTestId('itm-report-total-hours').textContent).toBe('28');
+    expect(screen.getByTestId('itm-report-total-people').textContent).toBe('1 persoană');
+
+    const outside = screen.getByTestId('itm-report-outside');
+    expect(outside.textContent).toContain('Scos din raport de tine:');
+    expect(within(outside).getByTestId('itm-report-excluded').textContent).toContain(
+      'Atelier Croitorie Luminița S.R.L.'
+    );
+  });
+
+  it('keeps the tab and the report from a specialist', async () => {
+    mockReport({ role: 'specialist' });
+    mount();
+
+    await screen.findByTestId('itm-report-owners-only');
+    const tabs = screen.getAllByTestId('organization-section');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Echipă',
+      'Date firmă',
+      'Abilitări',
+      'Abonament',
+    ]);
+    expect(requestsTo('/organization/itm-reports')).toHaveLength(0);
+  });
+
+  it('overrides a cell, reads a decimal comma and returns it to the computed value', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ore alocate, Brutăria Dulce Banat S.R.L.' })
+    );
+    const dialog = await screen.findByTestId('itm-report-cell-dialog');
+    expect(within(dialog).getByTestId('itm-report-cell-computed').textContent).toBe(
+      'Calculat de aplicație: 6 h3 instruiri, 6 h'
+    );
+    const input = within(dialog).getByTestId('itm-report-cell-value');
+    await user.clear(input);
+    await user.type(input, '4,55');
+    await user.click(within(dialog).getByTestId('itm-report-cell-save'));
+    expect(within(dialog).getByText(/cel mult o zecimală/)).toBeTruthy();
+    expect(requestsTo(reportPath, 'PATCH')).toHaveLength(0);
+
+    await user.clear(input);
+    await user.type(input, '4,5');
+    await user.click(within(dialog).getByTestId('itm-report-cell-save'));
+    await waitFor(() => expect(screen.queryByTestId('itm-report-cell-dialog')).toBeNull());
+
+    await user.click(
+      screen.getByRole('button', { name: 'Ore alocate, Logistic Fructe Vest S.A.' })
+    );
+    await user.click(await screen.findByTestId('itm-report-cell-reset'));
+    await waitFor(() => expect(requestsTo(reportPath, 'PATCH')).toHaveLength(2));
+
+    expect(bodiesOf(reportPath, 'PATCH')).toEqual([
+      { cells: [{ action: 'set', clientId: brutarie, column: 'hours', value: 4.5 }] },
+      { cells: [{ action: 'reset', clientId: logistic, column: 'hours' }] },
+    ]);
+  });
+
+  it('offers the control types of ITM Timiș for col. 16', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Controale ITM, Logistic Fructe Vest S.A.' })
+    );
+    const dialog = await screen.findByTestId('itm-report-cell-dialog');
+    expect(within(dialog).getByTestId('itm-report-cell-rule').textContent).toBe(
+      'ITM Timiș cere aici tipul controlului din semestru:'
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'tematic' }));
+    await user.click(within(dialog).getByTestId('itm-report-cell-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(reportPath, 'PATCH')).toEqual([
+        { cells: [{ action: 'set', clientId: logistic, column: 'controls', value: 'tematic' }] },
+      ])
+    );
+  });
+
+  it('fills a column only where it is empty', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-fill-open'));
+    const dialog = await screen.findByTestId('itm-report-fill-dialog');
+    await user.selectOptions(within(dialog).getByTestId('itm-report-fill-column'), 'hours');
+    expect(within(dialog).getByTestId('itm-report-fill-count').textContent).toBe(
+      'Goală pe 1 din 3 rânduri.'
+    );
+    await user.type(within(dialog).getByTestId('itm-report-fill-value'), '2');
+    await user.click(within(dialog).getByTestId('itm-report-fill-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(reportPath, 'PATCH')).toEqual([
+        { cells: [{ action: 'set', clientId: cafenea, column: 'hours', value: 2 }] },
+      ])
+    );
+  });
+
+  it('takes a client out of the report and puts another back', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(
+      within(await screen.findByTestId('itm-report-outside')).getByTestId('itm-report-put-back')
+    );
+    await user.click(within(rowOf('Logistic')).getByTestId('itm-report-client'));
+    const dialog = await screen.findByTestId('itm-report-row-dialog');
+    expect(within(dialog).getByTestId('itm-report-row-overrides').textContent).toContain(
+      'Ore alocate: 22 în loc de 10, calculat'
+    );
+    await user.click(within(dialog).getByTestId('itm-report-row-exclude'));
+
+    await waitFor(() =>
+      expect(bodiesOf(reportPath, 'PATCH')).toEqual([
+        { rows: [{ clientId: atelier, inclusion: 'computed' }] },
+        { rows: [{ clientId: logistic, inclusion: 'exclude' }] },
+      ])
+    );
+  });
+
+  it('marks the report sent, freezes it and lets the owner undo it', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-mark-sent'));
+    const dialog = await screen.findByTestId('itm-report-sent-dialog');
+    const day = within(dialog).getByTestId('itm-report-sent-on');
+    await user.clear(day);
+    await user.type(day, '12.01.2027');
+    await user.type(within(dialog).getByTestId('itm-report-registration-number'), '4127');
+    await user.click(within(dialog).getByTestId('itm-report-sent-save'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('itm-report-state').textContent).toContain(
+        'Trimis · pe 12 ianuarie 2027, înregistrat la ITM Timiș cu nr. 4127'
+      )
+    );
+    expect(bodiesOf(`${reportPath}/sent`, 'POST')).toEqual([
+      { sentOn: '2027-01-12', registrationNumber: '4127' },
+    ]);
+    expect(screen.getByTestId('itm-report-download-pdf').textContent).toBe('Descarcă PDF');
+    expect(screen.queryByTestId('itm-report-mark-sent')).toBeNull();
+    expect(screen.queryByTestId('itm-report-fill-open')).toBeNull();
+    expect(screen.queryByTestId('itm-report-client')).toBeNull();
+    expect(screen.getByTestId('itm-report-format-fixed').textContent).toBe('ITM Timiș (Excel)');
+    expect(screen.queryByText('3 instruiri, 6 h')).toBeNull();
+
+    await user.click(screen.getByTestId('itm-report-unsend'));
+    await user.click(await screen.findByTestId('itm-report-unsend-confirm'));
+    await waitFor(() => expect(requestsTo(`${reportPath}/sent`, 'DELETE')).toHaveLength(1));
+    await screen.findByTestId('itm-report-mark-sent');
+  });
+
+  it('turns the deadline red once it has passed', async () => {
+    mockReport({ report: reportRecord({ deadline: '2026-07-15' }) });
+    mount();
+
+    const state = await screen.findByTestId('itm-report-state');
+    expect(state.textContent).toContain('termenul a trecut pe 15 iulie 2026');
+    expect(state.querySelector('.text-destructive')).toBeTruthy();
+  });
+
+  it('shows a semester without clients as a report “pe 0”', async () => {
+    mockReport({
+      report: reportRecord({
+        rows: [
+          row(ferma, 'Agro Ferma Sânandrei S.R.L.', {
+            included: false,
+            includedComputed: false,
+            inclusionSource: 'nicio activitate înregistrată',
+          }),
+        ],
+      }),
+    });
+    mount();
+    const user = userEvent.setup();
+
+    const empty = await screen.findByTestId('itm-report-empty');
+    expect(empty.textContent).toContain('Niciun client în semestrul II 2026');
+    expect(empty.textContent).toContain('„pe 0”');
+    expect(screen.getByTestId('itm-report-state').textContent).toContain(
+      'Fără clienți, raportul pleacă „pe 0”.'
+    );
+    await user.click(within(empty).getByRole('button', { name: 'Adaugă un client' }));
+    const dialog = await screen.findByTestId('itm-report-add-dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Adaugă' }));
+    await waitFor(() =>
+      expect(bodiesOf(reportPath, 'PATCH')).toEqual([
+        { rows: [{ clientId: ferma, inclusion: 'include' }] },
+      ])
+    );
+  });
+});
