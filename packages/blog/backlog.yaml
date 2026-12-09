@@ -210,3 +210,6 @@
       portalId: 23101
       articles: ['art. 1–11']
       lei: old
+    - act: hg-580-2000
+      portalId: 23188
+      articles: ['art. 7', 'art. 8', 'art. 11']
