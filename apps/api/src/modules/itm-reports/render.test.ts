@@ -35,16 +35,18 @@ const documentText = (docx: Uint8Array) =>
     .asText()
     .replace(/<[^>]+>/g, '');
 
-function services(pdf: Partial<PdfConverter> | null = {}) {
-  const converter = pdf && {
-    convertDocx: vi.fn(async () => encode('%PDF word')),
-    convertXlsx: vi.fn(async () => encode('%PDF workbook')),
-    ...pdf,
+function services(withConverter = true) {
+  const converter = {
+    convertDocx: vi.fn<(docx: Uint8Array) => Promise<Uint8Array>>(async () => encode('%PDF word')),
+    convertXlsx: vi.fn<(xlsx: Uint8Array) => Promise<Uint8Array>>(async () =>
+      encode('%PDF workbook')
+    ),
   };
-  return {
+  const given = {
     readStandardTemplate: vi.fn(async () => standardTemplate()),
-    pdf: converter as PdfConverter | null,
+    pdf: withConverter ? (converter as unknown as PdfConverter) : null,
   } satisfies ItmReportServices;
+  return { ...given, converter };
 }
 
 const report = (format: ItmReportDocument['format']): ItmReportDocument => ({
@@ -93,7 +95,7 @@ describe('the standard report', () => {
       contentType: 'application/pdf',
     });
     expect(strFromU8(rendered.bytes)).toBe('%PDF word');
-    expect(documentText(given.pdf!.convertDocx.mock.calls[0]![0])).toContain('|I 2026|');
+    expect(documentText(given.converter.convertDocx.mock.calls[0]![0])).toContain('|I 2026|');
   });
 });
 
@@ -129,14 +131,14 @@ describe('the Timiș report', () => {
     const rendered = await renderItmReport(report('timis'), 'pdf', given);
     expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.pdf');
     expect(strFromU8(rendered.bytes)).toBe('%PDF workbook');
-    const sent = given.pdf!.convertXlsx.mock.calls[0]![0];
+    const sent = given.converter.convertXlsx.mock.calls[0]![0];
     expect(unzipSync(sent)['xl/worksheets/sheet1.xml']).toBeDefined();
-    expect(given.pdf!.convertDocx).not.toHaveBeenCalled();
+    expect(given.converter.convertDocx).not.toHaveBeenCalled();
   });
 });
 
 it('refuses a PDF when there is no converter, before reading a template', async () => {
-  const given = services(null);
+  const given = services(false);
   const refused = await renderItmReport(report('standard'), 'pdf', given).catch(
     (error: unknown) => error
   );
