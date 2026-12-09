@@ -132,6 +132,11 @@ const unfenced = (content: string) =>
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/, '');
 
+// Romanian writes ș and ț with a comma below; models sometimes answer with the cedilla forms of
+// older encodings, which look alike but miss searches and matches against what people type.
+const cedillas: Record<string, string> = { ş: 'ș', Ş: 'Ș', ţ: 'ț', Ţ: 'Ț' };
+const commaBelow = (text: string) => text.replace(/[şŞţŢ]/g, (letter) => cedillas[letter]!);
+
 const defaultSleep = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -252,7 +257,9 @@ export function createModelClient(options: GatewayOptions) {
           );
         }
         try {
-          const value = request.answer.parse(JSON.parse(unfenced(choice.message?.content ?? '')));
+          const value = request.answer.parse(
+            JSON.parse(commaBelow(unfenced(choice.message?.content ?? '')))
+          );
           return { value, usage, cost, attempts: attempt };
         } catch (error) {
           problem = request.omitPayloadLogs

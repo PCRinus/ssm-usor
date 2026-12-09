@@ -105,6 +105,18 @@ describe('createModelClient', () => {
     expect(result.attempts).toBe(1);
   });
 
+  it('writes ș and ț with a comma below when the model answers with cedillas', async () => {
+    const { client } = fakeGateway(() =>
+      completion({
+        files: [{ ...answer.files[0], companyName: 'ŞANTIER ŢĂRMURI Timişoara Câmpiţa S.R.L.' }],
+      })
+    );
+
+    const result = await client.complete(request);
+
+    expect(result.value.files[0]?.companyName).toBe('ȘANTIER ȚĂRMURI Timișoara Câmpița S.R.L.');
+  });
+
   it('posts a Gemini request to the unified endpoint as Google AI Studio, without a reasoning effort', async () => {
     const { client, requests } = fakeGateway(() =>
       Response.json({
