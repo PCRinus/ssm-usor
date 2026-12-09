@@ -31,7 +31,7 @@ export type PdfConverter = {
   convertXlsx: (xlsx: Uint8Array) => Promise<Uint8Array>;
 };
 
-const unavailable = () =>
+export const pdfUnavailable = () =>
   new ApiError(
     'service_unavailable',
     'The PDF could not be made. Nothing was issued; try again in a moment.',
@@ -103,7 +103,7 @@ export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
       // apps/pdf has logged why; here it is enough to know that it was the conversion.
       const known = error instanceof Error && error.message.includes(pdfConversionFailed);
       console.error(`PDF conversion failed${known ? '' : `: ${String(error)}`}`);
-      throw unavailable();
+      throw pdfUnavailable();
     }
   }
   return {
@@ -117,6 +117,6 @@ export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
 
 export function requirePdfConverter(c: Context<ApiEnv>): PdfConverter {
   const converter = createPdfConverter(c);
-  if (!converter) throw unavailable();
+  if (!converter) throw pdfUnavailable();
   return converter;
 }

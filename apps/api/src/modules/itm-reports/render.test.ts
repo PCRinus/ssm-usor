@@ -1,0 +1,146 @@
+import { strFromU8, unzipSync } from 'fflate';
+import PizZip from 'pizzip';
+import { describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '../../lib/errors';
+import type { PdfConverter } from '../../lib/pdf';
+import type { ItmReportDocument } from './document';
+import { sampleReport } from './document.fixture';
+import { type ItmReportServices, renderItmReport } from './render';
+
+const encode = (text: string) => new TextEncoder().encode(text);
+
+const standardTemplate = () => {
+  const zip = new PizZip();
+  zip.file(
+    '[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Override PartName="/word/document.xml" ContentType="application/' +
+      'vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
+  );
+  zip.file(
+    'word/document.xml',
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:r><w:t>{{header.reportNumber}}/{{header.reportDate}} {{header.fax}}|' +
+      '{{semester.label}} {{semester.year}}|' +
+      '{{#rows}}{{number}}:{{yesMark}}/{{noMark}}:{{hours}}:{{employees}};{{/rows}}|' +
+      '{{totals.hours}}|{{header.legalRepresentative}}</w:t></w:r></w:p></w:body></w:document>'
+  );
+  return zip.generate({ type: 'uint8array' });
+};
+
+const documentText = (docx: Uint8Array) =>
+  new PizZip(docx)
+    .file('word/document.xml')!
+    .asText()
+    .replace(/<[^>]+>/g, '');
+
+function services(pdf: Partial<PdfConverter> | null = {}) {
+  const converter = pdf && {
+    convertDocx: vi.fn(async () => encode('%PDF word')),
+    convertXlsx: vi.fn(async () => encode('%PDF workbook')),
+    ...pdf,
+  };
+  return {
+    readStandardTemplate: vi.fn(async () => standardTemplate()),
+    pdf: converter as PdfConverter | null,
+  } satisfies ItmReportServices;
+}
+
+const report = (format: ItmReportDocument['format']): ItmReportDocument => ({
+  ...sampleReport,
+  format,
+});
+
+describe('the standard report', () => {
+  it('is the Word template with an X under Da or Nu, Romanian dates and decimal commas', async () => {
+    const rendered = await renderItmReport(report('standard'), 'file', services());
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
+    expect(rendered.contentType).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    );
+    expect(documentText(rendered.bytes)).toBe(
+      '118/08.07.2026 |I 2026|1:/X:6:14;2:X/:12,5:38;3:/X:2:6;4:/X::3;|20,5|Administrator, Ioana Exemplescu'
+    );
+  });
+
+  it('names the second semester II and leaves out a role that is not given', async () => {
+    const second = {
+      ...report('standard'),
+      semester: { year: 2026, half: 2 as const },
+      header: { ...sampleReport.header, legalRepresentativeRole: undefined, fax: '0256 000 112' },
+    };
+    const rendered = await renderItmReport(second, 'file', services());
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S2-2026.docx');
+    const text = documentText(rendered.bytes);
+    expect(text).toContain('0256 000 112|II 2026|');
+    expect(text).toMatch(/\|Ioana Exemplescu$/);
+  });
+
+  it.each(['bihor', 'caras_severin', 'brasov'] as const)(
+    'stands in for the %s format, which is not built yet',
+    async (format) => {
+      const rendered = await renderItmReport(report(format), 'file', services());
+      expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
+    }
+  );
+
+  it('goes to PDF through the Word converter', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('standard'), 'pdf', given);
+    expect(rendered).toMatchObject({
+      fileName: 'raport-semestrial-itm-S1-2026.pdf',
+      contentType: 'application/pdf',
+    });
+    expect(strFromU8(rendered.bytes)).toBe('%PDF word');
+    expect(documentText(given.pdf!.convertDocx.mock.calls[0]![0])).toContain('|I 2026|');
+  });
+});
+
+describe('the Timiș report', () => {
+  it('is the workbook, with a 0 in every event column a client had none in', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('timis'), 'file', given);
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.xlsx');
+    expect(rendered.contentType).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    expect(given.readStandardTemplate).not.toHaveBeenCalled();
+    const sheet = strFromU8(unzipSync(rendered.bytes)['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('Semestrul 01 /2026');
+    expect(sheet).toContain('Nr 118 /08.07.2026 *1)');
+    expect(sheet).toMatch(/<c r="J17" s="\d+"><v>1<\/v><\/c>/);
+    expect(sheet).toMatch(/<c r="H19" s="\d+"><v>0<\/v><\/c>/);
+    expect(sheet).toMatch(/<c r="P19" s="\d+"\/>/);
+    expect(sheet).toMatch(/<c r="P20" s="\d+"><f>SUM\(P16:P19\)<\/f><v>20.5<\/v><\/c>/);
+    expect(sheet).toContain('Administrator, Ioana Exemplescu');
+  });
+
+  it('counts a cleared event cell as 0', async () => {
+    const cleared = report('timis');
+    cleared.rows = [{ ...sampleReport.rows[0]!, minorAccidents: null }];
+    const rendered = await renderItmReport(cleared, 'file', services());
+    const sheet = strFromU8(unzipSync(rendered.bytes)['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toMatch(/<c r="I16" s="\d+"><v>0<\/v><\/c>/);
+  });
+
+  it('goes to PDF through the workbook converter', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('timis'), 'pdf', given);
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.pdf');
+    expect(strFromU8(rendered.bytes)).toBe('%PDF workbook');
+    const sent = given.pdf!.convertXlsx.mock.calls[0]![0];
+    expect(unzipSync(sent)['xl/worksheets/sheet1.xml']).toBeDefined();
+    expect(given.pdf!.convertDocx).not.toHaveBeenCalled();
+  });
+});
+
+it('refuses a PDF when there is no converter, before reading a template', async () => {
+  const given = services(null);
+  const refused = await renderItmReport(report('standard'), 'pdf', given).catch(
+    (error: unknown) => error
+  );
+  expect(refused).toBeInstanceOf(ApiError);
+  expect((refused as ApiError).reason).toBe('pdf_unavailable');
+  expect(given.readStandardTemplate).not.toHaveBeenCalled();
+});
