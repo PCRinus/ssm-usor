@@ -27,6 +27,8 @@ export type PdfConverter = {
   convertForm: (docx: Uint8Array) => Promise<Uint8Array>;
   /** One PDF of several, their fields flattened: a view, whose signatures no longer verify. */
   mergePdfs: (files: Uint8Array[]) => Promise<Uint8Array>;
+  /** An Excel workbook as PDF/A, laid out by its own page setup (ADR 051). */
+  convertXlsx: (xlsx: Uint8Array) => Promise<Uint8Array>;
 };
 
 const unavailable = () =>
@@ -37,27 +39,35 @@ const unavailable = () =>
     'pdf_unavailable'
   );
 
-const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const fileTypes = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pdf: 'application/pdf',
+};
 
-type Conversion = 'archival' | 'form' | 'merge';
+type Conversion = 'archival' | 'form' | 'merge' | 'workbook';
+
+const extensionOf = (conversion: Conversion) =>
+  conversion === 'merge' ? 'pdf' : conversion === 'workbook' ? 'xlsx' : 'docx';
 
 /** The same requests apps/pdf sends, for a Gotenberg reached by URL. */
 async function convertAt(url: string, files: Uint8Array[], conversion: Conversion) {
   const merging = conversion === 'merge';
+  const extension = extensionOf(conversion);
   const form = new FormData();
   files.forEach((file, index) => {
-    // Gotenberg merges in the alphanumeric order of the names.
-    const name = `${String(index + 1).padStart(4, '0')}.${merging ? 'pdf' : 'docx'}`;
-    const type = merging ? 'application/pdf' : docxType;
-    form.append('files', new Blob([new Uint8Array(file)], { type }), name);
+    // Gotenberg picks the converter by the extension and merges in the alphanumeric order of
+    // the names.
+    const name = `${String(index + 1).padStart(4, '0')}.${extension}`;
+    form.append('files', new Blob([new Uint8Array(file)], { type: fileTypes[extension] }), name);
   });
   if (merging) form.append('flatten', 'true');
   else if (files.length > 1) form.append('merge', 'true');
-  if (!merging) {
+  if (extension === 'docx') {
     form.append('updateIndexes', 'true');
     form.append('skipEmptyPages', 'true');
   }
-  if (conversion === 'archival') form.append('pdfa', 'PDF/A-2b');
+  if (conversion === 'archival' || conversion === 'workbook') form.append('pdfa', 'PDF/A-2b');
   const route = merging ? '/forms/pdfengines/merge' : '/forms/libreoffice/convert';
   const response = await fetch(new URL(route, url), {
     method: 'POST',
@@ -74,7 +84,7 @@ export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
   if (!PDF && !GOTENBERG_URL) return null;
   async function convert(given: Uint8Array[], conversion: Conversion = 'archival') {
     try {
-      const files = conversion === 'merge' ? given : given.map(printableDocx);
+      const files = extensionOf(conversion) === 'docx' ? given.map(printableDocx) : given;
       // Copies with a plain ArrayBuffer behind them, which is what crosses the binding.
       const buffers = files.map((file) => new Uint8Array(file).buffer);
       const pdf = GOTENBERG_URL
@@ -83,9 +93,11 @@ export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
           ? await PDF!.convertForm(buffers[0]!)
           : conversion === 'merge'
             ? await PDF!.mergePdfs(buffers)
-            : files.length === 1
-              ? await PDF!.convertDocx(buffers[0]!)
-              : await PDF!.convertDocuments(buffers);
+            : conversion === 'workbook'
+              ? await PDF!.convertXlsx(buffers[0]!)
+              : files.length === 1
+                ? await PDF!.convertDocx(buffers[0]!)
+                : await PDF!.convertDocuments(buffers);
       return new Uint8Array(pdf);
     } catch (error) {
       // apps/pdf has logged why; here it is enough to know that it was the conversion.
@@ -99,6 +111,7 @@ export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
     convertDocuments: (files) => convert(files),
     convertForm: (docx) => convert([docx], 'form'),
     mergePdfs: (files) => convert(files, 'merge'),
+    convertXlsx: (xlsx) => convert([xlsx], 'workbook'),
   };
 }
 

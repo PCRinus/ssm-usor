@@ -114,3 +114,40 @@ describe('the files a conversion sends', () => {
     expect(documentOf(annex!)).toContain('Table of Contents');
   });
 });
+
+describe('a workbook', () => {
+  const xlsx = bytes('PK xl/workbook.xml');
+
+  it('goes to Gotenberg as an .xlsx, untouched, asking for PDF/A', async () => {
+    const fetch = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>(
+      async () => new Response(bytes('%PDF-1.7'))
+    );
+    vi.stubGlobal('fetch', fetch);
+    try {
+      const env = { GOTENBERG_URL: 'http://converter' };
+      const converter = createPdfConverter({ env } as unknown as Context<ApiEnv>)!;
+      expect(isPdf(await converter.convertXlsx(xlsx))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url.pathname).toBe('/forms/libreoffice/convert');
+    const form = init.body as FormData;
+    const file = form.get('files') as File;
+    expect(file.name).toBe('0001.xlsx');
+    expect(file.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(xlsx);
+    expect(form.get('pdfa')).toBe('PDF/A-2b');
+    expect(form.get('updateIndexes')).toBeNull();
+  });
+
+  it('goes through the binding to its own method', async () => {
+    const convertXlsx = vi.fn<(file: ArrayBuffer) => Promise<ArrayBuffer>>(
+      async () => bytes('%PDF-1.7').buffer
+    );
+    const env = { PDF_CONVERSION: 'service', PDF: { convertXlsx } };
+    const converter = createPdfConverter({ env } as unknown as Context<ApiEnv>)!;
+    await converter.convertXlsx(xlsx);
+    expect(new Uint8Array(convertXlsx.mock.calls[0]![0])).toEqual(xlsx);
+  });
+});

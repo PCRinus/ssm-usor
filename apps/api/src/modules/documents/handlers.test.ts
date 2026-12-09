@@ -2639,6 +2639,7 @@ describe('POST /documents/{documentId}/issue', () => {
           convertDocuments,
           convertForm: convertDocx,
           mergePdfs: convertDocuments,
+          convertXlsx: convertDocx,
         },
       }
     );
@@ -2792,6 +2793,7 @@ describe('POST /documents/{documentId}/issue', () => {
           convertDocuments: convertDocx,
           convertForm: convertDocx,
           mergePdfs: convertDocx,
+          convertXlsx: convertDocx,
         },
       }
     );
@@ -3301,6 +3303,7 @@ describe('POST /documents/{documentId}/print', () => {
     convertDocuments: (files: ArrayBuffer[]) => convertDocx(files[0]!),
     convertForm: convertDocx,
     mergePdfs: (files: ArrayBuffer[]) => convertDocx(files[0]!),
+    convertXlsx: convertDocx,
   });
 
   it('answers with the PDF of the file it is sent, and stores nothing', async () => {
@@ -3330,7 +3333,13 @@ describe('POST /documents/{documentId}/print', () => {
     const convertDocx = converter();
     const bindings = {
       PDF_CONVERSION: 'service',
-      PDF: { convertDocx, convertDocuments, convertForm: convertDocx, mergePdfs: convertDocuments },
+      PDF: {
+        convertDocx,
+        convertDocuments,
+        convertForm: convertDocx,
+        mergePdfs: convertDocuments,
+        convertXlsx: convertDocx,
+      },
     } as const;
 
     mockUpstream({

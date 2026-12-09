@@ -20,6 +20,11 @@ export interface PdfService {
    * fields into a structure tree that makes every later fill look like an unpermitted change.
    */
   convertForm(docx: ArrayBuffer): Promise<ArrayBuffer>;
+  /**
+   * An Excel workbook as a PDF/A-2b file, laid out by LibreOffice from the sheet's own page
+   * setup: an ITM's report format (ADR 051). Rejects when it cannot be converted.
+   */
+  convertXlsx(xlsx: ArrayBuffer): Promise<ArrayBuffer>;
   /** Several PDFs as one, in the order given, their form fields flattened into the pages. */
   mergePdfs(files: ArrayBuffer[]): Promise<ArrayBuffer>;
 }
