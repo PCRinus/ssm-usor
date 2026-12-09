@@ -57,6 +57,7 @@ const oldCard = {
   number: '000321',
   issuer: ' SPCLEP Cluj-Napoca ',
   issuedOn: '2021-08-07',
+  expiresOn: '2031-08-07',
 };
 
 const ok = (content = oldCard) =>
@@ -210,6 +211,7 @@ describe('readPortalStatementId', () => {
       number: '000321',
       issuer: 'SPCLEP Cluj-Napoca',
       issuedOn: '2021-08-07',
+      expiresOn: '2031-08-07',
       remainingReads: 4,
     });
     expect(callsTo(chargePath)).toHaveLength(1);
@@ -262,6 +264,7 @@ describe('readPortalStatementId', () => {
           number: 'RO 0000123',
           issuer: '',
           issuedOn: '',
+          expiresOn: '2036-10-05',
         }),
     });
     const response = await read({ body: heicSignature, headers: { 'Content-Type': 'image/heic' } });
@@ -273,6 +276,7 @@ describe('readPortalStatementId', () => {
       number: 'RO0000123',
       issuer: null,
       issuedOn: null,
+      expiresOn: '2036-10-05',
       remainingReads: 4,
     });
     expect(JSON.stringify(callsTo(modelPath)[0]?.body)).toContain('data:image/heic;base64,');
@@ -314,6 +318,15 @@ describe('readPortalStatementId', () => {
     expect(await (await read()).json()).toMatchObject({ issuer: null, issuedOn: '2021-08-07' });
   });
 
+  it('keeps an expiry already past but drops one that is not a date or not after the issue date', async () => {
+    mockUpstream({ [modelPath]: () => ok({ ...oldCard, expiresOn: '2024-08-07' }) });
+    expect(await (await read()).json()).toMatchObject({ expiresOn: '2024-08-07' });
+    mockUpstream({ [modelPath]: () => ok({ ...oldCard, expiresOn: '2021-08-07' }) });
+    expect(await (await read()).json()).toMatchObject({ expiresOn: null });
+    mockUpstream({ [modelPath]: () => ok({ ...oldCard, expiresOn: '07.08.2031' }) });
+    expect(await (await read()).json()).toMatchObject({ expiresOn: null, number: '000321' });
+  });
+
   it('refuses oversized and unsupported uploads before charging', async () => {
     mockUpstream();
     const oversized = await read({ body: new Uint8Array(statementIdReadLimits.maxBytes + 1) });
@@ -327,7 +340,8 @@ describe('readPortalStatementId', () => {
 
   it('reports an unreadable card and gives back the credit', async () => {
     mockUpstream({
-      [modelPath]: () => ok({ format: '', series: '', number: '', issuer: '', issuedOn: '' }),
+      [modelPath]: () =>
+        ok({ format: '', series: '', number: '', issuer: '', issuedOn: '', expiresOn: '' }),
     });
     const response = await read();
     expect(response.status).toBe(422);

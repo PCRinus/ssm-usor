@@ -132,6 +132,7 @@ createServer(async (incoming, outgoing) => {
       number: '000321',
       issuer: 'SPCLEP Cluj-Napoca',
       issuedOn: '2021-08-07',
+      expiresOn: '2031-08-07',
     };
     outgoing.setHeader('Content-Type', 'application/json');
     outgoing.end(

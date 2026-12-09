@@ -458,6 +458,11 @@ msgstr "The browser blocked the new window. Allow pop-up windows for the portal 
 msgid "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal."
 msgstr "The browser blocked the new window. Allow new windows for the portal."
 
+#. placeholder {0}: formatDate(expiredOn)
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Buletinul din fotografie a expirat pe {0}. Dacă ai deja unul nou, fotografiază-l pe acela."
+msgstr "The ID card in the photo expired on {0}. If you already have a new one, photograph that one instead."
+
 #. placeholder {0}: participation.fullName
 #: src/features/participation/privacy-notice.tsx
 msgid "Bun venit, {0}"
@@ -732,8 +737,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "If the address is known, a code is on its way to <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul și data eliberării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
-msgstr "If you photograph your ID card so the form fills itself in, an AI model (Google Gemini) reads the series, number, issuer and issue date from the photo. The photo reaches it through Cloudflare, which does not log the request and keeps only billing data. Google may keep the photo and the model’s answer for up to 55 days, only to detect abuse, and does not use them to train models. You can also fill in the details by hand."
+msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgstr "If you photograph your ID card so the form fills itself in, an AI model (Google Gemini) reads the series, number, issuer, issue date and expiry date from the photo. The photo reaches it through Cloudflare, which does not log the request and keeps only billing data. Google may keep the photo and the model’s answer for up to 55 days, only to detect abuse, and does not use them to train models. You can also fill in the details by hand."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."

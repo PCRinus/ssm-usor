@@ -498,6 +498,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
       number: '000321',
       issuer: 'SPCLEP Cluj-Napoca',
       issuedOn: '2021-08-07',
+      expiresOn: null,
     });
     mountPortal(signedIn(), path);
     const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', {
@@ -542,6 +543,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
       number: 'ZZ0000123',
       issuer: null,
       issuedOn: '2025-03-04',
+      expiresOn: null,
     });
     mountPortal(signedIn(), path);
     await user.upload(

@@ -211,6 +211,7 @@ async function readIdentityCard(page: Page) {
   expect((await takePhoto(true)).ok()).toBe(true);
   await expect(block.getByTestId('statement-id-reads-remaining')).toHaveText('Mai ai 4 încercări.');
   await expect(block.getByTestId('statement-id-series')).toHaveValue('ZZ');
+  await expect(block.getByTestId('statement-id-expired')).toHaveCount(0);
   expect((await takePhoto(true)).ok()).toBe(true);
   await expect(block.getByTestId('statement-id-reads-remaining')).toHaveText('Mai ai 3 încercări.');
   await expect(block.getByTestId('statement-id-series')).toHaveAttribute('aria-required', 'true');
