@@ -14,6 +14,7 @@ import { evaluationProfileErrorReasons } from './evaluation-profiles';
 import { safetySheetErrorReasons } from './fire-safety';
 import { importErrorReasons } from './imports';
 import { invitationErrorReasons } from './invitations';
+import { itmReportErrorReasons } from './itm-reports';
 import { memberErrorReasons, onboardingErrorReasons } from './organizations';
 import { bulkInvitationFailureReasons, participantErrorReasons } from './participants';
 import { offersNotInPlanReason } from './plan-features';
@@ -117,6 +118,7 @@ export const apiErrorReasons = [
   ...valuesOf(responsiblePersonConflictReasons),
   ...valuesOf(dutiesAcknowledgementErrorReasons),
   ...valuesOf(employeeConflictReasons),
+  ...valuesOf(itmReportErrorReasons),
   ...evaluationProfileErrorReasons,
   ...valuesOf(safetySheetErrorReasons),
   ...valuesOf(importErrorReasons),

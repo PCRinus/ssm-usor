@@ -51,6 +51,7 @@ export * from './instruction-modules';
 export * from './instruction-splitter';
 export * from './invitations';
 export * from './itm-directory';
+export * from './itm-reports';
 export * from './job-positions';
 export * from './legal-citations';
 export * from './legislation';
