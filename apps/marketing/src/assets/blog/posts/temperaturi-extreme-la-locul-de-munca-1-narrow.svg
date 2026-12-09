@@ -1,26 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 600" font-family="inherit">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 700" font-family="inherit">
   <defs>
     <marker id="temperaturi-extreme-la-locul-de-munca-1-narrow-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M1 1 L9 5 L1 9" fill="none" stroke="#18342e" stroke-width="1.8"/>
     </marker>
   </defs>
-  <rect x="20" y="20" width="320" height="64" rx="8" fill="#ffffff" stroke="#18342e" stroke-width="2"/>
-  <text x="180" y="47" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Condiții minimale</text>
-  <text x="180" y="68" text-anchor="middle" font-size="13" fill="#65736d">nu pot fi asigurate (art. 4 și 5)</text>
-  <line x1="180" y1="84" x2="180" y2="112" stroke="#18342e" stroke-width="2" marker-end="url(#temperaturi-extreme-la-locul-de-munca-1-narrow-a2)"/>
-  <rect x="20" y="116" width="320" height="64" rx="8" fill="#b6d86f" stroke="#18342e" stroke-width="2"/>
-  <text x="180" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Temperaturi extreme</text>
-  <text x="180" y="164" text-anchor="middle" font-size="13" fill="#18342e">cel puțin două zile consecutiv</text>
-  <line x1="180" y1="180" x2="180" y2="208" stroke="#18342e" stroke-width="2" marker-end="url(#temperaturi-extreme-la-locul-de-munca-1-narrow-a2)"/>
-  <rect x="20" y="212" width="320" height="64" rx="8" fill="#edf2ea" stroke="#18342e" stroke-width="2"/>
-  <text x="180" y="239" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Reducerea zilei</text>
-  <text x="180" y="260" text-anchor="middle" font-size="13" fill="#65736d">de lucru</text>
-  <rect x="20" y="292" width="320" height="64" rx="8" fill="#edf2ea" stroke="#18342e" stroke-width="2"/>
-  <text x="180" y="319" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Eșalonarea zilei</text>
-  <text x="180" y="340" text-anchor="middle" font-size="13" fill="#65736d">până la 11:00, după 17:00</text>
-  <rect x="20" y="372" width="320" height="64" rx="8" fill="#edf2ea" stroke="#18342e" stroke-width="2"/>
-  <text x="180" y="399" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Întrerupere colectivă</text>
-  <text x="180" y="420" text-anchor="middle" font-size="13" fill="#65736d">a lucrului</text>
-  <text x="180" y="474" text-anchor="middle" font-size="13" fill="#65736d"><tspan x="180">Eșalonarea: doar la temperaturi</tspan><tspan x="180" dy="18">ridicate extreme</tspan></text>
-  <text x="180" y="530" text-anchor="middle" font-size="13" fill="#65736d"><tspan x="180">De comun acord cu reprezentanții</tspan><tspan x="180" dy="18">sindicatelor sau ai salariaților</tspan></text>
+  <rect x="20" y="20" width="320" height="84" rx="8" fill="#ffffff" stroke="#18342e" stroke-width="2"/>
+  <text x="180" y="46" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Condiții minimale</text>
+  <text x="180" y="67" text-anchor="middle" font-size="13" fill="#65736d">nu pot fi asigurate (art. 4 și 5)</text>
+  <text x="180" y="86" text-anchor="middle" font-size="13" fill="#65736d">sau nu sunt suficiente (H.G. 580/2000)</text>
+  <text x="180" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#18342e">ȘI</text>
+  <rect x="20" y="152" width="320" height="64" rx="8" fill="#b6d86f" stroke="#18342e" stroke-width="2"/>
+  <text x="180" y="179" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Temperaturi extreme</text>
+  <text x="180" y="200" text-anchor="middle" font-size="13" fill="#18342e">cel puțin două zile consecutiv</text>
+  <g fill="none" stroke="#18342e" stroke-width="2">
+    <path d="M180 216 V236 H24 V448"/>
+    <path d="M24 304 H52" marker-end="url(#temperaturi-extreme-la-locul-de-munca-1-narrow-a2)"/>
+    <path d="M24 376 H52" marker-end="url(#temperaturi-extreme-la-locul-de-munca-1-narrow-a2)"/>
+    <path d="M24 448 H52" marker-end="url(#temperaturi-extreme-la-locul-de-munca-1-narrow-a2)"/>
+  </g>
+  <text x="197" y="262" text-anchor="middle" font-size="13" fill="#65736d">una dintre măsurile de program:</text>
+  <rect x="54" y="274" width="286" height="60" rx="8" fill="#edf2ea" stroke="#18342e" stroke-width="2"/>
+  <text x="197" y="299" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Reducerea zilei</text>
+  <text x="197" y="320" text-anchor="middle" font-size="13" fill="#65736d">de lucru</text>
+  <rect x="54" y="346" width="286" height="60" rx="8" fill="#edf2ea" stroke="#18342e" stroke-width="2"/>
+  <text x="197" y="371" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Eșalonarea zilei</text>
+  <text x="197" y="392" text-anchor="middle" font-size="13" fill="#65736d">până la 11:00, după 17:00</text>
+  <rect x="54" y="418" width="286" height="60" rx="8" fill="#edf2ea" stroke="#18342e" stroke-width="2"/>
+  <text x="197" y="443" text-anchor="middle" font-size="15" font-weight="700" fill="#18342e">Întreruperea colectivă</text>
+  <text x="197" y="464" text-anchor="middle" font-size="13" fill="#65736d">a lucrului</text>
+  <text x="180" y="516" text-anchor="middle" font-size="13" fill="#65736d"><tspan x="180">Eșalonarea: doar la temperaturi</tspan><tspan x="180" dy="18">ridicate extreme</tspan></text>
+  <text x="180" y="570" text-anchor="middle" font-size="13" fill="#65736d"><tspan x="180">De comun acord cu reprezentanții sindicatelor</tspan><tspan x="180" dy="18">sau cu reprezentanții aleși ai salariaților</tspan></text>
+  <text x="180" y="624" text-anchor="middle" font-size="13" fill="#65736d"><tspan x="180">La unitățile bugetare sau extrabugetare:</tspan><tspan x="180" dy="18">ordonatorul de credite sau conducătorul</tspan><tspan x="180" dy="18">unității (art. 6 alin. (4))</tspan></text>
 </svg>
