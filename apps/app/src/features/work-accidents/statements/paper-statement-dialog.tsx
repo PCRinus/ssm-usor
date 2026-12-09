@@ -247,7 +247,7 @@ function PaperForm(props: PaperStatementDialogProps) {
       <DialogBody className="grid gap-4">
         {!scanOnly && (
           <>
-            <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+            <div className="grid gap-3 sm:grid-cols-[1fr_13rem]">
               <div className="grid gap-1.5">
                 <Label htmlFor="paper-statement-who">Cine a dat-o</Label>
                 <NativeSelect
