@@ -43,6 +43,8 @@ export const statementRecord = (overrides: Partial<StatementRecord> = {}): State
   pageCount: null,
   correctionReportedAt: null,
   correctionNote: null,
+  canFile: true,
+  formOutdated: false,
   files: [],
   agreement: null,
   ...overrides,

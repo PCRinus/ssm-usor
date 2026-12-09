@@ -50,7 +50,7 @@ Păstrează locul în starea rezultată din eveniment până la acordul celor ca
 
 În **Cere declarații**, sub fiecare lucrător vezi dacă poate semna în portal. Unui lucrător fără act adițional sau cu un act adițional vechi, portalul îi dă să semneze versiunea nouă. Declarația o poate semna după ce actul este semnat și de administratorul clientului. Altfel, declarația se ia pe hârtie. În portal, lucrătorul completează datele cerute în formular și poate bifa **nu e cazul** lângă rubricile care oferă această opțiune.
 
-În dosarul de cercetare, declarația urmează modelul din anexa nr. 14 și este însoțită de copia tehnoredactată, certificată și semnată de inspectorul care a cercetat sau de un membru al comisiei (H.G. nr. 1425/2006, art. 123 lit. g)–h)). Vezi [Pune în dosar o declarație](/clienti/angajati/portal-si-act-aditional/#pune-în-dosar-o-declarație) pentru ce verifici și ce atestă semnătura ta.
+În dosarul de cercetare, declarația urmează modelul din anexa nr. 14 și este însoțită de copia tehnoredactată, certificată și semnată de inspectorul care a cercetat sau de un membru al comisiei (H.G. nr. 1425/2006, art. 123 lit. g)–h)). La un accident ușor fără comisie, formularul poartă rubrica **Persoana care a luat declarația** (fără caseta membrilor comisiei), iar copia tehnoredactată este certificată și pusă în dosar de specialistul care a cerut declarația. Dacă traseul cazului se schimbă între accident ușor și comisie după ce o declarație a fost semnată, declarația de pe celălalt formular nu se mai poate pune în dosar: anuleaz-o și cere-o din nou. Vezi [Pune în dosar o declarație](/clienti/angajati/portal-si-act-aditional/#pune-în-dosar-o-declarație) pentru ce verifici și ce atestă semnătura ta.
 
 ### Datele cărții de identitate
 

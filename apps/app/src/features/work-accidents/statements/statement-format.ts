@@ -82,8 +82,9 @@ export function statementWhen(statement: StatementDetail) {
 }
 
 export const fileable = (statement: StatementDetail) =>
-  statement.state === 'signed' ||
-  (statement.state === 'on_paper' && statement.files.includes('paper_original'));
+  !statement.formOutdated &&
+  (statement.state === 'signed' ||
+    (statement.state === 'on_paper' && statement.files.includes('paper_original')));
 
 export function declarantLine(statement: StatementDetail) {
   const role = statementRoleLabels[statement.role];
@@ -103,12 +104,14 @@ const statementMessages: Partial<Record<string, string>> = {
   [workAccidentStatementErrorReasons.notReached]:
     'Cererea nu a ajuns la lucrător. Verifică datele de contact sau ia declarația pe hârtie.',
   sms_trial: statementSmsTrialMessage,
-  [workAccidentStatementErrorReasons.notCommissionMember]:
-    'Doar membrii comisiei de cercetare pot face asta.',
+  [workAccidentStatementErrorReasons.cannotFile]:
+    'Doar membrul comisiei de cercetare sau, la un accident ușor, persoana care a cerut declarația poate face asta.',
+  [workAccidentStatementErrorReasons.formOutdated]:
+    'Declarația a fost semnată pe formularul celuilalt traseu. Anuleaz-o și cere una nouă.',
   [workAccidentStatementErrorReasons.fileMissing]: 'Fișierul nu mai există.',
   [workAccidentStatementErrorReasons.textMissing]: 'Scrie textul declarației.',
   [signatureErrorReasons.signingItemNotFound]:
-    'Declarația nu mai așteaptă să fie pusă în dosar, sau nu ești în comisia de cercetare.',
+    'Declarația nu mai așteaptă să fie pusă în dosar, sau nu o poți pune tu în dosar.',
   [workAccidentStatementErrorReasons.declarationRefused]:
     'Cazul are deja o declarație a lucrătorului, sau nu a pornit de la un certificat medical.',
   [workAccidentStatementErrorReasons.declarationRequiresInjuredWorker]:

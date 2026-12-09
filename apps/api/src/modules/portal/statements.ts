@@ -5,6 +5,7 @@ import {
   type PortalStatementSummary,
   type StatementDraft,
   statementFieldCanBeOmitted,
+  type WorkAccidentRoute,
   workAccidentStatementErrorReasons,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
@@ -25,6 +26,7 @@ import { getStatementAgreement } from '../signing/agreement-state';
 import { addressHint } from '../signing/session-signing';
 import { signerContact } from '../signing/signers';
 import { smsSenderOf } from '../sms-usage/sender';
+import { effectiveCaseRoute, statementFormOf } from '../work-accidents/commission';
 import { declaredDetailsOf } from '../work-accidents/document-context';
 import { workAccidentDatabaseError } from '../work-accidents/errors';
 import type {
@@ -37,6 +39,7 @@ import type {
 type StatementRow = Database['public']['Tables']['work_accident_statements']['Row'];
 
 const caseColumns = `work_accident_cases!work_accident_statements_case(occurred_at, ending, deleting_at,
+  suggested_route, route_override,
   outside_company_name, client_workplaces!work_accident_cases_workplace_in_client(name),
   work_accident_victims(outside_name, employees(first_name, last_name)))`;
 
@@ -44,6 +47,8 @@ type CaseOfStatement = {
   occurred_at: string;
   ending: string;
   deleting_at: string | null;
+  suggested_route: WorkAccidentRoute;
+  route_override: WorkAccidentRoute | null;
   outside_company_name: string | null;
   client_workplaces: { name: string } | null;
   work_accident_victims: {
@@ -108,6 +113,7 @@ function toSummary(row: OwnStatement, names: Map<string, string>): PortalStateme
     id: row.id,
     role: row.role,
     state: row.state,
+    form: statementFormOf(effectiveCaseRoute(row.work_accident_cases)),
     occurredAt: row.work_accident_cases.occurred_at,
     requestedAt: row.requested_at,
     requestedByName: (row.requested_by && names.get(row.requested_by)) || null,

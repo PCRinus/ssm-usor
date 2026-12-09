@@ -92,7 +92,6 @@ export function MedicalDeclaration({ accident, readOnly, current }: MedicalDecla
           clientId={clientId}
           caseId={caseId}
           statement={live}
-          canFile={false}
           readOnly={readOnly}
           main={leading}
           onOriginal={() => setPaper(true)}

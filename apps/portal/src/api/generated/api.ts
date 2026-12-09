@@ -1418,10 +1418,19 @@ export const PortalStatementListItemsItemState = {
   voided: 'voided',
 } as const;
 
+export type PortalStatementListItemsItemForm =
+  (typeof PortalStatementListItemsItemForm)[keyof typeof PortalStatementListItemsItemForm];
+
+export const PortalStatementListItemsItemForm = {
+  commission: 'commission',
+  minor: 'minor',
+} as const;
+
 export type PortalStatementListItemsItem = {
   id: string;
   role: PortalStatementListItemsItemRole;
   state: PortalStatementListItemsItemState;
+  form: PortalStatementListItemsItemForm;
   occurredAt: string;
   requestedAt: string;
   /** @nullable */
@@ -1453,6 +1462,14 @@ export const PortalStatementResponseStatementState = {
   in_dossier: 'in_dossier',
   on_paper: 'on_paper',
   voided: 'voided',
+} as const;
+
+export type PortalStatementResponseStatementForm =
+  (typeof PortalStatementResponseStatementForm)[keyof typeof PortalStatementResponseStatementForm];
+
+export const PortalStatementResponseStatementForm = {
+  commission: 'commission',
+  minor: 'minor',
 } as const;
 
 export type PortalStatementResponseStatementEvent = {
@@ -1687,6 +1704,7 @@ export type PortalStatementResponseStatement = {
   id: string;
   role: PortalStatementResponseStatementRole;
   state: PortalStatementResponseStatementState;
+  form: PortalStatementResponseStatementForm;
   occurredAt: string;
   requestedAt: string;
   /** @nullable */
@@ -2362,7 +2380,7 @@ export type SigningSessionResponseItemsItem =
   | {
       kind: 'statement';
       statementId: string;
-      party: 'declarant' | 'commission_member';
+      party: 'declarant' | 'commission_member' | 'statement_taker';
     };
 
 export interface SigningSessionResponse {
@@ -2407,6 +2425,7 @@ export const SignSessionResponseFailedItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_form_outdated: 'statement_form_outdated',
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
@@ -2453,6 +2472,7 @@ export const SignSessionResponseAgreementsItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_form_outdated: 'statement_form_outdated',
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
@@ -2511,6 +2531,7 @@ export const SignSessionResponseStatementsItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_form_outdated: 'statement_form_outdated',
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',

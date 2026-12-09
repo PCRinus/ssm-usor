@@ -8,6 +8,8 @@ export const loadedStatement = (overrides: Partial<LoadedStatement> = {}) =>
     case_id: 'c3c3c3c3-0000-4000-8000-000000000001',
     employee_id: '9b800000-0000-4000-8000-000000000002',
     state: 'requested',
+    form: null,
+    requested_by: '0d0d0d0d-0000-4000-8000-000000000001',
     storage_prefix: 'org/client/work-accidents/case/statements/d4d4d4d4',
     declared_details: {
       birthCounty: 'Cluj',

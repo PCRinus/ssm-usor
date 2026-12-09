@@ -578,7 +578,11 @@ export const signingSessionRequestSchema = z
 
 export type SigningSessionRequest = z.infer<typeof signingSessionRequestSchema>;
 
-export const statementSigningPartySchema = z.enum(['declarant', 'commission_member']);
+export const statementSigningPartySchema = z.enum([
+  'declarant',
+  'commission_member',
+  'statement_taker',
+]);
 export type StatementSigningParty = z.infer<typeof statementSigningPartySchema>;
 
 export const signingSessionItemSchema = z.discriminatedUnion('kind', [
@@ -639,6 +643,7 @@ export const signingItemFailureReasons = [
   'agreement_not_awaiting',
   'agreement_changed',
   'statement_not_awaiting',
+  'statement_form_outdated',
   'statement_agreement_required',
   'agreement_withdrawn',
   'statement_changed',

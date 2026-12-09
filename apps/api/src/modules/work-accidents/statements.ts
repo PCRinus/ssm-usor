@@ -2,6 +2,7 @@ import type { RouteHandler } from '@hono/zod-openapi';
 import {
   type ParticipantChannel,
   type StatementDeclarantReach,
+  type WorkAccidentRoute,
   type WorkAccidentStatementDetail,
   workAccidentStatementErrorReasons,
   type WorkAccidentStatementFileKind,
@@ -30,7 +31,12 @@ import { addressHint } from '../signing/session-signing';
 import { contactOf, signerContact } from '../signing/signers';
 import { smsRefusalError, smsSenderOf } from '../sms-usage/sender';
 import { findWorkAccident } from './cases';
-import { isWorkAccidentCommissionMember } from './commission';
+import {
+  canFileWorkAccidentStatement,
+  effectiveCaseRoute,
+  isStatementFormOutdated,
+  statementFilerCheck,
+} from './commission';
 import { workAccidentClosed, workAccidentDatabaseError } from './errors';
 import type {
   getWorkAccidentStatementFileRoute,
@@ -143,13 +149,13 @@ function hintOf(row: ListedStatement) {
 function toDetail(
   row: ListedStatement,
   memberNames: Map<string, string>,
-  canReadPhoto: boolean
+  filing: { canFile: boolean; formOutdated: boolean }
 ): WorkAccidentStatementDetail {
   const files: WorkAccidentStatementFileKind[] = [];
   if (row.signed_pdf_path) files.push('signed');
   if (row.typed_copy_path) files.push('typed_copy');
   if (row.paper_original_path) files.push('paper_original');
-  if (row.id_photo_path && canReadPhoto) files.push('id_photo');
+  if (row.id_photo_path && filing.canFile) files.push('id_photo');
   return {
     id: row.id,
     role: row.role,
@@ -176,6 +182,8 @@ function toDetail(
     pageCount: row.page_count,
     correctionReportedAt: row.correction_reported_at,
     correctionNote: row.correction_note,
+    canFile: filing.canFile,
+    formOutdated: filing.formOutdated,
     files,
   };
 }
@@ -238,19 +246,24 @@ async function candidatesOf(
 async function statementsResponse(
   c: Context<ApiEnv>,
   db: DataClient,
-  address: CaseAddress
+  address: CaseAddress,
+  route: WorkAccidentRoute
 ): Promise<WorkAccidentStatementsResponse> {
-  const [rows, members, canFile, candidates] = await Promise.all([
+  const [rows, members, canFileRow, candidates] = await Promise.all([
     statementRows(db, address),
     db.rpc('organization_member_list'),
-    isWorkAccidentCommissionMember(db, address.caseId, c.get('user').id),
+    statementFilerCheck(db, address.caseId, route, c.get('user').id),
     candidatesOf(db, address),
   ]);
   if (members.error) throw fromDatabaseError(members.error, 'statement member names');
   const names = new Map(members.data.map((member) => [member.user_id, member.full_name]));
   return {
-    statements: rows.map((row) => toDetail(row, names, canFile)),
-    canFile,
+    statements: rows.map((row) =>
+      toDetail(row, names, {
+        canFile: canFileRow(row),
+        formOutdated: isStatementFormOutdated(row, route),
+      })
+    ),
     candidates,
   };
 }
@@ -463,8 +476,8 @@ export const listWorkAccidentStatements: RouteHandler<
 > = async (c) => {
   const address = c.req.valid('param');
   const db = createDataClient(c);
-  await findWorkAccident(db, address.clientId, address.caseId);
-  return c.json(await statementsResponse(c, db, address), 200);
+  const accident = await findWorkAccident(db, address.clientId, address.caseId);
+  return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 200);
 };
 
 export const requestWorkAccidentStatements: RouteHandler<
@@ -476,7 +489,10 @@ export const requestWorkAccidentStatements: RouteHandler<
   const db = createDataClient(c);
   const accident = await openCase(c, db, address);
   const delivery = await insertRequests(c, db, address, accident, requests);
-  return c.json({ ...(await statementsResponse(c, db, address)), ...delivery }, 201);
+  return c.json(
+    { ...(await statementsResponse(c, db, address, effectiveCaseRoute(accident))), ...delivery },
+    201
+  );
 };
 
 export const resendWorkAccidentStatement: RouteHandler<
@@ -485,7 +501,7 @@ export const resendWorkAccidentStatement: RouteHandler<
 > = async (c) => {
   const address = c.req.valid('param');
   const db = createDataClient(c);
-  await openCase(c, db, address);
+  const accident = await openCase(c, db, address);
   const row = await findStatement(db, address);
   if (row.state !== 'requested' || !row.employees) throw notAwaiting();
   if ((await getStatementAgreement(db, row.employees.id)) === 'agreement_withdrawn') {
@@ -507,7 +523,7 @@ export const resendWorkAccidentStatement: RouteHandler<
     );
   }
   await markNotified(db, row.id, reached);
-  return c.json(await statementsResponse(c, db, address), 200);
+  return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 200);
 };
 
 export const voidWorkAccidentStatement: RouteHandler<
@@ -517,7 +533,7 @@ export const voidWorkAccidentStatement: RouteHandler<
   const address = c.req.valid('param');
   const { reason, requestAgain } = c.req.valid('json');
   const db = createDataClient(c);
-  await openCase(c, db, address);
+  const accident = await openCase(c, db, address);
   const row = await findStatement(db, address);
   if (row.state === 'voided') throw notAwaiting();
   if (requestAgain) {
@@ -542,7 +558,7 @@ export const voidWorkAccidentStatement: RouteHandler<
     const reached = await reach(c, db, organization, address.clientId, row.employees);
     await markNotified(db, replacement, reached);
   }
-  return c.json(await statementsResponse(c, db, address), 200);
+  return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 200);
 };
 
 export const recordPaperWorkAccidentStatement: RouteHandler<
@@ -572,7 +588,7 @@ export const recordPaperWorkAccidentStatement: RouteHandler<
       .maybeSingle();
     if (error) throw workAccidentDatabaseError(error, 'statement given on paper');
     if (!data) throw notAwaiting();
-    return c.json(await statementsResponse(c, db, address), 201);
+    return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 201);
   }
   if (!input.declarant || !input.role) {
     throw new ApiError('validation_error', 'Name who gave the statement and in what role.');
@@ -602,7 +618,7 @@ export const recordPaperWorkAccidentStatement: RouteHandler<
     page_count: input.pageCount,
   });
   if (error) throw workAccidentDatabaseError(error, 'record paper statement');
-  return c.json(await statementsResponse(c, db, address), 201);
+  return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 201);
 };
 
 export const uploadPaperOriginal: RouteHandler<typeof uploadPaperOriginalRoute, ApiEnv> = async (
@@ -611,7 +627,7 @@ export const uploadPaperOriginal: RouteHandler<typeof uploadPaperOriginalRoute, 
   const address = c.req.valid('param');
   const { fileName } = c.req.valid('query');
   const db = createDataClient(c);
-  await openCase(c, db, address);
+  const accident = await openCase(c, db, address);
   const row = await findStatement(db, address);
   if (row.state !== 'on_paper' || row.paper_original_path) throw notAwaiting();
   const bytes = new Uint8Array(await c.req.arrayBuffer());
@@ -631,7 +647,7 @@ export const uploadPaperOriginal: RouteHandler<typeof uploadPaperOriginalRoute, 
     await store.removeStatementObjects([path]).catch(() => undefined);
     throw error ? workAccidentDatabaseError(error, 'record paper original') : notAwaiting();
   }
-  return c.json(await statementsResponse(c, db, address), 200);
+  return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 200);
 };
 
 const fileNames: Record<WorkAccidentStatementFileKind, string> = {
@@ -677,16 +693,18 @@ export const getWorkAccidentStatementFileLink: RouteHandler<
       workAccidentStatementErrorReasons.fileMissing
     );
   }
-  if (
-    kind === 'id_photo' &&
-    !(await isWorkAccidentCommissionMember(db, address.caseId, c.get('user').id))
-  ) {
-    throw new ApiError(
-      'forbidden',
-      'Only the case commission reads the ID photo.',
-      undefined,
-      workAccidentStatementErrorReasons.notCommissionMember
-    );
+  if (kind === 'id_photo') {
+    const accident = await findWorkAccident(db, address.clientId, address.caseId);
+    if (
+      !(await canFileWorkAccidentStatement(db, row, effectiveCaseRoute(accident), c.get('user').id))
+    ) {
+      throw new ApiError(
+        'forbidden',
+        'Only the case commission or, on a minor accident, the person who requested the statement reads the ID photo.',
+        undefined,
+        workAccidentStatementErrorReasons.cannotFile
+      );
+    }
   }
   const store = createFileStore(c);
   const fileName =

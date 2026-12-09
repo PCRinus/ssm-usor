@@ -467,7 +467,7 @@ def statement_identity():
 def attestation(field=None, date_field=None):
     """On the original drawn as a form, the member's signature and the day are fields the member
     fills when filing it, after the declarant signed: the declarant's certification allows it."""
-    caption = 'Membru comisie de cercetare/inspector de muncă'
+    caption = '{{statement.takenByLabel}}'
     member = box(caption, 5, '{{statement.takenBy}}')
     day = box('Dată în fața mea/noastră, azi', 3, '{{statement.takenOn}}')
     if field:
@@ -480,11 +480,16 @@ def attestation(field=None, date_field=None):
             paper(cell_paragraph('{{statement.takenOn}}'))
             + form(inline_paragraph(control(date_field, room, 1, 10), size=10))
         ))
+    commission_row = box(
+        '{{#statement.commissionForm}}Membrii comisiei de cercetare a evenimentului',
+        12,
+        '{{commission.memberNames}}{{/statement.commissionForm}}',
+    )
     return grid([
         [day,
          member,
          inline_box('Posesor legitimație nr. ______/______', 4)],
-        [box('Membrii comisiei de cercetare a evenimentului', 12, '{{commission.memberNames}}')],
+        [commission_row],
     ])
 
 
@@ -530,7 +535,7 @@ def statement_copy():
         free_text('statement.text', 18, keep=True),
         text('Declarant: {{statement.declarant.name}}. Originalul declarației poartă semnătura declarantului.',
              before=120, keep=True),
-        signatures(signer(['Conform cu originalul,', 'membru al comisiei de cercetare'],
+        signatures(signer(['Conform cu originalul,', '{{statement.certifiedRole}}'],
                           '{{statement.certifiedBy}}', field='copy_sig_member')),
     ])
 

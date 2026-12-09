@@ -21,6 +21,8 @@ import { getStatementAgreement } from '../signing/agreement-state';
 import { sessionEvidence } from '../signing/evidence';
 import type { createSigningIdentities } from '../signing/identities';
 import type { SigningSession } from '../signing/signing-sessions';
+import { effectiveCaseRoute, isStatementFormOutdated, statementFilerParty } from './commission';
+import { statementFormOutdated } from './errors';
 import {
   blankDeclaredFields,
   copyContext,
@@ -157,6 +159,14 @@ async function drawn(
   };
 }
 
+function checkAwaiting(row: LoadedStatement, party: StatementSigningParty) {
+  if (!awaits(row, party)) throw statementNotAwaiting();
+  if (party === 'declarant') return;
+  const route = effectiveCaseRoute(row.work_accident_cases);
+  if (isStatementFormOutdated(row, route)) throw statementFormOutdated();
+  if (party !== statementFilerParty(route)) throw statementNotAwaiting();
+}
+
 /** What the signer is shown when they ask for the code; checked again when the code is typed. */
 export async function statementDigest(
   c: Context<ApiEnv>,
@@ -165,9 +175,9 @@ export async function statementDigest(
 ) {
   const admin = createLastingAdminClient(c);
   const row = await loadStatement(admin, input.statementId);
-  if (!awaits(row, input.party)) throw statementNotAwaiting();
+  checkAwaiting(row, input.party);
   const { digest } = await drawn(c, admin, row, input.party, input.signerName, on);
-  if (input.party !== 'commission_member' || row.state !== 'signed') return digest;
+  if (input.party === 'declarant' || row.state !== 'signed') return digest;
   const original = await declarantSignature(admin, row.id);
   return filingDigest(digest, original.digest_after);
 }
@@ -193,7 +203,7 @@ export async function signStatement(
   const { party, session } = input;
   const admin = createLastingAdminClient(c);
   const row = await loadStatement(admin, input.statementId);
-  if (!awaits(row, party)) throw statementNotAwaiting();
+  checkAwaiting(row, party);
   if (await clientArchived(admin, row.client_id)) throw archivedClientError();
 
   const isOriginal = party === 'declarant';
@@ -334,6 +344,7 @@ export async function signStatement(
       .removeStatementObjects(attested ? [path, attested.path] : [path])
       .catch(() => undefined);
     if (evidence.error.code === 'WAS06') throw statementAgreementRefusal('agreement_required');
+    if (evidence.error.code === 'WAS08') throw statementFormOutdated();
     if (evidence.error.code === 'SIG05') throw statementAgreementRefusal('agreement_withdrawn');
     if (evidence.error.code === 'WAS03' || evidence.error.code === '23505') {
       throw statementNotAwaiting();

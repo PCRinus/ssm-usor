@@ -336,8 +336,22 @@ describe('the documents of an accident case', () => {
     expect(paper.match(/Semnătura,/g)).toHaveLength(2);
     const copy = printed(workAccidentTypeKeys.statementCopy, full);
     expect(copy).toContain('strada\nObservatorului');
-    expect(copy).toContain('Conform cu originalul,');
+    expect(copy).toContain('Conform cu originalul,\nmembru al comisiei de cercetare');
     expect(copy).toContain('Cristina Dobre');
+  });
+
+  it('prints the minor statement without the commission box and with „Persoana care a luat declarația”', () => {
+    const minor = buildWorkAccidentDocumentData({ ...fullContext, route: 'minor' });
+    const statement = printed(workAccidentTypeKeys.statement, minor);
+    expect(statement).toContain('Dată în fața mea/noastră, azi');
+    expect(statement).toContain('Persoana care a luat declarația');
+    expect(statement).not.toContain('Membru comisie de cercetare/inspector de muncă');
+    expect(statement).not.toContain('Membrii comisiei de cercetare a evenimentului');
+    const copy = printed(workAccidentTypeKeys.statementCopy, minor);
+    expect(copy).toContain('Persoana care a luat declarația');
+    expect(copy).not.toContain('Membrii comisiei de cercetare a evenimentului');
+    expect(copy).toContain('Conform cu originalul,\npersoana care a luat declarația');
+    expect(copy).not.toContain('membru al comisiei de cercetare');
   });
 
   it('print the art. 134 declaration with no identity boxes and no commission rubric', () => {

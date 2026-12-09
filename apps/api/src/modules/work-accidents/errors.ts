@@ -41,6 +41,11 @@ export const minorStatementsInUse = () =>
     workAccidentErrorReasons.minorStatementsInUse,
     'Void the live statements before unticking statements taken.'
   );
+export const statementFormOutdated = () =>
+  ApiError.conflict(
+    workAccidentStatementErrorReasons.formOutdated,
+    'The statement was signed on the form of another route; void it and request a new one.'
+  );
 
 export function workAccidentDatabaseError(
   error: { code?: string | null; message?: string },
@@ -96,6 +101,8 @@ export function workAccidentDatabaseError(
         workAccidentStatementErrorReasons.declarationRefused,
         'Only a case started from a medical certificate asks for a declaration.'
       );
+    case 'WAS08':
+      return statementFormOutdated();
     case 'WAS05':
       return ApiError.conflict(
         workAccidentStatementErrorReasons.caseHasSigned,

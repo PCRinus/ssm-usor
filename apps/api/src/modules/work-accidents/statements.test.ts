@@ -84,6 +84,7 @@ const statement = (overrides: Partial<Statement> & { employees?: unknown } = {})
   victim_id: null,
   role: 'witness',
   state: 'signed',
+  form: 'commission',
   requested_by: testUser.id,
   requested_at: '2026-12-04T08:00:00Z',
   signed_at: '2026-12-04T09:00:00Z',
@@ -113,6 +114,8 @@ const accident = {
   id: caseId,
   organization_id: organizationId,
   client_id: clientId,
+  suggested_route: 'commission' as 'commission' | 'itm' | 'minor',
+  route_override: null as 'itm' | null,
   ending: 'none',
   deleting_at: null,
   work_accident_steps: [],
@@ -188,10 +191,11 @@ it('lists the statements with the workers who can be asked, the victim first', a
   expect(body.statements[0]).toMatchObject({
     declarantName: 'Ioana Pătrașcu',
     state: 'signed',
+    canFile: false,
+    formOutdated: false,
     notifiedAddressHint: 'i***@example.test',
     files: ['signed'],
   });
-  expect(body.canFile).toBe(false);
   expect(body.candidates.map(({ name, reach }) => [name, reach])).toEqual([
     ['Andrei Mihăilescu', 'unreachable'],
     ['Florin Stan', 'unreachable'],
@@ -278,7 +282,7 @@ it.each([
 it('shows the ID photo only to a member on the case commission', async () => {
   upstream(() => [statement()], { [commissionCheck]: () => true });
   const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
-  expect(body.canFile).toBe(true);
+  expect(body.statements[0]!.canFile).toBe(true);
   expect(body.statements[0]!.files).toEqual(['signed', 'id_photo']);
 });
 
@@ -286,8 +290,46 @@ it('refuses the ID photo link to a member outside the commission', async () => {
   upstream(() => [statement()]);
   const response = await request(`${base}/${statementId}/files/id_photo`);
   expect(response.status).toBe(403);
-  expect(await reasonOf(response)).toBe('statement_not_commission_member');
+  expect(await reasonOf(response)).toBe('statement_cannot_file');
   expect(callsTo('/storage/v1/object/sign/work-accident-statements/*')).toHaveLength(0);
+});
+
+it('on a minor case, lets only the statement requester file and open its ID photo', async () => {
+  const otherSpecialist = '9b900000-0000-4000-8000-000000000099';
+  const own = statement({ form: 'minor', requested_by: testUser.id });
+  const others = statement({
+    id: newStatementId,
+    form: 'minor',
+    requested_by: otherSpecialist,
+  });
+  upstream(() => [own, others], {
+    '/rest/v1/work_accident_cases': () => [{ ...accident, suggested_route: 'minor' }],
+  });
+  const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
+  expect(
+    body.statements.map(({ id, canFile, formOutdated, files }) => ({
+      id,
+      canFile,
+      formOutdated,
+      files,
+    }))
+  ).toEqual([
+    { id: statementId, canFile: true, formOutdated: false, files: ['signed', 'id_photo'] },
+    { id: newStatementId, canFile: false, formOutdated: false, files: ['signed'] },
+  ]);
+  expect(callsTo(commissionCheck)).toHaveLength(0);
+
+  const denied = await request(`${base}/${newStatementId}/files/id_photo`);
+  expect(denied.status).toBe(403);
+  expect(await reasonOf(denied)).toBe('statement_cannot_file');
+});
+
+it('marks a signed statement as formOutdated when the case changed route', async () => {
+  upstream(() => [statement({ form: 'minor' })], {
+    [commissionCheck]: () => true,
+  });
+  const body = workAccidentStatementsResponseSchema.parse(await (await request(base)).json());
+  expect(body.statements[0]!.formOutdated).toBe(true);
 });
 
 it.each([

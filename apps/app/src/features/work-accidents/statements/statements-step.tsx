@@ -1,3 +1,4 @@
+import type { WorkAccidentRoute } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Plus, Upload } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -19,6 +20,7 @@ import { VoidStatementDialog } from './void-statement-dialog';
 export type StatementsStepBodyProps = {
   clientId: string;
   caseId: string;
+  route: WorkAccidentRoute;
   readOnly?: boolean;
   current?: boolean;
   actions?: (holdsMain: boolean) => ReactNode;
@@ -27,6 +29,7 @@ export type StatementsStepBodyProps = {
 export function StatementsStepBody({
   clientId,
   caseId,
+  route,
   readOnly = false,
   current = false,
   actions,
@@ -72,7 +75,7 @@ export function StatementsStepBody({
     );
   }
 
-  const { candidates, canFile } = query.data;
+  const { candidates } = query.data;
   const statements = query.data.statements.filter(
     (statement) => statement.role !== 'medical_declaration'
   );
@@ -84,7 +87,9 @@ export function StatementsStepBody({
     )
   );
   const leading = current && !readOnly;
-  const mainFiling = leading && canFile ? shown.find(fileable)?.id : undefined;
+  const mainFiling = leading
+    ? shown.find((statement) => statement.canFile && fileable(statement))?.id
+    : undefined;
   const mainRequest = leading && shown.length === 0;
 
   return (
@@ -114,8 +119,8 @@ export function StatementsStepBody({
               key={statement.id}
               clientId={clientId}
               caseId={caseId}
+              route={route}
               statement={statement}
-              canFile={canFile}
               readOnly={readOnly}
               main={statement.id === mainFiling}
               onFile={() => setFiling(statement)}
@@ -154,6 +159,7 @@ export function StatementsStepBody({
       <PaperStatementDialog
         clientId={clientId}
         caseId={caseId}
+        route={route}
         statements={statements}
         candidates={candidates}
         original={paper?.original ?? null}
@@ -164,6 +170,7 @@ export function StatementsStepBody({
       <FileStatementDialog
         clientId={clientId}
         caseId={caseId}
+        route={route}
         statement={filing}
         onClose={() => setFiling(null)}
       />

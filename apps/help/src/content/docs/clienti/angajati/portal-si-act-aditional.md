@@ -254,7 +254,7 @@ Revenirea are efect din momentul în care o înregistrezi, nu din data cererii: 
 
 ### Anexa 14 la regulamentul intern
 
-Angajatorul hotărăște în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). În setul SSM, asta face anexa 14 la regulamentul intern, care se aplică unui client cu participanți în portal. Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei de cercetare.
+Angajatorul hotărăște în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). În setul SSM, asta face anexa 14 la regulamentul intern, care se aplică unui client cu participanți în portal. Anexa acoperă și declarațiile date în cercetarea unui eveniment: le semnează cel care dă declarația, iar rubrica „Dată în fața mea/noastră” și copia certificată le semnează un membru al comisiei de cercetare sau, la un accident ușor fără comisie, persoana care a luat declarația.
 
 Cât timp anexa nu e emisă, panoul actului adițional arată un rând galben și te trimite la **Documentație SSM**. Emite anexa odată cu actele adiționale.
 
@@ -262,15 +262,15 @@ Cât timp anexa nu e emisă, panoul actului adițional arată un rând galben ș
 
 H.G. 1425/2006, art. 123 lit. g) și h), cere ca declarația să urmeze modelul din anexa nr. 14 și să fie însoțită de forma tehnoredactată, certificată ca fiind conformă cu originalul și semnată de inspectorul care a efectuat cercetarea sau de un membru al comisiei.
 
-Când faci parte din comisie, deschide originalul, verifică ce atestă rubrica **Dată în fața mea/noastră** și compară copia tehnoredactată cu originalul. Dacă declarația a fost semnată în portal, **Pune în dosar** trece ziua de azi la rubrica de pe original, adaugă semnătura ta și certifică forma tehnoredactată, cu aceeași zi, cu același cod. O declarație semnată pe un formular mai vechi, fără rubrica ta, nu mai poate fi pusă în dosar: anulează declarația și cere-o din nou. Tu răspunzi pentru ceea ce atestă rubrica și pentru conformitatea copiei.
+Când faci parte din comisie sau, la un accident ușor fără comisie, când tu ești specialistul care a cerut declarația, deschide originalul, verifică ce atestă rubrica **Dată în fața mea/noastră** și compară copia tehnoredactată cu originalul. Dacă declarația a fost semnată în portal, **Pune în dosar** trece ziua de azi la rubrica de pe original (ca membru al comisiei sau ca **Persoana care a luat declarația**, la un accident ușor), adaugă semnătura ta și certifică forma tehnoredactată, cu aceeași zi, cu același cod. O declarație semnată pe un formular mai vechi sau pe formularul celuilalt traseu (de exemplu pe cel de accident ușor când cazul trece ulterior în cercetarea comisiei, ori invers) nu mai poate fi pusă în dosar: anulează declarația și cere-o din nou. Tu răspunzi pentru ceea ce atestă rubrica și pentru conformitatea copiei.
 
-Pentru o declarație dată pe hârtie, verifică rubrica pe originalul semnat și încarcă acel original. Când alegi **Pune în dosar**, semnezi forma tehnoredactată și certifici că este conformă cu originalul pe hârtie.
+Pentru o declarație dată pe hârtie, verifică rubrica pe originalul semnat și încarcă acel original. Când alegi **Pune în dosar**, semnezi forma tehnoredactată și certifici că este conformă cu originalul pe hârtie. Poza actului de identitate a declarantului poate fi deschisă doar de membrii comisiei sau, la un accident ușor fără comisie, de specialistul care a cerut declarația.
 
 ## Documentele lucrătorului după un accident
 
 Pe pagina principală a portalului, secțiunea **Accidente de muncă** apare când lucrătorul are un document disponibil. Documentele sunt grupate după eveniment și fiecare are un buton **Descarcă**.
 
-- **Declarația ta** apare după ce membrul comisiei o pune în dosarul de cercetare. Lucrătorul descarcă originalul dacă l-a semnat în portal sau copia tehnoredactată certificată dacă a semnat pe hârtie. Un martor poate descărca doar declarația pe care a dat-o el.
+- **Declarația ta** apare după ce membrul comisiei sau, la un accident ușor fără comisie, specialistul care a cerut declarația o pune în dosar. Lucrătorul descarcă originalul dacă l-a semnat în portal sau copia tehnoredactată certificată dacă a semnat pe hârtie. Un martor poate descărca doar declarația pe care a dat-o el.
 - **Formularul de înregistrare (FIAM)** apare pentru persoana accidentată pe care o înregistrează clientul, după ce consemnezi avizarea formularului de către ITM. Angajatorul îi distribuie un exemplar conform H.G. nr. 1425/2006, art. 140 alin. (4).
 - **Procesul-verbal de cercetare** apare dacă lucrătorul este singura victimă. Dacă a cercetat comisia, apare după ce consemnezi avizarea dosarului de către ITM. Dacă a cercetat ITM, apare după ce încarci procesul-verbal primit de la inspectorat.
 

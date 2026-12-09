@@ -15,10 +15,10 @@ export function StatementPrivacyNoticeText({
     <div data-testid="statement-privacy-notice" className="grid gap-4 leading-relaxed">
       <p>
         <Trans>
-          Declarația ta ajută comisia care cercetează evenimentul din {eventDay} de la{' '}
+          Declarația ta ajută la cercetarea și lămurirea evenimentului din {eventDay} de la{' '}
           <strong>{clientName}</strong>, cum cer Legea nr. 319/2006 a securității și sănătății în
           muncă și HG nr. 1425/2006. <strong>{organizationName}</strong>, prestatorul de servicii
-          SSM al companiei, ține dosarul cercetării în numele angajatorului.
+          SSM al companiei, ține dosarul în numele angajatorului.
         </Trans>
       </p>
       <p>
@@ -32,9 +32,10 @@ export function StatementPrivacyNoticeText({
       <p>
         <Trans>
           Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea
-          prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când
-          cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația
-          a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis.
+          prestatorului sau, la un accident ușor fără comisie, specialistul care a cerut declarația.
+          Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se
+          încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată
+          ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis.
         </Trans>
       </p>
       <p data-testid="statement-privacy-notice-ai">

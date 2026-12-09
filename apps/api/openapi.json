@@ -27693,6 +27693,10 @@
                   "type": "string",
                   "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
                 },
+                "form": {
+                  "type": "string",
+                  "enum": ["commission", "minor"]
+                },
                 "occurredAt": {
                   "type": "string",
                   "format": "date-time"
@@ -27715,6 +27719,7 @@
                 "id",
                 "role",
                 "state",
+                "form",
                 "occurredAt",
                 "requestedAt",
                 "requestedByName",
@@ -27742,6 +27747,10 @@
               "state": {
                 "type": "string",
                 "enum": ["requested", "signed", "in_dossier", "on_paper", "voided"]
+              },
+              "form": {
+                "type": "string",
+                "enum": ["commission", "minor"]
               },
               "occurredAt": {
                 "type": "string",
@@ -28080,6 +28089,7 @@
               "id",
               "role",
               "state",
+              "form",
               "occurredAt",
               "requestedAt",
               "requestedByName",
@@ -29330,7 +29340,7 @@
                     },
                     "party": {
                       "type": "string",
-                      "enum": ["declarant", "commission_member"]
+                      "enum": ["declarant", "commission_member", "statement_taker"]
                     }
                   },
                   "required": ["kind", "statementId", "party"]
@@ -29415,6 +29425,7 @@
                     "agreement_not_awaiting",
                     "agreement_changed",
                     "statement_not_awaiting",
+                    "statement_form_outdated",
                     "statement_agreement_required",
                     "agreement_withdrawn",
                     "statement_changed",
@@ -29464,6 +29475,7 @@
                     "agreement_not_awaiting",
                     "agreement_changed",
                     "statement_not_awaiting",
+                    "statement_form_outdated",
                     "statement_agreement_required",
                     "agreement_withdrawn",
                     "statement_changed",
@@ -29522,6 +29534,7 @@
                     "agreement_not_awaiting",
                     "agreement_changed",
                     "statement_not_awaiting",
+                    "statement_form_outdated",
                     "statement_agreement_required",
                     "agreement_withdrawn",
                     "statement_changed",
@@ -32823,6 +32836,12 @@
                   "type": "string",
                   "nullable": true
                 },
+                "canFile": {
+                  "type": "boolean"
+                },
+                "formOutdated": {
+                  "type": "boolean"
+                },
                 "files": {
                   "type": "array",
                   "items": {
@@ -32854,12 +32873,11 @@
                 "pageCount",
                 "correctionReportedAt",
                 "correctionNote",
+                "canFile",
+                "formOutdated",
                 "files"
               ]
             }
-          },
-          "canFile": {
-            "type": "boolean"
           },
           "candidates": {
             "type": "array",
@@ -32907,7 +32925,7 @@
             }
           }
         },
-        "required": ["statements", "canFile", "candidates"]
+        "required": ["statements", "candidates"]
       },
       "RequestWorkAccidentStatementsResponse": {
         "type": "object",
@@ -33014,6 +33032,12 @@
                   "type": "string",
                   "nullable": true
                 },
+                "canFile": {
+                  "type": "boolean"
+                },
+                "formOutdated": {
+                  "type": "boolean"
+                },
                 "files": {
                   "type": "array",
                   "items": {
@@ -33045,12 +33069,11 @@
                 "pageCount",
                 "correctionReportedAt",
                 "correctionNote",
+                "canFile",
+                "formOutdated",
                 "files"
               ]
             }
-          },
-          "canFile": {
-            "type": "boolean"
           },
           "candidates": {
             "type": "array",
@@ -33112,7 +33135,7 @@
             }
           }
         },
-        "required": ["statements", "canFile", "candidates", "unreached", "smsTrialRefused"]
+        "required": ["statements", "candidates", "unreached", "smsTrialRefused"]
       },
       "RequestWorkAccidentStatementsRequest": {
         "type": "object",

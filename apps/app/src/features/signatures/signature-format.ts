@@ -236,6 +236,8 @@ export const signingItemFailures: Record<SignSessionResponseFailedItemReason, st
   signing_failed: 'Semnătura nu a reușit. Încearcă din nou; dacă se repetă, scrie-ne.',
   agreement_changed: 'Actul adițional s-a schimbat de când ai cerut codul. Semnează din nou.',
   statement_not_awaiting: 'Declarația nu mai aștepta să fie pusă în dosar.',
+  statement_form_outdated:
+    'Declarația a fost semnată pe formularul celuilalt traseu. Anuleaz-o și cere una nouă.',
   statement_agreement_required: 'Lucrătorul are nevoie de acordul care acoperă declarațiile.',
   agreement_withdrawn: 'Lucrătorul a retras acordul. Ia declarația pe hârtie.',
   statement_changed: 'Declarația s-a schimbat de când ai cerut codul. Semnează din nou.',

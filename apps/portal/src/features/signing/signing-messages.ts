@@ -36,6 +36,7 @@ export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescri
   statement_agreement_required: msg`Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator.`,
   agreement_withdrawn: msg`Ai retras acordul de semnare electronică. Dă declarația pe hârtie.`,
   statement_not_awaiting: msg`Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp.`,
+  statement_form_outdated: msg`Declarația a fost semnată pe formularul celuilalt traseu. Spune-i specialistului.`,
   statement_changed: msg`Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou.`,
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   client_archived: msg`Firma nu mai este activă în aplicație, așa că nu se mai semnează nimic pentru ea.`,

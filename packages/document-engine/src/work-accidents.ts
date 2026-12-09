@@ -393,6 +393,7 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
     role: member.chair ? 'președinte' : 'membru',
   }));
   const statement = context.statement;
+  const minor = context.route === 'minor';
   // The scene note follows the place with its owner („aparținând …”), so only a statement takes the
   // owner as the place's name.
   const placeName = event.place.name ?? (statement ? event.placeOwner?.legalName : null);
@@ -467,6 +468,11 @@ export function buildWorkAccidentDocumentData(context: WorkAccidentDocumentConte
         .join('; '),
     },
     statement: {
+      commissionForm: !minor,
+      takenByLabel: minor
+        ? 'Persoana care a luat declarația'
+        : 'Membru comisie de cercetare/inspector de muncă',
+      certifiedRole: minor ? 'persoana care a luat declarația' : 'membru al comisiei de cercetare',
       pageCount: count(statement?.pageCount),
       takenOn: day(statement?.takenOn),
       takenBy: text(statement?.takenBy),

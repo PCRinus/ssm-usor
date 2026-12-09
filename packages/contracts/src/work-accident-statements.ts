@@ -106,6 +106,10 @@ export const statementAgreementStandingSchema = z.enum([
 ]);
 export type StatementAgreementStanding = z.infer<typeof statementAgreementStandingSchema>;
 
+export const workAccidentStatementForms = ['commission', 'minor'] as const;
+export const workAccidentStatementFormSchema = z.enum(workAccidentStatementForms);
+export type WorkAccidentStatementForm = z.infer<typeof workAccidentStatementFormSchema>;
+
 export const workAccidentStatementDetailSchema = z.object({
   id: z.uuid(),
   role: workAccidentStatementRoleSchema,
@@ -130,13 +134,14 @@ export const workAccidentStatementDetailSchema = z.object({
   pageCount: z.int().nullable(),
   correctionReportedAt: timestamp.nullable(),
   correctionNote: z.string().nullable(),
+  canFile: z.boolean(),
+  formOutdated: z.boolean(),
   files: z.array(workAccidentStatementFileKindSchema),
 });
 export type WorkAccidentStatementDetail = z.infer<typeof workAccidentStatementDetailSchema>;
 
 export const workAccidentStatementsResponseSchema = z.object({
   statements: z.array(workAccidentStatementDetailSchema),
-  canFile: z.boolean(),
   candidates: z.array(
     z.object({
       employeeId: z.uuid(),
@@ -162,7 +167,8 @@ export const workAccidentStatementErrorReasons = {
   changed: 'statement_changed',
   alreadyRequested: 'statement_already_requested',
   notReached: 'statement_not_reached',
-  notCommissionMember: 'statement_not_commission_member',
+  cannotFile: 'statement_cannot_file',
+  formOutdated: 'statement_form_outdated',
   fileMissing: 'statement_file_missing',
   textMissing: 'statement_text_missing',
   agreementRequired: 'statement_agreement_required',
@@ -257,6 +263,7 @@ export const portalStatementSummarySchema = z.object({
   id: z.uuid(),
   role: workAccidentStatementRoleSchema,
   state: workAccidentStatementStateSchema,
+  form: workAccidentStatementFormSchema,
   occurredAt: timestamp,
   requestedAt: timestamp,
   requestedByName: z.string().nullable(),
