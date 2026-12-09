@@ -51,6 +51,7 @@ function fieldFor(focus: AuthorizationsFocus, saved: Authorizations) {
       ? 'authorizations-fireSafetyTechnicianCertificate'
       : 'authorizations-fireSafetyTechnicianName';
   }
+  if (focus === 'head-of-service') return 'authorizations-headOfServiceName';
   if (!saved.authorizationCertificateNumber) return 'authorizations-authorizationCertificateNumber';
   if (!saved.authorizationCertificateDate) return 'authorizations-authorizationCertificateDate';
   return 'authorizations-authorizationCertificateIssuer';
