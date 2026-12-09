@@ -1,0 +1,7 @@
+{
+  "ignoredFiles": [
+    "**/packages/document-engine/tools/**",
+    "**/apps/marketing/src/assets/blog/**",
+    "**/fixtures/**"
+  ]
+}
