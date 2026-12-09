@@ -190,6 +190,14 @@ The vocabulary of SSM Ușor. One product, one vocabulary: code, documentation, i
 
 **FIAM** (_formularul pentru înregistrarea accidentului de muncă_): the registration form of Ordinul 3/2007, one per injured person, filled from the case, the employee and the client, on the app's own template, with the codes of the order's annex 3. Its annex (_Anexa FIAM_) reports the end of the incapacity. ADR 050. Avoid: registration sheet.
 
+## Reports to the ITM
+
+**Semi-annual report** (_raportul semestrial de activitate_): the activity report an external prevention and protection service files with the ITM of its registered office within 15 days after each semester (H.G. 1425/2006 art. 34, anexa nr. 10). It belongs to the organization, has one row per client served in the semester, and is computed from the app's records: a member **overrides** a cell, and the report stores only the overrides and what the app cannot compute. It is signed by the certificate holder and the head of the external service, in the app or by hand, then marked sent. Only owners open it. ADR 051. Avoid: ITM report on its own, which could be an accident's, and raport de activitate, which says neither period nor addressee.
+
+**Report format** (_modelul raportului_): the layout and filling rules one ITM asks for, kept as a template: the standard, which is anexa nr. 10 to the letter with the controls column numbered 16 and a semester line, or an ITM's own (Timiș, Bihor, Caraș-Severin, Brașov). The default follows the county of the organization's registered office. ADR 051. Avoid: template on its own, which is the document engine's file.
+
+**Head of the external service** (_conducătorul serviciului extern_): the person who leads the organization's prevention and protection work and signs the semi-annual report beside the certificate holder. A name kept on the Abilitări tab like the risk evaluator, not a member role, optionally linked to a member so they can sign in the app; often not the legal representative. ADR 051. Avoid: manager, and owner, which is a member role.
+
 ## Documents
 
 **Document**: one document type, once, for a client, with its revisions; a dated type once per period. Part of one of the client's two **documentation sets**, or its service contract. ADR 005. Avoid: file (that is what a revision has), pack as something users see, and sheet, which is generated about one employee and never kept.
