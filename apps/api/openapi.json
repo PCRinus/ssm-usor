@@ -23673,6 +23673,1026 @@
         },
         "required": ["role"]
       },
+      "ItmReportListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "semester": {
+                  "type": "object",
+                  "properties": {
+                    "year": {
+                      "type": "integer",
+                      "minimum": 2000,
+                      "maximum": 2100
+                    },
+                    "half": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "enum": [1]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [2]
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["year", "half"]
+                },
+                "deadline": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["draft", "sent"]
+                },
+                "sentOn": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date"
+                }
+              },
+              "required": ["semester", "deadline", "state", "sentOn"]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "ItmReportResponse": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "object",
+            "properties": {
+              "semester": {
+                "type": "object",
+                "properties": {
+                  "year": {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100
+                  },
+                  "half": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [1]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [2]
+                      }
+                    ]
+                  }
+                },
+                "required": ["year", "half"]
+              },
+              "format": {
+                "type": "string",
+                "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+              },
+              "defaultFormat": {
+                "type": "string",
+                "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+              },
+              "countyFormat": {
+                "type": "string",
+                "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+              },
+              "offeredFormats": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+                },
+                "minItems": 1
+              },
+              "deadline": {
+                "type": "string",
+                "format": "date"
+              },
+              "state": {
+                "type": "string",
+                "enum": ["draft", "sent"]
+              },
+              "sentOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
+              },
+              "registrationNumber": {
+                "type": "string",
+                "nullable": true
+              },
+              "frozenAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "reportNumber": {
+                "type": "string",
+                "nullable": true
+              },
+              "reportDate": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
+              },
+              "header": {
+                "type": "object",
+                "properties": {
+                  "organizationName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "countyCode": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "AB",
+                      "AR",
+                      "AG",
+                      "BC",
+                      "BH",
+                      "BN",
+                      "BT",
+                      "BV",
+                      "BR",
+                      "B",
+                      "BZ",
+                      "CS",
+                      "CL",
+                      "CJ",
+                      "CT",
+                      "CV",
+                      "DB",
+                      "DJ",
+                      "GL",
+                      "GR",
+                      "GJ",
+                      "HR",
+                      "HD",
+                      "IL",
+                      "IS",
+                      "IF",
+                      "MM",
+                      "MH",
+                      "MS",
+                      "NT",
+                      "OT",
+                      "PH",
+                      "SM",
+                      "SJ",
+                      "SB",
+                      "SV",
+                      "TR",
+                      "TM",
+                      "TL",
+                      "VS",
+                      "VL",
+                      "VN",
+                      null
+                    ]
+                  },
+                  "locality": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "addressLine": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "phone": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "email": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "cui": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "tradeRegisterNumber": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "tradeRegisterDate": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  },
+                  "authorizationCertificateNumber": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "authorizationCertificateDate": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
+                  },
+                  "legalRepresentativeName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "legalRepresentativeRole": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "headOfServiceName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "organizationName",
+                        "countyCode",
+                        "locality",
+                        "addressLine",
+                        "postalCode",
+                        "phone",
+                        "email",
+                        "cui",
+                        "tradeRegisterNumber",
+                        "tradeRegisterDate",
+                        "authorizationCertificateNumber",
+                        "authorizationCertificateDate",
+                        "legalRepresentativeName",
+                        "legalRepresentativeRole",
+                        "headOfServiceName"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "organizationName",
+                  "countyCode",
+                  "locality",
+                  "addressLine",
+                  "postalCode",
+                  "phone",
+                  "email",
+                  "cui",
+                  "tradeRegisterNumber",
+                  "tradeRegisterDate",
+                  "authorizationCertificateNumber",
+                  "authorizationCertificateDate",
+                  "legalRepresentativeName",
+                  "legalRepresentativeRole",
+                  "headOfServiceName",
+                  "missing"
+                ]
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "clientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "included": {
+                      "type": "boolean"
+                    },
+                    "includedComputed": {
+                      "type": "boolean"
+                    },
+                    "inclusionSource": {
+                      "type": "string"
+                    },
+                    "cells": {
+                      "type": "object",
+                      "properties": {
+                        "activities": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "beneficiary": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "caen": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "employees": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "participants": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "eventsYes": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "eventsNo": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "minorAccidents": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "workAccidents": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "commuteAccidents": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "dangerousIncidents": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "occupationalDiseases": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "computed": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "cause": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "people": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "hours": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "computed": {
+                              "type": "number",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "controls": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        },
+                        "remarks": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "computed": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "overridden": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["value", "computed", "source", "overridden"]
+                        }
+                      },
+                      "required": [
+                        "activities",
+                        "beneficiary",
+                        "caen",
+                        "employees",
+                        "participants",
+                        "eventsYes",
+                        "eventsNo",
+                        "minorAccidents",
+                        "workAccidents",
+                        "commuteAccidents",
+                        "dangerousIncidents",
+                        "occupationalDiseases",
+                        "cause",
+                        "people",
+                        "hours",
+                        "controls",
+                        "remarks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clientId",
+                    "included",
+                    "includedComputed",
+                    "inclusionSource",
+                    "cells"
+                  ]
+                }
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "eventsYes": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "eventsNo": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "minorAccidents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "workAccidents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "commuteAccidents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "dangerousIncidents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "occupationalDiseases": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "people": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "hours": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "eventsYes",
+                  "eventsNo",
+                  "minorAccidents",
+                  "workAccidents",
+                  "commuteAccidents",
+                  "dangerousIncidents",
+                  "occupationalDiseases",
+                  "people",
+                  "hours"
+                ]
+              }
+            },
+            "required": [
+              "semester",
+              "format",
+              "defaultFormat",
+              "countyFormat",
+              "offeredFormats",
+              "deadline",
+              "state",
+              "sentOn",
+              "registrationNumber",
+              "frozenAt",
+              "reportNumber",
+              "reportDate",
+              "header",
+              "rows",
+              "totals"
+            ]
+          }
+        },
+        "required": ["report"]
+      },
+      "UpdateItmReportRequest": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["standard", "timis", "bihor", "caras_severin", "brasov", null]
+          },
+          "reportNumber": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "reportDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "inclusion": {
+                  "type": "string",
+                  "enum": ["include", "exclude", "computed"]
+                }
+              },
+              "required": ["clientId", "inclusion"]
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "fillColumn": {
+            "type": "object",
+            "properties": {
+              "column": {
+                "type": "string",
+                "enum": [
+                  "activities",
+                  "participants",
+                  "occupationalDiseases",
+                  "cause",
+                  "people",
+                  "hours",
+                  "controls",
+                  "remarks"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  {
+                    "nullable": true
+                  }
+                ]
+              }
+            },
+            "required": ["column", "value"]
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": ["set"]
+                    },
+                    "clientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "column": {
+                      "type": "string",
+                      "enum": [
+                        "activities",
+                        "beneficiary",
+                        "caen",
+                        "employees",
+                        "participants",
+                        "eventsYes",
+                        "eventsNo",
+                        "minorAccidents",
+                        "workAccidents",
+                        "commuteAccidents",
+                        "dangerousIncidents",
+                        "occupationalDiseases",
+                        "cause",
+                        "people",
+                        "hours",
+                        "controls",
+                        "remarks"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["action", "clientId", "column", "value"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": ["reset"]
+                    },
+                    "clientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "column": {
+                      "type": "string",
+                      "enum": [
+                        "activities",
+                        "beneficiary",
+                        "caen",
+                        "employees",
+                        "participants",
+                        "eventsYes",
+                        "eventsNo",
+                        "minorAccidents",
+                        "workAccidents",
+                        "commuteAccidents",
+                        "dangerousIncidents",
+                        "occupationalDiseases",
+                        "cause",
+                        "people",
+                        "hours",
+                        "controls",
+                        "remarks"
+                      ]
+                    }
+                  },
+                  "required": ["action", "clientId", "column"]
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5000
+          }
+        }
+      },
+      "MarkItmReportSentRequest": {
+        "type": "object",
+        "properties": {
+          "sentOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": ["sentOn"]
+      },
       "BillingOverview": {
         "type": "object",
         "properties": {
@@ -58486,6 +59506,639 @@
           },
           "503": {
             "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports": {
+      "get": {
+        "operationId": "listItmReports",
+        "summary": "List the semi-annual reports to the ITM",
+        "description": "Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The semesters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports/{year}/{half}": {
+      "get": {
+        "operationId": "getItmReport",
+        "summary": "Read the semi-annual report of a semester",
+        "description": "Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report: its rows with each value, where it comes from and whether it is overridden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateItmReport",
+        "summary": "Change the format, the number and date, a row or a cell of a report",
+        "description": "Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItmReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report: its rows with each value, where it comes from and whether it is overridden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), or a client is not a row of the report (`itm_report_client_not_in_report`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports/{year}/{half}/sent": {
+      "post": {
+        "operationId": "markItmReportSent",
+        "summary": "Mark a report as sent to the ITM",
+        "description": "Owners only. The app does not send it: the owner records the day it went, after the semester and not in the future, and the number the ITM gave it, if any. The values are stored as they stand and shown from then on. Marking it again changes only the day and the number.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkItmReportSentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report: its rows with each value, where it comes from and whether it is overridden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The semester has not ended (`itm_report_semester_not_ended`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unmarkItmReportSent",
+        "summary": "Undo marking a report as sent",
+        "description": "Owners only. Clears the day and the number, and the report follows the records again.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report: its rows with each value, where it comes from and whether it is overridden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports/{year}/{half}/file": {
+      "get": {
+        "operationId": "getItmReportFile",
+        "summary": "Download a report in its format, or as a PDF",
+        "description": "Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["file", "pdf"],
+              "default": "file"
+            },
+            "required": false,
+            "name": "output",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, named in `Content-Disposition`",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No converter makes the PDF here, or a dependency is unavailable",
             "content": {
               "application/json": {
                 "schema": {

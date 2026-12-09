@@ -15201,6 +15201,731 @@ export interface ChangeMemberRoleRequest {
   role: ChangeMemberRoleRequestRole;
 }
 
+export const ItmReportListResponseItemsItemSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
+export type ItmReportListResponseItemsItemSemester = {
+  /**
+   * @minimum 2000
+   * @maximum 2100
+   */
+  year: number;
+  half: (typeof ItmReportListResponseItemsItemSemesterHalf)[keyof typeof ItmReportListResponseItemsItemSemesterHalf];
+};
+
+export type ItmReportListResponseItemsItemState =
+  (typeof ItmReportListResponseItemsItemState)[keyof typeof ItmReportListResponseItemsItemState];
+
+export const ItmReportListResponseItemsItemState = {
+  draft: 'draft',
+  sent: 'sent',
+} as const;
+
+export type ItmReportListResponseItemsItem = {
+  semester: ItmReportListResponseItemsItemSemester;
+  deadline: string;
+  state: ItmReportListResponseItemsItemState;
+  /** @nullable */
+  sentOn: string | null;
+};
+
+export interface ItmReportListResponse {
+  items: ItmReportListResponseItemsItem[];
+}
+
+export const ItmReportResponseReportSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
+export type ItmReportResponseReportSemester = {
+  /**
+   * @minimum 2000
+   * @maximum 2100
+   */
+  year: number;
+  half: (typeof ItmReportResponseReportSemesterHalf)[keyof typeof ItmReportResponseReportSemesterHalf];
+};
+
+export type ItmReportResponseReportFormat =
+  (typeof ItmReportResponseReportFormat)[keyof typeof ItmReportResponseReportFormat];
+
+export const ItmReportResponseReportFormat = {
+  standard: 'standard',
+  timis: 'timis',
+  bihor: 'bihor',
+  caras_severin: 'caras_severin',
+  brasov: 'brasov',
+} as const;
+
+export type ItmReportResponseReportDefaultFormat =
+  (typeof ItmReportResponseReportDefaultFormat)[keyof typeof ItmReportResponseReportDefaultFormat];
+
+export const ItmReportResponseReportDefaultFormat = {
+  standard: 'standard',
+  timis: 'timis',
+  bihor: 'bihor',
+  caras_severin: 'caras_severin',
+  brasov: 'brasov',
+} as const;
+
+export type ItmReportResponseReportCountyFormat =
+  (typeof ItmReportResponseReportCountyFormat)[keyof typeof ItmReportResponseReportCountyFormat];
+
+export const ItmReportResponseReportCountyFormat = {
+  standard: 'standard',
+  timis: 'timis',
+  bihor: 'bihor',
+  caras_severin: 'caras_severin',
+  brasov: 'brasov',
+} as const;
+
+export type ItmReportResponseReportOfferedFormatsItem =
+  (typeof ItmReportResponseReportOfferedFormatsItem)[keyof typeof ItmReportResponseReportOfferedFormatsItem];
+
+export const ItmReportResponseReportOfferedFormatsItem = {
+  standard: 'standard',
+  timis: 'timis',
+  bihor: 'bihor',
+  caras_severin: 'caras_severin',
+  brasov: 'brasov',
+} as const;
+
+export type ItmReportResponseReportState =
+  (typeof ItmReportResponseReportState)[keyof typeof ItmReportResponseReportState];
+
+export const ItmReportResponseReportState = {
+  draft: 'draft',
+  sent: 'sent',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportHeaderCountyCode =
+  | (typeof ItmReportResponseReportHeaderCountyCode)[keyof typeof ItmReportResponseReportHeaderCountyCode]
+  | null;
+
+export const ItmReportResponseReportHeaderCountyCode = {
+  AB: 'AB',
+  AR: 'AR',
+  AG: 'AG',
+  BC: 'BC',
+  BH: 'BH',
+  BN: 'BN',
+  BT: 'BT',
+  BV: 'BV',
+  BR: 'BR',
+  B: 'B',
+  BZ: 'BZ',
+  CS: 'CS',
+  CL: 'CL',
+  CJ: 'CJ',
+  CT: 'CT',
+  CV: 'CV',
+  DB: 'DB',
+  DJ: 'DJ',
+  GL: 'GL',
+  GR: 'GR',
+  GJ: 'GJ',
+  HR: 'HR',
+  HD: 'HD',
+  IL: 'IL',
+  IS: 'IS',
+  IF: 'IF',
+  MM: 'MM',
+  MH: 'MH',
+  MS: 'MS',
+  NT: 'NT',
+  OT: 'OT',
+  PH: 'PH',
+  SM: 'SM',
+  SJ: 'SJ',
+  SB: 'SB',
+  SV: 'SV',
+  TR: 'TR',
+  TM: 'TM',
+  TL: 'TL',
+  VS: 'VS',
+  VL: 'VL',
+  VN: 'VN',
+} as const;
+
+export type ItmReportResponseReportHeaderMissingItem =
+  (typeof ItmReportResponseReportHeaderMissingItem)[keyof typeof ItmReportResponseReportHeaderMissingItem];
+
+export const ItmReportResponseReportHeaderMissingItem = {
+  organizationName: 'organizationName',
+  countyCode: 'countyCode',
+  locality: 'locality',
+  addressLine: 'addressLine',
+  postalCode: 'postalCode',
+  phone: 'phone',
+  email: 'email',
+  cui: 'cui',
+  tradeRegisterNumber: 'tradeRegisterNumber',
+  tradeRegisterDate: 'tradeRegisterDate',
+  authorizationCertificateNumber: 'authorizationCertificateNumber',
+  authorizationCertificateDate: 'authorizationCertificateDate',
+  legalRepresentativeName: 'legalRepresentativeName',
+  legalRepresentativeRole: 'legalRepresentativeRole',
+  headOfServiceName: 'headOfServiceName',
+} as const;
+
+export type ItmReportResponseReportHeader = {
+  /** @nullable */
+  organizationName: string | null;
+  /** @nullable */
+  countyCode: ItmReportResponseReportHeaderCountyCode;
+  /** @nullable */
+  locality: string | null;
+  /** @nullable */
+  addressLine: string | null;
+  /** @nullable */
+  postalCode: string | null;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  cui: string | null;
+  /** @nullable */
+  tradeRegisterNumber: string | null;
+  /** @nullable */
+  tradeRegisterDate: string | null;
+  /** @nullable */
+  authorizationCertificateNumber: string | null;
+  /** @nullable */
+  authorizationCertificateDate: string | null;
+  /** @nullable */
+  legalRepresentativeName: string | null;
+  /** @nullable */
+  legalRepresentativeRole: string | null;
+  /** @nullable */
+  headOfServiceName: string | null;
+  missing: ItmReportResponseReportHeaderMissingItem[];
+};
+
+export type ItmReportResponseReportRowsItemCellsActivities = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsBeneficiary = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsCaen = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsEmployees = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsParticipants = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsEventsYes = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsEventsNo = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsMinorAccidents = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsWorkAccidents = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsCommuteAccidents = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsDangerousIncidents = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsOccupationalDiseases = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsCause = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsPeople = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsHours = {
+  /**
+   * @minimum 0
+   * @maximum 100000
+   * @nullable
+   */
+  value: number | null;
+  /**
+   * @minimum 0
+   * @maximum 100000
+   * @nullable
+   */
+  computed: number | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsControls = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCellsRemarks = {
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  value: string | null;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  computed: string | null;
+  /** @nullable */
+  source: string | null;
+  overridden: boolean;
+};
+
+export type ItmReportResponseReportRowsItemCells = {
+  activities: ItmReportResponseReportRowsItemCellsActivities;
+  beneficiary: ItmReportResponseReportRowsItemCellsBeneficiary;
+  caen: ItmReportResponseReportRowsItemCellsCaen;
+  employees: ItmReportResponseReportRowsItemCellsEmployees;
+  participants: ItmReportResponseReportRowsItemCellsParticipants;
+  eventsYes: ItmReportResponseReportRowsItemCellsEventsYes;
+  eventsNo: ItmReportResponseReportRowsItemCellsEventsNo;
+  minorAccidents: ItmReportResponseReportRowsItemCellsMinorAccidents;
+  workAccidents: ItmReportResponseReportRowsItemCellsWorkAccidents;
+  commuteAccidents: ItmReportResponseReportRowsItemCellsCommuteAccidents;
+  dangerousIncidents: ItmReportResponseReportRowsItemCellsDangerousIncidents;
+  occupationalDiseases: ItmReportResponseReportRowsItemCellsOccupationalDiseases;
+  cause: ItmReportResponseReportRowsItemCellsCause;
+  people: ItmReportResponseReportRowsItemCellsPeople;
+  hours: ItmReportResponseReportRowsItemCellsHours;
+  controls: ItmReportResponseReportRowsItemCellsControls;
+  remarks: ItmReportResponseReportRowsItemCellsRemarks;
+};
+
+export type ItmReportResponseReportRowsItem = {
+  clientId: string;
+  included: boolean;
+  includedComputed: boolean;
+  inclusionSource: string;
+  cells: ItmReportResponseReportRowsItemCells;
+};
+
+export type ItmReportResponseReportTotals = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  eventsYes: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   * @nullable
+   */
+  eventsNo: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  minorAccidents: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  workAccidents: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  commuteAccidents: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  dangerousIncidents: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  occupationalDiseases: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  people: number;
+  /**
+   * @minimum 0
+   * @maximum 100000
+   */
+  hours: number;
+};
+
+export type ItmReportResponseReport = {
+  semester: ItmReportResponseReportSemester;
+  format: ItmReportResponseReportFormat;
+  defaultFormat: ItmReportResponseReportDefaultFormat;
+  countyFormat: ItmReportResponseReportCountyFormat;
+  /** @minItems 1 */
+  offeredFormats: ItmReportResponseReportOfferedFormatsItem[];
+  deadline: string;
+  state: ItmReportResponseReportState;
+  /** @nullable */
+  sentOn: string | null;
+  /** @nullable */
+  registrationNumber: string | null;
+  /** @nullable */
+  frozenAt: string | null;
+  /** @nullable */
+  reportNumber: string | null;
+  /** @nullable */
+  reportDate: string | null;
+  header: ItmReportResponseReportHeader;
+  rows: ItmReportResponseReportRowsItem[];
+  totals: ItmReportResponseReportTotals;
+};
+
+export interface ItmReportResponse {
+  report: ItmReportResponseReport;
+}
+
+/**
+ * @nullable
+ */
+export type UpdateItmReportRequestFormat =
+  (typeof UpdateItmReportRequestFormat)[keyof typeof UpdateItmReportRequestFormat] | null;
+
+export const UpdateItmReportRequestFormat = {
+  standard: 'standard',
+  timis: 'timis',
+  bihor: 'bihor',
+  caras_severin: 'caras_severin',
+  brasov: 'brasov',
+} as const;
+
+export type UpdateItmReportRequestRowsItemInclusion =
+  (typeof UpdateItmReportRequestRowsItemInclusion)[keyof typeof UpdateItmReportRequestRowsItemInclusion];
+
+export const UpdateItmReportRequestRowsItemInclusion = {
+  include: 'include',
+  exclude: 'exclude',
+  computed: 'computed',
+} as const;
+
+export type UpdateItmReportRequestRowsItem = {
+  clientId: string;
+  inclusion: UpdateItmReportRequestRowsItemInclusion;
+};
+
+export type UpdateItmReportRequestFillColumnColumn =
+  (typeof UpdateItmReportRequestFillColumnColumn)[keyof typeof UpdateItmReportRequestFillColumnColumn];
+
+export const UpdateItmReportRequestFillColumnColumn = {
+  activities: 'activities',
+  participants: 'participants',
+  occupationalDiseases: 'occupationalDiseases',
+  cause: 'cause',
+  people: 'people',
+  hours: 'hours',
+  controls: 'controls',
+  remarks: 'remarks',
+} as const;
+
+export type UpdateItmReportRequestFillColumn = {
+  column: UpdateItmReportRequestFillColumnColumn;
+  value: number | string | null;
+};
+
+export type UpdateItmReportRequestCellsItem =
+  | {
+      action: 'set';
+      clientId: string;
+      column:
+        | 'activities'
+        | 'beneficiary'
+        | 'caen'
+        | 'employees'
+        | 'participants'
+        | 'eventsYes'
+        | 'eventsNo'
+        | 'minorAccidents'
+        | 'workAccidents'
+        | 'commuteAccidents'
+        | 'dangerousIncidents'
+        | 'occupationalDiseases'
+        | 'cause'
+        | 'people'
+        | 'hours'
+        | 'controls'
+        | 'remarks';
+      value: number | string | null;
+    }
+  | {
+      action: 'reset';
+      clientId: string;
+      column:
+        | 'activities'
+        | 'beneficiary'
+        | 'caen'
+        | 'employees'
+        | 'participants'
+        | 'eventsYes'
+        | 'eventsNo'
+        | 'minorAccidents'
+        | 'workAccidents'
+        | 'commuteAccidents'
+        | 'dangerousIncidents'
+        | 'occupationalDiseases'
+        | 'cause'
+        | 'people'
+        | 'hours'
+        | 'controls'
+        | 'remarks';
+    };
+
+export interface UpdateItmReportRequest {
+  /** @nullable */
+  format?: UpdateItmReportRequestFormat;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   * @nullable
+   */
+  reportNumber?: string | null;
+  /** @nullable */
+  reportDate?: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 2000
+   */
+  rows?: UpdateItmReportRequestRowsItem[];
+  fillColumn?: UpdateItmReportRequestFillColumn;
+  /**
+   * @minItems 1
+   * @maxItems 5000
+   */
+  cells?: UpdateItmReportRequestCellsItem[];
+}
+
+export interface MarkItmReportSentRequest {
+  sentOn: string;
+  /**
+   * @minLength 1
+   * @maxLength 60
+   * @nullable
+   */
+  registrationNumber?: string | null;
+}
+
 export type BillingOverviewSubscriptionPlan =
   (typeof BillingOverviewSubscriptionPlan)[keyof typeof BillingOverviewSubscriptionPlan];
 
@@ -21355,6 +22080,18 @@ export type ListRadarDismissed = (typeof ListRadarDismissed)[keyof typeof ListRa
 export const ListRadarDismissed = {
   true: 'true',
   false: 'false',
+} as const;
+
+export type GetItmReportFileParams = {
+  output?: GetItmReportFileOutput;
+};
+
+export type GetItmReportFileOutput =
+  (typeof GetItmReportFileOutput)[keyof typeof GetItmReportFileOutput];
+
+export const GetItmReportFileOutput = {
+  file: 'file',
+  pdf: 'pdf',
 } as const;
 
 export type UpdateInvoiceEmail200 = {
@@ -47290,6 +48027,722 @@ export const useRemoveMember = <TError = ErrorType<ApiErrorResponse>, TContext =
 > => {
   return useMutation(getRemoveMemberMutationOptions(options), queryClient);
 };
+
+export const getListItmReportsUrl = () => {
+  return `/organization/itm-reports`;
+};
+
+/**
+ * Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.
+ * @summary List the semi-annual reports to the ITM
+ */
+export const listItmReports = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportListResponse> => {
+  return apiFetch<ItmReportListResponse>(getListItmReportsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListItmReportsQueryKey = () => {
+  return [`/organization/itm-reports`] as const;
+};
+
+export const getListItmReportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listItmReports>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listItmReports>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListItmReportsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listItmReports>>> = ({ signal }) =>
+    listItmReports({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listItmReports>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListItmReportsQueryResult = NonNullable<Awaited<ReturnType<typeof listItmReports>>>;
+export type ListItmReportsQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.
+ * @summary List the semi-annual reports to the ITM
+ */
+export function useListItmReports<
+  TData = Awaited<ReturnType<typeof listItmReports>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listItmReports>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItmReports>>,
+          TError,
+          Awaited<ReturnType<typeof listItmReports>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.
+ * @summary List the semi-annual reports to the ITM
+ */
+export function useListItmReports<
+  TData = Awaited<ReturnType<typeof listItmReports>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listItmReports>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItmReports>>,
+          TError,
+          Awaited<ReturnType<typeof listItmReports>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.
+ * @summary List the semi-annual reports to the ITM
+ */
+export function useListItmReports<
+  TData = Awaited<ReturnType<typeof listItmReports>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listItmReports>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.
+ * @summary List the semi-annual reports to the ITM
+ */
+export function useListItmReports<
+  TData = Awaited<ReturnType<typeof listItmReports>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listItmReports>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListItmReportsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetItmReportUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}`;
+};
+
+/**
+ * Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.
+ * @summary Read the semi-annual report of a semester
+ */
+export const getItmReport = async (
+  year: number,
+  half: number,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportResponse> => {
+  return apiFetch<ItmReportResponse>(getGetItmReportUrl(year, half), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetItmReportQueryKey = (year: number, half: number) => {
+  return [`/organization/itm-reports/${year}/${half}`] as const;
+};
+
+export const getGetItmReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getItmReport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReport>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetItmReportQueryKey(year, half);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItmReport>>> = ({ signal }) =>
+    getItmReport(year, half, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: year !== null && year !== undefined && half !== null && half !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getItmReport>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetItmReportQueryResult = NonNullable<Awaited<ReturnType<typeof getItmReport>>>;
+export type GetItmReportQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.
+ * @summary Read the semi-annual report of a semester
+ */
+export function useGetItmReport<
+  TData = Awaited<ReturnType<typeof getItmReport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReport>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItmReport>>,
+          TError,
+          Awaited<ReturnType<typeof getItmReport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.
+ * @summary Read the semi-annual report of a semester
+ */
+export function useGetItmReport<
+  TData = Awaited<ReturnType<typeof getItmReport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReport>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItmReport>>,
+          TError,
+          Awaited<ReturnType<typeof getItmReport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.
+ * @summary Read the semi-annual report of a semester
+ */
+export function useGetItmReport<
+  TData = Awaited<ReturnType<typeof getItmReport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReport>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.
+ * @summary Read the semi-annual report of a semester
+ */
+export function useGetItmReport<
+  TData = Awaited<ReturnType<typeof getItmReport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReport>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetItmReportQueryOptions(year, half, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateItmReportUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}`;
+};
+
+/**
+ * Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.
+ * @summary Change the format, the number and date, a row or a cell of a report
+ */
+export const updateItmReport = async (
+  year: number,
+  half: number,
+  updateItmReportRequest: UpdateItmReportRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportResponse> => {
+  return apiFetch<ItmReportResponse>(getUpdateItmReportUrl(year, half), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateItmReportRequest),
+  });
+};
+
+export const getUpdateItmReportMutationKey = () => ['updateItmReport'] as const;
+
+export const getUpdateItmReportMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateItmReport>>,
+    TError,
+    UpdateItmReportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateItmReport>>,
+  TError,
+  UpdateItmReportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateItmReportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateItmReport>>,
+    UpdateItmReportMutationVariables
+  > = (props) => {
+    const { year, half, data } = props ?? {};
+
+    return updateItmReport(year, half, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateItmReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateItmReport>>
+>;
+export type UpdateItmReportMutationBody = UpdateItmReportRequest;
+export type UpdateItmReportMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateItmReportMutationVariables = {
+  year: number;
+  half: number;
+  data: UpdateItmReportRequest;
+};
+
+/**
+ * Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.
+ * @summary Change the format, the number and date, a row or a cell of a report
+ */
+export const useUpdateItmReport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateItmReport>>,
+      TError,
+      UpdateItmReportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateItmReport>>,
+  TError,
+  UpdateItmReportMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateItmReportMutationOptions(options), queryClient);
+};
+
+export const getMarkItmReportSentUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}/sent`;
+};
+
+/**
+ * Owners only. The app does not send it: the owner records the day it went, after the semester and not in the future, and the number the ITM gave it, if any. The values are stored as they stand and shown from then on. Marking it again changes only the day and the number.
+ * @summary Mark a report as sent to the ITM
+ */
+export const markItmReportSent = async (
+  year: number,
+  half: number,
+  markItmReportSentRequest: MarkItmReportSentRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportResponse> => {
+  return apiFetch<ItmReportResponse>(getMarkItmReportSentUrl(year, half), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(markItmReportSentRequest),
+  });
+};
+
+export const getMarkItmReportSentMutationKey = () => ['markItmReportSent'] as const;
+
+export const getMarkItmReportSentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markItmReportSent>>,
+    TError,
+    MarkItmReportSentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markItmReportSent>>,
+  TError,
+  MarkItmReportSentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkItmReportSentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markItmReportSent>>,
+    MarkItmReportSentMutationVariables
+  > = (props) => {
+    const { year, half, data } = props ?? {};
+
+    return markItmReportSent(year, half, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkItmReportSentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markItmReportSent>>
+>;
+export type MarkItmReportSentMutationBody = MarkItmReportSentRequest;
+export type MarkItmReportSentMutationError = ErrorType<ApiErrorResponse>;
+export type MarkItmReportSentMutationVariables = {
+  year: number;
+  half: number;
+  data: MarkItmReportSentRequest;
+};
+
+/**
+ * Owners only. The app does not send it: the owner records the day it went, after the semester and not in the future, and the number the ITM gave it, if any. The values are stored as they stand and shown from then on. Marking it again changes only the day and the number.
+ * @summary Mark a report as sent to the ITM
+ */
+export const useMarkItmReportSent = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markItmReportSent>>,
+      TError,
+      MarkItmReportSentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof markItmReportSent>>,
+  TError,
+  MarkItmReportSentMutationVariables,
+  TContext
+> => {
+  return useMutation(getMarkItmReportSentMutationOptions(options), queryClient);
+};
+
+export const getUnmarkItmReportSentUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}/sent`;
+};
+
+/**
+ * Owners only. Clears the day and the number, and the report follows the records again.
+ * @summary Undo marking a report as sent
+ */
+export const unmarkItmReportSent = async (
+  year: number,
+  half: number,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportResponse> => {
+  return apiFetch<ItmReportResponse>(getUnmarkItmReportSentUrl(year, half), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getUnmarkItmReportSentMutationKey = () => ['unmarkItmReportSent'] as const;
+
+export const getUnmarkItmReportSentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unmarkItmReportSent>>,
+    TError,
+    UnmarkItmReportSentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unmarkItmReportSent>>,
+  TError,
+  UnmarkItmReportSentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnmarkItmReportSentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unmarkItmReportSent>>,
+    UnmarkItmReportSentMutationVariables
+  > = (props) => {
+    const { year, half } = props ?? {};
+
+    return unmarkItmReportSent(year, half, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnmarkItmReportSentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unmarkItmReportSent>>
+>;
+
+export type UnmarkItmReportSentMutationError = ErrorType<ApiErrorResponse>;
+export type UnmarkItmReportSentMutationVariables = { year: number; half: number };
+
+/**
+ * Owners only. Clears the day and the number, and the report follows the records again.
+ * @summary Undo marking a report as sent
+ */
+export const useUnmarkItmReportSent = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unmarkItmReportSent>>,
+      TError,
+      UnmarkItmReportSentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof unmarkItmReportSent>>,
+  TError,
+  UnmarkItmReportSentMutationVariables,
+  TContext
+> => {
+  return useMutation(getUnmarkItmReportSentMutationOptions(options), queryClient);
+};
+
+export const getGetItmReportFileUrl = (
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/organization/itm-reports/${year}/${half}/file?${stringifiedParams}`
+    : `/organization/itm-reports/${year}/${half}/file`;
+};
+
+/**
+ * Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.
+ * @summary Download a report in its format, or as a PDF
+ */
+export const getItmReportFile = async (
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetItmReportFileUrl(year, half, params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetItmReportFileQueryKey = (
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams
+) => {
+  return [`/organization/itm-reports/${year}/${half}/file`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetItmReportFileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReportFile>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetItmReportFileQueryKey(year, half, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItmReportFile>>> = ({ signal }) =>
+    getItmReportFile(year, half, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: year !== null && year !== undefined && half !== null && half !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getItmReportFile>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetItmReportFileQueryResult = NonNullable<Awaited<ReturnType<typeof getItmReportFile>>>;
+export type GetItmReportFileQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.
+ * @summary Download a report in its format, or as a PDF
+ */
+export function useGetItmReportFile<
+  TData = Awaited<ReturnType<typeof getItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  params: undefined | GetItmReportFileParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReportFile>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItmReportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getItmReportFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.
+ * @summary Download a report in its format, or as a PDF
+ */
+export function useGetItmReportFile<
+  TData = Awaited<ReturnType<typeof getItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReportFile>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItmReportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getItmReportFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.
+ * @summary Download a report in its format, or as a PDF
+ */
+export function useGetItmReportFile<
+  TData = Awaited<ReturnType<typeof getItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReportFile>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.
+ * @summary Download a report in its format, or as a PDF
+ */
+export function useGetItmReportFile<
+  TData = Awaited<ReturnType<typeof getItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  params?: GetItmReportFileParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getItmReportFile>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetItmReportFileQueryOptions(year, half, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetBillingUrl = () => {
   return `/billing`;
