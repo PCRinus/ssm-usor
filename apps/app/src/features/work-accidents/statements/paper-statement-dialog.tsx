@@ -96,7 +96,9 @@ function PaperForm(props: PaperStatementDialogProps) {
     if (initialEmployeeId) return `e:${initialEmployeeId}`;
     return options[0] ? whoKey(options[0].who) : '';
   });
-  const [role, setRole] = useState<PaperRole>('witness');
+  const roleFor = (key: string): PaperRole =>
+    options.find((option) => whoKey(option.who) === key)?.victimId ? 'victim' : 'witness';
+  const [role, setRole] = useState<PaperRole>(() => roleFor(whoValue));
   const [text, setText] = useState('');
   const [pages, setPages] = useState('1');
   const [file, setFile] = useState<File | null>(null);
@@ -252,7 +254,10 @@ function PaperForm(props: PaperStatementDialogProps) {
                   id="paper-statement-who"
                   data-testid="paper-statement-who"
                   value={whoValue}
-                  onChange={(event) => setWhoValue(event.target.value)}
+                  onChange={(event) => {
+                    setWhoValue(event.target.value);
+                    setRole(roleFor(event.target.value));
+                  }}
                 >
                   {options.map((option) => (
                     <NativeSelectOption key={whoKey(option.who)} value={whoKey(option.who)}>
