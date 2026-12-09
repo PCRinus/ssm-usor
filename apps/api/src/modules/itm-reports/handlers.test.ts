@@ -94,11 +94,13 @@ function mockUpstream({
   stored = null,
   organization = organizationRow,
   reports = [],
+  records = {},
 }: {
   role?: OrganizationRole;
   stored?: Stored | null;
   organization?: typeof organizationRow;
   reports?: unknown[];
+  records?: Partial<Record<string, unknown[]>>;
 } = {}) {
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
@@ -110,22 +112,23 @@ function mockUpstream({
     '/rest/v1/rpc/organization_member_list': () => [
       { user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' },
     ],
-    '/rest/v1/clients': () => [clientRow],
-    '/rest/v1/employees': () => [
-      {
-        id: 'e1',
-        client_id: clientId,
-        hired_at: '2020-01-01',
-        terminated_at: null,
-        archived_at: null,
-      },
-    ],
-    '/rest/v1/trainings': () => [trainingRow],
-    '/rest/v1/test_results': () => [],
-    '/rest/v1/client_documents': () => [],
-    '/rest/v1/employee_duty_acknowledgements': () => [],
-    '/rest/v1/work_accident_steps': () => [],
-    '/rest/v1/work_accident_cases': () => [],
+    '/rest/v1/clients': () => records.clients ?? [clientRow],
+    '/rest/v1/employees': () =>
+      records.employees ?? [
+        {
+          id: 'e1',
+          client_id: clientId,
+          hired_at: '2020-01-01',
+          terminated_at: null,
+          archived_at: null,
+        },
+      ],
+    '/rest/v1/trainings': () => records.trainings ?? [trainingRow],
+    '/rest/v1/test_results': () => records.test_results ?? [],
+    '/rest/v1/client_documents': () => records.client_documents ?? [],
+    '/rest/v1/employee_duty_acknowledgements': () => records.employee_duty_acknowledgements ?? [],
+    '/rest/v1/work_accident_steps': () => records.work_accident_steps ?? [],
+    '/rest/v1/work_accident_cases': () => records.work_accident_cases ?? [],
   });
 }
 
@@ -249,6 +252,94 @@ describe('GET /organization/itm-reports/{year}/{half}', () => {
     mockUpstream();
 
     expect((await apiRequest('/organization/itm-reports/2026/3', {}, env)).status).toBe(400);
+  });
+});
+
+describe('reading the records', () => {
+  const memberId = 'u1';
+  const records = {
+    clients: [
+      {
+        ...clientRow,
+        service_contracts: [],
+        trainings: [{ held_on: '2025-05-02' }],
+        test_results: [{ taken_on: '2025-04-30' }],
+        work_accident_cases: [{ occurred_at: '2025-06-01T08:00:00+00:00' }],
+        client_documents: [{ document_revisions: [{ issued_at: '2025-04-29T22:30:00+00:00' }] }],
+      },
+    ],
+    trainings: [
+      {
+        ...trainingRow,
+        trainer_name: 'Gheorghe Vasile',
+        training_records: [
+          { employee_id: 'e1', training_signatures: [{ signer_account_id: memberId }] },
+        ],
+      },
+    ],
+    client_documents: [
+      {
+        id: 'd1',
+        client_id: clientId,
+        type_key: 'risk_assessment',
+        work_accident_case_id: null,
+        work_accident_cases: null,
+        document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by: memberId }],
+      },
+      {
+        id: 'd2',
+        client_id: clientId,
+        type_key: 'work_accident_fiam',
+        work_accident_case_id: 'c2',
+        work_accident_cases: { deleting_at: '2026-12-01T08:00:00+00:00' },
+        document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by: memberId }],
+      },
+    ],
+    work_accident_cases: [
+      {
+        id: 'c1',
+        client_id: clientId,
+        occurred_at: '2026-08-03T05:00:00+00:00',
+        kind: 'accident',
+        ending: 'none',
+        work_accident_victims: [
+          { consequence: 'minor', registering_employer_name: null, fiam_answers: {} },
+          { consequence: 'death', registering_employer_name: 'Beta SRL', fiam_answers: {} },
+        ],
+      },
+    ],
+  };
+
+  it('serves a client without a contract from its earliest work, by its Romanian day', async () => {
+    mockUpstream({ records });
+
+    const report = await reportOf(await request());
+
+    expect(report.rows[0]).toMatchObject({
+      included: true,
+      inclusionSource: 'fără contract, activitate din 30.04.2025',
+    });
+    const [clients] = callsTo('/rest/v1/clients');
+    const query = clients!.url.searchParams;
+    expect(query.get('stage')).toBe('eq.client');
+    expect(query.get('trainings.held_on')).toBe('lte.2026-12-31');
+    expect(query.get('trainings.limit')).toBe('1');
+    expect(query.get('client_documents.document_revisions.issued_at')).toBe(
+      'lt.2026-12-31T22:00:00.000Z'
+    );
+  });
+
+  it('reads documents, trainers and accident victims into their columns', async () => {
+    mockUpstream({ records });
+
+    const { cells } = (await reportOf(await request())).rows[0]!;
+
+    expect(cells.activities.value).toBe('Art. 15 alin. (1) pct. 1, 7 din H.G. 1425/2006');
+    expect(cells.activities.source).toBe('1 document emis, 1 instruire');
+    expect(cells.people.value).toBe('Maria Popescu');
+    expect(cells.minorAccidents.value).toBe(1);
+    expect(cells.workAccidents.value).toBe(0);
+    expect(cells.eventsYes.value).toBe(1);
   });
 });
 

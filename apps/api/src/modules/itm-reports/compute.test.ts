@@ -151,7 +151,7 @@ describe('which clients', () => {
     });
   });
 
-  it('takes the owner’s inclusion over the app’s, even of a client archived before', () => {
+  it('takes the owner’s inclusion over the app’s', () => {
     const report = computeItmReport(
       sources({
         clients: [
@@ -173,7 +173,6 @@ describe('which clients', () => {
     ).toEqual([
       { clientId: ids.alfa, included: false, includedComputed: true },
       { clientId: ids.beta, included: true, includedComputed: false },
-      { clientId: ids.gama, included: true, includedComputed: false },
     ]);
   });
 

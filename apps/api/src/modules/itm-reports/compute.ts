@@ -411,7 +411,7 @@ function computeClient(
         ? 'cauzele alese în FIAM'
         : victimCases
           ? 'nicio cauză aleasă în FIAM'
-          : 'niciun accident în semestru',
+          : 'niciun accident al clientului în semestru',
     },
     people: {
       value: people.length ? people.join(', ') : null,
@@ -561,8 +561,8 @@ export function computeItmReport(
   const rows = sources.clients
     .flatMap((client) => {
       const inclusion = clientInclusion(client, sources.semester);
+      if (!inclusion.listed) return [];
       const byHand = overrides.rows[client.id];
-      if (!inclusion.listed && byHand !== true) return [];
       const row: ItmReportRow = {
         clientId: client.id,
         included: byHand ?? inclusion.included,
