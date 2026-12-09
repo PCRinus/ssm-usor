@@ -1,5 +1,6 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  extractionRefusalOf,
   importErrorReasons,
   statementIdReadErrorReasons,
   statementIdReadLimits,
@@ -18,6 +19,7 @@ import { createLastingAdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorStatus } from '../../lib/errors';
+import { createExtractor } from '../../lib/extractor';
 import { adminFileStore } from '../../lib/files';
 import { later } from '../../lib/later';
 import {
@@ -25,6 +27,7 @@ import {
   employeeOfParticipation,
   participationOf,
 } from '../../lib/participant';
+import { isPdf } from '../../lib/pdf';
 import { contentMatches } from '../client-files/file-type';
 import { creditPolicy } from '../credits/policy';
 import { creditsStore } from '../credits/store';
@@ -76,6 +79,7 @@ async function requireOwnOpenStatement(
 const heicBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'];
 
 function statementPhotoType(bytes: Uint8Array) {
+  if (isPdf(bytes)) return 'application/pdf';
   if (contentMatches('image/jpeg', bytes)) return 'image/jpeg';
   if (contentMatches('image/png', bytes)) return 'image/png';
   if (bytes.length < 16 || String.fromCharCode(...bytes.subarray(4, 8)) !== 'ftyp') return null;
@@ -96,6 +100,42 @@ const unavailable = () =>
     statementIdReadErrorReasons.unavailable
   );
 
+const invalidPhoto = () =>
+  new ApiError(
+    'unprocessable',
+    'Send one JPEG, PNG, HEIC or HEIF identity card photo, or a PDF scan of the card.',
+    undefined,
+    statementIdReadErrorReasons.invalidPhoto
+  );
+
+// A scan of the card puts its back, where the electronic card has the issuer and the issue date,
+// on the second page; pages after that are not the card.
+async function scannedCardImages(env: ApiEnv['Bindings'], bytes: Uint8Array) {
+  const extractor = createExtractor(env);
+  if (!extractor) throw unavailable();
+  const pdf = bytes.slice().buffer;
+  const page = async (number: number) =>
+    dataUrl(new Uint8Array(await extractor.pdfPageImage(pdf, number)), 'image/jpeg');
+  try {
+    const [front, back] = await Promise.all([
+      page(1),
+      page(2).catch((error: unknown) => {
+        if (extractionRefusalOf(error) === 'page_out_of_range') return null;
+        throw error;
+      }),
+    ]);
+    return back ? [front, back] : [front];
+  } catch (error) {
+    const refusal = extractionRefusalOf(error);
+    console.error('Statement ID scan could not be rendered', {
+      name: error instanceof Error ? error.name : 'unknown',
+      refusal,
+    });
+    if (refusal && refusal !== 'timeout') throw invalidPhoto();
+    throw unavailable();
+  }
+}
+
 export const readPortalStatementId: RouteHandler<
   typeof readPortalStatementIdRoute,
   ApiEnv
@@ -108,14 +148,10 @@ export const readPortalStatementId: RouteHandler<
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   if (bytes.byteLength > statementIdReadLimits.maxBytes) throw statementPhotoTooLarge();
   const type = statementPhotoType(bytes);
-  if (!type) {
-    throw new ApiError(
-      'unprocessable',
-      'Send one JPEG, PNG, HEIC or HEIF identity card photo.',
-      undefined,
-      statementIdReadErrorReasons.invalidPhoto
-    );
-  }
+  if (!type) throw invalidPhoto();
+  // Rendered before the charge, so a scan the converter cannot open costs no credit.
+  const images =
+    type === 'application/pdf' ? await scannedCardImages(c.env, bytes) : [dataUrl(bytes, type)];
 
   const store = creditsStore(createLastingAdminClient(c));
   const key = `id-read:${crypto.randomUUID()}`;
@@ -150,9 +186,7 @@ export const readPortalStatementId: RouteHandler<
     let fields: NonNullable<ReturnType<typeof statementIdFields>>;
     try {
       const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
-      const { value } = await model.complete(
-        statementIdReadRequest(dataUrl(bytes, type), modelSignal)
-      );
+      const { value } = await model.complete(statementIdReadRequest(images, modelSignal));
       const parsed = statementIdFields(value);
       if (!parsed) {
         throw new ApiError(

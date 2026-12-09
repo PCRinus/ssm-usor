@@ -54,7 +54,7 @@ Păstrează locul în starea rezultată din eveniment până la acordul celor ca
 
 ### Datele cărții de identitate
 
-Când lucrătorul alege **Carte de identitate (buletin)**, portalul cere **Seria**, **Numărul**, **Eliberat de** și **Eliberat la**. Le poate scrie direct sau poate folosi **Fotografiază buletinul**. După citire, verifică valorile și completează sau corectează ce e nevoie înainte de semnare. Dacă buletinul din fotografie a expirat, portalul îi arată data expirării și îi spune să fotografieze buletinul nou, dacă îl are deja. Avertismentul nu oprește semnarea.
+Când lucrătorul alege **Carte de identitate (buletin)**, portalul cere **Seria**, **Numărul**, **Eliberat de** și **Eliberat la**. Le poate scrie direct, poate folosi **Fotografiază buletinul** sau, dacă are buletinul scanat, **Încarcă un PDF**; din PDF se citesc primele două pagini, de obicei fața și spatele buletinului. După citire, verifică valorile și completează sau corectează ce e nevoie înainte de semnare. Dacă buletinul din fotografie a expirat, portalul îi arată data expirării și îi spune să fotografieze buletinul nou, dacă îl are deja. Avertismentul nu oprește semnarea.
 
 Portalul permite cel mult cinci citiri reușite pentru aceeași declarație și arată sub buton câte încercări mai are lucrătorul. O citire consumă un credit AI al organizației. Dacă nu reușește, creditul revine în cont și lucrătorul poate încerca din nou. Când creditele disponibile s-au terminat sau a ajuns la limita de citiri, lucrătorul scrie datele de mână; după a cincea citire, **Fotografiază buletinul** devine inactiv. Vezi și [Creditele AI](/organizatie/abonament/#creditele-ai).
 

@@ -32,7 +32,7 @@ export const readPortalStatementIdRoute = createRoute({
   operationId: 'readPortalStatementId',
   summary: 'Read a Romanian identity card for a work accident statement',
   description:
-    'Accepts one JPEG, PNG, HEIC or HEIF image up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. Up to five successful reads are allowed per statement. The photo is sent to the model again only if the first answer is malformed, and both requests have payload logging disabled. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.',
+    'Accepts one JPEG, PNG, HEIC or HEIF image, or a PDF scan whose first two pages are read as the card’s two sides, up to 10 MiB as the raw body for the participant’s open statement request. A successful read costs the organization one AI credit and keeps the photo with the statement. Up to five successful reads are allowed per statement. The photo is sent to the model again only if the first answer is malformed, and both requests have payload logging disabled. The response includes the card format and draft identity fields, with null for any fields the photo does not show clearly.',
   tags: ['portal'],
   security: bearerSecurity,
   middleware: [requireAuth, requireParticipant, limitPhoto] as const,
@@ -66,7 +66,8 @@ export const readPortalStatementIdRoute = createRoute({
       content: errorContent,
     },
     422: {
-      description: 'Unsupported document type or invalid or unreadable photo',
+      description:
+        'Unsupported document type, invalid or unreadable photo, or a scan that cannot be opened',
       content: errorContent,
     },
     503: { description: 'The reading failed or is unavailable', content: errorContent },

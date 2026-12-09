@@ -1,4 +1,9 @@
-import { statementIdReadLimits, trialCredits } from '@ssm-usor/contracts';
+import {
+  extractionFailed,
+  type ExtractorService,
+  statementIdReadLimits,
+  trialCredits,
+} from '@ssm-usor/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app';
@@ -105,6 +110,32 @@ const read = (init: ApiRequestInit = {}, bindings = env) =>
     },
     bindings
   );
+
+const pdfScan = new TextEncoder().encode('%PDF-1.7 scan');
+
+function scanBindings(pages: number, refusal?: string) {
+  const pdfPageImage = vi.fn(async (_pdf: ArrayBuffer, page: number) => {
+    if (refusal) throw new Error(`${extractionFailed}:${refusal}`);
+    if (page > pages) throw new Error(`${extractionFailed}:page_out_of_range`);
+    return new TextEncoder().encode(`page ${page}`).buffer as ArrayBuffer;
+  });
+  const bindings = {
+    ...env,
+    PDF_CONVERSION: 'service',
+    EXTRACTOR: { pdfPageImage } as unknown as ExtractorService,
+  } as typeof env;
+  return { bindings, pdfPageImage };
+}
+
+const sentImages = () =>
+  (
+    callsTo(modelPath)[0]?.body as {
+      messages: { role: string; content: unknown }[];
+    }
+  ).messages
+    .filter((message) => message.role === 'user')
+    .flatMap((message) => message.content as { image_url: { url: string } }[])
+    .map((part) => part.image_url.url);
 
 stubFetch();
 
@@ -325,6 +356,46 @@ describe('readPortalStatementId', () => {
     expect(await (await read()).json()).toMatchObject({ expiresOn: null });
     mockUpstream({ [modelPath]: () => ok({ ...oldCard, expiresOn: '07.08.2031' }) });
     expect(await (await read()).json()).toMatchObject({ expiresOn: null, number: '000321' });
+  });
+
+  it('reads both pages of a scanned card and keeps the PDF itself', async () => {
+    mockUpstream();
+    const { bindings, pdfPageImage } = scanBindings(2);
+    const response = await read({ body: pdfScan }, bindings);
+    expect(response.status).toBe(200);
+    expect(pdfPageImage.mock.calls.map(([, page]) => page).sort()).toEqual([1, 2]);
+    const base64 = (text: string) => Buffer.from(text).toString('base64');
+    expect(sentImages()).toEqual([
+      `data:image/jpeg;base64,${base64('page 1')}`,
+      `data:image/jpeg;base64,${base64('page 2')}`,
+    ]);
+    expect(callsTo(chargePath)).toHaveLength(1);
+    expect(callsTo(storagePath, 'POST')[0]?.headers.get('content-type')).toBe('application/pdf');
+  });
+
+  it('reads a one-page scan alone', async () => {
+    mockUpstream();
+    const { bindings } = scanBindings(1);
+    expect((await read({ body: pdfScan }, bindings)).status).toBe(200);
+    expect(sentImages()).toHaveLength(1);
+  });
+
+  it('refuses a scan the converter cannot open without charging', async () => {
+    mockUpstream();
+    const { bindings } = scanBindings(2, 'password_protected');
+    const response = await read({ body: pdfScan }, bindings);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ reason: 'statement_id_invalid_photo' });
+    expect(callsTo(chargePath)).toHaveLength(0);
+    expect(callsTo(modelPath)).toHaveLength(0);
+  });
+
+  it('reports the reading unavailable for a scan when no converter is configured', async () => {
+    mockUpstream();
+    const response = await read({ body: pdfScan });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ reason: 'statement_id_read_unavailable' });
+    expect(callsTo(chargePath)).toHaveLength(0);
   });
 
   it('refuses oversized and unsupported uploads before charging', async () => {

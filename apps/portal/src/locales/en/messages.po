@@ -463,6 +463,10 @@ msgstr "The browser blocked the new window. Allow new windows for the portal."
 msgid "Buletinul din fotografie a expirat pe {0}. Dacă ai deja unul nou, fotografiază-l pe acela."
 msgstr "The ID card in the photo expired on {0}. If you already have a new one, photograph that one instead."
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Buletinul scanat, ca PDF"
+msgstr "Your scanned ID card, as a PDF"
+
 #. placeholder {0}: participation.fullName
 #: src/features/participation/privacy-notice.tsx
 msgid "Bun venit, {0}"
@@ -737,8 +741,8 @@ msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
 msgstr "If the address is known, a code is on its way to <0>{0}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Dacă fotografiezi buletinul ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
-msgstr "If you photograph your ID card so the form fills itself in, an AI model (Google Gemini) reads the series, number, issuer, issue date and expiry date from the photo. The photo reaches it through Cloudflare, which does not log the request and keeps only billing data. Google may keep the photo and the model’s answer for up to 55 days, only to detect abuse, and does not use them to train models. You can also fill in the details by hand."
+msgid "Dacă fotografiezi buletinul sau încarci un PDF cu el ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
+msgstr "If you photograph your ID card or upload a PDF of it so the form fills itself in, an AI model (Google Gemini) reads the series, number, issuer, issue date and expiry date from the photo. The photo reaches it through Cloudflare, which does not log the request and keeps only billing data. Google may keep the photo and the model’s answer for up to 55 days, only to detect abuse, and does not use them to train models. You can also fill in the details by hand."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Dacă îi dai o adresă de email sau un număr din România, codul ajunge la tine și semnezi chiar azi."
@@ -1102,6 +1106,10 @@ msgstr "Individual training sheets"
 msgid "Fișele tale"
 msgstr "Your sheets"
 
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Fișierul este prea mare. Completează datele de mână."
+msgstr "The file is too large. Fill in the details by hand."
+
 #: src/features/auth/sign-in-page.tsx
 msgid "Folosește altă adresă"
 msgstr "Use another address"
@@ -1113,10 +1121,6 @@ msgstr "Registration form (FIAM)"
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Fotografia buletinului"
 msgstr "ID card photo"
-
-#: src/features/work-accidents/statement-id-photo.tsx
-msgid "Fotografia este prea mare. Completează datele de mână."
-msgstr "The photo is too large. Enter the details manually."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Fotografiază buletinul"
@@ -1175,6 +1179,10 @@ msgstr "Back to Training"
 #: src/features/work-accidents/statement-page.tsx
 msgid "Înapoi la pagina principală"
 msgstr "Back to the home page"
+
+#: src/features/work-accidents/statement-id-photo.tsx
+msgid "Încarcă un PDF"
+msgstr "Upload a PDF"
 
 #: src/app/App.tsx
 #: src/components/page.tsx
