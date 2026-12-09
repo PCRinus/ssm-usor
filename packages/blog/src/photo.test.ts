@@ -128,6 +128,7 @@ describe('findPhoto', () => {
     const { deps: photoDeps, logs } = deps(fake.models, source);
     const { outcome, steps } = await findPhoto(photoDeps, post);
 
+    expect(fake.calls[0]!.user).not.toContain('<published>');
     const searched = requests.filter((url) => url.pathname === '/api/');
     expect(searched.map((url) => url.searchParams.get('q'))).toEqual(phrases.phrases);
     expect(Object.fromEntries(searched[0]!.searchParams)).toMatchObject({
@@ -258,6 +259,7 @@ describe('photoForPost', () => {
       '<lede>Afli ce depui, unde și în cât timp primești certificatul.</lede>'
     );
     expect(fake.calls[0]!.user).toContain('<published>2026-12-02</published>');
+    expect(fake.calls[1]!.user).toContain('<published>2026-12-02</published>');
     expect(readFrontMatter(result.post).image).toEqual({
       src: '../../assets/blog/posts/abilitarea-serviciului-extern-ssm.jpg',
       alt: 'Un clipboard cu o listă de verificare, pe un birou de lucru cu fișe.',

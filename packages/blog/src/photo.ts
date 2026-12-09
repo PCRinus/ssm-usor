@@ -608,14 +608,7 @@ export async function photoForPost(
   const summary: PostSummary = {
     title: String(front.title ?? request.slug),
     lede: String(front.lede ?? front.description ?? ''),
-    ...(front.published
-      ? {
-          published:
-            front.published instanceof Date
-              ? front.published.toISOString().slice(0, 10)
-              : String(front.published),
-        }
-      : {}),
+    ...(front.published ? { published: String(front.published) } : {}),
   };
   const steps: StepCost[] = [];
   const given = request.alt?.trim();
