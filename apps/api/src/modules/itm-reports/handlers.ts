@@ -17,12 +17,11 @@ import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError, saveByKey } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { createFileStore } from '../../lib/files';
 import { sentColumns } from '../../lib/partial-update';
-import { createPdfConverter } from '../../lib/pdf';
+import { pdfUnavailable } from '../../lib/pdf';
 import { computeItmReport, type StoredItmReport, toItmReportDocument } from './compute';
 import { loadItmReportSources } from './load';
-import { renderItmReport } from './render';
+import { itmReportServices, renderItmReport } from './render';
 import type {
   getItmReportFileRoute,
   getItmReportRoute,
@@ -237,17 +236,11 @@ export const unmarkItmReportSent: RouteHandler<typeof unmarkItmReportSentRoute, 
 
 export const getItmReportFile: RouteHandler<typeof getItmReportFileRoute, ApiEnv> = async (c) => {
   const { output } = c.req.valid('query');
-  const pdf = createPdfConverter(c);
-  if (output === 'pdf' && !pdf) {
-    throw new ApiError('service_unavailable', 'No converter makes the PDF here.');
-  }
   const db = createDataClient(c);
+  const services = itmReportServices(c, db);
+  if (output === 'pdf' && !services.pdf) throw pdfUnavailable();
   const { report } = await currentReport(db, c.req.valid('param'));
-  const rendered = await renderItmReport(toItmReportDocument(report), output, {
-    db,
-    readTemplate: createFileStore(c).readTemplate,
-    pdf,
-  });
+  const rendered = await renderItmReport(toItmReportDocument(report), output, services);
   return c.body(new Uint8Array(rendered.bytes), 200, {
     'Content-Type': rendered.contentType,
     'Content-Disposition': contentDisposition('attachment', rendered.fileName),

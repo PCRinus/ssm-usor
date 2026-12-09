@@ -1,4 +1,12 @@
-import { printedDate } from '@ssm-usor/contracts';
+import {
+  countyNames,
+  isBuiltItmReportFormat,
+  type ItmReportDocument,
+  type ItmReportDocumentRow,
+  itmReportFormatRules,
+  type ItmReportValues,
+  printedDate,
+} from '@ssm-usor/contracts';
 import { itmWorkbookTemplate } from '@ssm-usor/document-engine';
 import type { Context } from 'hono';
 
@@ -8,9 +16,6 @@ import { ApiError } from '../../lib/errors';
 import { createFileStore } from '../../lib/files';
 import { createPdfConverter, type PdfConverter, pdfUnavailable } from '../../lib/pdf';
 import { builtInTemplates, merge } from '../../lib/templates';
-import type { ItmReportDocument } from './document';
-
-type ItmReportRow = ItmReportDocument['rows'][number];
 import { fillWorkbook, type WorkbookValue } from './xlsx';
 
 export const standardReportTypeKey = 'itm_semiannual_report';
@@ -30,52 +35,74 @@ const contentTypes = {
   pdf: 'application/pdf',
 } as const;
 
-const dated = (isoDate: string) => (isoDate ? printedDate(isoDate) : '');
+const text = (value: string | null) => value ?? '';
+
+const dated = (isoDate: string | null) => (isoDate ? printedDate(isoDate) : '');
 
 const printedNumber = (value: number | null) =>
   value === null ? '' : String(value).replace('.', ',');
 
 function legalRepresentative({ header }: ItmReportDocument) {
-  const role = header.legalRepresentativeRole?.trim();
-  return role ? `${role}, ${header.legalRepresentativeName}` : header.legalRepresentativeName;
+  return [header.legalRepresentativeRole, header.legalRepresentativeName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** The header as both templates print it; the app keeps no fax, so it prints empty. */
+function printedHeader(report: ItmReportDocument) {
+  const { header } = report;
+  return {
+    serviceName: text(header.organizationName),
+    reportNumber: text(report.reportNumber),
+    reportDate: dated(report.reportDate),
+    locality: text(header.locality),
+    address: text(header.addressLine),
+    county: header.countyCode ? countyNames[header.countyCode] : '',
+    postalCode: text(header.postalCode),
+    phone: text(header.phone),
+    fax: '',
+    email: text(header.email),
+    cui: text(header.cui),
+    tradeRegisterNumber: text(header.tradeRegisterNumber),
+    tradeRegisterDate: dated(header.tradeRegisterDate),
+    certificateNumber: text(header.authorizationCertificateNumber),
+    certificateDate: dated(header.authorizationCertificateDate),
+    legalRepresentative: legalRepresentative(report),
+    headOfServiceName: text(header.headOfServiceName),
+  };
+}
+
+function standardRow({ values }: ItmReportDocumentRow, index: number) {
+  const happened = (values.eventsYes ?? 0) > 0;
+  return {
+    number: String(index + 1),
+    activities: text(values.activities),
+    beneficiary: text(values.beneficiary),
+    caen: text(values.caen),
+    employees: printedNumber(values.employees),
+    participants: printedNumber(values.participants),
+    yesMark: happened ? 'X' : '',
+    noMark: happened ? '' : 'X',
+    minorAccidents: printedNumber(values.minorAccidents),
+    workAccidents: printedNumber(values.workAccidents),
+    commuteAccidents: printedNumber(values.commuteAccidents),
+    dangerousIncidents: printedNumber(values.dangerousIncidents),
+    occupationalDiseases: printedNumber(values.occupationalDiseases),
+    cause: text(values.cause),
+    people: text(values.people),
+    hours: printedNumber(values.hours),
+    controls: text(values.controls),
+    remarks: text(values.remarks),
+  };
 }
 
 function standardData(report: ItmReportDocument) {
-  const { header, semester, totals } = report;
+  const { semester, totals } = report;
   return {
-    header: {
-      ...header,
-      fax: header.fax ?? '',
-      tradeRegisterDate: dated(header.tradeRegisterDate),
-      certificateDate: dated(header.certificateDate),
-      reportDate: dated(header.reportDate),
-      legalRepresentative: legalRepresentative(report),
-    },
+    header: printedHeader(report),
     semester: { label: semester.half === 1 ? 'I' : 'II', year: String(semester.year) },
-    rows: report.rows.map((row, index) => {
-      // The law's form asks whether events happened: an X answers it, where counts would not.
-      const happened = (row.eventsYes ?? 0) > 0;
-      return {
-        number: String(index + 1),
-        activities: row.activities,
-        beneficiary: row.beneficiary,
-        caen: row.caen,
-        employees: printedNumber(row.employees),
-        participants: printedNumber(row.participants),
-        yesMark: happened ? 'X' : '',
-        noMark: happened ? '' : 'X',
-        minorAccidents: printedNumber(row.minorAccidents),
-        workAccidents: printedNumber(row.workAccidents),
-        commuteAccidents: printedNumber(row.commuteAccidents),
-        dangerousIncidents: printedNumber(row.dangerousIncidents),
-        occupationalDiseases: printedNumber(row.occupationalDiseases),
-        cause: row.cause,
-        people: row.people,
-        hours: printedNumber(row.hours),
-        controls: row.controls,
-        remarks: row.remarks,
-      };
-    }),
+    rows: report.rows.map(standardRow),
     totals: {
       minorAccidents: printedNumber(totals.minorAccidents),
       workAccidents: printedNumber(totals.workAccidents),
@@ -96,56 +123,40 @@ const eventCounts = [
   'commuteAccidents',
   'dangerousIncidents',
   'occupationalDiseases',
-] as const satisfies readonly (keyof ItmReportRow)[];
+] as const satisfies readonly (keyof ItmReportValues)[];
 
-function timisRow(row: ItmReportRow, index: number): Record<string, WorkbookValue> {
+function timisRow({ values }: ItmReportDocumentRow, index: number): Record<string, WorkbookValue> {
   return {
-    ...row,
+    ...values,
     number: index + 1,
     // Timiș counts every event column, 0 when there was none.
-    ...Object.fromEntries(eventCounts.map((name) => [name, row[name] ?? 0])),
+    ...Object.fromEntries(eventCounts.map((name) => [name, values[name] ?? 0])),
   };
 }
 
 function timisWorkbook(report: ItmReportDocument) {
-  const { header, semester } = report;
+  const { semester } = report;
   return fillWorkbook(itmWorkbookTemplate('timis'), {
     values: {
-      serviceName: header.serviceName,
-      reportNumber: header.reportNumber,
-      reportDate: dated(header.reportDate),
-      locality: header.locality,
-      address: header.address,
-      county: header.county,
-      postalCode: header.postalCode,
-      phone: header.phone,
-      fax: header.fax ?? '',
-      email: header.email,
-      cui: header.cui,
-      tradeRegisterNumber: header.tradeRegisterNumber,
-      tradeRegisterDate: dated(header.tradeRegisterDate),
-      certificateNumber: header.certificateNumber,
-      certificateDate: dated(header.certificateDate),
+      ...printedHeader(report),
       semesterNumber: `0${semester.half}`,
       year: String(semester.year),
       'totals.people': report.totals.people,
-      legalRepresentative: legalRepresentative(report),
-      headOfServiceName: header.headOfServiceName,
     },
     rows: report.rows.map(timisRow),
   });
 }
 
 async function reportFile(report: ItmReportDocument, services: ItmReportServices) {
-  if (report.format === 'timis') {
-    return { bytes: timisWorkbook(report), extension: 'xlsx' as const };
-  }
-  // Bihor, Caraș-Severin and Brașov print the standard until their own formats are built.
+  const format = isBuiltItmReportFormat(report.format) ? report.format : 'standard';
+  const extension = itmReportFormatRules[format].file;
+  if (format === 'timis') return { bytes: timisWorkbook(report), extension };
   const template = await services.readStandardTemplate();
   const { bytes } = merge(template, standardData(report), standardReportTypeKey);
-  return { bytes, extension: 'docx' as const };
+  return { bytes, extension };
 }
 
+/** `file` is the format's own file, .docx or .xlsx (`itmReportFormatRules`); `pdf` the same pages as a PDF. */
 export async function renderItmReport(
   report: ItmReportDocument,
   output: ItmReportOutput,

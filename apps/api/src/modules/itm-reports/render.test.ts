@@ -1,10 +1,10 @@
+import type { ItmReportDocument } from '@ssm-usor/contracts';
 import { strFromU8, unzipSync } from 'fflate';
 import PizZip from 'pizzip';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../lib/errors';
 import type { PdfConverter } from '../../lib/pdf';
-import type { ItmReportDocument } from './document';
 import { sampleReport } from './document.fixture';
 import { type ItmReportServices, renderItmReport } from './render';
 
@@ -70,13 +70,25 @@ describe('the standard report', () => {
     const second = {
       ...report('standard'),
       semester: { year: 2026, half: 2 as const },
-      header: { ...sampleReport.header, legalRepresentativeRole: undefined, fax: '0256 000 112' },
+      header: { ...sampleReport.header, legalRepresentativeRole: null },
     };
     const rendered = await renderItmReport(second, 'file', services());
     expect(rendered.fileName).toBe('raport-semestrial-itm-S2-2026.docx');
     const text = documentText(rendered.bytes);
-    expect(text).toContain('0256 000 112|II 2026|');
+    expect(text).toContain('|II 2026|');
     expect(text).toMatch(/\|Ioana Exemplescu$/);
+  });
+
+  it('prints a value still missing as an empty field', async () => {
+    const missing = {
+      ...report('standard'),
+      reportNumber: null,
+      reportDate: null,
+      header: { ...sampleReport.header, legalRepresentativeName: null },
+    };
+    const text = documentText((await renderItmReport(missing, 'file', services())).bytes);
+    expect(text).toMatch(/^\/ \|I 2026\|/);
+    expect(text).toMatch(/\|Administrator$/);
   });
 
   it.each(['bihor', 'caras_severin', 'brasov'] as const)(
@@ -120,7 +132,8 @@ describe('the Timiș report', () => {
 
   it('counts a cleared event cell as 0', async () => {
     const cleared = report('timis');
-    cleared.rows = [{ ...sampleReport.rows[0]!, minorAccidents: null }];
+    const [first] = sampleReport.rows;
+    cleared.rows = [{ ...first!, values: { ...first!.values, minorAccidents: null } }];
     const rendered = await renderItmReport(cleared, 'file', services());
     const sheet = strFromU8(unzipSync(rendered.bytes)['xl/worksheets/sheet1.xml']!);
     expect(sheet).toMatch(/<c r="I16" s="\d+"><v>0<\/v><\/c>/);

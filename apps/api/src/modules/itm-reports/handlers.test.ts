@@ -21,7 +21,10 @@ import {
 import { asJson, type StoredReportRow } from './store';
 
 const render = vi.hoisted(() => vi.fn());
-vi.mock('./render', () => ({ renderItmReport: render }));
+vi.mock('./render', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./render')>()),
+  renderItmReport: render,
+}));
 
 const clientId = '6f1c0e52-3b0a-4f7e-9d1c-2a4b6c8d0e1f';
 const otherClientId = '7a2d1f63-4c1b-4a8f-8e2d-3b5c7d9e1f20';

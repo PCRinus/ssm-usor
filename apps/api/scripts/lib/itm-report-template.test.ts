@@ -28,7 +28,7 @@ describe('the standard report template', () => {
     );
     expect(text).toContain('Certificat de abilitare nr. 42 din 02.06.2020');
     expect(text).toContain('Semestrul I anul 2026');
-    for (const row of sampleReport.rows) expect(text).toContain(row.beneficiary);
+    for (const row of sampleReport.rows) expect(text).toContain(row.values.beneficiary!);
     expect(text).toContain('Nefolosirea echipamentului individual de protecție');
     expect(text).toContain('12,5');
     expect(text).toContain('20,5');
