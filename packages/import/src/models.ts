@@ -7,6 +7,7 @@ export const safetySheetModel = 'gpt-6.1-terra';
 export const similarityModel = 'gpt-6-luna';
 export const locatingModel = 'gemini-3.1-flash-lite';
 export const statementIdReadModel = 'gemini-3.1-flash-lite';
+export const statementIdReadFallbackModel = 'gpt-6-luna';
 export const legislationFixModel = 'gpt-6.1-terra';
 
 export type ModelId =
@@ -17,6 +18,8 @@ export type ModelId =
   | typeof safetySheetModel
   | typeof similarityModel
   | typeof locatingModel
+  | typeof statementIdReadModel
+  | typeof statementIdReadFallbackModel
   | typeof legislationFixModel;
 
 export type ModelProvider = 'openai' | 'google';

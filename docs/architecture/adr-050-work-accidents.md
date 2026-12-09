@@ -199,7 +199,7 @@ A statement belongs to the person who gives it. Workers already sign their train
   - A field the record leaves blank becomes editable and is kept on the statement only.
 - **What the declarant fills in.** The model asks for the parents' first names and the identity document as well. The declarant fills those in, and they are kept on the statement only, never on the worker.
 - **The identity document** has a type from the first version: buletin (CI), passport, or residence permit (_permis de ședere_).
-- **Reading the ID card from a photo.** „Fotografiază buletinul” reads a Romanian ID card, old format or new, through the AI gateway's image models. It fills in the series, the number, the issuer and the date, and warns the declarant, without blocking, when the expiry date printed on the card has passed. The expiry date is not stored.
+- **Reading the ID card from a photo.** „Fotografiază buletinul” reads a Romanian ID card, old format or new, through the AI gateway's image models, calling Google first (8 s limit) and falling back to OpenAI within a shared 20 s budget if Google is unavailable, times out or returns a malformed answer. It fills in the series, the number, the issuer and the date, and warns the declarant, without blocking, when the expiry date printed on the card has passed. The expiry date is not stored.
   - **Cost:** 1 credit ([ADR 030](adr-030-import-from-documents.md#usage-is-counted-in-credits)), charged to the organization.
   - **Typing is never blocked,** with credits or without.
   - **Foreign documents:** reading them is idea #1349.
@@ -316,7 +316,7 @@ A worker who leaves keeps portal access, as ADR 022 decided. A participant revok
 
   By then the data it was read for sits in the statement.
 
-- **No logging of ID reads.** The photo is sent for reading through the gateway with its request logging turned off; the gateway keeps only billing data. The model provider (Google, on the paid Gemini API) keeps the request and the response for up to 55 days, only to detect abuse, and does not train on them. The privacy texts name the provider and say so.
+- **No logging of ID reads.** The photo is sent for reading through the gateway with its request logging turned off; the gateway keeps only billing data. Google (paid Gemini API) keeps the request and the response for up to 55 days, and the fallback provider OpenAI for up to 30 days, only to detect abuse, and neither trains on them. The privacy texts name both providers and say so.
 - **"Exportă tot"** of ADR 029 gains, per client, each case as a folder:
   - the numbered dossier;
   - every issued document;

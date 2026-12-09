@@ -6,7 +6,7 @@ import {
 import { z } from 'zod';
 
 import type { CompletionRequest } from './gateway';
-import { statementIdReadModel } from './models';
+import { type ModelId, statementIdReadModel } from './models';
 import { answerFormat } from './wire';
 
 const prompt = `Read only the identity document fields needed for a Romanian work accident statement.
@@ -26,9 +26,13 @@ const answer = answerFormat(
   })
 );
 
-export function statementIdReadRequest(imageUrls: string[], signal: AbortSignal) {
+export function statementIdReadRequest(
+  imageUrls: string[],
+  signal: AbortSignal,
+  model: ModelId = statementIdReadModel
+) {
   return {
-    model: statementIdReadModel,
+    model,
     messages: [
       { role: 'system', content: prompt },
       {

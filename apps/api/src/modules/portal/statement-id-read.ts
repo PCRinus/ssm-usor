@@ -9,7 +9,10 @@ import {
 import {
   GatewayError,
   ModelAnswerError,
+  type ModelClient,
   statementIdFields,
+  statementIdReadFallbackModel,
+  statementIdReadModel,
   statementIdReadRequest,
 } from '@ssm-usor/import';
 import { StorageApiError } from '@supabase/supabase-js';
@@ -136,6 +139,101 @@ async function scannedCardImages(env: ApiEnv['Bindings'], bytes: Uint8Array) {
   }
 }
 
+const primaryTimeoutMs = 8_000;
+const totalBudgetMs = 20_000;
+const minFallbackBudgetMs = 3_000;
+
+function withTimeout(signal: AbortSignal, milliseconds: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new DOMException('The operation timed out.', 'TimeoutError')),
+    milliseconds
+  );
+  return {
+    signal: AbortSignal.any([signal, controller.signal]),
+    timedOut: () => controller.signal.aborted,
+    cancel: () => clearTimeout(timer),
+  };
+}
+
+type FallbackCause =
+  | { reason: 'timeout' | 'unreachable' | ModelAnswerError['reason']; status?: undefined }
+  | { reason?: undefined; status: number };
+
+function fallbackCauseOf(error: unknown, timedOut: boolean): FallbackCause | null {
+  if (error instanceof ModelAnswerError) return { reason: error.reason };
+  if (error instanceof GatewayError) {
+    if (error.status === 429 || (error.status !== null && error.status >= 500)) {
+      return { status: error.status };
+    }
+    if (error.status === null) return { reason: timedOut ? 'timeout' : 'unreachable' };
+  }
+  return null;
+}
+
+async function completeStatementIdRead(
+  model: ModelClient,
+  images: string[],
+  signal: AbortSignal,
+  key: string
+) {
+  const deadline = Date.now() + totalBudgetMs;
+  const primary = withTimeout(signal, primaryTimeoutMs);
+  let primaryError: unknown;
+  try {
+    const { value } = await model.complete(
+      statementIdReadRequest(images, primary.signal, statementIdReadModel)
+    );
+    console.log('Statement ID read answered', {
+      key,
+      model: statementIdReadModel,
+      fallback: false,
+    });
+    return value;
+  } catch (error) {
+    primaryError = error;
+  } finally {
+    primary.cancel();
+  }
+
+  if (signal.aborted) throw primaryError;
+  const cause = fallbackCauseOf(primaryError, primary.timedOut());
+  if (!cause) throw primaryError;
+
+  const remainingMs = deadline - Date.now();
+  if (remainingMs < minFallbackBudgetMs) {
+    console.warn('Statement ID read fallback skipped', {
+      key,
+      from: statementIdReadModel,
+      to: statementIdReadFallbackModel,
+      ...cause,
+    });
+    throw primaryError;
+  }
+
+  console.warn('Statement ID read falling back', {
+    key,
+    from: statementIdReadModel,
+    to: statementIdReadFallbackModel,
+    ...cause,
+  });
+
+  const fallback = withTimeout(signal, remainingMs);
+  try {
+    const { value } = await model.complete(
+      statementIdReadRequest(images, fallback.signal, statementIdReadFallbackModel)
+    );
+    console.log('Statement ID read answered', {
+      key,
+      model: statementIdReadFallbackModel,
+      fallback: true,
+    });
+    return value;
+  } finally {
+    fallback.cancel();
+  }
+}
+
 export const readPortalStatementId: RouteHandler<
   typeof readPortalStatementIdRoute,
   ApiEnv
@@ -187,8 +285,7 @@ export const readPortalStatementId: RouteHandler<
       // a scan it cannot open is refunded like any failed read.
       const images =
         type === 'application/pdf' ? await scannedCardImages(c.env, bytes) : [dataUrl(bytes, type)];
-      const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
-      const { value } = await model.complete(statementIdReadRequest(images, modelSignal));
+      const value = await completeStatementIdRead(model, images, signal, key);
       const parsed = statementIdFields(value);
       if (!parsed) {
         throw new ApiError(

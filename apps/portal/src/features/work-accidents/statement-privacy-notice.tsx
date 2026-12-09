@@ -41,10 +41,12 @@ export function StatementPrivacyNoticeText({
         <Trans>
           Dacă fotografiezi buletinul sau încarci un PDF cu el ca să se completeze singur, un model
           de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul,
-          data eliberării și data expirării. Poza ajunge la el prin Cloudflare, care nu
-          înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și
-          răspunsul modelului cel mult 55 de zile, doar ca să depisteze abuzurile, și nu le
-          folosește la antrenarea modelelor. Poți completa datele și de mână.
+          data eliberării și data expirării. Dacă Google nu o poate citi în acel moment, poza ajunge
+          în schimb la OpenAI (GPT-6 Luna), în aceleași condiții. În ambele cazuri, poza trece prin
+          Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google
+          poate păstra poza și răspunsul modelului cel mult 55 de zile, iar OpenAI cel mult 30 de
+          zile, doar ca să depisteze abuzurile, și niciunul nu le folosește la antrenarea modelelor.
+          Poți completa datele și de mână.
         </Trans>
       </p>
       <p>
