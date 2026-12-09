@@ -1,6 +1,6 @@
 # ADR 051: The semi-annual activity report to the ITM
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-10
 - Amends [ADR 023](adr-023-advanced-electronic-signature.md): members sign a document of the organization, with two new slots.
 - Amends [ADR 029](adr-029-billing-plans-and-trials.md): "Exportă tot" carries the organization's reports. The report is in every plan, as the rule of that ADR already says.
@@ -77,7 +77,7 @@ The report is in every plan. ADR 029 says a plan is about scale and team, never 
 
 ### The values come from the app, cell by cell
 
-The app computes every value of the report from what it holds, at the moment the report is opened. A member can **override** any cell. The report stores only the overrides and the values the app cannot compute; everything else follows the data until the report is signed. A changed headcount or a training entered late therefore shows up without anyone retyping it. Each computed cell says where its value comes from ("lucrători la 31 decembrie", "3 instruiri, 6 h"). An overridden cell is marked and can return to the computed value.
+The app computes every value of the report from what it holds, at the moment the report is opened. An owner can **override** any cell. The report stores only the overrides and the values the app cannot compute; everything else follows the data until signing starts or the report is marked sent, whichever comes first. Either one stores the values as they stand, and from then on the report shows them. A changed headcount or a training entered late therefore shows up without anyone retyping it. Each computed cell says where its value comes from ("lucrători la 31 decembrie", "3 instruiri, 6 h"). An overridden cell is marked and can return to the computed value.
 
 The values aim at what happened, not at what was practical on paper. The contact's practice was weighed and set aside where the app knows better:
 
@@ -85,20 +85,20 @@ The values aim at what happened, not at what was practical on paper. The contact
   - A client is served from its service contract's start date. A non-renewing contract ends on its start date plus its duration, less one day, as the organization's statuses already count it. Archiving the client also ends it.
   - When the app is set up and clients are typed in, their records are created after the work began, so the date a client was created or promoted never counts.
   - A client without a contract is served from its first recorded occupational safety work (a training, a test, an issued document or an accident case), until it is archived. Without any recorded work, it is left out.
-  - A member can exclude or include any client by hand.
+  - An owner can exclude or include any client by hand.
   - A client that ended in May got work from January to May, and the report is about that work.
   - Clients with no work in the semester appear with zeros.
   - A semester with no clients still gives a report, which Timiș asks for.
 - **Col. 2, beneficiary.** The client's name without "S.C.", with its legal form at the end, through the shared list of legal forms.
 - **Col. 3, profile.** The client's CAEN code, written as text so that a code such as 0119 keeps its zero. Its current value: the app keeps no history of it.
 - **Col. 4, total employees.** The client's employees on the semester's last day: hired on or before it and not left by it, leaving out rows archived as mistakes. The app does not know which workers hold an employment contract, so the number is the workers registered, which the specialist corrects where it matters.
-- **Col. 5, participants.** The distinct employees with an occupational safety training of any phase, or a test, dated in the semester. It counts trainings of any source, the paper ones included: a training dated in the semester was held in it.
+- **Col. 5, participants.** The distinct employees with an occupational safety training of any phase, or an occupational safety test result, dated in the semester. It counts trainings of any source, the paper ones included: a training dated in the semester was held in it.
 - **Col. 1, activities.** The points of art. 15 (1) the app sees done for the client in the semester, from the table below, as "Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006". A client with nothing seen gets an empty cell to fill in. One phrase for every client was rejected: it claims work that was not done, in a report the service signs.
-- **Cols. 6–12, events.** The accident cases of ADR 050 whose event happened in the semester:
-  - **An accident case** goes by its worst known consequence among its victims. **Col. 9** if any victim has temporary incapacity, invalidity or death. **Col. 8** if every victim's consequence is minor, or minor and not yet known.
+- **Cols. 6–12, events.** The accident cases of ADR 050 whose event happened in the semester and that the client's own registers list, as `buildEventRegisters()` sorts them. A case being deleted counts nowhere. Only the victims the client registers decide a case's column: a victim registered by another employer is that employer's event.
+  - **An accident case** goes by its worst known consequence among those victims. **Col. 9** if any victim has temporary incapacity, invalidity or death. **Col. 8** if every victim's consequence is minor, or minor and not yet known.
   - **Col. 10:** a commuting or road case, whatever the consequence.
   - **Col. 11:** a dangerous incident.
-  - **An accident whose every victim's consequence is not yet known** counts in no column. Col. 17 notes it as an event whose character is not yet settled, as Bihor's instructions ask, and the specialist moves it to a column by hand if the ITM wants it counted.
+  - **An accident with no victim recorded, or whose every victim's consequence is not yet known,** counts in no column. Col. 17 notes it as an event whose character is not yet settled, as Bihor's instructions ask, and the specialist moves it to a column by hand if the ITM wants it counted.
   - **A case ended as „Nu este accident de muncă” or „Declarație arhivată”** counts nowhere.
   - **Col. 12:** occupational diseases, which the app does not record, so the specialist types them.
   - **Col. 6 ("Da"):** the sum of cols. 8–12.
@@ -115,8 +115,8 @@ The values aim at what happened, not at what was practical on paper. The contact
   - The specialist adds the time spent on other work, which the app does not track.
 - **Col. 16, ITM controls.** Typed. The app keeps no record of controls. The meaning follows the format, below.
 - **Col. 17, remarks.** Typed, empty by default.
-- **Filling a whole column.** A member can type one value into every row of a column at once, as overrides: a phrase for col. 1, a number of hours, a word for col. 16. A service that starts using the app partway through a semester has few records for it, and its first report would otherwise be filled in row by row.
-- **The TOTAL row.** The sums of cols. 6–12 and 15 (in the standard format, cols. 6 and 7 count the rows marked Da and Nu), and in col. 14 the number of distinct people named in the rows. In an Excel format the sums are formulas, so a sheet edited by hand adds up again.
+- **Filling a whole column.** An owner can type one value into every row of a column at once, as overrides: a phrase for col. 1, a number of hours, a word for col. 16. A service that starts using the app partway through a semester has few records for it, and its first report would otherwise be filled in row by row.
+- **The TOTAL row.** The sums of the event-type columns 8–12 and of col. 15. The count formats sum cols. 6 and 7 too, since their TOTAL row has cells there. The standard keeps anexa nr. 10's TOTAL label across cols. 0–7, so it has none. and in col. 14 the number of distinct people named in the rows. In an Excel format the sums are formulas, so a sheet edited by hand adds up again.
 
 **Which documents count as which point of art. 15 (1).** Only an issued revision counts, dated by its issue in the semester; drafts and covers count for nothing. A bulk regeneration writes drafts, so it counts only when someone issues them. The mapping, for Mircea to check:
 
@@ -182,7 +182,7 @@ A **report format** (_modelul raportului_) is the layout and the filling rules o
 | **Caraș-Severin** | Caraș-Severin                                                                                             | Word  |
 | **Brașov**        | Brașov, Covasna                                                                                           | Word  |
 
-**The default.** The default format follows the county of the organization's registered office, since that is the ITM it files with. The standard is always offered as the alternative. The format is chosen per report and can be changed until it is signed.
+**The default.** The default format follows the county of the organization's registered office, since that is the ITM it files with. The standard is always offered as the alternative. The format is chosen per report and can be changed until signing starts or the report is marked sent.
 
 **The standard format** is anexa nr. 10 to the letter, with the 2010 wording of footnote \*2), and two changes:
 
@@ -196,7 +196,7 @@ Its col. 16 holds the controls at the client in the semester, typed. Its event-t
 - Col. 1 is written the way the format asks. Bihor's takes the point numbers alone, "1;2;7"; Caraș-Severin's takes "Art. 15 pct. 1; pct. 2; …".
 - Caraș-Severin's col. 13 asks for the FIAM's cause code; it is filled where the case has one.
 - Bihor's col. 16 asks for the last control in the last three years, with the inspector's name.
-- Bihor's col. 6 also counts an event whose character is not yet settled, which col. 17 then explains.
+- Brașov's and Caraș-Severin's forms give no rule for the Da and Nu columns, so they mark an X like the standard. Caraș-Severin's filled example is to be checked against this when its format is built.
 
 A format's rules for cols. 13 and 16 are said beside the cells, so the specialist types what that ITM wants.
 
@@ -221,7 +221,7 @@ Each slot goes to the person it names, or to paper, never to someone signing on 
 
 When the owner starts the signing, they confirm or decline each proposal. A slot without a member is left for paper.
 
-The PDF is fixed when signing starts. A change afterwards makes a new version, and its signatures start over. A signer who is a specialist signs from their own signatures list, as for a trainer slot, without opening the report.
+The PDF is fixed when signing starts. A change afterwards voids the pending requests and the signatures given, as ADR 023 voids a request, and makes a new version whose signing starts over. A signer who is a specialist signs from their own signatures list, as for a trainer slot, without opening the report.
 
 **Signing by hand.** The unsigned PDF can always be downloaded, to print, sign, stamp and scan, as services do today.
 
@@ -243,9 +243,17 @@ The Excel file is not signed. It travels beside the signed PDF, for the ITMs tha
 
 **Marking it sent.** An owner marks the report as sent, with the day and, optionally, the registration number the ITM returns. The app does not send it: the specialist emails it or takes it to the registry.
 
-**The reminder.** From the first day after a semester until its report is marked sent, „Ce ai de făcut” shows the report to owners with its deadline, the 15th of January or of July. It turns red once the deadline has passed. No email.
+**The reminder.** For the latest semester that has ended, and only for an organization that existed before it ended: from the first day after the semester until its report is marked sent, „Ce ai de făcut” shows the report to owners with its deadline, the 15th of January or of July. It turns red once the deadline has passed. No email.
 
 **A report sent back.** An ITM that sends a report back is a support case, handled one at a time. Nothing is built for it.
+
+### Exportă tot
+
+When ADR 029's export is built (its step 12), it carries each report of the organization:
+
+- the signed PDF with its evidence, or the unsigned PDF when it was signed by hand;
+- the file in its format;
+- the day it was marked sent and the ITM's registration number.
 
 ### Help
 
@@ -289,3 +297,4 @@ The S2 2026 report is due on 15 January 2027. Steps 1–5 give a service a repor
 5. **The reminder and the help article.**
 6. **Signing.** The organization's signature request, the two slots and their evidence.
 7. **The Bihor format**, then **Caraș-Severin** and **Brașov**, each when a provider in those counties needs it.
+8. **The reports in "Exportă tot"**, with ADR 029's step 12.
