@@ -142,7 +142,7 @@ describe('the Timiș template', () => {
     postalCode: '300001',
     phone: '0256 000 000',
     fax: '',
-    email: 'contact@exemplu.ro',
+    email: 'contact@example.ro',
     cui: 'RO10000008',
     tradeRegisterNumber: 'J35/100/2020',
     tradeRegisterDate: '01.02.2020',

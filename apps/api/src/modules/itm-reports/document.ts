@@ -1,6 +1,6 @@
-export type ItmReportFormat = 'standard' | 'timis' | 'bihor' | 'caras_severin' | 'brasov';
+type ItmReportFormat = 'standard' | 'timis' | 'bihor' | 'caras_severin' | 'brasov';
 
-export type ItmReportRow = {
+type ItmReportRow = {
   activities: string;
   beneficiary: string;
   caen: string;

@@ -19,12 +19,12 @@ describe('the standard report template', () => {
   it('prints the header, every client and the totals', async () => {
     const { bytes } = await renderItmReport(sampleReport, 'file', services);
     const text = documentText(bytes);
-    expect(text).toContain('Denumirea Exemplu Prevenție SRL');
-    expect(text).toContain('Nr. 118/data 08.07.2026*1)');
-    expect(text).toContain('Localitatea Timișoara, Str. Exemplului nr. 10, județul/sectorul Timiș');
-    expect(text).toContain('Codul poștal 300100, telefon 0256 000 111, fax ');
+    expect(text).toContain('Denumirea: Exemplu Prevenție SRL');
+    expect(text).toContain('Nr. 118/08.07.2026*1)');
+    expect(text).toContain('Sediu: Str. Exemplului nr. 10, Timișoara, județul Timiș');
+    expect(text).toContain('Codul poștal: 300100   Telefon: 0256 000 111   Fax: ');
     expect(text).toContain(
-      'Nr. de înregistrare în registrul comerțului J35/1000/2019/data 14.03.2019'
+      'Nr. înregistrare în Registrul comerțului: J35/1000/2019 din data 14.03.2019'
     );
     expect(text).toContain('Certificat de abilitare nr. 42 din 02.06.2020');
     expect(text).toContain('Semestrul I anul 2026');
@@ -43,6 +43,8 @@ describe('the standard report template', () => {
       '*2) Se vor completa activitățile de prevenire și protecție desfășurate, dintre cele prevăzute la art. 15 din normele metodologice.'
     );
     expect(text).toMatch(/14\s*15\s*16\s*17/);
+    expect(text).toContain('Conducătorul serviciului extern');
+    expect(text).toContain('*4) Numele și prenumele conducătorului și semnătura.');
     expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
   });
 });

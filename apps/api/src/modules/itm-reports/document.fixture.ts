@@ -1,4 +1,6 @@
-import type { ItmReportDocument, ItmReportRow } from './document';
+import type { ItmReportDocument } from './document';
+
+type ItmReportRow = ItmReportDocument['rows'][number];
 
 const quiet: Omit<ItmReportRow, 'activities' | 'beneficiary' | 'caen' | 'people'> = {
   employees: 0,
@@ -26,7 +28,7 @@ export const sampleReport: ItmReportDocument = {
     county: 'Timiș',
     postalCode: '300100',
     phone: '0256 000 111',
-    email: 'raportari@exemplu-preventie.ro',
+    email: 'raportari@example.ro',
     cui: 'RO10000008',
     tradeRegisterNumber: 'J35/1000/2019',
     tradeRegisterDate: '2019-03-14',

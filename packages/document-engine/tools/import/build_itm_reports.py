@@ -36,6 +36,8 @@ FONTS = [
 ]
 
 THIN = 1
+# A comma before the decimals wherever the file is opened or converted, as the ITM reads it.
+ROMANIAN_NUMBER = 164
 # (font, border, horizontal, vertical, wrap, rotation, number format)
 STYLES = {
     'plain': (0, 0, None, None, False, 0, 0),
@@ -45,10 +47,10 @@ STYLES = {
     'head_turned': (0, THIN, 'center', 'center', True, 90, 0),
     'number': (1, THIN, 'center', 'center', False, 0, 0),
     'row_text': (2, THIN, 'left', 'top', True, 0, 0),
-    'row_count': (2, THIN, 'center', 'top', False, 0, 0),
+    'row_count': (2, THIN, 'center', 'top', False, 0, ROMANIAN_NUMBER),
     'row_code': (2, THIN, 'center', 'top', False, 0, 49),
     'total_label': (1, THIN, 'center', 'center', False, 0, 0),
-    'total': (1, THIN, 'center', 'center', False, 0, 0),
+    'total': (1, THIN, 'center', 'center', False, 0, ROMANIAN_NUMBER),
     'blank_border': (0, THIN, None, None, False, 0, 0),
     'signature': (0, 0, 'left', 'center', False, 0, 0),
     'signature_centred': (0, 0, 'center', 'center', False, 0, 0),
@@ -221,6 +223,7 @@ def styles_xml():
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<numFmts count="1"><numFmt numFmtId="{ROMANIAN_NUMBER}" formatCode="[$-418]General"/></numFmts>'
         f'<fonts count="{len(FONTS)}">{fonts}</fonts>'
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
         f'<borders count="2">{borders}</borders>'
@@ -423,7 +426,7 @@ def report_table():
     ]
     third = (
         [w_cell(w[index], merge='continue') for index in range(6)]
-        + [w_cell(w[6], 'Da'), w_cell(w[7], 'Nu')]
+        + [w_cell(w[6], 'DA'), w_cell(w[7], 'NU')]
         + [w_cell(w[8 + index], label, turned=True) for index, label in enumerate([
             'Accidente ușoare', 'Accidente de muncă', 'Accidente de traseu sau de circulație',
             'Incidente periculoase', 'Îmbolnăviri profesionale'])]
@@ -444,7 +447,7 @@ def report_table():
             text += '{{/rows}}'
         client.append(w_cell(w[index], text, align='left' if field in left else 'center', valign='top'))
     totals = (
-        [w_cell(span(0, 7), 'TOTAL', span=8, bold=True)]
+        [w_cell(span(0, 7), 'TOTAL:', span=8, bold=True, align='left')]
         + [w_cell(w[8 + index], f'{{{{totals.{field}}}}}', bold=True) for index, field in enumerate([
             'minorAccidents', 'workAccidents', 'commuteAccidents', 'dangerousIncidents', 'occupationalDiseases'])]
         + [w_cell(w[13])]
@@ -467,14 +470,14 @@ def signatures():
     def signer(label, name):
         return (
             f'<w:tc><w:tcPr><w:tcW w:w="{half}" w:type="dxa"/><w:tcBorders/></w:tcPr>'
-            + w_paragraph(label, align='center', keep=True)
+            + ''.join(w_paragraph(line, align='center', keep=True) for line in label.split('\n'))
             + w_paragraph(name, align='center', before=600, keep=True)
             + '</w:tc>'
         )
 
     return w_table([half, half], [w_row([
-        signer('Titularul certificatului*3)', '{{header.legalRepresentative}}'),
-        signer('Conducătorul serviciului extern', '{{header.headOfServiceName}}'),
+        signer('Titularul certificatului*3)\n', '{{header.legalRepresentative}}'),
+        signer('Conducătorul serviciului extern\nde prevenire și protecție*4)', '{{header.headOfServiceName}}'),
     ])], borders=False)
 
 
@@ -482,12 +485,12 @@ def report_body():
     header = [
         w_paragraph('ANEXA nr. 10', align='right'),
         w_paragraph('la normele metodologice', align='right', after=200),
-        w_paragraph(w_run('Denumirea {{header.serviceName}}') + w_tab()
-                    + w_run('Nr. {{header.reportNumber}}/data {{header.reportDate}}*1)'), tab=TEXT_WIDTH),
-        w_paragraph('Localitatea {{header.locality}}, {{header.address}}, județul/sectorul {{header.county}}'),
-        w_paragraph('Codul poștal {{header.postalCode}}, telefon {{header.phone}}, fax {{header.fax}}'),
-        w_paragraph('Codul unic de înregistrare {{header.cui}}'),
-        w_paragraph('Nr. de înregistrare în registrul comerțului {{header.tradeRegisterNumber}}/data '
+        w_paragraph(w_run('Denumirea: {{header.serviceName}}') + w_tab()
+                    + w_run('Nr. {{header.reportNumber}}/{{header.reportDate}}*1)'), tab=TEXT_WIDTH),
+        w_paragraph('Sediu: {{header.address}}, {{header.locality}}, județul {{header.county}}'),
+        w_paragraph('Codul poștal: {{header.postalCode}}   Telefon: {{header.phone}}   Fax: {{header.fax}}'),
+        w_paragraph('Cod unic de înregistrare: {{header.cui}}'),
+        w_paragraph('Nr. înregistrare în Registrul comerțului: {{header.tradeRegisterNumber}} din data '
                     '{{header.tradeRegisterDate}}'),
         w_paragraph('Certificat de abilitare nr. {{header.certificateNumber}} din {{header.certificateDate}}',
                     after=240),
@@ -495,17 +498,20 @@ def report_body():
         w_paragraph('Semestrul {{semester.label}} anul {{semester.year}}', align='center', after=200, keep=True),
     ]
     legend = [
-        w_paragraph('A – profilul de activitate (cod CAEN)', before=120, size=9),
-        w_paragraph('B – numărul total de angajați', size=9),
-        w_paragraph('C – numărul de angajați care au participat la activitate', size=9, after=240),
+        w_paragraph('SEMNIFICAȚIA COLOANELOR DIN TABEL ESTE URMĂTOAREA:', before=240, size=9),
+        w_paragraph('A – Profilul de activitate;', size=9),
+        w_paragraph('B – Numărul total de salariați;', size=9),
+        w_paragraph('C – Numărul de participanți la activitatea desfășurată.', size=9),
     ]
     notes = [
-        w_paragraph('*1) Numărul de înregistrare al emitentului.', before=240, size=8),
+        w_paragraph('*1) Numărul de înregistrare la emitent.', before=120, size=8),
         w_paragraph('*2) Se vor completa activitățile de prevenire și protecție desfășurate, dintre cele prevăzute la '
                     'art. 15 din normele metodologice.', size=8),
-        w_paragraph('*3) Funcția, numele și prenumele reprezentantului legal, semnătura și ștampila.', size=8),
+        w_paragraph('*3) Se va specifica funcția, numele și prenumele reprezentantului legal al titularului și va '
+                    'purta semnătură și ștampilă.', size=8),
+        w_paragraph('*4) Numele și prenumele conducătorului și semnătura.', size=8),
     ]
-    return ''.join(header) + report_table() + ''.join(legend) + signatures() + ''.join(notes)
+    return ''.join(header) + report_table() + signatures() + ''.join(legend) + ''.join(notes)
 
 
 WORD_PARTS = {

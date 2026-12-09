@@ -8,7 +8,9 @@ import { ApiError } from '../../lib/errors';
 import { createFileStore } from '../../lib/files';
 import { createPdfConverter, type PdfConverter, pdfUnavailable } from '../../lib/pdf';
 import { builtInTemplates, merge } from '../../lib/templates';
-import type { ItmReportDocument, ItmReportRow } from './document';
+import type { ItmReportDocument } from './document';
+
+type ItmReportRow = ItmReportDocument['rows'][number];
 import { fillWorkbook, type WorkbookValue } from './xlsx';
 
 export const standardReportTypeKey = 'itm_semiannual_report';
