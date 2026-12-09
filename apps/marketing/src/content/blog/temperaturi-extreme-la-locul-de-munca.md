@@ -14,7 +14,7 @@ sources:
     articles:
       - art. 7
       - art. 8
-      - art. 11 alin. (1)
+      - art. 11
 image:
   src: ../../assets/blog/posts/temperaturi-extreme-la-locul-de-munca.jpg
   alt: Trei persoane cu veste reflectorizante și căști de protecție analizează un plan pe un șantier în aer liber.
@@ -43,7 +43,7 @@ Institutul comunică prin mijloacele de informare în masă locale zonele în ca
 
 În instituțiile sau unitățile finanțate din fonduri bugetare și extrabugetare, măsurile pentru microclimat sunt stabilite de ordonatorii de credite, respectiv de conducătorii instituțiilor (art. 3 alin. (3)).
 
-Normele dau un rol și celui care se ocupă de protecția muncii. Angajatorul află, direct sau prin acest personal, când temperaturile au atins sau se prognozează că vor atinge valorile extreme. Acest personal poate propune măsuri de protecție, pe care angajatorul le discută și le adoptă de comun acord cu reprezentanții sindicatelor sau ai salariaților (H.G. nr. 580/2000, normele, art. 7).
+Normele dau un rol și personalului cu atribuții în domeniul protecției muncii. Angajatorul are obligația să afle, direct sau prin acest personal, dacă temperaturile au atins sau se prognozează că vor atinge valorile extreme. Tot acest personal poate propune măsuri de protecție, care sunt discutate și adoptate de comun acord de angajator cu reprezentanții sindicatelor sau, după caz, cu reprezentanții aleși ai salariaților (H.G. nr. 580/2000, normele, art. 7).
 
 Ca propunerea să fie utilă, află din timp ce activități cer efort fizic, unde se pot odihni oamenii și ce resurse are clientul pentru protecția lor.
 
@@ -82,13 +82,13 @@ Dacă angajatorul nu poate asigura condițiile minimale pentru caniculă sau ger
 - la temperaturi ridicate extreme, împărțirea zilei de lucru în două perioade: **până la ora 11:00 și după ora 17:00**;
 - întreruperea colectivă a lucrului, cu asigurarea continuității în locurile în care activitatea nu poate fi întreruptă, potrivit prevederilor legale.
 
-Potrivit normelor metodologice, aceleași măsuri se iau și când angajatorul constată că, deși asigură condițiile, nu poate menține un randament corespunzător sau ele nu sunt suficiente pentru a preveni îmbolnăvirea salariaților (H.G. nr. 580/2000, normele, art. 8).
+Potrivit normelor metodologice, aceleași măsuri se iau și când angajatorul constată că, prin condițiile pe care le asigură, nu poate menține un randament corespunzător sau că acestea nu sunt suficiente pentru a preveni îmbolnăvirea salariaților (H.G. nr. 580/2000, normele, art. 8).
 
 Condiția celor două zile privește măsurile de program de la art. 6. Obligațiile minimale pentru caniculă și ger se aplică în perioadele cu temperaturi extreme definite de ordonanță.
 
 Odată cu măsura se stabilește și perioada pentru care se aplică (art. 6 alin. (3)).
 
-![Schemă de decizie: dacă angajatorul nu poate asigura condițiile minimale, sau acestea nu sunt suficiente, și temperaturile extreme durează cel puțin două zile consecutiv, se stabilesc măsuri de program: reducerea zilei, eșalonarea \(până la 11:00 și după 17:00\) sau întreruperea colectivă.](../../assets/blog/posts/temperaturi-extreme-la-locul-de-munca-1.svg 'Când se iau măsurile de program și care sunt ele (O.U.G. nr. 99/2000, art. 4–6; H.G. nr. 580/2000, normele, art. 8).')
+![Schemă de decizie: dacă angajatorul nu poate asigura condițiile minimale, sau acestea nu ajung pentru sănătate ori randament, și temperaturile extreme durează cel puțin două zile consecutiv, se stabilesc măsuri de program: reducerea zilei, eșalonarea \(până la 11:00 și după 17:00\) sau întreruperea colectivă.](../../assets/blog/posts/temperaturi-extreme-la-locul-de-munca-1.svg 'Când se iau măsurile de program și care sunt ele (O.U.G. nr. 99/2000, art. 4–6; H.G. nr. 580/2000, normele, art. 8).')
 
 În unitățile finanțate din fonduri bugetare sau extrabugetare, reducerea, eșalonarea ori întreruperea colectivă se stabilesc, după caz, de ordonatorul de credite sau de conducătorul unității (art. 6 alin. (4)).
 
@@ -112,7 +112,9 @@ Ordonanța mai prevede, pentru prevenirea îmbolnăvirilor (art. 8 lit. b)–c))
 - asigurarea primului ajutor și a transportului persoanelor afectate la cea mai apropiată unitate sanitară;
 - trecerea persoanelor cu afecțiuni care contraindică munca la temperaturi extreme, **după posibilități**, în alte locuri de muncă sau reducerea programului lor de muncă.
 
-Pentru primul ajutor, angajatorul trebuie să asigure o încăpere climatizată, dotată cu medicamente și mijloace de urgență, în special săruri de rehidratare orală, apă minerală, respectiv ceaiuri calde (H.G. nr. 580/2000, normele, art. 11 alin. (1)).
+Potrivit normelor, trecerea în alt loc de muncă sau reducerea programului se face la cererea salariaților care au afecțiuni cronice ce contraindică munca la temperaturi extreme (H.G. nr. 580/2000, normele, art. 11 alin. (2)).
+
+Pentru primul ajutor, angajatorul trebuie să asigure o încăpere climatizată adecvat, dotată cu medicamente și mijloace specifice asistenței de urgență, în special săruri de rehidratare orală, apă minerală, respectiv ceaiuri calde (H.G. nr. 580/2000, normele, art. 11 alin. (1)).
 
 Stabilește din timp cu clientul cine acordă primul ajutor, unde este încăperea pregătită și cum ajunge o persoană afectată la unitatea sanitară.
 
