@@ -42,7 +42,7 @@ export function isStatementFormOutdated(
 ) {
   return (
     statement.role !== 'medical_declaration' &&
-    (statement.state === 'signed' || statement.state === 'in_dossier') &&
+    statement.state === 'signed' &&
     statement.form !== null &&
     statement.form !== statementFormOf(route)
   );

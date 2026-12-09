@@ -91,6 +91,13 @@ export function StatementRow({
 
   const missingScan = statement.state === 'on_paper' && !statement.files.includes('paper_original');
   const needsOriginal = !readOnly && missingScan;
+  const onlyRequesterFiles =
+    !declaration &&
+    route === 'minor' &&
+    fileable(statement) &&
+    !statement.canFile &&
+    !statement.formOutdated &&
+    !readOnly;
   const voidOutdated =
     !declaration && statement.formOutdated && statement.state === 'signed' && !readOnly;
   const filing =
@@ -223,6 +230,11 @@ export function StatementRow({
             {route === 'minor'
               ? 'Semnată pe formularul comisiei. Anuleaz-o și cere-o din nou pentru accident ușor.'
               : 'Semnată pe formularul de accident ușor. Anuleaz-o și cere-o din nou pentru comisie.'}
+          </span>
+        )}
+        {onlyRequesterFiles && (
+          <span className="text-sm text-muted-foreground" data-testid={id('requester-files')}>
+            Doar specialistul care a cerut declarația o poate pune în dosar.
           </span>
         )}
         {statement.agreement && (

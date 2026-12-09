@@ -1716,8 +1716,8 @@ msgid "Poți semna instruirile și fără actul adițional, dar specialistul le 
 msgstr "You can sign the trainings without the addendum, but your specialist will see them marked \"addendum not signed\" until you sign it."
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului sau, la un accident ușor fără comisie, specialistul care a luat declarația. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
-msgstr "The photo of your ID is optional. Only the commission members from the service provider or, on a minor accident without a commission, the specialist who took the statement see it. It is deleted when the labour inspectorate approves the dossier, when the investigation ends without the dossier having been sent, or 30 days after the statement was voided or the investigation ended without approval although the dossier was sent."
+msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului sau, la un accident ușor fără comisie, specialistul care a cerut declarația. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
+msgstr "The photo of your ID is optional. Only the commission members from the service provider or, on a minor accident without a commission, the specialist who asked for your statement see it. It is deleted when the labour inspectorate approves the dossier, when the investigation ends without the dossier having been sent, or 30 days after the statement was voided or the investigation ended without approval although the dossier was sent."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Poza actului e păstrată cu declarația."

@@ -397,6 +397,10 @@ describe('the statements step', () => {
     await screen.findByTestId('statements-list');
     expect(within(rowOf('Ioana')).getByTestId('statement-file')).toBeTruthy();
     expect(within(rowOf('Cosmin')).queryByTestId('statement-file')).toBeNull();
+    expect(within(rowOf('Cosmin')).getByTestId('statement-requester-files').textContent).toBe(
+      'Doar specialistul care a cerut declarația o poate pune în dosar.'
+    );
+    expect(within(rowOf('Ioana')).queryByTestId('statement-requester-files')).toBeNull();
 
     await user.click(within(rowOf('Ioana')).getByTestId('statement-more'));
     expect(await screen.findByTestId('statement-download-id_photo')).toBeTruthy();

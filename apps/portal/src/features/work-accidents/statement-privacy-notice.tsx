@@ -32,7 +32,7 @@ export function StatementPrivacyNoticeText({
       <p>
         <Trans>
           Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea
-          prestatorului sau, la un accident ușor fără comisie, specialistul care a luat declarația.
+          prestatorului sau, la un accident ușor fără comisie, specialistul care a cerut declarația.
           Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se
           încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată
           ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis.

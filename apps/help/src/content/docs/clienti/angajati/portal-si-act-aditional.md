@@ -270,7 +270,7 @@ Pentru o declarație dată pe hârtie, verifică rubrica pe originalul semnat ș
 
 Pe pagina principală a portalului, secțiunea **Accidente de muncă** apare când lucrătorul are un document disponibil. Documentele sunt grupate după eveniment și fiecare are un buton **Descarcă**.
 
-- **Declarația ta** apare după ce membrul comisiei sau, la un accident ușor fără comisie, specialistul care a luat declarația o pune în dosar. Lucrătorul descarcă originalul dacă l-a semnat în portal sau copia tehnoredactată certificată dacă a semnat pe hârtie. Un martor poate descărca doar declarația pe care a dat-o el.
+- **Declarația ta** apare după ce membrul comisiei sau, la un accident ușor fără comisie, specialistul care a cerut declarația o pune în dosar. Lucrătorul descarcă originalul dacă l-a semnat în portal sau copia tehnoredactată certificată dacă a semnat pe hârtie. Un martor poate descărca doar declarația pe care a dat-o el.
 - **Formularul de înregistrare (FIAM)** apare pentru persoana accidentată pe care o înregistrează clientul, după ce consemnezi avizarea formularului de către ITM. Angajatorul îi distribuie un exemplar conform H.G. nr. 1425/2006, art. 140 alin. (4).
 - **Procesul-verbal de cercetare** apare dacă lucrătorul este singura victimă. Dacă a cercetat comisia, apare după ce consemnezi avizarea dosarului de către ITM. Dacă a cercetat ITM, apare după ce încarci procesul-verbal primit de la inspectorat.
 

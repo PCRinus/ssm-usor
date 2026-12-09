@@ -197,7 +197,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
     const notice = await screen.findByTestId('statement-privacy-notice');
     expect(notice.textContent).toContain('Rapid Livrări S.R.L.');
     expect(notice.textContent).toContain(
-      'la un accident ușor fără comisie, specialistul care a luat declarația'
+      'la un accident ușor fără comisie, specialistul care a cerut declarația'
     );
     const aiNotice = within(notice).getByTestId('statement-privacy-notice-ai').textContent;
     expect(aiNotice).toContain(
