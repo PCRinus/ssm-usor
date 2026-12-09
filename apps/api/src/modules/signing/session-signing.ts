@@ -29,7 +29,13 @@ import { checkToSign } from '../../lib/signed-attributes';
 import { createSigner } from '../../lib/signer';
 import { applySignature, placeRecord, signedSheetContext } from '../signed-sheets/signed-sheets';
 import { applyTestSheetSignature, testSheetDeps } from '../test-sheets/test-sheets';
-import { isWorkAccidentCommissionMember } from '../work-accidents/commission';
+import {
+  canFileWorkAccidentStatement,
+  effectiveCaseRoute,
+  isStatementFormOutdated,
+  statementFilerParty,
+} from '../work-accidents/commission';
+import { statementFormOutdated } from '../work-accidents/errors';
 import {
   signStatement,
   statementAgreementRefusal,
@@ -203,24 +209,32 @@ async function filedStatements(c: Context<ApiEnv>, statementIds: string[]): Prom
   const db = createDataClient(c);
   const { data, error } = await db
     .from('work_accident_statements')
-    .select('id, case_id, state, paper_original_path')
+    .select(
+      'id, case_id, role, state, form, requested_by, paper_original_path, work_accident_cases!work_accident_statements_case(suggested_route, route_override)'
+    )
     .in('id', statementIds);
   if (error) throw fromDatabaseError(error, 'signing session statements');
   const signerName = await memberName(c, accountId);
   const items: Item[] = [];
   for (const [index, statementId] of statementIds.entries()) {
     const row = data.find((each) => each.id === statementId);
+    const route = row ? effectiveCaseRoute(row.work_accident_cases) : null;
     const awaiting =
       row &&
+      route &&
+      row.role !== 'medical_declaration' &&
       (row.state === 'signed' || (row.state === 'on_paper' && row.paper_original_path !== null)) &&
-      (await isWorkAccidentCommissionMember(db, row.case_id, accountId));
+      (await canFileWorkAccidentStatement(db, row, route, accountId));
     if (!awaiting) {
       throw notFound(
         `statementIds.${index}`,
-        'This statement does not await you, or you are not on the case commission.'
+        'This statement does not await you, or you cannot file it.'
       );
     }
-    const party = 'commission_member';
+    if (isStatementFormOutdated(row, route)) {
+      throw statementFormOutdated();
+    }
+    const party = statementFilerParty(route);
     const digest = await statementDigest(c, { statementId, party, signerName });
     items.push({ kind: 'statement', statementId, party, digest });
   }

@@ -58,9 +58,13 @@ export function StatementsPanel({ participation }: { participation: Participatio
                       ? item.requestedByName
                         ? t`Cerută de ${item.requestedByName}, pentru certificatul medical`
                         : t`Cerută pentru certificatul medical`
-                      : item.requestedByName
-                        ? t`Cerută de ${item.requestedByName}, comisia de cercetare`
-                        : t`Cerută de comisia de cercetare`}
+                      : item.form === 'minor'
+                        ? item.requestedByName
+                          ? t`Cerută de ${item.requestedByName}`
+                          : t`Cerută de serviciul SSM`
+                        : item.requestedByName
+                          ? t`Cerută de ${item.requestedByName}, comisia de cercetare`
+                          : t`Cerută de comisia de cercetare`}
                   </p>
                 </div>
               </div>

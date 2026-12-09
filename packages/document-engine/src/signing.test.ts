@@ -81,7 +81,7 @@ describe('the annex on the electronic signature', () => {
       'adresa IP și browserul folosite și amprenta digitală a documentului înainte și după semnare',
       'mențiunea „anulat”',
       'declarațiile date în cercetarea unui eveniment după modelul din anexa nr. 14 la H.G. 1425/2006, de cel care dă declarația',
-      'certificată ca fiind conformă cu originalul (art. 123 lit. g) și h) din H.G. 1425/2006), se semnează de un membru al comisiei de cercetare',
+      'certificată ca fiind conformă cu originalul (art. 123 lit. g) și h) din H.G. 1425/2006), se semnează de un membru al comisiei de cercetare sau, la un accident ușor fără comisie, de persoana care a luat declarația',
       'O declarație semnată nu mai poate fi modificată: o greșeală se corectează prin anularea declarației',
       'Declarația semnată electronic se păstrează în dosarul cercetării evenimentului',
       'de la angajare până la data încetării raporturilor de muncă (art. 81 alin. (4) și (5) din H.G. 1425/2006)',

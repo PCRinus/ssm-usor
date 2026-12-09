@@ -210,7 +210,7 @@ export function caseSideRequest(
     return Response.json(documents);
   }
   if (url.pathname === `/clients/${clientId}/work-accidents/${workAccidentId}/statements`) {
-    return Response.json({ statements: [], canFile: true, candidates: [] });
+    return Response.json({ statements: [], candidates: [] });
   }
   if (fiamPath.test(url.pathname)) return Response.json(workAccidentFiamRecord());
   if (url.pathname === '/organization/members') {

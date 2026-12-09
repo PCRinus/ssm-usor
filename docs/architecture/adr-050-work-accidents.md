@@ -205,8 +205,12 @@ A statement belongs to the person who gives it. Workers already sign their train
   - **Foreign documents:** reading them is idea #1349.
 - **Sign.** The declarant signs in the signing session of [ADR 023](adr-023-advanced-electronic-signature.md). The code goes by email where the person has one, by SMS otherwise, and counts as a signing code under ADR 029's rules. On a trial no SMS goes out, so a declarant without an email gives a paper statement.
 - **A signed statement never changes.** A correction voids it, with the reason and who voided it, and asks for a new one. The voided statement stays in the case's history and out of the dossier.
-- **„Pune în dosar”.** One action, by the organization's member on the commission, signs the form's top line „Dată în fața mea/noastră … Membru comisie”. It also certifies the typed copy that art. 123 h) asks for, under the same advanced signature. What the line attests is the member's responsibility, and the help article says so.
-  - The statement then enters the dossier.
+- **„Pune în dosar”.** One action signs the form's top line and certifies the typed copy that art. 123 h) asks for, under the same advanced signature.
+  - On the commission and ITM routes, an organization member on the commission files it: the annex 14 rubric reads „Membru comisie de cercetare/inspector de muncă” (with the „Membrii comisiei de cercetare a evenimentului” box) and the typed copy is certified „Conform cu originalul, membru al comisiei de cercetare”.
+  - On a minor accident without a commission, only the account that requested the statement (while still a member of the organization) files it: the annex 14 rubric reads „Persoana care a luat declarația”, the „Membrii comisiei de cercetare a evenimentului” box is left out, and the typed copy is certified „Conform cu originalul, persoana care a luat declarația”.
+  - What the line attests is the filer's responsibility, and the help article says so.
+  - **Route changes.** Each electronically signed annex 14 statement records which form (`minor` or `commission`) it was signed on. A statement signed under one route's wording cannot be filed under the other's: filing is refused (`statement_form_outdated`) and the specialist voids it and requests a new one on the current route's form.
+  - Once filed, the statement enters the dossier (including the minor dossier when requested by the ITM) and becomes downloadable by the worker in the portal.
   - The statements step shows each statement as Cerută, Semnată, În dosar or Pe hârtie.
 - **In the dossier.** A statement signed in the app goes into the numbered dossier as a print with a page giving its signature's details. The signed PDF itself stays downloadable from the case.
 - **People from outside the client** give statements on paper in the first version.
@@ -309,7 +313,7 @@ A worker who leaves keeps portal access, as ADR 022 decided. A participant revok
 
 - **No deletion on its own.** The app never deletes a case, or any of its documents, while the organization's account lives. An archived client keeps its cases, read-only, as it keeps everything else.
 - **Deleting a case.** A user can delete a case only before its communication is recorded as sent, and only if they are an owner.
-- **The ID photo is stored with the statement,** and only commission members from the organization see it. It is deleted:
+- **The ID photo is stored with the statement,** and only commission members from the organization see it — or, on a minor accident without a commission, only the account that requested the statement (while still a member of the organization). It is deleted:
   - when the ITM approves the dossier;
   - or when the case ends, if no dossier was sent;
   - or 30 days after its statement was voided or abandoned.

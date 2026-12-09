@@ -1,3 +1,4 @@
+import type { WorkAccidentRoute } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -41,6 +42,7 @@ type Common = { clientId: string; caseId: string; open: boolean; onClose: () => 
 export type PaperStatementDialogProps =
   | (Common & {
       declaration?: undefined;
+      route: WorkAccidentRoute;
       statements: StatementDetail[];
       candidates: StatementCandidate[];
       // Only a scan is missing: the typed text is already recorded.
@@ -66,6 +68,7 @@ const whoKey = (who: Who) =>
 function PaperForm(props: PaperStatementDialogProps) {
   const { clientId, caseId, onClose } = props;
   const declaration = props.declaration ?? null;
+  const route = props.declaration ? null : props.route;
   const statements = props.declaration ? [] : props.statements;
   const candidates = props.declaration ? [] : props.candidates;
   const original = props.declaration ? null : props.original;
@@ -234,7 +237,9 @@ function PaperForm(props: PaperStatementDialogProps) {
             ? 'Încarcă scanarea declarației scrise și semnate de mână. Originalul se păstrează.'
             : original
               ? 'Încarcă scanarea declarației semnate de mână.'
-              : 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică un membru al comisiei.'}
+              : route === 'minor'
+                ? 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică persoana care a luat declarația.'
+                : 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică un membru al comisiei.'}
         </DialogDescription>
       </DialogHeader>
       <DialogBody className="grid gap-4">

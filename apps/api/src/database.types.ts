@@ -9143,6 +9143,7 @@ export type Database = {
           employee_id: string | null;
           filed_at: string | null;
           filed_by: string | null;
+          form: string | null;
           id: string;
           id_document_issued_on: string | null;
           id_document_issuer: string | null;
@@ -9187,6 +9188,7 @@ export type Database = {
           employee_id?: string | null;
           filed_at?: string | null;
           filed_by?: string | null;
+          form?: string | null;
           id?: string;
           id_document_issued_on?: string | null;
           id_document_issuer?: string | null;
@@ -9230,6 +9232,7 @@ export type Database = {
           employee_id?: string | null;
           filed_at?: string | null;
           filed_by?: string | null;
+          form?: string | null;
           id?: string;
           id_document_issued_on?: string | null;
           id_document_issuer?: string | null;
@@ -10615,6 +10618,10 @@ export type Database = {
         }[];
       };
       can_access_document: { Args: { p_document_id: string }; Returns: boolean };
+      can_file_work_accident_statement: {
+        Args: { p_statement_id: string; p_user_id: string };
+        Returns: boolean;
+      };
       change_organization_member_role: {
         Args: {
           member_user_id: string;

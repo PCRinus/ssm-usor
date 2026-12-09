@@ -1,6 +1,7 @@
 import {
   type GenerateWorkAccidentDocumentRequest,
   hasWorkAccidentDossier,
+  type StatementSigningParty,
   type WorkAccidentDocumentTypeKey,
   type WorkAccidentDocumentWarning,
   workAccidentDossierEntrySectionSchema as dossierSectionSchema,
@@ -230,7 +231,7 @@ function statementName(accident: CaseDetailRow, statement: Statement) {
 }
 
 type SignatureDetails = {
-  party: 'declarant' | 'commission_member';
+  party: StatementSigningParty;
   signerName: string;
   channel: 'sms' | 'email';
   signedAt: string;
@@ -255,7 +256,12 @@ export async function loadStatementSignatureDetails(
     .order('id');
   if (error) throw workAccidentDatabaseError(error, 'read statement signatures');
   return data.map((row) => ({
-    party: row.party === 'declarant' ? 'declarant' : 'commission_member',
+    party:
+      row.party === 'declarant'
+        ? 'declarant'
+        : row.party === 'statement_taker'
+          ? 'statement_taker'
+          : 'commission_member',
     signerName: row.signer_name,
     channel: row.channel === 'sms' ? 'sms' : 'email',
     signedAt: row.signed_at,

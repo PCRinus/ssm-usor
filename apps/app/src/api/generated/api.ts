@@ -17780,7 +17780,7 @@ export type SigningSessionResponseItemsItem =
   | {
       kind: 'statement';
       statementId: string;
-      party: 'declarant' | 'commission_member';
+      party: 'declarant' | 'commission_member' | 'statement_taker';
     };
 
 export interface SigningSessionResponse {
@@ -17829,6 +17829,7 @@ export const SignSessionResponseFailedItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_form_outdated: 'statement_form_outdated',
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
@@ -17875,6 +17876,7 @@ export const SignSessionResponseAgreementsItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_form_outdated: 'statement_form_outdated',
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
@@ -17933,6 +17935,7 @@ export const SignSessionResponseStatementsItemReason = {
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_changed: 'agreement_changed',
   statement_not_awaiting: 'statement_not_awaiting',
+  statement_form_outdated: 'statement_form_outdated',
   statement_agreement_required: 'statement_agreement_required',
   agreement_withdrawn: 'agreement_withdrawn',
   statement_changed: 'statement_changed',
@@ -19935,6 +19938,8 @@ export type WorkAccidentStatementsResponseStatementsItem = {
   correctionReportedAt: string | null;
   /** @nullable */
   correctionNote: string | null;
+  canFile: boolean;
+  formOutdated: boolean;
   files: WorkAccidentStatementsResponseStatementsItemFilesItem[];
 };
 
@@ -19978,7 +19983,6 @@ export type WorkAccidentStatementsResponseCandidatesItem = {
 
 export interface WorkAccidentStatementsResponse {
   statements: WorkAccidentStatementsResponseStatementsItem[];
-  canFile: boolean;
   candidates: WorkAccidentStatementsResponseCandidatesItem[];
 }
 
@@ -20079,6 +20083,8 @@ export type RequestWorkAccidentStatementsResponseStatementsItem = {
   correctionReportedAt: string | null;
   /** @nullable */
   correctionNote: string | null;
+  canFile: boolean;
+  formOutdated: boolean;
   files: RequestWorkAccidentStatementsResponseStatementsItemFilesItem[];
 };
 
@@ -20122,7 +20128,6 @@ export type RequestWorkAccidentStatementsResponseCandidatesItem = {
 
 export interface RequestWorkAccidentStatementsResponse {
   statements: RequestWorkAccidentStatementsResponseStatementsItem[];
-  canFile: boolean;
   candidates: RequestWorkAccidentStatementsResponseCandidatesItem[];
   unreached: string[];
   smsTrialRefused: string[];

@@ -542,6 +542,11 @@ msgstr "Cererea nu a putut fi trimisă. Verifică conexiunea la internet și în
 
 #. placeholder {0}: item.requestedByName
 #: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută de {0}"
+msgstr "Cerută de {0}"
+
+#. placeholder {0}: item.requestedByName
+#: src/features/work-accidents/statements-panel.tsx
 msgid "Cerută de {0}, comisia de cercetare"
 msgstr "Cerută de {0}, comisia de cercetare"
 
@@ -553,6 +558,10 @@ msgstr "Cerută de {0}, pentru certificatul medical"
 #: src/features/work-accidents/statements-panel.tsx
 msgid "Cerută de comisia de cercetare"
 msgstr "Cerută de comisia de cercetare"
+
+#: src/features/work-accidents/statements-panel.tsx
+msgid "Cerută de serviciul SSM"
+msgstr "Cerută de serviciul SSM"
 
 #: src/features/work-accidents/statements-panel.tsx
 msgid "Cerută pentru certificatul medical"
@@ -811,6 +820,10 @@ msgstr "De susținut"
 msgid "Declarația"
 msgstr "Declarația"
 
+#: src/features/signing/signing-messages.ts
+msgid "Declarația a fost semnată pe formularul celuilalt traseu. Spune-i specialistului."
+msgstr "Declarația a fost semnată pe formularul celuilalt traseu. Spune-i specialistului."
+
 #: src/features/work-accidents/statement-page.tsx
 msgid "Declarația despre evenimentul din {day}"
 msgstr "Declarația despre evenimentul din {day}"
@@ -864,8 +877,8 @@ msgid "Declarația ta"
 msgstr "Declarația ta"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Declarația ta ajută comisia care cercetează evenimentul din {eventDay} de la <0>{clientName}</0>, cum cer Legea nr. 319/2006 a securității și sănătății în muncă și HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, ține dosarul cercetării în numele angajatorului."
-msgstr "Declarația ta ajută comisia care cercetează evenimentul din {eventDay} de la <0>{clientName}</0>, cum cer Legea nr. 319/2006 a securității și sănătății în muncă și HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, ține dosarul cercetării în numele angajatorului."
+msgid "Declarația ta ajută la cercetarea și lămurirea evenimentului din {eventDay} de la <0>{clientName}</0>, cum cer Legea nr. 319/2006 a securității și sănătății în muncă și HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, ține dosarul în numele angajatorului."
+msgstr "Declarația ta ajută la cercetarea și lămurirea evenimentului din {eventDay} de la <0>{clientName}</0>, cum cer Legea nr. 319/2006 a securității și sănătății în muncă și HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, ține dosarul în numele angajatorului."
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Declarația ta e semnată și a intrat în dosarul cercetării."
@@ -1703,8 +1716,8 @@ msgid "Poți semna instruirile și fără actul adițional, dar specialistul le 
 msgstr "Poți semna instruirile și fără actul adițional, dar specialistul le va vedea cu mențiunea „act adițional nesemnat” până îl semnezi."
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
-msgstr "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
+msgid "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului sau, la un accident ușor fără comisie, specialistul care a luat declarația. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
+msgstr "Poza actului de identitate nu e obligatorie. O văd doar membrii comisiei din partea prestatorului sau, la un accident ușor fără comisie, specialistul care a luat declarația. Se șterge când inspectoratul teritorial de muncă avizează dosarul, când cercetarea se încheie fără să fi fost trimis dosarul sau la 30 de zile după ce declarația a fost anulată ori cercetarea s-a încheiat fără aviz, deși dosarul a fost trimis."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Poza actului e păstrată cu declarația."

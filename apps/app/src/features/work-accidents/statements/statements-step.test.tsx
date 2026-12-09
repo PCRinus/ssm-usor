@@ -1,3 +1,4 @@
+import type { WorkAccidentRoute } from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -29,7 +30,6 @@ const detail = statementRecord;
 
 const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
   ({
-    canFile: true,
     statements: [
       detail({
         id: statementIds.andrei,
@@ -106,11 +106,12 @@ const list = (overrides: Partial<WorkAccidentStatementsResponse> = {}) =>
     ...overrides,
   }) satisfies WorkAccidentStatementsResponse;
 
-function mount(props: { current?: boolean; readOnly?: boolean } = {}) {
+function mount(props: { route?: WorkAccidentRoute; current?: boolean; readOnly?: boolean } = {}) {
   mountWithRouter(
     <StatementsStepBody
       clientId={clientId}
       caseId={caseId}
+      route={props.route ?? 'commission'}
       current={props.current}
       readOnly={props.readOnly}
       actions={(holdsMain) => (
@@ -351,21 +352,96 @@ describe('the statements step', () => {
   });
 
   it('leaves the dark action to the step when nothing awaits the member', async () => {
+    const baseList = list();
     mockApi((_init, url) =>
-      url.pathname === base ? Response.json(list({ canFile: false })) : undefined
+      url.pathname === base
+        ? Response.json({
+            ...baseList,
+            statements: baseList.statements.map((statement) => ({ ...statement, canFile: false })),
+          })
+        : undefined
     );
     mount({ current: true });
     await screen.findByTestId('statements-list');
     expect(screen.getByTestId('step-actions').dataset.holdsMain).toBe('false');
   });
 
-  it('offers „Pune în dosar” only to a member on the commission', async () => {
+  it('offers „Pune în dosar” and the ID photo only when the user can file that statement', async () => {
+    const user = userEvent.setup();
     mockApi((_init, url) =>
-      url.pathname === base ? Response.json(list({ canFile: false })) : undefined
+      url.pathname === base
+        ? Response.json(
+            list({
+              statements: [
+                detail({
+                  state: 'signed',
+                  signedAt: '2026-11-17T16:42:00Z',
+                  canFile: true,
+                  files: ['signed', 'id_photo'],
+                }),
+                detail({
+                  id: statementIds.cosmin,
+                  declarantName: 'Cosmin Vlad',
+                  employeeId: ids.cosmin,
+                  state: 'signed',
+                  signedAt: '2026-11-17T16:50:00Z',
+                  canFile: false,
+                  files: ['signed'],
+                }),
+              ],
+            })
+          )
+        : undefined
     );
-    mount();
+    mount({ route: 'minor' });
     await screen.findByTestId('statements-list');
-    expect(within(rowOf('Ioana')).queryByTestId('statement-file')).toBeNull();
+    expect(within(rowOf('Ioana')).getByTestId('statement-file')).toBeTruthy();
+    expect(within(rowOf('Cosmin')).queryByTestId('statement-file')).toBeNull();
+
+    await user.click(within(rowOf('Ioana')).getByTestId('statement-more'));
+    expect(await screen.findByTestId('statement-download-id_photo')).toBeTruthy();
+    await user.keyboard('{Escape}');
+
+    await user.click(within(rowOf('Ioana')).getByTestId('statement-file'));
+    const dialog = await screen.findByTestId('file-statement-dialog');
+    expect(dialog.textContent).toContain('Persoana care a luat declarația');
+    expect(dialog.textContent).not.toContain('Membru comisie');
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByTestId('statements-paper'));
+    const paperDialog = await screen.findByTestId('paper-statement-dialog');
+    expect(paperDialog.textContent).toContain('persoana care a luat declarația');
+    expect(paperDialog.textContent).not.toContain('membru al comisiei');
+  });
+
+  it('blocks filing and prompts void + request again when a signed statement is on the outdated form', async () => {
+    const user = userEvent.setup();
+    mockApi((_init, url) =>
+      url.pathname === base
+        ? Response.json(
+            list({
+              statements: [
+                detail({
+                  state: 'signed',
+                  signedAt: '2026-11-17T16:42:00Z',
+                  canFile: true,
+                  formOutdated: true,
+                  files: ['signed'],
+                }),
+              ],
+            })
+          )
+        : undefined
+    );
+    mount({ route: 'commission' });
+    await screen.findByTestId('statements-list');
+    const row = within(rowOf('Ioana'));
+    expect(row.queryByTestId('statement-file')).toBeNull();
+    expect(row.getByTestId('statement-form-outdated').textContent).toContain(
+      'Semnată pe formularul de accident ușor'
+    );
+    await user.click(row.getByTestId('statement-void-outdated'));
+    expect(await screen.findByTestId('void-statement-dialog')).toBeTruthy();
   });
 
   it('asks only workers without an open request, with the role each gives', async () => {

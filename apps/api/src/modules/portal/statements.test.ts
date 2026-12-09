@@ -81,6 +81,8 @@ const statement = (overrides: Record<string, unknown> = {}) => ({
     occurred_at: '2026-12-03T08:00:00Z',
     ending: 'none',
     deleting_at: null,
+    suggested_route: 'commission',
+    route_override: null,
     outside_company_name: null,
     client_workplaces: { name: 'Depozit Cluj' },
     work_accident_victims: [
@@ -150,7 +152,11 @@ it("reads only the participant's own statements, under their client", async () =
   expect(response.status).toBe(200);
   const { items } = portalStatementListSchema.parse(await response.json());
   expect(items).toEqual([
-    expect.objectContaining({ id: statementId, requestedByName: 'Elena Dobre' }),
+    expect.objectContaining({
+      id: statementId,
+      form: 'commission',
+      requestedByName: 'Elena Dobre',
+    }),
   ]);
   const query = callsTo(statements)[0]!.url.searchParams;
   expect(query.get('employee_id')).toBe(`eq.${employeeId}`);

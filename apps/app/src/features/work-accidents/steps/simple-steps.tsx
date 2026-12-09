@@ -95,6 +95,7 @@ export function StatementsStep(props: StepBodyProps) {
     <StatementsStepBody
       clientId={props.accident.clientId}
       caseId={props.accident.id}
+      route={props.accident.route}
       readOnly={props.readOnly}
       current={props.current}
       actions={(holdsMain) => <StepActions {...props} current={props.current && !holdsMain} />}

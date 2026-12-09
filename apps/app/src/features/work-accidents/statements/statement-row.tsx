@@ -1,3 +1,4 @@
+import type { WorkAccidentRoute } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DropdownMenu,
@@ -47,8 +48,8 @@ type MoreItem = {
 export function StatementRow({
   clientId,
   caseId,
+  route,
   statement,
-  canFile,
   readOnly,
   main: isMain,
   onFile,
@@ -59,8 +60,8 @@ export function StatementRow({
 }: {
   clientId: string;
   caseId: string;
+  route?: WorkAccidentRoute;
   statement: StatementDetail;
-  canFile: boolean;
   readOnly: boolean;
   main: boolean;
   onFile?: () => void;
@@ -90,10 +91,13 @@ export function StatementRow({
 
   const missingScan = statement.state === 'on_paper' && !statement.files.includes('paper_original');
   const needsOriginal = !readOnly && missingScan;
-  const filing = fileable(statement) && canFile && !readOnly && onFile !== undefined;
+  const voidOutdated =
+    !declaration && statement.formOutdated && statement.state === 'signed' && !readOnly;
+  const filing =
+    !declaration && fileable(statement) && statement.canFile && !readOnly && onFile !== undefined;
   const canResend = statement.state === 'requested' && !readOnly;
   const mainDownload =
-    filing || needsOriginal || canResend
+    filing || voidOutdated || needsOriginal || canResend
       ? null
       : statement.files.includes('typed_copy')
         ? 'typed_copy'
@@ -108,6 +112,16 @@ export function StatementRow({
     >
       <FolderInput aria-hidden="true" />
       Pune în dosar
+    </Button>
+  ) : voidOutdated ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="destructive-soft"
+      data-testid={id('void-outdated')}
+      onClick={onVoid}
+    >
+      {statement.outsideEmployerName === null ? 'Anulează și cere din nou' : 'Anulează declarația'}
     </Button>
   ) : needsOriginal ? (
     <Button
@@ -146,7 +160,7 @@ export function StatementRow({
 
   const more: MoreItem[] = [
     ...(declaration ? [] : statement.files)
-      .filter((kind) => kind !== mainDownload && (kind !== 'id_photo' || canFile))
+      .filter((kind) => kind !== mainDownload && (kind !== 'id_photo' || statement.canFile))
       .map((kind) => ({
         key: kind,
         label: fileLabels[kind],
@@ -165,7 +179,7 @@ export function StatementRow({
           },
         ]
       : []),
-    ...(readOnly
+    ...(readOnly || voidOutdated
       ? []
       : [
           {
@@ -204,6 +218,13 @@ export function StatementRow({
         <Masked className="text-sm text-muted-foreground tabular-nums">
           {declaration && missingScan ? 'Lipsește scanarea originalului' : statementWhen(statement)}
         </Masked>
+        {statement.formOutdated && (
+          <span className="text-sm text-warning-foreground" data-testid={id('form-outdated')}>
+            {route === 'minor'
+              ? 'Semnată pe formularul comisiei. Anuleaz-o și cere-o din nou pentru accident ușor.'
+              : 'Semnată pe formularul de accident ușor. Anuleaz-o și cere-o din nou pentru comisie.'}
+          </span>
+        )}
         {statement.agreement && (
           <span className="text-sm text-warning-foreground" data-testid={id('agreement')}>
             {agreementStandingLines[statement.agreement]}

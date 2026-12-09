@@ -1465,7 +1465,16 @@ describe('accident statements in a signing session', () => {
   it('refuses to file a paper statement before its original arrives', async () => {
     mockUpstream({
       '/rest/v1/work_accident_statements': () => [
-        { id: statementId, case_id: caseId, state: 'on_paper', paper_original_path: null },
+        {
+          id: statementId,
+          case_id: caseId,
+          role: 'witness',
+          state: 'on_paper',
+          form: null,
+          requested_by: user.id,
+          paper_original_path: null,
+          work_accident_cases: { suggested_route: 'commission', route_override: null },
+        },
       ],
       '/rest/v1/rpc/is_work_accident_commission_member': () => true,
       '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
@@ -1497,7 +1506,16 @@ describe('accident statements in a signing session', () => {
   it('lets only a member on the case commission put a statement in the dossier', async () => {
     mockUpstream({
       '/rest/v1/work_accident_statements': () => [
-        { id: statementId, case_id: caseId, state: 'signed' },
+        {
+          id: statementId,
+          case_id: caseId,
+          role: 'witness',
+          state: 'signed',
+          form: 'commission',
+          requested_by: user.id,
+          paper_original_path: null,
+          work_accident_cases: { suggested_route: 'commission', route_override: null },
+        },
       ],
       '/rest/v1/rpc/is_work_accident_commission_member': () => false,
       '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
@@ -1511,6 +1529,90 @@ describe('accident statements in a signing session', () => {
     expect(response.status).toBe(404);
     expect(statementDigest).not.toHaveBeenCalled();
     expect(callsTo('/rest/v1/rpc/create_signing_session')).toHaveLength(0);
+  });
+
+  it('lets the requester create a filing session on a minor case as statement_taker and refuses outdated forms', async () => {
+    mockUpstream({
+      '/rest/v1/work_accident_statements': () => [
+        {
+          id: statementId,
+          case_id: caseId,
+          role: 'witness',
+          state: 'signed',
+          form: 'minor',
+          requested_by: user.id,
+          paper_original_path: null,
+          work_accident_cases: { suggested_route: 'minor', route_override: null },
+        },
+      ],
+      '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
+      [`/auth/v1/admin/users/${user.id}`]: memberAccount,
+      '/rest/v1/rpc/create_signing_session': createSessionRpc(),
+      '/rest/v1/signing_sessions': sessions(null),
+      '/rest/v1/signing_session_items': () => [],
+    });
+
+    const response = await send('/me/signing-sessions', {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      items: [{ kind: 'statement', statementId, party: 'statement_taker' }],
+    });
+    expect(statementDigest).toHaveBeenCalledWith(expect.anything(), {
+      statementId,
+      party: 'statement_taker',
+      signerName: 'Ana Specialist',
+    });
+
+    mockUpstream({
+      '/rest/v1/work_accident_statements': () => [
+        {
+          id: statementId,
+          case_id: caseId,
+          role: 'witness',
+          state: 'signed',
+          form: 'minor',
+          requested_by: '99999999-0000-4000-8000-000000000099',
+          paper_original_path: null,
+          work_accident_cases: { suggested_route: 'minor', route_override: null },
+        },
+      ],
+      '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
+    });
+
+    const otherMember = await send('/me/signing-sessions', {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+    expect(otherMember.status).toBe(404);
+
+    mockUpstream({
+      '/rest/v1/work_accident_statements': () => [
+        {
+          id: statementId,
+          case_id: caseId,
+          role: 'witness',
+          state: 'signed',
+          form: 'minor',
+          requested_by: user.id,
+          paper_original_path: null,
+          work_accident_cases: { suggested_route: 'commission', route_override: null },
+        },
+      ],
+      '/rest/v1/rpc/is_work_accident_commission_member': () => true,
+      '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
+    });
+
+    const outdated = await send('/me/signing-sessions', {
+      requestIds: [],
+      statementIds: [statementId],
+    });
+
+    expect(outdated.status).toBe(409);
+    expect(await outdated.json()).toMatchObject({ reason: 'statement_form_outdated' });
   });
 
   it('signs the statement with the digest pinned in the session and reports it', async () => {

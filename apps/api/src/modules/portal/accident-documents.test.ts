@@ -190,6 +190,39 @@ it('gives the FIAM the approved sending carried and the sole victim’s report o
   ]);
 });
 
+it('shows a filed statement from a minor accident case', async () => {
+  const minorCase = 'c3c3c3c3-0000-4000-8000-000000000009';
+  upstream(
+    [
+      commission({
+        id: minorCase,
+        suggested_route: 'minor',
+        itm_approval_received_on: null,
+        work_accident_sendings: [],
+        client_documents: [],
+        mine: [{ id: victimId, consequence: 'minor', registering_employer_name: null }],
+      }),
+    ],
+    [
+      {
+        ...filedStatement,
+        work_accident_cases: {
+          id: minorCase,
+          occurred_at: '2026-12-02T08:00:00Z',
+          deleting_at: null,
+        },
+      },
+    ]
+  );
+  expect(await list()).toEqual([
+    {
+      caseId: minorCase,
+      occurredAt: '2026-12-02T08:00:00Z',
+      documents: [{ kind: 'statement', id: statementId }],
+    },
+  ]);
+});
+
 it('falls back to the FIAM issued before the approved sending when it carried none', async () => {
   upstream([
     commission({

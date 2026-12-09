@@ -64,6 +64,7 @@ function statement(
     id: statementId,
     role: 'witness',
     state: 'requested',
+    form: 'commission',
     occurredAt: '2026-11-14T08:40:00Z',
     requestedAt: '2026-11-15T07:00:00Z',
     requestedByName: 'Daniela Popescu',
@@ -143,6 +144,7 @@ describe('Acasă', () => {
           id: statementId,
           role: 'witness',
           state: 'requested',
+          form: 'commission',
           occurredAt: '2026-11-14T08:40:00Z',
           requestedAt: '2026-11-15T07:00:00Z',
           requestedByName: 'Daniela Popescu',
@@ -156,6 +158,27 @@ describe('Acasă', () => {
     expect(panel.textContent).toContain('Evenimentul din 14.11.2026');
     expect(panel.textContent).toContain('Cerută de Daniela Popescu, comisia de cercetare');
     expect(within(panel).getByTestId('home-statement-write').getAttribute('href')).toBe(path);
+  });
+
+  it('omits „comisia de cercetare” on a minor accident statement', async () => {
+    mockQuery(useListPortalStatements, {
+      items: [
+        {
+          id: statementId,
+          role: 'witness',
+          state: 'requested',
+          form: 'minor',
+          occurredAt: '2026-11-14T08:40:00Z',
+          requestedAt: '2026-11-15T07:00:00Z',
+          requestedByName: 'Daniela Popescu',
+          signedAt: null,
+        },
+      ],
+    });
+    mountPortal(signedIn());
+    const panel = await screen.findByTestId('home-statements');
+    expect(panel.textContent).toContain('Cerută de Daniela Popescu');
+    expect(panel.textContent).not.toContain('comisia de cercetare');
   });
 
   it('shows nothing when no statement waits', async () => {
@@ -173,6 +196,9 @@ describe('Declarația', { timeout: 20_000 }, () => {
     mountPortal(signedIn(), path);
     const notice = await screen.findByTestId('statement-privacy-notice');
     expect(notice.textContent).toContain('Rapid Livrări S.R.L.');
+    expect(notice.textContent).toContain(
+      'la un accident ușor fără comisie, specialistul care a luat declarația'
+    );
     const aiNotice = within(notice).getByTestId('statement-privacy-notice-ai').textContent;
     expect(aiNotice).toContain(
       'Google poate păstra poza și răspunsul modelului cel mult 55 de zile'
@@ -658,6 +684,7 @@ describe('Declarația pentru certificatul medical', () => {
           id: statementId,
           role: 'medical_declaration',
           state: 'requested',
+          form: 'commission',
           occurredAt: '2026-11-14T08:40:00Z',
           requestedAt: '2026-11-15T07:00:00Z',
           requestedByName: 'Daniela Popescu',

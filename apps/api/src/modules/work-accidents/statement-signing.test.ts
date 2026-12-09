@@ -187,7 +187,7 @@ describe('the declarant’s signature', () => {
 
 describe('filing a statement signed in the portal', () => {
   const filing = { statementId: loadedStatement().id, party: 'commission_member' as const };
-  const signed = loadedStatement({ state: 'signed' });
+  const signed = loadedStatement({ state: 'signed', form: 'commission' });
 
   async function signedOriginal() {
     const bytes = await formPdf([fields.declarant, fields.attestation, fields.attestationDate]);
@@ -251,6 +251,65 @@ describe('filing a statement signed in the portal', () => {
       ]);
     }
   );
+
+  it('files a minor-route statement as statement_taker and refuses an outdated form', async () => {
+    const base = loadedStatement();
+    const minorSigned = loadedStatement({
+      state: 'signed',
+      form: 'minor',
+      work_accident_cases: { ...base.work_accident_cases, suggested_route: 'minor' },
+    });
+    const bytes = await formPdf([fields.declarant, fields.attestation, fields.attestationDate]);
+    const digestAfter = await sha256(bytes);
+    vi.mocked(loadStatement).mockResolvedValue(minorSigned);
+    upstream({
+      'GET /rest/v1/work_accident_statement_signatures': () => [
+        {
+          printed_data: statementContext(minorSigned),
+          signed_at: '2026-12-05T09:00:00Z',
+          digest_after: digestAfter,
+          storage_path: `${minorSigned.storage_prefix}/signed-0a1b2c3d.pdf`,
+        },
+      ],
+      'POST /rest/v1/work_accident_statement_signatures': () => [],
+    });
+    files.readStatementObject.mockResolvedValue(bytes);
+    pdf.convertForm.mockResolvedValue(await formPdf([fields.member]));
+
+    const digest = await statementDigest(c, {
+      statementId: minorSigned.id,
+      party: 'statement_taker',
+      signerName: 'Daniela Popescu',
+    });
+    await signStatement(c, identities, {
+      statementId: minorSigned.id,
+      party: 'statement_taker',
+      signerName: 'Daniela Popescu',
+      accountName: 'Daniela Popescu',
+      digest,
+      session: { ...session, place: 'app' as const },
+      clientIp: null,
+      userAgent: null,
+    });
+    const [evidence] = callsTo('/rest/v1/work_accident_statement_signatures', 'POST');
+    expect(evidence!.body).toMatchObject({ party: 'statement_taker', document: 'typed_copy' });
+
+    const outdated = loadedStatement({
+      state: 'signed',
+      form: 'minor',
+      work_accident_cases: { ...base.work_accident_cases, suggested_route: 'commission' },
+    });
+    vi.mocked(loadStatement).mockResolvedValue(outdated);
+    expect(
+      await reasonOf(
+        statementDigest(c, {
+          statementId: outdated.id,
+          party: 'commission_member',
+          signerName: 'Daniela Popescu',
+        })
+      )
+    ).toBe('statement_form_outdated');
+  });
 });
 
 describe('the art. 134 declaration', () => {

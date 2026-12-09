@@ -48,7 +48,7 @@ const andrei = (overrides: Partial<Candidate> = {}): Candidate => ({
 });
 
 const list = (statements: Detail[], candidates: Candidate[] = [andrei()]) =>
-  ({ statements, candidates, canFile: true }) satisfies WorkAccidentStatementsResponse;
+  ({ statements, candidates }) satisfies WorkAccidentStatementsResponse;
 
 function mount(
   accident = workAccidentCaseRecord({ start: 'medical_certificate' }, { now }),

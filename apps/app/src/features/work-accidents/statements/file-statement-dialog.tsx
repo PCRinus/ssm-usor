@@ -1,4 +1,8 @@
-import { signatureErrorReasons } from '@ssm-usor/contracts';
+import {
+  signatureErrorReasons,
+  type WorkAccidentRoute,
+  workAccidentStatementErrorReasons,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -41,6 +45,7 @@ import { useStatementsCache } from './statements-cache';
 export type FileStatementDialogProps = {
   clientId: string;
   caseId: string;
+  route: WorkAccidentRoute;
   statement: StatementDetail | null;
   onClose: () => void;
 };
@@ -58,6 +63,7 @@ type Step = { kind: 'review' } | { kind: 'code'; session: SigningSessionResponse
 function FileFlow({
   clientId,
   caseId,
+  route,
   statement,
   onClose,
 }: FileStatementDialogProps & { statement: StatementDetail }) {
@@ -83,7 +89,8 @@ function FileFlow({
     } catch (cause) {
       const reason = apiErrorReason(cause);
       setFailure(
-        reason === signatureErrorReasons.signingItemNotFound
+        reason === signatureErrorReasons.signingItemNotFound ||
+          reason === workAccidentStatementErrorReasons.formOutdated
           ? statementFailure(cause, '')
           : signingSessionFailure(cause)
       );
@@ -147,7 +154,9 @@ function FileFlow({
             <p className="text-sm leading-relaxed">
               {onPaper
                 ? 'Verifică rubrica „Dată în fața mea/noastră” de pe originalul pe hârtie. Cu codul primit, semnezi copia tehnoredactată și certifici că este conformă cu originalul. Declarația intră apoi în dosar.'
-                : 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și certifici copia tehnoredactată ca fiind conformă cu originalul. Declarația intră apoi în dosar.'}
+                : route === 'minor'
+                  ? 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Persoana care a luat declarația” și certifici copia tehnoredactată ca fiind conformă cu originalul. Declarația intră apoi în dosar.'
+                  : 'Semnezi, cu un cod pe care ți-l trimitem, rândul „Dată în fața mea/noastră … Membru comisie” și certifici copia tehnoredactată ca fiind conformă cu originalul. Declarația intră apoi în dosar.'}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
