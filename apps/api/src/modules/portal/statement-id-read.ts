@@ -149,9 +149,7 @@ export const readPortalStatementId: RouteHandler<
   if (bytes.byteLength > statementIdReadLimits.maxBytes) throw statementPhotoTooLarge();
   const type = statementPhotoType(bytes);
   if (!type) throw invalidPhoto();
-  // Rendered before the charge, so a scan the converter cannot open costs no credit.
-  const images =
-    type === 'application/pdf' ? await scannedCardImages(c.env, bytes) : [dataUrl(bytes, type)];
+  if (type === 'application/pdf' && !createExtractor(c.env)) throw unavailable();
 
   const store = creditsStore(createLastingAdminClient(c));
   const key = `id-read:${crypto.randomUUID()}`;
@@ -185,6 +183,10 @@ export const readPortalStatementId: RouteHandler<
 
     let fields: NonNullable<ReturnType<typeof statementIdFields>>;
     try {
+      // Rendered after the charge, so the read cap and the credits bound the converter's work too;
+      // a scan it cannot open is refunded like any failed read.
+      const images =
+        type === 'application/pdf' ? await scannedCardImages(c.env, bytes) : [dataUrl(bytes, type)];
       const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
       const { value } = await model.complete(statementIdReadRequest(images, modelSignal));
       const parsed = statementIdFields(value);
@@ -203,7 +205,9 @@ export const readPortalStatementId: RouteHandler<
       fields = parsed;
     } catch (error) {
       const refusal =
-        error instanceof ApiError && error.reason === statementIdReadErrorReasons.unreadable
+        error instanceof ApiError &&
+        (error.reason === statementIdReadErrorReasons.unreadable ||
+          error.reason === statementIdReadErrorReasons.invalidPhoto)
           ? error
           : unavailable();
       const reason =

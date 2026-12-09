@@ -185,7 +185,7 @@ function PhotoReader({
           data-testid="statement-id-expired"
           className="mt-2 rounded-md bg-warning px-2.5 py-1.5 text-[0.8125rem] text-warning-foreground"
         >
-          {t`Buletinul din fotografie a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, fotografiază-l pe acela.`}
+          {t`Buletinul citit a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, citește-l pe acela.`}
         </p>
       )}
       {!exhausted && (

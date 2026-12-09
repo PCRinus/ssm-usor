@@ -109,7 +109,7 @@ describe(StatementIdPhoto, () => {
     await userEvent.upload(picker, photo);
     await waitFor(() =>
       expect(screen.getByTestId('statement-id-expired').textContent).toBe(
-        'Buletinul din fotografie a expirat pe 12 martie 2020. Dacă ai deja unul nou, fotografiază-l pe acela.'
+        'Buletinul citit a expirat pe 12 martie 2020. Dacă ai deja unul nou, citește-l pe acela.'
       )
     );
     expect(screen.getByRole('status').textContent).toBe('');

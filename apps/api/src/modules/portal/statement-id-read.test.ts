@@ -380,14 +380,25 @@ describe('readPortalStatementId', () => {
     expect(sentImages()).toHaveLength(1);
   });
 
-  it('refuses a scan the converter cannot open without charging', async () => {
+  it('refunds a scan the converter cannot open and says the file is not readable', async () => {
     mockUpstream();
     const { bindings } = scanBindings(2, 'password_protected');
     const response = await read({ body: pdfScan }, bindings);
     expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ reason: 'statement_id_invalid_photo' });
-    expect(callsTo(chargePath)).toHaveLength(0);
+    expect(await response.json()).toMatchObject({
+      reason: 'statement_id_invalid_photo',
+      creditsRefunded: true,
+    });
+    expect(callsTo(refundPath)).toHaveLength(1);
     expect(callsTo(modelPath)).toHaveLength(0);
+    expect(callsTo(storagePath)).toHaveLength(0);
+  });
+
+  it('does not render a scan once the statement has used all its reads', async () => {
+    mockUpstream({ [chargePath]: () => 'limit_reached' });
+    const { bindings, pdfPageImage } = scanBindings(2);
+    expect((await read({ body: pdfScan }, bindings)).status).toBe(409);
+    expect(pdfPageImage).not.toHaveBeenCalled();
   });
 
   it('reports the reading unavailable for a scan when no converter is configured', async () => {

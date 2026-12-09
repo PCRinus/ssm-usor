@@ -460,8 +460,8 @@ msgstr "The browser blocked the new window. Allow new windows for the portal."
 
 #. placeholder {0}: formatDate(expiredOn)
 #: src/features/work-accidents/statement-id-photo.tsx
-msgid "Buletinul din fotografie a expirat pe {0}. Dacă ai deja unul nou, fotografiază-l pe acela."
-msgstr "The ID card in the photo expired on {0}. If you already have a new one, photograph that one instead."
+msgid "Buletinul citit a expirat pe {0}. Dacă ai deja unul nou, citește-l pe acela."
+msgstr "The ID card that was read expired on {0}. If you already have a new one, use that one instead."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Buletinul scanat, ca PDF"
