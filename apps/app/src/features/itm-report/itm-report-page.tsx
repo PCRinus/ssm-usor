@@ -232,7 +232,6 @@ function Report({
             open={dialog === 'fill'}
             onClose={closeDialog}
           />
-          <MarkSentDialog report={report} open={dialog === 'sent'} onClose={closeDialog} />
           <ReportNumberDialog report={report} open={dialog === 'number'} onClose={closeDialog} />
           <AddClientDialog
             report={report}
@@ -241,6 +240,9 @@ function Report({
             onClose={closeDialog}
           />
         </>
+      )}
+      {report.state !== 'sent' && (
+        <MarkSentDialog report={report} open={dialog === 'sent'} onClose={closeDialog} />
       )}
       <UnsendDialog report={report} open={dialog === 'unsend'} onClose={closeDialog} />
     </>
@@ -492,17 +494,15 @@ function StateBlock({
             <>
               {downloadButton('pdf', 'Descarcă PDF pentru semnare', true)}
               {downloadButton('file', `Descarcă ${fileKind}`, false)}
-              {!frozen && (
-                <Button
-                  variant="secondary"
-                  className="max-sm:w-full"
-                  data-testid="itm-report-mark-sent"
-                  onClick={onMarkSent}
-                >
-                  <Check aria-hidden="true" />
-                  Marchează ca trimis
-                </Button>
-              )}
+              <Button
+                variant="secondary"
+                className="max-sm:w-full"
+                data-testid="itm-report-mark-sent"
+                onClick={onMarkSent}
+              >
+                <Check aria-hidden="true" />
+                Marchează ca trimis
+              </Button>
             </>
           )}
         </div>

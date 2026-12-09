@@ -1,4 +1,4 @@
-import { type ItmReport, semesterDays } from '@ssm-usor/contracts';
+import { type ItmReport, printedDate, semesterDays } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -49,7 +49,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (isoToDate(sentOn) === undefined) {
+    if (isoToDate(sentOn) === undefined || sentOn < semesterEnd || sentOn > todayIso()) {
       setInvalidDate(true);
       return;
     }
@@ -83,7 +83,11 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
             id="itm-report-sent-on"
             label="Ziua trimiterii"
             mark="required"
-            error={invalidDate ? { type: 'value', message: 'Alege data.' } : undefined}
+            error={
+              invalidDate
+                ? { type: 'value', message: `Alege o zi între ${printedDate(semesterEnd)} și azi.` }
+                : undefined
+            }
           >
             <DatePicker
               id="itm-report-sent-on"

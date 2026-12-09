@@ -1,7 +1,7 @@
 import type { ItmReport, ItmReportCells, ItmReportRow } from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
@@ -170,6 +170,11 @@ function mockReport({ role = 'owner' as 'owner' | 'specialist', report = reportR
       if (pathname === `${reportPath}/sent` && method === 'DELETE') {
         return Response.json({ report: { ...report, state: 'draft', frozenAt: null } });
       }
+      if (pathname === `${reportPath}/file`) {
+        return new Response(new Blob(['%PDF-1.7']), {
+          headers: { 'content-type': 'application/pdf' },
+        });
+      }
       if (pathname === '/me/invitations') return Response.json({ items: [] });
     },
     {
@@ -189,6 +194,14 @@ const rowOf = (name: string) =>
   screen.getAllByTestId('itm-report-row').find((element) => element.textContent?.includes(name))!;
 
 describe('the semi-annual report to the ITM', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-13T10:00:00') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   it('shows an owner the draft with its deadline, header, sources and overrides', async () => {
     mockReport();
     mount();
@@ -217,7 +230,7 @@ describe('the semi-annual report to the ITM', () => {
     expect(screen.getAllByTestId('itm-report-row')).toHaveLength(3);
     expect(screen.getByTestId('itm-report-head-hours').textContent).toBe('15Ore alocate');
     const overridden = within(rowOf('Logistic')).getAllByTestId('itm-report-cell-hours')[0]!;
-    expect(overridden.textContent).toBe('22Modificat de tinecalculat: 10');
+    expect(overridden.textContent).toBe('22Modificat de tinecalculat: 10 h');
     expect(within(rowOf('Cafeneaua')).getByTestId('itm-report-cell-activities').textContent).toBe(
       'De completatnicio lucrare în aplicație'
     );
@@ -304,6 +317,21 @@ describe('the semi-annual report to the ITM', () => {
     );
   });
 
+  it('closes the cell dialog without a change when the value is the same', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ore alocate, Brutăria Dulce Banat S.R.L.' })
+    );
+    const dialog = await screen.findByTestId('itm-report-cell-dialog');
+    await user.click(within(dialog).getByTestId('itm-report-cell-save'));
+
+    await waitFor(() => expect(screen.queryByTestId('itm-report-cell-dialog')).toBeNull());
+    expect(requestsTo(reportPath, 'PATCH')).toHaveLength(0);
+  });
+
   it('fills a column only where it is empty', async () => {
     mockReport();
     mount();
@@ -357,6 +385,12 @@ describe('the semi-annual report to the ITM', () => {
     const dialog = await screen.findByTestId('itm-report-sent-dialog');
     const day = within(dialog).getByTestId('itm-report-sent-on');
     await user.clear(day);
+    await user.type(day, '14.01.2027');
+    await user.click(within(dialog).getByTestId('itm-report-sent-save'));
+    expect(within(dialog).getByText('Alege o zi între 31.12.2026 și azi.')).toBeTruthy();
+    expect(requestsTo(`${reportPath}/sent`, 'POST')).toHaveLength(0);
+
+    await user.clear(day);
     await user.type(day, '12.01.2027');
     await user.type(within(dialog).getByTestId('itm-report-registration-number'), '4127');
     await user.click(within(dialog).getByTestId('itm-report-sent-save'));
@@ -380,6 +414,52 @@ describe('the semi-annual report to the ITM', () => {
     await user.click(await screen.findByTestId('itm-report-unsend-confirm'));
     await waitFor(() => expect(requestsTo(`${reportPath}/sent`, 'DELETE')).toHaveLength(1));
     await screen.findByTestId('itm-report-mark-sent');
+  });
+
+  it('marks the events under Da or Nu in the standard format and saves the format', async () => {
+    const report = reportRecord({
+      format: 'standard',
+      totals: { ...reportRecord().totals, eventsYes: null, eventsNo: null },
+    });
+    mockReport({ report });
+    mount();
+    const user = userEvent.setup();
+
+    await screen.findByTestId('itm-report-state');
+    expect(screen.getByTestId('itm-report-download-file').textContent).toBe('Descarcă Word');
+    const brutarieRow = rowOf('Brutăria');
+    expect(within(brutarieRow).getByTestId('itm-report-cell-eventsYes').textContent).toBe(
+      'Xcol. 8–12'
+    );
+    expect(within(brutarieRow).getByTestId('itm-report-cell-eventsNo').textContent).toBe('—');
+    const cafeneaRow = rowOf('Cafeneaua');
+    expect(within(cafeneaRow).getByTestId('itm-report-cell-eventsYes').textContent).toBe('—');
+    expect(within(cafeneaRow).getByTestId('itm-report-cell-eventsNo').textContent).toBe('X');
+    expect(screen.getByTestId('itm-report-total-eventsYes').textContent).toBe('');
+    expect(screen.getByTestId('itm-report-total-eventsNo').textContent).toBe('');
+
+    await user.selectOptions(screen.getByTestId('itm-report-format'), 'timis');
+    await waitFor(() => expect(bodiesOf(reportPath, 'PATCH')).toEqual([{ format: null }]));
+  });
+
+  it('downloads the PDF for signing', async () => {
+    const created: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      created.push(blob as Blob);
+      return 'blob:itm-report';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-download-pdf'));
+
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(requestsTo(`${reportPath}/file`, 'GET')).toHaveLength(1);
+    const [input] = requestsTo(`${reportPath}/file`, 'GET')[0]!;
+    expect(new URL(String(input)).searchParams.get('output')).toBe('pdf');
   });
 
   it('turns the deadline red once it has passed', async () => {

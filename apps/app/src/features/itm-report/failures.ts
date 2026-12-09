@@ -1,6 +1,6 @@
 import { itmReportErrorReasons } from '@ssm-usor/contracts';
 
-import { apiErrorReason } from '@/api/http';
+import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { commonFailure } from '@/lib/api-errors';
 
 const reasons: Record<string, string> = {
@@ -17,5 +17,9 @@ const reasons: Record<string, string> = {
 
 export function reportFailure(cause: unknown, fallback: string) {
   const reason = apiErrorReason(cause);
-  return (reason && reasons[reason]) || commonFailure(cause) || fallback;
+  if (reason && reasons[reason]) return reasons[reason];
+  if (cause instanceof ApiHttpError && cause.status === 503) {
+    return 'Serviciul care face fișierul nu răspunde acum. Încearcă din nou peste câteva momente.';
+  }
+  return commonFailure(cause) || fallback;
 }

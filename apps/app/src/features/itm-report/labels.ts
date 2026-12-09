@@ -76,7 +76,6 @@ export type ScreenColumn = {
   key: Exclude<ItmReportColumnKey, 'beneficiary'>;
   header: string;
   title: string;
-  // A text column that wraps, at least this wide.
   wrap?: string;
 };
 

@@ -103,6 +103,10 @@ function CellForm({
       setInvalid(true);
       return;
     }
+    if (value === cell.value) {
+      onClose();
+      return;
+    }
     void send({ action: 'set', clientId: row.clientId, column, value });
   }
 

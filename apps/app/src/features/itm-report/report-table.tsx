@@ -20,7 +20,7 @@ import type { ReactNode } from 'react';
 
 import { EditedTag } from '@/features/imports/review-parts';
 
-import { formatValue, type ScreenColumn, screenColumns } from './labels';
+import { formatValue, hoursUnit, type ScreenColumn, screenColumns } from './labels';
 
 export type CellTarget = { row: ItmReportRow; column: ItmReportColumnKey };
 
@@ -70,7 +70,10 @@ function CellContent({
     );
   if (frozen) return shown;
   if (cell.overridden) {
-    const computed = formatValue(kind, cell.computed);
+    const computed =
+      kind === 'hours' && typeof cell.computed === 'number'
+        ? hoursUnit(cell.computed)
+        : formatValue(kind, cell.computed);
     return (
       <>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
