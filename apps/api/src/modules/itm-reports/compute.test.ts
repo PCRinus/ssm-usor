@@ -520,6 +520,14 @@ describe('overrides', () => {
     expect(cells.controls).toMatchObject({ value: 'tematic', computed: null, overridden: true });
   });
 
+  it('ignores a stored value that no longer fits its column', () => {
+    const report = computeItmReport(
+      sources(),
+      stored({ overrides: { rows: {}, cells: { [ids.alfa]: { employees: 'many' } } } })
+    );
+    expect(rowOf(report).cells.employees).toMatchObject({ value: 0, overridden: false });
+  });
+
   it('ignores the overrides of a client no longer in the report', () => {
     const report = computeItmReport(
       sources(),

@@ -9,6 +9,7 @@ import {
   formatArt15Points,
   formatCount,
   isDerivedItmReportColumn,
+  isValidItmReportValue,
   type ItmReport,
   type ItmReportCells,
   type ItmReportColumnKey,
@@ -449,7 +450,10 @@ function cellsOf(
   const cell = (column: ItmReportColumnKey) => {
     const stored = overridden[column];
     // One typed while another format was chosen stays stored for when that format is chosen again.
-    const own = column in overridden && !isDerivedItmReportColumn(format, column);
+    const own =
+      column in overridden &&
+      !isDerivedItmReportColumn(format, column) &&
+      isValidItmReportValue(column, stored);
     return {
       value: own ? stored : computed[column].value,
       computed: computed[column].value,
