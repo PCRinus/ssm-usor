@@ -100,7 +100,6 @@ const countyFormats: Partial<Record<CountyCode, ItmReportFormat>> = {
   CV: 'brasov',
 };
 
-/** The format the ITM of the county asks for. */
 export function defaultItmReportFormat(countyCode: CountyCode | null): ItmReportFormat {
   return (countyCode && countyFormats[countyCode]) ?? 'standard';
 }

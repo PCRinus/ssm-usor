@@ -973,7 +973,6 @@ def brasov_table():
             'Îmbolnăviri profesionale', 'Cauza evenimentului'])]
         + [cell(w[index], merge='continue') for index in range(14, 18)]
     )
-    # The form numbers the columns up to the controls, 16, and leaves Obs without a number.
     numbers = [cell(w[index], str(index) if index < 17 else '') for index in range(18)]
     client = [
         cell(w[index], word_rows_cell(f'{{{{{field}}}}}', index, WORD_ROW_FIELDS),

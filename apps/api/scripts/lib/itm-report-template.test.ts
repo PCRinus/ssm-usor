@@ -111,6 +111,7 @@ describe('the Brașov report template', () => {
     expect(text).not.toContain('14.03.2019');
     expect(text).toContain('Semestrul I / Anul 2026');
     for (const row of sampleReport.rows) expect(text).toContain(row.values.beneficiary!);
+    expect(wordsIn(text, 'X') - wordsIn(documentText(brasov), 'X')).toBe(sampleReport.rows.length);
     expect(text).toContain('20,5');
     expect(text).toContain('Radu Probescu');
     expect(text).not.toContain('{{');
