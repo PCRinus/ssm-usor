@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { type ClientFileType, maxClientFileBytes } from './client-files';
-import { countyCodeSchema } from './counties';
+import { nullableCountyCodeSchema } from './counties';
 import { workerFactsPatchSchema, workerFactsSchema } from './worker-facts';
 
 export const workAccidentKinds = [
@@ -73,7 +73,7 @@ const workplace = z
       companyName: text(300),
       address: text(500),
       // Left out on an update, the stored county stays.
-      countyCode: countyCodeSchema.nullable().optional(),
+      countyCode: nullableCountyCodeSchema.optional(),
     }),
   ])
   .meta({ id: 'WorkAccidentPlace' });
@@ -84,14 +84,14 @@ const casePlace = z
       type: z.literal('client_workplace'),
       workplaceId: z.uuid(),
       name: z.string(),
-      countyCode: countyCodeSchema.nullable(),
+      countyCode: nullableCountyCodeSchema,
       archived: z.boolean(),
     }),
     z.object({
       type: z.literal('other'),
       companyName: z.string(),
       address: z.string(),
-      countyCode: countyCodeSchema.nullable(),
+      countyCode: nullableCountyCodeSchema,
     }),
   ])
   .meta({ id: 'WorkAccidentCasePlace' });

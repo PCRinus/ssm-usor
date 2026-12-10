@@ -732,58 +732,6 @@ export interface DashboardSummary {
   contracts: DashboardSummaryContracts;
 }
 
-/**
- * @nullable
- */
-export type ClientListResponseItemsItemCountyCode =
-  | (typeof ClientListResponseItemsItemCountyCode)[keyof typeof ClientListResponseItemsItemCountyCode]
-  | null;
-
-export const ClientListResponseItemsItemCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type ClientListResponseItemsItemStage =
   (typeof ClientListResponseItemsItemStage)[keyof typeof ClientListResponseItemsItemStage];
 
@@ -870,6 +818,53 @@ export type ClientListResponseItemsItemTraining = {
   nextDueOn: string | null;
 } | null;
 
+export type CountyCode = (typeof CountyCode)[keyof typeof CountyCode];
+
+export const CountyCode = {
+  AB: 'AB',
+  AR: 'AR',
+  AG: 'AG',
+  BC: 'BC',
+  BH: 'BH',
+  BN: 'BN',
+  BT: 'BT',
+  BV: 'BV',
+  BR: 'BR',
+  B: 'B',
+  BZ: 'BZ',
+  CS: 'CS',
+  CL: 'CL',
+  CJ: 'CJ',
+  CT: 'CT',
+  CV: 'CV',
+  DB: 'DB',
+  DJ: 'DJ',
+  GL: 'GL',
+  GR: 'GR',
+  GJ: 'GJ',
+  HR: 'HR',
+  HD: 'HD',
+  IL: 'IL',
+  IS: 'IS',
+  IF: 'IF',
+  MM: 'MM',
+  MH: 'MH',
+  MS: 'MS',
+  NT: 'NT',
+  OT: 'OT',
+  PH: 'PH',
+  SM: 'SM',
+  SJ: 'SJ',
+  SB: 'SB',
+  SV: 'SV',
+  TR: 'TR',
+  TM: 'TM',
+  TL: 'TL',
+  VS: 'VS',
+  VL: 'VL',
+  VN: 'VN',
+} as const;
+
 export type ClientListResponseItemsItem = {
   id: string;
   legalName: string;
@@ -879,8 +874,7 @@ export type ClientListResponseItemsItem = {
   caenCode: string | null;
   /** @nullable */
   tradeRegisterNumber: string | null;
-  /** @nullable */
-  countyCode: ClientListResponseItemsItemCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -936,57 +930,6 @@ export interface ClientListResponse {
   unfilteredTotal: number;
 }
 
-/**
- * @nullable
- */
-export type ClientResponseClientCountyCode =
-  (typeof ClientResponseClientCountyCode)[keyof typeof ClientResponseClientCountyCode] | null;
-
-export const ClientResponseClientCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type ClientResponseClientStage =
   (typeof ClientResponseClientStage)[keyof typeof ClientResponseClientStage];
 
@@ -1020,8 +963,7 @@ export type ClientResponseClient = {
   caenCode: string | null;
   /** @nullable */
   tradeRegisterNumber: string | null;
-  /** @nullable */
-  countyCode: ClientResponseClientCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -1054,57 +996,6 @@ export interface ClientResponse {
   canDelete: boolean;
 }
 
-/**
- * @nullable
- */
-export type CreateClientRequestCountyCode =
-  (typeof CreateClientRequestCountyCode)[keyof typeof CreateClientRequestCountyCode] | null;
-
-export const CreateClientRequestCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type CreateClientRequestStage =
   (typeof CreateClientRequestStage)[keyof typeof CreateClientRequestStage];
 
@@ -1136,8 +1027,7 @@ export interface CreateClientRequest {
    * @nullable
    */
   tradeRegisterNumber?: string | null;
-  /** @nullable */
-  countyCode?: CreateClientRequestCountyCode;
+  countyCode?: CountyCode | null;
   /**
    * @minLength 1
    * @maxLength 120
@@ -1396,57 +1286,6 @@ export interface ClientOverviewResponse {
   overview: ClientOverviewResponseOverview;
 }
 
-/**
- * @nullable
- */
-export type UpdateClientRequestCountyCode =
-  (typeof UpdateClientRequestCountyCode)[keyof typeof UpdateClientRequestCountyCode] | null;
-
-export const UpdateClientRequestCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export interface UpdateClientRequest {
   /**
    * @minLength 2
@@ -1470,8 +1309,7 @@ export interface UpdateClientRequest {
    * @nullable
    */
   tradeRegisterNumber?: string | null;
-  /** @nullable */
-  countyCode?: UpdateClientRequestCountyCode;
+  countyCode?: CountyCode | null;
   /**
    * @minLength 1
    * @maxLength 120
@@ -1524,58 +1362,6 @@ export interface SaveClientOwnerNotesRequest {
   body: string;
 }
 
-/**
- * @nullable
- */
-export type CompanyLookupResponseCompanyCountyCode =
-  | (typeof CompanyLookupResponseCompanyCountyCode)[keyof typeof CompanyLookupResponseCompanyCountyCode]
-  | null;
-
-export const CompanyLookupResponseCompanyCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type CompanyLookupResponseCompany = {
   cui: string;
   legalName: string;
@@ -1584,8 +1370,7 @@ export type CompanyLookupResponseCompany = {
   caenCode: string | null;
   /** @nullable */
   tradeRegisterNumber: string | null;
-  /** @nullable */
-  countyCode: CompanyLookupResponseCompanyCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -6616,58 +6401,6 @@ export interface ApplyEvaluationProfileRequest {
   profileId: string;
 }
 
-/**
- * @nullable
- */
-export type OrganizationCompanyDetailsResponseCompanyDetailsCountyCode =
-  | (typeof OrganizationCompanyDetailsResponseCompanyDetailsCountyCode)[keyof typeof OrganizationCompanyDetailsResponseCompanyDetailsCountyCode]
-  | null;
-
-export const OrganizationCompanyDetailsResponseCompanyDetailsCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type OrganizationCompanyDetailsResponseCompanyDetails = {
   /** @nullable */
   legalName: string | null;
@@ -6678,8 +6411,7 @@ export type OrganizationCompanyDetailsResponseCompanyDetails = {
   tradeRegisterNumber: string | null;
   /** @nullable */
   tradeRegisterDate: string | null;
-  /** @nullable */
-  countyCode: OrganizationCompanyDetailsResponseCompanyDetailsCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -6704,58 +6436,6 @@ export interface OrganizationCompanyDetailsResponse {
   companyDetails: OrganizationCompanyDetailsResponseCompanyDetails;
 }
 
-/**
- * @nullable
- */
-export type UpdateOrganizationCompanyDetailsRequestCountyCode =
-  | (typeof UpdateOrganizationCompanyDetailsRequestCountyCode)[keyof typeof UpdateOrganizationCompanyDetailsRequestCountyCode]
-  | null;
-
-export const UpdateOrganizationCompanyDetailsRequestCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export interface UpdateOrganizationCompanyDetailsRequest {
   /**
    * @minLength 2
@@ -6778,8 +6458,7 @@ export interface UpdateOrganizationCompanyDetailsRequest {
   tradeRegisterNumber?: string | null;
   /** @nullable */
   tradeRegisterDate?: string | null;
-  /** @nullable */
-  countyCode?: UpdateOrganizationCompanyDetailsRequestCountyCode;
+  countyCode?: CountyCode | null;
   /**
    * @minLength 1
    * @maxLength 120
@@ -7033,58 +6712,6 @@ export interface UpdateClientDocumentDetailsRequest {
   trainingDayTo?: number | null;
 }
 
-/**
- * @nullable
- */
-export type WorkplaceListResponseItemsItemCountyCode =
-  | (typeof WorkplaceListResponseItemsItemCountyCode)[keyof typeof WorkplaceListResponseItemsItemCountyCode]
-  | null;
-
-export const WorkplaceListResponseItemsItemCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type WorkplaceListResponseItemsItemKind =
   (typeof WorkplaceListResponseItemsItemKind)[keyof typeof WorkplaceListResponseItemsItemKind];
 
@@ -7115,8 +6742,7 @@ export type WorkplaceListResponseItemsItem = {
   name: string;
   isRegisteredOffice: boolean;
   officeHasActivity: boolean;
-  /** @nullable */
-  countyCode: WorkplaceListResponseItemsItemCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -7150,58 +6776,6 @@ export interface WorkplaceListResponse {
   unassignedEmployeeCount: number;
 }
 
-/**
- * @nullable
- */
-export type WorkplaceResponseWorkplaceCountyCode =
-  | (typeof WorkplaceResponseWorkplaceCountyCode)[keyof typeof WorkplaceResponseWorkplaceCountyCode]
-  | null;
-
-export const WorkplaceResponseWorkplaceCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type WorkplaceResponseWorkplaceKind =
   (typeof WorkplaceResponseWorkplaceKind)[keyof typeof WorkplaceResponseWorkplaceKind];
 
@@ -7232,8 +6806,7 @@ export type WorkplaceResponseWorkplace = {
   name: string;
   isRegisteredOffice: boolean;
   officeHasActivity: boolean;
-  /** @nullable */
-  countyCode: WorkplaceResponseWorkplaceCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -7262,57 +6835,6 @@ export type WorkplaceResponseWorkplace = {
 export interface WorkplaceResponse {
   workplace: WorkplaceResponseWorkplace;
 }
-
-/**
- * @nullable
- */
-export type WorkplaceRequestCountyCode =
-  (typeof WorkplaceRequestCountyCode)[keyof typeof WorkplaceRequestCountyCode] | null;
-
-export const WorkplaceRequestCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
 
 export type WorkplaceRequestKind = (typeof WorkplaceRequestKind)[keyof typeof WorkplaceRequestKind];
 
@@ -7344,8 +6866,7 @@ export interface WorkplaceRequest {
   name: string;
   isRegisteredOffice?: boolean;
   officeHasActivity?: boolean;
-  /** @nullable */
-  countyCode?: WorkplaceRequestCountyCode;
+  countyCode?: CountyCode | null;
   /**
    * @minLength 1
    * @maxLength 120
@@ -14451,54 +13972,6 @@ export interface SendServiceContractRequest {
   note?: string | null;
 }
 
-export type RadarListResponseItemsItemCountyCode =
-  (typeof RadarListResponseItemsItemCountyCode)[keyof typeof RadarListResponseItemsItemCountyCode];
-
-export const RadarListResponseItemsItemCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type RadarListResponseItemsItemPositionPrecision =
   (typeof RadarListResponseItemsItemPositionPrecision)[keyof typeof RadarListResponseItemsItemPositionPrecision];
 
@@ -14590,51 +14063,7 @@ export type RadarListResponseItemsItemSignalsItem =
         openPositions: number;
         /** @nullable */
         workLocality: string | null;
-        /** @nullable */
-        workCountyCode:
-          | 'AB'
-          | 'AR'
-          | 'AG'
-          | 'BC'
-          | 'BH'
-          | 'BN'
-          | 'BT'
-          | 'BV'
-          | 'BR'
-          | 'B'
-          | 'BZ'
-          | 'CS'
-          | 'CL'
-          | 'CJ'
-          | 'CT'
-          | 'CV'
-          | 'DB'
-          | 'DJ'
-          | 'GL'
-          | 'GR'
-          | 'GJ'
-          | 'HR'
-          | 'HD'
-          | 'IL'
-          | 'IS'
-          | 'IF'
-          | 'MM'
-          | 'MH'
-          | 'MS'
-          | 'NT'
-          | 'OT'
-          | 'PH'
-          | 'SM'
-          | 'SJ'
-          | 'SB'
-          | 'SV'
-          | 'TR'
-          | 'TM'
-          | 'TL'
-          | 'VS'
-          | 'VL'
-          | 'VN'
-          | null;
+        workCountyCode: CountyCode | null;
         offerId: number;
         /**
          * @minimum 0
@@ -14645,51 +14074,7 @@ export type RadarListResponseItemsItemSignalsItem =
         employeesYear?: number | null;
         /** @nullable */
         registeredOn?: string | null;
-        /** @nullable */
-        registeredCountyCode?:
-          | 'AB'
-          | 'AR'
-          | 'AG'
-          | 'BC'
-          | 'BH'
-          | 'BN'
-          | 'BT'
-          | 'BV'
-          | 'BR'
-          | 'B'
-          | 'BZ'
-          | 'CS'
-          | 'CL'
-          | 'CJ'
-          | 'CT'
-          | 'CV'
-          | 'DB'
-          | 'DJ'
-          | 'GL'
-          | 'GR'
-          | 'GJ'
-          | 'HR'
-          | 'HD'
-          | 'IL'
-          | 'IS'
-          | 'IF'
-          | 'MM'
-          | 'MH'
-          | 'MS'
-          | 'NT'
-          | 'OT'
-          | 'PH'
-          | 'SM'
-          | 'SJ'
-          | 'SB'
-          | 'SV'
-          | 'TR'
-          | 'TM'
-          | 'TL'
-          | 'VS'
-          | 'VL'
-          | 'VN'
-          | null;
+        registeredCountyCode?: CountyCode | null;
       };
       happenedOn: string;
       strength: 1 | 2;
@@ -14764,7 +14149,7 @@ export type RadarListResponseItemsItem = {
   /** @nullable */
   legalForm: string | null;
   locality: string;
-  countyCode: RadarListResponseItemsItemCountyCode;
+  countyCode: CountyCode;
   /** @nullable */
   addressLine: string | null;
   /** @nullable */
@@ -14818,54 +14203,6 @@ export type RadarListResponsePointsItem = {
   kind: RadarListResponsePointsItemKind;
 };
 
-export type RadarListResponseSettingsCountyCodesItem =
-  (typeof RadarListResponseSettingsCountyCodesItem)[keyof typeof RadarListResponseSettingsCountyCodesItem];
-
-export const RadarListResponseSettingsCountyCodesItem = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 /**
  * @nullable
  */
@@ -14894,7 +14231,7 @@ export const RadarListResponseSettingsDisabledKindsItem = {
 
 export type RadarListResponseSettings = {
   /** @maxItems 42 */
-  countyCodes: RadarListResponseSettingsCountyCodesItem[];
+  countyCodes: CountyCode[];
   /** @nullable */
   office: RadarListResponseSettingsOffice;
   disabledKinds: RadarListResponseSettingsDisabledKindsItem[];
@@ -14916,54 +14253,6 @@ export interface RadarListResponse {
   /** @nullable */
   newSince: string | null;
 }
-
-export type RadarSettingsCountyCodesItem =
-  (typeof RadarSettingsCountyCodesItem)[keyof typeof RadarSettingsCountyCodesItem];
-
-export const RadarSettingsCountyCodesItem = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
 
 /**
  * @nullable
@@ -14993,59 +14282,11 @@ export const RadarSettingsDisabledKindsItem = {
 
 export interface RadarSettings {
   /** @maxItems 42 */
-  countyCodes: RadarSettingsCountyCodesItem[];
+  countyCodes: CountyCode[];
   /** @nullable */
   office: RadarSettingsOffice;
   disabledKinds: RadarSettingsDisabledKindsItem[];
 }
-
-export type SaveRadarSettingsRequestCountyCodesItem =
-  (typeof SaveRadarSettingsRequestCountyCodesItem)[keyof typeof SaveRadarSettingsRequestCountyCodesItem];
-
-export const SaveRadarSettingsRequestCountyCodesItem = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
 
 /**
  * @nullable
@@ -15078,7 +14319,7 @@ export interface SaveRadarSettingsRequest {
    * @minItems 1
    * @maxItems 42
    */
-  countyCodes: SaveRadarSettingsRequestCountyCodesItem[];
+  countyCodes: CountyCode[];
   /** @nullable */
   office: SaveRadarSettingsRequestOffice;
   disabledKinds: SaveRadarSettingsRequestDisabledKindsItem[];
@@ -15241,58 +14482,6 @@ export interface ItmReportListResponse {
   items: ItmReportListResponseItemsItem[];
 }
 
-/**
- * @nullable
- */
-export type ItmReportResponseReportHeaderCountyCode =
-  | (typeof ItmReportResponseReportHeaderCountyCode)[keyof typeof ItmReportResponseReportHeaderCountyCode]
-  | null;
-
-export const ItmReportResponseReportHeaderCountyCode = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
-} as const;
-
 export type ItmReportResponseReportHeaderMissingItem =
   (typeof ItmReportResponseReportHeaderMissingItem)[keyof typeof ItmReportResponseReportHeaderMissingItem];
 
@@ -15317,8 +14506,7 @@ export const ItmReportResponseReportHeaderMissingItem = {
 export type ItmReportResponseReportHeader = {
   /** @nullable */
   organizationName: string | null;
-  /** @nullable */
-  countyCode: ItmReportResponseReportHeaderCountyCode;
+  countyCode: CountyCode | null;
   /** @nullable */
   locality: string | null;
   /** @nullable */
@@ -19317,102 +18505,14 @@ export type WorkAccidentCasePlace =
       type: 'client_workplace';
       workplaceId: string;
       name: string;
-      /** @nullable */
-      countyCode:
-        | 'AB'
-        | 'AR'
-        | 'AG'
-        | 'BC'
-        | 'BH'
-        | 'BN'
-        | 'BT'
-        | 'BV'
-        | 'BR'
-        | 'B'
-        | 'BZ'
-        | 'CS'
-        | 'CL'
-        | 'CJ'
-        | 'CT'
-        | 'CV'
-        | 'DB'
-        | 'DJ'
-        | 'GL'
-        | 'GR'
-        | 'GJ'
-        | 'HR'
-        | 'HD'
-        | 'IL'
-        | 'IS'
-        | 'IF'
-        | 'MM'
-        | 'MH'
-        | 'MS'
-        | 'NT'
-        | 'OT'
-        | 'PH'
-        | 'SM'
-        | 'SJ'
-        | 'SB'
-        | 'SV'
-        | 'TR'
-        | 'TM'
-        | 'TL'
-        | 'VS'
-        | 'VL'
-        | 'VN'
-        | null;
+      countyCode: CountyCode | null;
       archived: boolean;
     }
   | {
       type: 'other';
       companyName: string;
       address: string;
-      /** @nullable */
-      countyCode:
-        | 'AB'
-        | 'AR'
-        | 'AG'
-        | 'BC'
-        | 'BH'
-        | 'BN'
-        | 'BT'
-        | 'BV'
-        | 'BR'
-        | 'B'
-        | 'BZ'
-        | 'CS'
-        | 'CL'
-        | 'CJ'
-        | 'CT'
-        | 'CV'
-        | 'DB'
-        | 'DJ'
-        | 'GL'
-        | 'GR'
-        | 'GJ'
-        | 'HR'
-        | 'HD'
-        | 'IL'
-        | 'IS'
-        | 'IF'
-        | 'MM'
-        | 'MH'
-        | 'MS'
-        | 'NT'
-        | 'OT'
-        | 'PH'
-        | 'SM'
-        | 'SJ'
-        | 'SB'
-        | 'SV'
-        | 'TR'
-        | 'TM'
-        | 'TL'
-        | 'VS'
-        | 'VL'
-        | 'VN'
-        | null;
+      countyCode: CountyCode | null;
     };
 
 export type WorkAccidentCaseStart =
@@ -19880,51 +18980,7 @@ export type WorkAccidentPlace =
        * @maxLength 500
        */
       address: string;
-      /** @nullable */
-      countyCode?:
-        | 'AB'
-        | 'AR'
-        | 'AG'
-        | 'BC'
-        | 'BH'
-        | 'BN'
-        | 'BT'
-        | 'BV'
-        | 'BR'
-        | 'B'
-        | 'BZ'
-        | 'CS'
-        | 'CL'
-        | 'CJ'
-        | 'CT'
-        | 'CV'
-        | 'DB'
-        | 'DJ'
-        | 'GL'
-        | 'GR'
-        | 'GJ'
-        | 'HR'
-        | 'HD'
-        | 'IL'
-        | 'IS'
-        | 'IF'
-        | 'MM'
-        | 'MH'
-        | 'MS'
-        | 'NT'
-        | 'OT'
-        | 'PH'
-        | 'SM'
-        | 'SJ'
-        | 'SB'
-        | 'SV'
-        | 'TR'
-        | 'TM'
-        | 'TL'
-        | 'VS'
-        | 'VL'
-        | 'VN'
-        | null;
+      countyCode?: CountyCode | null;
     };
 
 export interface CreateWorkAccidentRequest {
@@ -20723,7 +19779,7 @@ export type ListClientsParams = {
    * @minItems 1
    * @maxItems 50
    */
-  county?: ListClientsCountyItem[];
+  county?: CountyCode[];
   /**
    * @minItems 1
    * @maxItems 50
@@ -20809,54 +19865,6 @@ export const ListClientsAttentionItem = {
   missingBasicData: 'missingBasicData',
   signaturesPending: 'signaturesPending',
   testsPending: 'testsPending',
-} as const;
-
-export type ListClientsCountyItem =
-  (typeof ListClientsCountyItem)[keyof typeof ListClientsCountyItem];
-
-export const ListClientsCountyItem = {
-  AB: 'AB',
-  AR: 'AR',
-  AG: 'AG',
-  BC: 'BC',
-  BH: 'BH',
-  BN: 'BN',
-  BT: 'BT',
-  BV: 'BV',
-  BR: 'BR',
-  B: 'B',
-  BZ: 'BZ',
-  CS: 'CS',
-  CL: 'CL',
-  CJ: 'CJ',
-  CT: 'CT',
-  CV: 'CV',
-  DB: 'DB',
-  DJ: 'DJ',
-  GL: 'GL',
-  GR: 'GR',
-  GJ: 'GJ',
-  HR: 'HR',
-  HD: 'HD',
-  IL: 'IL',
-  IS: 'IS',
-  IF: 'IF',
-  MM: 'MM',
-  MH: 'MH',
-  MS: 'MS',
-  NT: 'NT',
-  OT: 'OT',
-  PH: 'PH',
-  SM: 'SM',
-  SJ: 'SJ',
-  SB: 'SB',
-  SV: 'SV',
-  TR: 'TR',
-  TM: 'TM',
-  TL: 'TL',
-  VS: 'VS',
-  VL: 'VL',
-  VN: 'VN',
 } as const;
 
 export type ListClientsContractItem =

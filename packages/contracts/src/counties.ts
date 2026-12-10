@@ -52,7 +52,11 @@ export const countyCodes = romanianCounties.map((county) => county.code) as [
   ...(typeof romanianCounties)[number]['code'][],
 ];
 
-export const countyCodeSchema = z.enum(countyCodes);
+export const countyCodeSchema = z.enum(countyCodes).meta({ id: 'CountyCode' });
+
+// Union rather than `.nullable()`: OpenAPI generation would otherwise mark the shared
+// CountyCode component itself nullable.
+export const nullableCountyCodeSchema = z.union([countyCodeSchema, z.null()]);
 
 export type CountyCode = z.infer<typeof countyCodeSchema>;
 

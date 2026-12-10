@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { countyCodes, countyCodeSchema } from './counties';
+import { countyCodes, countyCodeSchema, nullableCountyCodeSchema } from './counties';
 import { defaultPageSize, listSearchSchema, maxPageSize, pageSchema } from './list';
 
 // ADR 049. The kinds and sources are the database's checks on radar_signals.
@@ -23,7 +23,7 @@ export const radarHiringFactsSchema = z.object({
   occupation: z.string(),
   openPositions: z.int().min(0),
   workLocality: z.string().nullable(),
-  workCountyCode: countyCodeSchema.nullable(),
+  workCountyCode: nullableCountyCodeSchema,
   offerId: z.int(),
   // What tells a new or small employer from an established one (ADR 049); missing on offers the
   // import has not looked up. `employees` is from the last balance sheet, of `employeesYear`.
@@ -31,7 +31,7 @@ export const radarHiringFactsSchema = z.object({
   employeesYear: z.int().nullable().optional(),
   registeredOn: isoDate.nullable().optional(),
   // Of the registered office; another county than workCountyCode means a new site.
-  registeredCountyCode: countyCodeSchema.nullable().optional(),
+  registeredCountyCode: nullableCountyCodeSchema.optional(),
 });
 
 export const radarNewFirmFactsSchema = z.object({
