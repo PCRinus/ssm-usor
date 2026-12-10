@@ -14705,6 +14705,51 @@ export type ItmReportResponseReportSigning = {
   slots: ItmReportResponseReportSigningSlotsItem[];
 } | null;
 
+export type ItmReportResponseReportVoidedSigningSlotsItemSlot =
+  (typeof ItmReportResponseReportVoidedSigningSlotsItemSlot)[keyof typeof ItmReportResponseReportVoidedSigningSlotsItemSlot];
+
+export const ItmReportResponseReportVoidedSigningSlotsItemSlot = {
+  legal_representative: 'legal_representative',
+  head_of_service: 'head_of_service',
+} as const;
+
+export type ItmReportResponseReportVoidedSigningSlotsItemState =
+  (typeof ItmReportResponseReportVoidedSigningSlotsItemState)[keyof typeof ItmReportResponseReportVoidedSigningSlotsItemState];
+
+export const ItmReportResponseReportVoidedSigningSlotsItemState = {
+  pending: 'pending',
+  signed: 'signed',
+  paper: 'paper',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportVoidedSigningSlotsItemSigner = {
+  accountId: string;
+  name: string;
+} | null;
+
+export type ItmReportResponseReportVoidedSigningSlotsItem = {
+  slot: ItmReportResponseReportVoidedSigningSlotsItemSlot;
+  state: ItmReportResponseReportVoidedSigningSlotsItemState;
+  /** @nullable */
+  signer: ItmReportResponseReportVoidedSigningSlotsItemSigner;
+  /** @nullable */
+  signedAt: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportVoidedSigning = {
+  /** @minimum 1 */
+  round: number;
+  startedAt: string;
+  voidedAt: string;
+  slots: ItmReportResponseReportVoidedSigningSlotsItem[];
+} | null;
+
 export type ItmReportFormat = (typeof ItmReportFormat)[keyof typeof ItmReportFormat];
 
 export const ItmReportFormat = {
@@ -14738,6 +14783,8 @@ export type ItmReportResponseReport = {
   totals: ItmReportResponseReportTotals;
   /** @nullable */
   signing: ItmReportResponseReportSigning;
+  /** @nullable */
+  voidedSigning: ItmReportResponseReportVoidedSigning;
 };
 
 export interface ItmReportResponse {
@@ -14861,6 +14908,8 @@ export const ItmReportSigningProposalsResponseProposalsItemSlot = {
 export type ItmReportSigningProposalsResponseProposalsItemSigner = {
   accountId: string;
   name: string;
+  /** @nullable */
+  email: string | null;
 } | null;
 
 /**
@@ -14878,6 +14927,8 @@ export const ItmReportSigningProposalsResponseProposalsItemUnmatched = {
 
 export type ItmReportSigningProposalsResponseProposalsItem = {
   slot: ItmReportSigningProposalsResponseProposalsItemSlot;
+  /** @nullable */
+  printedName: string | null;
   /** @nullable */
   signer: ItmReportSigningProposalsResponseProposalsItemSigner;
   /** @nullable */
@@ -14897,6 +14948,11 @@ export const StartItmReportSigningRequestConfirmedItem = {
 } as const;
 
 export interface StartItmReportSigningRequest {
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  replacingRound: number | null;
   /**
    * @minItems 1
    * @maxItems 2
@@ -20907,6 +20963,7 @@ export const ListMySignaturesKindItem = {
   periodic: 'periodic',
   supplementary: 'supplementary',
   test: 'test',
+  itm_report: 'itm_report',
 } as const;
 
 export type ListClientSignatureRequestsParams = {
@@ -47638,7 +47695,7 @@ export const getStartItmReportSigningUrl = (year: number, half: number) => {
 };
 
 /**
- * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.
+ * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.
  * @summary Start signing a report
  */
 export const startItmReportSigning = async (
@@ -47705,7 +47762,7 @@ export type StartItmReportSigningMutationVariables = {
 };
 
 /**
- * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.
+ * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.
  * @summary Start signing a report
  */
 export const useStartItmReportSigning = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -51735,7 +51792,7 @@ export const getListMySignaturesUrl = (params?: ListMySignaturesParams) => {
 };
 
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export const listMySignatures = async (
@@ -51780,7 +51837,7 @@ export type ListMySignaturesQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ListMySignaturesQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<
@@ -51803,7 +51860,7 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<
@@ -51826,7 +51883,7 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<
@@ -51841,7 +51898,7 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<

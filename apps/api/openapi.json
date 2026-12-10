@@ -23536,6 +23536,61 @@
                   }
                 },
                 "required": ["round", "startedAt", "complete", "slots"]
+              },
+              "voidedSigning": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "voidedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "enum": ["legal_representative", "head_of_service"]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["pending", "signed", "paper"]
+                        },
+                        "signer": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "accountId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["accountId", "name"]
+                        },
+                        "signedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": ["slot", "state", "signer", "signedAt"]
+                    }
+                  }
+                },
+                "required": ["round", "startedAt", "voidedAt", "slots"]
               }
             },
             "required": [
@@ -23553,7 +23608,8 @@
               "header",
               "rows",
               "totals",
-              "signing"
+              "signing",
+              "voidedSigning"
             ]
           }
         },
@@ -23813,6 +23869,10 @@
                   "type": "string",
                   "enum": ["legal_representative", "head_of_service"]
                 },
+                "printedName": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "signer": {
                   "type": "object",
                   "nullable": true,
@@ -23823,9 +23883,13 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
-                  "required": ["accountId", "name"]
+                  "required": ["accountId", "name", "email"]
                 },
                 "unmatched": {
                   "type": "string",
@@ -23833,7 +23897,7 @@
                   "enum": ["no_name", "no_member", "several_members", null]
                 }
               },
-              "required": ["slot", "signer", "unmatched"]
+              "required": ["slot", "printedName", "signer", "unmatched"]
             }
           }
         },
@@ -23842,6 +23906,11 @@
       "StartItmReportSigningRequest": {
         "type": "object",
         "properties": {
+          "replacingRound": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          },
           "confirmed": {
             "type": "array",
             "items": {
@@ -23852,7 +23921,7 @@
             "maxItems": 2
           }
         },
-        "required": ["confirmed"]
+        "required": ["replacingRound", "confirmed"]
       },
       "BillingOverview": {
         "type": "object",
@@ -59337,7 +59406,7 @@
         ],
         "operationId": "startItmReportSigning",
         "summary": "Start signing a report",
-        "description": "Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.",
+        "description": "Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.",
         "parameters": [
           {
             "schema": {
@@ -59410,7 +59479,7 @@
             }
           },
           "409": {
-            "description": "The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), signing has already started (`itm_report_signing_started`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the report changed while the PDF was being drawn (`itm_report_changed`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), a request of the live round still waits (`itm_report_signing_started`), both slots are signed (`itm_report_signed`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the live round is not `replacingRound` or the report changed while the PDF was being drawn (`itm_report_changed`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -66432,7 +66501,7 @@
       "get": {
         "operationId": "listMySignatures",
         "summary": "The signed-in member's pending signatures, one row per training or test sheet",
-        "description": "For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.",
+        "description": "For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.",
         "security": [
           {
             "bearerAuth": []
@@ -66522,7 +66591,14 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["introductory_general", "workplace", "periodic", "supplementary", "test"]
+                "enum": [
+                  "introductory_general",
+                  "workplace",
+                  "periodic",
+                  "supplementary",
+                  "test",
+                  "itm_report"
+                ]
               },
               "minItems": 1,
               "maxItems": 50

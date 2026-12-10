@@ -1146,6 +1146,16 @@ describe('the Semnături place', () => {
     expect(runtime.router.state.location.searchStr).toContain('kind=periodic&kind=test');
   });
 
+  it('offers the ITM report among what is signed, and asks the API for it', async () => {
+    mockApi({ 'GET /me/signatures': () => signaturePage([signatureRow()]) });
+    mount('/semnaturi?kind=itm_report');
+    await screen.findAllByTestId('signatures-row');
+
+    expect(requests('GET', '/me/signatures').at(-1)!.url.searchParams.getAll('kind')).toEqual([
+      'itm_report',
+    ]);
+  });
+
   it('says when nothing matches the filters, and clears them', async () => {
     mockApi({
       'GET /me/signatures': (url) =>
@@ -2249,6 +2259,157 @@ describe('signing from the Semnături place', () => {
     expect(requests('POST', sessionPath).map((call) => call.body)).toEqual([
       { requestIds: mixed.map((item) => item.id) },
     ]);
+  });
+
+  it('lists the ITM report as a row of its own and signs it in the same session as a training', async () => {
+    const reportRequestId = '77777777-8888-4999-8aaa-bbbbbbbbbbbb';
+    const reportRow = {
+      id: '88888888-9999-4aaa-8bbb-cccccccccccc',
+      kind: 'itm_report',
+      semester: { year: 2026, half: 2 },
+      day: '2026-12-31',
+      slots: ['head_of_service'],
+      issuedAt: '2027-01-08T09:00:00.000Z',
+      signatures: 1,
+      requests: [{ id: reportRequestId, slot: 'head_of_service' }],
+    };
+    const training = signatureRow({
+      slots: ['trainer'],
+      signatures: 1,
+      workers: [worker(employeeId, 'Popescu', 'Ion', [{ id: firstId, slot: 'trainer' }])],
+    });
+    let listed = [reportRow, training];
+    const { user, dialog } = await openSigning({
+      'GET /me/signatures': () => signaturePage(listed),
+      [`POST ${sessionPath}`]: session,
+      [`POST ${signPath}`]: () => {
+        listed = [];
+        return Response.json({
+          signed: [
+            { requestId: reportRequestId, agreementState: null },
+            { requestId: firstId, agreementState: null },
+          ],
+          failed: [],
+          agreements: [],
+          statements: [],
+        });
+      },
+    });
+
+    expect(within(dialog).getByRole('heading').textContent).toBe(
+      'Semnezi 1 instruire și raportul pentru ITM'
+    );
+    const items = within(dialog).getAllByTestId('signing-item');
+    expect(items.map((item) => item.dataset.kind)).toEqual(['itm_report', 'training_record']);
+    expect(items[0]!.textContent).toBe(
+      'Raportul semestrial pentru ITMSemestrul II 2026 · semnezi ca conducătorul serviciului extern'
+    );
+    const code = await askForCode(user, dialog);
+    expect(requests('POST', sessionPath).map((call) => call.body)).toEqual([
+      { requestIds: [reportRequestId, firstId] },
+    ]);
+    await user.type(code, '123456');
+    await user.click(within(dialog).getByTestId('signing-submit'));
+    expect((await within(dialog).findByTestId('signing-result-summary')).textContent).toBe(
+      'Ai semnat 1 instruire și raportul pentru ITM. Semnăturile sunt pe fișele lucrătorilor și pe raport.'
+    );
+  });
+
+  const reportRow = (id: string, half: 1 | 2, requests: { id: string; slot: string }[]) => ({
+    id,
+    kind: 'itm_report',
+    semester: { year: 2026, half },
+    day: half === 1 ? '2026-06-30' : '2026-12-31',
+    slots: requests.map((request) => request.slot),
+    issuedAt: '2027-01-08T09:00:00.000Z',
+    signatures: requests.length,
+    requests,
+  });
+
+  it.each([
+    [
+      'the reports of two semesters as two',
+      [
+        reportRow('88888888-9999-4aaa-8bbb-ccccccccccc1', 1, [
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb1', slot: 'head_of_service' },
+        ]),
+        reportRow('88888888-9999-4aaa-8bbb-ccccccccccc2', 2, [
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb2', slot: 'head_of_service' },
+        ]),
+      ],
+      'Semnezi 2 rapoarte pentru ITM',
+      'Ai semnat 2 rapoarte pentru ITM. Semnăturile sunt pe rapoarte.',
+    ],
+    [
+      'one report signed in both slots as one',
+      [
+        reportRow('88888888-9999-4aaa-8bbb-ccccccccccc3', 2, [
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb3', slot: 'legal_representative' },
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb4', slot: 'head_of_service' },
+        ]),
+      ],
+      'Semnezi raportul pentru ITM',
+      'Ai semnat raportul pentru ITM. Semnăturile sunt pe raport.',
+    ],
+  ])('counts %s', async (_, rows, heading, summary) => {
+    const ids = rows.flatMap((row) => row.requests.map((request) => request.id));
+    let listed: Record<string, unknown>[] = rows;
+    const { user, dialog } = await openSigning({
+      'GET /me/signatures': () => signaturePage(listed),
+      [`POST ${sessionPath}`]: session,
+      [`POST ${signPath}`]: () => {
+        listed = [];
+        return Response.json({
+          signed: ids.map((requestId) => ({ requestId, agreementState: null })),
+          failed: [],
+          agreements: [],
+          statements: [],
+        });
+      },
+    });
+
+    expect(within(dialog).getByRole('heading').textContent).toBe(heading);
+    const code = await askForCode(user, dialog);
+    await user.type(code, '123456');
+    await user.click(within(dialog).getByTestId('signing-submit'));
+    expect((await within(dialog).findByTestId('signing-result-summary')).textContent).toBe(summary);
+  });
+
+  it('shows the ITM report in the list with the same columns', async () => {
+    mockApi({
+      'GET /me/signatures': () =>
+        signaturePage([
+          {
+            id: '88888888-9999-4aaa-8bbb-cccccccccccc',
+            kind: 'itm_report',
+            semester: { year: 2026, half: 2 },
+            day: '2026-12-31',
+            slots: ['legal_representative', 'head_of_service'],
+            issuedAt: '2027-01-08T09:00:00.000Z',
+            signatures: 2,
+            requests: [
+              { id: '77777777-8888-4999-8aaa-bbbbbbbbbbbb', slot: 'legal_representative' },
+              { id: '99999999-aaaa-4bbb-8ccc-dddddddddddd', slot: 'head_of_service' },
+            ],
+          },
+        ]),
+    });
+    mount('/semnaturi');
+
+    const row = await screen.findByTestId('signatures-row');
+    const cells = within(row).getAllByRole('cell');
+    expect(cells.map((cell) => cell.textContent).slice(-6)).toEqual([
+      '31 dec. 2026',
+      'Raportul semestrial pentru ITMSemestrul II 2026',
+      '—',
+      'Titularul certificatului și conducătorul serviciului extern',
+      '—',
+      expect.stringContaining('din 8 ian. 2027'),
+    ]);
+    expect(within(row).getByRole('checkbox').getAttribute('aria-label')).toBe(
+      'Alege raportul semestrial pentru ITM, semestrul II 2026'
+    );
+    expect(within(row).queryByTestId('signatures-open')).toBeNull();
   });
 
   it('counts the attempts left on a wrong code, then asks for a new code and starts over', async () => {

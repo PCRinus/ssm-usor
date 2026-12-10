@@ -29,10 +29,11 @@ import { memberSigners } from '../signing/signers';
 import {
   computeItmReport,
   emptyOverrides,
+  itmReportHeader,
   type StoredItmReport,
   toItmReportDocument,
 } from './compute';
-import { loadItmReportSources } from './load';
+import { loadItmReportOrganization, loadItmReportSources } from './load';
 import { itmReportServices, renderItmReport } from './render';
 import type {
   getItmReportFileRoute,
@@ -48,6 +49,7 @@ import type {
 import {
   itmReportSigningProposals,
   readItmReportSigning,
+  readItmReportSignings,
   readSignedItmReport,
   startItmReportSigning,
 } from './signing';
@@ -67,11 +69,13 @@ const today = () => romanianCalendarDay(new Date());
 // frozen by a round voided since is stale, and the report follows the records again.
 async function currentReport(db: DataClient, organizationId: string, semester: ItmReportSemester) {
   const row = await readStoredReport(db, semester);
-  const signing = row ? await readItmReportSigning(db, organizationId, semester) : null;
-  const frozen = row && (row.sent_on || signing) ? frozenReport(row) : null;
-  if (frozen) return { row, report: { ...frozen, signing } };
+  const signings = row
+    ? await readItmReportSignings(db, organizationId, semester)
+    : { signing: null, voidedSigning: null };
+  const frozen = row && (row.sent_on || signings.signing) ? frozenReport(row) : null;
+  if (frozen) return { row, report: { ...frozen, ...signings } };
   const sources = await loadItmReportSources(db, semester);
-  return { row, report: { ...computeItmReport(sources, toStored(row)), signing }, sources };
+  return { row, report: { ...computeItmReport(sources, toStored(row)), ...signings }, sources };
 }
 
 const organizationOf = (c: Context<ApiEnv>) => c.get('membership').organizationId;
@@ -155,6 +159,9 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
   const sources = await loadItmReportSources(db, semester);
   const stored = toStored(row);
   const report = computeItmReport(sources, stored);
+  const signing = row?.frozen ? await readItmReportSigning(db, organizationId, semester) : null;
+  // During a round the owner sees and changes the rows it signs, not the ones computed now.
+  const shown = (signing && row && frozenReport(row)) || report;
 
   if (body.format && !report.offeredFormats.includes(body.format)) {
     throw ApiError.conflict(
@@ -162,7 +169,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
       'The format is not offered to the organization.'
     );
   }
-  const clientIds = new Set(report.rows.map((reportRow) => reportRow.clientId));
+  const clientIds = new Set(shown.rows.map((reportRow) => reportRow.clientId));
   const unknown = [...(body.rows ?? []), ...(body.cells ?? [])].find(
     (change) => !clientIds.has(change.clientId)
   );
@@ -187,7 +194,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
 
   const overrides =
     body.rows || body.fillColumn || body.cells
-      ? changedOverrides(stored?.overrides ?? emptyOverrides(), body, report)
+      ? changedOverrides(stored?.overrides ?? emptyOverrides(), body, shown)
       : undefined;
   const updated: StoredItmReport = {
     format: body.format === undefined ? (stored?.format ?? null) : body.format,
@@ -200,7 +207,6 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
   if (sameStored(updated, stored)) {
     return c.json({ report: (await currentReport(db, organizationId, semester)).report }, 200);
   }
-  const signing = row?.frozen ? await readItmReportSigning(db, organizationId, semester) : null;
   if (signing && updated.format !== (stored?.format ?? null)) throw formatLocked();
 
   const columns = sentColumns({
@@ -216,7 +222,10 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
     row?.frozen ? { ...columns, frozen: null, frozen_at: null } : columns,
     { draftOnly: true }
   );
-  return c.json({ report: computeItmReport(sources, updated) }, 200);
+  const { voidedSigning } = row
+    ? await readItmReportSignings(db, organizationId, semester)
+    : { voidedSigning: null };
+  return c.json({ report: { ...computeItmReport(sources, updated), voidedSigning } }, 200);
 };
 
 const formatLocked = () =>
@@ -333,19 +342,39 @@ export const startItmReportSigningHandler: RouteHandler<
   ApiEnv
 > = async (c) => {
   const semester = c.req.valid('param');
-  const { confirmed } = c.req.valid('json');
+  const { confirmed, replacingRound } = c.req.valid('json');
   if (!semesterHasEnded(semester, today())) throw semesterNotEnded();
   const db = createDataClient(c);
   const organizationId = organizationOf(c);
   const row = await readStoredReport(db, semester);
   if (row?.sent_on) throw frozenError();
-  if (row && (await readItmReportSigning(db, organizationId, semester))) {
+  const live = row ? await readItmReportSigning(db, organizationId, semester) : null;
+  if ((live?.round ?? null) !== replacingRound) {
     throw ApiError.conflict(
-      itmReportErrorReasons.signingStarted,
-      'Signing has already started; a change to the report starts it over.'
+      itmReportErrorReasons.changed,
+      'The signing of the report changed since it was read.'
     );
   }
-  const sources = await loadItmReportSources(db, semester);
+  if (live?.slots.some((slot) => slot.state === 'pending')) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.signingStarted,
+      'Signing is under way; a change to the report starts it over.'
+    );
+  }
+  if (live?.slots.every((slot) => slot.state === 'signed')) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.signed,
+      'Both slots are signed; a change to the report starts it over.'
+    );
+  }
+  // A round with nothing left to wait for starts over on the rows it was signing, which the page
+  // shows. The signers are the organization's people now, so the header that names them is too.
+  const signed = live
+    ? {
+        ...(await currentReport(db, organizationId, semester)).report,
+        header: itmReportHeader(await loadItmReportOrganization(db)),
+      }
+    : computeItmReport(await loadItmReportSources(db, semester), toStored(row));
   await startItmReportSigning(
     {
       db,
@@ -359,7 +388,7 @@ export const startItmReportSigningHandler: RouteHandler<
       startedBy: c.get('user').id,
       semester,
       updatedAt: row?.updated_at ?? null,
-      report: computeItmReport(sources, toStored(row)),
+      report: signed,
       confirmed,
     }
   );

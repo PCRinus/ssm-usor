@@ -417,7 +417,7 @@ export const signatureListSlots = ['trainer', 'verifier', 'admitter', 'examiner'
 export const signatureListSlotSchema = z.enum(signatureListSlots);
 export type SignatureListSlot = z.infer<typeof signatureListSlotSchema>;
 
-export const signatureListSubjects = [...trainingPhases, 'test'] as const;
+export const signatureListSubjects = [...trainingPhases, 'test', 'itm_report'] as const;
 export const signatureListSubjectSchema = z.enum(signatureListSubjects);
 export type SignatureListSubject = z.infer<typeof signatureListSubjectSchema>;
 

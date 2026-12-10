@@ -26,9 +26,10 @@ sources:
   - apps/app/src/features/signatures/signature-list-page.tsx
   - apps/app/src/features/signatures/signature-list-columns.tsx
   - apps/app/src/features/signatures/signing-dialog.tsx
+  - docs/architecture/adr-051-itm-semi-annual-report.md
 ---
 
-Pe pagina **Semnături** găsești tot ce ai tu de semnat electronic, la toți clienții: instruirile la care ești instructor sau verificator și fișele de test la care ești examinator. Alegi ce semnezi, ceri un cod și semnezi totul odată.
+Pe pagina **Semnături** găsești tot ce ai tu de semnat electronic, la toți clienții: instruirile la care ești instructor sau verificator, fișele de test la care ești examinator și raportul semestrial pentru ITM, când ești unul dintre semnatarii lui. Alegi ce semnezi, ceri un cod și semnezi totul odată.
 
 ## Ce ai de semnat
 
@@ -42,6 +43,8 @@ Fiecare rând e o instruire ținută sau o fișă de test care așteaptă semnă
 - **Așteaptă**: de câte zile a fost cerută semnătura, cu ziua cererii dedesubt.
 
 Săgeata de la începutul unui rând cu mai mulți lucrători îl deschide și îți arată lucrătorii, fiecare cu căsuța lui.
+
+Raportul semestrial pentru ITM apare pe un rând al lui, când un admin a pornit semnarea și te-a ales semnatar: titularul certificatului sau conducătorul serviciului extern. **Ce semnezi** arată „Raportul semestrial pentru ITM”, cu semestrul dedesubt, **Semnezi ca** arată rolul tău, iar **Ziua** e ultima zi a semestrului. Raportul nu are client sau lucrători, așa că acele coloane rămân goale. Îl bifezi și îl semnezi cu același cod ca instruirile, fără să deschizi raportul (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/#semnarea-și-trimiterea)).
 
 Pagina arată doar semnăturile tale. Nu arată ce mai au de semnat alții, lucrătorii sau colegii tăi: pe acelea le vezi pe pagina clientului și pe instruirea respectivă.
 

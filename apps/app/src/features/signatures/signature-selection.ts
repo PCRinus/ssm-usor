@@ -2,24 +2,26 @@ import { signatureRequestLabel } from '@ssm-usor/contracts';
 
 import type { SignatureListResponseItemsItem } from '@/api/generated/api';
 
-import type { SigningRequest } from './signature-format';
+import { type AnySigningRequest, isReportRequest } from './signature-format';
 
-export type SignatureRow = Exclude<SignatureListResponseItemsItem, { kind: 'itm_report' }>;
+export type SignatureRow = SignatureListResponseItemsItem;
 
-// The report's rows get their own place in the list with the report's screen (ADR 051).
-export const isSignatureRow = (item: SignatureListResponseItemsItem): item is SignatureRow =>
-  item.kind !== 'itm_report';
-export type SignatureWorker = SignatureRow['workers'][number];
+export type ClientSignatureRow = Exclude<SignatureRow, { kind: 'itm_report' }>;
 
-export interface ChosenRequest extends SigningRequest {
-  rowId: string;
-}
+export type ReportSignatureRow = Extract<SignatureRow, { kind: 'itm_report' }>;
+
+export const isReportRow = (row: SignatureRow): row is ReportSignatureRow =>
+  row.kind === 'itm_report';
+
+export type SignatureWorker = ClientSignatureRow['workers'][number];
+
+export type ChosenRequest = AnySigningRequest & { rowId: string };
 
 export type Chosen = ReadonlyMap<string, ChosenRequest>;
 
 export const noneChosen: Chosen = new Map();
 
-export function requestsOf(row: SignatureRow, worker: SignatureWorker): ChosenRequest[] {
+export function requestsOf(row: ClientSignatureRow, worker: SignatureWorker): ChosenRequest[] {
   const training = row.kind === 'training' && row.phase;
   return worker.requests.map((request) => ({
     id: request.id,
@@ -47,8 +49,16 @@ export function requestsOf(row: SignatureRow, worker: SignatureWorker): ChosenRe
   }));
 }
 
-export const rowRequests = (row: SignatureRow) =>
-  row.workers.flatMap((worker) => requestsOf(row, worker));
+export const rowRequests = (row: SignatureRow): ChosenRequest[] =>
+  isReportRow(row)
+    ? row.requests.map((request) => ({
+        id: request.id,
+        rowId: row.id,
+        kind: 'itm_report',
+        slot: request.slot,
+        semester: row.semester,
+      }))
+    : row.workers.flatMap((worker) => requestsOf(row, worker));
 
 export function choose(chosen: Chosen, requests: readonly ChosenRequest[], on: boolean): Chosen {
   const next = new Map(chosen);
@@ -69,10 +79,7 @@ export function chosenState(chosen: Chosen, ids: readonly { id: string }[]) {
 export function stillListed(chosen: Chosen, rows: readonly SignatureRow[] | undefined): Chosen {
   if (!rows || chosen.size === 0) return chosen;
   const listed = new Map(
-    rows.map((row) => [
-      row.id,
-      new Set(row.workers.flatMap((worker) => worker.requests.map((request) => request.id))),
-    ])
+    rows.map((row) => [row.id, new Set(rowRequests(row).map((request) => request.id))])
   );
   const kept = [...chosen.values()].filter(
     (request) => listed.get(request.rowId)?.has(request.id) ?? true
@@ -84,5 +91,8 @@ export function stillListed(chosen: Chosen, rows: readonly SignatureRow[] | unde
 
 const collator = new Intl.Collator('ro');
 
+// The report first: it has no client to sort by.
+const sortName = (request: ChosenRequest) => (isReportRequest(request) ? '' : request.client.name);
+
 export const forSigning = (chosen: Chosen) =>
-  [...chosen.values()].sort((a, b) => collator.compare(a.client.name, b.client.name));
+  [...chosen.values()].sort((a, b) => collator.compare(sortName(a), sortName(b)));

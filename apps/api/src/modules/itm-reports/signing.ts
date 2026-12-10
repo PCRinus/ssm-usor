@@ -7,6 +7,8 @@ import {
   itmReportSignerSlots,
   type ItmReportSigning,
   type ItmReportSigningProposal,
+  type ItmReportSigningSlot,
+  type ItmReportVoidedSigning,
   samePerson,
 } from '@ssm-usor/contracts';
 import { itmReportSignatureFields } from '@ssm-usor/document-engine';
@@ -24,13 +26,20 @@ import { type ItmReportServices, type ItmReportSigner, renderItmReportForSigning
 import { frozenValues } from './store';
 
 const signingColumns =
-  'id, round, started_at, signature_requests!signature_requests_itm_report_signing_in_organization(slot, state, signer_account_id), itm_report_signatures!itm_report_signatures_signing_in_organization(slot, signer_account_id, signer_name, signed_at)';
+  'id, round, started_at, voided_at, void_reason, signature_requests!signature_requests_itm_report_signing_in_organization(slot, state, void_reason, signer_account_id), itm_report_signatures!itm_report_signatures_signing_in_organization(slot, signer_account_id, signer_name, signed_at)';
 
 type SigningRead = {
   id: string;
   round: number;
   started_at: string;
-  signature_requests: { slot: string; state: string; signer_account_id: string | null }[];
+  voided_at: string | null;
+  void_reason: string | null;
+  signature_requests: {
+    slot: string;
+    state: string;
+    void_reason: string | null;
+    signer_account_id: string | null;
+  }[];
   itm_report_signatures: {
     slot: string;
     signer_account_id: string;
@@ -40,32 +49,27 @@ type SigningRead = {
 };
 
 async function memberNames(db: DataClient) {
-  return (await memberSigners(db)).map(({ accountId, name }) => ({
+  return (await memberSigners(db)).map(({ accountId, name, contact }) => ({
     accountId,
     // The function's types say text, but a member who never set a name has none.
     name: ((name as string | null) ?? '').trim(),
+    email: contact?.channel === 'email' ? contact.address : null,
   }));
 }
 
-export async function readItmReportSigning(
-  db: DataClient,
-  organizationId: string,
-  { year, half }: ItmReportSemester
-): Promise<ItmReportSigning | null> {
-  const { data, error } = await db
-    .from('itm_report_signings')
-    .select(signingColumns)
-    .eq('organization_id', organizationId)
-    .eq('year', year)
-    .eq('half', half)
-    .is('voided_at', null)
-    .maybeSingle();
-  if (error) throw fromDatabaseError(error, 'itm report signing');
-  if (!data) return null;
-  const round = data as unknown as SigningRead;
-  const pending = round.signature_requests.filter((request) => request.state === 'pending');
-  const names = pending.length > 0 ? await memberNames(db) : [];
-  const slots = itmReportSignerSlots.map((slot) => {
+// A request voided with its round was still waiting; one voided earlier, when its signer lost
+// standing, had left the slot to paper.
+const waitingIn = (round: SigningRead) =>
+  round.signature_requests.filter((request) =>
+    round.voided_at
+      ? request.state === 'void' && request.void_reason === 'report_changed'
+      : request.state === 'pending'
+  );
+
+async function slotsOf(db: DataClient, round: SigningRead): Promise<ItmReportSigningSlot[]> {
+  const waiting = waitingIn(round);
+  const names = waiting.length > 0 ? await memberNames(db) : [];
+  return itmReportSignerSlots.map((slot) => {
     const signature = round.itm_report_signatures.find((each) => each.slot === slot);
     if (signature) {
       return {
@@ -75,7 +79,7 @@ export async function readItmReportSigning(
         signedAt: toIso(signature.signed_at),
       };
     }
-    const request = pending.find((each) => each.slot === slot && each.signer_account_id);
+    const request = waiting.find((each) => each.slot === slot && each.signer_account_id);
     if (request) {
       const accountId = request.signer_account_id!;
       return {
@@ -90,12 +94,59 @@ export async function readItmReportSigning(
     }
     return { slot, state: 'paper' as const, signer: null, signedAt: null };
   });
+}
+
+/**
+ * The live round, or else the last one when a change to the report voided it. A round voided by
+ * a restart always has a live one after it.
+ */
+export async function readItmReportSignings(
+  db: DataClient,
+  organizationId: string,
+  { year, half }: ItmReportSemester
+): Promise<{ signing: ItmReportSigning | null; voidedSigning: ItmReportVoidedSigning | null }> {
+  const { data, error } = await db
+    .from('itm_report_signings')
+    .select(signingColumns)
+    .eq('organization_id', organizationId)
+    .eq('year', year)
+    .eq('half', half)
+    .order('round', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'itm report signing');
+  if (!data) return { signing: null, voidedSigning: null };
+  const round = data as unknown as SigningRead;
+  if (round.voided_at) {
+    if (round.void_reason !== 'report_changed') return { signing: null, voidedSigning: null };
+    return {
+      signing: null,
+      voidedSigning: {
+        round: round.round,
+        startedAt: toIso(round.started_at),
+        voidedAt: toIso(round.voided_at),
+        slots: await slotsOf(db, round),
+      },
+    };
+  }
+  const slots = await slotsOf(db, round);
   return {
-    round: round.round,
-    startedAt: toIso(round.started_at),
-    complete: slots.every((slot) => slot.state !== 'pending'),
-    slots,
+    signing: {
+      round: round.round,
+      startedAt: toIso(round.started_at),
+      complete: slots.every((slot) => slot.state !== 'pending'),
+      slots,
+    },
+    voidedSigning: null,
   };
+}
+
+export async function readItmReportSigning(
+  db: DataClient,
+  organizationId: string,
+  semester: ItmReportSemester
+): Promise<ItmReportSigning | null> {
+  return (await readItmReportSignings(db, organizationId, semester)).signing;
 }
 
 /**
@@ -110,7 +161,7 @@ export async function itmReportSigningProposals(
     memberNames(db),
     db
       .from('organizations')
-      .select('legal_representative_name, head_of_service_user_id')
+      .select('legal_representative_name, head_of_service_name, head_of_service_user_id')
       .eq('id', organizationId)
       .maybeSingle(),
   ]);
@@ -132,10 +183,16 @@ export async function itmReportSigningProposals(
   return [
     {
       slot: 'legal_representative',
+      printedName: holderName || null,
       signer: holderUnmatched ? null : holders[0]!,
       unmatched: holderUnmatched,
     },
-    { slot: 'head_of_service', signer: head ?? null, unmatched: head ? null : 'no_member' },
+    {
+      slot: 'head_of_service',
+      printedName: organization.data?.head_of_service_name?.trim() || null,
+      signer: head ?? null,
+      unmatched: head ? null : 'no_member',
+    },
   ];
 }
 

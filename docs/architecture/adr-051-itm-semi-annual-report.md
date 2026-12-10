@@ -224,6 +224,8 @@ When the owner starts the signing, they confirm or decline each proposal. A slot
 
 The PDF is fixed when signing starts. A change afterwards voids the pending requests and the signatures given, as ADR 023 voids a request, and makes a new version whose signing starts over. A signer who is a specialist signs from their own signatures list, as for a trainer slot, without opening the report.
 
+**Starting again.** A round with nobody left waiting, where a slot went to paper or its signer lost standing, can be started again without an edit. The restart voids the round with the signatures given in it, keeps the rows and values it was signing, and takes the signers and the header that names them from the organization as it is now, as a first start does. It is refused while a request still waits, and once both slots are signed: that report then changes only by an edit, which voids the round. The owner's page names the round it saw, so a page that missed a later round or signature reloads instead of voiding them.
+
 **Signing by hand.** The unsigned PDF can always be downloaded, to print, sign, stamp and scan, as services do today.
 
 **No qualified signature.** Mircea decided on 2026-12-10 that the app's advanced signature is the one it offers, and that a service wanting another signs the unsigned PDF itself. ADR 023 records the ITM contacts' word of October 2026 that an advanced signature suffices for what the app generates. That word was given with training records in view, not a filing to the ITM.

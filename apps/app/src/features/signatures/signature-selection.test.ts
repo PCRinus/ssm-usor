@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   choose,
   chosenState,
+  type ClientSignatureRow,
   forSigning,
   noneChosen,
   requestsOf,
@@ -11,7 +12,7 @@ import {
   stillListed,
 } from './signature-selection';
 
-const row = (id: string, client: string, requestIds: string[]): SignatureRow => ({
+const row = (id: string, client: string, requestIds: string[]): ClientSignatureRow => ({
   id,
   kind: 'training',
   client: { id: `client-${client}`, name: client },
@@ -34,7 +35,7 @@ const row = (id: string, client: string, requestIds: string[]): SignatureRow => 
   ],
 });
 
-const sheet: SignatureRow = {
+const sheet: ClientSignatureRow = {
   ...row('sheet', 'Beta', ['s1']),
   kind: 'test_sheet',
   phase: null,
@@ -102,6 +103,37 @@ describe('the signatures chosen', () => {
       rowRequests(row('t2', 'Alfa', ['b'])),
       true
     );
-    expect(forSigning(chosen).map((request) => request.client.name)).toEqual(['Alfa', 'Țara']);
+    expect(
+      forSigning(chosen).map((request) => ('client' in request ? request.client.name : null))
+    ).toEqual(['Alfa', 'Țara']);
+  });
+
+  it('chooses the ITM report by its requests and puts it before the clients', () => {
+    const report: SignatureRow = {
+      id: 'r1',
+      kind: 'itm_report',
+      semester: { year: 2026, half: 2 },
+      day: '2026-12-31',
+      slots: ['head_of_service'],
+      issuedAt: '2027-01-08T09:00:00.000Z',
+      signatures: 1,
+      requests: [{ id: 'x', slot: 'head_of_service' }],
+    };
+    expect(rowRequests(report)).toEqual([
+      {
+        id: 'x',
+        rowId: 'r1',
+        kind: 'itm_report',
+        slot: 'head_of_service',
+        semester: { year: 2026, half: 2 },
+      },
+    ]);
+    const chosen = choose(
+      choose(noneChosen, rowRequests(row('t1', 'Alfa', ['a'])), true),
+      rowRequests(report),
+      true
+    );
+    expect(forSigning(chosen).map((request) => request.id)).toEqual(['x', 'a']);
+    expect(stillListed(chosen, [{ ...report, requests: [] }]).has('x')).toBe(false);
   });
 });

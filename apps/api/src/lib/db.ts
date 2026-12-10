@@ -165,6 +165,7 @@ const itmReportErrors: Record<string, { code: 'conflict'; message: string }> = {
   ITM04: { code: 'conflict', message: 'The report changed while signing was being started.' },
   ITM05: { code: 'conflict', message: 'The report is marked sent and no longer changes.' },
   ITM06: { code: 'conflict', message: 'The signing of the report has started already.' },
+  ITM07: { code: 'conflict', message: 'Both slots of the report are signed.' },
 };
 
 const constraintPatterns: Record<string, RegExp> = {

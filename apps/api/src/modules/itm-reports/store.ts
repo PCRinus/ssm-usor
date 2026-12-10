@@ -48,6 +48,7 @@ export function frozenReport(row: StoredReportRow): ItmReport | null {
     registrationNumber: row.itm_registration_number,
     frozenAt: row.frozen_at,
     signing: null,
+    voidedSigning: null,
   };
 }
 
@@ -91,5 +92,6 @@ export const asJson = (value: object) => value as NonNullable<Json>;
 export function frozenValues(report: ItmReport) {
   const values: Partial<ItmReport> = { ...report };
   delete values.signing;
+  delete values.voidedSigning;
   return asJson(values);
 }

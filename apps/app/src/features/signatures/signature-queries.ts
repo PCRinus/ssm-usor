@@ -2,6 +2,7 @@ import { signatureFileLinkKinds } from '@ssm-usor/api-http/file-link';
 import type { QueryClient, QueryFilters } from '@tanstack/react-query';
 
 import {
+  getGetDashboardSummaryQueryKey,
   getListClientSignatureRequestsQueryKey,
   getListMySignaturesQueryKey,
 } from '@/api/generated/api';
@@ -26,6 +27,20 @@ export async function invalidateSignatures(queryClient: QueryClient, clientId: s
         (key.startsWith(`${trainings}/`) && key !== `${trainings}/proposal`) ||
         key === clientRequests ||
         key === myRequests),
+  };
+  await queryClient.cancelQueries(queries);
+  return queryClient.invalidateQueries(queries);
+}
+
+// A signature on the ITM report moves its round, shown on the report's page, and the dashboard's
+// count of what waits for the signer.
+export async function invalidateItmReportSigning(queryClient: QueryClient) {
+  const myRequests = getListMySignaturesQueryKey()[0];
+  const dashboard = getGetDashboardSummaryQueryKey()[0];
+  const queries: QueryFilters = {
+    predicate: ({ queryKey: [key] }) =>
+      typeof key === 'string' &&
+      (key.startsWith('/organization/itm-reports/') || key === myRequests || key === dashboard),
   };
   await queryClient.cancelQueries(queries);
   return queryClient.invalidateQueries(queries);

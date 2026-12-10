@@ -51,6 +51,7 @@ import { useEveryClient } from '@/features/employees/worker-filters';
 import { WorkersListError } from '@/features/employees/workers-list';
 
 import { AgreementWarning } from './agreement-warning';
+import { isReportRequest } from './signature-format';
 import {
   rowName,
   signAsPhrase,
@@ -62,8 +63,9 @@ import {
   choose,
   type Chosen,
   chosenState,
+  type ClientSignatureRow,
   forSigning,
-  isSignatureRow,
+  isReportRow,
   noneChosen,
   requestsOf,
   rowRequests,
@@ -90,6 +92,7 @@ type FilterKey = (typeof filterKeys)[number];
 const subjectLabels: Record<(typeof signatureListSubjects)[number], string> = {
   ...trainingPhaseLabels,
   test: 'Test',
+  itm_report: 'Raport ITM',
 };
 
 function facetsOf(clients: readonly { id: string; name: string }[] | undefined) {
@@ -148,7 +151,9 @@ function overLimitMessage(chosen: Chosen, rows: number) {
   }
   const perSheet = new Map<string, number>();
   for (const request of chosen.values()) {
-    const sheet = `${request.rowId}:${request.employee.id}`;
+    const sheet = isReportRequest(request)
+      ? request.rowId
+      : `${request.rowId}:${request.employee.id}`;
     perSheet.set(sheet, (perSheet.get(sheet) ?? 0) + 1);
   }
   let sheets = 0;
@@ -182,7 +187,7 @@ export function SignatureListPage() {
     ...filters,
   };
   const signatures = useSignatures(params);
-  const rows = signatures.data?.items.filter(isSignatureRow);
+  const rows = signatures.data?.items;
   const meta = signatures.data ?? { page, pageSize: defaultPageSize, total: 0 };
   const unfilteredSignatures = signatures.data?.unfilteredSignatures ?? 0;
   const listStatus = !apiRequest.baseUrl ? 'error' : signatures.status;
@@ -355,23 +360,27 @@ export function SignatureListPage() {
             state: (row) => chosenState(chosen, rowRequests(row)),
             onChange: (changed, on) =>
               update((current) => choose(current, changed.flatMap(rowRequests), on)),
-            label: (row) => `Alege ${rowName(row)}, ${row.client.name}`,
+            label: (row) =>
+              isReportRow(row)
+                ? `Alege ${rowName(row)}`
+                : `Alege ${rowName(row)}, ${row.client.name}`,
             pageLabel: 'Alege toate rândurile din pagină',
             testId: 'signatures-select',
           }}
           expansion={{
-            canExpand: (row) => row.workers.length > 1,
+            canExpand: (row) => !isReportRow(row) && row.workers.length > 1,
             isOpen: (row) => opened.has(row.id),
             onToggle: toggleOpen,
             label: (row) => `Lucrătorii din ${rowName(row)}`,
             testId: 'signatures-open',
-            render: (row) => (
-              <SignatureWorkers
-                row={row}
-                chosen={chosen}
-                onChange={(requests, on) => update((current) => choose(current, requests, on))}
-              />
-            ),
+            render: (row) =>
+              !isReportRow(row) && (
+                <SignatureWorkers
+                  row={row}
+                  chosen={chosen}
+                  onChange={(requests, on) => update((current) => choose(current, requests, on))}
+                />
+              ),
           }}
           meta={meta}
           noun={['rând', 'rânduri']}
@@ -446,7 +455,7 @@ function SignatureWorkers({
   chosen,
   onChange,
 }: {
-  row: SignatureRow;
+  row: ClientSignatureRow;
   chosen: Chosen;
   onChange: (requests: ReturnType<typeof requestsOf>, on: boolean) => void;
 }) {

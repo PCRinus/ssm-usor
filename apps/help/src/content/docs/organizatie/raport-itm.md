@@ -40,6 +40,9 @@ sources:
   - apps/app/src/features/itm-report/add-client-dialog.tsx
   - apps/app/src/features/itm-report/mark-sent-dialog.tsx
   - apps/app/src/features/itm-report/labels.ts
+  - apps/app/src/features/itm-report/start-signing-dialog.tsx
+  - apps/app/src/features/itm-report/signing-section.tsx
+  - apps/api/src/modules/itm-reports/signing.ts
 ---
 
 Raportul semestrial de activitate îl pregătești în **Organizație**, la tabul **Raport ITM**. Tabul îl văd doar adminii organizației.
@@ -77,7 +80,7 @@ Unele ITM-uri cer raportul pe un formular al lor. Toate păstrează cele 18 colo
 - **ITM Brașov, Covasna** (Word), pentru un sediu în județele Brașov sau Covasna. E formularul publicat de cele două ITM-uri, cu rândul „Semestrul … / Anul …” sub titlu, fără fax și fără data înregistrării la registrul comerțului în antet, și cu legenda coloanelor A, B și C. Coloanele sunt numerotate de la 0 la 16; coloana de observații nu are număr.
 - **Standard, anexa nr. 10** (Word), pentru toate celelalte județe. E anexa nr. 10 așa cum e în lege, cu nota de subsol \*2) în forma dată de H.G. nr. 955/2010 și cu două schimbări: coloana controalelor are numărul 16 (în imaginea anexei apare a doua oară cu numărul 15), iar sub titlu apare rândul „Semestrul … anul …”, ca raportul să spună ce perioadă acoperă.
 
-Poți alege oricând modelul standard în locul celui ales după județ. Fără județ în **Date firmă**, modelul e cel standard. Modelul se poate schimba până marchezi raportul ca trimis.
+Poți alege oricând modelul standard în locul celui ales după județ. Fără județ în **Date firmă**, modelul e cel standard. Modelul se poate schimba până marchezi raportul ca trimis, dar nu cât timp raportul e în semnare (vezi [Semnarea și trimiterea](#semnarea-și-trimiterea)).
 
 ## Antetul
 
@@ -107,7 +110,7 @@ Când apeși pe numele clientului, fereastra îți spune de ce e în raport (de 
 
 ## De unde vine fiecare coloană
 
-Sub fiecare valoare calculată, tabelul scrie de unde vine, de exemplu „lucrători la 31 decembrie” sau „3 instruiri, 6 h”. Așa vezi repede unde lipsesc date. Valorile urmează datele din aplicație: un lucrător angajat sau o instruire introdusă mai târziu apar în raport fără să le scrii din nou, până marchezi raportul ca trimis.
+Sub fiecare valoare calculată, tabelul scrie de unde vine, de exemplu „lucrători la 31 decembrie” sau „3 instruiri, 6 h”. Așa vezi repede unde lipsesc date. Valorile urmează datele din aplicație: un lucrător angajat sau o instruire introdusă mai târziu apar în raport fără să le scrii din nou, până pornești semnarea în aplicație sau marchezi raportul ca trimis.
 
 Numerele și denumirile coloanelor sunt cele din modelul standard. În tabelul din aplicație, unele au un nume mai scurt: **CAEN** pentru Profil, **Total angajați**, **Cine a lucrat** pentru Persoana care a efectuat activitatea și **Ore alocate** pentru Timp alocat.
 
@@ -184,14 +187,44 @@ Când apeși pe numele clientului, fereastra îți arată și valorile pe care l
 
 ## Semnarea și trimiterea
 
-Raportul se semnează pe hârtie:
+Raportul îl semnează doi oameni: titularul certificatului de abilitare, adică reprezentantul legal al organizației, și conducătorul serviciului extern. Îl semnezi în aplicație, electronic, sau pe hârtie, ca până acum. Se poate și amestecat: unul semnează în aplicație, celălalt pe hârtie.
 
-1. Apasă **Descarcă PDF pentru semnare**.
-2. Tipărește-l și semnează-l. Semnează titularul certificatului de abilitare, adică reprezentantul legal al organizației, și conducătorul serviciului extern.
+### Semnarea în aplicație
+
+1. Apasă **Pornește semnarea**. Fereastra îți arată cei doi semnatari, fiecare cu persoana propusă de aplicație:
+   - pentru titularul certificatului, membrul echipei care poartă numele reprezentantului legal din **Date firmă**;
+   - pentru conducătorul serviciului extern, membrul ales la **Conducătorul serviciului extern** în **Abilitări**.
+2. La fiecare alegi **În aplicație** sau **Pe hârtie**. Un semnatar pentru care aplicația nu găsește un membru rămâne pe hârtie, iar fereastra îți spune de ce și unde repari: reprezentantul legal nu e completat în **Date firmă**, niciun membru nu îi poartă numele sau îl poartă mai mulți, ori conducătorul serviciului nu e ales dintre membri în **Abilitări**. Nimeni nu semnează în locul altcuiva.
+3. Apasă **Pornește semnarea** din fereastră. Fiecare semnatar din aplicație primește o cerere pe email.
+
+Se semnează raportul așa cum arată când pornești semnarea: cât timp e în semnare, valorile lui nu mai urmează datele din aplicație, iar modelul nu se poate schimba.
+
+Semnatarul semnează din pagina **Semnături**, unde raportul apare pe un rând, „Raportul semestrial pentru ITM”, cu semestrul dedesubt (vezi [Semnături](/semnaturi/)). Îl bifează, cere un cod pe email și semnează cu el, odată cu instruirile pe care le mai are de semnat. Nu trebuie să deschidă raportul. Semnătura e cea electronică avansată a aplicației, aceeași ca pe fișele de instruire, și se pune în PDF-ul raportului.
+
+În tabul **Raport ITM**, sub stare, vezi fiecare semnatar: **Semnat**, cu ziua și ora, **Așteaptă semnătura**, cu ziua cererii, sau **Pe hârtie**. Până semnează toți, **Descarcă PDF cu semnăturile date** îți dă PDF-ul cu semnăturile de până atunci.
+
+Când au semnat amândoi în aplicație, starea devine **Semnat**. Apasă **Descarcă PDF semnat** și trimite PDF-ul la ITM.
+
+Dacă unul dintre ei a rămas pe hârtie, după ce celălalt semnează în aplicație starea spune că mai lipsește semnătura de pe hârtie. Apasă **Descarcă PDF de tipărit**, tipărește-l și dă-l spre semnare celui rămas pe hârtie. Apoi scanează-l și trimite-l la ITM.
+
+### Ce anulează semnăturile
+
+Orice modificare a raportului cât timp e în semnare (o valoare dintr-o celulă, un client scos sau adăugat, numărul și data raportului) anulează semnarea: semnăturile deja date și cererile care încă așteaptă nu mai sunt valabile, iar raportul urmează din nou datele din aplicație. Tabul îți arată **Semnăturile au fost anulate**, cu ziua și ora modificării. Când raportul e gata, apasă **Pornește din nou semnarea**.
+
+O cerere se anulează și când semnatarul pleacă din organizație sau când alegi alt conducător al serviciului în **Abilitări**: semnatarul acela trece pe hârtie. Dacă nimeni nu a semnat în aplicație și nimeni nu mai așteaptă, starea devine **De semnat pe hârtie**. Când nimeni nu mai așteaptă să semneze în aplicație, poți porni din nou semnarea, cu semnatarii de acum. Clienții și valorile rămân cele care se semnau, iar antetul, cu numele semnatarilor, se ia din **Date firmă** și **Abilitări** așa cum sunt acum. Semnarea pornește atunci de la capăt, iar semnăturile date înainte nu mai intră în PDF. După ce au semnat amândoi în aplicație, semnarea nu mai pornește din nou: dacă trebuie schimbat ceva, modifici raportul, iar semnăturile se anulează.
+
+Marcarea ca trimis nu anulează semnăturile.
+
+### Semnarea pe hârtie
+
+1. Apasă **Descarcă PDF pentru hârtie**.
+2. Tipărește-l și semnează-l. Semnează titularul certificatului de abilitare și conducătorul serviciului extern.
 3. Ștampila nu e obligatorie (O.G. nr. 17/2015, art. V, cu modificările ulterioare). O pui doar dacă vrei.
 4. Scanează-l și trimite PDF-ul la ITM pe email sau depune-l la registratură.
 
-Cu **Descarcă Word** sau **Descarcă Excel** iei și fișierul în modelul ales. ITM Timiș vrea raportul în fișierul Excel pe care îl trimite el, fără să-i schimbi forma, și îl cere chiar și „pe 0”, fără clienți. ITM Bihor și ITM Iași cer și fișierul Excel pe email, pentru baza lor de date. Dacă ITM-ul tău vrea și fișierul Excel pe lângă PDF-ul semnat, trimite-le pe amândouă. Aplicația scrie fișiere .docx și .xlsx; dacă ITM-ul cere vechiul .xls, salvează fișierul în acel format din Excel.
+### Fișierul Word sau Excel
+
+Cu **Descarcă Word** sau **Descarcă Excel** iei și fișierul în modelul ales. Fișierul nu se semnează. ITM Timiș vrea raportul în fișierul Excel pe care îl trimite el, fără să-i schimbi forma, și îl cere chiar și „pe 0”, fără clienți. ITM Bihor și ITM Iași cer și fișierul Excel pe email, pentru baza lor de date. Dacă ITM-ul tău vrea și fișierul Excel pe lângă PDF-ul semnat, trimite-le pe amândouă. Aplicația scrie fișiere .docx și .xlsx; dacă ITM-ul cere vechiul .xls, salvează fișierul în acel format din Excel.
 
 Aplicația nu trimite raportul la ITM: îl trimiți tu.
 
@@ -201,8 +234,8 @@ După ce ai trimis raportul, apasă **Marchează ca trimis**. Alegi **Ziua trimi
 
 Din acel moment:
 
-- valorile raportului rămân cele din ziua în care l-ai marcat ca trimis: ce se schimbă după aceea în aplicație nu mai intră în raport;
+- valorile raportului rămân cele din ziua în care l-ai marcat ca trimis sau, dacă era în semnare, cele care se semnează: ce se schimbă după aceea în aplicație nu mai intră în raport;
 - raportul nu mai poate fi modificat, iar descărcările îți dau exact ce ai trimis;
 - dispare de la **Ce ai de făcut**.
 
-Dacă l-ai marcat din greșeală sau trebuie să-l refaci, apasă **Anulează „trimis”**. Raportul redevine ciornă, valorile urmează din nou datele din aplicație, iar ce ai modificat de mână rămâne.
+Dacă l-ai marcat din greșeală sau trebuie să-l refaci, apasă **Anulează „trimis”**. Raportul redevine ciornă, valorile urmează din nou datele din aplicație, iar ce ai modificat de mână rămâne. Un raport în semnare rămâne în semnare, cu valorile care se semnează.
