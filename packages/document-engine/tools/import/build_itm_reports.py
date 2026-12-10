@@ -324,25 +324,25 @@ BIHOR_LEGEND = [
     ('SEMNIFICAŢIA COLOANELOR DIN TABEL ESTE URMĂTOAREA:', None),
     ('A = Profilul de activitate, cod CAEN', None),
     ('B = Numărul total de salariaţi', None),
-    ('C = Numărul de participanţi la activitatea desfăşurată, numarul de persoane beneficiare de activitare.', None),
+    ('C = Numărul de participanţi la activitatea desfăşurată, numărul de persoane beneficiare de activitate.', None),
     ('*1) Numărul de înregistrare la emitent', None),
     ('*2) Se vor completa activităţile de prevenire şi protecţie desfăşurate, dintre cele prevăzute la art. 15 (1) '
      'din normele metodologice, menţionând punctele. În situaţia în care prestarea de servicii se face pe mai multe '
-     'activităţi, acestea se vor cumula într-o singură coloana.', 480),
+     'activităţi, acestea se vor cumula într-o singură coloană.', 480),
     ('*3) Se va specifica funcţia, numele şi prenumele reprezentantului legal, al titularului şi va purta semnătura '
      'şi ştampila.', None),
     ('*4) Numele şi prenumele conducătorului şi semnătura.', None),
-    ('*5.1)Daca s-au inregistrat evenimente - dacă DA, se trece numărul de evenimente înregistrate; dacă NU, se trece '
-     'cifra 0(zero).', None),
-    ('*5.2.) Tipul evenimentelor - se vor trece în cifre astfel încât coloana 6= '
-     'col.8+col.9+col10+col.11+col.12+col.17)\nÎn situaţia în care dacă la termenul de raportare există un evniment '
+    ('*5.1) Dacă s-au înregistrat evenimente - dacă DA, se trece numărul de evenimente înregistrate; dacă NU, se trece '
+     'cifra 0 (zero).', None),
+    ('*5.2.) Tipul evenimentelor - se vor trece în cifre astfel încât coloana 6 = '
+     'col. 8 + col. 9 + col. 10 + col. 11 + col. 12 + col. 17.\nÎn situaţia în care la termenul de raportare există un eveniment '
      'declarat dar nu a fost stabilit caracterul acestuia, va fi evidenţiat acest aspect în rubrica observaţii.', 480),
     ('*5.3.) Dacă sunt înregistrate mai multe evenimente la cauză se va trece sintagma "conform P.V. cercetare avizat '
      'şi înregistrat nr./data"', None),
-    ('*6.1) Persoana care a afectuat activitatea - nume/prenume/funcţia.', None),
+    ('*6.1) Persoana care a efectuat activitatea - nume/prenume/funcţia.', None),
     ('*6.2) Timp alocat - se consideră timpul utilizat de persoana care a efectuat activitatea/activităţile '
-     'desfăşurate (nr. de oare X 6 luni)', None),
-    ('*7) Informatii referitoare la controale ale inspectorilor de munca - se va trece numarul şi data procesului '
+     'desfăşurate (nr. de ore x 6 luni)', None),
+    ('*7) Informaţii referitoare la controale ale inspectorilor de muncă - se va trece numărul şi data procesului '
      'verbal de control, precum şi numele/prenumele inspectorului de muncă (ultimul control din ultimii 3 ani).', None),
 ]
 
@@ -378,23 +378,23 @@ def bihor_sheet():
         text(row, column, value, style, through)
 
     head('A', 'Nr. Crt.', f'A{last}')
-    head('B', 'Activitatea desfasurata\n*2)', f'B{last}')
+    head('B', 'Activitatea desfăşurată\n*2)', f'B{last}')
     head('C', 'Beneficiarul', f'C{last}')
     head('D', 'Date referitoare la beneficiar *5)', f'N{first}')
     head('O', 'Date referitoare la furnizor *6)', f'P{first}')
-    head('Q', 'Informatii referitoare la controale ale inspectorilor de munca *7)', f'Q{last}')
-    head('R', 'Observatii', f'R{last}', style='head_turned')
+    head('Q', 'Informaţii referitoare la controale ale inspectorilor de muncă *7)', f'Q{last}')
+    head('R', 'Observaţii', f'R{last}', style='head_turned')
     head('D', 'A', f'D{last}', middle)
     head('E', 'B', f'E{last}', middle)
     head('F', 'C', f'F{last}', middle)
-    head('G', 'Daca s-au inregistrat evenimente *5.1)', f'H{middle}', middle)
+    head('G', 'Dacă s-au înregistrat evenimente *5.1)', f'H{middle}', middle)
     head('I', 'Tipul evenimentelor *5.2)', f'N{middle}', middle)
-    head('O', 'Persoana care a afectuat activitatea *6.1)', f'O{last}', middle)
+    head('O', 'Persoana care a efectuat activitatea *6.1)', f'O{last}', middle)
     head('P', 'Timp alocat *6.2)', f'P{last}', middle)
     head('G', 'DA', row=last)
     head('H', 'NU', row=last)
-    for column, label in zip('IJKLMN', ['Accidente usoare', 'Accidente de munca', 'Accidente de traseu sau de circulatie',
-                                        'Incidente periculoase', 'Imbolnaviri profesionale',
+    for column, label in zip('IJKLMN', ['Accidente uşoare', 'Accidente de muncă', 'Accidente de traseu sau de circulaţie',
+                                        'Incidente periculoase', 'Îmbolnăviri profesionale',
                                         'Cauza evenimentului *5.3)']):
         head(column, label, row=last)
 
