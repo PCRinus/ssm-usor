@@ -253,13 +253,17 @@ service reads every signature's `/Reference` for a `/FieldMDP` and applies its a
 LibreOffice, whose fields cannot come from the template. It reads the pages' text with
 [pdfminer.six](https://pdfminersix.readthedocs.io), finds each field's label, the whole text of
 one line as the caller gives it, and adds an empty signature field of the given size centred
-under it, on the label's page, as an incremental update. A label missing from every page is
-refused with `label_not_found`; a field that would cross `bottomMargin`, in points from the foot
-of the page, or cover text printed under the label, with `no_room_for_signature`, and the caller
-lays the document out again with the signatures on a page of their own. The semi-annual ITM
-report's Timiș workbook gets its two fields this way
-([ADR 051](architecture/adr-051-itm-semi-annual-report.md)): the label's row moves with the
-number of clients, so its position is found on the converted pages, not computed.
+under it, on the label's page, as an incremental update. The field keeps half an inch from the
+page's sides, which a label at the left edge of the text would otherwise have it cross. A label
+missing from every page is refused with `label_not_found`; a field that would cross
+`bottomMargin`, in points from the foot of the page, or cover text printed under the label, with
+`no_room_for_signature`, and the caller lays the document out again with the signatures on a page
+of their own. The semi-annual ITM report's Timiș and Bihor workbooks get their two fields this way
+([ADR 051](architecture/adr-051-itm-semi-annual-report.md)): the labels' rows move with the
+number of clients, so their position is found on the converted pages, not computed. Each format's
+`bottomMargin` is the page's own and the rows from a label down to its name, less the field: a
+field fits under a label at the foot of a page only where the name under it fits too, rather than
+being signed there while the name goes on to the next page.
 
 `stampPages` draws a line of text in small grey letters in the top margin of every page, in the
 same embedded font, as an incremental update that adds page content and touches no field or

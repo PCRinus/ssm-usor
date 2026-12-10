@@ -17,6 +17,7 @@ row is the row of `{{row.…}}` cells, which the API writes once per client.
 
 import base64
 import io
+import math
 import os
 import zipfile
 
@@ -58,11 +59,19 @@ SIGNATURE_FIELDS = {
     'legal_representative': 'itm_sig_legal_representative',
     'head_of_service': 'itm_sig_head_of_service',
 }
-# Points. A workbook's field keeps this far from the foot of the page, and the signer's three
-# lines of appearance need 34 of its height.
+# Points; the signer's three lines of appearance need 34 of the height.
 SIGNATURE_FIELD_WIDTH = 170
 SIGNATURE_FIELD_HEIGHT = 40
-SIGNATURE_BOTTOM_MARGIN = 36
+
+
+def field_margin(page_margin, rows):
+    """
+    The bottom margin, in points, a workbook's field keeps: the page's own (`page_margin`, in
+    inches) and what the rows from the label's through the name's (`rows`, in points) hold beyond
+    the field. A field placed under a label at the foot of a page would otherwise stay there while
+    the name under it goes to the next page.
+    """
+    return math.ceil(page_margin * 72 + rows - SIGNATURE_FIELD_HEIGHT)
 
 ROW_FIELDS = [
     'number', 'activities', 'beneficiary', 'caen', 'employees', 'participants', 'eventsYes', 'eventsNo',
@@ -229,6 +238,7 @@ def timis_sheet():
     head_rows = first, middle, last = (12, 13, 14)
     numbers_row, client_row, total_row = 15, 16, 17
     labels_row, room_row, names_row = 19, 20, 21
+    room, bottom = 900, 0.5
     text = sheet.text
 
     text(1, 'A', 'ANEXA 10 la normele metodologice', 'header', through='R1')
@@ -296,11 +306,12 @@ def timis_sheet():
         'title_rows': (first, numbers_row),
         'last_row': names_row,
         'labels_row': labels_row,
+        'field_margin': field_margin(bottom, 12 + room / 20 + 12),
         'styles': styles_xml(TIMIS_FONTS, TIMIS_STYLES),
         # The room row leaves room to sign by hand, and for the fields the app adds under the labels.
-        'sheet': sheet.xml(widths=TIMIS_WIDTHS, heights={first: 255, middle: 1095, last: 1710, room_row: 900},
+        'sheet': sheet.xml(widths=TIMIS_WIDTHS, heights={first: 255, middle: 1095, last: 1710, room_row: room},
                            last_row=names_row, default_height=12,
-                           margins='left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"'),
+                           margins=f'left="0.4" right="0.4" top="0.5" bottom="{bottom}" header="0.3" footer="0.3"'),
     }
 
 
@@ -331,8 +342,8 @@ BIHOR_STYLES = {
     'blank_border': (0, THIN, None, None, False, 0, 0),
     'signature': (1, 0, 'left', 'center', False, 0, 0),
     'signature_centred': (1, 0, 'center', 'center', True, 0, 0),
-    'signature_name': (0, 0, 'left', 'center', False, 0, 0),
-    'signature_name_centred': (0, 0, 'center', 'center', False, 0, 0),
+    'signature_name': (0, 0, 'left', 'bottom', False, 0, 0),
+    'signature_name_centred': (0, 0, 'center', 'bottom', False, 0, 0),
     'legend_title': (3, 0, 'left', 'center', False, 0, 0),
     'legend': (2, 0, 'left', 'center', True, 0, 0),
 }
@@ -375,10 +386,13 @@ def bihor_sheet():
     holder_row, holder_name_row, head_row, head_name_row = 19, 20, 21, 23
     legend_row = 25
     text = sheet.text
-    # The model's empty rows kept, low, so that a report of one client fits on one page.
+    # The model's empty rows kept, low.
     spacer = 120
+    # Each name at the foot of a row tall enough to sign above it, by hand or in the field the app
+    # adds under the label.
+    names, bottom = 1600, 0.3
     heights = {8: spacer, 9: spacer, 11: spacer, first: 585, middle: 1150, last: 1100, total_row + 1: spacer,
-               head_name_row + 1: spacer}
+               holder_name_row: names, head_name_row: names, head_name_row + 1: spacer}
 
     text(1, 'A', 'Nr. {{reportNumber}} / {{reportDate}} *1)', 'header_right', through='R1')
     text(2, 'A', 'Denumirea: {{serviceName}}', 'header', through='R2')
@@ -448,9 +462,11 @@ def bihor_sheet():
         'title_rows': (first, numbers_row),
         'last_row': last_row,
         'labels_row': holder_row,
+        # The head's label ends on the row above its name, as the holder's does.
+        'field_margin': field_margin(bottom, 15 + names / 20),
         'styles': styles_xml(BIHOR_FONTS, BIHOR_STYLES),
         'sheet': sheet.xml(widths=BIHOR_WIDTHS, heights=heights, last_row=last_row, default_height=15,
-                           margins='left="0.4" right="0.2" top="0.4" bottom="0.3" header="0.2" footer="0.2"'),
+                           margins=f'left="0.4" right="0.2" top="0.4" bottom="{bottom}" header="0.2" footer="0.2"'),
     }
 
 
@@ -552,7 +568,7 @@ def write_module(specs):
             labels = SIGNATURE_LABELS[name]
             file.write(f'  {name}: {{\n')
             file.write(f"    labelsRow: {spec['labels_row']},\n")
-            file.write(f'    bottomMargin: {SIGNATURE_BOTTOM_MARGIN},\n')
+            file.write(f"    bottomMargin: {spec['field_margin']},\n")
             file.write(f'    fieldWidth: {SIGNATURE_FIELD_WIDTH},\n')
             file.write(f'    fieldHeight: {SIGNATURE_FIELD_HEIGHT},\n')
             # The field goes under the label's last line.

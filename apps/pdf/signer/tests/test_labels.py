@@ -31,6 +31,16 @@ FIELDS = [
     },
 ]
 MARGIN = 36
+# The Bihor workbook's: its holder's label at the left edge of the text, its names in rows taller
+# than the field. On 4 clients the holder's label ends page 1 and its name starts page 2.
+BIHOR_ONE_CLIENT = FIXTURES / 'itm-report-bihor-1-client.pdf'
+BIHOR_FOUR_CLIENTS = FIXTURES / 'itm-report-bihor-4-clients.pdf'
+BIHOR_SEVEN_CLIENTS = FIXTURES / 'itm-report-bihor-7-clients.pdf'
+BIHOR_FIELDS = [
+    {**FIELDS[0], 'label': 'Titularul certificatului *3)'},
+    {**FIELDS[1], 'label': 'de prevenire şi protecţie *4)'},
+]
+BIHOR_MARGIN = 77
 
 authority = CertificateAuthority()
 holder = authority.issue('Ioana Exemplescu', account_id='0b0b0b0b-0000-4000-8000-000000000001')
@@ -143,6 +153,57 @@ def test_the_last_place_a_label_stands_is_the_one_signed_under():
     _, box = placed(add(pdf, [field]))['itm_sig_head_of_service']
 
     assert box[3] < 300
+
+
+def test_a_field_under_a_label_at_the_edge_of_the_text_keeps_off_the_page_side():
+    pdf = drawn([('Titularul certificatului *3)', 30, 400), ('Seful serviciului', 760, 400)])
+    field = {**FIELDS[1], 'label': 'Seful serviciului'}
+
+    fields = placed(add(pdf, [FIELDS[0], field]))
+
+    assert fields['itm_sig_legal_representative'][1][0] == 36
+    assert fields['itm_sig_head_of_service'][1][2] == pytest.approx(landscape(A4)[0] - 36, abs=1)
+
+
+def test_the_bihor_fields_go_under_both_labels_and_take_both_signatures():
+    pdf = add(BIHOR_ONE_CLIENT.read_bytes(), BIHOR_FIELDS, BIHOR_MARGIN)
+
+    fields = placed(pdf)
+    assert {name: page for name, (page, _) in fields.items()} == {
+        'itm_sig_legal_representative': 1,
+        'itm_sig_head_of_service': 1,
+    }
+    assert fields['itm_sig_legal_representative'][1][0] == 36
+    assert fields['itm_sig_head_of_service'][1][1] < fields['itm_sig_legal_representative'][1][1]
+
+    signatures = validate(sign_both(pdf), [authority.pem])
+    assert all(s['intact'] and s['trusted'] and s['modificationsPermitted'] for s in signatures)
+    assert [s['certified'] for s in signatures] == [True, False]
+
+
+def test_a_bihor_label_whose_name_went_to_the_next_page_is_refused_at_its_margin():
+    answer = add(BIHOR_FOUR_CLIENTS.read_bytes(), BIHOR_FIELDS, BIHOR_MARGIN, status=400)
+
+    assert answer['error'] == 'no_room_for_signature'
+    assert 'bottom margin' in answer['detail']
+    # At the page's own margin the field would fit there, and sign above nobody's name.
+    assert (
+        placed(add(BIHOR_FOUR_CLIENTS.read_bytes(), BIHOR_FIELDS[:1]))[
+            'itm_sig_legal_representative'
+        ][0]
+        == 1
+    )
+
+
+def test_the_bihor_signatures_on_a_later_page_get_their_fields_there():
+    pdf = add(BIHOR_SEVEN_CLIENTS.read_bytes(), BIHOR_FIELDS, BIHOR_MARGIN)
+
+    assert {name: page for name, (page, _) in placed(pdf).items()} == {
+        'itm_sig_legal_representative': 2,
+        'itm_sig_head_of_service': 2,
+    }
+    signatures = validate(sign_both(pdf), [authority.pem])
+    assert all(s['intact'] and s['trusted'] and s['modificationsPermitted'] for s in signatures)
 
 
 def test_a_label_not_in_the_document_is_refused():

@@ -12,6 +12,8 @@ from .errors import SignerError
 from .forms import form_fields, open_writer, written
 
 CLEARANCE = 2
+# Points, half an inch: about the narrowest side margin a printed page keeps.
+SIDE_MARGIN = 36
 
 
 @dataclass
@@ -122,13 +124,15 @@ def field_box(
     found: Found, width: float, height: float, bottom_margin: float
 ) -> tuple[int, int, int, int]:
     """
-    Centred under the label, on the label's page. A box that would cross the page's bottom margin
-    or cover text printed under the label is refused rather than shrunk or moved: the caller lays
-    the document out again with the signatures on a page of their own.
+    Centred under the label, on the label's page, but kept `SIDE_MARGIN` from the page's sides:
+    under a label at the edge of the text, a centred box would reach into the margin or off the
+    page. A box that would cross the bottom margin or cover text printed under the label
+    is refused rather than shrunk or moved: the caller lays the document out again with the
+    signatures on a page of their own.
     """
     page = found.page_box
     centre = (found.label.x0 + found.label.x1) / 2
-    x0 = min(max(centre - width / 2, page.x0), page.x1 - width)
+    x0 = min(max(centre - width / 2, page.x0 + SIDE_MARGIN), page.x1 - SIDE_MARGIN - width)
     top = found.label.y0 - CLEARANCE
     box = Box(x0, top - height, x0 + width, top)
     if box.y0 < page.y0 + bottom_margin:

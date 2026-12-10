@@ -227,6 +227,23 @@ describe('the PDF a report is signed on', () => {
     expect(given.converter.convertDocx).not.toHaveBeenCalled();
   });
 
+  it('is the Bihor workbook as PDF, the head of the service signing under the last line of its label', async () => {
+    const given = services();
+    const fields = signer();
+    fields.addSignatureFields.mockRejectedValueOnce(noRoom());
+    await renderItmReportForSigning(report('bihor'), given, fields);
+    const [, labelled, bottomMargin] = fields.addSignatureFields.mock.calls[0]!;
+    expect(labelled.map(({ label }) => label)).toEqual([
+      'Titularul certificatului *3)',
+      'de prevenire şi protecţie *4)',
+    ]);
+    expect(bottomMargin).toBe(77);
+    const rows = report('bihor').rows.length;
+    expect(workbookSheet(given.converter.convertXlsx.mock.calls[1]![0])).toContain(
+      `<brk id="${18 + rows - 1}" max="16383" man="1"/>`
+    );
+  });
+
   it('is the plain file without the form', async () => {
     const given = services();
     await renderItmReport(report('standard'), 'pdf', given);
@@ -254,7 +271,9 @@ describe('the PDF a report is signed on', () => {
         height: 40,
       },
     ]);
-    expect(bottomMargin).toBe(36);
+    // The page's half inch and the rows down to the names, less the field: a field fits only
+    // where its name does.
+    expect(bottomMargin).toBe(65);
     expect(workbookSheet(given.converter.convertXlsx.mock.calls[0]![0])).not.toContain('rowBreaks');
     expect(fields.prepareSheet).not.toHaveBeenCalled();
   });
