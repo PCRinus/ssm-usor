@@ -9,10 +9,12 @@ function isApplePlatform() {
 
 export function SearchTrigger({
   phone,
+  shortcut,
   onOpen,
   className,
 }: {
   phone: boolean;
+  shortcut: boolean;
   onOpen: () => void;
   className?: string;
 }) {
@@ -32,13 +34,13 @@ export function SearchTrigger({
     );
   }
 
-  const shortcut = isApplePlatform() ? '⌘K' : 'Ctrl K';
+  const keys = isApplePlatform() ? '⌘K' : 'Ctrl K';
 
   return (
     <button
       type="button"
       data-testid="search-trigger"
-      aria-keyshortcuts="Control+K Meta+K"
+      aria-keyshortcuts={shortcut ? 'Control+K Meta+K' : undefined}
       onClick={onOpen}
       className={cn(
         'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-border bg-background/80 px-3 text-left text-sm text-muted-foreground transition-colors hover:border-input hover:bg-secondary/70 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:max-w-xs lg:max-w-sm',
@@ -47,12 +49,14 @@ export function SearchTrigger({
     >
       <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">Caută clienți, lucrători, pagini…</span>
-      <kbd
-        aria-hidden="true"
-        className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-sans text-[11px] leading-none font-medium text-muted-foreground"
-      >
-        {shortcut}
-      </kbd>
+      {shortcut && (
+        <kbd
+          aria-hidden="true"
+          className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-sans text-[11px] leading-none font-medium text-muted-foreground"
+        >
+          {keys}
+        </kbd>
+      )}
     </button>
   );
 }

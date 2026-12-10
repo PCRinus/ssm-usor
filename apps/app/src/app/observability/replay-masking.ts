@@ -118,3 +118,17 @@ export function maskReplayInput(text: string, element?: Element | null) {
   if (element.closest(showSelector)) return maskPersonalPatterns(text);
   return '*'.repeat(text.length);
 }
+
+// A list's or the search box's typed term travels as `q` in the address and in API requests, and
+// it is often a person's name.
+export function maskReplayRequest<Request extends { name: string }>(request: Request) {
+  let url: URL;
+  try {
+    url = new URL(request.name);
+  } catch {
+    return request;
+  }
+  if (!url.searchParams.has('q')) return request;
+  url.searchParams.set('q', '***');
+  return { ...request, name: url.toString() };
+}

@@ -1,7 +1,7 @@
 import type { PostHog } from 'posthog-js';
 import { z } from 'zod';
 
-import { maskReplayInput, maskReplayText } from './replay-masking';
+import { maskReplayInput, maskReplayRequest, maskReplayText } from './replay-masking';
 
 let clientPromise: Promise<PostHog | null> | null = null;
 
@@ -141,6 +141,7 @@ export function loadPostHog(): Promise<PostHog | null> {
           maskTextSelector: '*',
           maskTextFn: maskReplayText,
           maskAttributeFn: maskReplayAttribute,
+          maskCapturedNetworkRequestFn: maskReplayRequest,
           blockSelector: '[data-no-replay]',
           recordBody: false,
           recordHeaders: false,

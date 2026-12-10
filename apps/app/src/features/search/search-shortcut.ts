@@ -5,7 +5,7 @@ export function useSearchShortcut(enabled: boolean, onToggle: () => void) {
   useEffect(() => {
     if (!enabled) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== 'k' || event.altKey || event.shiftKey) return;
+      if (event.key?.toLowerCase() !== 'k' || event.altKey || event.shiftKey) return;
       if (!event.metaKey && !event.ctrlKey) return;
       event.preventDefault();
       toggle();

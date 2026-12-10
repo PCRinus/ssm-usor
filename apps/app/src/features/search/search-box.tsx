@@ -382,6 +382,7 @@ function SearchBody({
     void navigate(page.link);
   }
   function openHelp(result: HelpResult) {
+    captureHelpOpened();
     openHelpUrl(result.href);
   }
   const groups: { id: string; heading: string; rows: ReactNode[] }[] = [];
@@ -453,7 +454,7 @@ function SearchBody({
         ...(found?.clients.more
           ? [
               row(
-                'more:clients',
+                'search-more-clients',
                 <MoreRow
                   list="clienți"
                   term={asked}
@@ -501,7 +502,7 @@ function SearchBody({
         ...(found?.offers.more
           ? [
               row(
-                'more:offers',
+                'search-more-offers',
                 <MoreRow
                   list="oferte"
                   term={asked}
@@ -556,7 +557,7 @@ function SearchBody({
         ...(found?.employees.more
           ? [
               row(
-                'more:employees',
+                'search-more-employees',
                 <MoreRow
                   list="lucrători"
                   term={asked}
@@ -729,6 +730,11 @@ function SearchBody({
               </a>
             )}
           </div>
+        )}
+        {phone && term !== '' && asked === '' && (
+          <p className="px-4 py-3 text-center text-sm text-muted-foreground">
+            Clienții și lucrătorii apar de la 3 litere.
+          </p>
         )}
       </CommandList>
       {!phone && (

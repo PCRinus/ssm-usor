@@ -614,10 +614,18 @@ export function AppShell() {
                     impersonating={Boolean(me.data.impersonation)}
                   />
                 )}
-                {!phone && <SearchTrigger phone={false} onOpen={() => changeSearchOpen(true)} />}
+                {!phone && (
+                  <SearchTrigger
+                    phone={false}
+                    shortcut={!editorPage}
+                    onOpen={() => changeSearchOpen(true)}
+                  />
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-3 md:gap-2">
-                {phone && <SearchTrigger phone onOpen={() => changeSearchOpen(true)} />}
+                {phone && (
+                  <SearchTrigger phone shortcut={false} onOpen={() => changeSearchOpen(true)} />
+                )}
                 <SetupGuideHeaderButton variant="ring" />
                 <SetupGuideHeaderButton variant="pill" />
               </div>
@@ -704,7 +712,9 @@ export function AppShell() {
             <SearchBox
               open={searchOpen}
               onOpenChange={changeSearchOpen}
-              userId={session?.user.id}
+              // An admin acting as a member keeps no recent items: they would name another
+              // organization's clients and workers once the admin is back in their own account.
+              userId={me.data?.impersonation ? undefined : session?.user.id}
               access={{
                 isOwner: me.data?.membership?.role === 'owner',
                 features: me.data?.features,

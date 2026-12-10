@@ -2077,8 +2077,10 @@ and is mounted by `AppShell`, which owns its open state and sends `search_opened
   footer; the `Drawer` on phones, with the field and "Închide" at the top. `Command` runs with
   `shouldFilter={false}`, since its own filter would hide the near spellings the server returns, and
   with a controlled selection that returns to the first row whenever the rows change.
-- **The term.** It lives only in the box's state, never in the address or in analytics. Each
-  opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
+- **The term.** It lives only in the box's state; the box never puts it in the address or in
+  analytics. The row to a list opens that list's own search, whose term is in the address as on
+  every list, and session recordings mask `q` in every address and request
+  (`maskReplayRequest`). Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
   `GET /search` 200 ms after the last keystroke and keeps the previous results while it loads.
   Pages and help are matched in the browser at any length (`match.ts`: folded with `searchTerms`,
   every term against the label or a written keyword, a term of one or two letters only at a word's
@@ -2092,7 +2094,8 @@ and is mounted by `AppShell`, which owns its open state and sends `search_opened
   headings that `pnpm generate:help-topics` writes to `@ssm-usor/help-topics/topics`; a help row
   opens in the help tab.
 - **Recent items.** An empty box shows "Deschise recent", the last five records or pages opened from
-  it, kept in `localStorage` under `ssm-usor:search-recent:<userId>`. A page is stored as a
+  it, kept in `localStorage` under `ssm-usor:search-recent:<userId>`, and not kept at all while an
+  admin acts as a member. A page is stored as a
   reference and found again in the registry, so the owner-only and feature rules of the day apply;
   an offer is shown to owners only. Storage that throws leaves the list in memory for the visit.
 - **Events.** `search_opened`, and `search_result_opened` with `kind` (`client`, `offer`,
