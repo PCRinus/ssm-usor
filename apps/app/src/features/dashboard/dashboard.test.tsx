@@ -363,7 +363,7 @@ it('reminds of the ITM report as the only thing to do, amber before the 15th and
     'Raportul semestrial pentru ITM Semestrul II 2026 · de trimis până vineri, 15 ianuarie'
   );
   expect(tile.querySelector('.bg-warning')).toBeTruthy();
-  expect(tile.getAttribute('href')).toBe('/organizatie');
+  expect(tile.getAttribute('href')).toBe('/organizatie/raport-itm?semestru=2026-2');
   expect(screen.getByTestId('dashboard-todo-total').textContent).toBe('1 în total');
   expect(screen.queryByTestId('dashboard-todo-done')).toBeNull();
   cleanup();

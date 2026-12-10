@@ -265,7 +265,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
                 surface="tile"
                 label="Raportul semestrial pentru ITM"
                 detail={itmReportDetail(todo.itmReport)}
-                target={dashboardLinks.itmReport()}
+                target={dashboardLinks.itmReport(todo.itmReport.semester)}
                 testId="dashboard-todo-itm-report"
               />
             )}
