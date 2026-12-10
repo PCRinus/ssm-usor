@@ -405,7 +405,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Ce semnătură electronică folosiți?',
-        a: 'O semnătură electronică avansată, pentru fișele de instruire, fișele de testare și declarațiile de accident. Semnătura calificată vine în curând, ca extensie.',
+        a: 'O semnătură electronică avansată, pentru fișele de instruire, fișele de testare și declarațiile de accident.',
       },
       {
         q: 'Un lucrător nu are adresă de email. Poate semna?',

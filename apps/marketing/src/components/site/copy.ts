@@ -101,7 +101,7 @@ export const facts: { mark: FactMark; title: string; text: string }[] = [
   {
     mark: 'signature',
     title: 'Semnătură electronică avansată',
-    text: 'Semnătura calificată vine în curând.',
+    text: 'Vezi cine a semnat fiecare fișă și când.',
   },
   {
     mark: 'legislation',
@@ -116,7 +116,7 @@ export const facts: { mark: FactMark; title: string; text: string }[] = [
   {
     mark: 'payment',
     title: 'Plata cu cardul, în siguranță',
-    text: 'Numărul cardului tău nu ajunge la noi.',
+    text: 'Datele cardului tău nu ajung la noi.',
   },
 ];
 
