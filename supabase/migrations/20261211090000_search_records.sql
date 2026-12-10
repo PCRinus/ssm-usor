@@ -37,6 +37,7 @@ as $$
       c.stage,
       c.legal_name,
       c.cui,
+      c.vat_payer,
       c.locality,
       c.archived_at,
       lower(public.unaccent_immutable(c.legal_name || ' ' || c.cui || ' ' || coalesce(c.locality, ''))) as search_text
@@ -60,6 +61,7 @@ as $$
       f.stage,
       f.legal_name,
       f.cui,
+      f.vat_payer,
       f.locality,
       f.archived_at,
       char_length(f.search_text) as text_len,
@@ -179,6 +181,7 @@ as $$
             'id', r.id,
             'legal_name', r.legal_name,
             'cui', r.cui,
+            'vat_payer', r.vat_payer,
             'locality', r.locality,
             'current_employee_count', (
               select count(*)::integer
@@ -207,6 +210,7 @@ as $$
             'id', r.id,
             'legal_name', r.legal_name,
             'cui', r.cui,
+            'vat_payer', r.vat_payer,
             'locality', r.locality,
             'archived', (r.archived_at is not null)
           )
