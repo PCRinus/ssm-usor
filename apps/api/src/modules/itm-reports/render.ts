@@ -1,6 +1,5 @@
 import {
   countyNames,
-  isBuiltItmReportFormat,
   type ItmReportDocument,
   type ItmReportDocumentRow,
   itmReportEventMarks,
@@ -168,7 +167,7 @@ function bihorWorkbook(report: ItmReportDocument) {
 }
 
 async function reportFile(report: ItmReportDocument, services: ItmReportServices) {
-  const format = isBuiltItmReportFormat(report.format) ? report.format : 'standard';
+  const { format } = report;
   const extension = itmReportFormatRules[format].file;
   if (format === 'timis') return { bytes: timisWorkbook(report), extension };
   if (format === 'bihor') return { bytes: bihorWorkbook(report), extension };

@@ -90,18 +90,6 @@ const itmReportFormatSchema = z.enum(itmReportFormats).meta({ id: 'ItmReportForm
 
 export type ItmReportFormat = z.infer<typeof itmReportFormatSchema>;
 
-/** The formats with a template today; a county whose format is not among them gets the standard. */
-export const builtItmReportFormats: readonly ItmReportFormat[] = [
-  'standard',
-  'timis',
-  'bihor',
-  'caras_severin',
-  'brasov',
-];
-
-export const isBuiltItmReportFormat = (format: ItmReportFormat) =>
-  builtItmReportFormats.includes(format);
-
 const countyFormats: Partial<Record<CountyCode, ItmReportFormat>> = {
   TM: 'timis',
   BH: 'bihor',
@@ -112,14 +100,9 @@ const countyFormats: Partial<Record<CountyCode, ItmReportFormat>> = {
   CV: 'brasov',
 };
 
-/** The format the ITM of the county asks for, built or not. */
-export function countyItmReportFormat(countyCode: CountyCode | null): ItmReportFormat {
-  return (countyCode && countyFormats[countyCode]) ?? 'standard';
-}
-
+/** The format the ITM of the county asks for. */
 export function defaultItmReportFormat(countyCode: CountyCode | null): ItmReportFormat {
-  const format = countyItmReportFormat(countyCode);
-  return isBuiltItmReportFormat(format) ? format : 'standard';
+  return (countyCode && countyFormats[countyCode]) ?? 'standard';
 }
 
 /** The default, and the standard beside it (ADR 051). */
@@ -521,8 +504,6 @@ export const itmReportSchema = z.object({
   // The one in effect: the chosen one, or `defaultFormat`.
   format: itmReportFormatSchema,
   defaultFormat: itmReportFormatSchema,
-  // What the county's ITM asks for, which may not be built yet; then `defaultFormat` is the standard.
-  countyFormat: itmReportFormatSchema,
   offeredFormats: z.array(itmReportFormatSchema).min(1),
   deadline: z.iso.date(),
   state: itmReportStateSchema,
@@ -600,9 +581,7 @@ const itmReportColumnFillSchema = z.object({
  */
 export const updateItmReportRequestSchema = z
   .object({
-    format: itmReportFormatSchema
-      .refine(isBuiltItmReportFormat, { message: 'This format is not built yet.' })
-      .nullish(),
+    format: z.union([itmReportFormatSchema, z.null()]).optional(),
     reportNumber: z.string().trim().min(1).max(40).nullish(),
     reportDate: z.iso.date().nullish(),
     rows: z.array(itmReportRowChangeSchema).min(1).max(2000).optional(),

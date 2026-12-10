@@ -1,9 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { countyCodes } from './counties';
 import {
-  builtItmReportFormats,
-  countyItmReportFormat,
   defaultItmReportFormat,
   formatArt15Points,
   isValidItmReportValue,
@@ -85,35 +82,17 @@ describe('semesters', () => {
 
 describe('formats', () => {
   it('follows the county of the registered office', () => {
-    expect(countyItmReportFormat('TM')).toBe('timis');
-    expect(['BH', 'IS', 'NT'].map((county) => countyItmReportFormat(county as 'BH'))).toEqual([
-      'bihor',
-      'bihor',
-      'bihor',
-    ]);
-    expect(countyItmReportFormat('CS')).toBe('caras_severin');
-    expect(countyItmReportFormat('BV')).toBe('brasov');
-    expect(countyItmReportFormat('CV')).toBe('brasov');
-    expect(countyItmReportFormat('CJ')).toBe('standard');
-    expect(countyItmReportFormat(null)).toBe('standard');
-  });
-
-  it('gives every county its own ITM’s format, now that all are built', () => {
-    expect(builtItmReportFormats).toEqual([...itmReportFormats]);
-    expect(defaultItmReportFormat('CS')).toBe('caras_severin');
     expect(defaultItmReportFormat('TM')).toBe('timis');
     expect(['BH', 'IS', 'NT'].map((county) => defaultItmReportFormat(county as 'BH'))).toEqual([
       'bihor',
       'bihor',
       'bihor',
     ]);
-    expect(['BV', 'CV'].map((county) => defaultItmReportFormat(county as 'BV'))).toEqual([
-      'brasov',
-      'brasov',
-    ]);
-    for (const county of countyCodes) {
-      expect(defaultItmReportFormat(county)).toBe(countyItmReportFormat(county));
-    }
+    expect(defaultItmReportFormat('CS')).toBe('caras_severin');
+    expect(defaultItmReportFormat('BV')).toBe('brasov');
+    expect(defaultItmReportFormat('CV')).toBe('brasov');
+    expect(defaultItmReportFormat('CJ')).toBe('standard');
+    expect(defaultItmReportFormat(null)).toBe('standard');
   });
 
   it('offers the default and the standard', () => {

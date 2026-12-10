@@ -78,7 +78,6 @@ function reportRecord(overrides: Partial<ItmReport> = {}): ItmReport {
     semester,
     format: 'timis',
     defaultFormat: 'timis',
-    countyFormat: 'timis',
     offeredFormats: ['timis', 'standard'],
     deadline: '2027-01-15',
     state: 'draft',

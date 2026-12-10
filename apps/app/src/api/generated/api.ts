@@ -14674,7 +14674,6 @@ export type ItmReportResponseReport = {
   semester: ItmReportSemester;
   format: ItmReportFormat;
   defaultFormat: ItmReportFormat;
-  countyFormat: ItmReportFormat;
   /** @minItems 1 */
   offeredFormats: ItmReportFormat[];
   deadline: string;
@@ -14697,20 +14696,6 @@ export type ItmReportResponseReport = {
 export interface ItmReportResponse {
   report: ItmReportResponseReport;
 }
-
-/**
- * @nullable
- */
-export type UpdateItmReportRequestFormat =
-  (typeof UpdateItmReportRequestFormat)[keyof typeof UpdateItmReportRequestFormat] | null;
-
-export const UpdateItmReportRequestFormat = {
-  standard: 'standard',
-  timis: 'timis',
-  bihor: 'bihor',
-  caras_severin: 'caras_severin',
-  brasov: 'brasov',
-} as const;
 
 export type UpdateItmReportRequestRowsItemInclusion =
   (typeof UpdateItmReportRequestRowsItemInclusion)[keyof typeof UpdateItmReportRequestRowsItemInclusion];
@@ -14783,8 +14768,7 @@ export type UpdateItmReportRequestCellsItem =
     };
 
 export interface UpdateItmReportRequest {
-  /** @nullable */
-  format?: UpdateItmReportRequestFormat;
+  format?: ItmReportFormat | null;
   /**
    * @minLength 1
    * @maxLength 40

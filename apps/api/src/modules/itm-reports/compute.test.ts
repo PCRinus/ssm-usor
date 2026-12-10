@@ -644,7 +644,6 @@ describe('the report', () => {
       semester,
       format: 'timis',
       defaultFormat: 'timis',
-      countyFormat: 'timis',
       offeredFormats: ['timis', 'standard'],
       deadline: '2027-01-15',
       state: 'draft',
@@ -672,7 +671,7 @@ describe('the report', () => {
     );
     expect(report.header.organizationName).toBe('Safety');
     expect(report.header.missing).toEqual(['postalCode', 'email']);
-    expect(report).toMatchObject({ format: 'brasov', countyFormat: 'brasov' });
+    expect(report).toMatchObject({ format: 'brasov', defaultFormat: 'brasov' });
   });
 
   it('gives a report with no rows when no client was served', () => {

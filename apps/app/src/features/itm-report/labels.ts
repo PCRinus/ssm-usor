@@ -48,12 +48,10 @@ export const itmOf = (countyCode: CountyCode | null) =>
 export function formatOrigin({
   format,
   defaultFormat,
-  countyFormat,
   countyCode,
 }: {
   format: ItmReportFormat;
   defaultFormat: ItmReportFormat;
-  countyFormat: ItmReportFormat;
   countyCode: CountyCode | null;
 }) {
   if (!countyCode) {
@@ -63,11 +61,8 @@ export function formatOrigin({
   if (format !== defaultFormat) {
     return `Ales de tine. După sediul tău, din județul ${county}, modelul ar fi ${formatOptionLabel(defaultFormat)}.`;
   }
-  if (countyFormat === 'standard') {
+  if (defaultFormat === 'standard') {
     return `Ales după sediul tău, din județul ${county}: ITM ${county} nu are un model propriu.`;
-  }
-  if (countyFormat !== defaultFormat) {
-    return `Ales după sediul tău, din județul ${county}. Modelul propriu al ITM ${county} nu este încă în aplicație.`;
   }
   return `Ales după sediul tău, din județul ${county}. Poți alege și modelul standard (anexa nr. 10).`;
 }
