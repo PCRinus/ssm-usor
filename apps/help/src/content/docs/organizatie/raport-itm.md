@@ -52,7 +52,7 @@ Raportul pleacă la ITM-ul județului în care serviciul își are sediul, în 1
 
 Lipsa raportului se sancționează cu amendă de la 5.000 la 10.000 de lei (Legea nr. 319/2006, art. 40), iar după două rapoarte consecutive netrimise la termen, certificatul de abilitare se retrage (H.G. nr. 1425/2006, art. 41 alin. (1)).
 
-Din prima zi după încheierea semestrului, pe **Dashboard**, la **Ce ai de făcut**, adminii văd **Raportul semestrial pentru ITM**, cu semestrul și termenul. Rămâne acolo până marchezi raportul ca trimis (vezi [Marcat ca trimis](#marcat-ca-trimis)) și se face roșu după ce termenul a trecut. Nu primești email. O organizație creată după încheierea semestrului nu are raport de trimis pentru el.
+Din prima zi după încheierea semestrului, pe **Dashboard**, la **Ce ai de făcut**, adminii văd **Raportul semestrial pentru ITM**, cu semestrul și termenul. Rămâne acolo până marchezi raportul ca trimis (vezi [Marcat ca trimis](#marcat-ca-trimis)) și se face roșu după ce termenul a trecut. Nu primești email. Dacă organizația ta a fost creată în aplicație după încheierea semestrului, Dashboardul nu îți amintește de raportul acelui semestru, dar îl poți pregăti la fel din tab.
 
 Lista **Semestrul** din tab are ultimul semestru încheiat și semestrele pentru care ai început deja un raport. Un semestru care nu s-a încheiat nu are raport.
 
@@ -97,7 +97,7 @@ Când apeși pe numele clientului, fereastra îți spune de ce e în raport (de 
 
 Sub fiecare valoare calculată, tabelul scrie de unde vine, de exemplu „lucrători la 31 decembrie” sau „3 instruiri, 6 h”. Așa vezi repede unde lipsesc date. Valorile urmează datele din aplicație: un lucrător angajat sau o instruire introdusă mai târziu apar în raport fără să le scrii din nou, până marchezi raportul ca trimis.
 
-Numerele coloanelor sunt cele din modelul standard.
+Numerele și denumirile coloanelor sunt cele din modelul standard. În tabelul din aplicație, unele au un nume mai scurt: **CAEN** pentru Profil, **Total angajați**, **Cine a lucrat** pentru Persoana care a efectuat activitatea și **Ore alocate** pentru Timp alocat.
 
 - **0. Nr. crt.** Rândurile, numerotate în ordinea alfabetică a clienților.
 - **1. Activități desfășurate.** Punctele din art. 15 alin. (1) din H.G. nr. 1425/2006 pe care aplicația le vede făcute la client în semestru, de exemplu „Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006”. Nota \*2) a anexei cere activitățile de prevenire și protecție dintre cele de la art. 15. Contează doar documentele emise în semestru, după data emiterii; ciornele și coperțile nu contează. Un client la care aplicația nu vede nimic are celula goală, cu „De completat”: aplicația nu scrie aceeași frază la toți clienții, pentru că ar declara activități care poate nu s-au făcut, într-un raport pe care îl semnezi.
@@ -107,7 +107,7 @@ Numerele coloanelor sunt cele din modelul standard.
 - **5. Participanți la instruire.** Lucrătorii, fiecare o singură dată, care au avut în semestru o instruire SSM, de orice fel, inclusiv cele de pe hârtie, sau un test SSM.
 - **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelul standard, un X la **Da** dacă au fost evenimente, altfel la **Nu**. În modelul Timiș, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile ITM Timiș.
 - **8–11. Evenimentele.** Din dosarele de accident ale clientului cu evenimentul produs în semestru și pe care clientul le înregistrează la el. Se numără dosarele, nu victimele:
-  - **8. Accidente ușoare**: toate victimele clientului au urmări ușoare;
+  - **8. Accidente ușoare**: nicio victimă a clientului nu are urmări mai grave decât ușoare, iar cel puțin una are urmări ușoare (la celelalte, urmările pot să nu se știe încă);
   - **9. Accidente de muncă**: cel puțin o victimă are incapacitate temporară de muncă, invaliditate sau a decedat;
   - **10. Accidente de traseu sau de circulație**, oricare le-ar fi urmările;
   - **11. Incidente periculoase**.
