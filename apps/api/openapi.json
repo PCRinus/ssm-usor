@@ -957,27 +957,7 @@
                 "nullable": true,
                 "properties": {
                   "semester": {
-                    "type": "object",
-                    "properties": {
-                      "year": {
-                        "type": "integer",
-                        "minimum": 2000,
-                        "maximum": 2100
-                      },
-                      "half": {
-                        "anyOf": [
-                          {
-                            "type": "number",
-                            "enum": [1]
-                          },
-                          {
-                            "type": "number",
-                            "enum": [2]
-                          }
-                        ]
-                      }
-                    },
-                    "required": ["year", "half"]
+                    "$ref": "#/components/schemas/ItmReportSemester"
                   },
                   "deadline": {
                     "type": "string",
@@ -1076,6 +1056,29 @@
           }
         },
         "required": ["todo", "trainings", "nextDue", "portfolio", "contracts"]
+      },
+      "ItmReportSemester": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "half": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [1]
+              },
+              {
+                "type": "number",
+                "enum": [2]
+              }
+            ]
+          }
+        },
+        "required": ["year", "half"]
       },
       "DashboardTrainingCounts": {
         "type": "object",
@@ -23740,29 +23743,6 @@
           }
         },
         "required": ["items"]
-      },
-      "ItmReportSemester": {
-        "type": "object",
-        "properties": {
-          "year": {
-            "type": "integer",
-            "minimum": 2000,
-            "maximum": 2100
-          },
-          "half": {
-            "anyOf": [
-              {
-                "type": "number",
-                "enum": [1]
-              },
-              {
-                "type": "number",
-                "enum": [2]
-              }
-            ]
-          }
-        },
-        "required": ["year", "half"]
       },
       "ItmReportState": {
         "type": "string",

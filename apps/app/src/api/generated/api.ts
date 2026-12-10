@@ -634,21 +634,21 @@ export type DashboardSummaryTodoWorkAccidentsItem = {
   overdue: boolean;
 };
 
-export const DashboardSummaryTodoItmReportSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
-export type DashboardSummaryTodoItmReportSemester = {
+export const ItmReportSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
+export interface ItmReportSemester {
   /**
    * @minimum 2000
    * @maximum 2100
    */
   year: number;
-  half: (typeof DashboardSummaryTodoItmReportSemesterHalf)[keyof typeof DashboardSummaryTodoItmReportSemesterHalf];
-};
+  half: (typeof ItmReportSemesterHalf)[keyof typeof ItmReportSemesterHalf];
+}
 
 /**
  * @nullable
  */
 export type DashboardSummaryTodoItmReport = {
-  semester: DashboardSummaryTodoItmReportSemester;
+  semester: ItmReportSemester;
   deadline: string;
   overdue: boolean;
 } | null;
@@ -15220,16 +15220,6 @@ export const ChangeMemberRoleRequestRole = {
 
 export interface ChangeMemberRoleRequest {
   role: ChangeMemberRoleRequestRole;
-}
-
-export const ItmReportSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
-export interface ItmReportSemester {
-  /**
-   * @minimum 2000
-   * @maximum 2100
-   */
-  year: number;
-  half: (typeof ItmReportSemesterHalf)[keyof typeof ItmReportSemesterHalf];
 }
 
 export type ItmReportState = (typeof ItmReportState)[keyof typeof ItmReportState];
