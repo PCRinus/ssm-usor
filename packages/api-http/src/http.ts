@@ -79,6 +79,7 @@ const fileTypes = [
   'application/pdf',
   'application/zip',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ];
 
 // `filename*` (RFC 8187) is the name with its diacritics; the API sends it beside the ASCII one.
