@@ -47733,7 +47733,7 @@ export const getGetSignedItmReportFileUrl = (year: number, half: number) => {
 };
 
 /**
- * Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
  * @summary Download the PDF being signed, with the signatures given
  */
 export const getSignedItmReportFile = async (
@@ -47787,7 +47787,7 @@ export type GetSignedItmReportFileQueryResult = NonNullable<
 export type GetSignedItmReportFileQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
  * @summary Download the PDF being signed, with the signatures given
  */
 export function useGetSignedItmReportFile<
@@ -47813,7 +47813,7 @@ export function useGetSignedItmReportFile<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
  * @summary Download the PDF being signed, with the signatures given
  */
 export function useGetSignedItmReportFile<
@@ -47839,7 +47839,7 @@ export function useGetSignedItmReportFile<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
  * @summary Download the PDF being signed, with the signatures given
  */
 export function useGetSignedItmReportFile<
@@ -47857,7 +47857,7 @@ export function useGetSignedItmReportFile<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
  * @summary Download the PDF being signed, with the signatures given
  */
 export function useGetSignedItmReportFile<

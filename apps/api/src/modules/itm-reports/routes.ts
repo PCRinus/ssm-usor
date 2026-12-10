@@ -216,7 +216,7 @@ export const getSignedItmReportFileRoute = createRoute({
   operationId: 'getSignedItmReportFile',
   summary: 'Download the PDF being signed, with the signatures given',
   description:
-    'Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.',
+    "Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.",
   request: { params: semesterParams },
   responses: {
     200: {
