@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { countyCodeSchema } from './counties';
+import { nullableCountyCodeSchema } from './counties';
 import { isValidCuiInput } from './cui';
 import { portalAccessStateSchema } from './employees';
 import { fireExtinguisherNormSchema, workplaceKindSchema } from './fire-safety';
@@ -24,7 +24,7 @@ export const organizationCompanyDetailsSchema = z.object({
   vatPayer: z.boolean(),
   tradeRegisterNumber: z.string().nullable(),
   tradeRegisterDate: z.iso.date().nullable(),
-  countyCode: countyCodeSchema.nullable(),
+  countyCode: nullableCountyCodeSchema,
   locality: z.string().nullable(),
   addressLine: z.string().nullable(),
   postalCode: z.string().nullable(),
@@ -61,7 +61,7 @@ export const updateOrganizationCompanyDetailsRequestSchema = z.object({
   vatPayer: z.boolean().default(false),
   tradeRegisterNumber: optionalText(1, 40),
   tradeRegisterDate: z.iso.date().nullish(),
-  countyCode: countyCodeSchema.nullish(),
+  countyCode: nullableCountyCodeSchema.optional(),
   locality: optionalText(1, 120),
   addressLine: optionalText(1, 240),
   postalCode: postalCodeSchema.nullish(),
@@ -277,7 +277,7 @@ export const workplaceSchema = z.object({
   // False for a registered office that is only an address: the fire-safety set leaves it out
   // and keeps its SU data unprinted (ADR 041). Always true on a point of work.
   officeHasActivity: z.boolean(),
-  countyCode: countyCodeSchema.nullable(),
+  countyCode: nullableCountyCodeSchema,
   locality: z.string().nullable(),
   addressLine: z.string().nullable(),
   activity: z.string().nullable(),
@@ -321,7 +321,7 @@ export const workplaceRequestSchema = z
     name: z.string().trim().min(2).max(160),
     isRegisteredOffice: z.boolean().default(false),
     officeHasActivity: z.boolean().default(true),
-    countyCode: countyCodeSchema.nullish(),
+    countyCode: nullableCountyCodeSchema.optional(),
     locality: optionalText(1, 120),
     addressLine: optionalText(1, 240),
     activity: optionalText(2, 160),

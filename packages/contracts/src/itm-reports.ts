@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { type CountyCode, countyCodeSchema } from './counties';
+import { type CountyCode, nullableCountyCodeSchema } from './counties';
 import { somethingSent } from './partial-update';
 import { addCalendarDays, romanianCalendarDay } from './working-days';
 
@@ -451,7 +451,7 @@ export type ItmReportTotals = z.infer<typeof itmReportTotalsSchema>;
 /** What the header prints, from the organization; the certificate holder signs as its legal representative. */
 export const itmReportHeaderSchema = z.object({
   organizationName: z.string().nullable(),
-  countyCode: countyCodeSchema.nullable(),
+  countyCode: nullableCountyCodeSchema,
   locality: z.string().nullable(),
   addressLine: z.string().nullable(),
   postalCode: z.string().nullable(),

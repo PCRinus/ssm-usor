@@ -1136,52 +1136,13 @@
                   "nullable": true
                 },
                 "countyCode": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "AB",
-                    "AR",
-                    "AG",
-                    "BC",
-                    "BH",
-                    "BN",
-                    "BT",
-                    "BV",
-                    "BR",
-                    "B",
-                    "BZ",
-                    "CS",
-                    "CL",
-                    "CJ",
-                    "CT",
-                    "CV",
-                    "DB",
-                    "DJ",
-                    "GL",
-                    "GR",
-                    "GJ",
-                    "HR",
-                    "HD",
-                    "IL",
-                    "IS",
-                    "IF",
-                    "MM",
-                    "MH",
-                    "MS",
-                    "NT",
-                    "OT",
-                    "PH",
-                    "SM",
-                    "SJ",
-                    "SB",
-                    "SV",
-                    "TR",
-                    "TM",
-                    "TL",
-                    "VS",
-                    "VL",
-                    "VN",
-                    null
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CountyCode"
+                    },
+                    {
+                      "nullable": true
+                    }
                   ]
                 },
                 "locality": {
@@ -1401,6 +1362,53 @@
         },
         "required": ["items", "page", "pageSize", "total", "unfilteredTotal"]
       },
+      "CountyCode": {
+        "type": "string",
+        "enum": [
+          "AB",
+          "AR",
+          "AG",
+          "BC",
+          "BH",
+          "BN",
+          "BT",
+          "BV",
+          "BR",
+          "B",
+          "BZ",
+          "CS",
+          "CL",
+          "CJ",
+          "CT",
+          "CV",
+          "DB",
+          "DJ",
+          "GL",
+          "GR",
+          "GJ",
+          "HR",
+          "HD",
+          "IL",
+          "IS",
+          "IF",
+          "MM",
+          "MH",
+          "MS",
+          "NT",
+          "OT",
+          "PH",
+          "SM",
+          "SJ",
+          "SB",
+          "SV",
+          "TR",
+          "TM",
+          "TL",
+          "VS",
+          "VL",
+          "VN"
+        ]
+      },
       "ClientResponse": {
         "type": "object",
         "properties": {
@@ -1429,52 +1437,13 @@
                 "nullable": true
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               },
               "locality": {
@@ -1596,52 +1565,13 @@
             "maxLength": 40
           },
           "countyCode": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "AB",
-              "AR",
-              "AG",
-              "BC",
-              "BH",
-              "BN",
-              "BT",
-              "BV",
-              "BR",
-              "B",
-              "BZ",
-              "CS",
-              "CL",
-              "CJ",
-              "CT",
-              "CV",
-              "DB",
-              "DJ",
-              "GL",
-              "GR",
-              "GJ",
-              "HR",
-              "HD",
-              "IL",
-              "IS",
-              "IF",
-              "MM",
-              "MH",
-              "MS",
-              "NT",
-              "OT",
-              "PH",
-              "SM",
-              "SJ",
-              "SB",
-              "SV",
-              "TR",
-              "TM",
-              "TL",
-              "VS",
-              "VL",
-              "VN",
-              null
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountyCode"
+              },
+              {
+                "nullable": true
+              }
             ]
           },
           "locality": {
@@ -2045,52 +1975,13 @@
             "maxLength": 40
           },
           "countyCode": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "AB",
-              "AR",
-              "AG",
-              "BC",
-              "BH",
-              "BN",
-              "BT",
-              "BV",
-              "BR",
-              "B",
-              "BZ",
-              "CS",
-              "CL",
-              "CJ",
-              "CT",
-              "CV",
-              "DB",
-              "DJ",
-              "GL",
-              "GR",
-              "GJ",
-              "HR",
-              "HD",
-              "IL",
-              "IS",
-              "IF",
-              "MM",
-              "MH",
-              "MS",
-              "NT",
-              "OT",
-              "PH",
-              "SM",
-              "SJ",
-              "SB",
-              "SV",
-              "TR",
-              "TM",
-              "TL",
-              "VS",
-              "VL",
-              "VN",
-              null
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountyCode"
+              },
+              {
+                "nullable": true
+              }
             ]
           },
           "locality": {
@@ -2186,52 +2077,13 @@
                 "nullable": true
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               },
               "locality": {
@@ -9203,52 +9055,13 @@
                 "format": "date"
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               },
               "locality": {
@@ -9340,52 +9153,13 @@
             "format": "date"
           },
           "countyCode": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "AB",
-              "AR",
-              "AG",
-              "BC",
-              "BH",
-              "BN",
-              "BT",
-              "BV",
-              "BR",
-              "B",
-              "BZ",
-              "CS",
-              "CL",
-              "CJ",
-              "CT",
-              "CV",
-              "DB",
-              "DJ",
-              "GL",
-              "GR",
-              "GJ",
-              "HR",
-              "HD",
-              "IL",
-              "IS",
-              "IF",
-              "MM",
-              "MH",
-              "MS",
-              "NT",
-              "OT",
-              "PH",
-              "SM",
-              "SJ",
-              "SB",
-              "SV",
-              "TR",
-              "TM",
-              "TL",
-              "VS",
-              "VL",
-              "VN",
-              null
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountyCode"
+              },
+              {
+                "nullable": true
+              }
             ]
           },
           "locality": {
@@ -9767,52 +9541,13 @@
                   "type": "boolean"
                 },
                 "countyCode": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "AB",
-                    "AR",
-                    "AG",
-                    "BC",
-                    "BH",
-                    "BN",
-                    "BT",
-                    "BV",
-                    "BR",
-                    "B",
-                    "BZ",
-                    "CS",
-                    "CL",
-                    "CJ",
-                    "CT",
-                    "CV",
-                    "DB",
-                    "DJ",
-                    "GL",
-                    "GR",
-                    "GJ",
-                    "HR",
-                    "HD",
-                    "IL",
-                    "IS",
-                    "IF",
-                    "MM",
-                    "MH",
-                    "MS",
-                    "NT",
-                    "OT",
-                    "PH",
-                    "SM",
-                    "SJ",
-                    "SB",
-                    "SV",
-                    "TR",
-                    "TM",
-                    "TL",
-                    "VS",
-                    "VL",
-                    "VN",
-                    null
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CountyCode"
+                    },
+                    {
+                      "nullable": true
+                    }
                   ]
                 },
                 "locality": {
@@ -9936,52 +9671,13 @@
                 "type": "boolean"
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               },
               "locality": {
@@ -10088,52 +9784,13 @@
             "default": true
           },
           "countyCode": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "AB",
-              "AR",
-              "AG",
-              "BC",
-              "BH",
-              "BN",
-              "BT",
-              "BV",
-              "BR",
-              "B",
-              "BZ",
-              "CS",
-              "CL",
-              "CJ",
-              "CT",
-              "CV",
-              "DB",
-              "DJ",
-              "GL",
-              "GR",
-              "GJ",
-              "HR",
-              "HD",
-              "IL",
-              "IS",
-              "IF",
-              "MM",
-              "MH",
-              "MS",
-              "NT",
-              "OT",
-              "PH",
-              "SM",
-              "SJ",
-              "SB",
-              "SV",
-              "TR",
-              "TM",
-              "TL",
-              "VS",
-              "VL",
-              "VN",
-              null
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountyCode"
+              },
+              {
+                "nullable": true
+              }
             ]
           },
           "locality": {
@@ -22688,51 +22345,7 @@
                   "type": "string"
                 },
                 "countyCode": {
-                  "type": "string",
-                  "enum": [
-                    "AB",
-                    "AR",
-                    "AG",
-                    "BC",
-                    "BH",
-                    "BN",
-                    "BT",
-                    "BV",
-                    "BR",
-                    "B",
-                    "BZ",
-                    "CS",
-                    "CL",
-                    "CJ",
-                    "CT",
-                    "CV",
-                    "DB",
-                    "DJ",
-                    "GL",
-                    "GR",
-                    "GJ",
-                    "HR",
-                    "HD",
-                    "IL",
-                    "IS",
-                    "IF",
-                    "MM",
-                    "MH",
-                    "MS",
-                    "NT",
-                    "OT",
-                    "PH",
-                    "SM",
-                    "SJ",
-                    "SB",
-                    "SV",
-                    "TR",
-                    "TM",
-                    "TL",
-                    "VS",
-                    "VL",
-                    "VN"
-                  ]
+                  "$ref": "#/components/schemas/CountyCode"
                 },
                 "addressLine": {
                   "type": "string",
@@ -22830,52 +22443,13 @@
                                 "nullable": true
                               },
                               "workCountyCode": {
-                                "type": "string",
-                                "nullable": true,
-                                "enum": [
-                                  "AB",
-                                  "AR",
-                                  "AG",
-                                  "BC",
-                                  "BH",
-                                  "BN",
-                                  "BT",
-                                  "BV",
-                                  "BR",
-                                  "B",
-                                  "BZ",
-                                  "CS",
-                                  "CL",
-                                  "CJ",
-                                  "CT",
-                                  "CV",
-                                  "DB",
-                                  "DJ",
-                                  "GL",
-                                  "GR",
-                                  "GJ",
-                                  "HR",
-                                  "HD",
-                                  "IL",
-                                  "IS",
-                                  "IF",
-                                  "MM",
-                                  "MH",
-                                  "MS",
-                                  "NT",
-                                  "OT",
-                                  "PH",
-                                  "SM",
-                                  "SJ",
-                                  "SB",
-                                  "SV",
-                                  "TR",
-                                  "TM",
-                                  "TL",
-                                  "VS",
-                                  "VL",
-                                  "VN",
-                                  null
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CountyCode"
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
                                 ]
                               },
                               "offerId": {
@@ -22896,52 +22470,13 @@
                                 "format": "date"
                               },
                               "registeredCountyCode": {
-                                "type": "string",
-                                "nullable": true,
-                                "enum": [
-                                  "AB",
-                                  "AR",
-                                  "AG",
-                                  "BC",
-                                  "BH",
-                                  "BN",
-                                  "BT",
-                                  "BV",
-                                  "BR",
-                                  "B",
-                                  "BZ",
-                                  "CS",
-                                  "CL",
-                                  "CJ",
-                                  "CT",
-                                  "CV",
-                                  "DB",
-                                  "DJ",
-                                  "GL",
-                                  "GR",
-                                  "GJ",
-                                  "HR",
-                                  "HD",
-                                  "IL",
-                                  "IS",
-                                  "IF",
-                                  "MM",
-                                  "MH",
-                                  "MS",
-                                  "NT",
-                                  "OT",
-                                  "PH",
-                                  "SM",
-                                  "SJ",
-                                  "SB",
-                                  "SV",
-                                  "TR",
-                                  "TM",
-                                  "TL",
-                                  "VS",
-                                  "VL",
-                                  "VN",
-                                  null
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CountyCode"
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
                                 ]
                               }
                             },
@@ -23262,51 +22797,7 @@
               "countyCodes": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "AB",
-                    "AR",
-                    "AG",
-                    "BC",
-                    "BH",
-                    "BN",
-                    "BT",
-                    "BV",
-                    "BR",
-                    "B",
-                    "BZ",
-                    "CS",
-                    "CL",
-                    "CJ",
-                    "CT",
-                    "CV",
-                    "DB",
-                    "DJ",
-                    "GL",
-                    "GR",
-                    "GJ",
-                    "HR",
-                    "HD",
-                    "IL",
-                    "IS",
-                    "IF",
-                    "MM",
-                    "MH",
-                    "MS",
-                    "NT",
-                    "OT",
-                    "PH",
-                    "SM",
-                    "SJ",
-                    "SB",
-                    "SV",
-                    "TR",
-                    "TM",
-                    "TL",
-                    "VS",
-                    "VL",
-                    "VN"
-                  ]
+                  "$ref": "#/components/schemas/CountyCode"
                 },
                 "maxItems": 42
               },
@@ -23351,51 +22842,7 @@
           "countyCodes": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": [
-                "AB",
-                "AR",
-                "AG",
-                "BC",
-                "BH",
-                "BN",
-                "BT",
-                "BV",
-                "BR",
-                "B",
-                "BZ",
-                "CS",
-                "CL",
-                "CJ",
-                "CT",
-                "CV",
-                "DB",
-                "DJ",
-                "GL",
-                "GR",
-                "GJ",
-                "HR",
-                "HD",
-                "IL",
-                "IS",
-                "IF",
-                "MM",
-                "MH",
-                "MS",
-                "NT",
-                "OT",
-                "PH",
-                "SM",
-                "SJ",
-                "SB",
-                "SV",
-                "TR",
-                "TM",
-                "TL",
-                "VS",
-                "VL",
-                "VN"
-              ]
+              "$ref": "#/components/schemas/CountyCode"
             },
             "maxItems": 42
           },
@@ -23432,51 +22879,7 @@
           "countyCodes": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": [
-                "AB",
-                "AR",
-                "AG",
-                "BC",
-                "BH",
-                "BN",
-                "BT",
-                "BV",
-                "BR",
-                "B",
-                "BZ",
-                "CS",
-                "CL",
-                "CJ",
-                "CT",
-                "CV",
-                "DB",
-                "DJ",
-                "GL",
-                "GR",
-                "GJ",
-                "HR",
-                "HD",
-                "IL",
-                "IS",
-                "IF",
-                "MM",
-                "MH",
-                "MS",
-                "NT",
-                "OT",
-                "PH",
-                "SM",
-                "SJ",
-                "SB",
-                "SV",
-                "TR",
-                "TM",
-                "TL",
-                "VS",
-                "VL",
-                "VN"
-              ]
+              "$ref": "#/components/schemas/CountyCode"
             },
             "minItems": 1,
             "maxItems": 42
@@ -23811,52 +23214,13 @@
                     "nullable": true
                   },
                   "countyCode": {
-                    "type": "string",
-                    "nullable": true,
-                    "enum": [
-                      "AB",
-                      "AR",
-                      "AG",
-                      "BC",
-                      "BH",
-                      "BN",
-                      "BT",
-                      "BV",
-                      "BR",
-                      "B",
-                      "BZ",
-                      "CS",
-                      "CL",
-                      "CJ",
-                      "CT",
-                      "CV",
-                      "DB",
-                      "DJ",
-                      "GL",
-                      "GR",
-                      "GJ",
-                      "HR",
-                      "HD",
-                      "IL",
-                      "IS",
-                      "IF",
-                      "MM",
-                      "MH",
-                      "MS",
-                      "NT",
-                      "OT",
-                      "PH",
-                      "SM",
-                      "SJ",
-                      "SB",
-                      "SV",
-                      "TR",
-                      "TM",
-                      "TL",
-                      "VS",
-                      "VL",
-                      "VN",
-                      null
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CountyCode"
+                      },
+                      {
+                        "nullable": true
+                      }
                     ]
                   },
                   "locality": {
@@ -32308,52 +31672,13 @@
                 "type": "string"
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               },
               "archived": {
@@ -32376,52 +31701,13 @@
                 "type": "string"
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               }
             },
@@ -33004,52 +32290,13 @@
                 "maxLength": 500
               },
               "countyCode": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CountyCode"
+                  },
+                  {
+                    "nullable": true
+                  }
                 ]
               }
             },
@@ -35261,51 +34508,7 @@
             "schema": {
               "type": "array",
               "items": {
-                "type": "string",
-                "enum": [
-                  "AB",
-                  "AR",
-                  "AG",
-                  "BC",
-                  "BH",
-                  "BN",
-                  "BT",
-                  "BV",
-                  "BR",
-                  "B",
-                  "BZ",
-                  "CS",
-                  "CL",
-                  "CJ",
-                  "CT",
-                  "CV",
-                  "DB",
-                  "DJ",
-                  "GL",
-                  "GR",
-                  "GJ",
-                  "HR",
-                  "HD",
-                  "IL",
-                  "IS",
-                  "IF",
-                  "MM",
-                  "MH",
-                  "MS",
-                  "NT",
-                  "OT",
-                  "PH",
-                  "SM",
-                  "SJ",
-                  "SB",
-                  "SV",
-                  "TR",
-                  "TM",
-                  "TL",
-                  "VS",
-                  "VL",
-                  "VN"
-                ]
+                "$ref": "#/components/schemas/CountyCode"
               },
               "minItems": 1,
               "maxItems": 50

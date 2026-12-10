@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { countyCodeSchema } from './counties';
+import { countyCodeSchema, nullableCountyCodeSchema } from './counties';
 import { isValidCuiInput, normalizeCui } from './cui';
 import { searchWithoutLegalForms } from './legal-forms';
 import {
@@ -33,7 +33,7 @@ export const createClientRequestSchema = z.object({
     .regex(/^[0-9]{4}$/, { message: 'CAEN code must have four digits.' })
     .nullish(),
   tradeRegisterNumber: optionalText(1, 40),
-  countyCode: countyCodeSchema.nullish(),
+  countyCode: nullableCountyCodeSchema.optional(),
   locality: optionalText(1, 120),
   addressLine: optionalText(1, 240),
   legalRepresentativeName: optionalText(2, 160),
@@ -78,7 +78,7 @@ export const clientSchema = z.object({
   vatPayer: z.boolean(),
   caenCode: z.string().nullable(),
   tradeRegisterNumber: z.string().nullable(),
-  countyCode: countyCodeSchema.nullable(),
+  countyCode: nullableCountyCodeSchema,
   locality: z.string().nullable(),
   addressLine: z.string().nullable(),
   legalRepresentativeName: z.string().nullable(),
@@ -319,7 +319,7 @@ export const companyLookupSchema = z.object({
   vatPayer: z.boolean(),
   caenCode: z.string().nullable(),
   tradeRegisterNumber: z.string().nullable(),
-  countyCode: countyCodeSchema.nullable(),
+  countyCode: nullableCountyCodeSchema,
   locality: z.string().nullable(),
   addressLine: z.string().nullable(),
   phone: z.string().nullable(),
