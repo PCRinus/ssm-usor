@@ -6,6 +6,7 @@ import {
   type ItmReportRow,
   type ItmReportSemester,
   type ItmReportSummary,
+  romanianCalendarDay,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -13,7 +14,16 @@ import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { saveFile } from '@ssm-usor/ui/lib/save-file';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { Check, Columns3, FileDown, FileX2, LoaderCircle, Plus, Undo2 } from 'lucide-react';
+import {
+  Check,
+  Columns3,
+  FileDown,
+  FileX2,
+  LoaderCircle,
+  PenLine,
+  Plus,
+  Undo2,
+} from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { useApi } from '@/api/use-api';
@@ -29,6 +39,7 @@ import { formatRomanianDay, romanianTodayIso } from '@/lib/dates';
 import { AddClientDialog } from './add-client-dialog';
 import {
   downloadItmReport,
+  downloadSignedItmReport,
   type ItmReportFileOutput,
   useItmReport,
   useItmReports,
@@ -55,6 +66,9 @@ import { ReportHeaderSection } from './report-header-section';
 import { ReportNumberDialog } from './report-number-dialog';
 import { type CellTarget, ReportTable } from './report-table';
 import { RowDialog } from './row-dialog';
+import { SignerRows, VoidedNotice } from './signing-section';
+import { joined, paperSigners, signingStage } from './signing-state';
+import { StartSigningDialog } from './start-signing-dialog';
 
 export function ItmReportPage({
   semester: requested,
@@ -123,7 +137,8 @@ function Report({
   const [cell, setCell] = useState<CellTarget | null>(null);
   const [rowOpen, setRowOpen] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'fill' | 'sent' | 'unsend' | 'number' | 'add' | null>(null);
-  const frozen = report.frozenAt !== null || report.state === 'sent';
+  // Sent, the report no longer changes; in signing it does, and a change voids the round.
+  const frozen = report.state === 'sent';
   const frozenOn = report.frozenAt ? formatRomanianDay(report.frozenAt) : null;
   const included = report.rows.filter((row) => row.included);
   const excludedByHand = report.rows.filter((row) => !row.included && row.includedComputed);
@@ -136,7 +151,6 @@ function Report({
       <StateBlock
         report={report}
         semesters={semesters}
-        frozen={frozen}
         frozenOn={frozenOn}
         empty={included.length === 0}
         onSemester={onSemester}
@@ -145,7 +159,7 @@ function Report({
       />
       <ReportHeaderSection
         report={report}
-        frozen={frozen}
+        frozen={report.frozenAt !== null || frozen}
         frozenOn={frozenOn}
         onEditNumber={() => setDialog('number')}
       />
@@ -321,10 +335,11 @@ function OutsideRows({
   );
 }
 
+type Download = ItmReportFileOutput | 'signed';
+
 function StateBlock({
   report,
   semesters,
-  frozen,
   frozenOn,
   empty,
   onSemester,
@@ -333,7 +348,6 @@ function StateBlock({
 }: {
   report: ItmReport;
   semesters: readonly ItmReportSummary[];
-  frozen: boolean;
   frozenOn: string | null;
   empty: boolean;
   onSemester: (semester: ItmReportSemester) => void;
@@ -342,23 +356,28 @@ function StateBlock({
 }) {
   const { request } = useApi();
   const update = useUpdateItmReport(report.semester);
-  const [downloading, setDownloading] = useState<ItmReportFileOutput | null>(null);
+  const [downloading, setDownloading] = useState<Download | null>(null);
+  const [starting, setStarting] = useState(false);
   const itm = itmOf(report.header.countyCode);
   const fileKind = fileKindLabel(report.format);
   const overdue = romanianTodayIso() > report.deadline;
   const sent = report.state === 'sent';
+  const { signing } = report;
+  const stage = signing ? signingStage(signing) : null;
+  const voided = !sent && !signing ? report.voidedSigning : null;
+  const { half, year } = report.semester;
 
-  async function download(output: ItmReportFileOutput) {
+  async function download(output: Download) {
     setDownloading(output);
     try {
+      if (output === 'signed') {
+        const file = await downloadSignedItmReport(report.semester, request);
+        saveFile(file, file instanceof File ? file.name : `Raport-ITM-S${half}-${year}-semnat.pdf`);
+        return;
+      }
       const file = await downloadItmReport(report.semester, output, request);
       const extension = output === 'pdf' ? 'pdf' : itmReportFormatRules[report.format].file;
-      saveFile(
-        file,
-        file instanceof File
-          ? file.name
-          : `Raport-ITM-S${report.semester.half}-${report.semester.year}.${extension}`
-      );
+      saveFile(file, file instanceof File ? file.name : `Raport-ITM-S${half}-${year}.${extension}`);
     } catch (cause) {
       toast.error(reportFailure(cause, 'Nu am putut descărca raportul. Încearcă din nou.'));
     } finally {
@@ -374,8 +393,9 @@ function StateBlock({
     }
   }
 
-  const downloadButton = (output: ItmReportFileOutput, label: string, main: boolean) => (
+  const downloadButton = (output: Download, label: string, main = false) => (
     <Button
+      key={output}
       variant={main ? 'default' : 'secondary'}
       className="max-sm:w-full"
       data-testid={`itm-report-download-${output}`}
@@ -391,8 +411,51 @@ function StateBlock({
     </Button>
   );
 
+  const startButton = (main: boolean) => (
+    <Button
+      key="start"
+      variant={main ? 'default' : 'secondary'}
+      className="max-sm:w-full"
+      data-testid="itm-report-start-open"
+      onClick={() => setStarting(true)}
+    >
+      <PenLine aria-hidden="true" />
+      {signing || report.voidedSigning ? 'Pornește din nou semnarea' : 'Pornește semnarea'}
+    </Button>
+  );
+
+  const markSentButton = (
+    <Button
+      key="sent"
+      variant="secondary"
+      className="max-sm:w-full"
+      data-testid="itm-report-mark-sent"
+      onClick={onMarkSent}
+    >
+      <Check aria-hidden="true" />
+      Marchează ca trimis
+    </Button>
+  );
+
+  const deadline = (
+    <span className={overdue ? 'text-destructive' : 'text-warning-foreground'}>
+      {overdue
+        ? `termenul a trecut pe ${longDay(report.deadline)}`
+        : `de trimis la ${itm} până pe ${longDay(report.deadline)}`}
+    </span>
+  );
+  const signedOn =
+    signing && report.frozenAt
+      ? `Se semnează raportul așa cum arăta pe ${longDay(romanianCalendarDay(report.frozenAt))}${
+          romanianCalendarDay(report.frozenAt) === romanianCalendarDay(signing.startedAt)
+            ? ', când ai pornit semnarea'
+            : ''
+        }. Dacă îl modifici, semnăturile se anulează.`
+      : 'Dacă îl modifici, semnăturile se anulează.';
+
   let state: ReactNode;
   let note: string;
+  let buttons: ReactNode[];
   if (sent) {
     state = (
       <>
@@ -402,22 +465,89 @@ function StateBlock({
       </>
     );
     note = `Valorile sunt cele din ${frozenOn ?? 'ziua trimiterii'}. Ce s-a schimbat în aplicație de atunci nu mai intră în raport.`;
+    buttons = [
+      signing?.slots.some((slot) => slot.state === 'signed')
+        ? downloadButton('signed', 'Descarcă PDF semnat')
+        : downloadButton('pdf', 'Descarcă PDF'),
+      downloadButton('file', `Descarcă ${fileKind}`),
+      <Button
+        key="unsend"
+        variant="secondary"
+        className="max-sm:w-full"
+        data-testid="itm-report-unsend"
+        onClick={onUnsend}
+      >
+        <Undo2 aria-hidden="true" />
+        Anulează „trimis”
+      </Button>,
+    ];
+  } else if (stage === 'waiting') {
+    state = (
+      <>
+        <span className="font-semibold">În semnare</span> · {deadline}
+      </>
+    );
+    note = signedOn;
+    buttons = [
+      downloadButton('signed', 'Descarcă PDF cu semnăturile date'),
+      downloadButton('file', `Descarcă ${fileKind}`),
+      markSentButton,
+    ];
+  } else if (stage === 'signed') {
+    state = (
+      <>
+        <span className="font-semibold text-success-foreground">Semnat</span> · {deadline}
+      </>
+    );
+    note = `Trimite PDF-ul semnat la ${itm}, apoi marchează raportul ca trimis.`;
+    buttons = [
+      downloadButton('signed', 'Descarcă PDF semnat', true),
+      downloadButton('file', `Descarcă ${fileKind}`),
+      markSentButton,
+    ];
+  } else if (stage === 'paperDue') {
+    state = (
+      <>
+        <span className="font-semibold">Semnat în aplicație, mai lipsește semnătura pe hârtie</span>{' '}
+        · {deadline}
+      </>
+    );
+    note = `Mai lipsește semnătura de mână a ${joined(paperSigners(report, signing!))}. Tipărește PDF-ul cu semnăturile date în aplicație, semnează-l, apoi trimite-l la ${itm} și marchează raportul ca trimis.`;
+    buttons = [
+      downloadButton('signed', 'Descarcă PDF de tipărit', true),
+      startButton(false),
+      downloadButton('file', `Descarcă ${fileKind}`),
+      markSentButton,
+    ];
+  } else if (stage === 'stopped') {
+    state = (
+      <>
+        <span className="font-semibold">Ciornă</span> · {deadline}
+      </>
+    );
+    note =
+      'Niciun semnatar nu mai așteaptă să semneze în aplicație. Pornește din nou semnarea sau descarcă PDF-ul ca să-l semnezi pe hârtie.';
+    buttons = [
+      startButton(true),
+      downloadButton('pdf', 'Descarcă PDF pentru hârtie'),
+      downloadButton('file', `Descarcă ${fileKind}`),
+      markSentButton,
+    ];
   } else {
     state = (
       <>
-        <span className="font-semibold">Ciornă</span> ·{' '}
-        <span className={overdue ? 'text-destructive' : 'text-warning-foreground'}>
-          {overdue
-            ? `termenul a trecut pe ${longDay(report.deadline)}`
-            : `de trimis la ${itm} până pe ${longDay(report.deadline)}`}
-        </span>
+        <span className="font-semibold">Ciornă</span> · {deadline}
       </>
     );
     note = overdue
       ? 'ITM poate amenda lipsa raportului. Trimite-l cât mai repede.'
-      : empty
-        ? 'Fără clienți, raportul pleacă „pe 0”.'
-        : 'Valorile urmează datele din aplicație până marchezi raportul ca trimis.';
+      : `${empty ? 'Fără clienți, raportul pleacă „pe 0”. ' : ''}Îl poți semna în aplicație sau poți descărca PDF-ul ca să-l semnezi pe hârtie.`;
+    buttons = [
+      startButton(true),
+      downloadButton('pdf', 'Descarcă PDF pentru hârtie'),
+      downloadButton('file', `Descarcă ${fileKind}`),
+      markSentButton,
+    ];
   }
 
   return (
@@ -448,7 +578,7 @@ function StateBlock({
             ))}
           </NativeSelect>
         </Field>
-        {frozen ? (
+        {sent || signing ? (
           <div className="grid gap-2 text-sm sm:w-80">
             <p className="leading-none font-medium">
               Modelul raportului
@@ -461,7 +591,11 @@ function StateBlock({
             <p className="flex min-h-9 items-center" data-testid="itm-report-format-fixed">
               {formatOptionLabel(report.format)}
             </p>
-            <p className="text-xs text-muted-foreground">Rămâne cel cu care l-ai trimis.</p>
+            <p className="text-xs text-muted-foreground">
+              {sent
+                ? 'Rămâne cel cu care l-ai trimis.'
+                : 'Nu se poate schimba cât timp raportul e în semnare.'}
+            </p>
           </div>
         ) : (
           <Field
@@ -489,8 +623,9 @@ function StateBlock({
         )}
       </div>
       <div className="h-px bg-row-rule" />
-      <div className="grid gap-4 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6">
-        <div className="min-w-64 flex-1 text-sm" data-testid="itm-report-state">
+      {voided && <VoidedNotice voided={voided} />}
+      <div className="grid gap-4 lg:grid-cols-[minmax(16rem,1fr)_auto] lg:items-center lg:gap-x-6">
+        <div className="text-sm" data-testid="itm-report-state">
           <p>
             {state}
             <HelpLink
@@ -499,40 +634,30 @@ function StateBlock({
               className="ml-1"
             />
           </p>
-          <p className="mt-0.5 text-muted-foreground">{note}</p>
+          <p className="mt-0.5 text-muted-foreground" data-testid="itm-report-state-note">
+            {note}
+          </p>
         </div>
-        <div className="grid gap-2 sm:flex sm:flex-wrap">
-          {sent ? (
-            <>
-              {downloadButton('pdf', 'Descarcă PDF', false)}
-              {downloadButton('file', `Descarcă ${fileKind}`, false)}
-              <Button
-                variant="secondary"
-                className="max-sm:w-full"
-                data-testid="itm-report-unsend"
-                onClick={onUnsend}
-              >
-                <Undo2 aria-hidden="true" />
-                Anulează „trimis”
-              </Button>
-            </>
-          ) : (
-            <>
-              {downloadButton('pdf', 'Descarcă PDF pentru semnare', true)}
-              {downloadButton('file', `Descarcă ${fileKind}`, false)}
-              <Button
-                variant="secondary"
-                className="max-sm:w-full"
-                data-testid="itm-report-mark-sent"
-                onClick={onMarkSent}
-              >
-                <Check aria-hidden="true" />
-                Marchează ca trimis
-              </Button>
-            </>
-          )}
+        <div
+          className="grid gap-2 max-lg:order-last sm:flex sm:flex-wrap"
+          data-testid="itm-report-actions"
+        >
+          {buttons}
         </div>
+        {signing && stage && (
+          <div className="lg:col-span-2">
+            <SignerRows report={report} signing={signing} stage={stage} />
+          </div>
+        )}
       </div>
+      {!sent && (
+        <StartSigningDialog
+          report={report}
+          open={starting}
+          onClose={() => setStarting(false)}
+          onPaperDownload={() => void download('pdf')}
+        />
+      )}
     </div>
   );
 }

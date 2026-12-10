@@ -3,6 +3,8 @@ import type {
   ItmReportCells,
   ItmReportListResponse,
   ItmReportRow,
+  ItmReportSigningProposal,
+  ItmReportSigningSlot,
 } from '@ssm-usor/contracts';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -85,6 +87,7 @@ function reportRecord(overrides: Partial<ItmReport> = {}): ItmReport {
     registrationNumber: null,
     frozenAt: null,
     signing: null,
+    voidedSigning: null,
     reportNumber: '12',
     reportDate: '2027-01-08',
     header: {
@@ -219,7 +222,7 @@ describe('the semi-annual report to the ITM', () => {
     expect((screen.getByTestId('itm-report-semester') as HTMLSelectElement).value).toBe('2026-2');
     expect(screen.getByText(/Ales după sediul tău, din județul Timiș/)).toBeTruthy();
     expect(screen.getByTestId('itm-report-download-pdf').textContent).toBe(
-      'Descarcă PDF pentru semnare'
+      'Descarcă PDF pentru hârtie'
     );
     expect(screen.getByTestId('itm-report-download-file').textContent).toBe('Descarcă Excel');
 
@@ -720,5 +723,362 @@ describe('the semi-annual report to the ITM', () => {
         { rows: [{ clientId: ferma, inclusion: 'include' }] },
       ])
     );
+  });
+});
+
+const holder = { accountId: 'user-holder', name: 'Adrian Mureșan' };
+const head = { accountId: 'user-one', name: 'Ioana Dragomir' };
+
+const proposed: ItmReportSigningProposal[] = [
+  {
+    slot: 'legal_representative',
+    signer: { ...holder, email: 'adrian@preventiavest.example' },
+    unmatched: null,
+  },
+  {
+    slot: 'head_of_service',
+    signer: { ...head, email: 'ioana@preventiavest.example' },
+    unmatched: null,
+  },
+];
+
+const signedSlot = (
+  slot: ItmReportSigningSlot['slot'],
+  signer: typeof holder,
+  signedAt = '2027-01-12T12:32:00.000Z'
+): ItmReportSigningSlot => ({ slot, state: 'signed', signer, signedAt });
+const pendingSlot = (
+  slot: ItmReportSigningSlot['slot'],
+  signer: typeof holder
+): ItmReportSigningSlot => ({ slot, state: 'pending', signer, signedAt: null });
+const paperSlot = (slot: ItmReportSigningSlot['slot']): ItmReportSigningSlot => ({
+  slot,
+  state: 'paper',
+  signer: null,
+  signedAt: null,
+});
+
+function inSigning(slots: ItmReportSigningSlot[]) {
+  return reportRecord({
+    frozenAt: '2027-01-12T12:05:00.000Z',
+    signing: {
+      round: 1,
+      startedAt: '2027-01-12T12:05:00.000Z',
+      complete: slots.every((slot) => slot.state !== 'pending'),
+      slots,
+    },
+  });
+}
+
+function mockSigning({
+  report = reportRecord(),
+  proposals = proposed,
+  started = inSigning([
+    pendingSlot('legal_representative', holder),
+    pendingSlot('head_of_service', head),
+  ]),
+}: {
+  report?: ItmReport;
+  proposals?: ItmReportSigningProposal[];
+  started?: ItmReport;
+} = {}) {
+  mockApi((init, { pathname }) => {
+    const method = init?.method ?? 'GET';
+    if (pathname === '/organization/itm-reports') return Response.json(list);
+    if (pathname === reportPath && method === 'GET') return Response.json({ report });
+    if (pathname === `${reportPath}/signing/proposals`) return Response.json({ proposals });
+    if (pathname === `${reportPath}/signing` && method === 'POST') {
+      return Response.json({ report: started });
+    }
+    if (pathname === `${reportPath}/file` || pathname === `${reportPath}/signing/file`) {
+      return new Response(new Blob(['%PDF-1.7']), {
+        headers: { 'content-type': 'application/pdf' },
+      });
+    }
+    if (pathname === '/me/invitations') return Response.json({ items: [] });
+  });
+}
+
+const signerRow = (slot: ItmReportSigningSlot['slot']) =>
+  screen.getAllByTestId('itm-report-signer').find((row) => row.dataset.slot === slot)!;
+
+const proposalRow = (dialog: HTMLElement, slot: ItmReportSigningSlot['slot']) =>
+  within(dialog)
+    .getAllByTestId('itm-report-proposal')
+    .find((row) => row.dataset.slot === slot)!;
+
+function catchDownloads() {
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:itm-report');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+}
+
+describe('signing the report in the app', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-13T10:00:00') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('makes starting the signing the one main action of a draft', async () => {
+    mockSigning();
+    mount();
+
+    const start = await screen.findByTestId('itm-report-start-open');
+    expect(start.textContent).toBe('Pornește semnarea');
+    expect(start.dataset.variant).toBe('default');
+    expect(screen.getByTestId('itm-report-download-pdf').dataset.variant).toBe('secondary');
+    expect(screen.getByTestId('itm-report-state-note').textContent).toBe(
+      'Îl poți semna în aplicație sau poți descărca PDF-ul ca să-l semnezi pe hârtie.'
+    );
+    expect(screen.queryByTestId('itm-report-signers')).toBeNull();
+  });
+
+  it('starts it with the signers the owner keeps in the app, the others left to paper', async () => {
+    mockSigning();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-start-open'));
+    const dialog = await screen.findByTestId('itm-report-start-signing');
+    const holderRow = await waitFor(() => proposalRow(dialog, 'legal_representative'));
+    expect(holderRow.textContent).toContain('Titularul certificatului');
+    expect(holderRow.textContent).toContain('Adrian Mureșan');
+    expect(holderRow.textContent).toContain('adrian@preventiavest.example');
+    expect(
+      (
+        within(holderRow).getByTestId(
+          'itm-report-place-legal_representative-app'
+        ) as HTMLInputElement
+      ).checked
+    ).toBe(true);
+
+    await user.click(within(holderRow).getByTestId('itm-report-place-legal_representative-paper'));
+    await user.click(within(dialog).getByTestId('itm-report-start-confirm'));
+
+    await waitFor(() =>
+      expect(bodiesOf(`${reportPath}/signing`, 'POST')).toEqual([
+        { confirmed: ['head_of_service'] },
+      ])
+    );
+    await waitFor(() => expect(screen.queryByTestId('itm-report-start-signing')).toBeNull());
+    expect((await screen.findByTestId('itm-report-state')).textContent).toContain('În semnare');
+  });
+
+  it('locks a signer without a member to paper and says where to fix it', async () => {
+    mockSigning({
+      proposals: [
+        { slot: 'legal_representative', signer: null, unmatched: 'several_members' },
+        { slot: 'head_of_service', signer: null, unmatched: 'no_member' },
+      ],
+    });
+    catchDownloads();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-start-open'));
+    const dialog = await screen.findByTestId('itm-report-start-signing');
+    const holderRow = await waitFor(() => proposalRow(dialog, 'legal_representative'));
+    expect(holderRow.textContent).toContain(
+      'În echipă sunt mai mulți membri cu numele Adrian Mureșan și nu știm care dintre ei e titularul, așa că va semna pe hârtie.'
+    );
+    const paper = within(holderRow).getByTestId(
+      'itm-report-place-legal_representative-paper'
+    ) as HTMLInputElement;
+    expect(paper.checked).toBe(true);
+    expect(paper.disabled).toBe(true);
+    expect(within(holderRow).getByRole('link').getAttribute('href')).toBe(
+      '/organizatie/date-firma?focus=representative-name'
+    );
+    const headRow = proposalRow(dialog, 'head_of_service');
+    expect(headRow.textContent).toContain('Ioana Dragomir');
+    expect(headRow.textContent).toContain(
+      'Conducătorul serviciului nu e ales dintre membrii echipei în Abilitări'
+    );
+    expect(within(headRow).getByRole('link').getAttribute('href')).toBe(
+      '/organizatie/abilitari?focus=head-of-service'
+    );
+    expect(within(dialog).getByTestId('itm-report-start-paper-only').textContent).toBe(
+      'Niciun semnatar nu poate semna în aplicație, așa că raportul se semnează pe hârtie, ca până acum. Descarcă PDF-ul și tipărește-l.'
+    );
+    expect(within(dialog).queryByTestId('itm-report-start-confirm')).toBeNull();
+
+    await user.click(within(dialog).getByTestId('itm-report-start-paper'));
+
+    await waitFor(() => expect(requestsTo(`${reportPath}/file`, 'GET')).toHaveLength(1));
+    expect(bodiesOf(`${reportPath}/signing`, 'POST')).toEqual([]);
+  });
+
+  it('asks for the legal representative when Date firmă has none', async () => {
+    mockSigning({
+      report: reportRecord({
+        header: { ...reportRecord().header, legalRepresentativeName: null },
+      }),
+      proposals: [
+        { slot: 'legal_representative', signer: null, unmatched: 'no_name' },
+        proposed[1]!,
+      ],
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-start-open'));
+    const dialog = await screen.findByTestId('itm-report-start-signing');
+    const holderRow = await waitFor(() => proposalRow(dialog, 'legal_representative'));
+    expect(holderRow.textContent).toContain('Fără nume');
+    expect(holderRow.textContent).toContain(
+      'Reprezentantul legal nu e completat în Date firmă, așa că raportul nu are încă un titular.'
+    );
+    expect(within(holderRow).getByRole('link').textContent).toBe('Completează în Date firmă');
+    expect(within(dialog).getByTestId('itm-report-start-confirm')).toBeTruthy();
+  });
+
+  it('shows who signed and who is waiting while the report is being signed', async () => {
+    mockSigning({
+      report: inSigning([
+        signedSlot('legal_representative', holder),
+        pendingSlot('head_of_service', head),
+      ]),
+    });
+    mount();
+
+    const state = await screen.findByTestId('itm-report-state');
+    expect(state.textContent).toContain('În semnare');
+    expect(screen.getByTestId('itm-report-state-note').textContent).toBe(
+      'Se semnează raportul așa cum arăta pe 12 ianuarie 2027, când ai pornit semnarea. Dacă îl modifici, semnăturile se anulează.'
+    );
+    expect(screen.getByTestId('itm-report-format-fixed').parentElement!.textContent).toContain(
+      'Nu se poate schimba cât timp raportul e în semnare.'
+    );
+    expect(signerRow('legal_representative').textContent).toMatch(
+      /Adrian MureșanTitularul certificatuluiSemnatpe 12 ianuarie 2027, la \d\d:32/
+    );
+    const mine = signerRow('head_of_service');
+    expect(mine.textContent).toContain('Ioana Dragomir (tu)');
+    expect(mine.textContent).toContain('Așteaptă semnătura ta');
+    expect(within(mine).getByTestId('itm-report-sign-mine').getAttribute('href')).toBe(
+      '/semnaturi'
+    );
+    expect(screen.getByTestId('itm-report-download-signed').textContent).toBe(
+      'Descarcă PDF cu semnăturile date'
+    );
+    expect(
+      within(screen.getByTestId('itm-report-actions'))
+        .getAllByRole('button')
+        .filter((button) => button.dataset.variant === 'default')
+    ).toEqual([]);
+    expect(screen.queryByTestId('itm-report-start-open')).toBeNull();
+  });
+
+  it('makes the signed PDF the main action once both have signed', async () => {
+    mockSigning({
+      report: inSigning([
+        signedSlot('legal_representative', holder),
+        signedSlot('head_of_service', head),
+      ]),
+    });
+    catchDownloads();
+    mount();
+    const user = userEvent.setup();
+
+    const state = await screen.findByTestId('itm-report-state');
+    expect(state.textContent).toContain('Semnat');
+    expect(screen.getByTestId('itm-report-state-note').textContent).toBe(
+      'Trimite PDF-ul semnat la ITM Timiș, apoi marchează raportul ca trimis.'
+    );
+    const signed = screen.getByTestId('itm-report-download-signed');
+    expect(signed.textContent).toBe('Descarcă PDF semnat');
+    expect(signed.dataset.variant).toBe('default');
+
+    await user.click(signed);
+
+    await waitFor(() => expect(requestsTo(`${reportPath}/signing/file`, 'GET')).toHaveLength(1));
+  });
+
+  it('does not call the report signed while a signature on paper is still due', async () => {
+    mockSigning({
+      report: inSigning([paperSlot('legal_representative'), signedSlot('head_of_service', head)]),
+    });
+    mount();
+
+    const state = await screen.findByTestId('itm-report-state');
+    expect(state.textContent).toContain('Semnat în aplicație, mai lipsește semnătura pe hârtie');
+    expect(screen.getByTestId('itm-report-state-note').textContent).toBe(
+      'Mai lipsește semnătura de mână a titularului certificatului, Adrian Mureșan. Tipărește PDF-ul cu semnăturile date în aplicație, semnează-l, apoi trimite-l la ITM Timiș și marchează raportul ca trimis.'
+    );
+    expect(signerRow('legal_representative').textContent).toContain(
+      'Pe hârtiesemnează pe raportul tipărit'
+    );
+    expect(screen.getByTestId('itm-report-download-signed').textContent).toBe(
+      'Descarcă PDF de tipărit'
+    );
+    const restart = screen.getByTestId('itm-report-start-open');
+    expect(restart.textContent).toBe('Pornește din nou semnarea');
+    expect(restart.dataset.variant).toBe('secondary');
+  });
+
+  it('says a signer on paper signs after the signing in the app ends', async () => {
+    mockSigning({
+      report: inSigning([paperSlot('legal_representative'), pendingSlot('head_of_service', head)]),
+    });
+    mount();
+
+    await screen.findByTestId('itm-report-state');
+    expect(signerRow('legal_representative').textContent).toContain(
+      'semnează pe raportul tipărit, după ce se termină semnarea în aplicație'
+    );
+  });
+
+  it('offers to start over when nobody is left to sign in the app', async () => {
+    mockSigning({
+      report: inSigning([paperSlot('legal_representative'), paperSlot('head_of_service')]),
+    });
+    mount();
+
+    const restart = await screen.findByTestId('itm-report-start-open');
+    expect(restart.textContent).toBe('Pornește din nou semnarea');
+    expect(restart.dataset.variant).toBe('default');
+    expect(screen.getByTestId('itm-report-state-note').textContent).toContain(
+      'Niciun semnatar nu mai așteaptă să semneze în aplicație.'
+    );
+  });
+
+  it('says the signatures were voided by a change, and offers to start again', async () => {
+    mockSigning({
+      report: reportRecord({
+        voidedSigning: {
+          round: 1,
+          startedAt: '2027-01-12T12:05:00.000Z',
+          voidedAt: '2027-01-13T08:15:00.000Z',
+          slots: [signedSlot('legal_representative', holder), pendingSlot('head_of_service', head)],
+        },
+      }),
+    });
+    mount();
+
+    const notice = await screen.findByTestId('itm-report-voided');
+    expect(notice.textContent).toContain('Semnăturile au fost anulate');
+    expect(notice.textContent).toMatch(
+      /Raportul a fost modificat pe 13 ianuarie 2027, la \d\d:15, în timpul semnării, așa că semnătura dată de Adrian Mureșan și cererea trimisă către Ioana Dragomir nu mai sunt valabile\. Pornește din nou semnarea când raportul e gata\./
+    );
+    const restart = screen.getByTestId('itm-report-start-open');
+    expect(restart.textContent).toBe('Pornește din nou semnarea');
+    expect(restart.dataset.variant).toBe('default');
+    expect(screen.getByTestId('itm-report-format')).toBeTruthy();
+  });
+
+  it('keeps the report editable while it is being signed', async () => {
+    mockSigning({
+      report: inSigning([
+        pendingSlot('legal_representative', holder),
+        pendingSlot('head_of_service', head),
+      ]),
+    });
+    mount();
+
+    await screen.findByTestId('itm-report-state');
+    expect(screen.getByTestId('itm-report-fill-open')).toBeTruthy();
   });
 });
