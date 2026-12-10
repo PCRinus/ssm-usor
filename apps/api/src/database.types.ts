@@ -12184,6 +12184,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      search_records: {
+        Args: { p_client_terms: string[]; p_employee_terms: string[] };
+        Returns: Json;
+      };
       set_participant_language: {
         Args: { p_language: string; p_participant_id: string };
         Returns: boolean;
