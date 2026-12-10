@@ -72,6 +72,7 @@ export default defineConfig({
   vite: {
     define: {
       'import.meta.env.PUBLIC_COMMIT_SHA': JSON.stringify(commitSha()),
+      'import.meta.env.PUBLIC_RELEASE_TAG': JSON.stringify(process.env.RELEASE_TAG?.trim() ?? ''),
     },
   },
 });

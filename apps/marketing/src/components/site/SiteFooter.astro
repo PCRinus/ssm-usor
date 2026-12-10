@@ -11,14 +11,13 @@ import { featureMenuItems } from './features';
 const year = new Date().getFullYear();
 const blog = await hasPosts();
 const commitSha = import.meta.env.PUBLIC_COMMIT_SHA ?? 'local';
-const shortCommitSha = commitSha.slice(0, 7);
+// Set on production builds only (ADR 025).
+const version = import.meta.env.PUBLIC_RELEASE_TAG || commitSha.slice(0, 7);
 
 const resources = [
-  footer.resources[0]!,
-  footer.resources[1]!,
+  ...footer.resources.slice(0, 2),
   ...(blog ? [{ href: blogPath, label: blogCopy.name }] : []),
-  footer.resources[2]!,
-  footer.resources[3]!,
+  ...footer.resources.slice(2),
 ];
 ---
 
@@ -111,10 +110,9 @@ const resources = [
         <span
           class="version"
           title={`Commit ${commitSha}`}
-          aria-label={`Versiunea site-ului: commit ${commitSha}`}
+          aria-label={`Versiunea site-ului: ${version}, commit ${commitSha}`}
         >
-          {' · '}
-          <code aria-hidden="true">{shortCommitSha}</code>
+          {' · '}Versiune <code aria-hidden="true">{version}</code>
         </span>
       </span>
       <p class="fine">{footer.disclaimer}</p>

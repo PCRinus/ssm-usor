@@ -24,7 +24,7 @@ on:
         type: string
         default: ''
       release:
-        description: The release tag the SPA and the portal show as their version, instead of the commit.
+        description: The release tag the SPA, the portal and the marketing site show as their version, instead of the commit.
         type: string
         default: ''
       baseline-workflow:

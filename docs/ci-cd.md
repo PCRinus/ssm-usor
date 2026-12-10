@@ -130,7 +130,7 @@ release builds again and never reuses non-prod's artifacts. The addresses come f
 environment's `API_URL`, `APP_URL`, `PORTAL_URL`, `MARKETING_URL` and `HELP_URL` variables, and
 the build fails when one is not an `https://` address, since the marketing site would otherwise
 fall back to production's and the SPA would lose its help links. The `VITE_*` and `PUBLIC_*`
-values and the commit SHA embedded in the frontend footers are part of their Turbo build hashes,
+values and the commit SHA and release tag embedded in the frontend footers are part of their Turbo build hashes,
 so one environment's cached build never serves the other. Turbo builds workspace dependencies before the selected application; the
 dry-run task depends on that build.
 
