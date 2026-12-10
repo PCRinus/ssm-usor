@@ -1216,6 +1216,56 @@ describe('authorizations', () => {
     });
   });
 
+  it("replaces the previous member's name when another member is picked", async () => {
+    mockApi({
+      savedAuthorizations: {
+        ...authorizations,
+        headOfServiceName: 'Bogdan Ionescu',
+        headOfServiceUserId: 'user-three',
+      },
+    });
+    mountAuthorizations();
+    const user = userEvent.setup();
+
+    const form = await screen.findByTestId('authorizations-form');
+    await user.selectOptions(
+      within(form).getByTestId('authorizations-headOfServiceUserId'),
+      'user-one'
+    );
+    expect(within(form).getByTestId('authorizations-headOfServiceName')).toHaveProperty(
+      'value',
+      'Ana Popescu'
+    );
+    await user.click(within(form).getByTestId('authorizations-save'));
+
+    expect(await screen.findByText('Abilitările au fost salvate.')).toBeTruthy();
+    expect(
+      JSON.parse(String(requestsTo('/organization/authorizations', 'PUT')[0]![1]?.body))
+    ).toMatchObject({ headOfServiceName: 'Ana Popescu', headOfServiceUserId: 'user-one' });
+  });
+
+  it('keeps a name typed over the member when another member is picked', async () => {
+    mockApi({
+      savedAuthorizations: {
+        ...authorizations,
+        headOfServiceName: 'Ing. Bogdan IONESCU',
+        headOfServiceUserId: 'user-three',
+      },
+    });
+    mountAuthorizations();
+    const user = userEvent.setup();
+
+    const form = await screen.findByTestId('authorizations-form');
+    await user.selectOptions(
+      within(form).getByTestId('authorizations-headOfServiceUserId'),
+      'user-one'
+    );
+    expect(within(form).getByTestId('authorizations-headOfServiceName')).toHaveProperty(
+      'value',
+      'Ing. Bogdan IONESCU'
+    );
+  });
+
   it('keeps a typed name for a head of the service who does not use the app', async () => {
     mockApi({
       savedAuthorizations: {

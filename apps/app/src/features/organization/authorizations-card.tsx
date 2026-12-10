@@ -4,6 +4,7 @@ import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import {
@@ -138,9 +139,14 @@ function AuthorizationsForm({
     memberName(a).localeCompare(memberName(b), 'ro', { sensitivity: 'base' })
   );
 
+  const [linkedUserId, setLinkedUserId] = useState(saved.headOfServiceUserId ?? '');
+
   function followMember(userId: string) {
+    const previous = members.find((each) => each.userId === linkedUserId);
+    setLinkedUserId(userId);
     const member = members.find((each) => each.userId === userId);
-    if (member?.fullName && !form.getValues('headOfServiceName').trim()) {
+    const name = form.getValues('headOfServiceName').trim();
+    if (member?.fullName && (!name || name === previous?.fullName?.trim())) {
       form.setValue('headOfServiceName', member.fullName, { shouldDirty: true });
     }
   }
@@ -290,7 +296,7 @@ function AuthorizationsForm({
           <Field
             id="authorizations-headOfServiceUserId"
             label="Membru al echipei"
-            hint="Dacă folosește aplicația, poate semna raportul din ea."
+            hint="Alegerea completează numele. Pe raport, la semnătură, apare numele scris aici."
             error={errors.headOfServiceUserId}
           >
             <NativeSelect
