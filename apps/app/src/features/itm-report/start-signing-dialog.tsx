@@ -27,7 +27,7 @@ import { Segmented } from '@/components/segmented';
 
 import { useItmReportSigningProposals, useStartItmReportSigning } from './api';
 import { reportFailure } from './failures';
-import { printedSignerName } from './signing-state';
+import { joined, printedSignerName } from './signing-state';
 
 type Place = 'app' | 'paper';
 
@@ -73,6 +73,9 @@ function StartSigningForm({
   useHoldOpen(busy);
 
   const loaded = proposals.data?.proposals;
+  const lostSignatures = (report.signing?.slots ?? [])
+    .filter((slot) => slot.state === 'signed')
+    .map((slot) => slot.signer?.name || printedSignerName(report, slot.slot) || 'un semnatar');
   const inApp = (loaded ?? [])
     .filter((proposal) => proposal.signer && !paper.has(proposal.slot))
     .map((proposal) => proposal.slot);
@@ -135,6 +138,13 @@ function StartSigningForm({
                 />
               ))}
             </ul>
+            {lostSignatures.length > 0 && (
+              <Notice variant="warning" data-testid="itm-report-start-loses-signatures">
+                {lostSignatures.length === 1 ? 'Semnătura dată' : 'Semnăturile date'} în aplicație
+                de {joined(lostSignatures)} se anulează. Cine semnează în aplicație primește o
+                cerere nouă și semnează din nou.
+              </Notice>
+            )}
             {inApp.length > 0 ? (
               <Notice variant="info">
                 Se semnează raportul așa cum arată acum. Cât timp e în semnare, modelul nu se poate

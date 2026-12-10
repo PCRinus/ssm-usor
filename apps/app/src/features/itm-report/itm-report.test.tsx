@@ -1019,6 +1019,22 @@ describe('signing the report in the app', () => {
     expect(restart.dataset.variant).toBe('secondary');
   });
 
+  it('warns that starting over voids the signature already given in the app', async () => {
+    mockSigning({
+      report: inSigning([paperSlot('legal_representative'), signedSlot('head_of_service', head)]),
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-start-open'));
+    const dialog = await screen.findByTestId('itm-report-start-signing');
+    expect(
+      (await within(dialog).findByTestId('itm-report-start-loses-signatures')).textContent
+    ).toBe(
+      'Semnătura dată în aplicație de Ioana Dragomir se anulează. Cine semnează în aplicație primește o cerere nouă și semnează din nou.'
+    );
+  });
+
   it('says a signer on paper signs after the signing in the app ends', async () => {
     mockSigning({
       report: inSigning([paperSlot('legal_representative'), pendingSlot('head_of_service', head)]),
