@@ -74,6 +74,7 @@ export * from './risk-evaluations';
 export * from './risk-levels';
 export * from './risk-zones';
 export * from './romanian';
+export * from './search';
 export * from './service-contracts';
 export * from './setup';
 export * from './signatures';

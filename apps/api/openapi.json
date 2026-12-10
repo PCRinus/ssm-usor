@@ -22921,6 +22921,154 @@
         },
         "required": ["clientId"]
       },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    },
+                    "cui": {
+                      "type": "string"
+                    },
+                    "locality": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "currentEmployeeCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName",
+                    "cui",
+                    "locality",
+                    "currentEmployeeCount",
+                    "archived"
+                  ]
+                },
+                "maxItems": 5
+              },
+              "more": {
+                "type": "boolean"
+              }
+            },
+            "required": ["items", "more"]
+          },
+          "offers": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    },
+                    "cui": {
+                      "type": "string"
+                    },
+                    "locality": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["id", "legalName", "cui", "locality", "archived"]
+                },
+                "maxItems": 5
+              },
+              "more": {
+                "type": "boolean"
+              }
+            },
+            "required": ["items", "more"]
+          },
+          "employees": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "clientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "clientLegalName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "jobTitle": {
+                      "type": "string"
+                    },
+                    "employeeNumber": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "former": {
+                      "type": "boolean"
+                    },
+                    "clientArchived": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "clientId",
+                    "clientLegalName",
+                    "lastName",
+                    "firstName",
+                    "jobTitle",
+                    "employeeNumber",
+                    "former",
+                    "clientArchived"
+                  ]
+                },
+                "maxItems": 5
+              },
+              "more": {
+                "type": "boolean"
+              }
+            },
+            "required": ["items", "more"]
+          }
+        },
+        "required": ["clients", "offers", "employees"]
+      },
       "ContractReturnResponse": {
         "type": "object",
         "properties": {
@@ -57956,6 +58104,102 @@
           },
           "422": {
             "description": "The organisation's name or CUI as Radar holds them do not fit an offer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "searchRecords",
+        "summary": "Find the organization's clients, offers and workers by a typed term",
+        "description": "The search box of the app (ADR 052). Every term of `q` must match, ignoring case and diacritics: a client or an offer by its legal name, its CUI or its locality, legal forms and an RO before the CUI left out; a worker by name or by marcă. Letter terms also match a near spelling, so \"popesku\" finds Popescu; terms with digits match only as written. The best matches come first, at most five of each kind, with `more` when there are others. Offers, and the workers of an offer's company, are an owner's only: they come back empty for any other member. Archived clients and offers, former workers and the workers of an archived client are found too, and say so. The CNP, e-mail addresses, phone numbers and addresses are never matched.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The best matches of each kind",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

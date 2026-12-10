@@ -42,6 +42,7 @@ import { radarRouter } from './modules/radar';
 import { releasesRouter } from './modules/releases';
 import { riskEvaluationsRouter } from './modules/risk-evaluations';
 import { riskZonesRouter } from './modules/risk-zones';
+import { searchRouter } from './modules/search';
 import { serviceContractsRouter } from './modules/service-contracts';
 import { setupRouter } from './modules/setup';
 import { signingRouter } from './modules/signing';
@@ -146,6 +147,7 @@ export function createApp() {
   app.route('/', importsRouter);
   app.route('/', serviceContractsRouter);
   app.route('/', radarRouter);
+  app.route('/', searchRouter);
   app.route('/', contractReturnsRouter);
   app.route('/', organizationRouter);
   app.route('/', itmReportsRouter);
