@@ -15,8 +15,7 @@ const commitSha = import.meta.env.PUBLIC_COMMIT_SHA ?? 'local';
 const version = import.meta.env.PUBLIC_RELEASE_TAG || commitSha.slice(0, 7);
 
 const resources = [
-  footer.resources[0]!,
-  footer.resources[1]!,
+  ...footer.resources.slice(0, 2),
   ...(blog ? [{ href: blogPath, label: blogCopy.name }] : []),
   ...footer.resources.slice(2),
 ];
