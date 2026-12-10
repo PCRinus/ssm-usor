@@ -59761,7 +59761,7 @@
             }
           },
           "409": {
-            "description": "The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), or a client is not a row of the report (`itm_report_client_not_in_report`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), a client is not a row of the report (`itm_report_client_not_in_report`), or a cell is set in a column the format draws from another (`itm_report_column_derived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

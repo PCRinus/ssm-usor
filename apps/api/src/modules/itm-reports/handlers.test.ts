@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
+  databaseError,
   fetchMock,
   membershipRow,
   mockUpstream as mockSignedInUpstream,
@@ -96,6 +97,7 @@ function mockUpstream({
   reports = [],
   records = {},
   members = [{ user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' }],
+  frozenOnWrite = false,
 }: {
   role?: OrganizationRole;
   stored?: Stored | null;
@@ -103,13 +105,18 @@ function mockUpstream({
   reports?: unknown[];
   records?: Partial<Record<string, unknown[]>>;
   members?: { user_id: string; full_name: string | null; email: string; role: string }[];
+  // Marked sent between the read and the write: the update guarded by `frozen` matches nothing.
+  frozenOnWrite?: boolean;
 } = {}) {
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
     'GET /rest/v1/itm_reports': ({ url }) =>
       url.searchParams.get('select')?.startsWith('year') ? reports : stored ? [stored] : [],
-    'PATCH /rest/v1/itm_reports': () => (stored ? [{ id: 'r1' }] : []),
-    'POST /rest/v1/itm_reports': () => [{ id: 'r1' }],
+    'PATCH /rest/v1/itm_reports': () => (stored && !frozenOnWrite ? [{ id: 'r1' }] : []),
+    'POST /rest/v1/itm_reports': () =>
+      frozenOnWrite
+        ? databaseError('23505', 'duplicate key value violates unique constraint', 409)
+        : [{ id: 'r1' }],
     '/rest/v1/organizations': () => organization,
     '/rest/v1/rpc/organization_member_list': () => members,
     '/rest/v1/clients': () => records.clients ?? [clientRow],
@@ -554,6 +561,62 @@ describe('PATCH /organization/itm-reports/{year}/{half}', () => {
     expect(response.status).toBe(409);
     expect(await reason(response)).toBe('itm_report_frozen');
     expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0);
+  });
+
+  it('refuses a change to a report marked sent after it was read', async () => {
+    mockUpstream({ stored: storedRow(), frozenOnWrite: true });
+
+    const response = await request('', { method: 'PATCH', body: { reportNumber: '13' } });
+
+    expect(response.status).toBe(409);
+    expect(await reason(response)).toBe('itm_report_frozen');
+    const updates = callsTo('/rest/v1/itm_reports', 'PATCH');
+    expect(updates.length).toBeGreaterThan(0);
+    for (const update of updates) expect(update.url.searchParams.get('frozen')).toBe('is.null');
+  });
+
+  it('refuses a first change to a report stored and marked sent after it was read', async () => {
+    mockUpstream({ frozenOnWrite: true });
+
+    const response = await request('', { method: 'PATCH', body: { reportNumber: '13' } });
+
+    expect(response.status).toBe(409);
+    expect(await reason(response)).toBe('itm_report_frozen');
+  });
+
+  it('refuses a value for Nu where the format marks an X, and still resets one', async () => {
+    mockUpstream({ stored: storedRow({ format: 'standard' }) });
+
+    const refused = await request('', {
+      method: 'PATCH',
+      body: { cells: [{ action: 'set', clientId, column: 'eventsNo', value: 2 }] },
+    });
+    const reset = await request('', {
+      method: 'PATCH',
+      body: { cells: [{ action: 'reset', clientId, column: 'eventsNo' }] },
+    });
+
+    expect(refused.status).toBe(409);
+    expect(await reason(refused)).toBe('itm_report_column_derived');
+    expect(reset.status).toBe(200);
+  });
+
+  it('takes a value for Nu in a format that counts', async () => {
+    mockUpstream({ stored: storedRow({ format: 'standard' }) });
+
+    const response = await request('', {
+      method: 'PATCH',
+      body: {
+        format: 'timis',
+        cells: [{ action: 'set', clientId, column: 'eventsNo', value: 2 }],
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect((await reportOf(response)).rows[0]!.cells.eventsNo).toMatchObject({
+      value: 2,
+      overridden: true,
+    });
   });
 
   it('refuses a change to a client that is not a row', async () => {

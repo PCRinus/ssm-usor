@@ -90,7 +90,7 @@ export const updateItmReportRoute = createRoute({
     400: { description: 'Invalid path or request body', content: errorContent },
     409: {
       description:
-        'The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), or a client is not a row of the report (`itm_report_client_not_in_report`)',
+        'The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), a client is not a row of the report (`itm_report_client_not_in_report`), or a cell is set in a column the format draws from another (`itm_report_column_derived`)',
       content: errorContent,
     },
     ...ownerErrors,

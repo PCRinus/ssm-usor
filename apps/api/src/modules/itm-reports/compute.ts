@@ -8,6 +8,7 @@ import {
   defaultItmReportFormat,
   formatArt15Points,
   formatCount,
+  isDerivedItmReportColumn,
   isValidItmReportValue,
   type ItmReport,
   type ItmReportCells,
@@ -399,7 +400,11 @@ function computeClient(
     },
     // Recomputed from the shown cols. 8–12 once overrides apply.
     eventsYes: { value: 0, source: 'suma coloanelor 8–12' },
-    eventsNo: { value: 0, source: 'mereu 0' },
+    eventsNo: {
+      value: 0,
+      source:
+        itmReportFormatRules[format].eventsAnswer === 'mark' ? 'X când coloana 6 e 0' : 'mereu 0',
+    },
     minorAccidents: events('minorAccidents'),
     workAccidents: events('workAccidents'),
     commuteAccidents: events('commuteAccidents'),
@@ -459,10 +464,18 @@ function workers(
   return [...found.values()].map((member) => member.fullName).sort(collator.compare);
 }
 
-function cellsOf(computed: Computed, overridden: Partial<Record<ItmReportColumnKey, unknown>>) {
+function cellsOf(
+  computed: Computed,
+  overridden: Partial<Record<ItmReportColumnKey, unknown>>,
+  format: ItmReportFormat
+) {
   const cell = (column: ItmReportColumnKey) => {
     const stored = overridden[column];
-    const own = column in overridden && isValidItmReportValue(column, stored);
+    // One typed while another format was chosen stays stored for when that format is chosen again.
+    const own =
+      column in overridden &&
+      !isDerivedItmReportColumn(format, column) &&
+      isValidItmReportValue(column, stored);
     return {
       value: own ? stored : computed[column].value,
       computed: computed[column].value,
@@ -570,7 +583,8 @@ export function computeItmReport(
         inclusionSource: inclusion.source,
         cells: cellsOf(
           computeClient(client, sources, semester, format),
-          overrides.cells[client.id] ?? {}
+          overrides.cells[client.id] ?? {},
+          format
         ),
       };
       return [row];

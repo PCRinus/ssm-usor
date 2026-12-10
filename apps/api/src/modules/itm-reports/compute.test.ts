@@ -585,6 +585,21 @@ describe('the TOTAL row', () => {
     const report = computeItmReport(twoClients, stored({ format: 'standard', overrides }));
     expect(report.totals).toMatchObject({ eventsYes: null, eventsNo: null, hours: 0.3 });
   });
+
+  it('says where Nu comes from in each kind of format', () => {
+    const source = (format: 'standard' | 'timis') =>
+      rowOf(computeItmReport(twoClients, stored({ format }))).cells.eventsNo.source;
+    expect(source('timis')).toBe('mereu 0');
+    expect(source('standard')).toBe('X când coloana 6 e 0');
+  });
+
+  it('keeps a value typed for Nu out of a format that marks an X', () => {
+    const typed = { rows: {}, cells: { [ids.alfa]: { eventsNo: 2 } } };
+    const nu = (format: 'standard' | 'timis') =>
+      rowOf(computeItmReport(twoClients, stored({ format, overrides: typed }))).cells.eventsNo;
+    expect(nu('standard')).toMatchObject({ value: 0, overridden: false });
+    expect(nu('timis')).toMatchObject({ value: 2, overridden: true });
+  });
 });
 
 describe('the report', () => {

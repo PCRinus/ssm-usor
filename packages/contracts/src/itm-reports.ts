@@ -137,6 +137,17 @@ export const itmReportFormatRules: Record<
   brasov: { file: 'docx', eventsAnswer: 'mark' },
 };
 
+/**
+ * A column a format draws from another, so a value typed into it would change nothing: where an
+ * X answers Da or Nu, col. 7's X follows col. 6.
+ */
+export function isDerivedItmReportColumn(
+  format: ItmReportFormat,
+  column: ItmReportColumnKey
+): boolean {
+  return column === 'eventsNo' && itmReportFormatRules[format].eventsAnswer === 'mark';
+}
+
 export type ItmReportColumnKind = 'text' | 'count' | 'hours';
 
 /**
@@ -623,6 +634,7 @@ export const itmReportErrorReasons = {
   semesterNotEnded: 'itm_report_semester_not_ended',
   formatNotOffered: 'itm_report_format_not_offered',
   clientNotInReport: 'itm_report_client_not_in_report',
+  columnDerived: 'itm_report_column_derived',
 } as const;
 
 /**

@@ -1,5 +1,6 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  isDerivedItmReportColumn,
   type ItmReport,
   itmReportDeadline,
   itmReportErrorReasons,
@@ -60,37 +61,38 @@ type Columns = Partial<{
   itm_registration_number: string | null;
 }>;
 
+const frozenError = () =>
+  ApiError.conflict(
+    itmReportErrorReasons.frozen,
+    'The report is marked sent and no longer changes.'
+  );
+
 async function save(
   db: DataClient,
   organizationId: string,
   semester: ItmReportSemester,
-  columns: Columns
+  columns: Columns,
+  { draftOnly = false } = {}
 ) {
   const { year, half } = semester;
   return saveByKey({
-    update: () =>
-      db
-        .from('itm_reports')
-        .update(columns)
-        .eq('year', year)
-        .eq('half', half)
-        .select('id')
-        .maybeSingle(),
+    update: () => {
+      const query = db.from('itm_reports').update(columns).eq('year', year).eq('half', half);
+      return (draftOnly ? query.is('frozen', null) : query).select('id').maybeSingle();
+    },
     insert: () =>
       db
         .from('itm_reports')
         .insert({ ...columns, organization_id: organizationId, year, half })
         .select('id')
         .single(),
-    refusal: (error) => fromDatabaseError(error, 'save itm report'),
+    // The row exists, yet the update guarded by `frozen` matched nothing: it froze after it was read.
+    refusal: (error, step) =>
+      draftOnly && step === 'insert' && error.code === '23505'
+        ? frozenError()
+        : fromDatabaseError(error, 'save itm report'),
   });
 }
-
-const frozenError = () =>
-  ApiError.conflict(
-    itmReportErrorReasons.frozen,
-    'The report is marked sent and no longer changes.'
-  );
 
 export const listItmReports: RouteHandler<typeof listItmReportsRoute, ApiEnv> = async (c) => {
   const db = createDataClient(c);
@@ -148,6 +150,18 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
     );
   }
 
+  const format = body.format === undefined ? report.format : (body.format ?? report.defaultFormat);
+  if (
+    body.cells?.some(
+      (change) => change.action === 'set' && isDerivedItmReportColumn(format, change.column)
+    )
+  ) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.columnDerived,
+      'The format draws this column from another one.'
+    );
+  }
+
   const stored = toStored(row);
   const overrides =
     body.rows || body.fillColumn || body.cells
@@ -159,7 +173,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
     report_date: body.reportDate,
     overrides: overrides && asJson(overrides),
   });
-  await save(db, c.get('membership').organizationId, semester, columns);
+  await save(db, c.get('membership').organizationId, semester, columns, { draftOnly: true });
   const updated: StoredItmReport = {
     format: body.format === undefined ? (stored?.format ?? null) : body.format,
     reportNumber:
