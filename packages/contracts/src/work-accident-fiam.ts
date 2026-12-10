@@ -209,3 +209,18 @@ export function fiamShiftLength(hours: number | null) {
   if (hours > 12) return 'peste_12';
   return null;
 }
+
+const fiamCauseLists = [
+  'workerCauses',
+  'equipmentCauses',
+  'taskCauses',
+  'environmentCauses',
+] as const;
+
+export function fiamCauseLabels(...answers: WorkAccidentFiamAnswers[]): string[] {
+  return fiamCauseLists.flatMap((list) =>
+    fiamCodeLists[list]
+      .filter((option) => answers.some((entry) => entry[list]?.includes(fiamOptionKey(option))))
+      .map(({ label }) => label)
+  );
+}

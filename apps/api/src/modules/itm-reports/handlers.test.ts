@@ -18,6 +18,7 @@ import {
   testEnv,
   testOrganizationId as organizationId,
 } from '../../test/upstream';
+import { asJson, type StoredReportRow } from './store';
 
 const render = vi.hoisted(() => vi.fn());
 vi.mock('./render', () => ({ renderItmReport: render }));
@@ -67,18 +68,7 @@ const trainingRow = {
   training_records: [{ employee_id: 'e1', training_signatures: [] }],
 };
 
-type Stored = {
-  format: string | null;
-  report_number: string | null;
-  report_date: string | null;
-  overrides: unknown;
-  frozen: unknown;
-  frozen_at: string | null;
-  sent_on: string | null;
-  itm_registration_number: string | null;
-};
-
-const storedRow = (overrides: Partial<Stored> = {}): Stored => ({
+const storedRow = (overrides: Partial<StoredReportRow> = {}): StoredReportRow => ({
   format: null,
   report_number: null,
   report_date: null,
@@ -100,7 +90,7 @@ function mockUpstream({
   frozenOnWrite = false,
 }: {
   role?: OrganizationRole;
-  stored?: Stored | null;
+  stored?: StoredReportRow | null;
   organization?: typeof organizationRow;
   reports?: unknown[];
   records?: Partial<Record<string, unknown[]>>;
@@ -149,6 +139,24 @@ const reportOf = async (response: Response) =>
 
 const reason = async (response: Response) =>
   apiErrorResponseSchema.parse(await response.json()).reason;
+
+async function mockFrozen(
+  stored: Partial<StoredReportRow> = {},
+  mutate?: (report: ItmReport) => void
+) {
+  mockUpstream();
+  const frozen = await reportOf(await request());
+  mutate?.(frozen);
+  fetchMock.mockClear();
+  mockUpstream({
+    stored: storedRow({
+      frozen: asJson(frozen),
+      frozen_at: '2027-01-08T09:00:00+00:00',
+      sent_on: '2027-01-08',
+      ...stored,
+    }),
+  });
+}
 
 stubFetch();
 
@@ -230,17 +238,8 @@ describe('GET /organization/itm-reports/{year}/{half}', () => {
   });
 
   it('shows a frozen report as stored, with the state as it is now', async () => {
-    mockUpstream();
-    const frozen = await reportOf(await request());
-    frozen.rows[0]!.cells.hours.value = 7;
-    fetchMock.mockClear();
-    mockUpstream({
-      stored: storedRow({
-        frozen,
-        frozen_at: '2027-01-08T09:00:00+00:00',
-        sent_on: '2027-01-08',
-        itm_registration_number: '1234',
-      }),
+    await mockFrozen({ itm_registration_number: '1234' }, (frozen) => {
+      frozen.rows[0]!.cells.hours.value = 7;
     });
 
     const report = await reportOf(await request());
@@ -256,17 +255,13 @@ describe('GET /organization/itm-reports/{year}/{half}', () => {
   });
 
   it('reads back a frozen report whose computed text runs past what can be typed', async () => {
-    mockUpstream();
-    const frozen = await reportOf(await request());
     const causes = 'Nefolosirea echipamentului individual de protecție; '.repeat(60);
-    frozen.rows[0]!.cells.cause = {
-      ...frozen.rows[0]!.cells.cause,
-      value: causes,
-      computed: causes,
-    };
-    fetchMock.mockClear();
-    mockUpstream({
-      stored: storedRow({ frozen, frozen_at: '2027-01-08T09:00:00+00:00', sent_on: '2027-01-08' }),
+    await mockFrozen({}, (frozen) => {
+      frozen.rows[0]!.cells.cause = {
+        ...frozen.rows[0]!.cells.cause,
+        value: causes,
+        computed: causes,
+      };
     });
     render.mockResolvedValue({
       bytes: new Uint8Array([80, 75, 3, 4]),
@@ -292,6 +287,42 @@ describe('GET /organization/itm-reports/{year}/{half}', () => {
 
 describe('reading the records', () => {
   const memberId = 'u1';
+  const clientDoc = (issued_at: string, deleting_at?: string) => ({
+    work_accident_cases: deleting_at ? { deleting_at } : null,
+    document_revisions: [{ issued_at }],
+  });
+  const issuedDoc = (id: string, type_key: string, issued_by = memberId, deleting_at?: string) => ({
+    id,
+    client_id: clientId,
+    type_key,
+    work_accident_case_id: deleting_at ? 'c2' : null,
+    work_accident_cases: deleting_at ? { deleting_at } : null,
+    document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by }],
+  });
+  const trainingWith = (
+    attendees: [string, string?][],
+    trainer_name = trainingRow.trainer_name
+  ) => ({
+    ...trainingRow,
+    trainer_name,
+    training_records: attendees.map(([employee_id, signer_account_id]) => ({
+      employee_id,
+      training_signatures: signer_account_id ? [{ signer_account_id }] : [],
+    })),
+  });
+  const employeeRow = (
+    id: string,
+    hired_at = '2020-01-01',
+    terminated_at: string | null = null,
+    archived_at: string | null = null
+  ) => ({
+    id,
+    client_id: clientId,
+    hired_at,
+    terminated_at,
+    archived_at,
+  });
+
   const records = {
     clients: [
       {
@@ -300,35 +331,13 @@ describe('reading the records', () => {
         trainings: [{ held_on: '2025-05-02' }],
         test_results: [{ taken_on: '2025-04-30' }],
         work_accident_cases: [{ occurred_at: '2025-06-01T08:00:00+00:00' }],
-        client_documents: [{ document_revisions: [{ issued_at: '2025-04-29T22:30:00+00:00' }] }],
+        client_documents: [clientDoc('2025-04-29T22:30:00+00:00')],
       },
     ],
-    trainings: [
-      {
-        ...trainingRow,
-        trainer_name: 'Gheorghe Vasile',
-        training_records: [
-          { employee_id: 'e1', training_signatures: [{ signer_account_id: memberId }] },
-        ],
-      },
-    ],
+    trainings: [trainingWith([['e1', memberId]], 'Gheorghe Vasile')],
     client_documents: [
-      {
-        id: 'd1',
-        client_id: clientId,
-        type_key: 'risk_assessment',
-        work_accident_case_id: null,
-        work_accident_cases: null,
-        document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by: memberId }],
-      },
-      {
-        id: 'd2',
-        client_id: clientId,
-        type_key: 'work_accident_fiam',
-        work_accident_case_id: 'c2',
-        work_accident_cases: { deleting_at: '2026-12-01T08:00:00+00:00' },
-        document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by: memberId }],
-      },
+      issuedDoc('d1', 'risk_assessment'),
+      issuedDoc('d2', 'work_accident_fiam', memberId, '2026-12-01T08:00:00+00:00'),
     ],
     work_accident_cases: [
       {
@@ -370,23 +379,12 @@ describe('reading the records', () => {
         ...records,
         clients: [
           {
-            ...records.clients[0],
-            trainings: [],
-            test_results: [],
-            work_accident_cases: [],
+            ...clientRow,
+            service_contracts: [],
             client_documents: [
-              {
-                work_accident_cases: null,
-                document_revisions: [{ issued_at: '2025-05-20T08:00:00+00:00' }],
-              },
-              {
-                work_accident_cases: { deleting_at: '2026-12-01T08:00:00+00:00' },
-                document_revisions: [{ issued_at: '2025-01-05T08:00:00+00:00' }],
-              },
-              {
-                work_accident_cases: null,
-                document_revisions: [{ issued_at: '2025-03-10T08:00:00+00:00' }],
-              },
+              clientDoc('2025-05-20T08:00:00+00:00'),
+              clientDoc('2025-01-05T08:00:00+00:00', '2026-12-01T08:00:00+00:00'),
+              clientDoc('2025-03-10T08:00:00+00:00'),
             ],
           },
         ],
@@ -407,30 +405,10 @@ describe('reading the records', () => {
       records: {
         ...records,
         employees: [
-          {
-            id: 'e1',
-            client_id: clientId,
-            hired_at: '2020-01-01',
-            terminated_at: null,
-            archived_at: null,
-          },
-          {
-            id: 'e2',
-            client_id: clientId,
-            hired_at: '2019-01-01',
-            terminated_at: '2019-06-30',
-            archived_at: '2026-10-02T08:00:00+00:00',
-          },
+          employeeRow('e1'),
+          employeeRow('e2', '2019-01-01', '2019-06-30', '2026-10-02T08:00:00+00:00'),
         ],
-        trainings: [
-          {
-            ...trainingRow,
-            training_records: [
-              { employee_id: 'e1', training_signatures: [] },
-              { employee_id: 'e2', training_signatures: [] },
-            ],
-          },
-        ],
+        trainings: [trainingWith([['e1'], ['e2']])],
       },
     });
 
@@ -445,25 +423,12 @@ describe('reading the records', () => {
   });
 
   it('names no member who has no name, as trainer or as issuer', async () => {
-    const nameless = {
-      ...records,
-      trainings: [
-        {
-          ...records.trainings[0],
-          training_records: [
-            { employee_id: 'e1', training_signatures: [{ signer_account_id: 'u2' }] },
-          ],
-        },
-      ],
-      client_documents: [
-        {
-          ...records.client_documents[0],
-          document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by: 'u2' }],
-        },
-      ],
-    };
     mockUpstream({
-      records: nameless,
+      records: {
+        ...records,
+        trainings: [trainingWith([['e1', 'u2']], 'Gheorghe Vasile')],
+        client_documents: [issuedDoc('d1', 'risk_assessment', 'u2')],
+      },
       members: [
         { user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' },
         { user_id: 'u2', full_name: null, email: 'n@x.ro', role: 'specialist' },
@@ -549,62 +514,68 @@ describe('PATCH /organization/itm-reports/{year}/{half}', () => {
     expect(report.rows[0]!.cells.hours).toMatchObject({ value: 1.5, overridden: false });
   });
 
-  it('refuses a change once the report is frozen', async () => {
-    mockUpstream();
-    const frozen = await reportOf(await request());
-    mockUpstream({
-      stored: storedRow({ frozen, frozen_at: '2027-01-08T09:00:00+00:00', sent_on: '2027-01-08' }),
-    });
+  it.each<[string, () => Promise<void> | void, Record<string, unknown>, string, (() => void)?]>([
+    [
+      'once the report is frozen',
+      () => mockFrozen(),
+      { reportNumber: '13' },
+      'itm_report_frozen',
+      () => expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0),
+    ],
+    [
+      'to a report marked sent after it was read',
+      () => mockUpstream({ stored: storedRow(), frozenOnWrite: true }),
+      { reportNumber: '13' },
+      'itm_report_frozen',
+      () => {
+        const updates = callsTo('/rest/v1/itm_reports', 'PATCH');
+        expect(updates.length).toBeGreaterThan(0);
+        for (const update of updates) expect(update.url.searchParams.get('frozen')).toBe('is.null');
+      },
+    ],
+    [
+      'for a first change to a report stored and marked sent after it was read',
+      () => mockUpstream({ frozenOnWrite: true }),
+      { reportNumber: '13' },
+      'itm_report_frozen',
+    ],
+    [
+      'for Nu where the format marks an X',
+      () => mockUpstream({ stored: storedRow({ format: 'standard' }) }),
+      { cells: [{ action: 'set', clientId, column: 'eventsNo', value: 2 }] },
+      'itm_report_column_derived',
+    ],
+    [
+      'to a client that is not a row',
+      () => mockUpstream(),
+      { rows: [{ clientId: otherClientId, inclusion: 'include' }] },
+      'itm_report_client_not_in_report',
+      () => expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0),
+    ],
+    [
+      'for a format not offered to the organization',
+      () => mockUpstream({ organization: { ...organizationRow, county_code: 'B' } }),
+      { format: 'timis' },
+      'itm_report_format_not_offered',
+    ],
+  ])('refuses a change %s', async (_, setup, body, expected, check) => {
+    await setup();
 
-    const response = await request('', { method: 'PATCH', body: { reportNumber: '13' } });
+    const response = await request('', { method: 'PATCH', body });
 
     expect(response.status).toBe(409);
-    expect(await reason(response)).toBe('itm_report_frozen');
-    expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0);
+    expect(await reason(response)).toBe(expected);
+    check?.();
   });
 
-  it('refuses a change to a report marked sent after it was read', async () => {
-    mockUpstream({ stored: storedRow(), frozenOnWrite: true });
-
-    const response = await request('', { method: 'PATCH', body: { reportNumber: '13' } });
-
-    expect(response.status).toBe(409);
-    expect(await reason(response)).toBe('itm_report_frozen');
-    const updates = callsTo('/rest/v1/itm_reports', 'PATCH');
-    expect(updates.length).toBeGreaterThan(0);
-    for (const update of updates) expect(update.url.searchParams.get('frozen')).toBe('is.null');
-  });
-
-  it('refuses a first change to a report stored and marked sent after it was read', async () => {
-    mockUpstream({ frozenOnWrite: true });
-
-    const response = await request('', { method: 'PATCH', body: { reportNumber: '13' } });
-
-    expect(response.status).toBe(409);
-    expect(await reason(response)).toBe('itm_report_frozen');
-  });
-
-  it('refuses a value for Nu where the format marks an X, and still resets one', async () => {
+  it('still resets Nu where the format marks an X, and takes a value where it counts', async () => {
     mockUpstream({ stored: storedRow({ format: 'standard' }) });
 
-    const refused = await request('', {
-      method: 'PATCH',
-      body: { cells: [{ action: 'set', clientId, column: 'eventsNo', value: 2 }] },
-    });
     const reset = await request('', {
       method: 'PATCH',
       body: { cells: [{ action: 'reset', clientId, column: 'eventsNo' }] },
     });
-
-    expect(refused.status).toBe(409);
-    expect(await reason(refused)).toBe('itm_report_column_derived');
-    expect(reset.status).toBe(200);
-  });
-
-  it('takes a value for Nu in a format that counts', async () => {
-    mockUpstream({ stored: storedRow({ format: 'standard' }) });
-
-    const response = await request('', {
+    const set = await request('', {
       method: 'PATCH',
       body: {
         format: 'timis',
@@ -612,33 +583,12 @@ describe('PATCH /organization/itm-reports/{year}/{half}', () => {
       },
     });
 
-    expect(response.status).toBe(200);
-    expect((await reportOf(response)).rows[0]!.cells.eventsNo).toMatchObject({
+    expect(reset.status).toBe(200);
+    expect(set.status).toBe(200);
+    expect((await reportOf(set)).rows[0]!.cells.eventsNo).toMatchObject({
       value: 2,
       overridden: true,
     });
-  });
-
-  it('refuses a change to a client that is not a row', async () => {
-    mockUpstream();
-
-    const response = await request('', {
-      method: 'PATCH',
-      body: { rows: [{ clientId: otherClientId, inclusion: 'include' }] },
-    });
-
-    expect(response.status).toBe(409);
-    expect(await reason(response)).toBe('itm_report_client_not_in_report');
-    expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0);
-  });
-
-  it('refuses a format not offered to the organization', async () => {
-    mockUpstream({ organization: { ...organizationRow, county_code: 'B' } });
-
-    const response = await request('', { method: 'PATCH', body: { format: 'timis' } });
-
-    expect(response.status).toBe(409);
-    expect(await reason(response)).toBe('itm_report_format_not_offered');
   });
 });
 
@@ -670,11 +620,7 @@ describe('POST /organization/itm-reports/{year}/{half}/sent', () => {
   });
 
   it('changes only the day and the number of a report already frozen', async () => {
-    mockUpstream();
-    const frozen = await reportOf(await request());
-    mockUpstream({
-      stored: storedRow({ frozen, frozen_at: '2027-01-08T09:00:00+00:00', sent_on: '2027-01-08' }),
-    });
+    await mockFrozen();
 
     const response = await request('/sent', { method: 'POST', body: { sentOn: '2027-01-09' } });
 
@@ -715,11 +661,7 @@ describe('POST /organization/itm-reports/{year}/{half}/sent', () => {
 
 describe('DELETE /organization/itm-reports/{year}/{half}/sent', () => {
   it('clears the mark and the stored values, so the report follows the records again', async () => {
-    mockUpstream();
-    const frozen = await reportOf(await request());
-    mockUpstream({
-      stored: storedRow({ frozen, frozen_at: '2027-01-08T09:00:00+00:00', sent_on: '2027-01-08' }),
-    });
+    await mockFrozen();
 
     const response = await request('/sent', { method: 'DELETE' });
 

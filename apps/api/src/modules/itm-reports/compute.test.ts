@@ -47,21 +47,21 @@ const sources = (overrides: Partial<ItmReportSources> = {}): ItmReportSources =>
   semester,
   organization: {
     name: 'Safety',
-    legalName: 'S.C. Safety S.R.L.',
-    countyCode: 'TM',
+    legal_name: 'S.C. Safety S.R.L.',
+    county_code: 'TM',
     locality: 'Timișoara',
-    addressLine: 'Str. Lungă 5',
-    postalCode: '300001',
+    address_line: 'Str. Lungă 5',
+    postal_code: '300001',
     phone: '0722 776 011',
     email: 'office@safety.example',
     cui: '1590082',
-    tradeRegisterNumber: 'J35/535/2022',
-    tradeRegisterDate: '2022-03-01',
-    authorizationCertificateNumber: '17664',
-    authorizationCertificateDate: '2022-09-30',
-    legalRepresentativeName: 'Maria Popescu',
-    legalRepresentativeRole: 'Administrator',
-    headOfServiceName: 'Ion Ionescu',
+    trade_register_number: 'J35/535/2022',
+    trade_register_date: '2022-03-01',
+    authorization_certificate_number: '17664',
+    authorization_certificate_date: '2022-09-30',
+    legal_representative_name: 'Maria Popescu',
+    legal_representative_role: 'Administrator',
+    head_of_service_name: 'Ion Ionescu',
   },
   members: Object.values(members),
   clients: [client()],
@@ -80,9 +80,6 @@ const stored = (overrides: Partial<StoredItmReport> = {}): StoredItmReport => ({
   reportNumber: null,
   reportDate: null,
   overrides: { cells: {}, rows: {} },
-  sentOn: null,
-  registrationNumber: null,
-  frozenAt: null,
   ...overrides,
 });
 
@@ -90,65 +87,65 @@ const rowOf = (report: ReturnType<typeof computeItmReport>, clientId = ids.alfa)
   report.rows.find((row) => row.clientId === clientId)!;
 
 describe('which clients', () => {
-  const included = (overrides: Partial<ReportClient>) =>
-    clientInclusion(client(overrides), semester);
+  const ended = { startDate: '2025-07-01', durationMonths: 12, renewsAutomatically: false };
+  const later = { startDate: '2027-01-01', durationMonths: 12, renewsAutomatically: true };
 
-  it('serves a client from its contract, a renewing one with no end', () => {
-    expect(included({})).toEqual({
-      listed: true,
-      included: true,
-      source: 'contract din 01.03.2025',
-    });
-  });
-
-  it('ends a contract that does not renew on its start plus its duration, less a day', () => {
-    const ended = { startDate: '2025-07-01', durationMonths: 12, renewsAutomatically: false };
-    expect(included({ contract: ended })).toEqual({
-      listed: true,
-      included: false,
-      source: 'contract 01.07.2025 – 30.06.2026',
-    });
-    expect(included({ contract: { ...ended, startDate: '2025-07-02' } })).toMatchObject({
-      included: true,
-      source: 'contract 02.07.2025 – 01.07.2026',
-    });
-  });
-
-  it('leaves out a contract that starts after the semester', () => {
-    const later = { startDate: '2027-01-01', durationMonths: 12, renewsAutomatically: true };
-    expect(included({ contract: later }).included).toBe(false);
-    expect(included({ contract: { ...later, startDate: '2026-12-31' } }).included).toBe(true);
-  });
-
-  it('serves an archived client up to its archive day, by the Romanian calendar', () => {
-    expect(included({ archivedAt: '2026-09-10T10:00:00Z' })).toEqual({
-      listed: true,
-      included: true,
-      source: 'contract din 01.03.2025, arhivat la 10.09.2026',
-    });
-    expect(included({ archivedAt: firstMoment })).toMatchObject({ listed: true, included: true });
-    expect(included({ archivedAt: beforeSemester })).toEqual({
-      listed: false,
-      included: false,
-      source: 'arhivat la 30.06.2026',
-    });
-  });
-
-  it('serves a client without a contract from its first recorded work', () => {
-    expect(included({ contract: null, firstWorkOn: '2025-11-01' })).toEqual({
-      listed: true,
-      included: true,
-      source: 'fără contract, activitate din 01.11.2025',
-    });
-    expect(included({ contract: null, firstWorkOn: '2026-12-31' }).included).toBe(true);
-  });
-
-  it('lists a client without a contract or recorded work, left out', () => {
-    expect(included({ contract: null })).toEqual({
-      listed: true,
-      included: false,
-      source: 'fără contract, nicio activitate înregistrată',
-    });
+  it.each([
+    ['renewing contract', {}, true, true, 'contract din 01.03.2025'],
+    ['ended non-renewing', { contract: ended }, true, false, 'contract 01.07.2025 – 30.06.2026'],
+    [
+      'ending on first day',
+      { contract: { ...ended, startDate: '2025-07-02' } },
+      true,
+      true,
+      'contract 02.07.2025 – 01.07.2026',
+    ],
+    ['starting after semester', { contract: later }, true, false, 'contract din 01.01.2027'],
+    [
+      'starting on last day',
+      { contract: { ...later, startDate: '2026-12-31' } },
+      true,
+      true,
+      'contract din 31.12.2026',
+    ],
+    [
+      'archived in semester',
+      { archivedAt: '2026-09-10T10:00:00Z' },
+      true,
+      true,
+      'contract din 01.03.2025, arhivat la 10.09.2026',
+    ],
+    [
+      'archived at start',
+      { archivedAt: firstMoment },
+      true,
+      true,
+      'contract din 01.03.2025, arhivat la 01.07.2026',
+    ],
+    ['archived before', { archivedAt: beforeSemester }, false, false, 'arhivat la 30.06.2026'],
+    [
+      'no contract, earlier work',
+      { contract: null, firstWorkOn: '2025-11-01' },
+      true,
+      true,
+      'fără contract, activitate din 01.11.2025',
+    ],
+    [
+      'no contract, last day work',
+      { contract: null, firstWorkOn: '2026-12-31' },
+      true,
+      true,
+      'fără contract, activitate din 31.12.2026',
+    ],
+    [
+      'no contract or work',
+      { contract: null },
+      true,
+      false,
+      'fără contract, nicio activitate înregistrată',
+    ],
+  ] as const)('decides inclusion: %s', (_, overrides, listed, included, source) => {
+    expect(clientInclusion(client(overrides), semester)).toEqual({ listed, included, source });
   });
 
   it('takes the owner’s inclusion over the app’s', () => {
@@ -218,16 +215,11 @@ describe('columns', () => {
   it('counts the employees on the semester’s last day, archived rows aside', () => {
     const employee = (
       id: string,
-      hiredAt: string,
-      terminatedAt: string | null,
-      archivedAt = null
-    ) => ({
-      id,
-      clientId: ids.alfa,
-      hiredAt,
-      terminatedAt,
-      archivedAt,
-    });
+      hired_at: string,
+      terminated_at: string | null,
+      archived_at: string | null = null,
+      client_id = ids.alfa
+    ) => ({ id, client_id, hired_at, terminated_at, archived_at });
     const report = computeItmReport(
       sources({
         employees: [
@@ -236,8 +228,8 @@ describe('columns', () => {
           employee('e3', '2026-03-01', '2027-01-02'),
           employee('e4', '2026-03-01', '2026-12-31'),
           employee('e5', '2027-01-01', null),
-          { ...employee('e6', '2020-01-01', null), archivedAt: '2026-10-01T10:00:00Z' as never },
-          { ...employee('e7', '2020-01-01', null), clientId: ids.beta },
+          employee('e6', '2020-01-01', null, '2026-10-01T10:00:00Z'),
+          employee('e7', '2020-01-01', null, null, ids.beta),
         ],
       }),
       null
@@ -254,10 +246,10 @@ describe('columns', () => {
         employees: [
           {
             id: 'e9',
-            clientId: ids.alfa,
-            hiredAt: '2020-01-01',
-            terminatedAt: null,
-            archivedAt: '2026-08-01T00:00:00Z',
+            client_id: ids.alfa,
+            hired_at: '2020-01-01',
+            terminated_at: null,
+            archived_at: '2026-08-01T00:00:00Z',
           },
         ],
         trainings: [
@@ -266,9 +258,9 @@ describe('columns', () => {
           training({ heldOn: '2026-06-30', attendeeIds: ['e4'] }),
         ],
         testResults: [
-          { clientId: ids.alfa, employeeId: 'e3', takenOn: '2026-07-01' },
-          { clientId: ids.alfa, employeeId: 'e5', takenOn: '2026-12-31' },
-          { clientId: ids.alfa, employeeId: 'e6', takenOn: '2027-01-01' },
+          { client_id: ids.alfa, employee_id: 'e3', taken_on: '2026-07-01' },
+          { client_id: ids.alfa, employee_id: 'e5', taken_on: '2026-12-31' },
+          { client_id: ids.alfa, employee_id: 'e6', taken_on: '2027-01-01' },
         ],
       }),
       null
@@ -290,9 +282,9 @@ describe('columns', () => {
           issue('work_accident_fiam', { workAccidentCaseId: 'case-1' }),
         ],
         trainings: [training()],
-        testResults: [{ clientId: ids.alfa, employeeId: 'e1', takenOn: '2026-08-01' }],
-        dutiesAcknowledgedAt: [{ clientId: ids.alfa, signedAt: lastMoment }],
-        accidentStepsDone: [{ clientId: ids.alfa, completedAt: inSemester }],
+        testResults: [{ client_id: ids.alfa, employee_id: 'e1', taken_on: '2026-08-01' }],
+        dutiesAcknowledgedAt: [{ client_id: ids.alfa, signed_at: lastMoment }],
+        accidentStepsDone: [{ client_id: ids.alfa, completed_at: inSemester }],
       });
       expect(rowOf(computeItmReport(input, null)).cells.activities).toEqual({
         value: 'Art. 15 alin. (1) pct. 1, 5, 7, 8, 22, 23 din H.G. 1425/2006',
@@ -315,63 +307,65 @@ describe('columns', () => {
   });
 
   describe('events', () => {
-    const accident = (overrides: Partial<ReportAccidentCase> = {}): ReportAccidentCase => ({
+    const accident = (
+      work_accident_victims: ReportAccidentCase['work_accident_victims'] = [],
+      overrides: Partial<ReportAccidentCase> = {}
+    ): ReportAccidentCase => ({
       id: 'case',
-      clientId: ids.alfa,
-      occurredAt: inSemester,
+      client_id: ids.alfa,
+      occurred_at: inSemester,
       kind: 'accident',
       ending: 'none',
-      victims: [],
+      work_accident_victims,
       ...overrides,
     });
     const victim = (
-      consequence: ReportAccidentCase['victims'][number]['consequence'],
-      registeringEmployerName: string | null = null,
-      fiamAnswers: unknown = {}
-    ) => ({ consequence, registeringEmployerName, fiamAnswers });
+      consequence: ReportAccidentCase['work_accident_victims'][number]['consequence'],
+      registering_employer_name: string | null = null,
+      fiam_answers: ReportAccidentCase['work_accident_victims'][number]['fiam_answers'] = {}
+    ) => ({ consequence, registering_employer_name, fiam_answers });
 
     it.each([
-      ['temporary incapacity', [victim('minor'), victim('temporary_incapacity')], 'workAccidents'],
-      ['death', [victim('death')], 'workAccidents'],
-      ['invalidity', [victim('confirmed_invalidity')], 'workAccidents'],
-      ['every consequence minor', [victim('minor'), victim('minor')], 'minorAccidents'],
-      ['minor and not yet known', [victim('minor'), victim('unknown')], 'minorAccidents'],
-      ['no consequence known yet', [victim('unknown')], 'unknownConsequence'],
-      ['no victim recorded', [], 'noVictim'],
-      ['only victims of another employer', [victim('death', 'Beta SRL')], null],
+      [
+        'temporary incapacity',
+        [victim('minor'), victim('temporary_incapacity')],
+        {},
+        'workAccidents',
+      ],
+      ['death', [victim('death')], {}, 'workAccidents'],
+      ['invalidity', [victim('confirmed_invalidity')], {}, 'workAccidents'],
+      ['every consequence minor', [victim('minor'), victim('minor')], {}, 'minorAccidents'],
+      ['minor and not yet known', [victim('minor'), victim('unknown')], {}, 'minorAccidents'],
+      ['no consequence known yet', [victim('unknown')], {}, 'unknownConsequence'],
+      ['no victim recorded', [], {}, 'noVictim'],
+      ['only victims of another employer', [victim('death', 'Beta SRL')], {}, null],
       [
         'another employer’s victim worse than ours',
         [victim('death', 'Beta SRL'), victim('minor')],
+        {},
         'minorAccidents',
       ],
-    ] as const)('places an accident with %s', (_, victims, place) => {
-      expect(eventPlace(accident({ victims: [...victims] }))).toBe(place);
-    });
-
-    it('places commuting and road cases in col. 10 whatever the consequence', () => {
-      expect(eventPlace(accident({ kind: 'commute', victims: [victim('unknown')] }))).toBe(
-        'commuteAccidents'
-      );
-      expect(eventPlace(accident({ kind: 'road', victims: [victim('death')] }))).toBe(
-        'commuteAccidents'
-      );
-    });
-
-    it('places a dangerous incident in col. 11 and a disappearance in the remarks', () => {
-      expect(eventPlace(accident({ kind: 'dangerous_incident' }))).toBe('dangerousIncidents');
-      expect(eventPlace(accident({ kind: 'missing_person', victims: [victim('unknown')] }))).toBe(
-        'missingPerson'
-      );
-    });
-
-    it('counts a case ended as no work accident or as an archived declaration nowhere', () => {
-      for (const ending of ['not_work_accident', 'declaration_archived'] as const) {
-        expect(eventPlace(accident({ ending, victims: [victim('death')] }))).toBeNull();
-        expect(eventPlace(accident({ ending, kind: 'dangerous_incident' }))).toBeNull();
-      }
-      expect(eventPlace(accident({ ending: 'registered', victims: [victim('minor')] }))).toBe(
-        'minorAccidents'
-      );
+      ['commuting case', [victim('unknown')], { kind: 'commute' }, 'commuteAccidents'],
+      ['road case', [victim('death')], { kind: 'road' }, 'commuteAccidents'],
+      ['dangerous incident', [], { kind: 'dangerous_incident' }, 'dangerousIncidents'],
+      ['disappearance', [victim('unknown')], { kind: 'missing_person' }, 'missingPerson'],
+      ['not a work accident', [victim('death')], { ending: 'not_work_accident' }, null],
+      [
+        'not a work accident incident',
+        [],
+        { ending: 'not_work_accident', kind: 'dangerous_incident' },
+        null,
+      ],
+      ['archived declaration', [victim('death')], { ending: 'declaration_archived' }, null],
+      [
+        'archived declaration incident',
+        [],
+        { ending: 'declaration_archived', kind: 'dangerous_incident' },
+        null,
+      ],
+      ['registered minor accident', [victim('minor')], { ending: 'registered' }, 'minorAccidents'],
+    ] as const)('places %s', (_, victims, overrides, place) => {
+      expect(eventPlace(accident([...victims], overrides))).toBe(place);
     });
 
     const [workerCause, otherWorkerCause] = fiamCodeLists.workerCauses;
@@ -381,19 +375,18 @@ describe('columns', () => {
       equipmentCauses: [fiamOptionKey(equipmentCause!)],
     };
     const cases = [
-      accident({ id: 'a', victims: [victim('temporary_incapacity', null, fiam)] }),
-      accident({
+      accident([victim('temporary_incapacity', null, fiam)], { id: 'a' }),
+      accident([victim('minor', null, { workerCauses: fiam.workerCauses.slice(0, 1) })], {
         id: 'b',
-        victims: [victim('minor', null, { workerCauses: fiam.workerCauses.slice(0, 1) })],
       }),
-      accident({ id: 'c', kind: 'commute', victims: [victim('minor')] }),
-      accident({ id: 'd', kind: 'dangerous_incident' }),
-      accident({ id: 'e', victims: [victim('unknown')] }),
-      accident({ id: 'f' }),
-      accident({ id: 'g', kind: 'missing_person', victims: [victim('unknown')] }),
-      accident({ id: 'h', victims: [victim('death', 'Beta SRL')] }),
-      accident({ id: 'i', occurredAt: beforeSemester, victims: [victim('death')] }),
-      accident({ id: 'j', clientId: ids.beta, victims: [victim('death')] }),
+      accident([victim('minor')], { id: 'c', kind: 'commute' }),
+      accident([], { id: 'd', kind: 'dangerous_incident' }),
+      accident([victim('unknown')], { id: 'e' }),
+      accident([], { id: 'f' }),
+      accident([victim('unknown')], { id: 'g', kind: 'missing_person' }),
+      accident([victim('death', 'Beta SRL')], { id: 'h' }),
+      accident([victim('death')], { id: 'i', occurred_at: beforeSemester }),
+      accident([victim('death')], { id: 'j', client_id: ids.beta }),
     ];
 
     it('counts the cases of the semester in their columns, Da as the sum, Nu as 0', () => {
@@ -432,17 +425,12 @@ describe('columns', () => {
       });
     });
 
-    it('writes the causes chosen in the FIAMs, as text or as codes by the format', () => {
+    it('writes the causes chosen in the FIAMs', () => {
       const input = sources({ accidentCases: cases });
       expect(rowOf(computeItmReport(input, null)).cells.cause).toMatchObject({
         value: [workerCause!.label, otherWorkerCause!.label, equipmentCause!.label].join('; '),
         source: 'cauzele alese în FIAM',
       });
-      expect(
-        rowOf(computeItmReport(input, stored({ format: 'caras_severin' }))).cells.cause.value
-      ).toBe(
-        `23a.${workerCause!.code}; 23a.${otherWorkerCause!.code}; 23b.${equipmentCause!.code}`
-      );
     });
 
     it('adds the typed occupational diseases to Da, unless Da itself is overridden', () => {
@@ -532,14 +520,6 @@ describe('overrides', () => {
     expect(cells.controls).toMatchObject({ value: 'tematic', computed: null, overridden: true });
   });
 
-  it('ignores a stored value that no longer fits its column', () => {
-    const report = computeItmReport(
-      sources(),
-      stored({ overrides: { rows: {}, cells: { [ids.alfa]: { employees: 'many' } } } })
-    );
-    expect(rowOf(report).cells.employees).toMatchObject({ value: 0, overridden: false });
-  });
-
   it('ignores the overrides of a client no longer in the report', () => {
     const report = computeItmReport(
       sources(),
@@ -627,10 +607,10 @@ describe('the report', () => {
         ...base,
         organization: {
           ...base.organization,
-          legalName: null,
-          postalCode: null,
+          legal_name: null,
+          postal_code: null,
           email: ' ',
-          countyCode: 'BH',
+          county_code: 'BH',
         },
       },
       null

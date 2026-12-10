@@ -1,7 +1,6 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
   isDerivedItmReportColumn,
-  type ItmReport,
   itmReportDeadline,
   itmReportErrorReasons,
   type ItmReportListResponse,
@@ -13,6 +12,7 @@ import {
   semesterHasEnded,
 } from '@ssm-usor/contracts';
 
+import type { TablesUpdate } from '../../database.types';
 import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError, saveByKey } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -50,17 +50,6 @@ async function currentReport(db: DataClient, semester: ItmReportSemester) {
   return { row, report: computeItmReport(sources, toStored(row)), sources };
 }
 
-type Columns = Partial<{
-  format: StoredItmReport['format'];
-  report_number: string | null;
-  report_date: string | null;
-  overrides: ReturnType<typeof asJson>;
-  frozen: ReturnType<typeof asJson> | null;
-  frozen_at: string | null;
-  sent_on: string | null;
-  itm_registration_number: string | null;
-}>;
-
 const frozenError = () =>
   ApiError.conflict(
     itmReportErrorReasons.frozen,
@@ -71,7 +60,7 @@ async function save(
   db: DataClient,
   organizationId: string,
   semester: ItmReportSemester,
-  columns: Columns,
+  columns: TablesUpdate<'itm_reports'>,
   { draftOnly = false } = {}
 ) {
   const { year, half } = semester;
@@ -180,9 +169,6 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
       body.reportNumber === undefined ? (stored?.reportNumber ?? null) : body.reportNumber,
     reportDate: body.reportDate === undefined ? (stored?.reportDate ?? null) : body.reportDate,
     overrides: overrides ?? stored?.overrides ?? { cells: {}, rows: {} },
-    sentOn: null,
-    registrationNumber: null,
-    frozenAt: null,
   };
   return c.json({ report: computeItmReport(sources, updated) }, 200);
 };
@@ -215,15 +201,19 @@ export const markItmReportSent: RouteHandler<typeof markItmReportSentRoute, ApiE
     semester,
     row?.frozen ? sent : { ...sent, frozen: asJson(report), frozen_at: frozenAt }
   );
-  return c.json({ report: sentReport(report, sentOn, registrationNumber ?? null, frozenAt) }, 200);
+  return c.json(
+    {
+      report: {
+        ...report,
+        state: 'sent' as const,
+        sentOn,
+        registrationNumber: registrationNumber ?? null,
+        frozenAt,
+      },
+    },
+    200
+  );
 };
-
-const sentReport = (
-  report: ItmReport,
-  sentOn: string,
-  registrationNumber: string | null,
-  frozenAt: string
-): ItmReport => ({ ...report, state: 'sent', sentOn, registrationNumber, frozenAt });
 
 export const unmarkItmReportSent: RouteHandler<typeof unmarkItmReportSentRoute, ApiEnv> = async (
   c

@@ -35,9 +35,6 @@ export function toStored(row: StoredReportRow | null): StoredItmReport | null {
     reportNumber: row.report_number,
     reportDate: row.report_date,
     overrides: itmReportOverridesSchema.safeParse(row.overrides).data ?? emptyOverrides(),
-    sentOn: row.sent_on,
-    registrationNumber: row.itm_registration_number,
-    frozenAt: row.frozen_at,
   };
 }
 

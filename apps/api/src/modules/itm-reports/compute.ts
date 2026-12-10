@@ -9,7 +9,6 @@ import {
   formatArt15Points,
   formatCount,
   isDerivedItmReportColumn,
-  isValidItmReportValue,
   type ItmReport,
   type ItmReportCells,
   type ItmReportColumnKey,
@@ -23,6 +22,7 @@ import {
   type ItmReportOverrides,
   type ItmReportRow,
   type ItmReportSemester,
+  itmReportSummedColumns,
   type ItmReportTotals,
   type ItmReportValues,
   missingItmReportHeaderFields,
@@ -35,33 +35,36 @@ import {
   semesterInstants,
   withLegalFormLast,
 } from '@ssm-usor/contracts';
-import { fiamCodeLists, fiamOptionKey } from '@ssm-usor/contracts/fiam-codes';
-import { readWorkAccidentFiamAnswers } from '@ssm-usor/contracts/work-accident-fiam';
+import {
+  fiamCauseLabels,
+  readWorkAccidentFiamAnswers,
+} from '@ssm-usor/contracts/work-accident-fiam';
 
-import type { Database } from '../../database.types';
+import type { Database, Tables } from '../../database.types';
 import { collator } from '../../lib/romanian';
 import { endDateOf } from '../service-contracts/facts';
 
 type Enums = Database['public']['Enums'];
 
-export type ReportOrganization = {
-  name: string;
-  legalName: string | null;
-  countyCode: string | null;
-  locality: string | null;
-  addressLine: string | null;
-  postalCode: string | null;
-  phone: string | null;
-  email: string | null;
-  cui: string | null;
-  tradeRegisterNumber: string | null;
-  tradeRegisterDate: string | null;
-  authorizationCertificateNumber: string | null;
-  authorizationCertificateDate: string | null;
-  legalRepresentativeName: string | null;
-  legalRepresentativeRole: string | null;
-  headOfServiceName: string | null;
-};
+export type ReportOrganization = Pick<
+  Tables<'organizations'>,
+  | 'name'
+  | 'legal_name'
+  | 'county_code'
+  | 'locality'
+  | 'address_line'
+  | 'postal_code'
+  | 'phone'
+  | 'email'
+  | 'cui'
+  | 'trade_register_number'
+  | 'trade_register_date'
+  | 'authorization_certificate_number'
+  | 'authorization_certificate_date'
+  | 'legal_representative_name'
+  | 'legal_representative_role'
+  | 'head_of_service_name'
+>;
 
 export type ReportClient = {
   id: string;
@@ -74,14 +77,6 @@ export type ReportClient = {
   firstWorkOn: string | null;
 };
 
-export type ReportEmployee = {
-  id: string;
-  clientId: string;
-  hiredAt: string;
-  terminatedAt: string | null;
-  archivedAt: string | null;
-};
-
 export type ReportTraining = {
   clientId: string;
   heldOn: string;
@@ -92,8 +87,6 @@ export type ReportTraining = {
   attendeeIds: string[];
 };
 
-export type ReportTestResult = { clientId: string; employeeId: string; takenOn: string };
-
 export type ReportIssue = {
   clientId: string;
   typeKey: string;
@@ -102,17 +95,14 @@ export type ReportIssue = {
   workAccidentCaseId: string | null;
 };
 
-export type ReportAccidentCase = {
-  id: string;
-  clientId: string;
-  occurredAt: string;
-  kind: Enums['work_accident_kind'];
-  ending: Enums['work_accident_ending'];
-  victims: {
-    consequence: Enums['work_accident_consequence'];
-    registeringEmployerName: string | null;
-    fiamAnswers: unknown;
-  }[];
+export type ReportAccidentCase = Pick<
+  Tables<'work_accident_cases'>,
+  'id' | 'client_id' | 'occurred_at' | 'kind' | 'ending'
+> & {
+  work_accident_victims: Pick<
+    Tables<'work_accident_victims'>,
+    'consequence' | 'registering_employer_name' | 'fiam_answers'
+  >[];
 };
 
 export type ReportMember = { userId: string; fullName: string };
@@ -122,12 +112,15 @@ export type ItmReportSources = {
   organization: ReportOrganization;
   members: ReportMember[];
   clients: ReportClient[];
-  employees: ReportEmployee[];
+  employees: Pick<
+    Tables<'employees'>,
+    'id' | 'client_id' | 'hired_at' | 'terminated_at' | 'archived_at'
+  >[];
   trainings: ReportTraining[];
-  testResults: ReportTestResult[];
+  testResults: Pick<Tables<'test_results'>, 'client_id' | 'employee_id' | 'taken_on'>[];
   issues: ReportIssue[];
-  dutiesAcknowledgedAt: { clientId: string; signedAt: string }[];
-  accidentStepsDone: { clientId: string; completedAt: string }[];
+  dutiesAcknowledgedAt: Pick<Tables<'employee_duty_acknowledgements'>, 'client_id' | 'signed_at'>[];
+  accidentStepsDone: Pick<Tables<'work_accident_steps'>, 'client_id' | 'completed_at'>[];
   accidentCases: ReportAccidentCase[];
 };
 
@@ -136,9 +129,6 @@ export type StoredItmReport = {
   reportNumber: string | null;
   reportDate: string | null;
   overrides: ItmReportOverrides;
-  sentOn: string | null;
-  registrationNumber: string | null;
-  frozenAt: string | null;
 };
 
 export const emptyOverrides = (): ItmReportOverrides => ({ cells: {}, rows: {} });
@@ -224,37 +214,15 @@ const seriousConsequences: ReadonlySet<Enums['work_accident_consequence']> = new
 export function eventPlace(accident: ReportAccidentCase): EventPlace | null {
   if (accident.ending !== 'none' && accident.ending !== 'registered') return null;
   if (accident.kind === 'dangerous_incident') return 'dangerousIncidents';
-  const own = accident.victims.filter((victim) => !victim.registeringEmployerName);
+  const own = accident.work_accident_victims.filter((victim) => !victim.registering_employer_name);
   // Every victim registered by another employer: that employer's event.
-  if (accident.victims.length > 0 && own.length === 0) return null;
+  if (accident.work_accident_victims.length > 0 && own.length === 0) return null;
   if (accident.kind === 'missing_person') return 'missingPerson';
   if (own.length === 0) return 'noVictim';
   if (accident.kind === 'commute' || accident.kind === 'road') return 'commuteAccidents';
   if (own.some((victim) => seriousConsequences.has(victim.consequence))) return 'workAccidents';
   if (own.some((victim) => victim.consequence === 'minor')) return 'minorAccidents';
   return 'unknownConsequence';
-}
-
-// The FIAM's boxes 23a–23d: a code repeats across them, so the code carries its box.
-const causeLists = {
-  workerCauses: '23a',
-  equipmentCauses: '23b',
-  taskCauses: '23c',
-  environmentCauses: '23d',
-} as const;
-
-function fiamCauses(accident: ReportAccidentCase, as: 'text' | 'code') {
-  const chosen = accident.victims
-    .filter((victim) => !victim.registeringEmployerName)
-    .map((victim) => readWorkAccidentFiamAnswers(victim.fiamAnswers));
-  return (Object.entries(causeLists) as [keyof typeof causeLists, string][]).flatMap(
-    ([list, box]) =>
-      fiamCodeLists[list]
-        .filter((option) =>
-          chosen.some((answers) => answers[list]?.includes(fiamOptionKey(option)))
-        )
-        .map((option) => (as === 'code' ? `${box}.${option.code}` : option.label))
-  );
 }
 
 const noteOf: Partial<Record<EventPlace, [string, string]>> = {
@@ -285,26 +253,26 @@ function computeClient(
 ): Computed {
   const { lastDay } = semester;
   const archived = new Set(
-    sources.employees.filter((employee) => employee.archivedAt).map((employee) => employee.id)
+    sources.employees.filter((employee) => employee.archived_at).map((employee) => employee.id)
   );
   const employees = sources.employees.filter(
     (employee) =>
-      employee.clientId === client.id &&
-      !employee.archivedAt &&
-      employee.hiredAt <= lastDay &&
-      (employee.terminatedAt === null || employee.terminatedAt > lastDay)
+      employee.client_id === client.id &&
+      !employee.archived_at &&
+      employee.hired_at <= lastDay &&
+      (employee.terminated_at === null || employee.terminated_at > lastDay)
   ).length;
 
   const trainings = sources.trainings.filter(
     (training) => training.clientId === client.id && semester.hasDay(training.heldOn)
   );
   const tests = sources.testResults.filter(
-    (result) => result.clientId === client.id && semester.hasDay(result.takenOn)
+    (result) => result.client_id === client.id && semester.hasDay(result.taken_on)
   );
   const participants = new Set(
     [
       ...trainings.flatMap((training) => training.attendeeIds),
-      ...tests.map((result) => result.employeeId),
+      ...tests.map((result) => result.employee_id),
     ].filter((id) => !archived.has(id))
   ).size;
 
@@ -315,10 +283,13 @@ function computeClient(
       (issue.workAccidentCaseId !== null || (art15PointsByDocumentType[issue.typeKey] ?? []).length)
   );
   const acknowledgements = sources.dutiesAcknowledgedAt.filter(
-    (row) => row.clientId === client.id && semester.hasMoment(row.signedAt)
+    (row) => row.client_id === client.id && semester.hasMoment(row.signed_at)
   );
   const stepsDone = sources.accidentStepsDone.filter(
-    (row) => row.clientId === client.id && semester.hasMoment(row.completedAt)
+    (row) =>
+      row.client_id === client.id &&
+      row.completed_at !== null &&
+      semester.hasMoment(row.completed_at)
   );
   const points = [
     ...issues.flatMap((issue) =>
@@ -345,7 +316,7 @@ function computeClient(
   ].filter(Boolean);
 
   const cases = sources.accidentCases.filter(
-    (accident) => accident.clientId === client.id && semester.hasMoment(accident.occurredAt)
+    (accident) => accident.client_id === client.id && semester.hasMoment(accident.occurred_at)
   );
   const placed = cases.flatMap((accident) => {
     const place = eventPlace(accident);
@@ -358,7 +329,13 @@ function computeClient(
         .filter(({ place }) =>
           ['minorAccidents', 'workAccidents', 'commuteAccidents'].includes(place)
         )
-        .flatMap(({ accident }) => fiamCauses(accident, itmReportFormatRules[format].cause))
+        .flatMap(({ accident }) =>
+          fiamCauseLabels(
+            ...accident.work_accident_victims
+              .filter((victim) => !victim.registering_employer_name)
+              .map((victim) => readWorkAccidentFiamAnswers(victim.fiam_answers))
+          )
+        )
     ),
   ];
   const victimCases = placed.filter(({ place }) =>
@@ -472,10 +449,7 @@ function cellsOf(
   const cell = (column: ItmReportColumnKey) => {
     const stored = overridden[column];
     // One typed while another format was chosen stays stored for when that format is chosen again.
-    const own =
-      column in overridden &&
-      !isDerivedItmReportColumn(format, column) &&
-      isValidItmReportValue(column, stored);
+    const own = column in overridden && !isDerivedItmReportColumn(format, column);
     return {
       value: own ? stored : computed[column].value,
       computed: computed[column].value,
@@ -506,16 +480,17 @@ function cellsOf(
 /** Sums over the included rows, hours in tenths so that they add up as a spreadsheet's SUM. */
 export function itmReportTotals(rows: ItmReportRow[], format: ItmReportFormat): ItmReportTotals {
   const included = rows.filter((row) => row.included);
-  const sum = (
-    key:
-      | 'eventsYes'
-      | 'eventsNo'
-      | 'minorAccidents'
-      | 'workAccidents'
-      | 'commuteAccidents'
-      | 'dangerousIncidents'
-      | 'occupationalDiseases'
-  ) => included.reduce((total, row) => total + (row.cells[key].value ?? 0), 0);
+  const totals = Object.fromEntries(
+    itmReportSummedColumns.map((key) => [
+      key,
+      key === 'hours'
+        ? included.reduce(
+            (total, row) => total + Math.round((row.cells.hours.value ?? 0) * 10),
+            0
+          ) / 10
+        : included.reduce((total, row) => total + (row.cells[key].value ?? 0), 0),
+    ])
+  ) as Omit<ItmReportTotals, 'people'>;
   const counts = itmReportFormatRules[format].eventsAnswer === 'count';
   const people = new Set(
     included.flatMap((row) =>
@@ -523,17 +498,10 @@ export function itmReportTotals(rows: ItmReportRow[], format: ItmReportFormat): 
     )
   );
   return {
-    eventsYes: counts ? sum('eventsYes') : null,
-    eventsNo: counts ? sum('eventsNo') : null,
-    minorAccidents: sum('minorAccidents'),
-    workAccidents: sum('workAccidents'),
-    commuteAccidents: sum('commuteAccidents'),
-    dangerousIncidents: sum('dangerousIncidents'),
-    occupationalDiseases: sum('occupationalDiseases'),
+    ...totals,
+    eventsYes: counts ? totals.eventsYes : null,
+    eventsNo: counts ? totals.eventsNo : null,
     people: people.size,
-    hours:
-      included.reduce((total, row) => total + Math.round((row.cells.hours.value ?? 0) * 10), 0) /
-      10,
   };
 }
 
@@ -542,21 +510,21 @@ const countyOf = (code: string | null): CountyCode | null =>
 
 export function itmReportHeader(organization: ReportOrganization) {
   const header: ItmReportHeader = {
-    organizationName: organization.legalName ?? organization.name,
-    countyCode: countyOf(organization.countyCode),
+    organizationName: organization.legal_name ?? organization.name,
+    countyCode: countyOf(organization.county_code),
     locality: organization.locality,
-    addressLine: organization.addressLine,
-    postalCode: organization.postalCode,
+    addressLine: organization.address_line,
+    postalCode: organization.postal_code,
     phone: organization.phone,
     email: organization.email,
     cui: organization.cui,
-    tradeRegisterNumber: organization.tradeRegisterNumber,
-    tradeRegisterDate: organization.tradeRegisterDate,
-    authorizationCertificateNumber: organization.authorizationCertificateNumber,
-    authorizationCertificateDate: organization.authorizationCertificateDate,
-    legalRepresentativeName: organization.legalRepresentativeName,
-    legalRepresentativeRole: organization.legalRepresentativeRole,
-    headOfServiceName: organization.headOfServiceName,
+    tradeRegisterNumber: organization.trade_register_number,
+    tradeRegisterDate: organization.trade_register_date,
+    authorizationCertificateNumber: organization.authorization_certificate_number,
+    authorizationCertificateDate: organization.authorization_certificate_date,
+    legalRepresentativeName: organization.legal_representative_name,
+    legalRepresentativeRole: organization.legal_representative_role,
+    headOfServiceName: organization.head_of_service_name,
   };
   return { ...header, missing: missingItmReportHeaderFields(header) };
 }
@@ -566,7 +534,7 @@ export function computeItmReport(
   stored: StoredItmReport | null
 ): ItmReport {
   const semester = new Semester(sources.semester);
-  const countyCode = countyOf(sources.organization.countyCode);
+  const countyCode = countyOf(sources.organization.county_code);
   const defaultFormat = defaultItmReportFormat(countyCode);
   const format = stored?.format ?? defaultFormat;
   const overrides = stored?.overrides ?? emptyOverrides();
@@ -602,10 +570,10 @@ export function computeItmReport(
     countyFormat: countyItmReportFormat(countyCode),
     offeredFormats: offeredItmReportFormats(countyCode),
     deadline: itmReportDeadline(sources.semester),
-    state: stored?.sentOn ? 'sent' : 'draft',
-    sentOn: stored?.sentOn ?? null,
-    registrationNumber: stored?.registrationNumber ?? null,
-    frozenAt: stored?.frozenAt ?? null,
+    state: 'draft',
+    sentOn: null,
+    registrationNumber: null,
+    frozenAt: null,
     reportNumber: stored?.reportNumber ?? null,
     reportDate: stored?.reportDate ?? null,
     header: itmReportHeader(sources.organization),

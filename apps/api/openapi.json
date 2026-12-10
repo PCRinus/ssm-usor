@@ -23682,35 +23682,14 @@
               "type": "object",
               "properties": {
                 "semester": {
-                  "type": "object",
-                  "properties": {
-                    "year": {
-                      "type": "integer",
-                      "minimum": 2000,
-                      "maximum": 2100
-                    },
-                    "half": {
-                      "anyOf": [
-                        {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        {
-                          "type": "number",
-                          "enum": [2]
-                        }
-                      ]
-                    }
-                  },
-                  "required": ["year", "half"]
+                  "$ref": "#/components/schemas/ItmReportSemester"
                 },
                 "deadline": {
                   "type": "string",
                   "format": "date"
                 },
                 "state": {
-                  "type": "string",
-                  "enum": ["draft", "sent"]
+                  "$ref": "#/components/schemas/ItmReportState"
                 },
                 "sentOn": {
                   "type": "string",
@@ -23724,6 +23703,33 @@
         },
         "required": ["items"]
       },
+      "ItmReportSemester": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "half": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [1]
+              },
+              {
+                "type": "number",
+                "enum": [2]
+              }
+            ]
+          }
+        },
+        "required": ["year", "half"]
+      },
+      "ItmReportState": {
+        "type": "string",
+        "enum": ["draft", "sent"]
+      },
       "ItmReportResponse": {
         "type": "object",
         "properties": {
@@ -23731,45 +23737,21 @@
             "type": "object",
             "properties": {
               "semester": {
-                "type": "object",
-                "properties": {
-                  "year": {
-                    "type": "integer",
-                    "minimum": 2000,
-                    "maximum": 2100
-                  },
-                  "half": {
-                    "anyOf": [
-                      {
-                        "type": "number",
-                        "enum": [1]
-                      },
-                      {
-                        "type": "number",
-                        "enum": [2]
-                      }
-                    ]
-                  }
-                },
-                "required": ["year", "half"]
+                "$ref": "#/components/schemas/ItmReportSemester"
               },
               "format": {
-                "type": "string",
-                "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+                "$ref": "#/components/schemas/ItmReportFormat"
               },
               "defaultFormat": {
-                "type": "string",
-                "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+                "$ref": "#/components/schemas/ItmReportFormat"
               },
               "countyFormat": {
-                "type": "string",
-                "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+                "$ref": "#/components/schemas/ItmReportFormat"
               },
               "offeredFormats": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+                  "$ref": "#/components/schemas/ItmReportFormat"
                 },
                 "minItems": 1
               },
@@ -23778,8 +23760,7 @@
                 "format": "date"
               },
               "state": {
-                "type": "string",
-                "enum": ["draft", "sent"]
+                "$ref": "#/components/schemas/ItmReportState"
               },
               "sentOn": {
                 "type": "string",
@@ -23979,401 +23960,55 @@
                       "type": "object",
                       "properties": {
                         "activities": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         },
                         "beneficiary": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         },
                         "caen": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         },
                         "employees": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "participants": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "eventsYes": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "eventsNo": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "minorAccidents": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "workAccidents": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "commuteAccidents": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "dangerousIncidents": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "occupationalDiseases": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "computed": {
-                              "type": "integer",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportCountCell"
                         },
                         "cause": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         },
                         "people": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         },
                         "hours": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "number",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 100000
-                            },
-                            "computed": {
-                              "type": "number",
-                              "nullable": true,
-                              "minimum": 0,
-                              "maximum": 100000
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportHoursCell"
                         },
                         "controls": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         },
                         "remarks": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "computed": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "source": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "overridden": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["value", "computed", "source", "overridden"]
+                          "$ref": "#/components/schemas/ItmReportTextCell"
                         }
                       },
                       "required": [
@@ -24491,6 +24126,81 @@
         },
         "required": ["report"]
       },
+      "ItmReportFormat": {
+        "type": "string",
+        "enum": ["standard", "timis", "bihor", "caras_severin", "brasov"]
+      },
+      "ItmReportTextCell": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "computed": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "overridden": {
+            "type": "boolean"
+          }
+        },
+        "required": ["value", "computed", "source", "overridden"]
+      },
+      "ItmReportCountCell": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "computed": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "overridden": {
+            "type": "boolean"
+          }
+        },
+        "required": ["value", "computed", "source", "overridden"]
+      },
+      "ItmReportHoursCell": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "computed": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "overridden": {
+            "type": "boolean"
+          }
+        },
+        "required": ["value", "computed", "source", "overridden"]
+      },
       "UpdateItmReportRequest": {
         "type": "object",
         "properties": {
@@ -24546,20 +24256,7 @@
                 ]
               },
               "value": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1000000
-                  },
-                  {
-                    "type": "string",
-                    "maxLength": 2000
-                  },
-                  {
-                    "nullable": true
-                  }
-                ]
+                "$ref": "#/components/schemas/ItmReportCellValue"
               }
             },
             "required": ["column", "value"]
@@ -24580,42 +24277,10 @@
                       "format": "uuid"
                     },
                     "column": {
-                      "type": "string",
-                      "enum": [
-                        "activities",
-                        "beneficiary",
-                        "caen",
-                        "employees",
-                        "participants",
-                        "eventsYes",
-                        "eventsNo",
-                        "minorAccidents",
-                        "workAccidents",
-                        "commuteAccidents",
-                        "dangerousIncidents",
-                        "occupationalDiseases",
-                        "cause",
-                        "people",
-                        "hours",
-                        "controls",
-                        "remarks"
-                      ]
+                      "$ref": "#/components/schemas/ItmReportColumnKey"
                     },
                     "value": {
-                      "anyOf": [
-                        {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1000000
-                        },
-                        {
-                          "type": "string",
-                          "maxLength": 2000
-                        },
-                        {
-                          "nullable": true
-                        }
-                      ]
+                      "$ref": "#/components/schemas/ItmReportCellValue"
                     }
                   },
                   "required": ["action", "clientId", "column", "value"]
@@ -24632,26 +24297,7 @@
                       "format": "uuid"
                     },
                     "column": {
-                      "type": "string",
-                      "enum": [
-                        "activities",
-                        "beneficiary",
-                        "caen",
-                        "employees",
-                        "participants",
-                        "eventsYes",
-                        "eventsNo",
-                        "minorAccidents",
-                        "workAccidents",
-                        "commuteAccidents",
-                        "dangerousIncidents",
-                        "occupationalDiseases",
-                        "cause",
-                        "people",
-                        "hours",
-                        "controls",
-                        "remarks"
-                      ]
+                      "$ref": "#/components/schemas/ItmReportColumnKey"
                     }
                   },
                   "required": ["action", "clientId", "column"]
@@ -24662,6 +24308,44 @@
             "maxItems": 5000
           }
         }
+      },
+      "ItmReportCellValue": {
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          {
+            "type": "string",
+            "maxLength": 2000
+          },
+          {
+            "nullable": true
+          }
+        ]
+      },
+      "ItmReportColumnKey": {
+        "type": "string",
+        "enum": [
+          "activities",
+          "beneficiary",
+          "caen",
+          "employees",
+          "participants",
+          "eventsYes",
+          "eventsNo",
+          "minorAccidents",
+          "workAccidents",
+          "commuteAccidents",
+          "dangerousIncidents",
+          "occupationalDiseases",
+          "cause",
+          "people",
+          "hours",
+          "controls",
+          "remarks"
+        ]
       },
       "MarkItmReportSentRequest": {
         "type": "object",
@@ -59505,14 +59189,14 @@
     },
     "/organization/itm-reports": {
       "get": {
-        "operationId": "listItmReports",
-        "summary": "List the semi-annual reports to the ITM",
-        "description": "Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "operationId": "listItmReports",
+        "summary": "List the semi-annual reports to the ITM",
+        "description": "Owners only (ADR 051). The latest semester that has ended, by the Romanian calendar, and every semester with a stored report, newest first, each with its deadline and whether it was marked sent.",
         "responses": {
           "200": {
             "description": "The semesters",
@@ -59579,14 +59263,14 @@
     },
     "/organization/itm-reports/{year}/{half}": {
       "get": {
-        "operationId": "getItmReport",
-        "summary": "Read the semi-annual report of a semester",
-        "description": "Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "operationId": "getItmReport",
+        "summary": "Read the semi-annual report of a semester",
+        "description": "Owners only. Computed from the records each time it is read, with the owner's overrides over it; once marked sent, the values stored then. Every client that may be included is a row, those the app leaves out with `included` false. Reading stores nothing. `header.missing` lists what the header still lacks; it does not block the download.",
         "parameters": [
           {
             "schema": {
@@ -59681,14 +59365,14 @@
         }
       },
       "patch": {
-        "operationId": "updateItmReport",
-        "summary": "Change the format, the number and date, a row or a cell of a report",
-        "description": "Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "operationId": "updateItmReport",
+        "summary": "Change the format, the number and date, a row or a cell of a report",
+        "description": "Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
         "parameters": [
           {
             "schema": {
@@ -59795,14 +59479,14 @@
     },
     "/organization/itm-reports/{year}/{half}/sent": {
       "post": {
-        "operationId": "markItmReportSent",
-        "summary": "Mark a report as sent to the ITM",
-        "description": "Owners only. The app does not send it: the owner records the day it went, after the semester and not in the future, and the number the ITM gave it, if any. The values are stored as they stand and shown from then on. Marking it again changes only the day and the number.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "operationId": "markItmReportSent",
+        "summary": "Mark a report as sent to the ITM",
+        "description": "Owners only. The app does not send it: the owner records the day it went, after the semester and not in the future, and the number the ITM gave it, if any. The values are stored as they stand and shown from then on. Marking it again changes only the day and the number.",
         "parameters": [
           {
             "schema": {
@@ -59907,14 +59591,14 @@
         }
       },
       "delete": {
-        "operationId": "unmarkItmReportSent",
-        "summary": "Undo marking a report as sent",
-        "description": "Owners only. Clears the day and the number, and the report follows the records again.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "operationId": "unmarkItmReportSent",
+        "summary": "Undo marking a report as sent",
+        "description": "Owners only. Clears the day and the number, and the report follows the records again.",
         "parameters": [
           {
             "schema": {
@@ -60011,14 +59695,14 @@
     },
     "/organization/itm-reports/{year}/{half}/file": {
       "get": {
-        "operationId": "getItmReportFile",
-        "summary": "Download a report in its format, or as a PDF",
-        "description": "Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "operationId": "getItmReportFile",
+        "summary": "Download a report in its format, or as a PDF",
+        "description": "Owners only. `output=file` gives the format's own file, Word or Excel; `output=pdf` the same pages as a PDF. The values are the ones the report shows; a header field still missing prints empty.",
         "parameters": [
           {
             "schema": {

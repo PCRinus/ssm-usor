@@ -15201,28 +15201,27 @@ export interface ChangeMemberRoleRequest {
   role: ChangeMemberRoleRequestRole;
 }
 
-export const ItmReportListResponseItemsItemSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
-export type ItmReportListResponseItemsItemSemester = {
+export const ItmReportSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
+export interface ItmReportSemester {
   /**
    * @minimum 2000
    * @maximum 2100
    */
   year: number;
-  half: (typeof ItmReportListResponseItemsItemSemesterHalf)[keyof typeof ItmReportListResponseItemsItemSemesterHalf];
-};
+  half: (typeof ItmReportSemesterHalf)[keyof typeof ItmReportSemesterHalf];
+}
 
-export type ItmReportListResponseItemsItemState =
-  (typeof ItmReportListResponseItemsItemState)[keyof typeof ItmReportListResponseItemsItemState];
+export type ItmReportState = (typeof ItmReportState)[keyof typeof ItmReportState];
 
-export const ItmReportListResponseItemsItemState = {
+export const ItmReportState = {
   draft: 'draft',
   sent: 'sent',
 } as const;
 
 export type ItmReportListResponseItemsItem = {
-  semester: ItmReportListResponseItemsItemSemester;
+  semester: ItmReportSemester;
   deadline: string;
-  state: ItmReportListResponseItemsItemState;
+  state: ItmReportState;
   /** @nullable */
   sentOn: string | null;
 };
@@ -15230,68 +15229,6 @@ export type ItmReportListResponseItemsItem = {
 export interface ItmReportListResponse {
   items: ItmReportListResponseItemsItem[];
 }
-
-export const ItmReportResponseReportSemesterHalf = { NUMBER_1: 1, NUMBER_2: 2 } as const;
-export type ItmReportResponseReportSemester = {
-  /**
-   * @minimum 2000
-   * @maximum 2100
-   */
-  year: number;
-  half: (typeof ItmReportResponseReportSemesterHalf)[keyof typeof ItmReportResponseReportSemesterHalf];
-};
-
-export type ItmReportResponseReportFormat =
-  (typeof ItmReportResponseReportFormat)[keyof typeof ItmReportResponseReportFormat];
-
-export const ItmReportResponseReportFormat = {
-  standard: 'standard',
-  timis: 'timis',
-  bihor: 'bihor',
-  caras_severin: 'caras_severin',
-  brasov: 'brasov',
-} as const;
-
-export type ItmReportResponseReportDefaultFormat =
-  (typeof ItmReportResponseReportDefaultFormat)[keyof typeof ItmReportResponseReportDefaultFormat];
-
-export const ItmReportResponseReportDefaultFormat = {
-  standard: 'standard',
-  timis: 'timis',
-  bihor: 'bihor',
-  caras_severin: 'caras_severin',
-  brasov: 'brasov',
-} as const;
-
-export type ItmReportResponseReportCountyFormat =
-  (typeof ItmReportResponseReportCountyFormat)[keyof typeof ItmReportResponseReportCountyFormat];
-
-export const ItmReportResponseReportCountyFormat = {
-  standard: 'standard',
-  timis: 'timis',
-  bihor: 'bihor',
-  caras_severin: 'caras_severin',
-  brasov: 'brasov',
-} as const;
-
-export type ItmReportResponseReportOfferedFormatsItem =
-  (typeof ItmReportResponseReportOfferedFormatsItem)[keyof typeof ItmReportResponseReportOfferedFormatsItem];
-
-export const ItmReportResponseReportOfferedFormatsItem = {
-  standard: 'standard',
-  timis: 'timis',
-  bihor: 'bihor',
-  caras_severin: 'caras_severin',
-  brasov: 'brasov',
-} as const;
-
-export type ItmReportResponseReportState =
-  (typeof ItmReportResponseReportState)[keyof typeof ItmReportResponseReportState];
-
-export const ItmReportResponseReportState = {
-  draft: 'draft',
-  sent: 'sent',
-} as const;
 
 /**
  * @nullable
@@ -15400,7 +15337,7 @@ export type ItmReportResponseReportHeader = {
   missing: ItmReportResponseReportHeaderMissingItem[];
 };
 
-export type ItmReportResponseReportRowsItemCellsActivities = {
+export interface ItmReportTextCell {
   /** @nullable */
   value: string | null;
   /** @nullable */
@@ -15408,29 +15345,9 @@ export type ItmReportResponseReportRowsItemCellsActivities = {
   /** @nullable */
   source: string | null;
   overridden: boolean;
-};
+}
 
-export type ItmReportResponseReportRowsItemCellsBeneficiary = {
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  computed: string | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsCaen = {
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  computed: string | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsEmployees = {
+export interface ItmReportCountCell {
   /**
    * @minimum 0
    * @maximum 1000000
@@ -15446,173 +15363,9 @@ export type ItmReportResponseReportRowsItemCellsEmployees = {
   /** @nullable */
   source: string | null;
   overridden: boolean;
-};
+}
 
-export type ItmReportResponseReportRowsItemCellsParticipants = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsEventsYes = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsEventsNo = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsMinorAccidents = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsWorkAccidents = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsCommuteAccidents = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsDangerousIncidents = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsOccupationalDiseases = {
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  value: number | null;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   * @nullable
-   */
-  computed: number | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsCause = {
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  computed: string | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsPeople = {
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  computed: string | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsHours = {
+export interface ItmReportHoursCell {
   /**
    * @minimum 0
    * @maximum 100000
@@ -15628,46 +15381,26 @@ export type ItmReportResponseReportRowsItemCellsHours = {
   /** @nullable */
   source: string | null;
   overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsControls = {
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  computed: string | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
-
-export type ItmReportResponseReportRowsItemCellsRemarks = {
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  computed: string | null;
-  /** @nullable */
-  source: string | null;
-  overridden: boolean;
-};
+}
 
 export type ItmReportResponseReportRowsItemCells = {
-  activities: ItmReportResponseReportRowsItemCellsActivities;
-  beneficiary: ItmReportResponseReportRowsItemCellsBeneficiary;
-  caen: ItmReportResponseReportRowsItemCellsCaen;
-  employees: ItmReportResponseReportRowsItemCellsEmployees;
-  participants: ItmReportResponseReportRowsItemCellsParticipants;
-  eventsYes: ItmReportResponseReportRowsItemCellsEventsYes;
-  eventsNo: ItmReportResponseReportRowsItemCellsEventsNo;
-  minorAccidents: ItmReportResponseReportRowsItemCellsMinorAccidents;
-  workAccidents: ItmReportResponseReportRowsItemCellsWorkAccidents;
-  commuteAccidents: ItmReportResponseReportRowsItemCellsCommuteAccidents;
-  dangerousIncidents: ItmReportResponseReportRowsItemCellsDangerousIncidents;
-  occupationalDiseases: ItmReportResponseReportRowsItemCellsOccupationalDiseases;
-  cause: ItmReportResponseReportRowsItemCellsCause;
-  people: ItmReportResponseReportRowsItemCellsPeople;
-  hours: ItmReportResponseReportRowsItemCellsHours;
-  controls: ItmReportResponseReportRowsItemCellsControls;
-  remarks: ItmReportResponseReportRowsItemCellsRemarks;
+  activities: ItmReportTextCell;
+  beneficiary: ItmReportTextCell;
+  caen: ItmReportTextCell;
+  employees: ItmReportCountCell;
+  participants: ItmReportCountCell;
+  eventsYes: ItmReportCountCell;
+  eventsNo: ItmReportCountCell;
+  minorAccidents: ItmReportCountCell;
+  workAccidents: ItmReportCountCell;
+  commuteAccidents: ItmReportCountCell;
+  dangerousIncidents: ItmReportCountCell;
+  occupationalDiseases: ItmReportCountCell;
+  cause: ItmReportTextCell;
+  people: ItmReportTextCell;
+  hours: ItmReportHoursCell;
+  controls: ItmReportTextCell;
+  remarks: ItmReportTextCell;
 };
 
 export type ItmReportResponseReportRowsItem = {
@@ -15728,15 +15461,25 @@ export type ItmReportResponseReportTotals = {
   hours: number;
 };
 
+export type ItmReportFormat = (typeof ItmReportFormat)[keyof typeof ItmReportFormat];
+
+export const ItmReportFormat = {
+  standard: 'standard',
+  timis: 'timis',
+  bihor: 'bihor',
+  caras_severin: 'caras_severin',
+  brasov: 'brasov',
+} as const;
+
 export type ItmReportResponseReport = {
-  semester: ItmReportResponseReportSemester;
-  format: ItmReportResponseReportFormat;
-  defaultFormat: ItmReportResponseReportDefaultFormat;
-  countyFormat: ItmReportResponseReportCountyFormat;
+  semester: ItmReportSemester;
+  format: ItmReportFormat;
+  defaultFormat: ItmReportFormat;
+  countyFormat: ItmReportFormat;
   /** @minItems 1 */
-  offeredFormats: ItmReportResponseReportOfferedFormatsItem[];
+  offeredFormats: ItmReportFormat[];
   deadline: string;
-  state: ItmReportResponseReportState;
+  state: ItmReportState;
   /** @nullable */
   sentOn: string | null;
   /** @nullable */
@@ -15798,56 +15541,46 @@ export const UpdateItmReportRequestFillColumnColumn = {
   remarks: 'remarks',
 } as const;
 
+export type ItmReportCellValue = number | string | null;
+
 export type UpdateItmReportRequestFillColumn = {
   column: UpdateItmReportRequestFillColumnColumn;
-  value: number | string | null;
+  value: ItmReportCellValue | null;
 };
+
+export type ItmReportColumnKey = (typeof ItmReportColumnKey)[keyof typeof ItmReportColumnKey];
+
+export const ItmReportColumnKey = {
+  activities: 'activities',
+  beneficiary: 'beneficiary',
+  caen: 'caen',
+  employees: 'employees',
+  participants: 'participants',
+  eventsYes: 'eventsYes',
+  eventsNo: 'eventsNo',
+  minorAccidents: 'minorAccidents',
+  workAccidents: 'workAccidents',
+  commuteAccidents: 'commuteAccidents',
+  dangerousIncidents: 'dangerousIncidents',
+  occupationalDiseases: 'occupationalDiseases',
+  cause: 'cause',
+  people: 'people',
+  hours: 'hours',
+  controls: 'controls',
+  remarks: 'remarks',
+} as const;
 
 export type UpdateItmReportRequestCellsItem =
   | {
       action: 'set';
       clientId: string;
-      column:
-        | 'activities'
-        | 'beneficiary'
-        | 'caen'
-        | 'employees'
-        | 'participants'
-        | 'eventsYes'
-        | 'eventsNo'
-        | 'minorAccidents'
-        | 'workAccidents'
-        | 'commuteAccidents'
-        | 'dangerousIncidents'
-        | 'occupationalDiseases'
-        | 'cause'
-        | 'people'
-        | 'hours'
-        | 'controls'
-        | 'remarks';
-      value: number | string | null;
+      column: ItmReportColumnKey;
+      value: ItmReportCellValue | null;
     }
   | {
       action: 'reset';
       clientId: string;
-      column:
-        | 'activities'
-        | 'beneficiary'
-        | 'caen'
-        | 'employees'
-        | 'participants'
-        | 'eventsYes'
-        | 'eventsNo'
-        | 'minorAccidents'
-        | 'workAccidents'
-        | 'commuteAccidents'
-        | 'dangerousIncidents'
-        | 'occupationalDiseases'
-        | 'cause'
-        | 'people'
-        | 'hours'
-        | 'controls'
-        | 'remarks';
+      column: ItmReportColumnKey;
     };
 
 export interface UpdateItmReportRequest {

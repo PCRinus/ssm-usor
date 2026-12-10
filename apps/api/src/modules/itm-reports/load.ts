@@ -212,38 +212,14 @@ export async function loadItmReportSources(
   if (organization.error) throw fromDatabaseError(organization.error, 'itm report: organization');
   if (members.error) throw fromDatabaseError(members.error, 'itm report: members');
 
-  const row = organization.data;
   return {
     semester,
-    organization: {
-      name: row.name,
-      legalName: row.legal_name,
-      countyCode: row.county_code,
-      locality: row.locality,
-      addressLine: row.address_line,
-      postalCode: row.postal_code,
-      phone: row.phone,
-      email: row.email,
-      cui: row.cui,
-      tradeRegisterNumber: row.trade_register_number,
-      tradeRegisterDate: row.trade_register_date,
-      authorizationCertificateNumber: row.authorization_certificate_number,
-      authorizationCertificateDate: row.authorization_certificate_date,
-      legalRepresentativeName: row.legal_representative_name,
-      legalRepresentativeRole: row.legal_representative_role,
-      headOfServiceName: row.head_of_service_name,
-    },
+    organization: organization.data,
     members: members.data.flatMap((member) =>
       member.full_name ? [{ userId: member.user_id, fullName: member.full_name }] : []
     ),
     clients: clients.map(toReportClient),
-    employees: employees.map((employee) => ({
-      id: employee.id,
-      clientId: employee.client_id,
-      hiredAt: employee.hired_at,
-      terminatedAt: employee.terminated_at,
-      archivedAt: employee.archived_at,
-    })),
+    employees,
     trainings: trainings.map((training) => ({
       clientId: training.client_id,
       heldOn: training.held_on,
@@ -256,11 +232,7 @@ export async function loadItmReportSources(
       ),
       attendeeIds: training.training_records.map((record) => record.employee_id),
     })),
-    testResults: testResults.map((result) => ({
-      clientId: result.client_id,
-      employeeId: result.employee_id,
-      takenOn: result.taken_on,
-    })),
+    testResults,
     issues: issues.flatMap((document) =>
       document.work_accident_cases?.deleting_at
         ? []
@@ -272,25 +244,8 @@ export async function loadItmReportSources(
             workAccidentCaseId: document.work_accident_case_id,
           }))
     ),
-    dutiesAcknowledgedAt: acknowledgements.map((row) => ({
-      clientId: row.client_id,
-      signedAt: row.signed_at,
-    })),
-    accidentStepsDone: steps.map((step) => ({
-      clientId: step.client_id,
-      completedAt: step.completed_at!,
-    })),
-    accidentCases: cases.map((accident) => ({
-      id: accident.id,
-      clientId: accident.client_id,
-      occurredAt: accident.occurred_at,
-      kind: accident.kind,
-      ending: accident.ending,
-      victims: accident.work_accident_victims.map((victim) => ({
-        consequence: victim.consequence,
-        registeringEmployerName: victim.registering_employer_name,
-        fiamAnswers: victim.fiam_answers,
-      })),
-    })),
+    dutiesAcknowledgedAt: acknowledgements,
+    accidentStepsDone: steps,
+    accidentCases: cases,
   };
 }

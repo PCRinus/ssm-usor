@@ -13,7 +13,10 @@ import {
   workerFactsPatchSchema,
 } from '@ssm-usor/contracts';
 import { fiamCodeLists, fiamOptionKey } from '@ssm-usor/contracts/fiam-codes';
-import { readWorkAccidentFiamAnswers } from '@ssm-usor/contracts/work-accident-fiam';
+import {
+  fiamCauseLabels,
+  readWorkAccidentFiamAnswers,
+} from '@ssm-usor/contracts/work-accident-fiam';
 import {
   age,
   emptyEventRegisters,
@@ -108,11 +111,7 @@ function registerVictim(victim: Victim, day: string, today: string) {
   );
   const codeLabel = (list: 'injuryType' | 'bodyPart' | 'invalidityGrade') =>
     fiamCodeLists[list].find((option) => fiamOptionKey(option) === answers[list])?.label;
-  const causes = (['workerCauses', 'equipmentCauses', 'taskCauses', 'environmentCauses'] as const)
-    .flatMap((list) =>
-      fiamCodeLists[list].filter((option) => answers[list]?.includes(fiamOptionKey(option)))
-    )
-    .map(({ label }) => label);
+  const causes = fiamCauseLabels(answers);
   const incapacity = registerIncapacity(victim.work_accident_incapacity_periods, day, today);
   const invalidity = lines(
     joined(answers.invalidityDecisionNumber, printed(answers.invalidityDecisionDate)),
