@@ -11,6 +11,7 @@
       ],
       "env": [
         "GIT_COMMIT_SHA",
+        "RELEASE_TAG",
         "PUBLIC_TURNSTILE_SITE_KEY",
         "PUBLIC_API_URL",
         "PUBLIC_APP_URL",
@@ -21,6 +22,7 @@
     "dev": {
       "env": [
         "GIT_COMMIT_SHA",
+        "RELEASE_TAG",
         "PUBLIC_TURNSTILE_SITE_KEY",
         "PUBLIC_API_URL",
         "PUBLIC_APP_URL",

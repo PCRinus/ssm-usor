@@ -13,6 +13,7 @@ interface ImportMetaEnv {
    */
   readonly PUBLIC_SITE_URL?: string;
   readonly PUBLIC_COMMIT_SHA?: string;
+  readonly PUBLIC_RELEASE_TAG?: string;
   /** Without it the site sends no analytics. Each environment's build has its own project's. */
   readonly PUBLIC_POSTHOG_PROJECT_TOKEN?: string;
 }
