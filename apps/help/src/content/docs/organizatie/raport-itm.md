@@ -29,6 +29,16 @@ sources:
   - apps/api/src/modules/itm-reports/handlers.ts
   - apps/api/src/modules/itm-reports/reminder.ts
   - apps/app/src/features/dashboard/dashboard-page.tsx
+  - apps/app/src/routes/_authenticated/organizatie/raport-itm.tsx
+  - apps/app/src/features/itm-report/itm-report-page.tsx
+  - apps/app/src/features/itm-report/report-header-section.tsx
+  - apps/app/src/features/itm-report/report-table.tsx
+  - apps/app/src/features/itm-report/cell-dialog.tsx
+  - apps/app/src/features/itm-report/row-dialog.tsx
+  - apps/app/src/features/itm-report/fill-column-dialog.tsx
+  - apps/app/src/features/itm-report/add-client-dialog.tsx
+  - apps/app/src/features/itm-report/mark-sent-dialog.tsx
+  - apps/app/src/features/itm-report/labels.ts
 ---
 
 Raportul semestrial de activitate îl pregătești în **Organizație**, la tabul **Raport ITM**. Tabul îl văd doar adminii organizației.
@@ -172,7 +182,7 @@ Când apeși pe numele clientului, fereastra îți arată și valorile pe care l
 
 ## Semnarea și trimiterea
 
-Deocamdată raportul îl semnezi pe hârtie, cum fac serviciile azi:
+Raportul se semnează pe hârtie:
 
 1. Apasă **Descarcă PDF pentru semnare**.
 2. Tipărește-l și semnează-l. Semnează titularul certificatului de abilitare, adică reprezentantul legal al organizației, și conducătorul serviciului extern.
@@ -185,7 +195,7 @@ Aplicația nu trimite raportul la ITM: îl trimiți tu.
 
 ## Marcat ca trimis
 
-După ce ai trimis raportul, apasă **Marchează ca trimis**. Alegi **Ziua trimiterii**, între ultima zi a semestrului și azi, și, dacă îl ai, **Numărul de înregistrare de la ITM**.
+După ce ai trimis raportul, apasă **Marchează ca trimis**. Alegi **Ziua trimiterii**, între prima zi după încheierea semestrului și azi, și, dacă îl ai, **Numărul de înregistrare de la ITM**.
 
 Din acel moment:
 
