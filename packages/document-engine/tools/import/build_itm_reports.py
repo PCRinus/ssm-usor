@@ -745,7 +745,7 @@ def signature_field(name, control_id):
 def section(flag, xml, inverted=False):
     """`xml` where the data's `flag` holds (or does not); the merge removes the tags' paragraphs."""
     mark = '^' if inverted else '#'
-    return w_paragraph(f'{{{{{mark}{flag}}}}}') + xml + w_paragraph(f'{{{{/{flag}}}}}')
+    return w_paragraph(f'{{{{{mark}{flag}}}}}', keep=True) + xml + w_paragraph(f'{{{{/{flag}}}}}', keep=True)
 
 
 def signatures():
