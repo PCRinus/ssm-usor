@@ -2064,3 +2064,37 @@ its postponing, the reload stamp) are in `@ssm-usor/spa-runtime` (`./vite`, `./v
 - **Events.** `update_toast_shown`, `client_outdated_shown` (`client`, `cause`: `426` or
   `code_file`), `reload_clicked` (`prompt`: `toast` or `dialog`) and `typed_text_restored`
   (`count`).
+
+## Search box
+
+The search box ([ADR 052](architecture/adr-052-global-search.md)) lives in `src/features/search/`
+and is mounted by `AppShell`, which owns its open state and sends `search_opened`.
+
+- **Opening it.** `SearchTrigger` in the header: a field-like button with the `⌘K` or `Ctrl K` hint
+  on desktop, a magnifier icon button on phones. `useSearchShortcut` toggles the box on Cmd/Ctrl+K
+  except on an `editorPage`, where the document editor keeps the shortcut for links.
+- **Surfaces.** A 640 px `Dialog` anchored 96 px from the top on desktop, with the key hints in its
+  footer; the `Drawer` on phones, with the field and "Închide" at the top. `Command` runs with
+  `shouldFilter={false}`, since its own filter would hide the near spellings the server returns, and
+  with a controlled selection that returns to the first row whenever the rows change.
+- **The term.** It lives only in the box's state, never in the address or in analytics. Each
+  opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
+  `GET /search` 200 ms after the last keystroke and keeps the previous results while it loads.
+  Pages and help are matched in the browser at any length (`match.ts`: folded with `searchTerms`,
+  every term against the label or a written keyword, a term of one or two letters only at a word's
+  start, at most five).
+- **Groups.** Clienți, Oferte (owners only), Lucrători, Pagini, Ajutor, each only when it has rows.
+  A records group whose `more` is set ends with a row to its list with `?q=`. `pages-registry.ts`
+  builds the pages from the sidebar's `navigation` (`src/app/navigation.ts`), the organization tabs
+  (`features/organization/organization-sections.ts`), Actualizări, Profilul meu and Setări; on a
+  client's pages it adds that client's sections from `client-sections.ts`, on a worker's pages that
+  worker's tabs from `employee-sections.ts`. `help-search.ts` matches the article titles and
+  headings that `pnpm generate:help-topics` writes to `@ssm-usor/help-topics/topics`; a help row
+  opens in the help tab.
+- **Recent items.** An empty box shows "Deschise recent", the last five records or pages opened from
+  it, kept in `localStorage` under `ssm-usor:search-recent:<userId>`. A page is stored as a
+  reference and found again in the registry, so the owner-only and feature rules of the day apply;
+  an offer is shown to owners only. Storage that throws leaves the list in memory for the visit.
+- **Events.** `search_opened`, and `search_result_opened` with `kind` (`client`, `offer`,
+  `employee`, `page`, `help` or `more`) and nothing else. Worker names and the echoed term carry
+  `replayMask`.

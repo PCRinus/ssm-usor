@@ -8,17 +8,32 @@ import { captureEvent } from '@/app/observability/posthog';
 // each time (ADR 028). The help site is ours, so the reference it gets back to the app is harmless.
 export const helpTarget = helpTabName;
 
+function helpOrigin() {
+  const configured =
+    import.meta.env.VITE_HELP_URL ?? (import.meta.env.DEV ? 'http://localhost:4331' : undefined);
+  return configured ? configured.replace(/\/+$/, '') : undefined;
+}
+
 // Without a topic, the help site's home.
 export function helpHref(topic?: HelpTopic) {
-  const helpOrigin =
-    import.meta.env.VITE_HELP_URL ?? (import.meta.env.DEV ? 'http://localhost:4331' : undefined);
-  if (!helpOrigin) return undefined;
-  const origin = helpOrigin.replace(/\/+$/, '');
+  const origin = helpOrigin();
+  if (!origin) return undefined;
   return topic ? helpTopicUrl(origin, topic) : `${origin}/`;
+}
+
+export function helpArticleHref(path: string) {
+  const origin = helpOrigin();
+  return origin ? `${origin}${path}` : undefined;
 }
 
 export function captureHelpOpened(topic?: HelpTopic) {
   captureEvent('help_opened', { topic: topic ?? 'home' });
+}
+
+// For a help link chosen from the keyboard, where there is no anchor to follow.
+export function openHelpUrl(url: string) {
+  const tab = window.open(url, helpTarget);
+  tab?.focus();
 }
 
 // Opened by script, not by the link, because only such a tab may be closed by the help site once
