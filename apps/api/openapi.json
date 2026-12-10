@@ -23869,6 +23869,10 @@
                   "type": "string",
                   "enum": ["legal_representative", "head_of_service"]
                 },
+                "printedName": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "signer": {
                   "type": "object",
                   "nullable": true,
@@ -23893,7 +23897,7 @@
                   "enum": ["no_name", "no_member", "several_members", null]
                 }
               },
-              "required": ["slot", "signer", "unmatched"]
+              "required": ["slot", "printedName", "signer", "unmatched"]
             }
           }
         },
@@ -23902,6 +23906,11 @@
       "StartItmReportSigningRequest": {
         "type": "object",
         "properties": {
+          "replacingRound": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          },
           "confirmed": {
             "type": "array",
             "items": {
@@ -23912,7 +23921,7 @@
             "maxItems": 2
           }
         },
-        "required": ["confirmed"]
+        "required": ["replacingRound", "confirmed"]
       },
       "BillingOverview": {
         "type": "object",
@@ -59397,7 +59406,7 @@
         ],
         "operationId": "startItmReportSigning",
         "summary": "Start signing a report",
-        "description": "Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.",
+        "description": "Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.",
         "parameters": [
           {
             "schema": {
@@ -59470,7 +59479,7 @@
             }
           },
           "409": {
-            "description": "The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), signing has already started (`itm_report_signing_started`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the report changed while the PDF was being drawn (`itm_report_changed`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), a request of the live round still waits (`itm_report_signing_started`), both slots are signed (`itm_report_signed`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the live round is not `replacingRound` or the report changed while the PDF was being drawn (`itm_report_changed`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

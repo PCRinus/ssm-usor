@@ -27,7 +27,7 @@ import { Segmented } from '@/components/segmented';
 
 import { useItmReportSigningProposals, useStartItmReportSigning } from './api';
 import { reportFailure } from './failures';
-import { joined, printedSignerName } from './signing-state';
+import { joined } from './signing-state';
 
 type Place = 'app' | 'paper';
 
@@ -75,7 +75,7 @@ function StartSigningForm({
   const loaded = proposals.data?.proposals;
   const lostSignatures = (report.signing?.slots ?? [])
     .filter((slot) => slot.state === 'signed')
-    .map((slot) => slot.signer?.name || printedSignerName(report, slot.slot) || 'un semnatar');
+    .map((slot) => slot.signer?.name || 'un semnatar');
   const inApp = (loaded ?? [])
     .filter((proposal) => proposal.signer && !paper.has(proposal.slot))
     .map((proposal) => proposal.slot);
@@ -83,7 +83,7 @@ function StartSigningForm({
   async function submit() {
     setFailure(null);
     try {
-      await start.mutateAsync({ confirmed: inApp });
+      await start.mutateAsync({ confirmed: inApp, replacingRound: report.signing?.round ?? null });
       toast.success('Am trimis cererile de semnare.');
       onClose();
     } catch (cause) {
@@ -130,7 +130,6 @@ function StartSigningForm({
               {proposals.data.proposals.map((proposal) => (
                 <ProposalRow
                   key={proposal.slot}
-                  report={report}
                   proposal={proposal}
                   place={proposal.signer && !paper.has(proposal.slot) ? 'app' : 'paper'}
                   disabled={busy}
@@ -138,7 +137,7 @@ function StartSigningForm({
                 />
               ))}
             </ul>
-            {lostSignatures.length > 0 && (
+            {inApp.length > 0 && lostSignatures.length > 0 && (
               <Notice variant="warning" data-testid="itm-report-start-loses-signatures">
                 {lostSignatures.length === 1 ? 'Semnătura dată' : 'Semnăturile date'} în aplicație
                 de {joined(lostSignatures)} se anulează. Cine semnează în aplicație primește o
@@ -201,20 +200,18 @@ function StartSigningForm({
 }
 
 function ProposalRow({
-  report,
   proposal,
   place,
   disabled,
   onPick,
 }: {
-  report: ItmReport;
   proposal: ItmReportSigningProposal;
   place: Place;
   disabled: boolean;
   onPick: (place: Place) => void;
 }) {
   const { slot, signer } = proposal;
-  const name = signer?.name || printedSignerName(report, slot);
+  const name = signer?.name || proposal.printedName;
   const id = `itm-report-place-${slot}`;
   return (
     <li

@@ -732,11 +732,13 @@ const head = { accountId: 'user-one', name: 'Ioana Dragomir' };
 const proposed: ItmReportSigningProposal[] = [
   {
     slot: 'legal_representative',
+    printedName: holder.name,
     signer: { ...holder, email: 'adrian@preventiavest.example' },
     unmatched: null,
   },
   {
     slot: 'head_of_service',
+    printedName: head.name,
     signer: { ...head, email: 'ioana@preventiavest.example' },
     unmatched: null,
   },
@@ -860,7 +862,7 @@ describe('signing the report in the app', () => {
 
     await waitFor(() =>
       expect(bodiesOf(`${reportPath}/signing`, 'POST')).toEqual([
-        { confirmed: ['head_of_service'] },
+        { confirmed: ['head_of_service'], replacingRound: null },
       ])
     );
     await waitFor(() => expect(screen.queryByTestId('itm-report-start-signing')).toBeNull());
@@ -870,8 +872,13 @@ describe('signing the report in the app', () => {
   it('locks a signer without a member to paper and says where to fix it', async () => {
     mockSigning({
       proposals: [
-        { slot: 'legal_representative', signer: null, unmatched: 'several_members' },
-        { slot: 'head_of_service', signer: null, unmatched: 'no_member' },
+        {
+          slot: 'legal_representative',
+          printedName: holder.name,
+          signer: null,
+          unmatched: 'several_members',
+        },
+        { slot: 'head_of_service', printedName: head.name, signer: null, unmatched: 'no_member' },
       ],
     });
     catchDownloads();
@@ -917,7 +924,7 @@ describe('signing the report in the app', () => {
         header: { ...reportRecord().header, legalRepresentativeName: null },
       }),
       proposals: [
-        { slot: 'legal_representative', signer: null, unmatched: 'no_name' },
+        { slot: 'legal_representative', printedName: null, signer: null, unmatched: 'no_name' },
         proposed[1]!,
       ],
     });
@@ -1032,6 +1039,39 @@ describe('signing the report in the app', () => {
       (await within(dialog).findByTestId('itm-report-start-loses-signatures')).textContent
     ).toBe(
       'Semnătura dată în aplicație de Ioana Dragomir se anulează. Cine semnează în aplicație primește o cerere nouă și semnează din nou.'
+    );
+
+    for (const slot of ['legal_representative', 'head_of_service'] as const) {
+      await user.click(
+        within(proposalRow(dialog, slot)).getByTestId(`itm-report-place-${slot}-paper`)
+      );
+    }
+    expect(within(dialog).getByTestId('itm-report-start-paper-only')).toBeTruthy();
+    expect(within(dialog).queryByTestId('itm-report-start-loses-signatures')).toBeNull();
+  });
+
+  it('starts over in place of the round it saw, naming the signers the organization has now', async () => {
+    mockSigning({
+      report: inSigning([paperSlot('legal_representative'), paperSlot('head_of_service')]),
+      proposals: [
+        proposed[0]!,
+        { slot: 'head_of_service', printedName: 'Radu Pop', signer: null, unmatched: 'no_member' },
+      ],
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-start-open'));
+    const dialog = await screen.findByTestId('itm-report-start-signing');
+    const headRow = await waitFor(() => proposalRow(dialog, 'head_of_service'));
+    expect(headRow.textContent).toContain('Radu Pop');
+    expect(headRow.textContent).not.toContain('Ioana Dragomir');
+    await user.click(within(dialog).getByTestId('itm-report-start-confirm'));
+
+    await waitFor(() =>
+      expect(bodiesOf(`${reportPath}/signing`, 'POST')).toEqual([
+        { confirmed: ['legal_representative'], replacingRound: 1 },
+      ])
     );
   });
 

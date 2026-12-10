@@ -161,7 +161,7 @@ export async function itmReportSigningProposals(
     memberNames(db),
     db
       .from('organizations')
-      .select('legal_representative_name, head_of_service_user_id')
+      .select('legal_representative_name, head_of_service_name, head_of_service_user_id')
       .eq('id', organizationId)
       .maybeSingle(),
   ]);
@@ -183,10 +183,16 @@ export async function itmReportSigningProposals(
   return [
     {
       slot: 'legal_representative',
+      printedName: holderName || null,
       signer: holderUnmatched ? null : holders[0]!,
       unmatched: holderUnmatched,
     },
-    { slot: 'head_of_service', signer: head ?? null, unmatched: head ? null : 'no_member' },
+    {
+      slot: 'head_of_service',
+      printedName: organization.data?.head_of_service_name?.trim() || null,
+      signer: head ?? null,
+      unmatched: head ? null : 'no_member',
+    },
   ];
 }
 

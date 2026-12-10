@@ -999,7 +999,11 @@ describe('GET /organization/itm-reports/{year}/{half}/signing/proposals', () => 
 
   it('proposes the member named as the legal representative and the one linked as head of the service', async () => {
     mockUpstream({
-      organization: { ...organizationRow, head_of_service_user_id: headId },
+      organization: {
+        ...organizationRow,
+        head_of_service_name: 'Ion Ionescu',
+        head_of_service_user_id: headId,
+      },
       members: [
         ...signingMembers,
         {
@@ -1017,11 +1021,13 @@ describe('GET /organization/itm-reports/{year}/{half}/signing/proposals', () => 
     expect(await proposalsOf(response)).toEqual([
       {
         slot: 'legal_representative',
+        printedName: 'Maria Popescu',
         signer: { accountId: holderId, name: 'Maria Popescu', email: 'maria@safety.example' },
         unmatched: null,
       },
       {
         slot: 'head_of_service',
+        printedName: 'Ion Ionescu',
         signer: { accountId: headId, name: 'Ion Ionescu', email: 'ion@safety.example' },
         unmatched: null,
       },
@@ -1062,8 +1068,21 @@ describe('GET /organization/itm-reports/{year}/{half}/signing/proposals', () => 
 
       const [holder, head] = await proposalsOf(await request('/signing/proposals'));
 
-      expect(holder).toEqual({ slot: 'legal_representative', signer: null, unmatched });
-      expect(head).toEqual({ slot: 'head_of_service', signer: null, unmatched: 'no_member' });
+      expect(holder).toEqual({
+        slot: 'legal_representative',
+        printedName:
+          'legal_representative_name' in organization
+            ? organization.legal_representative_name
+            : 'Maria Popescu',
+        signer: null,
+        unmatched,
+      });
+      expect(head).toEqual({
+        slot: 'head_of_service',
+        printedName: null,
+        signer: null,
+        unmatched: 'no_member',
+      });
     }
   );
 });
@@ -1096,7 +1115,7 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
 
     const response = await apiRequest(
       `${path}/signing`,
-      { method: 'POST', body: { confirmed: ['head_of_service'] } },
+      { method: 'POST', body: { confirmed: ['head_of_service'], replacingRound: null } },
       mailEnv
     );
 
@@ -1123,11 +1142,29 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
     });
   });
 
-  it.each<[string, () => void, string, string?]>([
+  const signedRound = {
+    ...liveSigning,
+    signature_requests: liveSigning.signature_requests.map((each) => ({
+      ...each,
+      state: 'signed',
+    })),
+    itm_report_signatures: [
+      ...liveSigning.itm_report_signatures,
+      {
+        slot: 'head_of_service',
+        signer_account_id: headId,
+        signer_name: 'Ion Ionescu',
+        signed_at: '2027-01-09T11:00:00+00:00',
+      },
+    ],
+  };
+
+  it.each<[string, () => void, string, (number | null)?, string?]>([
     [
       'for a semester not yet ended',
       () => mockUpstream(),
       'itm_report_semester_not_ended',
+      null,
       '/organization/itm-reports/2027/1',
     ],
     [
@@ -1139,13 +1176,38 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
       'while a round is under way',
       () => mockUpstream({ stored: storedRow(), signing: liveSigning, members: signingMembers }),
       'itm_report_signing_started',
+      2,
     ],
-  ])('refuses to start %s', async (_, setup, expected, at = path) => {
+    [
+      'over a round signed in both slots',
+      () => mockUpstream({ stored: storedRow(), signing: signedRound, members: signingMembers }),
+      'itm_report_signed',
+      2,
+    ],
+    [
+      'from a page that saw no round, once one has started',
+      () => mockUpstream({ stored: storedRow(), signing: signedRound, members: signingMembers }),
+      'itm_report_changed',
+      null,
+    ],
+    [
+      'from a page that saw an earlier round',
+      () => mockUpstream({ stored: storedRow(), signing: signedRound, members: signingMembers }),
+      'itm_report_changed',
+      1,
+    ],
+    [
+      'over a round that is gone',
+      () => mockUpstream({ stored: storedRow() }),
+      'itm_report_changed',
+      2,
+    ],
+  ])('refuses to start %s', async (_, setup, expected, replacingRound = null, at = path) => {
     setup();
 
     const response = await apiRequest(
       `${at}/signing`,
-      { method: 'POST', body: { confirmed: ['legal_representative'] } },
+      { method: 'POST', body: { confirmed: ['legal_representative'], replacingRound } },
       env
     );
 
@@ -1154,8 +1216,8 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
     expect(startSigning).not.toHaveBeenCalled();
   });
 
-  it('starts over a round with nothing left to wait for, on the values it was signing', async () => {
-    mockUpstream();
+  it('starts over a round with nothing left to wait for, on the rows it was signing and the header as it is now', async () => {
+    mockUpstream({ organization: { ...organizationRow, head_of_service_name: 'Ion Ionescu' } });
     const frozen = await reportOf(await request());
     fetchMock.mockClear();
     const stored = storedRow({
@@ -1166,6 +1228,11 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
     mockUpstream({
       stored,
       members: signingMembers,
+      organization: {
+        ...organizationRow,
+        legal_representative_name: 'Maria Ionescu',
+        head_of_service_name: 'Radu Pop',
+      },
       signing: {
         ...liveSigning,
         signature_requests: [
@@ -1182,7 +1249,7 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
 
     const response = await request('/signing', {
       method: 'POST',
-      body: { confirmed: ['legal_representative'] },
+      body: { confirmed: ['head_of_service'], replacingRound: 2 },
     });
 
     expect(response.status).toBe(200);
@@ -1191,7 +1258,14 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
     expect(start.report).toMatchObject({
       reportNumber: '12',
       frozenAt: '2027-01-08T09:00:00+00:00',
+      rows: frozen.rows,
+      header: {
+        legalRepresentativeName: 'Maria Ionescu',
+        headOfServiceName: 'Radu Pop',
+        missing: [],
+      },
     });
+    expect(frozen.header.headOfServiceName).toBe('Ion Ionescu');
     expect(callsTo('/rest/v1/clients')).toHaveLength(0);
   });
 
@@ -1200,7 +1274,7 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
 
     const response = await request('/signing', {
       method: 'POST',
-      body: { confirmed: ['head_of_service', 'head_of_service'] },
+      body: { confirmed: ['head_of_service', 'head_of_service'], replacingRound: null },
     });
 
     expect(response.status).toBe(400);

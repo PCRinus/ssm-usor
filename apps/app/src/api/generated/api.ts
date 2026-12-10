@@ -14928,6 +14928,8 @@ export const ItmReportSigningProposalsResponseProposalsItemUnmatched = {
 export type ItmReportSigningProposalsResponseProposalsItem = {
   slot: ItmReportSigningProposalsResponseProposalsItemSlot;
   /** @nullable */
+  printedName: string | null;
+  /** @nullable */
   signer: ItmReportSigningProposalsResponseProposalsItemSigner;
   /** @nullable */
   unmatched: ItmReportSigningProposalsResponseProposalsItemUnmatched;
@@ -14946,6 +14948,11 @@ export const StartItmReportSigningRequestConfirmedItem = {
 } as const;
 
 export interface StartItmReportSigningRequest {
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  replacingRound: number | null;
   /**
    * @minItems 1
    * @maxItems 2
@@ -47688,7 +47695,7 @@ export const getStartItmReportSigningUrl = (year: number, half: number) => {
 };
 
 /**
- * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.
+ * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.
  * @summary Start signing a report
  */
 export const startItmReportSigning = async (
@@ -47755,7 +47762,7 @@ export type StartItmReportSigningMutationVariables = {
 };
 
 /**
- * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.
+ * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.
  * @summary Start signing a report
  */
 export const useStartItmReportSigning = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(

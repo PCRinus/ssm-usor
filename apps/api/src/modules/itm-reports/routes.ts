@@ -183,7 +183,7 @@ export const startItmReportSigningRoute = createRoute({
   operationId: 'startItmReportSigning',
   summary: 'Start signing a report',
   description:
-    'Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.',
+    'Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.',
   request: {
     params: semesterParams,
     body: {
@@ -198,7 +198,7 @@ export const startItmReportSigningRoute = createRoute({
     400: { description: 'Invalid path or request body', content: errorContent },
     409: {
       description:
-        'The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), signing has already started (`itm_report_signing_started`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the report changed while the PDF was being drawn (`itm_report_changed`)',
+        'The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), a request of the live round still waits (`itm_report_signing_started`), both slots are signed (`itm_report_signed`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the live round is not `replacingRound` or the report changed while the PDF was being drawn (`itm_report_changed`)',
       content: errorContent,
     },
     ...ownerErrors,

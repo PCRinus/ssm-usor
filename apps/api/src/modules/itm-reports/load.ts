@@ -8,7 +8,12 @@ import {
 } from '@ssm-usor/contracts';
 
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
-import { countyOf, type ItmReportSources, type ReportClient } from './compute';
+import {
+  countyOf,
+  type ItmReportSources,
+  type ReportClient,
+  type ReportOrganization,
+} from './compute';
 
 const countedTypeKeys = [
   ...Object.entries(art15PointsByDocumentType)
@@ -92,6 +97,12 @@ function toReportClient(row: ClientRow): ReportClient {
 
 const organizationColumns =
   'name, legal_name, county_code, locality, address_line, postal_code, phone, email, cui, trade_register_number, trade_register_date, authorization_certificate_number, authorization_certificate_date, legal_representative_name, legal_representative_role, head_of_service_name';
+
+export async function loadItmReportOrganization(db: DataClient): Promise<ReportOrganization> {
+  const { data, error } = await db.from('organizations').select(organizationColumns).single();
+  if (error) throw fromDatabaseError(error, 'itm report: organization');
+  return data;
+}
 
 /** Row-level security scopes every read to the caller's organization. */
 export async function loadItmReportSources(

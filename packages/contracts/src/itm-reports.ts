@@ -577,10 +577,12 @@ export const frozenItmReportSchema = itmReportSchema.omit({ signing: true, voide
 /**
  * The member proposed for a slot, or null with why: the report names no legal representative
  * (`no_name`), no member is the person the slot names (`no_member`), or several members bear the
- * legal representative's name (`several_members`).
+ * legal representative's name (`several_members`). `printedName` is the name the report's header
+ * prints for the slot when signing starts, from the organization as it is now.
  */
 export const itmReportSigningProposalSchema = z.object({
   slot: itmReportSignerSlotSchema,
+  printedName: z.string().nullable(),
   // `email` is where the request goes; null for a member without one.
   signer: itmReportSignerSchema.extend({ email: z.string().nullable() }).nullable(),
   unmatched: z.enum(['no_name', 'no_member', 'several_members']).nullable(),
@@ -592,8 +594,13 @@ export const itmReportSigningProposalsResponseSchema = z.object({
   proposals: z.array(itmReportSigningProposalSchema).length(2),
 });
 
-/** The slots whose proposal the owner confirms; the others are left for paper. */
+/**
+ * The slots whose proposal the owner confirms; the others are left for paper. `replacingRound` is
+ * the live round the owner saw, which the start voids, or null when they saw none: a round
+ * started or signed since then refuses the start, for the page to be read again.
+ */
 export const startItmReportSigningRequestSchema = z.object({
+  replacingRound: z.int().min(1).nullable(),
   confirmed: z
     .array(itmReportSignerSlotSchema)
     .min(1)
@@ -735,6 +742,7 @@ export const itmReportErrorReasons = {
   clientNotInReport: 'itm_report_client_not_in_report',
   columnDerived: 'itm_report_column_derived',
   signingStarted: 'itm_report_signing_started',
+  signed: 'itm_report_signed',
   formatLocked: 'itm_report_format_locked',
   slotUnmatched: 'itm_report_slot_unmatched',
   changed: 'itm_report_changed',

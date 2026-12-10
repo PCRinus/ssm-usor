@@ -29,10 +29,11 @@ import { memberSigners } from '../signing/signers';
 import {
   computeItmReport,
   emptyOverrides,
+  itmReportHeader,
   type StoredItmReport,
   toItmReportDocument,
 } from './compute';
-import { loadItmReportSources } from './load';
+import { loadItmReportOrganization, loadItmReportSources } from './load';
 import { itmReportServices, renderItmReport } from './render';
 import type {
   getItmReportFileRoute,
@@ -339,23 +340,38 @@ export const startItmReportSigningHandler: RouteHandler<
   ApiEnv
 > = async (c) => {
   const semester = c.req.valid('param');
-  const { confirmed } = c.req.valid('json');
+  const { confirmed, replacingRound } = c.req.valid('json');
   if (!semesterHasEnded(semester, today())) throw semesterNotEnded();
   const db = createDataClient(c);
   const organizationId = organizationOf(c);
   const row = await readStoredReport(db, semester);
   if (row?.sent_on) throw frozenError();
   const live = row ? await readItmReportSigning(db, organizationId, semester) : null;
+  if ((live?.round ?? null) !== replacingRound) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.changed,
+      'The signing of the report changed since it was read.'
+    );
+  }
   if (live?.slots.some((slot) => slot.state === 'pending')) {
     throw ApiError.conflict(
       itmReportErrorReasons.signingStarted,
       'Signing is under way; a change to the report starts it over.'
     );
   }
-  // A round with nothing left to wait for starts over on the values it was signing, which are
-  // the ones the page shows.
+  if (live?.slots.every((slot) => slot.state === 'signed')) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.signed,
+      'Both slots are signed; a change to the report starts it over.'
+    );
+  }
+  // A round with nothing left to wait for starts over on the rows it was signing, which the page
+  // shows. The signers are the organization's people now, so the header that names them is too.
   const signed = live
-    ? (await currentReport(db, organizationId, semester)).report
+    ? {
+        ...(await currentReport(db, organizationId, semester)).report,
+        header: itmReportHeader(await loadItmReportOrganization(db)),
+      }
     : computeItmReport(await loadItmReportSources(db, semester), toStored(row));
   await startItmReportSigning(
     {
