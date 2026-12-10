@@ -254,7 +254,6 @@ type Computed = {
 
 const monthOfLastDay = { 1: '30 iunie', 2: '31 decembrie' } as const;
 
-/** As Caraș-Severin's form writes a registered office: locality, street, county. */
 function officeOf({ office }: ReportClient) {
   return [
     office.locality,

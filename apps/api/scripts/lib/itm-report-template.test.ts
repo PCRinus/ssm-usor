@@ -15,6 +15,9 @@ const templateOf = (typeKey: string) =>
   new Uint8Array(readFileSync(new URL(`other/${typeKey}.docx`, templatesUrl)));
 const template = templateOf('itm_semiannual_report');
 const services = { readWordTemplate: async (typeKey: string) => templateOf(typeKey), pdf: null };
+const wordsIn = (text: string, word: string) =>
+  text.match(new RegExp(`\\b${word}\\b`, 'g'))?.length ?? 0;
+const rowsWithEvents = sampleReport.rows.filter((row) => (row.values.eventsYes ?? 0) > 0).length;
 
 describe('the standard report template', () => {
   it('prints the header, every client and the totals', async () => {
@@ -70,8 +73,11 @@ describe('the Caraș-Severin report template', () => {
     expect(text).toContain('Nr. 118/08.07.2026');
     expect(text).toContain('RAPORT DE ACTIVITATE PENTRU SEMESTRUL I ANUL 2026');
     for (const row of sampleReport.rows) expect(text).toContain(row.values.beneficiary!);
-    expect(text).toMatch(/\bDA\b/);
-    expect(text).toMatch(/\bNU\b/);
+    const blank = documentText(caras);
+    expect(wordsIn(text, 'DA') - wordsIn(blank, 'DA')).toBe(rowsWithEvents);
+    expect(wordsIn(text, 'NU') - wordsIn(blank, 'NU')).toBe(
+      sampleReport.rows.length - rowsWithEvents
+    );
     expect(text).toContain('20,5');
     expect(text).toContain('Radu Probescu');
     expect(text).not.toContain('{{');
