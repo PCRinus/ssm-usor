@@ -40,6 +40,7 @@ const client = (overrides: Partial<ReportClient> = {}): ReportClient => ({
   archivedAt: null,
   contract: { startDate: '2025-03-01', durationMonths: 12, renewsAutomatically: true },
   firstWorkOn: null,
+  office: { addressLine: 'Str. Exemplului nr. 3', locality: 'Reșița', countyCode: 'CS' },
   ...overrides,
 });
 
@@ -210,6 +211,23 @@ describe('columns', () => {
       overridden: false,
     });
     expect(row.cells.caen.value).toBe('0119');
+  });
+
+  it('adds the registered office to the beneficiary in Caraș-Severin’s format', () => {
+    const beneficiary = (office: ReportClient['office']) =>
+      rowOf(
+        computeItmReport(
+          sources({ clients: [client({ office })] }),
+          stored({ format: 'caras_severin' })
+        )
+      ).cells.beneficiary;
+    expect(beneficiary(client().office)).toMatchObject({
+      value: 'Alfa Construct S.R.L.; Reșița, Str. Exemplului nr. 3, jud. Caraș-Severin',
+      source: 'denumirea și sediul clientului',
+    });
+    expect(beneficiary({ addressLine: null, locality: null, countyCode: null }).value).toBe(
+      'Alfa Construct S.R.L.'
+    );
   });
 
   it('counts the employees on the semester’s last day, archived rows aside', () => {
@@ -433,6 +451,34 @@ describe('columns', () => {
       });
     });
 
+    it('writes the causes’ codes with their list letters in Caraș-Severin’s format', () => {
+      const input = sources({ accidentCases: cases });
+      expect(
+        rowOf(computeItmReport(input, stored({ format: 'caras_severin' }))).cells.cause
+      ).toMatchObject({
+        value: [
+          `a.${workerCause!.code}`,
+          `a.${otherWorkerCause!.code}`,
+          `b.${equipmentCause!.code}`,
+        ].join('; '),
+        source: 'cauzele alese în FIAM',
+      });
+    });
+
+    it('leaves the cause to type in Bihor’s format when a client had several events', () => {
+      const bihor = (accidentCases: ReportAccidentCase[]) =>
+        rowOf(computeItmReport(sources({ accidentCases }), stored({ format: 'bihor' }))).cells
+          .cause;
+      expect(bihor(cases)).toMatchObject({
+        value: null,
+        source: '4 evenimente: ITM-ul cere aici procesele-verbale de cercetare',
+      });
+      expect(bihor(cases.slice(1, 2))).toMatchObject({
+        value: workerCause!.label,
+        source: 'cauzele alese în FIAM',
+      });
+    });
+
     it('adds the typed occupational diseases to Da, unless Da itself is overridden', () => {
       const input = sources({ accidentCases: cases });
       const typed = (cells: ItmReportOverrides['cells'][string]) =>
@@ -575,10 +621,11 @@ describe('the TOTAL row', () => {
   });
 
   it('says where Nu comes from in each kind of format', () => {
-    const source = (format: 'standard' | 'timis') =>
+    const source = (format: 'standard' | 'timis' | 'caras_severin') =>
       rowOf(computeItmReport(twoClients, stored({ format }))).cells.eventsNo.source;
     expect(source('timis')).toBe('mereu 0');
     expect(source('standard')).toBe('X când coloana 6 e 0');
+    expect(source('caras_severin')).toBe('NU când coloana 6 e 0');
   });
 
   it('keeps a value typed for Nu out of a format that marks an X', () => {
@@ -597,7 +644,6 @@ describe('the report', () => {
       semester,
       format: 'timis',
       defaultFormat: 'timis',
-      countyFormat: 'timis',
       offeredFormats: ['timis', 'standard'],
       deadline: '2027-01-15',
       state: 'draft',
@@ -618,14 +664,14 @@ describe('the report', () => {
           legal_name: null,
           postal_code: null,
           email: ' ',
-          county_code: 'BH',
+          county_code: 'BV',
         },
       },
       null
     );
     expect(report.header.organizationName).toBe('Safety');
     expect(report.header.missing).toEqual(['postalCode', 'email']);
-    expect(report).toMatchObject({ format: 'standard', countyFormat: 'bihor' });
+    expect(report).toMatchObject({ format: 'brasov', defaultFormat: 'brasov' });
   });
 
   it('gives a report with no rows when no client was served', () => {

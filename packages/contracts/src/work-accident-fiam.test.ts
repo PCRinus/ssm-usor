@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { countyCodes } from './counties';
 import { fiamCodeLists } from './fiam-codes';
 import {
+  fiamCauseCodes,
+  fiamCauseLabels,
   fiamCitizenship,
   fiamCounty,
   fiamLegalForm,
@@ -65,5 +67,20 @@ describe('the FIAM answers', () => {
       bodyPart: '62',
     });
     expect(readWorkAccidentFiamAnswers(null)).toEqual({});
+  });
+
+  it('names the causes of several FIAMs once, in the order of box 23, each code with its list letter', () => {
+    const first = { taskCauses: ['092'], workerCauses: ['01'] };
+    const second = { workerCauses: ['01'], environmentCauses: ['108'] };
+    expect(fiamCauseCodes(first, second)).toEqual(['a.01', 'c.092', 'd.108']);
+    expect(fiamCauseLabels(first, second)).toEqual([
+      'Neutilizarea mijloacelor de protecție din dotare',
+      'Omisiuni în prestabilirea operațiilor de muncă',
+      'Temperatura aerului ridicată',
+    ]);
+    expect(fiamCauseCodes({ workerCauses: ['00'] }, { equipmentCauses: ['00'] })).toEqual([
+      'a.00',
+      'b.00',
+    ]);
   });
 });

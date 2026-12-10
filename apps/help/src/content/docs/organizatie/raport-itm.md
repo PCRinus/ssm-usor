@@ -27,6 +27,7 @@ sources:
   - packages/contracts/src/itm-reports.ts
   - apps/api/src/modules/itm-reports/compute.ts
   - apps/api/src/modules/itm-reports/handlers.ts
+  - apps/api/src/modules/itm-reports/render.ts
   - apps/api/src/modules/itm-reports/reminder.ts
   - apps/app/src/features/dashboard/dashboard-page.tsx
   - apps/app/src/routes/_authenticated/organizatie/raport-itm.tsx
@@ -68,12 +69,13 @@ Lista **Semestrul** din tab are ultimul semestru încheiat și semestrele pentru
 
 ## Modelul raportului
 
-Unele ITM-uri cer raportul pe un formular al lor. Toate păstrează cele 18 coloane ale anexei nr. 10, numerotate de la 0 la 17, dar diferă în antet, în felul în care se completează unele celule și în tipul fișierului. **Modelul raportului** îl alege aplicația după județul sediului din **Date firmă**, fiindcă acolo trimiți raportul:
+Unele ITM-uri cer raportul pe un formular al lor. Toate păstrează cele 18 coloane ale anexei nr. 10, în aceeași ordine, dar diferă în antet, în felul în care se completează unele celule și în tipul fișierului. **Modelul raportului** îl alege aplicația după județul sediului din **Date firmă**, fiindcă acolo trimiți raportul:
 
 - **ITM Timiș** (Excel), pentru un sediu în județul Timiș. E modelul pe care ITM Timiș îl trimite serviciilor, cu un rând pe client.
+- **ITM Bihor, Iași, Neamț** (Excel), pentru un sediu în județele Bihor, Iași sau Neamț. E formularul Excel pe care îl publică cele trei ITM-uri, cu antetul, coloanele și notele lui.
+- **ITM Caraș-Severin** (Word), pentru un sediu în județul Caraș-Severin. E formularul ITM Caraș-Severin, cu titlul „Raport de activitate pentru semestrul … anul …”, legenda tipurilor de evenimente și notele lui despre coloanele 1, 13 și 16.
+- **ITM Brașov, Covasna** (Word), pentru un sediu în județele Brașov sau Covasna. E formularul publicat de cele două ITM-uri, cu rândul „Semestrul … / Anul …” sub titlu, fără fax și fără data înregistrării la registrul comerțului în antet, și cu legenda coloanelor A, B și C. Coloanele sunt numerotate de la 0 la 16; coloana de observații nu are număr.
 - **Standard, anexa nr. 10** (Word), pentru toate celelalte județe. E anexa nr. 10 așa cum e în lege, cu nota de subsol \*2) în forma dată de H.G. nr. 955/2010 și cu două schimbări: coloana controalelor are numărul 16 (în imaginea anexei apare a doua oară cu numărul 15), iar sub titlu apare rândul „Semestrul … anul …”, ca raportul să spună ce perioadă acoperă.
-
-ITM-urile din Bihor, Iași, Neamț, Caraș-Severin, Brașov și Covasna au și ele formulare proprii, care nu sunt încă în aplicație. Până atunci primești modelul standard, iar sub listă scrie că modelul propriu al ITM-ului tău nu e încă în aplicație.
 
 Poți alege oricând modelul standard în locul celui ales după județ. Fără județ în **Date firmă**, modelul e cel standard. Modelul se poate schimba până marchezi raportul ca trimis.
 
@@ -110,12 +112,12 @@ Sub fiecare valoare calculată, tabelul scrie de unde vine, de exemplu „lucră
 Numerele și denumirile coloanelor sunt cele din modelul standard. În tabelul din aplicație, unele au un nume mai scurt: **CAEN** pentru Profil, **Total angajați**, **Cine a lucrat** pentru Persoana care a efectuat activitatea și **Ore alocate** pentru Timp alocat.
 
 - **0. Nr. crt.** Rândurile, numerotate în ordinea alfabetică a clienților.
-- **1. Activități desfășurate.** Punctele din art. 15 alin. (1) din H.G. nr. 1425/2006 pe care aplicația le vede făcute la client în semestru, de exemplu „Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006”. Nota \*2) a anexei cere activitățile de prevenire și protecție dintre cele de la art. 15. Contează doar documentele emise în semestru, după data emiterii; ciornele și coperțile nu contează. Un client la care aplicația nu vede nimic are celula goală, cu „De completat”: aplicația nu scrie aceeași frază la toți clienții, pentru că ar declara activități care poate nu s-au făcut, într-un raport pe care îl semnezi.
-- **2. Beneficiar.** Denumirea clientului, fără „S.C.” în față și cu forma juridică la sfârșit.
+- **1. Activități desfășurate.** Punctele din art. 15 alin. (1) din H.G. nr. 1425/2006 pe care aplicația le vede făcute la client în semestru, de exemplu „Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006”. Modelul Bihor cere doar numerele punctelor, „1;2;7”, iar modelul Caraș-Severin le scrie „Art. 15 pct. 1; pct. 2; pct. 7”, cum arată nota lui. Nota \*2) a anexei cere activitățile de prevenire și protecție dintre cele de la art. 15. Contează doar documentele emise în semestru, după data emiterii; ciornele și coperțile nu contează. Un client la care aplicația nu vede nimic are celula goală, cu „De completat”: aplicația nu scrie aceeași frază la toți clienții, pentru că ar declara activități care poate nu s-au făcut, într-un raport pe care îl semnezi.
+- **2. Beneficiar.** Denumirea clientului, fără „S.C.” în față și cu forma juridică la sfârșit. Modelul Caraș-Severin cere și sediul clientului, după denumire: localitatea, adresa și județul din fișa clientului.
 - **3. Profil.** Codul CAEN al clientului, cel de acum.
 - **4. Total salariați.** Lucrătorii clientului în ultima zi a semestrului: angajați până atunci și neplecați. Lucrătorii arhivați ca greșeli nu se numără. Aplicația nu știe care lucrători au contract individual de muncă, așa că numără lucrătorii înregistrați; corectezi unde contează.
 - **5. Participanți la instruire.** Lucrătorii, fiecare o singură dată, care au avut în semestru o instruire SSM, de orice fel, inclusiv cele de pe hârtie, sau un test SSM.
-- **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelul standard, un X la **Da** dacă au fost evenimente, altfel la **Nu**. X-ul de la **Nu** urmează coloana 6, așa că nu se scrie de mână: pentru un X la **Nu**, scrii 0 la **Da**. În modelul Timiș, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile ITM Timiș.
+- **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelele standard și Brașov, un X la **Da** dacă au fost evenimente, altfel la **Nu**. X-ul de la **Nu** urmează coloana 6, așa că nu se scrie de mână: pentru un X la **Nu**, scrii 0 la **Da**. Modelul Caraș-Severin scrie cuvintele: DA la **Da** sau NU la **Nu**. În modelele Timiș și Bihor, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile celor două ITM-uri.
 - **8–11. Evenimentele.** Din dosarele de accident ale clientului cu evenimentul produs în semestru și pe care clientul le înregistrează la el. Se numără dosarele, nu victimele:
   - **8. Accidente ușoare**: nicio victimă a clientului nu are urmări mai grave decât ușoare, iar cel puțin una are urmări ușoare (la celelalte, urmările pot să nu se știe încă);
   - **9. Accidente de muncă**: cel puțin o victimă are incapacitate temporară de muncă, invaliditate sau a decedat;
@@ -125,13 +127,13 @@ Numerele și denumirile coloanelor sunt cele din modelul standard. În tabelul d
   Un dosar încheiat cu „Nu este accident de muncă” sau „Declarație arhivată” nu se numără. O victimă înregistrată de alt angajator ține de evenimentele acelui angajator. Un accident fără victimă înregistrată, sau la care nu se știu încă urmările niciunei victime, nu intră în nicio coloană: îl găsești notat la **Observații**, iar dacă ITM-ul vrea să-l numeri, îl treci tu în coloana potrivită. Tot la **Observații** apare și o persoană dispărută, care nu are coloană.
 
 - **12. Boli profesionale.** Le scrii tu (vezi [Ce completezi de mână](#ce-completezi-de-mână)).
-- **13. Cauza producerii.** La un accident cu FIAM, cauzele alese în FIAM, cu textul lor. Altfel o scrii tu.
+- **13. Cauza producerii.** La un accident cu FIAM, cauzele alese în FIAM, cu textul lor. Altfel o scrii tu. Modelul Caraș-Severin cere codul cauzei, nu textul: aplicația scrie codurile cauzelor din FIAM, fiecare cu litera listei din care e aleasă (a–d), de exemplu „a.01; c.092”, pentru că același cod apare în mai multe liste. Modelul Bihor ia cauzele din FIAM doar când clientul a avut un singur eveniment în semestru. Pentru mai multe, ITM Bihor cere „conform P.V. cercetare avizat și înregistrat nr./data”, iar aplicația nu ține numărul proceselor-verbale de cercetare, așa că celula rămâne goală, cu „De completat”.
 - **14. Persoana care a efectuat activitatea.** Membrii organizației care au lucrat la client în semestru: cei care au ținut instruirile (au semnat ca instructor sau sunt trecuți ca instructor cu același nume) și cei care au emis documentele, despărțiți prin virgulă. Instruirile ținute de oamenii clientului nu sunt munca serviciului, dar aplicația nu le poate deosebi mereu, așa că verifică numele.
 - **15. Timp alocat.** Orele instruirilor SSM ținute la client în semestru, o dată pe instruire, nu pe participant, cu cel mult o zecimală. O instruire fără durată, de exemplu una de pe hârtie, se socotește 0 ore și sursa o spune. Timpul pentru celelalte activități îl adaugi tu.
 - **16. Controale ITM.** Le scrii tu.
 - **17. Observații.** Goală, în afara notelor din dosarele de accident.
 
-**Rândul TOTAL** adună coloanele 8–12 și 15, iar la coloana 14 scrie câte persoane diferite apar pe rânduri. În modelul Timiș adună și coloanele 6 și 7, iar în fișierul Excel totalurile sunt formule, așa că se refac singure dacă modifici foaia de mână.
+**Rândul TOTAL** adună coloanele 8–12 și 15, iar la coloana 14 scrie câte persoane diferite apar pe rânduri. În modelul Timiș adună și coloanele 6 și 7. Modelul Bihor adună coloanele 4–12 și 15 și lasă coloana 14 goală, cum e în formularul lui. În fișierele Excel totalurile sunt formule, așa că se refac singure dacă modifici foaia de mână.
 
 Activitățile din aplicație și punctul din art. 15 alin. (1) la care se socotesc:
 
@@ -162,8 +164,8 @@ Anexa privind semnarea electronică și documentele de situații de urgență nu
 Aplicația nu ține evidența acestora, așa că le scrii tu:
 
 - **12. Boli profesionale**: numărul lor, la clientul la care au fost semnalate.
-- **13. Cauza producerii**, acolo unde accidentul nu are FIAM sau unde cauzele din FIAM nu sunt alese. Modelul standard cere cauza producerii evenimentului; ITM Timiș cere cauza scrisă în FIAM.
-- **16. Controale ITM**: în modelul standard, controalele ITM la client din semestru. ITM Timiș cere tipul controlului, iar fereastra ți-l oferă din lista lui: tematic, campanie, verificare măsuri, autorizări (L126, L319), determinări de noxe, sesizări, dosare de cercetare.
+- **13. Cauza producerii**, acolo unde accidentul nu are FIAM sau unde cauzele din FIAM nu sunt alese. Modelul standard și cel al ITM Brașov cer cauza producerii evenimentului; ITM Timiș cere cauza scrisă în FIAM. ITM Bihor cere cauza pentru un eveniment, iar pentru mai multe, „conform P.V. cercetare avizat și înregistrat” cu numărul și data fiecărui proces-verbal. ITM Caraș-Severin cere codul cauzei, cu litera listei.
+- **16. Controale ITM**: în modelul standard și în cel al ITM Brașov, controalele ITM la client din semestru. ITM Timiș cere tipul controlului, iar fereastra ți-l oferă din lista lui: tematic, campanie, verificare măsuri, autorizări (L126, L319), determinări de noxe, sesizări, dosare de cercetare. ITM Bihor cere numărul și data procesului-verbal al ultimului control din ultimii 3 ani, cu numele inspectorului. ITM Caraș-Severin cere doar controalele din semestru, cu sancțiunile date.
 - **15. Timp alocat**: aplicația numără doar orele instruirilor. Adaugă timpul pentru evaluări, documente, controale, cercetarea accidentelor și celelalte activități.
 
 Verifică și coloanele calculate unde aplicația nu poate ști tot: **Total salariați**, **Activități desfășurate** la clienții cu celula goală și **Persoana care a efectuat activitatea**.
@@ -189,7 +191,7 @@ Raportul se semnează pe hârtie:
 3. Ștampila nu e obligatorie (O.G. nr. 17/2015, art. V, cu modificările ulterioare). O pui doar dacă vrei.
 4. Scanează-l și trimite PDF-ul la ITM pe email sau depune-l la registratură.
 
-Cu **Descarcă Word** sau **Descarcă Excel** iei și fișierul în modelul ales. ITM Timiș vrea raportul în fișierul Excel pe care îl trimite el, fără să-i schimbi forma, și îl cere chiar și „pe 0”, fără clienți. Dacă ITM-ul tău vrea și fișierul Excel pe lângă PDF-ul semnat, trimite-le pe amândouă. Aplicația scrie fișiere .docx și .xlsx; dacă ITM-ul cere vechiul .xls, salvează fișierul în acel format din Excel.
+Cu **Descarcă Word** sau **Descarcă Excel** iei și fișierul în modelul ales. ITM Timiș vrea raportul în fișierul Excel pe care îl trimite el, fără să-i schimbi forma, și îl cere chiar și „pe 0”, fără clienți. ITM Bihor și ITM Iași cer și fișierul Excel pe email, pentru baza lor de date. Dacă ITM-ul tău vrea și fișierul Excel pe lângă PDF-ul semnat, trimite-le pe amândouă. Aplicația scrie fișiere .docx și .xlsx; dacă ITM-ul cere vechiul .xls, salvează fișierul în acel format din Excel.
 
 Aplicația nu trimite raportul la ITM: îl trimiți tu.
 

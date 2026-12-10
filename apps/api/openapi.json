@@ -23166,9 +23166,6 @@
               "defaultFormat": {
                 "$ref": "#/components/schemas/ItmReportFormat"
               },
-              "countyFormat": {
-                "$ref": "#/components/schemas/ItmReportFormat"
-              },
               "offeredFormats": {
                 "type": "array",
                 "items": {
@@ -23491,7 +23488,6 @@
               "semester",
               "format",
               "defaultFormat",
-              "countyFormat",
               "offeredFormats",
               "deadline",
               "state",
@@ -23587,9 +23583,14 @@
         "type": "object",
         "properties": {
           "format": {
-            "type": "string",
-            "nullable": true,
-            "enum": ["standard", "timis", "bihor", "caras_severin", "brasov", null]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItmReportFormat"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "reportNumber": {
             "type": "string",

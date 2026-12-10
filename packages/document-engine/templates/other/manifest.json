@@ -18,6 +18,24 @@
         "kind": "legal",
         "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, după modelul din anexa nr. 10 la normele metodologice aprobate prin H.G. nr. 1425/2006."
       }
+    },
+    {
+      "typeKey": "itm_semiannual_report_caras_severin",
+      "title": "Raportul semestrial de activitate, modelul ITM Caraș-Severin",
+      "file": "itm_semiannual_report_caras_severin.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, pe formularul publicat de ITM Caraș-Severin."
+      }
+    },
+    {
+      "typeKey": "itm_semiannual_report_brasov",
+      "title": "Raportul semestrial de activitate, modelul ITM Brașov",
+      "file": "itm_semiannual_report_brasov.docx",
+      "change": {
+        "kind": "legal",
+        "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, pe formularul publicat de ITM Brașov și ITM Covasna."
+      }
     }
   ]
 }

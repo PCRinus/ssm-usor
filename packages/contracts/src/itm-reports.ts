@@ -90,12 +90,6 @@ const itmReportFormatSchema = z.enum(itmReportFormats).meta({ id: 'ItmReportForm
 
 export type ItmReportFormat = z.infer<typeof itmReportFormatSchema>;
 
-/** The formats with a template today; a county whose format is not among them gets the standard. */
-export const builtItmReportFormats: readonly ItmReportFormat[] = ['standard', 'timis'];
-
-export const isBuiltItmReportFormat = (format: ItmReportFormat) =>
-  builtItmReportFormats.includes(format);
-
 const countyFormats: Partial<Record<CountyCode, ItmReportFormat>> = {
   TM: 'timis',
   BH: 'bihor',
@@ -106,14 +100,8 @@ const countyFormats: Partial<Record<CountyCode, ItmReportFormat>> = {
   CV: 'brasov',
 };
 
-/** The format the ITM of the county asks for, built or not. */
-export function countyItmReportFormat(countyCode: CountyCode | null): ItmReportFormat {
-  return (countyCode && countyFormats[countyCode]) ?? 'standard';
-}
-
 export function defaultItmReportFormat(countyCode: CountyCode | null): ItmReportFormat {
-  const format = countyItmReportFormat(countyCode);
-  return isBuiltItmReportFormat(format) ? format : 'standard';
+  return (countyCode && countyFormats[countyCode]) ?? 'standard';
 }
 
 /** The default, and the standard beside it (ADR 051). */
@@ -122,30 +110,52 @@ export function offeredItmReportFormats(countyCode: CountyCode | null): ItmRepor
 }
 
 /**
- * How a format fills the cells the formats disagree on. `eventsAnswer`: `count` writes the counts
- * of cols. 6 and 7 and sums them in the TOTAL row; `mark` writes an X under Da or Nu and leaves
- * those TOTAL cells out.
+ * How a format fills the cells the formats disagree on. `marks`: null writes the counts of cols. 6
+ * and 7 and sums them in the TOTAL row; otherwise `yes` goes under Da or `no` under Nu, and those
+ * TOTAL cells stay out. `beneficiary`: the client's name, or its name and registered office.
+ * `cause`, col. 13: `text`, the causes chosen in the FIAMs; `code`, their codes as the FIAM's
+ * box 23 letters them (a.01); `textForOneEvent`, the text for a client with one event and nothing
+ * for several, where the ITM asks for the research reports' numbers, which the app does not keep.
  */
 export const itmReportFormatRules: Record<
   ItmReportFormat,
-  { file: 'docx' | 'xlsx'; eventsAnswer: 'count' | 'mark' }
+  {
+    file: 'docx' | 'xlsx';
+    marks: { yes: string; no: string } | null;
+    beneficiary: 'name' | 'nameAndOffice';
+    cause: 'text' | 'code' | 'textForOneEvent';
+  }
 > = {
-  standard: { file: 'docx', eventsAnswer: 'mark' },
-  timis: { file: 'xlsx', eventsAnswer: 'count' },
-  bihor: { file: 'xlsx', eventsAnswer: 'count' },
-  caras_severin: { file: 'docx', eventsAnswer: 'mark' },
-  brasov: { file: 'docx', eventsAnswer: 'mark' },
+  standard: { file: 'docx', marks: { yes: 'X', no: 'X' }, beneficiary: 'name', cause: 'text' },
+  timis: { file: 'xlsx', marks: null, beneficiary: 'name', cause: 'text' },
+  bihor: { file: 'xlsx', marks: null, beneficiary: 'name', cause: 'textForOneEvent' },
+  caras_severin: {
+    file: 'docx',
+    marks: { yes: 'DA', no: 'NU' },
+    beneficiary: 'nameAndOffice',
+    cause: 'code',
+  },
+  brasov: { file: 'docx', marks: { yes: 'X', no: 'X' }, beneficiary: 'name', cause: 'text' },
 };
 
+export function itmReportEventMarks(
+  format: ItmReportFormat,
+  eventsYes: number | null
+): { yes: string; no: string } | null {
+  const { marks } = itmReportFormatRules[format];
+  if (!marks) return null;
+  return (eventsYes ?? 0) > 0 ? { yes: marks.yes, no: '' } : { yes: '', no: marks.no };
+}
+
 /**
- * A column a format draws from another, so a value typed into it would change nothing: where an
- * X answers Da or Nu, col. 7's X follows col. 6.
+ * A column a format draws from another, so a value typed into it would change nothing: where a
+ * mark answers Da or Nu, col. 7's mark follows col. 6.
  */
 export function isDerivedItmReportColumn(
   format: ItmReportFormat,
   column: ItmReportColumnKey
 ): boolean {
-  return column === 'eventsNo' && itmReportFormatRules[format].eventsAnswer === 'mark';
+  return column === 'eventsNo' && itmReportFormatRules[format].marks !== null;
 }
 
 export type ItmReportColumnKind = 'text' | 'count' | 'hours';
@@ -388,8 +398,8 @@ const countCell = cellOf(itmReportCountSchema).meta({ id: 'ItmReportCountCell' }
 const hoursCell = cellOf(itmReportHoursSchema).meta({ id: 'ItmReportHoursCell' });
 
 /**
- * Counts under Da and Nu in every format; a format whose `eventsAnswer` is `mark` prints an X
- * under Da when the count there is above 0, and under Nu otherwise.
+ * Counts under Da and Nu in every format; a format with `marks` prints its mark
+ * under Da when the count there is above 0, and under Nu otherwise (`itmReportEventMarks`).
  */
 export const itmReportCellsSchema = z.object({
   activities: textCell,
@@ -434,7 +444,7 @@ export type ItmReportRow = z.infer<typeof itmReportRowSchema>;
 
 /** Sums over the included rows. `people` counts the distinct names of col. 14. */
 export const itmReportTotalsSchema = z.object({
-  // Null in a format whose `eventsAnswer` is `mark`: its TOTAL label spans cols. 0–7.
+  // Null in a format with `marks`: its TOTAL label spans cols. 0–7.
   eventsYes: itmReportCountSchema.nullable(),
   eventsNo: itmReportCountSchema.nullable(),
   minorAccidents: itmReportCountSchema,
@@ -493,8 +503,6 @@ export const itmReportSchema = z.object({
   // The one in effect: the chosen one, or `defaultFormat`.
   format: itmReportFormatSchema,
   defaultFormat: itmReportFormatSchema,
-  // What the county's ITM asks for, which may not be built yet; then `defaultFormat` is the standard.
-  countyFormat: itmReportFormatSchema,
   offeredFormats: z.array(itmReportFormatSchema).min(1),
   deadline: z.iso.date(),
   state: itmReportStateSchema,
@@ -572,9 +580,7 @@ const itmReportColumnFillSchema = z.object({
  */
 export const updateItmReportRequestSchema = z
   .object({
-    format: itmReportFormatSchema
-      .refine(isBuiltItmReportFormat, { message: 'This format is not built yet.' })
-      .nullish(),
+    format: z.union([itmReportFormatSchema, z.null()]).optional(),
     reportNumber: z.string().trim().min(1).max(40).nullish(),
     reportDate: z.iso.date().nullish(),
     rows: z.array(itmReportRowChangeSchema).min(1).max(2000).optional(),

@@ -48,12 +48,10 @@ export const itmOf = (countyCode: CountyCode | null) =>
 export function formatOrigin({
   format,
   defaultFormat,
-  countyFormat,
   countyCode,
 }: {
   format: ItmReportFormat;
   defaultFormat: ItmReportFormat;
-  countyFormat: ItmReportFormat;
   countyCode: CountyCode | null;
 }) {
   if (!countyCode) {
@@ -63,11 +61,8 @@ export function formatOrigin({
   if (format !== defaultFormat) {
     return `Ales de tine. După sediul tău, din județul ${county}, modelul ar fi ${formatOptionLabel(defaultFormat)}.`;
   }
-  if (countyFormat === 'standard') {
+  if (defaultFormat === 'standard') {
     return `Ales după sediul tău, din județul ${county}: ITM ${county} nu are un model propriu.`;
-  }
-  if (countyFormat !== defaultFormat) {
-    return `Ales după sediul tău, din județul ${county}. Modelul propriu al ITM ${county} nu este încă în aplicație.`;
   }
   return `Ales după sediul tău, din județul ${county}. Poți alege și modelul standard (anexa nr. 10).`;
 }
@@ -186,15 +181,15 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
   const itm = formatNames[format];
   switch (column) {
     case 'cause':
-      if (format === 'caras_severin') {
-        return `${itm} cere aici codul cauzei din FIAM.`;
+      if (itmReportFormatRules[format].cause === 'code') {
+        return `${itm} cere aici codul cauzei din FIAM, cu litera listei, de exemplu a.01.`;
       }
-      if (format === 'bihor') {
-        return `${itm} cere aici trimiterea la procesul-verbal de cercetare: avizat și înregistrat, cu numărul și data.`;
+      if (itmReportFormatRules[format].cause === 'textForOneEvent') {
+        return `Pentru un singur eveniment, cauza scrisă în FIAM. Pentru mai multe, ${itm} cere aici „conform P.V. cercetare avizat și înregistrat”, cu numărul și data fiecărui proces-verbal.`;
       }
-      return format === 'standard'
-        ? 'Cauza producerii evenimentului, cum e scrisă în FIAM.'
-        : `${itm} cere aici cauza scrisă în FIAM.`;
+      return format === 'timis'
+        ? `${itm} cere aici cauza scrisă în FIAM.`
+        : 'Cauza producerii evenimentului, cum e scrisă în FIAM.';
     case 'controls':
       if (format === 'timis') return `${itm} cere aici tipul controlului din semestru:`;
       if (format === 'bihor') {
@@ -205,12 +200,15 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
       }
       return 'Controalele ITM la client din semestru.';
     case 'eventsYes':
-    case 'eventsNo':
-      return itmReportFormatRules[format].eventsAnswer === 'mark'
-        ? 'În fișier apare un X la Da, dacă au fost evenimente, altfel la Nu.'
-        : column === 'eventsNo'
-          ? `${itm} cere aici mereu 0.`
-          : 'Suma coloanelor 8–12.';
+    case 'eventsNo': {
+      const { marks } = itmReportFormatRules[format];
+      if (marks) {
+        return marks.yes === marks.no
+          ? `În fișier apare un ${marks.yes} la Da, dacă au fost evenimente, altfel la Nu.`
+          : `În fișier apare ${marks.yes} la Da, dacă au fost evenimente, altfel ${marks.no} la Nu.`;
+      }
+      return column === 'eventsNo' ? `${itm} cere aici mereu 0.` : 'Suma coloanelor 8–12.';
+    }
     default:
       return null;
   }

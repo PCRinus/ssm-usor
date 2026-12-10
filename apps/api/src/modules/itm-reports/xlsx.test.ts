@@ -1,4 +1,4 @@
-import { itmWorkbookTemplate } from '@ssm-usor/document-engine';
+import { itmReportSignatureLabels, itmWorkbookTemplate } from '@ssm-usor/document-engine';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
@@ -200,5 +200,86 @@ describe('the Timiș template', () => {
     expect(filled.merges).toContain('P23:R23');
     expect(filled.names['_xlnm.Print_Area']).toBe("'MODEL RAPORT'!$A$1:$R$23");
     expect(filled.names['_xlnm.Print_Titles']).toBe("'MODEL RAPORT'!$12:$15");
+  });
+});
+
+describe('the Bihor template', () => {
+  const header = {
+    serviceName: 'Exemplu Prevenție SRL',
+    reportNumber: '12',
+    reportDate: '08.07.2026',
+    locality: 'Oradea',
+    address: 'Str. Exemplului nr. 1',
+    county: 'Bihor',
+    postalCode: '410001',
+    phone: '0259 000 000',
+    fax: '',
+    email: 'contact@example.ro',
+    cui: 'RO10000008',
+    tradeRegisterNumber: 'J05/100/2020',
+    tradeRegisterDate: '01.02.2020',
+    certificateNumber: '7',
+    certificateDate: '03.04.2021',
+    legalRepresentative: 'Administrator, Ion Exemplu',
+    headOfServiceName: 'Dana Rusu',
+  };
+  const client = (number: number, workAccidents: number) => ({
+    number,
+    activities: '1;7',
+    beneficiary: `Client Exemplu ${number} SRL`,
+    caen: '0119',
+    employees: 10,
+    participants: 8,
+    eventsYes: workAccidents,
+    eventsNo: 0,
+    minorAccidents: 0,
+    workAccidents,
+    commuteAccidents: 0,
+    dangerousIncidents: 0,
+    occupationalDiseases: 0,
+    cause: '',
+    people: 'Dana Rusu',
+    hours: 4.5,
+    controls: '',
+    remarks: '',
+  });
+
+  it('fills the header, the client rows, the TOTAL row and the signatures', () => {
+    const filled = read(
+      fillWorkbook(itmWorkbookTemplate('bihor'), {
+        values: header,
+        rows: [client(1, 0), client(2, 1), client(3, 0)],
+      })
+    );
+    expect(filled.sheet).not.toContain('{{');
+    expect(filled.cells.get('A1')?.text).toBe('Nr. 12 / 08.07.2026 *1)');
+    expect(filled.cells.get('A3')?.text).toBe('CUI: RO10000008');
+    expect(filled.cells.get('A5')?.text).toBe(
+      'Codul poştal: 410001   Telefon: 0259 000 000   Fax:    E-mail: contact@example.ro'
+    );
+    expect(filled.cells.get('B17')?.text).toBe('1;7');
+    expect(filled.cells.get('D17')?.text).toBe('0119');
+    expect(filled.cells.get('A19')?.text).toBe('TOTAL:');
+    expect(filled.merges).toContain('A19:D19');
+    expect(filled.cells.get('E19')).toMatchObject({ formula: 'SUM(E16:E18)', value: '30' });
+    expect(filled.cells.get('F19')).toMatchObject({ formula: 'SUM(F16:F18)', value: '24' });
+    expect(filled.cells.get('G19')).toMatchObject({ formula: 'SUM(G16:G18)', value: '1' });
+    expect(filled.cells.get('P19')).toMatchObject({ formula: 'SUM(P16:P18)', value: '13.5' });
+    expect(filled.cells.get('O19')?.text).toBeUndefined();
+    expect(filled.cells.get('A21')?.text).toBe('Titularul certificatului *3)');
+    expect(filled.cells.get('A22')?.text).toBe('Administrator, Ion Exemplu');
+    expect(filled.merges).toContain('A23:R24');
+    expect(filled.cells.get('E25')?.text).toBe('Dana Rusu');
+    expect(filled.names['_xlnm.Print_Area']).toBe("'Draft'!$A$1:$R$40");
+    expect(filled.names['_xlnm.Print_Titles']).toBe("'Draft'!$12:$15");
+  });
+});
+
+describe('the signature labels', () => {
+  it.each(['timis', 'bihor'] as const)('are the ones the %s workbook prints', (format) => {
+    const sheet = strFromU8(unzipSync(itmWorkbookTemplate(format))['xl/worksheets/sheet1.xml']!);
+    const { holder, head } = itmReportSignatureLabels[format];
+    expect(sheet).toContain(`>${holder.join('\n')}</t>`);
+    expect(sheet).toContain(`>${head.join('\n')}</t>`);
   });
 });

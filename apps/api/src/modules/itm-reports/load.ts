@@ -8,7 +8,7 @@ import {
 } from '@ssm-usor/contracts';
 
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
-import type { ItmReportSources, ReportClient } from './compute';
+import { countyOf, type ItmReportSources, type ReportClient } from './compute';
 
 const countedTypeKeys = [
   ...Object.entries(art15PointsByDocumentType)
@@ -23,7 +23,7 @@ function clientsWithFirstWork(db: DataClient, lastDay: string, before: string) {
   return db
     .from('clients')
     .select(
-      `id, legal_name, caen_code, archived_at,
+      `id, legal_name, caen_code, archived_at, address_line, locality, county_code,
       service_contracts(start_date, duration_months, renews_automatically),
       trainings!trainings_client_id_fkey(held_on),
       test_results!test_results_client_id_fkey(taken_on),
@@ -74,6 +74,11 @@ function toReportClient(row: ClientRow): ReportClient {
     legalName: row.legal_name,
     caenCode: row.caen_code,
     archivedAt: row.archived_at,
+    office: {
+      addressLine: row.address_line,
+      locality: row.locality,
+      countyCode: countyOf(row.county_code),
+    },
     contract: contract
       ? {
           startDate: contract.start_date,

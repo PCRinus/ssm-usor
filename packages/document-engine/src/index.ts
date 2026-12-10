@@ -34,7 +34,11 @@ export {
   type FiamContext,
   fiamTypeKeys,
 } from './fiam';
-export { type ItmWorkbookFormat, itmWorkbookTemplate } from './itm-report-templates';
+export {
+  itmReportSignatureLabels,
+  type ItmWorkbookFormat,
+  itmWorkbookTemplate,
+} from './itm-report-templates';
 export { printableDocx } from './printable';
 export * from './render';
 export {

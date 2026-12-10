@@ -1,9 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { countyCodes } from './counties';
 import {
-  builtItmReportFormats,
-  countyItmReportFormat,
   defaultItmReportFormat,
   formatArt15Points,
   isValidItmReportValue,
@@ -11,6 +8,7 @@ import {
   itmReportColumnKeys,
   itmReportColumns,
   itmReportDeadline,
+  itmReportEventMarks,
   type ItmReportFillableColumnKey,
   itmReportFillableColumns,
   itmReportFormatRules,
@@ -84,39 +82,62 @@ describe('semesters', () => {
 
 describe('formats', () => {
   it('follows the county of the registered office', () => {
-    expect(countyItmReportFormat('TM')).toBe('timis');
-    expect(['BH', 'IS', 'NT'].map((county) => countyItmReportFormat(county as 'BH'))).toEqual([
+    expect(defaultItmReportFormat('TM')).toBe('timis');
+    expect(['BH', 'IS', 'NT'].map((county) => defaultItmReportFormat(county as 'BH'))).toEqual([
       'bihor',
       'bihor',
       'bihor',
     ]);
-    expect(countyItmReportFormat('CS')).toBe('caras_severin');
-    expect(countyItmReportFormat('BV')).toBe('brasov');
-    expect(countyItmReportFormat('CV')).toBe('brasov');
-    expect(countyItmReportFormat('CJ')).toBe('standard');
-    expect(countyItmReportFormat(null)).toBe('standard');
-  });
-
-  it('falls back to the standard until the county format is built', () => {
-    expect(builtItmReportFormats).toEqual(['standard', 'timis']);
-    expect(defaultItmReportFormat('TM')).toBe('timis');
-    expect(defaultItmReportFormat('BH')).toBe('standard');
-    expect(defaultItmReportFormat('BV')).toBe('standard');
-    for (const county of countyCodes) {
-      expect(builtItmReportFormats).toContain(defaultItmReportFormat(county));
-    }
+    expect(defaultItmReportFormat('CS')).toBe('caras_severin');
+    expect(defaultItmReportFormat('BV')).toBe('brasov');
+    expect(defaultItmReportFormat('CV')).toBe('brasov');
+    expect(defaultItmReportFormat('CJ')).toBe('standard');
+    expect(defaultItmReportFormat(null)).toBe('standard');
   });
 
   it('offers the default and the standard', () => {
     expect(offeredItmReportFormats('TM')).toEqual(['timis', 'standard']);
     expect(offeredItmReportFormats('CJ')).toEqual(['standard']);
-    expect(offeredItmReportFormats('BH')).toEqual(['standard']);
+    expect(offeredItmReportFormats('IS')).toEqual(['bihor', 'standard']);
+    expect(offeredItmReportFormats('CS')).toEqual(['caras_severin', 'standard']);
+    expect(offeredItmReportFormats('CV')).toEqual(['brasov', 'standard']);
   });
 
   it('has rules for every format', () => {
     expect(Object.keys(itmReportFormatRules).sort()).toEqual([...itmReportFormats].sort());
-    expect(itmReportFormatRules.standard.eventsAnswer).toBe('mark');
-    expect(itmReportFormatRules.timis).toEqual({ file: 'xlsx', eventsAnswer: 'count' });
+    expect(itmReportFormatRules.standard.marks).toEqual({ yes: 'X', no: 'X' });
+    expect(itmReportFormatRules.timis).toEqual({
+      file: 'xlsx',
+      marks: null,
+      beneficiary: 'name',
+      cause: 'text',
+    });
+    expect(itmReportFormatRules.bihor).toEqual({
+      file: 'xlsx',
+      marks: null,
+      beneficiary: 'name',
+      cause: 'textForOneEvent',
+    });
+    expect(itmReportFormatRules.brasov).toEqual({
+      file: 'docx',
+      marks: { yes: 'X', no: 'X' },
+      beneficiary: 'name',
+      cause: 'text',
+    });
+    expect(itmReportFormatRules.caras_severin).toEqual({
+      file: 'docx',
+      marks: { yes: 'DA', no: 'NU' },
+      beneficiary: 'nameAndOffice',
+      cause: 'code',
+    });
+  });
+
+  it('marks Da or Nu by whether col. 6 counts an event', () => {
+    expect(itmReportEventMarks('standard', 2)).toEqual({ yes: 'X', no: '' });
+    expect(itmReportEventMarks('standard', 0)).toEqual({ yes: '', no: 'X' });
+    expect(itmReportEventMarks('caras_severin', 1)).toEqual({ yes: 'DA', no: '' });
+    expect(itmReportEventMarks('caras_severin', null)).toEqual({ yes: '', no: 'NU' });
+    expect(itmReportEventMarks('timis', 3)).toBeNull();
   });
 });
 
@@ -227,9 +248,8 @@ describe('updateItmReportRequestSchema', () => {
     expect(updateItmReportRequestSchema.parse(request)).toEqual(request);
   });
 
-  it('refuses an empty change, a format not built and a value that does not fit its column', () => {
+  it('refuses an empty change and a value that does not fit its column', () => {
     expect(updateItmReportRequestSchema.safeParse({}).success).toBe(false);
-    expect(updateItmReportRequestSchema.safeParse({ format: 'bihor' }).success).toBe(false);
     const cells = updateItmReportRequestSchema.safeParse({
       cells: [{ action: 'set', clientId, column: 'hours', value: 'multe' }],
     });

@@ -210,17 +210,28 @@ export function fiamShiftLength(hours: number | null) {
   return null;
 }
 
-const fiamCauseLists = [
-  'workerCauses',
-  'equipmentCauses',
-  'taskCauses',
-  'environmentCauses',
-] as const;
+// The FIAM's box 23 and its lists a–d: a code repeats across them, so a printed code carries its
+// letter.
+const fiamCauseLists = {
+  workerCauses: 'a',
+  equipmentCauses: 'b',
+  taskCauses: 'c',
+  environmentCauses: 'd',
+} as const;
+
+function chosenCauses(answers: WorkAccidentFiamAnswers[]) {
+  return (Object.entries(fiamCauseLists) as [keyof typeof fiamCauseLists, string][]).flatMap(
+    ([list, letter]) =>
+      fiamCodeLists[list]
+        .filter((option) => answers.some((entry) => entry[list]?.includes(fiamOptionKey(option))))
+        .map((option) => ({ ...option, letter }))
+  );
+}
 
 export function fiamCauseLabels(...answers: WorkAccidentFiamAnswers[]): string[] {
-  return fiamCauseLists.flatMap((list) =>
-    fiamCodeLists[list]
-      .filter((option) => answers.some((entry) => entry[list]?.includes(fiamOptionKey(option))))
-      .map(({ label }) => label)
-  );
+  return chosenCauses(answers).map(({ label }) => label);
+}
+
+export function fiamCauseCodes(...answers: WorkAccidentFiamAnswers[]): string[] {
+  return chosenCauses(answers).map(({ letter, code }) => `${letter}.${code}`);
 }
