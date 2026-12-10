@@ -21,27 +21,168 @@ import os
 import zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SHEET = 'MODEL RAPORT'
 STAMP = (2026, 12, 10, 0, 0, 0)
-
-# The model's widths in 1/256 of a character, columns A–R as report columns 0–17. Da, Nu and
-# Observații are a little wider than the model's, whose labels LibreOffice cut off. Cauza
-# evenimentului takes width from Activitatea and Beneficiarul, so that a FIAM cause's longest
-# words („necorespunzătoare”) fit on a line instead of breaking.
-WIDTHS = [1024, 4800, 5600, 1233, 1210, 1210, 1300, 1300, 1163, 1163, 1140, 1024, 977, 3911, 5073, 1652, 3118, 2400]
 COLUMNS = [chr(ord('A') + index) for index in range(18)]
-
-FONTS = [
-    ('Times New Roman', 9, False),
-    ('Times New Roman', 9, True),
-    ('Times New Roman', 8, False),
-]
 
 THIN = 1
 # A comma before the decimals wherever the file is opened or converted, as the ITM reads it.
 ROMANIAN_NUMBER = 164
+
+# Each format's two signature labels, line by line, exactly as its template prints them. Signing
+# finds them on the converted pages of an Excel format, where the rows above move them.
+SIGNATURE_LABELS = {
+    'standard': {
+        'holder': ['Titularul certificatului*3)'],
+        'head': ['Conducătorul serviciului extern', 'de prevenire și protecție*4)'],
+    },
+    'timis': {
+        'holder': ['Titularul certificatului *3)'],
+        'head': ['Conducătorul serviciului extern'],
+    },
+    'bihor': {
+        'holder': ['Titularul certificatului *3)'],
+        'head': ['Conducătorul serviciului extern', 'de prevenire şi protecţie *4)'],
+    },
+}
+
+ROW_FIELDS = [
+    'number', 'activities', 'beneficiary', 'caen', 'employees', 'participants', 'eventsYes', 'eventsNo',
+    'minorAccidents', 'workAccidents', 'commuteAccidents', 'dangerousIncidents', 'occupationalDiseases',
+    'cause', 'people', 'hours', 'controls', 'remarks',
+]
+
+
+def escape(text):
+    return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+class Sheet:
+    """One worksheet of inline strings, its cells kept by row and column."""
+
+    def __init__(self, styles):
+        self.index = {name: index for index, name in enumerate(styles)}
+        self.rows = {}
+        self.merges = []
+
+    def put(self, row, column, cell):
+        self.rows.setdefault(row, {})[column] = cell
+
+    def text(self, row, column, value, style, through=None):
+        self.put(row, column, (f'<c r="{column}{row}" s="{self.index[style]}" t="inlineStr"><is>'
+                               f'<t xml:space="preserve">{escape(value)}</t></is></c>'))
+        if through:
+            self.merges.append(f'{column}{row}:{through}')
+
+    def number(self, row, column, value, style):
+        self.put(row, column, f'<c r="{column}{row}" s="{self.index[style]}"><v>{value}</v></c>')
+
+    def formula(self, row, column, formula, style):
+        self.put(row, column, f'<c r="{column}{row}" s="{self.index[style]}"><f>{formula}</f><v>0</v></c>')
+
+    def empty(self, row, column, style):
+        self.put(row, column, f'<c r="{column}{row}" s="{self.index[style]}"/>')
+
+    def xml(self, *, widths, heights, last_row, default_height, margins):
+        row_xml = []
+        for number in sorted(set(self.rows) | set(heights)):
+            height = f' ht="{heights[number] / 20:g}" customHeight="1"' if number in heights else ''
+            cells = self.rows.get(number, {})
+            row_xml.append(f'<row r="{number}"{height}>{"".join(cells[column] for column in COLUMNS if column in cells)}</row>')
+        columns = ''.join(
+            f'<col min="{index + 1}" max="{index + 1}" width="{width / 256:.4g}" customWidth="1"/>'
+            for index, width in enumerate(widths)
+        )
+        merges = ''.join(f'<mergeCell ref="{ref}"/>' for ref in self.merges)
+        return (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+            f'<dimension ref="A1:R{last_row}"/>'
+            '<sheetViews><sheetView workbookViewId="0" zoomScale="100"/></sheetViews>'
+            f'<sheetFormatPr defaultRowHeight="{default_height}"/>'
+            f'<cols>{columns}</cols>'
+            f'<sheetData>{"".join(row_xml)}</sheetData>'
+            f'<mergeCells count="{len(self.merges)}">{merges}</mergeCells>'
+            '<printOptions horizontalCentered="1"/>'
+            f'<pageMargins {margins}/>'
+            '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+            '</worksheet>'
+        )
+
+
+def styles_xml(fonts, styles):
+    """`fonts`: (name, size, bold, family); `styles`: (font, border, horizontal, vertical, wrap,
+    rotation, number format) by name."""
+    font_xml = ''.join(
+        f'<font>{"<b/>" if bold else ""}<sz val="{size}"/><name val="{name}"/><family val="{family}"/>'
+        '<charset val="238"/></font>'
+        for name, size, bold, family in fonts
+    )
+    side = '<{0} style="thin"><color indexed="64"/></{0}>'
+    borders = (
+        '<border><left/><right/><top/><bottom/><diagonal/></border>'
+        f'<border>{"".join(side.format(name) for name in ("left", "right", "top", "bottom"))}<diagonal/></border>'
+    )
+    xfs = []
+    for font, border, horizontal, vertical, wrap, rotation, number_format in styles.values():
+        alignment = ''.join([
+            f' horizontal="{horizontal}"' if horizontal else '',
+            f' vertical="{vertical}"' if vertical else '',
+            ' wrapText="1"' if wrap else '',
+            f' textRotation="{rotation}"' if rotation else '',
+        ])
+        xfs.append(
+            f'<xf numFmtId="{number_format}" fontId="{font}" fillId="0" borderId="{border}" xfId="0"'
+            f'{" applyNumberFormat=\"1\"" if number_format else ""} applyFont="1"'
+            f'{" applyBorder=\"1\"" if border else ""}'
+            + (f' applyAlignment="1"><alignment{alignment}/></xf>' if alignment else '/>')
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<numFmts count="1"><numFmt numFmtId="{ROMANIAN_NUMBER}" formatCode="[$-418]General"/></numFmts>'
+        f'<fonts count="{len(fonts)}">{font_xml}</fonts>'
+        '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+        f'<borders count="2">{borders}</borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        f'<cellXfs count="{len(xfs)}">{"".join(xfs)}</cellXfs>'
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+        '</styleSheet>'
+    )
+
+
+def workbook_xml(sheet_name, last_row, title_rows):
+    quoted = f"'{sheet_name}'"
+    first, last = title_rows
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<bookViews><workbookView/></bookViews>'
+        f'<sheets><sheet name="{sheet_name}" sheetId="1" r:id="rId1"/></sheets>'
+        '<definedNames>'
+        f'<definedName name="_xlnm.Print_Area" localSheetId="0">{quoted}!$A$1:$R${last_row}</definedName>'
+        f'<definedName name="_xlnm.Print_Titles" localSheetId="0">{quoted}!${first}:${last}</definedName>'
+        '</definedNames>'
+        # A sheet edited by hand adds up again when it is opened.
+        '<calcPr calcId="191029" fullCalcOnLoad="1"/>'
+        '</workbook>'
+    )
+
+
+# The Timiș model's widths in 1/256 of a character, columns A–R as report columns 0–17. Da, Nu and
+# Observații are a little wider than the model's, whose labels LibreOffice cut off. Cauza
+# evenimentului takes width from Activitatea and Beneficiarul, so that a FIAM cause's longest
+# words („necorespunzătoare”) fit on a line instead of breaking.
+TIMIS_WIDTHS = [1024, 4800, 5600, 1233, 1210, 1210, 1300, 1300, 1163, 1163, 1140, 1024, 977, 3911, 5073, 1652, 3118, 2400]
+TIMIS_FONTS = [
+    ('Times New Roman', 9, False, 1),
+    ('Times New Roman', 9, True, 1),
+    ('Times New Roman', 8, False, 1),
+]
 # (font, border, horizontal, vertical, wrap, rotation, number format)
-STYLES = {
+TIMIS_STYLES = {
     'plain': (0, 0, None, None, False, 0, 0),
     'header': (0, 0, 'left', 'center', False, 0, 0),
     'title': (1, 0, 'center', 'center', False, 0, 0),
@@ -57,76 +198,36 @@ STYLES = {
     'signature': (0, 0, 'left', 'center', False, 0, 0),
     'signature_centred': (0, 0, 'center', 'center', False, 0, 0),
 }
-STYLE_INDEX = {name: index for index, name in enumerate(STYLES)}
-
-HEAD_ROWS = (12, 13, 14)
-NUMBERS_ROW = 15
-CLIENT_ROW = 16
-TOTAL_ROW = 17
-SIGNATURE_LABELS_ROW = 19
-SIGNATURE_NAMES_ROW = 21
-
-ROW_CELLS = [
-    ('number', 'row_count'), ('activities', 'row_text'), ('beneficiary', 'row_text'),
-    ('caen', 'row_code'), ('employees', 'row_count'), ('participants', 'row_count'),
-    ('eventsYes', 'row_count'), ('eventsNo', 'row_count'), ('minorAccidents', 'row_count'),
-    ('workAccidents', 'row_count'), ('commuteAccidents', 'row_count'),
-    ('dangerousIncidents', 'row_count'), ('occupationalDiseases', 'row_count'),
-    ('cause', 'row_text'), ('people', 'row_text'), ('hours', 'row_count'),
-    ('controls', 'row_text'), ('remarks', 'row_text'),
+TIMIS_ROW_STYLES = [
+    'row_count', 'row_text', 'row_text', 'row_code', 'row_count', 'row_count', 'row_count', 'row_count',
+    'row_count', 'row_count', 'row_count', 'row_count', 'row_count', 'row_text', 'row_text', 'row_count',
+    'row_text', 'row_text',
 ]
 
 
-def escape(text):
-    return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+def timis_sheet():
+    sheet = Sheet(TIMIS_STYLES)
+    head_rows = first, middle, last = (12, 13, 14)
+    numbers_row, client_row, total_row = 15, 16, 17
+    labels_row, names_row = 19, 21
+    text = sheet.text
 
-
-def text_cell(reference, text, style):
-    return (f'<c r="{reference}" s="{STYLE_INDEX[style]}" t="inlineStr"><is><t xml:space="preserve">'
-            f'{escape(text)}</t></is></c>')
-
-
-def number_cell(reference, value, style):
-    return f'<c r="{reference}" s="{STYLE_INDEX[style]}"><v>{value}</v></c>'
-
-
-def formula_cell(reference, formula, style):
-    return f'<c r="{reference}" s="{STYLE_INDEX[style]}"><f>{formula}</f><v>0</v></c>'
-
-
-def empty_cell(reference, style):
-    return f'<c r="{reference}" s="{STYLE_INDEX[style]}"/>'
-
-
-def sheet_xml():
-    rows = {}
-    merges = []
-
-    def put(row, column, cell):
-        rows.setdefault(row, {})[column] = cell
-
-    def text(row, column, value, style='header', through=None):
-        put(row, column, text_cell(f'{column}{row}', value, style))
-        if through:
-            merges.append(f'{column}{row}:{through}')
-
-    text(1, 'A', 'ANEXA 10 la normele metodologice', through='R1')
-    text(2, 'A', 'Denumirea: {{serviceName}}', through='N2')
-    text(2, 'O', 'Nr {{reportNumber}} /{{reportDate}} *1)', through='R2')
-    text(3, 'A', 'Loc. {{locality}}, {{address}}, județ {{county}}', through='R3')
+    text(1, 'A', 'ANEXA 10 la normele metodologice', 'header', through='R1')
+    text(2, 'A', 'Denumirea: {{serviceName}}', 'header', through='N2')
+    text(2, 'O', 'Nr {{reportNumber}} /{{reportDate}} *1)', 'header', through='R2')
+    text(3, 'A', 'Loc. {{locality}}, {{address}}, județ {{county}}', 'header', through='R3')
     text(4, 'A', 'Codul poştal: {{postalCode}} , Telefon: {{phone}}……Fax: {{fax}}……Adresă de email: {{email}}',
-         through='R4')
-    text(5, 'A', 'Cod unic de înregistrare: {{cui}}', through='R5')
+         'header', through='R4')
+    text(5, 'A', 'Cod unic de înregistrare: {{cui}}', 'header', through='R5')
     text(6, 'A', 'Nr. inregistrare în Registrul comerţului: {{tradeRegisterNumber}} din data {{tradeRegisterDate}}',
-         through='R6')
-    text(7, 'A', 'Certificat de abilitare nr. {{certificateNumber}} din {{certificateDate}}', through='R7')
+         'header', through='R6')
+    text(7, 'A', 'Certificat de abilitare nr. {{certificateNumber}} din {{certificateDate}}', 'header', through='R7')
     text(9, 'A', 'RAPORT DE ACTIVITATE SEMESTRIAL', 'title', through='R9')
-    text(10, 'A', 'Semestrul {{semesterNumber}} /{{year}}', through='R10')
+    text(10, 'A', 'Semestrul {{semesterNumber}} /{{year}}', 'header', through='R10')
 
-    first, middle, last = HEAD_ROWS
-    for row in HEAD_ROWS:
+    for row in head_rows:
         for column in COLUMNS:
-            put(row, column, empty_cell(f'{column}{row}', 'head'))
+            sheet.empty(row, column, 'head')
 
     def head(column, value, through=None, row=first, style='head'):
         text(row, column, value, style, through)
@@ -152,106 +253,183 @@ def sheet_xml():
         head(column, label, row=last, style='head_turned')
 
     for index, column in enumerate(COLUMNS):
-        put(NUMBERS_ROW, column, number_cell(f'{column}{NUMBERS_ROW}', index, 'number'))
+        sheet.number(numbers_row, column, index, 'number')
 
-    for column, (name, style) in zip(COLUMNS, ROW_CELLS):
-        put(CLIENT_ROW, column, text_cell(f'{column}{CLIENT_ROW}', f'{{{{row.{name}}}}}', style))
+    for column, name, style in zip(COLUMNS, ROW_FIELDS, TIMIS_ROW_STYLES):
+        text(client_row, column, f'{{{{row.{name}}}}}', style)
 
     for column in COLUMNS:
-        put(TOTAL_ROW, column, empty_cell(f'{column}{TOTAL_ROW}', 'blank_border'))
-    text(TOTAL_ROW, 'C', 'TOTAL', 'total_label')
+        sheet.empty(total_row, column, 'blank_border')
+    text(total_row, 'C', 'TOTAL', 'total_label')
     for column in 'GHIJKLM':
-        put(TOTAL_ROW, column, formula_cell(f'{column}{TOTAL_ROW}', f'SUM({column}{CLIENT_ROW}:{column}{CLIENT_ROW})', 'total'))
-    text(TOTAL_ROW, 'O', '{{totals.people}}', 'total')
-    put(TOTAL_ROW, 'P', formula_cell(f'P{TOTAL_ROW}', f'SUM(P{CLIENT_ROW}:P{CLIENT_ROW})', 'total'))
+        sheet.formula(total_row, column, f'SUM({column}{client_row}:{column}{client_row})', 'total')
+    text(total_row, 'O', '{{totals.people}}', 'total')
+    sheet.formula(total_row, 'P', f'SUM(P{client_row}:P{client_row})', 'total')
 
-    text(SIGNATURE_LABELS_ROW, 'B', 'Titularul certificatului *3)', 'signature')
-    text(SIGNATURE_LABELS_ROW, 'P', 'Conducătorul serviciului extern', 'signature_centred', f'R{SIGNATURE_LABELS_ROW}')
-    text(SIGNATURE_NAMES_ROW, 'C', '{{legalRepresentative}}', 'signature')
-    text(SIGNATURE_NAMES_ROW, 'P', '{{headOfServiceName}}', 'signature_centred', f'R{SIGNATURE_NAMES_ROW}')
+    labels = SIGNATURE_LABELS['timis']
+    text(labels_row, 'B', labels['holder'][0], 'signature')
+    text(labels_row, 'P', labels['head'][0], 'signature_centred', f'R{labels_row}')
+    text(names_row, 'C', '{{legalRepresentative}}', 'signature')
+    text(names_row, 'P', '{{headOfServiceName}}', 'signature_centred', f'R{names_row}')
 
-    heights = {first: 255, middle: 1095, last: 1710}
-    row_xml = []
-    for number in sorted(rows):
-        height = f' ht="{heights[number] / 20:g}" customHeight="1"' if number in heights else ''
-        cells = ''.join(rows[number][column] for column in COLUMNS if column in rows[number])
-        row_xml.append(f'<row r="{number}"{height}>{cells}</row>')
-    columns = ''.join(
-        f'<col min="{index + 1}" max="{index + 1}" width="{width / 256:.4g}" customWidth="1"/>'
-        for index, width in enumerate(WIDTHS)
-    )
-    return (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
-        f'<dimension ref="A1:R{SIGNATURE_NAMES_ROW}"/>'
-        '<sheetViews><sheetView workbookViewId="0" zoomScale="100"/></sheetViews>'
-        '<sheetFormatPr defaultRowHeight="12"/>'
-        f'<cols>{columns}</cols>'
-        f'<sheetData>{"".join(row_xml)}</sheetData>'
-        f'<mergeCells count="{len(merges)}">{"".join(f"<mergeCell ref=\"{ref}\"/>" for ref in merges)}</mergeCells>'
-        '<printOptions horizontalCentered="1"/>'
-        '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
-        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
-        '</worksheet>'
-    )
+    return {
+        'name': 'MODEL RAPORT',
+        'title_rows': (first, numbers_row),
+        'last_row': names_row,
+        'styles': styles_xml(TIMIS_FONTS, TIMIS_STYLES),
+        'sheet': sheet.xml(widths=TIMIS_WIDTHS, heights={first: 255, middle: 1095, last: 1710},
+                           last_row=names_row, default_height=12,
+                           margins='left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"'),
+    }
 
 
-def styles_xml():
-    fonts = ''.join(
-        f'<font>{"<b/>" if bold else ""}<sz val="{size}"/><name val="{name}"/><family val="1"/><charset val="238"/></font>'
-        for name, size, bold in FONTS
-    )
-    side = '<{0} style="thin"><color indexed="64"/></{0}>'
-    borders = (
-        '<border><left/><right/><top/><bottom/><diagonal/></border>'
-        f'<border>{"".join(side.format(name) for name in ("left", "right", "top", "bottom"))}<diagonal/></border>'
-    )
-    xfs = []
-    for font, border, horizontal, vertical, wrap, rotation, number_format in STYLES.values():
-        alignment = ''.join([
-            f' horizontal="{horizontal}"' if horizontal else '',
-            f' vertical="{vertical}"' if vertical else '',
-            ' wrapText="1"' if wrap else '',
-            f' textRotation="{rotation}"' if rotation else '',
-        ])
-        xfs.append(
-            f'<xf numFmtId="{number_format}" fontId="{font}" fillId="0" borderId="{border}" xfId="0"'
-            f'{" applyNumberFormat=\"1\"" if number_format else ""} applyFont="1"'
-            f'{" applyBorder=\"1\"" if border else ""}'
-            + (f' applyAlignment="1"><alignment{alignment}/></xf>' if alignment else '/>')
-        )
-    return (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        f'<numFmts count="1"><numFmt numFmtId="{ROMANIAN_NUMBER}" formatCode="[$-418]General"/></numFmts>'
-        f'<fonts count="{len(FONTS)}">{fonts}</fonts>'
-        '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
-        f'<borders count="2">{borders}</borders>'
-        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        f'<cellXfs count="{len(xfs)}">{"".join(xfs)}</cellXfs>'
-        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-        '</styleSheet>'
-    )
+# The widths of the Bihor model's filled example, columns A–R as report columns 0–17, with
+# Activitatea as wide as the blank model has it. Its labels and footnotes keep the model's
+# spellings, as Timiș's do, since the ITM loads the file into its database.
+BIHOR_WIDTHS = [1243, 2998, 3510, 1755, 1170, 1280, 1389, 1316, 2450, 2523, 2523, 2779, 3218, 5888, 2889, 1755, 3181, 1609]
+BIHOR_FONTS = [
+    ('Calibri', 11, False, 2),
+    ('Calibri', 11, True, 2),
+    ('Calibri', 9, False, 2),
+    ('Calibri', 9, True, 2),
+]
+BIHOR_STYLES = {
+    'plain': (0, 0, None, None, False, 0, 0),
+    'header': (1, 0, 'left', 'center', False, 0, 0),
+    'header_right': (1, 0, 'right', 'center', False, 0, 0),
+    'title': (1, 0, 'center', 'center', False, 0, 0),
+    'head': (1, THIN, 'center', 'center', True, 0, 0),
+    'head_turned': (1, THIN, 'center', 'center', True, 90, 0),
+    'number': (0, THIN, 'center', 'center', False, 0, 0),
+    'row_text': (0, THIN, 'left', 'center', True, 0, 0),
+    'row_centred': (0, THIN, 'center', 'center', True, 0, 0),
+    'row_count': (0, THIN, 'center', 'center', False, 0, ROMANIAN_NUMBER),
+    'row_code': (0, THIN, 'center', 'center', False, 0, 49),
+    'total_label': (1, THIN, 'center', 'center', False, 0, 0),
+    'total': (1, THIN, 'center', 'center', False, 0, ROMANIAN_NUMBER),
+    'blank_border': (0, THIN, None, None, False, 0, 0),
+    'signature': (1, 0, 'left', 'center', False, 0, 0),
+    'signature_centred': (1, 0, 'center', 'center', True, 0, 0),
+    'signature_name': (0, 0, 'left', 'center', False, 0, 0),
+    'signature_name_centred': (0, 0, 'center', 'center', False, 0, 0),
+    'legend_title': (3, 0, 'left', 'center', False, 0, 0),
+    'legend': (2, 0, 'left', 'center', True, 0, 0),
+}
+BIHOR_ROW_STYLES = [
+    'row_count', 'row_centred', 'row_centred', 'row_code', 'row_count', 'row_count', 'row_count', 'row_count',
+    'row_count', 'row_count', 'row_count', 'row_count', 'row_count', 'row_text', 'row_centred', 'row_count',
+    'row_centred', 'row_text',
+]
+BIHOR_LEGEND = [
+    ('SEMNIFICAŢIA COLOANELOR DIN TABEL ESTE URMĂTOAREA:', None),
+    ('A = Profilul de activitate, cod CAEN', None),
+    ('B = Numărul total de salariaţi', None),
+    ('C = Numărul de participanţi la activitatea desfăşurată, numarul de persoane beneficiare de activitare.', None),
+    ('*1) Numărul de înregistrare la emitent', None),
+    ('*2) Se vor completa activităţile de prevenire şi protecţie desfăşurate, dintre cele prevăzute la art. 15 (1) '
+     'din normele metodologice, menţionând punctele. În situaţia în care prestarea de servicii se face pe mai multe '
+     'activităţi, acestea se vor cumula într-o singură coloana.', 480),
+    ('*3) Se va specifica funcţia, numele şi prenumele reprezentantului legal, al titularului şi va purta semnătura '
+     'şi ştampila.', None),
+    ('*4) Numele şi prenumele conducătorului şi semnătura.', None),
+    ('*5.1)Daca s-au inregistrat evenimente - dacă DA, se trece numărul de evenimente înregistrate; dacă NU, se trece '
+     'cifra 0(zero).', None),
+    ('*5.2.) Tipul evenimentelor - se vor trece în cifre astfel încât coloana 6= '
+     'col.8+col.9+col10+col.11+col.12+col.17)\nÎn situaţia în care dacă la termenul de raportare există un evniment '
+     'declarat dar nu a fost stabilit caracterul acestuia, va fi evidenţiat acest aspect în rubrica observaţii.', 480),
+    ('*5.3.) Dacă sunt înregistrate mai multe evenimente la cauză se va trece sintagma "conform P.V. cercetare avizat '
+     'şi înregistrat nr./data"', None),
+    ('*6.1) Persoana care a afectuat activitatea - nume/prenume/funcţia.', None),
+    ('*6.2) Timp alocat - se consideră timpul utilizat de persoana care a efectuat activitatea/activităţile '
+     'desfăşurate (nr. de oare X 6 luni)', None),
+    ('*7) Informatii referitoare la controale ale inspectorilor de munca - se va trece numarul şi data procesului '
+     'verbal de control, precum şi numele/prenumele inspectorului de muncă (ultimul control din ultimii 3 ani).', None),
+]
 
 
-def workbook_xml():
-    quoted = f"'{SHEET}'"
-    return (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        '<bookViews><workbookView/></bookViews>'
-        f'<sheets><sheet name="{SHEET}" sheetId="1" r:id="rId1"/></sheets>'
-        '<definedNames>'
-        f'<definedName name="_xlnm.Print_Area" localSheetId="0">{quoted}!$A$1:$R${SIGNATURE_NAMES_ROW}</definedName>'
-        f'<definedName name="_xlnm.Print_Titles" localSheetId="0">{quoted}!${HEAD_ROWS[0]}:${NUMBERS_ROW}</definedName>'
-        '</definedNames>'
-        # A sheet edited by hand adds up again when it is opened.
-        '<calcPr calcId="191029" fullCalcOnLoad="1"/>'
-        '</workbook>'
-    )
+def bihor_sheet():
+    sheet = Sheet(BIHOR_STYLES)
+    head_rows = first, middle, last = (12, 13, 14)
+    numbers_row, client_row, total_row = 15, 16, 17
+    holder_row, holder_name_row, head_row, head_name_row = 19, 20, 21, 23
+    legend_row = 25
+    text = sheet.text
+    # The model's empty rows kept, low, so that a report of one client fits on one page.
+    spacer = 120
+    heights = {8: spacer, 9: spacer, 11: spacer, first: 585, middle: 1150, last: 1100, total_row + 1: spacer,
+               head_name_row + 1: spacer}
+
+    text(1, 'A', 'Nr. {{reportNumber}} / {{reportDate}} *1)', 'header_right', through='R1')
+    text(2, 'A', 'Denumirea: {{serviceName}}', 'header', through='R2')
+    text(3, 'A', 'CUI: {{cui}}', 'header', through='R3')
+    text(4, 'A', 'Sediu: {{address}}, {{locality}}, județ {{county}}', 'header', through='R4')
+    text(5, 'A', 'Codul poştal: {{postalCode}}   Telefon: {{phone}}   Fax: {{fax}}   E-mail: {{email}}', 'header',
+         through='R5')
+    text(6, 'A', 'Nr. înregistrare în Registrul comerţului: {{tradeRegisterNumber}} din data {{tradeRegisterDate}}',
+         'header', through='R6')
+    text(7, 'A', 'Certificat de abilitare nr. {{certificateNumber}} din {{certificateDate}}', 'header', through='R7')
+    text(10, 'A', 'RAPORT DE ACTIVITATE SEMESTRIAL', 'title', through='R10')
+
+    for row in head_rows:
+        for column in COLUMNS:
+            sheet.empty(row, column, 'head')
+
+    def head(column, value, through=None, row=first, style='head'):
+        text(row, column, value, style, through)
+
+    head('A', 'Nr. Crt.', f'A{last}')
+    head('B', 'Activitatea desfasurata\n*2)', f'B{last}')
+    head('C', 'Beneficiarul', f'C{last}')
+    head('D', 'Date referitoare la beneficiar *5)', f'N{first}')
+    head('O', 'Date referitoare la furnizor *6)', f'P{first}')
+    head('Q', 'Informatii referitoare la controale ale inspectorilor de munca *7)', f'Q{last}')
+    head('R', 'Observatii', f'R{last}', style='head_turned')
+    head('D', 'A', f'D{last}', middle)
+    head('E', 'B', f'E{last}', middle)
+    head('F', 'C', f'F{last}', middle)
+    head('G', 'Daca s-au inregistrat evenimente *5.1)', f'H{middle}', middle)
+    head('I', 'Tipul evenimentelor *5.2)', f'N{middle}', middle)
+    head('O', 'Persoana care a afectuat activitatea *6.1)', f'O{last}', middle)
+    head('P', 'Timp alocat *6.2)', f'P{last}', middle)
+    head('G', 'DA', row=last)
+    head('H', 'NU', row=last)
+    for column, label in zip('IJKLMN', ['Accidente usoare', 'Accidente de munca', 'Accidente de traseu sau de circulatie',
+                                        'Incidente periculoase', 'Imbolnaviri profesionale',
+                                        'Cauza evenimentului *5.3)']):
+        head(column, label, row=last)
+
+    for index, column in enumerate(COLUMNS):
+        sheet.number(numbers_row, column, index, 'number')
+
+    for column, name, style in zip(COLUMNS, ROW_FIELDS, BIHOR_ROW_STYLES):
+        text(client_row, column, f'{{{{row.{name}}}}}', style)
+
+    for column in COLUMNS:
+        sheet.empty(total_row, column, 'blank_border')
+    text(total_row, 'A', 'TOTAL:', 'total_label', f'D{total_row}')
+    for column in 'EFGHIJKLMP':
+        sheet.formula(total_row, column, f'SUM({column}{client_row}:{column}{client_row})', 'total')
+
+    labels = SIGNATURE_LABELS['bihor']
+    text(holder_row, 'A', '\n'.join(labels['holder']), 'signature', f'R{holder_row}')
+    text(holder_name_row, 'A', '{{legalRepresentative}}', 'signature_name', f'R{holder_name_row}')
+    text(head_row, 'A', '\n'.join(labels['head']), 'signature_centred', f'R{head_row + 1}')
+    text(head_name_row, 'E', '{{headOfServiceName}}', 'signature_name_centred', f'O{head_name_row}')
+
+    for offset, (line, height) in enumerate(BIHOR_LEGEND):
+        row = legend_row + offset
+        text(row, 'A', line, 'legend_title' if offset == 0 else 'legend', f'R{row}')
+        heights[row] = height or 240
+    last_row = legend_row + len(BIHOR_LEGEND) - 1
+
+    return {
+        'name': 'Draft',
+        'title_rows': (first, numbers_row),
+        'last_row': last_row,
+        'styles': styles_xml(BIHOR_FONTS, BIHOR_STYLES),
+        'sheet': sheet.xml(widths=BIHOR_WIDTHS, heights=heights, last_row=last_row, default_height=15,
+                           margins='left="0.4" right="0.2" top="0.4" bottom="0.3" header="0.2" footer="0.2"'),
+    }
 
 
 CONTENT_TYPES = (
@@ -295,16 +473,16 @@ APP = (
 )
 
 
-def timis_workbook():
+def workbook(spec):
     parts = {
         '[Content_Types].xml': CONTENT_TYPES,
         '_rels/.rels': ROOT_RELS,
         'docProps/core.xml': CORE,
         'docProps/app.xml': APP,
-        'xl/workbook.xml': workbook_xml(),
+        'xl/workbook.xml': workbook_xml(spec['name'], spec['last_row'], spec['title_rows']),
         'xl/_rels/workbook.xml.rels': WORKBOOK_RELS,
-        'xl/styles.xml': styles_xml(),
-        'xl/worksheets/sheet1.xml': sheet_xml(),
+        'xl/styles.xml': spec['styles'],
+        'xl/worksheets/sheet1.xml': spec['sheet'],
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as out:
@@ -315,11 +493,15 @@ def timis_workbook():
     return buffer.getvalue()
 
 
+def ts_string(text):
+    return "'" + text.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n') + "'"
+
+
 def write_module(workbooks):
     path = os.path.join(ROOT, 'src', 'itm-report-templates.ts')
     with open(path, 'w', encoding='utf8') as file:
         file.write('// Written by tools/import/build_itm_reports.py.\n\n')
-        file.write("export type ItmWorkbookFormat = 'timis';\n\n")
+        file.write(f"export type ItmWorkbookFormat = {' | '.join(repr(name) for name in workbooks)};\n\n")
         file.write('const encoded: Record<ItmWorkbookFormat, string> = {\n')
         for name, data in workbooks.items():
             text = base64.b64encode(data).decode('ascii')
@@ -328,7 +510,16 @@ def write_module(workbooks):
             file.write('\n'.join(f"    '{line}'{' +' if index < len(lines) - 1 else ','}" for index, line in enumerate(lines)))
             file.write('\n')
         file.write('};\n\nexport function itmWorkbookTemplate(format: ItmWorkbookFormat): Uint8Array {\n')
-        file.write('  return Uint8Array.from(atob(encoded[format]), (char) => char.charCodeAt(0));\n}\n')
+        file.write('  return Uint8Array.from(atob(encoded[format]), (char) => char.charCodeAt(0));\n}\n\n')
+        file.write('/**\n * Each format\'s two signature labels as its template prints them, line by line: the\n'
+                   ' * certificate holder\'s and the head of the external service\'s.\n */\n')
+        file.write('export const itmReportSignatureLabels = {\n')
+        for name, labels in SIGNATURE_LABELS.items():
+            file.write(f'  {name}: {{\n')
+            for slot in ('holder', 'head'):
+                file.write(f"    {slot}: [{', '.join(ts_string(line) for line in labels[slot])}],\n")
+            file.write('  },\n')
+        file.write('} as const;\n')
     print(os.path.relpath(path, ROOT))
 
 
@@ -475,9 +666,10 @@ def signatures():
     def line(left, right, before=0):
         return w_paragraph(w_tab() + w_run(left) + w_tab() + w_run(right), before=before, keep=True, tabs=stops)
 
+    holder, head = SIGNATURE_LABELS['standard']['holder'], SIGNATURE_LABELS['standard']['head']
     return (
-        line('Titularul certificatului*3)', 'Conducătorul serviciului extern', before=240)
-        + line('', 'de prevenire și protecție*4)')
+        line(holder[0], head[0], before=240)
+        + line('', head[1])
         + line('{{header.legalRepresentative}}', '{{header.headOfServiceName}}', before=600)
     )
 
@@ -596,7 +788,7 @@ def standard_document():
 
 def main():
     standard_document()
-    write_module({'timis': timis_workbook()})
+    write_module({'timis': workbook(timis_sheet()), 'bihor': workbook(bihor_sheet())})
 
 
 if __name__ == '__main__':

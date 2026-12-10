@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { documentText } from '@ssm-usor/document-engine';
+import { documentText, itmReportSignatureLabels } from '@ssm-usor/document-engine';
 import { templatesUrl } from '@ssm-usor/document-engine/template-store';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -44,7 +44,9 @@ describe('the standard report template', () => {
       '*2) Se vor completa activitățile de prevenire și protecție desfășurate, dintre cele prevăzute la art. 15 din normele metodologice.'
     );
     expect(text).toMatch(/14\s*15\s*16\s*17/);
-    expect(text).toContain('Conducătorul serviciului extern');
+    for (const line of Object.values(itmReportSignatureLabels.standard).flat()) {
+      expect(text).toContain(line);
+    }
     expect(text).toContain('*4) Numele și prenumele conducătorului și semnătura.');
     expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
   });

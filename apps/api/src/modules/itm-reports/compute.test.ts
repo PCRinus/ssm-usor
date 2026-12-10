@@ -433,6 +433,20 @@ describe('columns', () => {
       });
     });
 
+    it('leaves the cause to type in Bihor’s format when a client had several events', () => {
+      const bihor = (accidentCases: ReportAccidentCase[]) =>
+        rowOf(computeItmReport(sources({ accidentCases }), stored({ format: 'bihor' }))).cells
+          .cause;
+      expect(bihor(cases)).toMatchObject({
+        value: null,
+        source: '4 evenimente: ITM-ul cere aici procesele-verbale de cercetare',
+      });
+      expect(bihor(cases.slice(1, 2))).toMatchObject({
+        value: workerCause!.label,
+        source: 'cauzele alese în FIAM',
+      });
+    });
+
     it('adds the typed occupational diseases to Da, unless Da itself is overridden', () => {
       const input = sources({ accidentCases: cases });
       const typed = (cells: ItmReportOverrides['cells'][string]) =>
@@ -618,14 +632,14 @@ describe('the report', () => {
           legal_name: null,
           postal_code: null,
           email: ' ',
-          county_code: 'BH',
+          county_code: 'BV',
         },
       },
       null
     );
     expect(report.header.organizationName).toBe('Safety');
     expect(report.header.missing).toEqual(['postalCode', 'email']);
-    expect(report).toMatchObject({ format: 'standard', countyFormat: 'bihor' });
+    expect(report).toMatchObject({ format: 'standard', countyFormat: 'brasov' });
   });
 
   it('gives a report with no rows when no client was served', () => {

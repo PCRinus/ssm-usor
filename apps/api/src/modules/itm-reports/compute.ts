@@ -235,6 +235,13 @@ const noteOf: Partial<Record<EventPlace, [string, string]>> = {
   missingPerson: ['persoană dispărută', 'persoane dispărute'],
 };
 
+const columnPlaces: ReadonlySet<EventPlace> = new Set([
+  'minorAccidents',
+  'workAccidents',
+  'commuteAccidents',
+  'dangerousIncidents',
+]);
+
 const eventSource = (count: number) =>
   count === 0 ? 'niciun eveniment în semestru' : `${countOf(count, 'dosar', 'dosare')} în semestru`;
 
@@ -342,6 +349,9 @@ function computeClient(
   const victimCases = placed.filter(({ place }) =>
     ['minorAccidents', 'workAccidents', 'commuteAccidents'].includes(place)
   ).length;
+  const eventCount = placed.filter(({ place }) => columnPlaces.has(place)).length;
+  const causeOnlyForOne =
+    itmReportFormatRules[format].cause === 'textForOneEvent' && eventCount > 1;
   const notes = (Object.entries(noteOf) as [EventPlace, [string, string]][]).flatMap(
     ([place, [one, many]]) => {
       const count = counted(place);
@@ -388,14 +398,19 @@ function computeClient(
     commuteAccidents: events('commuteAccidents'),
     dangerousIncidents: events('dangerousIncidents'),
     occupationalDiseases: { value: null, source: null },
-    cause: {
-      value: causes.length ? causes.join('; ') : null,
-      source: causes.length
-        ? 'cauzele alese în FIAM'
-        : victimCases
-          ? 'nicio cauză aleasă în FIAM'
-          : 'niciun accident al clientului în semestru',
-    },
+    cause: causeOnlyForOne
+      ? {
+          value: null,
+          source: `${countOf(eventCount, 'eveniment', 'evenimente')}: ITM-ul cere aici procesele-verbale de cercetare`,
+        }
+      : {
+          value: causes.length ? causes.join('; ') : null,
+          source: causes.length
+            ? 'cauzele alese în FIAM'
+            : victimCases
+              ? 'nicio cauză aleasă în FIAM'
+              : 'niciun accident al clientului în semestru',
+        },
     people: {
       value: people.length ? people.join(', ') : null,
       source: people.length

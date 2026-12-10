@@ -125,11 +125,14 @@ const eventCounts = [
   'occupationalDiseases',
 ] as const satisfies readonly (keyof ItmReportValues)[];
 
-function timisRow({ values }: ItmReportDocumentRow, index: number): Record<string, WorkbookValue> {
+function workbookRow(
+  { values }: ItmReportDocumentRow,
+  index: number
+): Record<string, WorkbookValue> {
   return {
     ...values,
     number: index + 1,
-    // Timiș counts every event column, 0 when there was none.
+    // Timiș and Bihor count every event column, 0 when there was none.
     ...Object.fromEntries(eventCounts.map((name) => [name, values[name] ?? 0])),
   };
 }
@@ -143,7 +146,14 @@ function timisWorkbook(report: ItmReportDocument) {
       year: String(semester.year),
       'totals.people': report.totals.people,
     },
-    rows: report.rows.map(timisRow),
+    rows: report.rows.map(workbookRow),
+  });
+}
+
+function bihorWorkbook(report: ItmReportDocument) {
+  return fillWorkbook(itmWorkbookTemplate('bihor'), {
+    values: printedHeader(report),
+    rows: report.rows.map(workbookRow),
   });
 }
 
@@ -151,6 +161,7 @@ async function reportFile(report: ItmReportDocument, services: ItmReportServices
   const format = isBuiltItmReportFormat(report.format) ? report.format : 'standard';
   const extension = itmReportFormatRules[format].file;
   if (format === 'timis') return { bytes: timisWorkbook(report), extension };
+  if (format === 'bihor') return { bytes: bihorWorkbook(report), extension };
   const template = await services.readStandardTemplate();
   const { bytes } = merge(template, standardData(report), standardReportTypeKey);
   return { bytes, extension };

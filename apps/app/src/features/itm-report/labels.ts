@@ -189,8 +189,8 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
       if (format === 'caras_severin') {
         return `${itm} cere aici codul cauzei din FIAM.`;
       }
-      if (format === 'bihor') {
-        return `${itm} cere aici trimiterea la procesul-verbal de cercetare: avizat și înregistrat, cu numărul și data.`;
+      if (itmReportFormatRules[format].cause === 'textForOneEvent') {
+        return `Pentru un singur eveniment, cauza scrisă în FIAM. Pentru mai multe, ${itm} cere aici „conform P.V. cercetare avizat și înregistrat”, cu numărul și data fiecărui proces-verbal.`;
       }
       return format === 'standard'
         ? 'Cauza producerii evenimentului, cum e scrisă în FIAM.'

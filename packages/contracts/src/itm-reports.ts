@@ -91,7 +91,7 @@ const itmReportFormatSchema = z.enum(itmReportFormats).meta({ id: 'ItmReportForm
 export type ItmReportFormat = z.infer<typeof itmReportFormatSchema>;
 
 /** The formats with a template today; a county whose format is not among them gets the standard. */
-export const builtItmReportFormats: readonly ItmReportFormat[] = ['standard', 'timis'];
+export const builtItmReportFormats: readonly ItmReportFormat[] = ['standard', 'timis', 'bihor'];
 
 export const isBuiltItmReportFormat = (format: ItmReportFormat) =>
   builtItmReportFormats.includes(format);
@@ -124,17 +124,23 @@ export function offeredItmReportFormats(countyCode: CountyCode | null): ItmRepor
 /**
  * How a format fills the cells the formats disagree on. `eventsAnswer`: `count` writes the counts
  * of cols. 6 and 7 and sums them in the TOTAL row; `mark` writes an X under Da or Nu and leaves
- * those TOTAL cells out.
+ * those TOTAL cells out. `cause`, col. 13: `text`, the causes chosen in the FIAMs;
+ * `textForOneEvent`, the same for a client with one event and nothing for several, where the ITM
+ * asks for the research reports' numbers, which the app does not keep.
  */
 export const itmReportFormatRules: Record<
   ItmReportFormat,
-  { file: 'docx' | 'xlsx'; eventsAnswer: 'count' | 'mark' }
+  {
+    file: 'docx' | 'xlsx';
+    eventsAnswer: 'count' | 'mark';
+    cause: 'text' | 'textForOneEvent';
+  }
 > = {
-  standard: { file: 'docx', eventsAnswer: 'mark' },
-  timis: { file: 'xlsx', eventsAnswer: 'count' },
-  bihor: { file: 'xlsx', eventsAnswer: 'count' },
-  caras_severin: { file: 'docx', eventsAnswer: 'mark' },
-  brasov: { file: 'docx', eventsAnswer: 'mark' },
+  standard: { file: 'docx', eventsAnswer: 'mark', cause: 'text' },
+  timis: { file: 'xlsx', eventsAnswer: 'count', cause: 'text' },
+  bihor: { file: 'xlsx', eventsAnswer: 'count', cause: 'textForOneEvent' },
+  caras_severin: { file: 'docx', eventsAnswer: 'mark', cause: 'text' },
+  brasov: { file: 'docx', eventsAnswer: 'mark', cause: 'text' },
 };
 
 /**

@@ -98,9 +98,13 @@ describe('formats', () => {
   });
 
   it('falls back to the standard until the county format is built', () => {
-    expect(builtItmReportFormats).toEqual(['standard', 'timis']);
+    expect(builtItmReportFormats).toEqual(['standard', 'timis', 'bihor']);
     expect(defaultItmReportFormat('TM')).toBe('timis');
-    expect(defaultItmReportFormat('BH')).toBe('standard');
+    expect(['BH', 'IS', 'NT'].map((county) => defaultItmReportFormat(county as 'BH'))).toEqual([
+      'bihor',
+      'bihor',
+      'bihor',
+    ]);
     expect(defaultItmReportFormat('BV')).toBe('standard');
     for (const county of countyCodes) {
       expect(builtItmReportFormats).toContain(defaultItmReportFormat(county));
@@ -110,13 +114,23 @@ describe('formats', () => {
   it('offers the default and the standard', () => {
     expect(offeredItmReportFormats('TM')).toEqual(['timis', 'standard']);
     expect(offeredItmReportFormats('CJ')).toEqual(['standard']);
-    expect(offeredItmReportFormats('BH')).toEqual(['standard']);
+    expect(offeredItmReportFormats('IS')).toEqual(['bihor', 'standard']);
+    expect(offeredItmReportFormats('BV')).toEqual(['standard']);
   });
 
   it('has rules for every format', () => {
     expect(Object.keys(itmReportFormatRules).sort()).toEqual([...itmReportFormats].sort());
     expect(itmReportFormatRules.standard.eventsAnswer).toBe('mark');
-    expect(itmReportFormatRules.timis).toEqual({ file: 'xlsx', eventsAnswer: 'count' });
+    expect(itmReportFormatRules.timis).toEqual({
+      file: 'xlsx',
+      eventsAnswer: 'count',
+      cause: 'text',
+    });
+    expect(itmReportFormatRules.bihor).toEqual({
+      file: 'xlsx',
+      eventsAnswer: 'count',
+      cause: 'textForOneEvent',
+    });
   });
 });
 
@@ -229,7 +243,7 @@ describe('updateItmReportRequestSchema', () => {
 
   it('refuses an empty change, a format not built and a value that does not fit its column', () => {
     expect(updateItmReportRequestSchema.safeParse({}).success).toBe(false);
-    expect(updateItmReportRequestSchema.safeParse({ format: 'bihor' }).success).toBe(false);
+    expect(updateItmReportRequestSchema.safeParse({ format: 'brasov' }).success).toBe(false);
     const cells = updateItmReportRequestSchema.safeParse({
       cells: [{ action: 'set', clientId, column: 'hours', value: 'multe' }],
     });

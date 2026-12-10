@@ -91,7 +91,7 @@ describe('the standard report', () => {
     expect(text).toMatch(/\|Administrator$/);
   });
 
-  it.each(['bihor', 'caras_severin', 'brasov'] as const)(
+  it.each(['caras_severin', 'brasov'] as const)(
     'stands in for the %s format, which is not built yet',
     async (format) => {
       const rendered = await renderItmReport(report(format), 'file', services());
@@ -147,6 +147,25 @@ describe('the Timiș report', () => {
     const sent = given.converter.convertXlsx.mock.calls[0]![0];
     expect(unzipSync(sent)['xl/worksheets/sheet1.xml']).toBeDefined();
     expect(given.converter.convertDocx).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Bihor report', () => {
+  it('is its workbook, every event column counted, the sums of cols. 4 and 5 in the TOTAL row', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('bihor'), 'file', given);
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.xlsx');
+    expect(given.readStandardTemplate).not.toHaveBeenCalled();
+    const sheet = strFromU8(unzipSync(rendered.bytes)['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('Nr. 118 / 08.07.2026 *1)');
+    expect(sheet).toContain('Sediu: Str. Exemplului nr. 10, Timișoara, județ Timiș');
+    expect(sheet).toContain('E-mail: raportari@example.ro');
+    expect(sheet).toMatch(/<c r="J17" s="\d+"><v>1<\/v><\/c>/);
+    expect(sheet).toMatch(/<c r="H19" s="\d+"><v>0<\/v><\/c>/);
+    expect(sheet).toMatch(/<c r="E20" s="\d+"><f>SUM\(E16:E19\)<\/f><v>61<\/v><\/c>/);
+    expect(sheet).toMatch(/<c r="P20" s="\d+"><f>SUM\(P16:P19\)<\/f><v>20.5<\/v><\/c>/);
+    expect(sheet).toContain('Administrator, Ioana Exemplescu');
+    expect(sheet).not.toContain('{{');
   });
 });
 

@@ -1,6 +1,6 @@
 // Written by tools/import/build_itm_reports.py.
 
-export type ItmWorkbookFormat = 'timis';
+export type ItmWorkbookFormat = 'timis' | 'bihor';
 
 const encoded: Record<ItmWorkbookFormat, string> = {
   timis:
@@ -73,8 +73,111 @@ const encoded: Record<ItmWorkbookFormat, string> = {
     'FAMUAAAACAAAAIpd4EKWiscAAACoAQAAGgAAAAAAAAAAAAAAgAGcBQAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAMU' +
     'AAAACAAAAIpd7MBr9GsCAAAjDQAADQAAAAAAAAAAAAAAgAGbBgAAeGwvc3R5bGVzLnhtbFBLAQIUAxQAAAAIAAAAil0AeApxtwgA' +
     'ABEmAAAYAAAAAAAAAAAAAACAATEJAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwUGAAAAAAgACAD9AQAAHhIAAAAA',
+  bihor:
+    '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',
 };
 
 export function itmWorkbookTemplate(format: ItmWorkbookFormat): Uint8Array {
   return Uint8Array.from(atob(encoded[format]), (char) => char.charCodeAt(0));
 }
+
+/**
+ * Each format's two signature labels as its template prints them, line by line: the
+ * certificate holder's and the head of the external service's.
+ */
+export const itmReportSignatureLabels = {
+  standard: {
+    holder: ['Titularul certificatului*3)'],
+    head: ['Conducătorul serviciului extern', 'de prevenire și protecție*4)'],
+  },
+  timis: {
+    holder: ['Titularul certificatului *3)'],
+    head: ['Conducătorul serviciului extern'],
+  },
+  bihor: {
+    holder: ['Titularul certificatului *3)'],
+    head: ['Conducătorul serviciului extern', 'de prevenire şi protecţie *4)'],
+  },
+} as const;
