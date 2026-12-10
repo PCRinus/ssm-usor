@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { listSearchSchema } from './list';
 
-// ADR 052. Shorter terms find only the app's pages, which the box matches itself.
+// ADR 052. Shorter terms find only the app's pages and help, which the box matches itself.
 export const searchMinLength = 3;
 export const searchGroupLimit = 5;
 

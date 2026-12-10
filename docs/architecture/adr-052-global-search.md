@@ -28,8 +28,10 @@ A firm has tens to hundreds of clients and up to a few thousand workers.
 - **Layout.** On desktop the box is a dialog about 640 px wide, anchored near the top so it doesn't jump while results change. On phones it is the app's `Drawer`.
 - **Recent items.** An empty box shows "Deschise recent": the last five records or pages opened from the box. They are kept in this browser, per member, and the box works without them.
 - **Short terms.** A term shorter than three characters finds pages and help only, matching the start of a word, with a line saying that clients and workers appear from three letters.
-- **No match.** The box shows one line ("Nu am găsit nimic pentru „…”.") and a link that searches the help site.
-- **Where the term stays.** The typed term lives only in the box's state. It never goes into the app's address or into analytics. Analytics records that the box opened (`search_opened`) and which kind of result was picked (`search_result_opened` with `kind`).
+- **No match.** The box shows one line ("Nu am găsit nimic pentru „…”.") and a link to the help site. The help site's search cannot take a term from the address, so the link opens its home.
+- **Where the term stays.** The typed term lives only in the box's state. The box never puts it into the app's address, and it never goes into analytics. Analytics records that the box opened (`search_opened`) and which kind of result was picked (`search_result_opened` with `kind`).
+- **One exception: the list link.** The link to a list (below) opens that list's own search, which keeps its term in the address as every list does. Session recordings mask the `q` of every address and request they capture.
+- **Impersonation.** An admin acting as a member keeps no recent items: they would name another organization's records once the admin is back in their own account.
 
 ### What it finds
 
