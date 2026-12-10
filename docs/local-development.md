@@ -226,6 +226,20 @@ free, so not while the browser flows run; and it removes the evidence at the end
 database's superuser, through `docker exec` into the `supabase_db_<project_id>` container. Both
 remove everything they made. CI runs neither.
 
+A third needs only Gotenberg and the signer, and `openssl`:
+
+```bash
+GOTENBERG_URL=http://localhost:3300 SIGNER_URL=http://localhost:3301 \
+  pnpm --filter @ssm-usor/api itm-report-signing:check:local -- --out /tmp/itm-reports
+```
+
+`itm-report-signing:check:local` draws the PDF the semi-annual ITM report is signed on
+([ADR 051](architecture/adr-051-itm-semi-annual-report.md)) in every format, for several numbers
+of invented clients (`--clients 1,7`, `--formats bihor,brasov` to choose), signs both slots and
+validates them, and prints each field's page and box and whether the signatures had to move to a
+new page. It reads the Word templates from the document engine, so it needs no database; the
+signer must be one built with `/add-signature-fields`.
+
 The browser flows that sign, `apps/app/e2e/flows/signatures.spec.ts` and
 `apps/portal/e2e/flows/signing.spec.ts`, need `GOTENBERG_URL`, `SIGNER_URL` and the three
 `SIGNING_*` values exported in the shell that runs them, since the API they start reads its
