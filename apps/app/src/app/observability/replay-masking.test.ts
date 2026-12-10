@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
-  maskReplayRequest,
   maskPersonalPatterns,
   maskReplayInput,
+  maskReplayRequest,
   maskReplayText,
   replayMask,
   replayShape,
