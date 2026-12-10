@@ -1790,6 +1790,7 @@ export const helpArticles = [
   { path: '/clienti/importuri-ai/', title: 'Importuri AI' },
   { path: '/clienti/instruire/persoane-responsabile/', title: 'Persoane responsabile' },
   { path: '/cum-functioneaza/actualizari/', title: 'Actualizări și versiuni noi ale aplicației' },
+  { path: '/cum-functioneaza/cautare/', title: 'Căutarea în aplicație' },
   { path: '/evaluari-de-risc/', title: 'Evaluări de risc' },
   { path: '/instructiuni/', title: 'Instrucțiuni proprii' },
   { path: '/legislatie/', title: 'Legislație' },
