@@ -13,6 +13,8 @@ type SectionCardProps = Omit<ComponentProps<'section'>, 'title'> & {
   title: ReactNode;
   description?: ReactNode;
   help?: HelpTopic;
+  // Names the help link when the title is not plain text.
+  helpLabel?: string;
   action?: ReactNode;
   // `max-sm:contents` lets an action's parts take their own places in the header on a phone.
   actionClassName?: string;
@@ -29,6 +31,7 @@ export function SectionCard({
   title,
   description,
   help,
+  helpLabel,
   action,
   actionClassName,
   headingLevel = 2,
@@ -70,7 +73,7 @@ export function SectionCard({
             {helpTopic && (
               <HelpLink
                 topic={helpTopic}
-                label={typeof title === 'string' ? `Ajutor: ${title}` : 'Ajutor'}
+                label={helpLabel ?? (typeof title === 'string' ? `Ajutor: ${title}` : 'Ajutor')}
                 className="ml-1"
               />
             )}

@@ -21,6 +21,7 @@ import { type FormEvent, useState } from 'react';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 
 import { useUpdateItmReport } from './api';
 import { reportFailure } from './failures';
@@ -119,7 +120,13 @@ function CellForm({
     >
       <form onSubmit={save} aria-busy={busy} noValidate>
         <DialogHeader>
-          <DialogTitle>{columnTitle(column)}</DialogTitle>
+          <div className="flex items-center gap-1">
+            <DialogTitle>{columnTitle(column)}</DialogTitle>
+            <HelpLink
+              topic="organizatie.raport-itm-coloane"
+              label="Ajutor: De unde vine fiecare coloană"
+            />
+          </div>
           <DialogDescription>
             {row.cells.beneficiary.value} · coloana {number}
           </DialogDescription>

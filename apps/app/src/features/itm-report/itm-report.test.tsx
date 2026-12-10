@@ -250,6 +250,46 @@ describe('the semi-annual report to the ITM', () => {
     );
   });
 
+  it('links the tab, its parts and its dialogs to the help article', async () => {
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+    const topicsIn = (element: HTMLElement) =>
+      [...element.querySelectorAll('[data-help-topic]')].map((link) =>
+        link.getAttribute('data-help-topic')
+      );
+
+    const stateBlock = await screen.findByTestId('itm-report-state-block');
+    expect(topicsIn(stateBlock)).toEqual([
+      'organizatie.raport-itm',
+      'organizatie.raport-itm-model',
+      'organizatie.raport-itm-termen',
+    ]);
+    expect(
+      within(stateBlock).getByRole('link', { name: 'Ajutor: Raportul semestrial pentru ITM' })
+    ).toBeTruthy();
+    expect(topicsIn(screen.getByTestId('itm-report-header'))).toEqual([
+      'organizatie.raport-itm-antet',
+    ]);
+    expect(topicsIn(screen.getByTestId('itm-report-clients'))[0]).toBe(
+      'organizatie.raport-itm-clienti'
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Ore alocate, Brutăria Dulce Banat S.R.L.' })
+    );
+    expect(topicsIn(await screen.findByTestId('itm-report-cell-dialog'))).toEqual([
+      'organizatie.raport-itm-coloane',
+    ]);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('itm-report-cell-dialog')).toBeNull());
+
+    await user.click(screen.getByTestId('itm-report-mark-sent'));
+    expect(topicsIn(await screen.findByTestId('itm-report-sent-dialog'))).toEqual([
+      'organizatie.raport-itm-trimis',
+    ]);
+  });
+
   it('keeps the tab and the report from a specialist', async () => {
     mockReport({ role: 'specialist' });
     mount();

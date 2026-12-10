@@ -20,6 +20,7 @@ import { useApi } from '@/api/use-api';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Field } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { whiteBlock } from '@/components/page-spacing';
 import { SectionCard } from '@/components/section-card';
@@ -150,6 +151,8 @@ function Report({
       />
       <SectionCard
         data-testid="itm-report-clients"
+        help="organizatie.raport-itm-clienti"
+        helpLabel="Ajutor: Clienții din semestru"
         title={
           <>
             Clienții din semestru
@@ -419,6 +422,14 @@ function StateBlock({
 
   return (
     <div className={cn(whiteBlock, 'grid gap-5 p-5 sm:p-6')} data-testid="itm-report-state-block">
+      <div className="text-lg leading-snug">
+        <h2 className="inline font-semibold">Raportul semestrial pentru ITM</h2>
+        <HelpLink
+          topic="organizatie.raport-itm"
+          label="Ajutor: Raportul semestrial pentru ITM"
+          className="ml-1"
+        />
+      </div>
       <div className="grid gap-4 sm:flex sm:flex-wrap sm:items-start sm:gap-x-6">
         <Field id="itm-report-semester" label="Semestrul" className="sm:w-80">
           <NativeSelect
@@ -439,7 +450,14 @@ function StateBlock({
         </Field>
         {frozen ? (
           <div className="grid gap-2 text-sm sm:w-80">
-            <p className="leading-none font-medium">Modelul raportului</p>
+            <p className="leading-none font-medium">
+              Modelul raportului
+              <HelpLink
+                topic="organizatie.raport-itm-model"
+                label="Ajutor: Modelul raportului"
+                className="ml-1"
+              />
+            </p>
             <p className="flex min-h-9 items-center" data-testid="itm-report-format-fixed">
               {formatOptionLabel(report.format)}
             </p>
@@ -449,6 +467,7 @@ function StateBlock({
           <Field
             id="itm-report-format"
             label="Modelul raportului"
+            help="organizatie.raport-itm-model"
             hint={formatOrigin({ ...report, countyCode: report.header.countyCode })}
             className="sm:w-80"
           >
@@ -472,7 +491,14 @@ function StateBlock({
       <div className="h-px bg-row-rule" />
       <div className="grid gap-4 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6">
         <div className="min-w-64 flex-1 text-sm" data-testid="itm-report-state">
-          <p>{state}</p>
+          <p>
+            {state}
+            <HelpLink
+              topic="organizatie.raport-itm-termen"
+              label="Ajutor: Termenul"
+              className="ml-1"
+            />
+          </p>
           <p className="mt-0.5 text-muted-foreground">{note}</p>
         </div>
         <div className="grid gap-2 sm:flex sm:flex-wrap">

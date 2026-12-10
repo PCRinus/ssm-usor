@@ -140,6 +140,7 @@ export function ReportHeaderSection({
   return (
     <SectionCard
       title="Antetul raportului"
+      help="organizatie.raport-itm-antet"
       description={frozenOn ? `Așa cum era pe ${frozenOn}.` : undefined}
       data-testid="itm-report-header"
     >
