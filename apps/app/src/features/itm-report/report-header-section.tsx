@@ -42,7 +42,7 @@ const missingNames: Record<ItmReportHeaderField, string> = {
   addressLine: 'adresa',
   postalCode: 'codul poștal',
   phone: 'telefonul',
-  email: 'e-mailul',
+  email: 'emailul',
   legalRepresentativeName: 'numele',
   legalRepresentativeRole: 'funcția',
   authorizationCertificateNumber: 'numărul',
@@ -174,7 +174,7 @@ export function ReportHeaderSection({
         )}
         {fact('Cod poștal', 'itm-report-header-postal-code', ['postalCode'], header.postalCode)}
         {fact(
-          'Telefon și e-mail',
+          'Telefon și email',
           'itm-report-header-contact',
           ['phone', 'email'],
           joined([header.phone, header.email], ' · ')

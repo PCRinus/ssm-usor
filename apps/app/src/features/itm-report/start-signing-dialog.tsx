@@ -109,7 +109,7 @@ function StartSigningForm({
       <DialogHeader>
         <DialogTitle>Pornește semnarea</DialogTitle>
         <DialogDescription>
-          Raportul se semnează electronic, în PDF. Fiecare semnatar primește o cerere pe e-mail și
+          Raportul se semnează electronic, în PDF. Fiecare semnatar primește o cerere pe email și
           semnează din pagina Semnături.
         </DialogDescription>
       </DialogHeader>
