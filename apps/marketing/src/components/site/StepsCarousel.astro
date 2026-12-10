@@ -44,6 +44,7 @@ const desktopWidths = [640, 960, 1280];
             <BrowserFrame
               src={screens[step.visual.shot.screen]}
               alt={step.visual.shot.alt}
+              address="app.ssmusor.ro"
               sizes={desktopSizes}
               widths={desktopWidths}
             />
@@ -62,24 +63,12 @@ const desktopWidths = [640, 960, 1280];
               />
             </div>
           )}
-          {step.visual.kind === 'combo' && (
-            <div class="combo">
-              <BrowserFrame
-                src={screens[step.visual.desktop.screen]}
-                alt={step.visual.desktop.alt}
-                sizes={desktopSizes}
-                widths={desktopWidths}
-              />
-              <IPhone
-                src={screens[step.visual.phone.screen]}
-                alt={step.visual.phone.alt}
-                sizes="(max-width: 760px) 34vw, 170px"
-              />
-            </div>
-          )}
           <div>
             <h3>{step.title}</h3>
             <p>{step.text}</p>
+            <a class="textlink" href={step.link.href}>
+              {step.link.text}
+            </a>
           </div>
         </div>
       ))}
@@ -311,6 +300,15 @@ const desktopWidths = [640, 960, 1280];
     margin-top: 14px;
     color: var(--ink-2);
     font-size: 18px;
+  }
+  .panel .textlink {
+    display: inline-block;
+    margin-top: 18px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
   }
   .phonepair {
     display: flex;

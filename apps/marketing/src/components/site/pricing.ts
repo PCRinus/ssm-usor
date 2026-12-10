@@ -353,6 +353,10 @@ export const compare = {
         { label: 'Evaluarea riscurilor pe posturi', cells: [true, true, true] },
         { label: 'Instrucțiunile tale proprii, incluse în documente', cells: [true, true, true] },
         {
+          label: 'Dosare de accidente de muncă, declarații din portal și FIAM',
+          cells: [true, true, true],
+        },
+        {
           label: 'Oferte și contracte pentru firmele care nu îți sunt încă clienți',
           cells: [false, true, true],
         },

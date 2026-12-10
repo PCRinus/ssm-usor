@@ -5,14 +5,22 @@
  */
 import { cta, links, waitlist } from './copy';
 
+interface Props {
+  theme?: 'light' | 'dark';
+  idPrefix?: string;
+}
+
+const { theme = 'light', idPrefix = 'waitlist' } = Astro.props;
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 const apiUrl = import.meta.env.PUBLIC_API_URL || 'https://api.ssmusor.ro';
+const emailId = `${idPrefix}-email`;
+const consentId = `${idPrefix}-consent`;
 ---
 
 {siteKey ? (
   <form
-    class="waitlist"
-    id="anunta-ma"
+    class:list={['waitlist', { dark: theme === 'dark' }]}
+    id={idPrefix === 'waitlist' ? 'anunta-ma' : undefined}
     data-endpoint={`${apiUrl}/waitlist`}
     data-sitekey={siteKey}
     data-consent-version={waitlist.consentVersion}
@@ -21,33 +29,36 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'https://api.ssmusor.ro';
     data-error={waitlist.error}
     data-challenge-failed={waitlist.challengeFailed}
   >
-    <label class="sr-only" for="waitlist-email">
+    <label class="sr-only" for={emailId}>
       {waitlist.label}
     </label>
     <div class="row">
       <input
-        id="waitlist-email"
+        id={emailId}
         name="email"
         type="email"
         required
         maxlength="254"
         autocomplete="email"
         placeholder={waitlist.placeholder}
-        aria-describedby="waitlist-consent"
+        aria-describedby={consentId}
       />
-      <button class="button primary" type="submit">
+      <button class:list={['button', theme === 'dark' ? 'lime' : 'primary']} type="submit">
         {waitlist.submit}
       </button>
     </div>
-    <p class="consent" id="waitlist-consent">
+    <p class="consent" id={consentId}>
       {waitlist.consent} <a href="/confidentialitate/">{waitlist.consentLink}</a>
     </p>
     <div class="challenge" data-challenge />
     <p class="feedback" role="status" aria-live="polite" data-feedback />
   </form>
 ) : (
-  <p class="waitlist-fallback" id="anunta-ma">
-    <a class="button primary" href={links.notifyHref}>
+  <p
+    class:list={['waitlist-fallback', { dark: theme === 'dark' }]}
+    id={idPrefix === 'waitlist' ? 'anunta-ma' : undefined}
+  >
+    <a class:list={['button', theme === 'dark' ? 'lime' : 'primary']} href={links.notifyHref}>
       {cta.notify}
     </a>
   </p>
@@ -69,9 +80,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'https://api.ssmusor.ro';
     reset(widgetId: string): void;
   };
 
-  const form = document.querySelector<HTMLFormElement>('form.waitlist');
-
-  if (form) {
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.waitlist')) {
     const { endpoint, sitekey, consentVersion, sending, success, error, challengeFailed } =
       form.dataset as Record<string, string>;
     const input = form.querySelector<HTMLInputElement>('input[type="email"]')!;
@@ -239,6 +248,40 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || 'https://api.ssmusor.ro';
   }
   .waitlist-fallback {
     margin-top: 28px;
+  }
+  .waitlist.dark {
+    max-width: none;
+    margin-top: 0;
+  }
+  .waitlist.dark input {
+    border-color: #fff;
+  }
+  .waitlist.dark .button.lime,
+  .waitlist-fallback.dark .button.lime {
+    background: var(--lime);
+    color: var(--ink);
+  }
+  .waitlist.dark .button.lime:hover,
+  .waitlist-fallback.dark .button.lime:hover {
+    background: #c5e386;
+    color: var(--ink);
+  }
+  .waitlist.dark .consent {
+    color: #a9bdb4;
+  }
+  .waitlist.dark .consent a {
+    color: #fff;
+    text-decoration-color: #6f8a80;
+    white-space: nowrap;
+  }
+  .waitlist.dark[data-state='done'] .feedback {
+    color: var(--lime);
+  }
+  .waitlist.dark[data-state='failed'] .feedback {
+    color: #ffd0c9;
+  }
+  .waitlist-fallback.dark {
+    margin-top: 0;
   }
   @media (max-width: 760px) {
     .row {

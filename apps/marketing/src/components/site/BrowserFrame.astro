@@ -21,17 +21,19 @@ const { src, alt, sizes, widths, address, eager = false, class: className } = As
       <span class="addr">{address}</span>
     </div>
   )}
-  <Picture
-    src={src}
-    alt={alt}
-    widths={widths.filter((width) => width <= src.width)}
-    sizes={sizes}
-    formats={['avif']}
-    fallbackFormat="webp"
-    loading={eager ? 'eager' : 'lazy'}
-    fetchpriority={eager ? 'high' : 'auto'}
-    decoding={eager ? 'sync' : 'async'}
-  />
+  <div class="shot">
+    <Picture
+      src={src}
+      alt={alt}
+      widths={widths.filter((width) => width <= src.width)}
+      sizes={sizes}
+      formats={['avif']}
+      fallbackFormat="webp"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      decoding={eager ? 'sync' : 'async'}
+    />
+  </div>
 </div>
 
 <style>
@@ -56,6 +58,9 @@ const { src, alt, sizes, widths, address, eager = false, class: className } = As
     color: var(--ink-2);
     font-size: 11px;
     line-height: 1.55;
+  }
+  .shot {
+    overflow: hidden;
   }
   .browser :global(img) {
     display: block;

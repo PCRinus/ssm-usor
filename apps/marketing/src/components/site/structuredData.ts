@@ -1,4 +1,5 @@
 import { type Faq, faq, links, page } from './copy';
+import type { FeaturePageData } from './features';
 import { legalEntity } from './legal';
 import { monthlyAt, paidYearly, pricingLinks, pricingPage, steppedPlans } from './pricing';
 
@@ -126,6 +127,27 @@ export function pricingStructuredData(site: URL) {
       },
       software(site),
       faqPage(`${url}#intrebari`, url, pricingPage.faq),
+    ],
+  };
+}
+
+export function featureStructuredData(site: URL, feature: FeaturePageData) {
+  const url = new URL(feature.href, site).href;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: feature.seoTitle,
+        description: feature.seoDescription,
+        inLanguage: 'ro',
+        about: { '@id': `${new URL('/', site).href}#software` },
+      },
+      software(site),
+      faqPage(`${url}#intrebari`, url, feature.faq),
     ],
   };
 }

@@ -5,34 +5,89 @@ import logo from '../../assets/brand/logo.png';
 import { blogCopy } from '../../lib/blog/copy';
 import { hasPosts } from '../../lib/blog/posts';
 import { blogPath } from '../../lib/blog/routes';
-import { cta, links, nav, navHref } from './copy';
+import { cta, header, links, nav } from './copy';
+import { featureGroups } from './features';
+import SiteMark from './SiteMark.astro';
 
 interface Props {
-  /** Path of the landing page, so section links work from any page. */
   home?: string;
   current?: string;
 }
 
 const { home = '/', current } = Astro.props;
 const blog = await hasPosts();
-const items = blog ? [...nav, { href: blogPath, label: blogCopy.name }] : nav;
+const onFeature = current?.startsWith('/functionalitati/') ?? false;
+const topLinks = [
+  nav[0]!,
+  ...(blog ? [{ href: blogPath, label: blogCopy.name }] : []),
+  ...nav.slice(1),
+];
+const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 ---
 
-<header class:list={['top', { 'with-blog': blog }]}>
+<header class="top" data-site-header>
   <div class="wrap bar">
     <a class="brand" href={home} aria-label="SSM Ușor, pagina principală">
-      <Image src={logo} alt="SSM Ușor" height={50} densities={[1, 2, 3]} loading="eager" />
+      <Image src={logo} alt="SSM Ușor" height={46} densities={[1, 2, 3]} loading="eager" />
     </a>
-    <nav aria-label="Secțiuni">
-      {items.map((item) => (
-        <a
-          href={navHref(item.href, home)}
-          aria-current={item.href === current ? 'page' : undefined}
+
+    <nav class="mainnav" aria-label="Principal">
+      <button
+        type="button"
+        class:list={['navbtn', { current: onFeature }]}
+        aria-expanded="false"
+        aria-controls="site-mega"
+        data-mega-trigger
+      >
+        {header.featuresLabel}
+        <svg
+          class="chev"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div class="mega" id="site-mega" hidden data-mega-panel>
+        <div class="mega-cols">
+          {featureGroups.map((group) => (
+            <div class="mega-col">
+              <p class="mega-heading">{group.title}</p>
+              {group.items.map((item) => (
+                <a
+                  class="mega-item"
+                  href={item.href}
+                  aria-current={item.href === current ? 'page' : undefined}
+                >
+                  <SiteMark class="mk" mark={item.mark} />
+                  <div>
+                    <b>{item.title}</b>
+                    <span>{item.subtitle}</span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="mega-strip">
+          <span>{header.megaStripText}</span>
+          <a class="textlink" href="/preturi/">
+            {header.megaStripLink}
+          </a>
+        </div>
+      </div>
+      {topLinks.map((item) => (
+        <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
           {item.label}
         </a>
       ))}
     </nav>
+
     <div class="auth">
       <a
         class="button quiet"
@@ -48,21 +103,201 @@ const items = blog ? [...nav, { href: blogPath, label: blogCopy.name }] : nav;
         <span class="pill">{cta.signupNote}</span>
       </span>
     </div>
+
+    <div class="mactions">
+      <a
+        class="button quiet sm"
+        href={links.login}
+        data-track="cta_clicked"
+        data-track-prop-target="login"
+        data-track-prop-placement="header_mobile"
+      >
+        {cta.login}
+      </a>
+      <button
+        type="button"
+        class="button quiet sm"
+        aria-expanded="false"
+        aria-controls="site-drawer"
+        data-drawer-trigger
+      >
+        <svg
+          class="ic-open"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16" />
+          <path d="M4 12h16" />
+          <path d="M4 18h16" />
+        </svg>
+        <svg
+          class="ic-close"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+        {header.menuLabel}
+      </button>
+    </div>
   </div>
+
+  <nav class="drawer" id="site-drawer" aria-label="Meniu" hidden data-drawer-panel>
+    <ul>
+      <li>
+        <button
+          type="button"
+          class="drawer-feat"
+          aria-expanded="true"
+          aria-controls="site-drawer-features"
+          data-drawer-feat
+        >
+          {header.featuresLabel}
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <div class="dgroup" id="site-drawer-features" data-drawer-group>
+          {featureGroups.map((group) => (
+            <>
+              <p class="dgroup-heading">{group.title}</p>
+              {group.items.map((item) => (
+                <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
+                  {item.title}
+                </a>
+              ))}
+            </>
+          ))}
+        </div>
+      </li>
+      {topLinks.map((item) => (
+        <li>
+          <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a
+      class="button primary"
+      href={drawerCtaHref}
+      data-track="cta_clicked"
+      data-track-prop-target="notify"
+      data-track-prop-placement="header_drawer"
+    >
+      {cta.notify}
+    </a>
+    <p class="soonline">{header.drawerSoonNote}</p>
+  </nav>
 </header>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-site-header]')) {
+    const megaTrigger = root.querySelector<HTMLButtonElement>('[data-mega-trigger]');
+    const megaPanel = root.querySelector<HTMLElement>('[data-mega-panel]');
+    const drawerTrigger = root.querySelector<HTMLButtonElement>('[data-drawer-trigger]');
+    const drawerPanel = root.querySelector<HTMLElement>('[data-drawer-panel]');
+    const drawerFeat = root.querySelector<HTMLButtonElement>('[data-drawer-feat]');
+    const drawerGroup = root.querySelector<HTMLElement>('[data-drawer-group]');
+
+    const setMega = (open: boolean, { focus = false } = {}) => {
+      if (!megaTrigger || !megaPanel) return;
+      megaTrigger.setAttribute('aria-expanded', String(open));
+      megaTrigger.classList.toggle('open', open);
+      megaPanel.hidden = !open;
+      if (!open && focus) megaTrigger.focus();
+    };
+
+    const setDrawer = (open: boolean, { focus = false } = {}) => {
+      if (!drawerTrigger || !drawerPanel) return;
+      drawerTrigger.setAttribute('aria-expanded', String(open));
+      drawerTrigger.classList.toggle('open', open);
+      drawerPanel.hidden = !open;
+      if (!open && focus) drawerTrigger.focus();
+    };
+
+    // Click-only disclosure: hover triggers flicker when moving across the header.
+    megaTrigger?.addEventListener('click', () => {
+      const open = megaTrigger.getAttribute('aria-expanded') === 'true';
+      setMega(!open);
+    });
+
+    drawerTrigger?.addEventListener('click', () => {
+      const open = drawerTrigger.getAttribute('aria-expanded') === 'true';
+      setDrawer(!open);
+    });
+
+    drawerFeat?.addEventListener('click', () => {
+      if (!drawerGroup) return;
+      const open = drawerFeat.getAttribute('aria-expanded') === 'true';
+      drawerFeat.setAttribute('aria-expanded', String(!open));
+      drawerGroup.hidden = open;
+    });
+
+    megaPanel?.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) setMega(false);
+    });
+
+    drawerPanel?.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) setDrawer(false);
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target as Node;
+      if (megaPanel && !megaPanel.hidden && !root.contains(target)) {
+        setMega(false);
+      }
+      if (drawerPanel && !drawerPanel.hidden && !root.contains(target)) {
+        setDrawer(false);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (megaPanel && !megaPanel.hidden) setMega(false, { focus: true });
+      if (drawerPanel && !drawerPanel.hidden) setDrawer(false, { focus: true });
+    });
+
+    window.matchMedia('(min-width: 901px)').addEventListener('change', (event) => {
+      if (event.matches) setDrawer(false);
+      else setMega(false);
+    });
+  }
+</script>
 
 <style>
   .top {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: 20;
     border-bottom: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
   }
   .bar {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 32px;
+    gap: 28px;
     height: 76px;
   }
   .brand {
@@ -71,25 +306,46 @@ const items = blog ? [...nav, { href: blogPath, label: blogCopy.name }] : nav;
   .brand :global(img) {
     display: block;
     width: auto;
-    height: 50px;
+    height: 46px;
   }
-  nav {
+  .mainnav {
     display: flex;
-    gap: 26px;
-    margin-left: 12px;
-    font-size: 15px;
+    align-items: center;
+    gap: 24px;
+    margin-left: 8px;
   }
-  nav a {
+  .mainnav > a,
+  .navbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--ink-2);
+    font: 400 15px/1 var(--sans);
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
   }
-  nav a:hover {
+  .mainnav > a:hover,
+  .navbtn:hover,
+  .navbtn.open {
     color: var(--ink);
   }
-  nav a[aria-current] {
+  .mainnav > a[aria-current],
+  .navbtn.current {
     color: var(--ink);
     font-weight: 600;
+  }
+  .chev {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.16s ease;
+  }
+  .navbtn.open .chev {
+    transform: rotate(180deg);
   }
   .auth {
     display: flex;
@@ -97,34 +353,205 @@ const items = blog ? [...nav, { href: blogPath, label: blogCopy.name }] : nav;
     gap: 10px;
     margin-left: auto;
   }
-  @media (max-width: 1100px) {
+  .mactions {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .button.sm {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .mactions svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ic-close {
+    display: none;
+  }
+  [data-drawer-trigger].open .ic-open {
+    display: none;
+  }
+  [data-drawer-trigger].open .ic-close {
+    display: block;
+  }
+
+  .mega {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow:
+      0 32px 64px -28px rgba(24, 52, 46, 0.42),
+      0 2px 6px rgba(24, 52, 46, 0.06);
+    overflow: hidden;
+  }
+  .mega-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 20px;
+    padding: 24px 24px 20px;
+  }
+  .mega-heading {
+    margin: 0 0 6px 12px;
+    color: var(--muted-ink);
+    font: 600 13px/1.4 var(--sans);
+  }
+  .mega-item {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 14px;
+    align-items: center;
+    padding: 12px;
+    border-radius: 12px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .mega-item:hover,
+  .mega-item[aria-current] {
+    background: var(--cream);
+  }
+  .mega-item :global(.mk) {
+    width: 52px;
+    height: 52px;
+  }
+  .mega-item b {
+    display: block;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .mega-item span {
+    display: block;
+    margin-top: 3px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .mega-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 16px 36px;
+    border-top: 1px solid var(--line);
+    background: var(--cream);
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .textlink {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
+  }
+
+  .drawer {
+    max-height: calc(100dvh - 65px);
+    padding: 4px 16px 24px;
+    border-top: 1px solid var(--line);
+    background: #fff;
+    overflow-y: auto;
+  }
+  .drawer > ul > li {
+    border-bottom: 1px solid var(--line);
+  }
+  .drawer > ul > li > a,
+  .drawer-feat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 600 17px/1.2 var(--sans);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .drawer-feat svg {
+    width: 20px;
+    height: 20px;
+    transition: transform 0.16s ease;
+  }
+  .drawer-feat[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .dgroup {
+    padding: 2px 0 10px;
+  }
+  .dgroup-heading {
+    margin: 10px 0 2px;
+    color: var(--muted-ink);
+    font: 600 13px/1.4 var(--sans);
+  }
+  .dgroup a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 0;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .dgroup a[aria-current] {
+    font-weight: 700;
+  }
+  .drawer .button {
+    width: 100%;
+    margin-top: 16px;
+  }
+  .soonline {
+    margin-top: 12px;
+    color: var(--muted-ink);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  @media (max-width: 1140px) {
     .auth .soon {
       display: none;
     }
   }
-  @media (max-width: 860px) {
-    nav {
-      display: none;
-    }
-  }
-  /* The Blog link widens the nav; without these the buttons run past the gutter. */
-  @media (max-width: 1140px) {
-    .with-blog .auth .soon {
-      display: none;
-    }
-  }
   @media (max-width: 900px) {
-    .with-blog nav {
-      display: none;
-    }
-  }
-  @media (max-width: 760px) {
     .bar {
-      gap: 12px;
-      height: 66px;
+      gap: 8px;
+      height: 64px;
     }
     .brand :global(img) {
-      height: 44px;
+      height: 32px;
+    }
+    .mainnav,
+    .auth,
+    .mega {
+      display: none;
+    }
+    .mactions {
+      display: flex;
+    }
+  }
+  @media (max-width: 360px) {
+    .brand :global(img) {
+      height: 28px;
+    }
+    .mactions {
+      gap: 6px;
+    }
+    .button.sm {
+      gap: 6px;
+      padding: 0 10px;
+      font-size: 13px;
     }
   }
 </style>

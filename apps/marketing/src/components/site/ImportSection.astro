@@ -31,7 +31,12 @@ import TrainingSheets from './TrainingSheets.astro';
         </li>
       ))}
     </ul>
-    <p class="note">{importSection.note}</p>
+    <p class="note">
+      {importSection.note}{' '}
+      <a class="textlink" href={importSection.link.href}>
+        {importSection.link.text}
+      </a>
+    </p>
   </div>
 </section>
 
@@ -100,6 +105,12 @@ import TrainingSheets from './TrainingSheets.astro';
     margin-top: 28px;
     color: var(--ink-2);
     font-size: 15px;
+  }
+  .textlink {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
   }
 
   @media (max-width: 1080px) {

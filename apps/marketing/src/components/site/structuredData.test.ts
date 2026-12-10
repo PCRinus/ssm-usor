@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { links } from './copy';
+import { featurePages } from './features';
 import { legalEntity } from './legal';
-import { homeStructuredData } from './structuredData';
+import { featureStructuredData, homeStructuredData } from './structuredData';
 
 function organization() {
   const graph = homeStructuredData(new URL('https://ssmusor.ro'))['@graph'];
@@ -31,5 +32,15 @@ describe('home structured data', () => {
       addressLocality: legalEntity.city,
       addressCountry: 'RO',
     });
+  });
+});
+
+describe('feature structured data', () => {
+  it.each(featurePages)('emits WebPage, SoftwareApplication and FAQPage for $slug', (feature) => {
+    const graph = featureStructuredData(new URL('https://ssmusor.ro'), feature)['@graph'];
+    const types = graph.map((node) => node['@type']);
+    expect(types).toEqual(['WebPage', 'SoftwareApplication', 'FAQPage']);
+    const webPage = graph[0] as Record<string, unknown>;
+    expect(webPage.url).toBe(`https://ssmusor.ro${feature.href}`);
   });
 });

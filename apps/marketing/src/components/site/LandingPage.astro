@@ -2,23 +2,18 @@
 import FluxLayout from '../../layouts/FluxLayout.astro';
 import AccessSection from './AccessSection.astro';
 import BrowserFrame from './BrowserFrame.astro';
-import { contract, cta, day, faq, hero, legislation, library, links, page, portal } from './copy';
+import { beyond, cta, faq, hero, links, page, portal } from './copy';
 import FaqAnswer from './FaqAnswer.astro';
 import ImportSection from './ImportSection.astro';
 import IPhone from './IPhone.astro';
-import LibraryMark from './LibraryMark.astro';
-import PaymentFacts from './PaymentFacts.astro';
-import PlanCards from './PlanCards.astro';
-import { defaultPeriod, pricingLinks, pricingSection } from './pricing';
 import { screens } from './screens';
+import SiteMark from './SiteMark.astro';
 import StepsCarousel from './StepsCarousel.astro';
 import { homeStructuredData, jsonForScript } from './structuredData';
 import TrustFacts from './TrustFacts.astro';
 
 const address = 'app.ssmusor.ro';
 const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url));
-const sideShotSizes = '(max-width: 1080px) calc(100vw - 32px), 664px';
-const sideShotWidths = [664, 1000, 1328, 1440];
 ---
 
 <FluxLayout title={page.title} description={page.description}>
@@ -30,6 +25,15 @@ const sideShotWidths = [664, 1000, 1328, 1440];
       <div class="ctas">
         <a
           class="button primary"
+          href="#cont"
+          data-track="cta_clicked"
+          data-track-prop-target="notify"
+          data-track-prop-placement="hero"
+        >
+          {cta.notify}
+        </a>
+        <a
+          class="button quiet"
           href={links.login}
           data-track="cta_clicked"
           data-track-prop-target="login"
@@ -37,25 +41,10 @@ const sideShotWidths = [664, 1000, 1328, 1440];
         >
           {cta.login}
         </a>
-        <span class="button soon" aria-disabled="true">
-          {cta.signup}
-          <span class="pill">{cta.signupNote}</span>
-        </span>
       </div>
       <p class="status">
         <span class="dot" aria-hidden="true"></span>
-        <span>
-          {hero.status.before}{' '}
-          <a
-            href="#cont"
-            data-track="cta_clicked"
-            data-track-prop-target="notify"
-            data-track-prop-placement="hero"
-          >
-            {hero.status.link}
-          </a>{' '}
-          {hero.status.after}
-        </span>
+        <span>{hero.status}</span>
       </p>
     </div>
     <figure class="stage" aria-label={hero.stageLabel}>
@@ -83,124 +72,21 @@ const sideShotWidths = [664, 1000, 1328, 1440];
 
   <ImportSection />
 
-  <section class="sec flush" id="preturi" data-billing-scope data-billing={defaultPeriod}>
-    <div class="wrap">
-      <div class="pricehead">
-        <div>
-          <h2>{pricingSection.title}</h2>
-          <p class="intro">{pricingSection.intro}</p>
-        </div>
-        <div class="acts">
-          <a
-            class="button quiet"
-            href={pricingLinks.calculator}
-            data-track="cta_clicked"
-            data-track-prop-target="calculator"
-            data-track-prop-placement="landing_pricing"
-          >
-            {pricingSection.calculator}
-          </a>
-          <a
-            class="button quiet"
-            href={pricingLinks.compare}
-            data-track="cta_clicked"
-            data-track-prop-target="compare"
-            data-track-prop-placement="landing_pricing"
-          >
-            {pricingSection.compare}
-          </a>
-        </div>
-      </div>
-      <div class="plansrow">
-        <PlanCards placement="landing_pricing" />
-      </div>
-      <PaymentFacts />
-    </div>
-  </section>
-
-  <section class="sec flush">
-    <div class="wrap dayband">
-      <div>
-        <h2>{day.title}</h2>
-        <p class="intro">{day.intro}</p>
-      </div>
-      <div class="phonecol">
-        <IPhone
-          src={screens.phoneDashboard}
-          alt={day.phoneAlt}
-          host="app"
-          sizes="(max-width: 760px) 220px, 270px"
-        />
-      </div>
-    </div>
-  </section>
-
-  <section class="sec flush">
-    <div class="wrap lib">
-      <div>
-        <h2>{library.title}</h2>
-        <p class="intro">{library.intro}</p>
-        <ul class="libitems">
-          {library.items.map((item) => (
-            <li>
-              <LibraryMark class="libmark" icon={item.icon} />
-              <div>
-                <b>{item.title}</b>
-                <span>{item.text}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <BrowserFrame
-        src={screens.riskLibrary}
-        alt={library.shotAlt}
-        address={address}
-        sizes={sideShotSizes}
-        widths={sideShotWidths}
-      />
-    </div>
-  </section>
-
-  <section class="sec flush">
-    <div class="wrap row">
-      <BrowserFrame
-        src={screens.legislation}
-        alt={legislation.shotAlt}
-        address={address}
-        sizes={sideShotSizes}
-        widths={sideShotWidths}
-      />
-      <div>
-        <h3>{legislation.title}</h3>
-        <p>{legislation.text}</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec flush">
-    <div class="wrap row flip">
-      <ol class="note" aria-label={contract.stepsLabel}>
-        {contract.steps.map((step, index) => (
-          <li>
-            <span class="n">{index + 1}</span>
-            {step}
-          </li>
-        ))}
-      </ol>
-      <div>
-        <h3>{contract.title}</h3>
-        <p>{contract.text}</p>
-      </div>
-    </div>
-  </section>
-
   <section class="sec portal" id="angajati">
     <div class="wrap portalgrid">
       <div>
+        <span class="eyebrow">{portal.eyebrow}</span>
         <h2>{portal.title}</h2>
         <p class="intro">{portal.intro}</p>
+        <ul class="plist">
+          {portal.items.map((line) => (
+            <li>{line}</li>
+          ))}
+        </ul>
         <p class="small">{portal.note}</p>
+        <a class="textlink" href={portal.link.href}>
+          {portal.link.text}
+        </a>
       </div>
       <div class="phones3">
         {portal.phones.map((phone) => (
@@ -214,7 +100,22 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     </div>
   </section>
 
-  <AccessSection placement="access" />
+  <section class="sec" id="dincolo">
+    <div class="wrap">
+      <h2>{beyond.title}</h2>
+      <p class="intro">{beyond.intro}</p>
+      <div class="beyond">
+        {beyond.items.map((item) => (
+          <a class="bitem" href={item.href}>
+            <SiteMark class="mk" mark={item.mark} />
+            <b>{item.title}</b>
+            <p>{item.text}</p>
+            <span class="go">{item.cta}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
 
   <section class="sec flush" id="intrebari">
     <div class="wrap">
@@ -231,6 +132,8 @@ const sideShotWidths = [664, 1000, 1328, 1440];
       </div>
     </div>
   </section>
+
+  <AccessSection placement="access" />
 </FluxLayout>
 
 <style>
@@ -336,121 +239,6 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     font-size: 18px;
   }
 
-  .pricehead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px 48px;
-  }
-  .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .plansrow {
-    margin: 64px 0 20px;
-  }
-
-  .dayband {
-    display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: 48px;
-    align-items: center;
-    padding: 64px;
-    border-radius: 28px;
-    background: var(--lime-soft);
-    overflow: hidden;
-  }
-  .phonecol {
-    display: flex;
-    justify-content: center;
-    height: 520px;
-  }
-  .phonecol > :global(.iphone) {
-    width: 270px;
-  }
-
-  .lib {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 64px;
-    align-items: center;
-  }
-  .libitems {
-    display: grid;
-    gap: 22px;
-    margin-top: 32px;
-  }
-  .libitems li {
-    display: grid;
-    grid-template-columns: 60px 1fr;
-    gap: 18px;
-    align-items: center;
-  }
-  .libmark {
-    display: block;
-    width: 60px;
-    height: 60px;
-  }
-  .libitems b {
-    display: block;
-    font-size: 17px;
-  }
-  .libitems span {
-    color: var(--ink-2);
-    font-size: 16px;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 64px;
-    align-items: center;
-  }
-  .row h3 {
-    font-family: var(--display);
-    font-size: 34px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.08;
-    text-wrap: balance;
-  }
-  .row p {
-    margin-top: 14px;
-    color: var(--ink-2);
-    font-size: 18px;
-  }
-  .row.flip > :first-child {
-    order: 2;
-  }
-  .note {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-    min-height: 280px;
-    padding: 36px;
-    border-radius: 24px;
-    background: var(--cream);
-  }
-  .note li {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 17px;
-  }
-  .note .n {
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #fff;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
   .portal {
     background: var(--ink);
     color: #eef6f2;
@@ -461,10 +249,51 @@ const sideShotWidths = [664, 1000, 1328, 1440];
   .portal .intro {
     color: #c3d1ca;
   }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #dfe9e3;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .plist {
+    display: grid;
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .plist li {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 12px;
+    color: #e2ebe6;
+    font-size: 16.5px;
+  }
+  .plist li::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    margin: 8px 0 0 4px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
   .portal .small {
     margin-top: 20px;
     color: #9fb3aa;
     font-size: 15px;
+  }
+  .portal .textlink {
+    display: inline-block;
+    margin-top: 18px;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #6f8a80;
+    text-underline-offset: 4px;
   }
   .portalgrid {
     display: grid;
@@ -479,10 +308,58 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     gap: 24px;
   }
   .phones3 > :global(.iphone) {
-    width: 220px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 220px;
+    width: auto;
   }
   .phones3 > :global(.iphone:nth-child(2)) {
     margin-top: 56px;
+  }
+
+  .beyond {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 48px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .bitem {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 28px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .bitem:hover {
+    background: var(--cream);
+  }
+  .bitem :global(.mk) {
+    width: 68px;
+    height: 68px;
+    margin-bottom: 8px;
+  }
+  .bitem b {
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  .bitem p {
+    color: var(--ink-2);
+    font-size: 15.5px;
+  }
+  .bitem .go {
+    margin-top: auto;
+    padding-top: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
   }
 
   .faq {
@@ -533,29 +410,18 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     }
   }
   @media (max-width: 1080px) {
-    .row.flip > :first-child {
-      order: 0;
-    }
     .hero,
-    .row,
-    .portalgrid,
-    .dayband,
-    .lib {
+    .portalgrid {
       grid-template-columns: minmax(0, 1fr);
     }
     .phones3 {
       justify-content: flex-start;
     }
+    .beyond {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   @media (max-width: 760px) {
-    .libitems li {
-      grid-template-columns: 52px 1fr;
-      gap: 14px;
-    }
-    .libmark {
-      width: 52px;
-      height: 52px;
-    }
     .hero {
       gap: 36px;
       padding: 40px 0;
@@ -566,15 +432,8 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     .lede {
       font-size: 17px;
     }
-    .ctas .button,
-    .acts .button {
+    .ctas .button {
       flex: 1 1 100%;
-    }
-    .acts {
-      width: 100%;
-    }
-    .plansrow {
-      margin: 44px 0 20px;
     }
     .stage {
       height: 400px;
@@ -596,19 +455,6 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     .intro {
       font-size: 16px;
     }
-    .dayband {
-      padding: 28px 20px;
-      border-radius: 20px;
-    }
-    .phonecol {
-      height: 440px;
-    }
-    .phonecol > :global(.iphone) {
-      width: 220px;
-    }
-    .row h3 {
-      font-size: 26px;
-    }
     .phones3 {
       gap: 10px;
     }
@@ -617,6 +463,24 @@ const sideShotWidths = [664, 1000, 1328, 1440];
     }
     .phones3 > :global(.iphone:nth-child(2)) {
       margin-top: 24px;
+    }
+    .beyond {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bitem {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 4px 14px;
+      padding: 20px;
+    }
+    .bitem :global(.mk) {
+      grid-row: span 2;
+      width: 56px;
+      height: 56px;
+      margin: 0;
+    }
+    .bitem .go {
+      display: none;
     }
   }
 </style>
