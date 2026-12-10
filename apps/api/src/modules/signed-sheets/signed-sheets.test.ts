@@ -220,6 +220,7 @@ const pdf: PdfConverter = {
   convertDocuments: vi.fn(),
   convertForm: vi.fn(async () => encode('%PDF form')),
   mergePdfs: vi.fn(async (files: Uint8Array[]) => encode(files.map(decode).join(' + '))),
+  convertXlsx: vi.fn(),
 };
 
 let memory: MemoryStore;

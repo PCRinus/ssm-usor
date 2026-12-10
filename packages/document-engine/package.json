@@ -59,7 +59,8 @@
     "build-tests": "python3 tools/import/build_tests.py",
     "build-test-sheet": "python3 tools/import/build_test_sheet.py",
     "build-work-accidents": "python3 tools/import/build_work_accidents.py",
-    "build-fiam": "python3 tools/import/build_fiam.py"
+    "build-fiam": "python3 tools/import/build_fiam.py",
+    "build-itm-reports": "python3 tools/import/build_itm_reports.py"
   },
   "dependencies": {
     "@ssm-usor/contracts": "workspace:*",

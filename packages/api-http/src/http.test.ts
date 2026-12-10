@@ -95,6 +95,20 @@ describe('fetching from the API', () => {
     expect(await archive.text()).toBe('PK');
   });
 
+  it('returns an Excel workbook as a file', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('PK', {
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition':
+            'attachment; filename="raport.xlsx"; filename*=UTF-8\'\'raport.xlsx',
+        },
+      })
+    );
+    const workbook = await apiFetch<Blob>('/organization/itm-reports/2026/1/file', { baseUrl });
+    expect((workbook as File).name).toBe('raport.xlsx');
+  });
+
   it('preserves the status of non-JSON proxy errors', async () => {
     fetchMock.mockResolvedValue(new Response('<h1>Bad gateway</h1>', { status: 502 }));
     await expect(apiFetch('/me', { baseUrl })).rejects.toBeInstanceOf(ApiHttpError);

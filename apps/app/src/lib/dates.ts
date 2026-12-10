@@ -34,6 +34,9 @@ export const formatRomanianDay = (timestamp: string) =>
 
 export const todayIso = () => dateToIso(new Date());
 
+/** Today in Romania, wherever the reader is: the day the API checks a date against. */
+export const romanianTodayIso = () => romanianCalendarDay(new Date());
+
 const dateFormat = new Intl.DateTimeFormat('ro-RO', {
   day: 'numeric',
   month: 'short',

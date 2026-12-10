@@ -935,6 +935,7 @@ const pdfBindings = {
     convertDocuments: convertDocx,
     convertForm: convertDocx,
     mergePdfs: convertDocx,
+    convertXlsx: convertDocx,
   },
 };
 
@@ -1386,6 +1387,7 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
           flattened.push(files.length);
           return convert();
         },
+        convertXlsx: convert,
       },
     };
     const generated = await apiRequest(
@@ -1599,6 +1601,7 @@ it('assembles a minor accident dossier without commission signatures and refuses
       convertDocuments: convert,
       convertForm: convert,
       mergePdfs: convert,
+      convertXlsx: convert,
     },
   };
   const generated = await apiRequest(

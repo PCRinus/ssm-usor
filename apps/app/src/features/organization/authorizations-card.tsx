@@ -1,14 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Input } from '@ssm-usor/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import {
   getGetOrganizationAuthorizationsQueryKey,
+  getListOrganizationMembersQueryKey,
   type OrganizationAuthorizationsResponse,
+  type OrganizationMemberListResponse,
   useGetOrganizationAuthorizations,
+  useListOrganizationMembers,
   useUpdateOrganizationAuthorizations,
 } from '@/api/generated/api';
 import { ApiHttpError } from '@/api/http';
@@ -30,8 +35,10 @@ import {
   toAuthorizationsForm,
   toAuthorizationsRequest,
 } from './authorizations-schema';
+import { memberName } from './team-list';
 
 type Authorizations = OrganizationAuthorizationsResponse['authorizations'];
+type Member = OrganizationMemberListResponse['items'][number];
 
 function fieldFor(focus: AuthorizationsFocus, saved: Authorizations) {
   if (focus === 'risk-evaluator') {
@@ -44,6 +51,7 @@ function fieldFor(focus: AuthorizationsFocus, saved: Authorizations) {
       ? 'authorizations-fireSafetyTechnicianCertificate'
       : 'authorizations-fireSafetyTechnicianName';
   }
+  if (focus === 'head-of-service') return 'authorizations-headOfServiceName';
   if (!saved.authorizationCertificateNumber) return 'authorizations-authorizationCertificateNumber';
   if (!saved.authorizationCertificateDate) return 'authorizations-authorizationCertificateDate';
   return 'authorizations-authorizationCertificateIssuer';
@@ -62,14 +70,18 @@ export function AuthorizationsCard({
     request,
     query: { queryKey: key(getGetOrganizationAuthorizationsQueryKey()) },
   });
+  const members = useListOrganizationMembers({
+    request,
+    query: { queryKey: key(getListOrganizationMembersQueryKey()) },
+  });
   useFocusRequest(focus !== undefined, {
-    ready: !saved.isPending,
+    ready: !saved.isPending && !members.isPending,
     field: focus && saved.data ? fieldFor(focus, saved.data.authorizations) : undefined,
   });
 
   return (
     <div data-testid="authorizations-card">
-      {saved.isPending ? (
+      {saved.isPending || members.isPending ? (
         <Skeleton className="h-72 w-full" />
       ) : saved.isError ? (
         <LoadFailed
@@ -84,6 +96,7 @@ export function AuthorizationsCard({
         <AuthorizationsForm
           key={JSON.stringify(saved.data.authorizations)}
           saved={saved.data.authorizations}
+          members={members.data?.items ?? []}
           canEdit={canEdit}
         />
       )}
@@ -91,7 +104,10 @@ export function AuthorizationsCard({
   );
 }
 
-type TextField = Exclude<keyof AuthorizationsFormValues, 'authorizationCertificateDate'>;
+type TextField = Exclude<
+  keyof AuthorizationsFormValues,
+  'authorizationCertificateDate' | 'headOfServiceUserId'
+>;
 
 const shownInReplay = new Set<TextField>([
   'authorizationCertificateNumber',
@@ -100,7 +116,15 @@ const shownInReplay = new Set<TextField>([
   'riskEvaluatorTitle',
 ]);
 
-function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit: boolean }) {
+function AuthorizationsForm({
+  saved,
+  members,
+  canEdit,
+}: {
+  saved: Authorizations;
+  members: readonly Member[];
+  canEdit: boolean;
+}) {
   const { request, queryClient, key } = useApi();
   const savedToast = useSavedToast();
   const update = useUpdateOrganizationAuthorizations({ request });
@@ -112,6 +136,21 @@ function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit
   const { errors, isDirty } = form.formState;
   const busy = update.isPending;
   const locked = busy || !canEdit;
+  const sortedMembers = [...members].sort((a, b) =>
+    memberName(a).localeCompare(memberName(b), 'ro', { sensitivity: 'base' })
+  );
+
+  const [linkedUserId, setLinkedUserId] = useState(saved.headOfServiceUserId ?? '');
+
+  function followMember(userId: string) {
+    const previous = members.find((each) => each.userId === linkedUserId);
+    setLinkedUserId(userId);
+    const member = members.find((each) => each.userId === userId);
+    const name = form.getValues('headOfServiceName').trim();
+    if (member?.fullName && (!name || name === previous?.fullName?.trim())) {
+      form.setValue('headOfServiceName', member.fullName, { shouldDirty: true });
+    }
+  }
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -248,6 +287,47 @@ function AuthorizationsForm({ saved, canEdit }: { saved: Authorizations; canEdit
             hint: 'Seria și numărul certificatului de evaluator. Dacă îl completezi, apare după calitate.',
             className: 'sm:col-span-2',
           })}
+        </FormSection>
+        <FormSection
+          block
+          title="Conducătorul serviciului extern"
+          description="Semnează raportul semestrial pentru ITM, alături de reprezentantul legal."
+        >
+          {text('headOfServiceName', 'Nume și prenume')}
+          <Field
+            id="authorizations-headOfServiceUserId"
+            label="Membru al echipei"
+            hint="Alegerea completează numele. Pe raport, la semnătură, apare numele scris aici."
+            error={errors.headOfServiceUserId}
+          >
+            <NativeSelect
+              id="authorizations-headOfServiceUserId"
+              data-testid="authorizations-headOfServiceUserId"
+              disabled={locked}
+              aria-invalid={Boolean(errors.headOfServiceUserId)}
+              aria-describedby={
+                errors.headOfServiceUserId
+                  ? 'authorizations-headOfServiceUserId-error'
+                  : 'authorizations-headOfServiceUserId-hint'
+              }
+              {...form.register('headOfServiceUserId', {
+                onChange: (event) => followMember(event.target.value),
+              })}
+            >
+              <NativeSelectOption value="">Nu folosește aplicația</NativeSelectOption>
+              {saved.headOfServiceUserId &&
+                !members.some((member) => member.userId === saved.headOfServiceUserId) && (
+                  <NativeSelectOption value={saved.headOfServiceUserId}>
+                    {saved.headOfServiceName ?? 'Membrul ales'}
+                  </NativeSelectOption>
+                )}
+              {sortedMembers.map((member) => (
+                <NativeSelectOption key={member.userId} value={member.userId}>
+                  {memberName(member)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
         </FormSection>
         {(errors.root?.server || canEdit) && (
           <div className="grid gap-6">

@@ -86,10 +86,13 @@ const companyDetails: OrganizationCompanyDetailsResponse['companyDetails'] = {
   cui: '1590082',
   vatPayer: false,
   tradeRegisterNumber: 'J35/1234/2015',
+  tradeRegisterDate: null,
   countyCode: 'TM',
   locality: 'Timișoara',
   addressLine: 'Str. Lungă 5',
+  postalCode: null,
   phone: null,
+  email: null,
   legalRepresentativeName: 'Ana Popescu',
   legalRepresentativeRole: null,
   iban: 'RO49AAAA1B31007593840000',
@@ -106,6 +109,8 @@ const authorizations: OrganizationAuthorizationsResponse['authorizations'] = {
   riskEvaluatorName: null,
   riskEvaluatorTitle: null,
   riskEvaluatorCertificate: null,
+  headOfServiceName: null,
+  headOfServiceUserId: null,
 };
 
 const anafCompany = {
@@ -658,9 +663,11 @@ describe('organization sections', () => {
       'Date firmă',
       'Abilitări',
       'Abonament',
+      'Raport ITM',
     ]);
     expect(requestsTo('/organization/company-details')).toHaveLength(0);
     expect(requestsTo('/organization/authorizations')).toHaveLength(0);
+    expect(requestsTo('/organization/itm-reports')).toHaveLength(0);
   });
 
   it('moves between sections', async () => {
@@ -770,6 +777,46 @@ describe('company details', () => {
       bankName: 'Banca Transilvania',
     });
     expect(await screen.findByText('Datele firmei au fost salvate.')).toBeTruthy();
+  });
+
+  it('saves the postal code, the e-mail and the trade-register date', async () => {
+    mockApi();
+    mountCompany();
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByTestId('company-postalCode'), '300011');
+    await user.type(screen.getByTestId('company-email'), 'office@protect.ro');
+    await user.type(screen.getByTestId('company-tradeRegisterDate'), '02.03.2015');
+    await user.click(screen.getByTestId('company-details-save'));
+
+    expect(await screen.findByText('Datele firmei au fost salvate.')).toBeTruthy();
+    expect(
+      JSON.parse(String(requestsTo('/organization/company-details', 'PUT')[0]![1]?.body))
+    ).toEqual({
+      ...companyDetails,
+      iban: 'RO49 AAAA 1B31 0075 9384 0000',
+      postalCode: '300011',
+      email: 'office@protect.ro',
+      tradeRegisterDate: '2015-03-02',
+    });
+  });
+
+  it('refuses a postal code that is not six digits and an e-mail that is not an address', async () => {
+    mockApi();
+    mountCompany();
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByTestId('company-postalCode'), '30001');
+    await user.type(screen.getByTestId('company-email'), 'office');
+    await user.click(screen.getByTestId('company-details-save'));
+
+    expect((await screen.findByTestId('company-postalCode-error')).textContent).toBe(
+      'Codul poștal are 6 cifre.'
+    );
+    expect(screen.getByTestId('company-email-error').textContent).toBe(
+      'Introdu o adresă de email validă.'
+    );
+    expect(requestsTo('/organization/company-details', 'PUT')).toHaveLength(0);
   });
 
   it('marks the billing overview stale on save, so Abonament reads the VAT status afresh, without asking for it now', async () => {
@@ -1140,6 +1187,108 @@ describe('authorizations', () => {
       (await screen.findByTestId('authorizations-fireSafetyAuthorization-error')).textContent
     ).toBe('Autorizația are cel puțin 2 caractere.');
     expect(requestsTo('/organization/authorizations', 'PUT')).toHaveLength(0);
+  });
+
+  it('saves the head of the service linked to a member, taking the name from the team', async () => {
+    mockApi();
+    mountAuthorizations();
+    const user = userEvent.setup();
+
+    const form = await screen.findByTestId('authorizations-form');
+    const picker = within(form).getByTestId('authorizations-headOfServiceUserId');
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['Nu folosește aplicația', 'Ana Popescu', 'Bogdan Ionescu', 'ion@example.test']);
+    await user.selectOptions(picker, 'user-three');
+    expect(within(form).getByTestId('authorizations-headOfServiceName')).toHaveProperty(
+      'value',
+      'Bogdan Ionescu'
+    );
+    await user.click(within(form).getByTestId('authorizations-save'));
+
+    expect(await screen.findByText('Abilitările au fost salvate.')).toBeTruthy();
+    expect(
+      JSON.parse(String(requestsTo('/organization/authorizations', 'PUT')[0]![1]?.body))
+    ).toEqual({
+      ...authorizations,
+      headOfServiceName: 'Bogdan Ionescu',
+      headOfServiceUserId: 'user-three',
+    });
+  });
+
+  it("replaces the previous member's name when another member is picked", async () => {
+    mockApi({
+      savedAuthorizations: {
+        ...authorizations,
+        headOfServiceName: 'Bogdan Ionescu',
+        headOfServiceUserId: 'user-three',
+      },
+    });
+    mountAuthorizations();
+    const user = userEvent.setup();
+
+    const form = await screen.findByTestId('authorizations-form');
+    await user.selectOptions(
+      within(form).getByTestId('authorizations-headOfServiceUserId'),
+      'user-one'
+    );
+    expect(within(form).getByTestId('authorizations-headOfServiceName')).toHaveProperty(
+      'value',
+      'Ana Popescu'
+    );
+    await user.click(within(form).getByTestId('authorizations-save'));
+
+    expect(await screen.findByText('Abilitările au fost salvate.')).toBeTruthy();
+    expect(
+      JSON.parse(String(requestsTo('/organization/authorizations', 'PUT')[0]![1]?.body))
+    ).toMatchObject({ headOfServiceName: 'Ana Popescu', headOfServiceUserId: 'user-one' });
+  });
+
+  it('keeps a name typed over the member when another member is picked', async () => {
+    mockApi({
+      savedAuthorizations: {
+        ...authorizations,
+        headOfServiceName: 'Ing. Bogdan IONESCU',
+        headOfServiceUserId: 'user-three',
+      },
+    });
+    mountAuthorizations();
+    const user = userEvent.setup();
+
+    const form = await screen.findByTestId('authorizations-form');
+    await user.selectOptions(
+      within(form).getByTestId('authorizations-headOfServiceUserId'),
+      'user-one'
+    );
+    expect(within(form).getByTestId('authorizations-headOfServiceName')).toHaveProperty(
+      'value',
+      'Ing. Bogdan IONESCU'
+    );
+  });
+
+  it('keeps a typed name for a head of the service who does not use the app', async () => {
+    mockApi({
+      savedAuthorizations: {
+        ...authorizations,
+        headOfServiceName: 'Ing. Mihai POPA',
+        headOfServiceUserId: 'user-three',
+      },
+    });
+    mountAuthorizations();
+    const user = userEvent.setup();
+
+    const form = await screen.findByTestId('authorizations-form');
+    const picker = within(form).getByTestId('authorizations-headOfServiceUserId');
+    expect(picker).toHaveProperty('value', 'user-three');
+    await user.selectOptions(picker, '');
+    await user.click(within(form).getByTestId('authorizations-save'));
+
+    expect(await screen.findByText('Abilitările au fost salvate.')).toBeTruthy();
+    expect(
+      JSON.parse(String(requestsTo('/organization/authorizations', 'PUT')[0]![1]?.body))
+    ).toMatchObject({ headOfServiceName: 'Ing. Mihai POPA', headOfServiceUserId: null });
   });
 
   it('shows a specialist the authorizations read-only', async () => {

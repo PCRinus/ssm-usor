@@ -556,7 +556,11 @@ their tab bars read.
   and a link per state to `/angajati?trainingState=…&domain=…`; under 640 px of card width the
   strip goes under the count (a container query). **Ce ai de făcut** also counts the documents
   behind, its total with them, linking to `/legislatie/documente-ssm`, or to
-  `/legislatie/documente-su` when only SU documents are behind (`GET /documents/behind/summary`). A bottom row of cards: **Așteptăm de la angajați** (their pending
+  `/legislatie/documente-su` when only SU documents are behind (`GET /documents/behind/summary`).
+  For owners it also holds the latest ended semester's report to the ITM until it is marked sent
+  ([ADR 051](architecture/adr-051-itm-semi-annual-report.md)): amber, red once its deadline, the
+  15th, has passed, counted in the total, linking to `/organizatie/raport-itm` on that semester.
+  A bottom row of cards: **Așteptăm de la angajați** (their pending
   signatures with the age of the oldest, the hiring tests waiting), **Portofoliu** (active
   clients, employees with the change since the previous month, twelve monthly bars with the
   month and total in a tooltip) and, for owners only (`contracts` is null for a specialist),

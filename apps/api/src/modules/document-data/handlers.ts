@@ -49,7 +49,7 @@ import {
 type Tables = Database['public']['Tables'];
 
 const companyDetailsColumns =
-  'legal_name, cui, vat_payer, trade_register_number, county_code, locality, address_line, phone, legal_representative_name, legal_representative_role, iban, bank_name';
+  'legal_name, cui, vat_payer, trade_register_number, trade_register_date, county_code, locality, address_line, postal_code, phone, email, legal_representative_name, legal_representative_role, iban, bank_name';
 
 type CompanyDetailsRow = Pick<
   Tables['organizations']['Row'],
@@ -57,10 +57,13 @@ type CompanyDetailsRow = Pick<
   | 'cui'
   | 'vat_payer'
   | 'trade_register_number'
+  | 'trade_register_date'
   | 'county_code'
   | 'locality'
   | 'address_line'
+  | 'postal_code'
   | 'phone'
+  | 'email'
   | 'legal_representative_name'
   | 'legal_representative_role'
   | 'iban'
@@ -73,11 +76,14 @@ function toCompanyDetails(row: CompanyDetailsRow): OrganizationCompanyDetails {
     cui: row.cui,
     vatPayer: row.vat_payer,
     tradeRegisterNumber: row.trade_register_number,
+    tradeRegisterDate: row.trade_register_date,
     // The database constrains county codes to the shared list.
     countyCode: row.county_code as OrganizationCompanyDetails['countyCode'],
     locality: row.locality,
     addressLine: row.address_line,
+    postalCode: row.postal_code,
     phone: row.phone,
+    email: row.email,
     legalRepresentativeName: row.legal_representative_name,
     legalRepresentativeRole: row.legal_representative_role,
     iban: row.iban,
@@ -111,10 +117,13 @@ export const updateOrganizationCompanyDetails: RouteHandler<
       cui: body.cui ? (normalizeCui(body.cui)?.cui ?? null) : null,
       vat_payer: body.vatPayer,
       trade_register_number: body.tradeRegisterNumber ?? null,
+      trade_register_date: body.tradeRegisterDate ?? null,
       county_code: body.countyCode ?? null,
       locality: body.locality ?? null,
       address_line: body.addressLine ?? null,
+      postal_code: body.postalCode ?? null,
       phone: body.phone ?? null,
+      email: body.email ?? null,
       legal_representative_name: body.legalRepresentativeName ?? null,
       legal_representative_role: body.legalRepresentativeRole ?? null,
       iban: body.iban ? normalizeIban(body.iban) : null,
@@ -128,7 +137,7 @@ export const updateOrganizationCompanyDetails: RouteHandler<
 };
 
 const authorizationsColumns =
-  'authorization_certificate_number, authorization_certificate_date, authorization_certificate_issuer, fire_safety_technician_name, fire_safety_technician_certificate, fire_safety_authorization, risk_evaluator_name, risk_evaluator_title, risk_evaluator_certificate';
+  'authorization_certificate_number, authorization_certificate_date, authorization_certificate_issuer, fire_safety_technician_name, fire_safety_technician_certificate, fire_safety_authorization, risk_evaluator_name, risk_evaluator_title, risk_evaluator_certificate, head_of_service_name, head_of_service_user_id';
 
 type AuthorizationsRow = Pick<
   Tables['organizations']['Row'],
@@ -141,6 +150,8 @@ type AuthorizationsRow = Pick<
   | 'risk_evaluator_name'
   | 'risk_evaluator_title'
   | 'risk_evaluator_certificate'
+  | 'head_of_service_name'
+  | 'head_of_service_user_id'
 >;
 
 function toAuthorizations(row: AuthorizationsRow): OrganizationAuthorizations {
@@ -154,6 +165,8 @@ function toAuthorizations(row: AuthorizationsRow): OrganizationAuthorizations {
     riskEvaluatorName: row.risk_evaluator_name,
     riskEvaluatorTitle: row.risk_evaluator_title,
     riskEvaluatorCertificate: row.risk_evaluator_certificate,
+    headOfServiceName: row.head_of_service_name,
+    headOfServiceUserId: row.head_of_service_user_id,
   };
 }
 
@@ -186,6 +199,8 @@ export const updateOrganizationAuthorizations: RouteHandler<
       risk_evaluator_name: body.riskEvaluatorName ?? null,
       risk_evaluator_title: body.riskEvaluatorTitle ?? null,
       risk_evaluator_certificate: body.riskEvaluatorCertificate ?? null,
+      head_of_service_name: body.headOfServiceName ?? null,
+      head_of_service_user_id: body.headOfServiceUserId ?? null,
     })
     .eq('id', c.get('membership').organizationId)
     .select(authorizationsColumns)

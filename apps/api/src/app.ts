@@ -30,6 +30,7 @@ import { healthRouter } from './modules/health';
 import { importsRouter } from './modules/imports';
 import { instructionModulesRouter } from './modules/instruction-modules';
 import { invitationsRouter } from './modules/invitations';
+import { itmReportsRouter } from './modules/itm-reports';
 import { jobPositionsRouter } from './modules/job-positions';
 import { legislationRouter } from './modules/legislation';
 import { meRouter } from './modules/me';
@@ -147,6 +148,7 @@ export function createApp() {
   app.route('/', radarRouter);
   app.route('/', contractReturnsRouter);
   app.route('/', organizationRouter);
+  app.route('/', itmReportsRouter);
   app.route('/', billingRouter);
   app.route('/', extrasRouter);
   app.route('/', legislationRouter);

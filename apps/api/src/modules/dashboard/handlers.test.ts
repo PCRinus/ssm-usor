@@ -54,13 +54,19 @@ function mockUpstream({
   rows = [summaryRow],
   mySignatures = 3,
   accidents = [],
+  organizationCreatedAt = '2024-03-01T09:00:00+00:00',
+  itmReports = [{ sent_on: '2026-07-10' }],
 }: {
   role?: OrganizationRole;
   rows?: unknown[];
   mySignatures?: number;
   accidents?: unknown[];
+  organizationCreatedAt?: string;
+  itmReports?: unknown[];
 } = {}) {
   mockSignedInUpstream({
+    '/rest/v1/organizations': () => [{ created_at: organizationCreatedAt }],
+    '/rest/v1/itm_reports': () => itmReports,
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
     '/rest/v1/dashboard_summary': () => rows,
     '/rest/v1/rpc/dashboard_employees_at_month_ends': () => monthEnds,
@@ -93,6 +99,7 @@ describe('GET /dashboard/summary', () => {
         employeeSignatures: { pending: 9, oldestIssuedAt: '2026-10-20T08:30:00.000Z' },
         testsPending: 2,
         workAccidents: [],
+        itmReport: null,
       },
       trainings: {
         ssm: { overdue: 3, due: 5, untrained: 2, current: 30, total: 40 },
@@ -159,6 +166,7 @@ describe('GET /dashboard/summary', () => {
       employeeSignatures: { pending: 0, oldestIssuedAt: null },
       testsPending: 0,
       workAccidents: [],
+      itmReport: null,
     });
     expect(body.trainings.ssm).toEqual({ overdue: 0, due: 0, untrained: 0, current: 0, total: 0 });
     expect(body.nextDue).toBeNull();
@@ -227,4 +235,82 @@ it('lists each open case once, by its nearest step due today or overdue', async 
   expect(query.get('organization_id')).toBe(`eq.${organizationId}`);
   expect(query.get('ending')).toBe('eq.none');
   expect(query.get('clients.archived_at')).toBe('is.null');
+});
+
+describe('the ITM report reminder', () => {
+  const at = (now: string) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+  };
+  const reminder = async () =>
+    dashboardSummarySchema.parse(await (await request()).json()).todo.itmReport;
+
+  it('shows an owner the latest ended semester until the 15th, a draft not being sent', async () => {
+    at('2027-01-15T20:00:00Z');
+    mockUpstream({ itmReports: [{ sent_on: null }] });
+
+    expect(await reminder()).toEqual({
+      semester: { year: 2026, half: 2 },
+      deadline: '2027-01-15',
+      overdue: false,
+    });
+    const query = callsTo('/rest/v1/itm_reports')[0]!.url.searchParams;
+    expect(Object.fromEntries(query)).toMatchObject({
+      organization_id: `eq.${organizationId}`,
+      year: 'eq.2026',
+      half: 'eq.2',
+    });
+    expect(callsTo('/rest/v1/organizations')[0]!.url.searchParams.get('id')).toBe(
+      `eq.${organizationId}`
+    );
+  });
+
+  it('turns overdue on the 16th of the Romanian calendar, while it is still the 15th in UTC', async () => {
+    at('2027-01-15T22:30:00Z');
+    mockUpstream({ itmReports: [] });
+
+    expect(await reminder()).toEqual({
+      semester: { year: 2026, half: 2 },
+      deadline: '2027-01-15',
+      overdue: true,
+    });
+  });
+
+  it('asks for the first semester from July, with the 15 July deadline', async () => {
+    at('2027-07-16T08:00:00Z');
+    mockUpstream({ itmReports: [] });
+
+    expect(await reminder()).toEqual({
+      semester: { year: 2027, half: 1 },
+      deadline: '2027-07-15',
+      overdue: true,
+    });
+  });
+
+  it('stops once the report is marked sent', async () => {
+    at('2027-01-20T08:00:00Z');
+    mockUpstream({ itmReports: [{ sent_on: '2027-01-12' }] });
+
+    expect(await reminder()).toBeNull();
+  });
+
+  it("counts an organization created on the semester's last Romanian evening, not one created at its midnight", async () => {
+    at('2027-01-05T08:00:00Z');
+    mockUpstream({ itmReports: [], organizationCreatedAt: '2026-12-31T21:59:59+00:00' });
+    expect(await reminder()).not.toBeNull();
+
+    mockUpstream({ itmReports: [], organizationCreatedAt: '2026-12-31T22:00:00+00:00' });
+    expect(await reminder()).toBeNull();
+  });
+
+  it('never reminds a specialist, and does not read the report for one', async () => {
+    at('2027-01-20T08:00:00Z');
+    mockUpstream({ role: 'specialist', itmReports: [] });
+
+    expect(await reminder()).toBeNull();
+    expect(callsTo('/rest/v1/itm_reports')).toEqual([]);
+    expect(callsTo('/rest/v1/organizations')).toEqual([]);
+  });
 });

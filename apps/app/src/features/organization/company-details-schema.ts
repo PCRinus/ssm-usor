@@ -11,6 +11,7 @@ import type {
   OrganizationCompanyDetailsResponse,
   UpdateOrganizationCompanyDetailsRequest,
 } from '@/api/generated/api';
+import { isOptionalIsoDate } from '@/lib/dates';
 
 import { optionalText, textOrNull } from './optional-text';
 
@@ -39,6 +40,7 @@ export const companyDetailsFormSchema = z.object({
     '',
     'Numărul de înregistrare are cel mult 40 de caractere.'
   ),
+  tradeRegisterDate: z.string().refine(isOptionalIsoDate, 'Alege o dată validă.'),
   countyCode: z
     .string()
     .refine(
@@ -47,12 +49,24 @@ export const companyDetailsFormSchema = z.object({
     ),
   locality: optionalText(1, 120, '', 'Localitatea are cel mult 120 de caractere.'),
   addressLine: optionalText(1, 240, '', 'Adresa are cel mult 240 de caractere.'),
+  postalCode: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || /^[0-9]{6}$/.test(value), 'Codul poștal are 6 cifre.'),
   phone: optionalText(
     5,
     20,
     'Telefonul are cel puțin 5 caractere.',
     'Telefonul are cel mult 20 de caractere.'
   ),
+  email: z
+    .string()
+    .trim()
+    .max(254, 'Adresa de email are cel mult 254 de caractere.')
+    .refine(
+      (value) => value === '' || z.email().safeParse(value).success,
+      'Introdu o adresă de email validă.'
+    ),
   legalRepresentativeName: optionalText(
     2,
     160,
@@ -88,10 +102,13 @@ export function toCompanyDetailsForm(details: CompanyDetails): CompanyDetailsFor
     vatPayer: details.vatPayer,
     legalName: details.legalName ?? '',
     tradeRegisterNumber: details.tradeRegisterNumber ?? '',
+    tradeRegisterDate: details.tradeRegisterDate ?? '',
     countyCode: details.countyCode ?? '',
     locality: details.locality ?? '',
     addressLine: details.addressLine ?? '',
+    postalCode: details.postalCode ?? '',
     phone: details.phone ?? '',
+    email: details.email ?? '',
     legalRepresentativeName: details.legalRepresentativeName ?? '',
     legalRepresentativeRole: details.legalRepresentativeRole ?? '',
     iban: details.iban ? formatIban(details.iban) : '',
@@ -108,10 +125,13 @@ export function toCompanyDetailsRequest(
     vatPayer: values.vatPayer,
     legalName: textOrNull(values.legalName),
     tradeRegisterNumber: textOrNull(values.tradeRegisterNumber),
+    tradeRegisterDate: textOrNull(values.tradeRegisterDate),
     countyCode: values.countyCode ? (values.countyCode as CountyCode) : null,
     locality: textOrNull(values.locality),
     addressLine: textOrNull(values.addressLine),
+    postalCode: textOrNull(values.postalCode),
     phone: textOrNull(values.phone),
+    email: textOrNull(values.email),
     legalRepresentativeName: textOrNull(values.legalRepresentativeName),
     legalRepresentativeRole: textOrNull(values.legalRepresentativeRole),
     iban: textOrNull(values.iban),

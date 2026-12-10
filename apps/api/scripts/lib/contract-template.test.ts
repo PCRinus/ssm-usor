@@ -94,8 +94,9 @@ describe('the months of a contract', () => {
 
 describe('the starter contract', () => {
   it('is the template of the type the contracts package names', () => {
-    expect(manifest.templates.map((entry) => [entry.typeKey, entry.title])).toEqual([
-      [serviceContractTypeKey, serviceContractTitle],
+    expect(manifest.templates.map((entry) => [entry.typeKey, entry.title])).toContainEqual([
+      serviceContractTypeKey,
+      serviceContractTitle,
     ]);
   });
 

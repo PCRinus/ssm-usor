@@ -74,7 +74,7 @@ describe('the Abonament tab', () => {
 
     const card = await screen.findByTestId('plan-card');
     const tabs = screen.getAllByTestId('organization-section').map((tab) => tab.textContent);
-    expect(tabs).toEqual(['Echipă', 'Date firmă', 'Abilitări', 'Abonament']);
+    expect(tabs).toEqual(['Echipă', 'Date firmă', 'Abilitări', 'Abonament', 'Raport ITM']);
     expect(card.closest('[data-slot="tab-content"]')).not.toBeNull();
     expect(card.closest('[data-slot="tab-block"]')).toBeNull();
     expect(within(card).getByRole('heading', { name: 'Perioada de probă' })).toBeTruthy();

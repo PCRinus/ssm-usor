@@ -60,7 +60,7 @@ access token in the Authorization header; the publishable API key is not a user 
 | `GET /releases`                                                        | Verified, non-anonymous Supabase user | `{ "items": [ … ] }`, every release with its update, newest first, each with `unread` for the caller; not paginated                                                                                                                      |
 | `GET /releases/{tag}`                                                  | Verified, non-anonymous Supabase user | One release with its update and `unread`; `404` for an unknown tag                                                                                                                                                                       |
 | `POST /releases/acknowledge`                                           | Verified, non-anonymous Supabase user | `{ "acknowledgedThrough" }` after acknowledging every release up to `{ tag }`                                                                                                                                                            |
-| `GET /dashboard/summary`                                               | Verified user with a membership       | The dashboard's counts for the organization in one answer; `contracts` is null unless the caller is an owner                                                                                                                             |
+| `GET /dashboard/summary`                                               | Verified user with a membership       | The dashboard's counts for the organization in one answer; `contracts` and `todo.itmReport` are null unless the caller is an owner                                                                                                       |
 | `POST /organization`                                                   | Verified user without a membership    | `201` with the new membership, after creating the organization                                                                                                                                                                           |
 | `GET /organization/members`                                            | Verified user with a membership       | `{ "items": [ … ] }` with names, emails, and roles                                                                                                                                                                                       |
 | `PATCH /organization/members/{userId}`                                 | Owner                                 | `204` after changing the member's role                                                                                                                                                                                                   |
@@ -1385,7 +1385,10 @@ the dashboard in one request, computed each time: the organization's row of the 
 of the caller's own pending signature slots with the predicates of `GET /me/signatures`
 ([data model](data-model.md#dashboard)). All three read with the caller's token. `contracts` is
 null for a member who is not an owner; the policies would give a specialist zeros anyway. An
-organization without a row answers zeros.
+organization without a row answers zeros. `todo.itmReport` is the latest ended semester's report
+to the ITM ([ADR 051](architecture/adr-051-itm-semi-annual-report.md)) with its deadline and
+whether it has passed in the Romanian calendar, read for owners only: null for anyone else, once
+the report is marked sent, and for an organization created after that semester ended.
 
 ## Participants
 

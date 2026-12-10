@@ -118,6 +118,7 @@ it('numbers each dossier page, preserves statutory order, and omits missing trai
     convertDocuments: async () => fakePdf,
     convertForm: async () => fakePdf,
     mergePdfs: async () => fakePdf,
+    convertXlsx: async () => fakePdf,
   };
   const result = await dossierFixture(converter, png);
   expect(result.snapshot.sources.map(({ id, annex, pages }) => [id, annex, pages])).toEqual([

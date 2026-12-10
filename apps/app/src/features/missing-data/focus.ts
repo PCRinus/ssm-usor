@@ -65,7 +65,10 @@ export const organizationCompanyFocus = [
   'legal-name',
   'cui',
   'trade-register',
+  'trade-register-date',
   'address',
+  'postal-code',
+  'email',
   'representative-name',
   'representative-role',
   'phone',
@@ -76,6 +79,7 @@ export const authorizationsFocus = [
   'certificate',
   'fire-safety-technician',
   'risk-evaluator',
+  'head-of-service',
 ] as const;
 
 export const profileFocus = ['full-name', 'professional-title'] as const;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { itmReportSemesterSchema } from './itm-reports';
 import { workAccidentStepSchema } from './work-accidents';
 
 const countSchema = z.int().min(0);
@@ -39,6 +40,15 @@ export const dashboardSummarySchema = z.object({
         overdue: z.boolean(),
       })
     ),
+    // The latest ended semester's report to the ITM, until it is marked sent (ADR 051). Null for
+    // a member who is not an owner, and for an organization created after that semester ended.
+    itmReport: z
+      .object({
+        semester: itmReportSemesterSchema,
+        deadline: z.iso.date(),
+        overdue: z.boolean(),
+      })
+      .nullable(),
   }),
   trainings: z.object({
     ssm: dashboardTrainingCountsSchema,

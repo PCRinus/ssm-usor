@@ -4136,6 +4136,76 @@ export type Database = {
           },
         ];
       };
+      itm_reports: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          format: Database['public']['Enums']['itm_report_format'] | null;
+          frozen: Json | null;
+          frozen_at: string | null;
+          half: number;
+          id: string;
+          itm_registration_number: string | null;
+          organization_id: string;
+          overrides: NonNullable<Json>;
+          report_date: string | null;
+          report_number: string | null;
+          sent_on: string | null;
+          updated_at: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          format?: Database['public']['Enums']['itm_report_format'] | null;
+          frozen?: Json | null;
+          frozen_at?: string | null;
+          half: number;
+          id?: string;
+          itm_registration_number?: string | null;
+          organization_id: string;
+          overrides?: NonNullable<Json>;
+          report_date?: string | null;
+          report_number?: string | null;
+          sent_on?: string | null;
+          updated_at?: string;
+          year: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          format?: Database['public']['Enums']['itm_report_format'] | null;
+          frozen?: Json | null;
+          frozen_at?: string | null;
+          half?: number;
+          id?: string;
+          itm_registration_number?: string | null;
+          organization_id?: string;
+          overrides?: NonNullable<Json>;
+          report_date?: string | null;
+          report_number?: string | null;
+          sent_on?: string | null;
+          updated_at?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'itm_reports_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'itm_reports_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       job_position_equipment: {
         Row: {
           allocation: Database['public']['Enums']['equipment_allocation'];
@@ -4790,9 +4860,12 @@ export type Database = {
           county_code: string | null;
           created_at: string;
           cui: string | null;
+          email: string | null;
           fire_safety_authorization: string | null;
           fire_safety_technician_certificate: string | null;
           fire_safety_technician_name: string | null;
+          head_of_service_name: string | null;
+          head_of_service_user_id: string | null;
           iban: string | null;
           id: string;
           legal_name: string | null;
@@ -4801,6 +4874,7 @@ export type Database = {
           locality: string | null;
           name: string;
           phone: string | null;
+          postal_code: string | null;
           risk_evaluator_certificate: string | null;
           risk_evaluator_name: string | null;
           risk_evaluator_title: string | null;
@@ -4808,6 +4882,7 @@ export type Database = {
           terms_accepted_at: string | null;
           terms_accepted_by: string | null;
           terms_version: string | null;
+          trade_register_date: string | null;
           trade_register_number: string | null;
           updated_at: string;
           vat_payer: boolean;
@@ -4822,9 +4897,12 @@ export type Database = {
           county_code?: string | null;
           created_at?: string;
           cui?: string | null;
+          email?: string | null;
           fire_safety_authorization?: string | null;
           fire_safety_technician_certificate?: string | null;
           fire_safety_technician_name?: string | null;
+          head_of_service_name?: string | null;
+          head_of_service_user_id?: string | null;
           iban?: string | null;
           id?: string;
           legal_name?: string | null;
@@ -4833,6 +4911,7 @@ export type Database = {
           locality?: string | null;
           name: string;
           phone?: string | null;
+          postal_code?: string | null;
           risk_evaluator_certificate?: string | null;
           risk_evaluator_name?: string | null;
           risk_evaluator_title?: string | null;
@@ -4840,6 +4919,7 @@ export type Database = {
           terms_accepted_at?: string | null;
           terms_accepted_by?: string | null;
           terms_version?: string | null;
+          trade_register_date?: string | null;
           trade_register_number?: string | null;
           updated_at?: string;
           vat_payer?: boolean;
@@ -4853,9 +4933,12 @@ export type Database = {
           county_code?: string | null;
           created_at?: string;
           cui?: string | null;
+          email?: string | null;
           fire_safety_authorization?: string | null;
           fire_safety_technician_certificate?: string | null;
           fire_safety_technician_name?: string | null;
+          head_of_service_name?: string | null;
+          head_of_service_user_id?: string | null;
           iban?: string | null;
           id?: string;
           legal_name?: string | null;
@@ -4864,6 +4947,7 @@ export type Database = {
           locality?: string | null;
           name?: string;
           phone?: string | null;
+          postal_code?: string | null;
           risk_evaluator_certificate?: string | null;
           risk_evaluator_name?: string | null;
           risk_evaluator_title?: string | null;
@@ -4871,6 +4955,7 @@ export type Database = {
           terms_accepted_at?: string | null;
           terms_accepted_by?: string | null;
           terms_version?: string | null;
+          trade_register_date?: string | null;
           trade_register_number?: string | null;
           updated_at?: string;
           vat_payer?: boolean;
@@ -12225,6 +12310,7 @@ export type Database = {
         | 'premises_activity'
         | 'installation_equipment'
         | 'hazardous_work';
+      itm_report_format: 'standard' | 'timis' | 'bihor' | 'caras_severin' | 'brasov';
       knowledge_test: 'hiring' | 'annual';
       organization_role: 'owner' | 'specialist';
       participant_kind: 'employee' | 'client_administrator';
@@ -12491,6 +12577,7 @@ export const Constants = {
         'installation_equipment',
         'hazardous_work',
       ],
+      itm_report_format: ['standard', 'timis', 'bihor', 'caras_severin', 'brasov'],
       knowledge_test: ['hiring', 'annual'],
       organization_role: ['owner', 'specialist'],
       participant_kind: ['employee', 'client_administrator'],

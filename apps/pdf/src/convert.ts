@@ -6,6 +6,7 @@ import { callContainer, type Fetcher } from './container-call';
 // answers requests.
 
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 export function convertDocx(
   fetcher: Fetcher,
@@ -36,6 +37,17 @@ export async function convertForm(
   pauseMs = 2000
 ): Promise<ArrayBuffer> {
   return post(fetcher, '/forms/libreoffice/convert', converting([docx], false), pauseMs);
+}
+
+export async function convertXlsx(
+  fetcher: Fetcher,
+  xlsx: ArrayBuffer,
+  pauseMs = 2000
+): Promise<ArrayBuffer> {
+  const form = new FormData();
+  form.append('files', new Blob([xlsx], { type: xlsxType }), `${numbered(0)}.xlsx`);
+  form.append('pdfa', 'PDF/A-2b');
+  return post(fetcher, '/forms/libreoffice/convert', form, pauseMs);
 }
 
 /** One PDF of several, in the order given, its fields flattened into the pages. */

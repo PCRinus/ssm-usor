@@ -1,8 +1,12 @@
-import type { TrainingDomain, TrainingStateFilter } from '@ssm-usor/contracts';
+import type { ItmReportSemester, TrainingDomain, TrainingStateFilter } from '@ssm-usor/contracts';
 import { linkOptions } from '@tanstack/react-router';
+
+import { semesterKey } from '@/features/itm-report/labels';
 
 export const dashboardLinks = {
   signatures: () => linkOptions({ to: '/semnaturi' }),
+  itmReport: (semester: ItmReportSemester) =>
+    linkOptions({ to: '/organizatie/raport-itm', search: { semestru: semesterKey(semester) } }),
   draftsToIssue: () =>
     linkOptions({
       to: '/clienti',

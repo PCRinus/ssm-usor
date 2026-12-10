@@ -31,10 +31,13 @@ const companyDetailsRow = {
   cui: '1590082',
   vat_payer: true,
   trade_register_number: 'J35/1234/2015',
+  trade_register_date: '2015-03-02',
   county_code: 'TM',
   locality: 'Timișoara',
   address_line: 'Str. Lungă 5',
+  postal_code: '300011',
   phone: '0722 776 011',
+  email: 'office@safety.ro',
   legal_representative_name: 'Maria Popescu',
   legal_representative_role: 'Administrator',
   iban: 'RO49AAAA1B31007593840000',
@@ -149,10 +152,13 @@ describe('/organization/company-details', () => {
         cui: '1590082',
         vatPayer: true,
         tradeRegisterNumber: 'J35/1234/2015',
+        tradeRegisterDate: '2015-03-02',
         countyCode: 'TM',
         locality: 'Timișoara',
         addressLine: 'Str. Lungă 5',
+        postalCode: '300011',
         phone: '0722 776 011',
+        email: 'office@safety.ro',
         legalRepresentativeName: 'Maria Popescu',
         legalRepresentativeRole: 'Administrator',
         iban: 'RO49AAAA1B31007593840000',
@@ -176,14 +182,32 @@ describe('/organization/company-details', () => {
       cui: '1590082',
       vat_payer: false,
       trade_register_number: null,
+      trade_register_date: null,
       county_code: null,
       locality: null,
       address_line: null,
+      postal_code: null,
       phone: null,
+      email: null,
       legal_representative_name: null,
       legal_representative_role: null,
       iban: 'RO49AAAA1B31007593840000',
       bank_name: null,
+    });
+  });
+
+  it('saves the postal code, the e-mail and the trade-register date', async () => {
+    mockUpstream({});
+    const response = await request('/organization/company-details', 'PUT', {
+      postalCode: '300011',
+      email: 'office@safety.ro',
+      tradeRegisterDate: '2015-03-02',
+    });
+    expect(response.status).toBe(200);
+    expect(callsTo('/rest/v1/organizations')[0]!.body).toMatchObject({
+      postal_code: '300011',
+      email: 'office@safety.ro',
+      trade_register_date: '2015-03-02',
     });
   });
 
@@ -198,6 +222,9 @@ describe('/organization/company-details', () => {
     [{ cui: '1590083' }, 'cui'],
     [{ iban: 'RO48AAAA1B31007593840000' }, 'iban'],
     [{ phone: '07' }, 'phone'],
+    [{ postalCode: '30001' }, 'postalCode'],
+    [{ email: 'office' }, 'email'],
+    [{ tradeRegisterDate: '02.03.2015' }, 'tradeRegisterDate'],
   ])('refuses %j', async (body, path) => {
     mockUpstream({});
     const response = await request('/organization/company-details', 'PUT', body);
@@ -208,6 +235,7 @@ describe('/organization/company-details', () => {
 });
 
 describe('/organization/authorizations', () => {
+  const headOfServiceUserId = '7c1d2e3f-0000-4000-8000-000000000001';
   const authorizationsRow = {
     authorization_certificate_number: '17664',
     authorization_certificate_date: '2022-09-30',
@@ -218,6 +246,8 @@ describe('/organization/authorizations', () => {
     risk_evaluator_name: 'Ing. Maria IONESCU',
     risk_evaluator_title: 'evaluator de riscuri atestat',
     risk_evaluator_certificate: null,
+    head_of_service_name: 'Ing. Mihai POPA',
+    head_of_service_user_id: headOfServiceUserId,
   };
 
   it('reads them for any member', async () => {
@@ -238,6 +268,8 @@ describe('/organization/authorizations', () => {
         riskEvaluatorName: 'Ing. Maria IONESCU',
         riskEvaluatorTitle: 'evaluator de riscuri atestat',
         riskEvaluatorCertificate: null,
+        headOfServiceName: 'Ing. Mihai POPA',
+        headOfServiceUserId,
       },
     });
   });
@@ -260,7 +292,37 @@ describe('/organization/authorizations', () => {
       risk_evaluator_name: null,
       risk_evaluator_title: null,
       risk_evaluator_certificate: null,
+      head_of_service_name: null,
+      head_of_service_user_id: null,
     });
+  });
+
+  it('saves the head of the service with the member they are, and refuses a member without a name', async () => {
+    mockUpstream({ organizations: () => Response.json(authorizationsRow) });
+    await request('/organization/authorizations', 'PUT', {
+      headOfServiceName: ' Ing. Mihai POPA ',
+      headOfServiceUserId,
+    });
+    expect(callsTo('/rest/v1/organizations')[0]!.body).toMatchObject({
+      head_of_service_name: 'Ing. Mihai POPA',
+      head_of_service_user_id: headOfServiceUserId,
+    });
+
+    const response = await request('/organization/authorizations', 'PUT', { headOfServiceUserId });
+    expect(response.status).toBe(400);
+    expect(apiErrorResponseSchema.parse(await response.json()).issues?.[0]?.path).toBe(
+      'headOfServiceName'
+    );
+    expect(callsTo('/rest/v1/organizations')).toHaveLength(1);
+  });
+
+  it('refuses a head of the service who is not a member of the organization', async () => {
+    mockUpstream({ organizations: () => databaseError('23514', 400) });
+    const response = await request('/organization/authorizations', 'PUT', {
+      headOfServiceName: 'Ing. Mihai POPA',
+      headOfServiceUserId,
+    });
+    expect(response.status).toBe(400);
   });
 
   it('saves the risk evaluator, and refuses a name without a title or a title without a name', async () => {

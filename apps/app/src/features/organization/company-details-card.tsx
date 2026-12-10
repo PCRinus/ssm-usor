@@ -18,6 +18,7 @@ import {
 import { ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
+import { DatePicker } from '@/components/date-picker';
 import { Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { LoadFailed } from '@/components/load-failed';
@@ -29,6 +30,7 @@ import { anafFill, useCompanyLookup } from '@/features/clients/use-company-looku
 import { type OrganizationCompanyFocus, useFocusRequest } from '@/features/missing-data/focus';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { commonFailure } from '@/lib/api-errors';
+import { todayIso } from '@/lib/dates';
 
 import {
   companyDetailsFormSchema,
@@ -44,6 +46,9 @@ function fieldFor(focus: OrganizationCompanyFocus, saved: CompanyDetails) {
     'legal-name': 'company-legalName',
     cui: 'company-cui',
     'trade-register': 'company-tradeRegisterNumber',
+    'trade-register-date': 'company-tradeRegisterDate',
+    'postal-code': 'company-postalCode',
+    email: 'company-email',
     'representative-name': 'company-legalRepresentativeName',
     'representative-role': 'company-legalRepresentativeRole',
     phone: 'company-phone',
@@ -96,13 +101,17 @@ export function CompanyDetailsCard({
   );
 }
 
-type TextField = Exclude<keyof CompanyDetailsFormValues, 'countyCode' | 'vatPayer'>;
+type TextField = Exclude<
+  keyof CompanyDetailsFormValues,
+  'countyCode' | 'vatPayer' | 'tradeRegisterDate'
+>;
 
 const shownInReplay = new Set<TextField>([
   'legalName',
   'tradeRegisterNumber',
   'locality',
   'addressLine',
+  'postalCode',
   'legalRepresentativeRole',
   'iban',
   'bankName',
@@ -166,6 +175,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
       className?: string;
       autoComplete?: string;
       type?: string;
+      inputMode?: 'numeric';
       onChange?: (value: string) => void;
     } = {}
   ) => {
@@ -182,6 +192,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
           id={id}
           data-testid={id}
           type={options.type}
+          inputMode={options.inputMode}
           autoComplete={options.autoComplete ?? 'off'}
           disabled={locked}
           aria-invalid={Boolean(errors[name])}
@@ -240,6 +251,32 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
             autoComplete: 'organization',
           })}
           {text('tradeRegisterNumber', 'Nr. registrul comerțului')}
+          <Field
+            id="company-tradeRegisterDate"
+            label="Data înregistrării"
+            error={errors.tradeRegisterDate}
+          >
+            <Controller
+              control={form.control}
+              name="tradeRegisterDate"
+              render={({ field }) => (
+                <DatePicker
+                  id="company-tradeRegisterDate"
+                  testId="company-tradeRegisterDate"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  max={todayIso()}
+                  keepUnfinished
+                  disabled={locked}
+                  invalid={Boolean(errors.tradeRegisterDate)}
+                  describedBy={
+                    errors.tradeRegisterDate ? 'company-tradeRegisterDate-error' : undefined
+                  }
+                />
+              )}
+            />
+          </Field>
           <div className="flex items-center gap-3 self-end pb-2">
             <Controller
               control={form.control}
@@ -262,7 +299,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
         <FormSection
           block
           title="Sediu și contact"
-          description="Adresa din registrul comerțului și telefonul firmei."
+          description="Adresa din registrul comerțului și datele de contact ale firmei."
         >
           <Field id="company-county" label="Județ" error={errors.countyCode}>
             <Controller
@@ -284,7 +321,13 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
           </Field>
           {text('locality', 'Localitate')}
           {text('addressLine', 'Adresă', { className: 'sm:col-span-2' })}
+          {text('postalCode', 'Cod poștal', { inputMode: 'numeric', autoComplete: 'postal-code' })}
           {text('phone', 'Telefon', { type: 'tel', autoComplete: 'tel' })}
+          {text('email', 'Email', {
+            type: 'email',
+            autoComplete: 'email',
+            hint: 'Apare în raportul semestrial pentru ITM.',
+          })}
         </FormSection>
 
         <FormSection

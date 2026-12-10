@@ -350,3 +350,31 @@ it('shows the three most urgent accident cases, amber when due today, and counts
   expect(more.querySelector('.bg-warning')).toBeTruthy();
   expect(screen.getByTestId('dashboard-todo-total').textContent).toBe('5 în total');
 });
+
+it('reminds of the ITM report as the only thing to do, amber before the 15th and red after', async () => {
+  const report = { semester: { year: 2026, half: 2 as const }, deadline: '2027-01-15' };
+  mockDashboardApi({
+    ...quietSummary,
+    todo: { ...quietSummary.todo, itmReport: { ...report, overdue: false } },
+  });
+  mount();
+  const tile = await screen.findByTestId('dashboard-todo-itm-report');
+  expect(tile.textContent).toBe(
+    'Raportul semestrial pentru ITM Semestrul II 2026 · de trimis până vineri, 15 ianuarie'
+  );
+  expect(tile.querySelector('.bg-warning')).toBeTruthy();
+  expect(tile.getAttribute('href')).toBe('/organizatie/raport-itm?semestru=2026-2');
+  expect(screen.getByTestId('dashboard-todo-total').textContent).toBe('1 în total');
+  expect(screen.queryByTestId('dashboard-todo-done')).toBeNull();
+  cleanup();
+  disposeRuntimes();
+
+  mockDashboardApi({
+    ...quietSummary,
+    todo: { ...quietSummary.todo, itmReport: { ...report, overdue: true } },
+  });
+  mount();
+  const overdue = await screen.findByTestId('dashboard-todo-itm-report');
+  expect(overdue.textContent).toContain('Semestrul II 2026 · termen depășit, vineri, 15 ianuarie');
+  expect(overdue.querySelector('.bg-destructive-soft')).toBeTruthy();
+});

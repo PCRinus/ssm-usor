@@ -12,7 +12,7 @@ import {
 } from '@ssm-usor/contracts';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 
-import { convertDocuments, convertDocx, convertForm, mergePdfs } from './convert';
+import { convertDocuments, convertDocx, convertForm, convertXlsx, mergePdfs } from './convert';
 import { postToExtractor } from './extract';
 import { postToSigner } from './sign';
 
@@ -80,6 +80,11 @@ export class Pdf
   async convertForm(docx: ArrayBuffer): Promise<ArrayBuffer> {
     const container = getContainer(this.env.GOTENBERG);
     return convertForm((request) => container.fetch(request), docx);
+  }
+
+  async convertXlsx(xlsx: ArrayBuffer): Promise<ArrayBuffer> {
+    const container = getContainer(this.env.GOTENBERG);
+    return convertXlsx((request) => container.fetch(request), xlsx);
   }
 
   async mergePdfs(files: ArrayBuffer[]): Promise<ArrayBuffer> {

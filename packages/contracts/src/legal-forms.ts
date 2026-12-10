@@ -552,3 +552,29 @@ export function withLegalFormsKept(name: string) {
     ''
   );
 }
+
+const formLengths = [4, 3, 2, 1];
+
+/**
+ * The name as a list of beneficiaries prints it: without the old "S.C.", the legal form at its
+ * end, both as written ("S.C. S.R.L. Brutăria Fictivă" gives "Brutăria Fictivă S.R.L.").
+ */
+export function withLegalFormLast(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const opening =
+    [2, 1].find(
+      (length) => length < words.length && formLetters(words.slice(0, length)) === 'sc'
+    ) ?? 0;
+  const named = words.slice(opening);
+  const isForm = (part: string[]) => {
+    const letters = formLetters(part);
+    return letters !== 'sc' && initialsOfForms.has(letters);
+  };
+  const closes = formLengths.some(
+    (length) => length < named.length && isForm(named.slice(-length))
+  );
+  const opens = closes
+    ? 0
+    : (formLengths.find((length) => length < named.length && isForm(named.slice(0, length))) ?? 0);
+  return [...named.slice(opens), ...named.slice(0, opens)].join(' ');
+}

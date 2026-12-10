@@ -56,7 +56,18 @@ export const authorizationsFormSchema = z
       'Calitatea are cel mult 160 de caractere.'
     ),
     riskEvaluatorCertificate: optionalText(1, 80, '', 'Certificatul are cel mult 80 de caractere.'),
+    headOfServiceName: optionalText(
+      2,
+      160,
+      'Numele are cel puțin 2 caractere.',
+      'Numele are cel mult 160 de caractere.'
+    ),
+    headOfServiceUserId: z.string(),
   })
+  .refine(
+    ({ headOfServiceName, headOfServiceUserId }) => !headOfServiceUserId || headOfServiceName,
+    { path: ['headOfServiceName'], message: 'Completează și numele conducătorului.' }
+  )
   .superRefine(({ riskEvaluatorName, riskEvaluatorTitle }, context) => {
     // The documents print the two together; the API refuses one without the other.
     if (Boolean(riskEvaluatorName) === Boolean(riskEvaluatorTitle)) return;
@@ -82,6 +93,8 @@ export function toAuthorizationsForm(saved: Authorizations): AuthorizationsFormV
     riskEvaluatorName: saved.riskEvaluatorName ?? '',
     riskEvaluatorTitle: saved.riskEvaluatorTitle ?? '',
     riskEvaluatorCertificate: saved.riskEvaluatorCertificate ?? '',
+    headOfServiceName: saved.headOfServiceName ?? '',
+    headOfServiceUserId: saved.headOfServiceUserId ?? '',
   };
 }
 
@@ -99,5 +112,7 @@ export function toAuthorizationsRequest(
     riskEvaluatorName: textOrNull(values.riskEvaluatorName),
     riskEvaluatorTitle: textOrNull(values.riskEvaluatorTitle),
     riskEvaluatorCertificate: textOrNull(values.riskEvaluatorCertificate),
+    headOfServiceName: textOrNull(values.headOfServiceName),
+    headOfServiceUserId: textOrNull(values.headOfServiceUserId),
   };
 }

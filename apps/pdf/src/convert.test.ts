@@ -1,7 +1,7 @@
 import { pdfConversionFailed } from '@ssm-usor/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { convertDocuments, convertDocx, convertForm, mergePdfs } from './convert';
+import { convertDocuments, convertDocx, convertForm, convertXlsx, mergePdfs } from './convert';
 
 const docx = new TextEncoder().encode('PK word/document.xml').buffer as ArrayBuffer;
 const pdf = new TextEncoder().encode('%PDF-1.7 …');
@@ -92,6 +92,29 @@ describe('convertForm', () => {
     const form = await request.formData();
     expect(form.get('pdfa')).toBeNull();
     expect((form.get('files') as File).name).toBe('0001.docx');
+  });
+});
+
+describe('convertXlsx', () => {
+  it('posts the workbook to the LibreOffice route as an .xlsx and asks for PDF/A', async () => {
+    const fetcher = vi.fn<(request: Request) => Promise<Response>>(async () => new Response(pdf));
+    const xlsx = new TextEncoder().encode('PK xl/workbook.xml').buffer as ArrayBuffer;
+    expect(new Uint8Array(await convertXlsx(fetcher, xlsx))).toEqual(pdf);
+    const request = fetcher.mock.calls[0]![0];
+    expect(new URL(request.url).pathname).toBe('/forms/libreoffice/convert');
+    const form = await request.formData();
+    const file = form.get('files') as File;
+    expect(file.name).toBe('0001.xlsx');
+    expect(file.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(file.size).toBe(xlsx.byteLength);
+    expect(form.get('pdfa')).toBe('PDF/A-2b');
+    expect(form.get('merge')).toBeNull();
+  });
+
+  it('fails as a conversion when Gotenberg refuses the workbook', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const refusing = async () => new Response('LibreOffice failed to convert', { status: 400 });
+    await expect(convertXlsx(refusing, new ArrayBuffer(4), 0)).rejects.toThrow(pdfConversionFailed);
   });
 });
 

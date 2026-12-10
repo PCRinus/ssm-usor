@@ -8,6 +8,8 @@ import {
   responsiblePersonRequestSchema,
   trainingMonths,
   updateClientDocumentDetailsRequestSchema,
+  updateOrganizationAuthorizationsRequestSchema,
+  updateOrganizationCompanyDetailsRequestSchema,
 } from './document-data';
 
 describe('trainingMonths', () => {
@@ -160,5 +162,59 @@ describe('isLegalRepresentative', () => {
 describe('requiredWorkersRepresentatives', () => {
   it('asks for none under 10, one from 10 and two from 50', () => {
     expect([0, 9, 10, 49, 50, 100].map(requiredWorkersRepresentatives)).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+});
+
+describe('updateOrganizationCompanyDetailsRequestSchema', () => {
+  it('takes the postal code, the e-mail and the trade-register date', () => {
+    const parsed = updateOrganizationCompanyDetailsRequestSchema.parse({
+      postalCode: '300011',
+      email: 'office@prevent.ro',
+      tradeRegisterDate: '2015-03-02',
+    });
+    expect(parsed).toMatchObject({
+      postalCode: '300011',
+      email: 'office@prevent.ro',
+      tradeRegisterDate: '2015-03-02',
+    });
+  });
+
+  it('refuses a postal code that is not six digits', () => {
+    for (const postalCode of ['30001', '3000111', '300 011', 'RO3000']) {
+      expect(updateOrganizationCompanyDetailsRequestSchema.safeParse({ postalCode }).success).toBe(
+        false
+      );
+    }
+  });
+
+  it('refuses an e-mail that is not an address', () => {
+    expect(
+      updateOrganizationCompanyDetailsRequestSchema.safeParse({ email: 'office' }).success
+    ).toBe(false);
+  });
+});
+
+describe('updateOrganizationAuthorizationsRequestSchema', () => {
+  const member = '0b1b2c3d-0000-4000-8000-000000000001';
+
+  it('takes the head of the service with or without a member', () => {
+    expect(
+      updateOrganizationAuthorizationsRequestSchema.safeParse({ headOfServiceName: 'Ion Popa' })
+        .success
+    ).toBe(true);
+    expect(
+      updateOrganizationAuthorizationsRequestSchema.safeParse({
+        headOfServiceName: 'Ion Popa',
+        headOfServiceUserId: member,
+      }).success
+    ).toBe(true);
+  });
+
+  it('refuses a member without the name the report prints', () => {
+    const result = updateOrganizationAuthorizationsRequestSchema.safeParse({
+      headOfServiceUserId: member,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['headOfServiceName']);
   });
 });

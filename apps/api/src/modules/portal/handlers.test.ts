@@ -39,6 +39,7 @@ const env = testEnv({
     convertDocuments: (files: ArrayBuffer[]) => convertDocx(files[0]!),
     convertForm: convertDocx,
     mergePdfs,
+    convertXlsx: convertDocx,
   },
 } as Partial<ApiEnv['Bindings']>);
 

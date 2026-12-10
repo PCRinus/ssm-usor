@@ -11,7 +11,7 @@ export const getDashboardSummaryRoute = createRoute({
   operationId: 'getDashboardSummary',
   summary: "Get the dashboard's counts for the caller's organization",
   description:
-    'Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` is null unless the caller is an owner.',
+    "Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` and `todo.itmReport` are null unless the caller is an owner; `todo.itmReport` is also null once the latest ended semester's report is marked sent, or when the organization was created after that semester ended (ADR 051).",
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   responses: {

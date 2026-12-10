@@ -742,6 +742,7 @@ const withConverter = {
     convertDocuments: (files: ArrayBuffer[]) => convertDocx(files[0]!),
     convertForm: convertDocx,
     mergePdfs: (files: ArrayBuffer[]) => convertDocx(files[0]!),
+    convertXlsx: convertDocx,
   },
 } as ApiEnv['Bindings'];
 
