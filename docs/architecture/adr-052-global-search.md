@@ -56,14 +56,14 @@ The labels are neutral outlined badges (the `Badge` outline variant with muted t
 
 **Records** are matched in Postgres:
 
-- **One function.** `public.search_records(p_terms text[])` is a `security invoker` SQL function called through PostgREST with the member's own token. Row-level security therefore decides what each member sees, with no rule written twice.
+- **One function.** `public.search_records(p_client_terms text[], p_employee_terms text[])` is a `security invoker` SQL function called through PostgREST with the member's own token. Row-level security therefore decides what each member sees, with no rule written twice.
 - **Owner-only results.** Specialists never see offers, because the clients policy already hides them. The workers branch joins `clients`, so the workers of an offer's company disappear with it.
 - **Terms.** The API folds the terms before the call: `clientSearchTerms` for the client and offer branches, `searchTerms` for workers. A term that folds to nothing returns empty results, not an error.
 - **Rule 1: every term must match.** A term matches when the folded text contains it.
 - **Rule 2: near spellings, for letter terms only.** A letter-only term of three characters or more also matches when the text holds a word close enough to it (`operator(extensions.<%)`, the word-similarity threshold). So "popesku" finds Popescu.
 - **Rule 3: digits match exactly.** Terms with digits (CUI, marcă) match as written only. A near number is a different firm.
 - **Order.** The order follows a score: a text that starts with the term, then a word that starts with it, then a substring, then a near spelling. Ties go to the shorter text and then the name. Each kind returns its best five, plus whether there are more.
-- **Indexes.** The existing trigram indexes on the clients' search text, the workers' folded name and the marcă serve every branch. Tier 1 adds no index. The pull request that adds the function shows the query plans read as the `authenticated` role on seeded data.
+- **Indexes.** Row-level security keeps the trigram indexes out of the plan. The matching operators (`like`, `<%`, `unaccent`) are not leakproof, so Postgres applies them only after the policy's `organization_id` check. The function therefore reads the organization's own rows through their `organization_id` index and matches them one by one: about 5 ms for 29 clients and 540 workers locally. A firm with a few thousand workers stays well inside the box's debounce. Tier 1 adds no index, and a faster path is needed only if real organizations prove that wrong.
 - **Never searched.** The CNP, e-mail addresses, phone numbers and addresses are never matched, as in the lists.
 
 The API's `GET /search?q=` returns the three groups. The term travels in the request's query string, like the lists' `q`, so the generated client has a query hook. It reaches no app address. The term must be 3 to 100 characters; shorter ones get `400`, and the box doesn't ask for them.
