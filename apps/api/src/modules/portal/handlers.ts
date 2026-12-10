@@ -22,7 +22,13 @@ import {
   participationOf,
 } from '../../lib/participant';
 import { particularsColumns, toParticulars } from '../employees/particulars';
-import { recordSlots, requestColumns, signatureColumns } from '../signing/record-slots';
+import {
+  recordSlots,
+  requestColumns,
+  type RequestRow,
+  signatureColumns,
+  type SignatureRow,
+} from '../signing/record-slots';
 import { testStatusColumns, toEmployeeTests } from '../tests/status';
 import {
   drawTrainingSheet,
@@ -133,8 +139,8 @@ async function trainingRecords(
       admission: toAdmission(record),
       slots: recordSlots(
         { verifierName: record.trainings.verifier_name, admittedOn: record.admitted_on },
-        record.signature_requests,
-        record.training_signatures,
+        record.signature_requests as RequestRow[],
+        record.training_signatures as SignatureRow[],
         []
       ).map(({ slot, state, signedAt, signerName, signerJobTitle }) => ({
         slot,

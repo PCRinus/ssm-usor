@@ -2,6 +2,8 @@ import {
   type ApiErrorReason,
   clientConflictReasons,
   countOf,
+  type ItmReportSemester,
+  type ItmReportSignerSlot,
   signatureErrorReasons,
   type SignatureRequestKind,
   type SignatureRequestSlot,
@@ -58,6 +60,19 @@ export interface SigningRequest extends RequestDocument {
   employee: { id: string; lastName: string; firstName: string };
   agreement: SigningAgreementSummary;
 }
+
+/** A slot of the organization's ITM report (ADR 051): no client, no worker, no agreement. */
+export interface ReportSigningRequest {
+  id: string;
+  kind: 'itm_report';
+  slot: ItmReportSignerSlot;
+  semester: ItmReportSemester;
+}
+
+export type AnySigningRequest = SigningRequest | ReportSigningRequest;
+
+export const isReportRequest = (request: AnySigningRequest): request is ReportSigningRequest =>
+  request.kind === 'itm_report';
 
 // A request signs either a training record or a test sheet: exactly one of the two is set.
 export function requestDocument(request: RequestDocument) {
@@ -269,6 +284,22 @@ export const statementItemFailures: Record<SignSessionResponseFailedItemReason, 
   unknown_fields: 'Declarația nu are rubricile așteptate. Scrie-ne, ca să o refacem.',
   cannot_certify: 'Copia declarației nu a putut fi certificată. Scrie-ne.',
   signer_refused: 'Serviciul de semnare a refuzat declarația. Scrie-ne.',
+};
+
+export const reportItemFailures: Record<SignSessionResponseFailedItemReason, string> = {
+  ...signingItemFailures,
+  request_not_pending:
+    'Nu mai aștepta semnătura ta: a fost semnat, semnarea a fost anulată sau raportul s-a modificat.',
+  sheet_busy: 'Raportul primea în același timp altă semnătură. Semnează din nou.',
+  slot_not_on_sheet: 'Raportul nu are o rubrică pentru această semnătură. Scrie-ne.',
+  pdf_unavailable: 'Raportul nu a putut fi făcut PDF acum. Încearcă din nou mai târziu.',
+  signer_not_of_client:
+    'Nu mai poți semna raportul: nu mai faci parte din organizație sau nu mai ai rolul pentru care ai fost ales.',
+  already_signed: 'Rubrica era deja semnată pe raport.',
+  locked_field: 'Rubrica raportului este blocată de o semnătură de după ea. Scrie-ne.',
+  unknown_fields: 'Raportul nu are rubricile așteptate. Scrie-ne.',
+  cannot_certify: 'Raportul nu a mai putut fi certificat. Scrie-ne.',
+  signer_refused: 'Serviciul de semnare a refuzat raportul. Scrie-ne.',
 };
 
 // The API's limit on one signing session.

@@ -1,5 +1,7 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  type ClientSignatureListItem,
+  type ItmReportSignerSlot,
   pageRange,
   searchTerms,
   type SignatureListFilters,
@@ -18,27 +20,28 @@ import { toIso, toIsoOrNull } from '../../lib/timestamps';
 import type { listMySignaturesRoute } from './routes';
 
 const listColumns =
-  'id, kind, client_id, client_name, domain, phase, test, day, slots, issued_at, signature_count, workers';
+  'id, kind, client_id, client_name, domain, phase, test, day, slots, issued_at, signature_count, workers, semester_year, semester_half, requests';
 
 type SignatureListView = Database['public']['Views']['signature_list']['Row'];
 
 // The generated types make every column of a view nullable; these are never null by the view's
 // own definition.
-type RequiredListColumn =
-  | 'id'
-  | 'kind'
-  | 'client_id'
-  | 'client_name'
-  | 'domain'
-  | 'day'
-  | 'slots'
-  | 'issued_at'
-  | 'signature_count'
-  | 'workers';
+type RequiredListColumn = 'id' | 'kind' | 'day' | 'slots' | 'issued_at' | 'signature_count';
 
 type ListViewRow = {
   [Column in RequiredListColumn]: NonNullable<SignatureListView[Column]>;
-} & Pick<SignatureListView, 'phase' | 'test'>;
+} & Pick<
+  SignatureListView,
+  | 'client_id'
+  | 'client_name'
+  | 'domain'
+  | 'phase'
+  | 'test'
+  | 'workers'
+  | 'semester_year'
+  | 'semester_half'
+  | 'requests'
+>;
 
 type WorkerJson = {
   employeeId: string;
@@ -101,6 +104,18 @@ function ordered<Query extends OrderableQuery<Query>>(
 }
 
 function toListItem(row: ListViewRow): SignatureListItem {
+  if (row.kind === 'itm_report') {
+    return {
+      id: row.id,
+      kind: 'itm_report',
+      semester: { year: row.semester_year!, half: row.semester_half === 1 ? 1 : 2 },
+      day: row.day,
+      slots: row.slots as ItmReportSignerSlot[],
+      issuedAt: toIso(row.issued_at),
+      signatures: row.signature_count,
+      requests: row.requests as { id: string; slot: ItmReportSignerSlot }[],
+    };
+  }
   const workers = (row.workers as WorkerJson[])
     .map((worker) => ({
       employee: { id: worker.employeeId, lastName: worker.lastName, firstName: worker.firstName },
@@ -118,9 +133,9 @@ function toListItem(row: ListViewRow): SignatureListItem {
     );
   return {
     id: row.id,
-    kind: row.kind as SignatureListItem['kind'],
-    client: { id: row.client_id, name: row.client_name },
-    domain: row.domain,
+    kind: row.kind as ClientSignatureListItem['kind'],
+    client: { id: row.client_id!, name: row.client_name! },
+    domain: row.domain!,
     phase: row.phase,
     test: row.test,
     day: row.day,

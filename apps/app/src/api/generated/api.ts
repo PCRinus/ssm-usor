@@ -14660,6 +14660,96 @@ export type ItmReportResponseReportTotals = {
   hours: number;
 };
 
+export type ItmReportResponseReportSigningSlotsItemSlot =
+  (typeof ItmReportResponseReportSigningSlotsItemSlot)[keyof typeof ItmReportResponseReportSigningSlotsItemSlot];
+
+export const ItmReportResponseReportSigningSlotsItemSlot = {
+  legal_representative: 'legal_representative',
+  head_of_service: 'head_of_service',
+} as const;
+
+export type ItmReportResponseReportSigningSlotsItemState =
+  (typeof ItmReportResponseReportSigningSlotsItemState)[keyof typeof ItmReportResponseReportSigningSlotsItemState];
+
+export const ItmReportResponseReportSigningSlotsItemState = {
+  pending: 'pending',
+  signed: 'signed',
+  paper: 'paper',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportSigningSlotsItemSigner = {
+  accountId: string;
+  name: string;
+} | null;
+
+export type ItmReportResponseReportSigningSlotsItem = {
+  slot: ItmReportResponseReportSigningSlotsItemSlot;
+  state: ItmReportResponseReportSigningSlotsItemState;
+  /** @nullable */
+  signer: ItmReportResponseReportSigningSlotsItemSigner;
+  /** @nullable */
+  signedAt: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportSigning = {
+  /** @minimum 1 */
+  round: number;
+  startedAt: string;
+  complete: boolean;
+  slots: ItmReportResponseReportSigningSlotsItem[];
+} | null;
+
+export type ItmReportResponseReportVoidedSigningSlotsItemSlot =
+  (typeof ItmReportResponseReportVoidedSigningSlotsItemSlot)[keyof typeof ItmReportResponseReportVoidedSigningSlotsItemSlot];
+
+export const ItmReportResponseReportVoidedSigningSlotsItemSlot = {
+  legal_representative: 'legal_representative',
+  head_of_service: 'head_of_service',
+} as const;
+
+export type ItmReportResponseReportVoidedSigningSlotsItemState =
+  (typeof ItmReportResponseReportVoidedSigningSlotsItemState)[keyof typeof ItmReportResponseReportVoidedSigningSlotsItemState];
+
+export const ItmReportResponseReportVoidedSigningSlotsItemState = {
+  pending: 'pending',
+  signed: 'signed',
+  paper: 'paper',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportVoidedSigningSlotsItemSigner = {
+  accountId: string;
+  name: string;
+} | null;
+
+export type ItmReportResponseReportVoidedSigningSlotsItem = {
+  slot: ItmReportResponseReportVoidedSigningSlotsItemSlot;
+  state: ItmReportResponseReportVoidedSigningSlotsItemState;
+  /** @nullable */
+  signer: ItmReportResponseReportVoidedSigningSlotsItemSigner;
+  /** @nullable */
+  signedAt: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportVoidedSigning = {
+  /** @minimum 1 */
+  round: number;
+  startedAt: string;
+  voidedAt: string;
+  slots: ItmReportResponseReportVoidedSigningSlotsItem[];
+} | null;
+
 export type ItmReportFormat = (typeof ItmReportFormat)[keyof typeof ItmReportFormat];
 
 export const ItmReportFormat = {
@@ -14691,6 +14781,10 @@ export type ItmReportResponseReport = {
   header: ItmReportResponseReportHeader;
   rows: ItmReportResponseReportRowsItem[];
   totals: ItmReportResponseReportTotals;
+  /** @nullable */
+  signing: ItmReportResponseReportSigning;
+  /** @nullable */
+  voidedSigning: ItmReportResponseReportVoidedSigning;
 };
 
 export interface ItmReportResponse {
@@ -14798,6 +14892,72 @@ export interface MarkItmReportSentRequest {
    * @nullable
    */
   registrationNumber?: string | null;
+}
+
+export type ItmReportSigningProposalsResponseProposalsItemSlot =
+  (typeof ItmReportSigningProposalsResponseProposalsItemSlot)[keyof typeof ItmReportSigningProposalsResponseProposalsItemSlot];
+
+export const ItmReportSigningProposalsResponseProposalsItemSlot = {
+  legal_representative: 'legal_representative',
+  head_of_service: 'head_of_service',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ItmReportSigningProposalsResponseProposalsItemSigner = {
+  accountId: string;
+  name: string;
+  /** @nullable */
+  email: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type ItmReportSigningProposalsResponseProposalsItemUnmatched =
+  | (typeof ItmReportSigningProposalsResponseProposalsItemUnmatched)[keyof typeof ItmReportSigningProposalsResponseProposalsItemUnmatched]
+  | null;
+
+export const ItmReportSigningProposalsResponseProposalsItemUnmatched = {
+  no_name: 'no_name',
+  no_member: 'no_member',
+  several_members: 'several_members',
+} as const;
+
+export type ItmReportSigningProposalsResponseProposalsItem = {
+  slot: ItmReportSigningProposalsResponseProposalsItemSlot;
+  /** @nullable */
+  printedName: string | null;
+  /** @nullable */
+  signer: ItmReportSigningProposalsResponseProposalsItemSigner;
+  /** @nullable */
+  unmatched: ItmReportSigningProposalsResponseProposalsItemUnmatched;
+};
+
+export interface ItmReportSigningProposalsResponse {
+  proposals: ItmReportSigningProposalsResponseProposalsItem[];
+}
+
+export type StartItmReportSigningRequestConfirmedItem =
+  (typeof StartItmReportSigningRequestConfirmedItem)[keyof typeof StartItmReportSigningRequestConfirmedItem];
+
+export const StartItmReportSigningRequestConfirmedItem = {
+  legal_representative: 'legal_representative',
+  head_of_service: 'head_of_service',
+} as const;
+
+export interface StartItmReportSigningRequest {
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  replacingRound: number | null;
+  /**
+   * @minItems 1
+   * @maxItems 2
+   */
+  confirmed: StartItmReportSigningRequestConfirmedItem[];
 }
 
 export type BillingOverviewSubscriptionPlan =
@@ -16840,132 +17000,64 @@ export interface VoidSignaturesRequest {
   reason: string;
 }
 
-export type SignatureListResponseItemsItemKind =
-  (typeof SignatureListResponseItemsItemKind)[keyof typeof SignatureListResponseItemsItemKind];
-
-export const SignatureListResponseItemsItemKind = {
-  training: 'training',
-  test_sheet: 'test_sheet',
-} as const;
-
-export type SignatureListResponseItemsItemClient = {
-  id: string;
-  name: string;
-};
-
-export type SignatureListResponseItemsItemDomain =
-  (typeof SignatureListResponseItemsItemDomain)[keyof typeof SignatureListResponseItemsItemDomain];
-
-export const SignatureListResponseItemsItemDomain = {
-  ssm: 'ssm',
-  su: 'su',
-} as const;
-
-/**
- * @nullable
- */
-export type SignatureListResponseItemsItemPhase =
-  | (typeof SignatureListResponseItemsItemPhase)[keyof typeof SignatureListResponseItemsItemPhase]
-  | null;
-
-export const SignatureListResponseItemsItemPhase = {
-  introductory_general: 'introductory_general',
-  workplace: 'workplace',
-  periodic: 'periodic',
-  supplementary: 'supplementary',
-} as const;
-
-/**
- * @nullable
- */
-export type SignatureListResponseItemsItemTest =
-  | (typeof SignatureListResponseItemsItemTest)[keyof typeof SignatureListResponseItemsItemTest]
-  | null;
-
-export const SignatureListResponseItemsItemTest = {
-  hiring: 'hiring',
-  annual: 'annual',
-} as const;
-
-export type SignatureListResponseItemsItemSlotsItem =
-  (typeof SignatureListResponseItemsItemSlotsItem)[keyof typeof SignatureListResponseItemsItemSlotsItem];
-
-export const SignatureListResponseItemsItemSlotsItem = {
-  trainer: 'trainer',
-  verifier: 'verifier',
-  admitter: 'admitter',
-  examiner: 'examiner',
-} as const;
-
-export type SignatureListResponseItemsItemWorkersItemEmployee = {
-  id: string;
-  lastName: string;
-  firstName: string;
-};
-
-export type SignatureListResponseItemsItemWorkersItemAgreementState =
-  (typeof SignatureListResponseItemsItemWorkersItemAgreementState)[keyof typeof SignatureListResponseItemsItemWorkersItemAgreementState];
-
-export const SignatureListResponseItemsItemWorkersItemAgreementState = {
-  generated: 'generated',
-  signed_electronically: 'signed_electronically',
-  signed_on_paper: 'signed_on_paper',
-  withdrawn: 'withdrawn',
-  in_contract: 'in_contract',
-} as const;
-
-/**
- * @nullable
- */
-export type SignatureListResponseItemsItemWorkersItemAgreement = {
-  state: SignatureListResponseItemsItemWorkersItemAgreementState;
-  /** @nullable */
-  employeeSignedAt: string | null;
-  /** @nullable */
-  employerSignedAt: string | null;
-} | null;
-
-export type SignatureListResponseItemsItemWorkersItemRequestsItemSlot =
-  (typeof SignatureListResponseItemsItemWorkersItemRequestsItemSlot)[keyof typeof SignatureListResponseItemsItemWorkersItemRequestsItemSlot];
-
-export const SignatureListResponseItemsItemWorkersItemRequestsItemSlot = {
-  trainer: 'trainer',
-  verifier: 'verifier',
-  admitter: 'admitter',
-  examiner: 'examiner',
-} as const;
-
-export type SignatureListResponseItemsItemWorkersItemRequestsItem = {
-  id: string;
-  slot: SignatureListResponseItemsItemWorkersItemRequestsItemSlot;
-};
-
-export type SignatureListResponseItemsItemWorkersItem = {
-  employee: SignatureListResponseItemsItemWorkersItemEmployee;
-  /** @nullable */
-  agreement: SignatureListResponseItemsItemWorkersItemAgreement;
-  /** @minItems 1 */
-  requests: SignatureListResponseItemsItemWorkersItemRequestsItem[];
-};
-
-export type SignatureListResponseItemsItem = {
-  id: string;
-  kind: SignatureListResponseItemsItemKind;
-  client: SignatureListResponseItemsItemClient;
-  domain: SignatureListResponseItemsItemDomain;
-  /** @nullable */
-  phase: SignatureListResponseItemsItemPhase;
-  /** @nullable */
-  test: SignatureListResponseItemsItemTest;
-  day: string;
-  /** @minItems 1 */
-  slots: SignatureListResponseItemsItemSlotsItem[];
-  issuedAt: string;
-  /** @minimum 1 */
-  signatures: number;
-  /** @minItems 1 */
-  workers: SignatureListResponseItemsItemWorkersItem[];
-};
+export type SignatureListResponseItemsItem =
+  | {
+      id: string;
+      kind: 'training' | 'test_sheet';
+      client: {
+        id: string;
+        name: string;
+      };
+      domain: 'ssm' | 'su';
+      /** @nullable */
+      phase: 'introductory_general' | 'workplace' | 'periodic' | 'supplementary' | null;
+      /** @nullable */
+      test: 'hiring' | 'annual' | null;
+      day: string;
+      /** @minItems 1 */
+      slots: ('trainer' | 'verifier' | 'admitter' | 'examiner')[];
+      issuedAt: string;
+      /** @minimum 1 */
+      signatures: number;
+      /** @minItems 1 */
+      workers: {
+        employee: {
+          id: string;
+          lastName: string;
+          firstName: string;
+        };
+        /** @nullable */
+        agreement: {
+          state:
+            'generated' | 'signed_electronically' | 'signed_on_paper' | 'withdrawn' | 'in_contract';
+          /** @nullable */
+          employeeSignedAt: string | null;
+          /** @nullable */
+          employerSignedAt: string | null;
+        } | null;
+        /** @minItems 1 */
+        requests: {
+          id: string;
+          slot: 'trainer' | 'verifier' | 'admitter' | 'examiner';
+        }[];
+      }[];
+    }
+  | {
+      id: string;
+      kind: 'itm_report';
+      semester: ItmReportSemester;
+      day: string;
+      /** @minItems 1 */
+      slots: ('legal_representative' | 'head_of_service')[];
+      issuedAt: string;
+      /** @minimum 1 */
+      signatures: number;
+      /** @minItems 1 */
+      requests: {
+        id: string;
+        slot: 'legal_representative' | 'head_of_service';
+      }[];
+    };
 
 export interface SignatureListResponse {
   items: SignatureListResponseItemsItem[];
@@ -20871,6 +20963,7 @@ export const ListMySignaturesKindItem = {
   periodic: 'periodic',
   supplementary: 'supplementary',
   test: 'test',
+  itm_report: 'itm_report',
 } as const;
 
 export type ListClientSignatureRequestsParams = {
@@ -46996,7 +47089,7 @@ export const getUpdateItmReportUrl = (year: number, half: number) => {
 };
 
 /**
- * Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.
+ * Owners only. The first change stores the report. A change while signing is under way voids the round, its pending requests and the signatures given, and the report follows the records again; a request that changes nothing voids nothing. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.
  * @summary Change the format, the number and date, a row or a cell of a report
  */
 export const updateItmReport = async (
@@ -47063,7 +47156,7 @@ export type UpdateItmReportMutationVariables = {
 };
 
 /**
- * Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.
+ * Owners only. The first change stores the report. A change while signing is under way voids the round, its pending requests and the signatures given, and the report follows the records again; a request that changes nothing voids nothing. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.
  * @summary Change the format, the number and date, a row or a cell of a report
  */
 export const useUpdateItmReport = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -47186,7 +47279,7 @@ export const getUnmarkItmReportSentUrl = (year: number, half: number) => {
 };
 
 /**
- * Owners only. Clears the day and the number, and the report follows the records again.
+ * Owners only. Clears the day and the number. The report follows the records again, unless a round of signing is under way, which keeps the values it is signing.
  * @summary Undo marking a report as sent
  */
 export const unmarkItmReportSent = async (
@@ -47246,7 +47339,7 @@ export type UnmarkItmReportSentMutationError = ErrorType<ApiErrorResponse>;
 export type UnmarkItmReportSentMutationVariables = { year: number; half: number };
 
 /**
- * Owners only. Clears the day and the number, and the report follows the records again.
+ * Owners only. Clears the day and the number. The report follows the records again, unless a round of signing is under way, which keeps the values it is signing.
  * @summary Undo marking a report as sent
  */
 export const useUnmarkItmReportSent = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
@@ -47430,6 +47523,415 @@ export function useGetItmReportFile<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetItmReportFileQueryOptions(year, half, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetItmReportSigningProposalsUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}/signing/proposals`;
+};
+
+/**
+ * Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.
+ * @summary Propose who signs each slot of a report
+ */
+export const getItmReportSigningProposals = async (
+  year: number,
+  half: number,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportSigningProposalsResponse> => {
+  return apiFetch<ItmReportSigningProposalsResponse>(
+    getGetItmReportSigningProposalsUrl(year, half),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetItmReportSigningProposalsQueryKey = (year: number, half: number) => {
+  return [`/organization/itm-reports/${year}/${half}/signing/proposals`] as const;
+};
+
+export const getGetItmReportSigningProposalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItmReportSigningProposals>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetItmReportSigningProposalsQueryKey(year, half);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItmReportSigningProposals>>> = ({
+    signal,
+  }) => getItmReportSigningProposals(year, half, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: year !== null && year !== undefined && half !== null && half !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getItmReportSigningProposals>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetItmReportSigningProposalsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getItmReportSigningProposals>>
+>;
+export type GetItmReportSigningProposalsQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.
+ * @summary Propose who signs each slot of a report
+ */
+export function useGetItmReportSigningProposals<
+  TData = Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItmReportSigningProposals>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+          TError,
+          Awaited<ReturnType<typeof getItmReportSigningProposals>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.
+ * @summary Propose who signs each slot of a report
+ */
+export function useGetItmReportSigningProposals<
+  TData = Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItmReportSigningProposals>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+          TError,
+          Awaited<ReturnType<typeof getItmReportSigningProposals>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.
+ * @summary Propose who signs each slot of a report
+ */
+export function useGetItmReportSigningProposals<
+  TData = Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItmReportSigningProposals>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.
+ * @summary Propose who signs each slot of a report
+ */
+export function useGetItmReportSigningProposals<
+  TData = Awaited<ReturnType<typeof getItmReportSigningProposals>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItmReportSigningProposals>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetItmReportSigningProposalsQueryOptions(year, half, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getStartItmReportSigningUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}/signing`;
+};
+
+/**
+ * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.
+ * @summary Start signing a report
+ */
+export const startItmReportSigning = async (
+  year: number,
+  half: number,
+  startItmReportSigningRequest: StartItmReportSigningRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ItmReportResponse> => {
+  return apiFetch<ItmReportResponse>(getStartItmReportSigningUrl(year, half), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(startItmReportSigningRequest),
+  });
+};
+
+export const getStartItmReportSigningMutationKey = () => ['startItmReportSigning'] as const;
+
+export const getStartItmReportSigningMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startItmReportSigning>>,
+    TError,
+    StartItmReportSigningMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startItmReportSigning>>,
+  TError,
+  StartItmReportSigningMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartItmReportSigningMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startItmReportSigning>>,
+    StartItmReportSigningMutationVariables
+  > = (props) => {
+    const { year, half, data } = props ?? {};
+
+    return startItmReportSigning(year, half, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartItmReportSigningMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startItmReportSigning>>
+>;
+export type StartItmReportSigningMutationBody = StartItmReportSigningRequest;
+export type StartItmReportSigningMutationError = ErrorType<ApiErrorResponse>;
+export type StartItmReportSigningMutationVariables = {
+  year: number;
+  half: number;
+  data: StartItmReportSigningRequest;
+};
+
+/**
+ * Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.
+ * @summary Start signing a report
+ */
+export const useStartItmReportSigning = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startItmReportSigning>>,
+      TError,
+      StartItmReportSigningMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof startItmReportSigning>>,
+  TError,
+  StartItmReportSigningMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartItmReportSigningMutationOptions(options), queryClient);
+};
+
+export const getGetSignedItmReportFileUrl = (year: number, half: number) => {
+  return `/organization/itm-reports/${year}/${half}/signing/file`;
+};
+
+/**
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
+ * @summary Download the PDF being signed, with the signatures given
+ */
+export const getSignedItmReportFile = async (
+  year: number,
+  half: number,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetSignedItmReportFileUrl(year, half), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetSignedItmReportFileQueryKey = (year: number, half: number) => {
+  return [`/organization/itm-reports/${year}/${half}/signing/file`] as const;
+};
+
+export const getGetSignedItmReportFileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSignedItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSignedItmReportFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSignedItmReportFileQueryKey(year, half);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSignedItmReportFile>>> = ({ signal }) =>
+    getSignedItmReportFile(year, half, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: year !== null && year !== undefined && half !== null && half !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSignedItmReportFile>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetSignedItmReportFileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSignedItmReportFile>>
+>;
+export type GetSignedItmReportFileQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
+ * @summary Download the PDF being signed, with the signatures given
+ */
+export function useGetSignedItmReportFile<
+  TData = Awaited<ReturnType<typeof getSignedItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSignedItmReportFile>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSignedItmReportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getSignedItmReportFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
+ * @summary Download the PDF being signed, with the signatures given
+ */
+export function useGetSignedItmReportFile<
+  TData = Awaited<ReturnType<typeof getSignedItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSignedItmReportFile>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSignedItmReportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getSignedItmReportFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
+ * @summary Download the PDF being signed, with the signatures given
+ */
+export function useGetSignedItmReportFile<
+  TData = Awaited<ReturnType<typeof getSignedItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSignedItmReportFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.
+ * @summary Download the PDF being signed, with the signatures given
+ */
+export function useGetSignedItmReportFile<
+  TData = Awaited<ReturnType<typeof getSignedItmReportFile>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  year: number,
+  half: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSignedItmReportFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSignedItmReportFileQueryOptions(year, half, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -51290,7 +51792,7 @@ export const getListMySignaturesUrl = (params?: ListMySignaturesParams) => {
 };
 
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export const listMySignatures = async (
@@ -51335,7 +51837,7 @@ export type ListMySignaturesQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ListMySignaturesQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<
@@ -51358,7 +51860,7 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<
@@ -51381,7 +51883,7 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<
@@ -51396,7 +51898,7 @@ export function useListMySignatures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
+ * For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.
  * @summary The signed-in member's pending signatures, one row per training or test sheet
  */
 export function useListMySignatures<

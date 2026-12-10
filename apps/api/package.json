@@ -30,6 +30,7 @@
     "legislation:fix": "node --env-file-if-exists=.env.seed --import tsx scripts/legislation-fix.ts",
     "oblio:check": "node --import tsx scripts/oblio-check.ts",
     "signing:ca": "node --import tsx scripts/signing-ca.ts",
+    "itm-report-signing:check:local": "node --import tsx scripts/check-itm-report-signing.ts",
     "signing:check:local": "node --import tsx scripts/check-signing.ts",
     "test-sheet:check:local": "node --import tsx scripts/check-test-sheet.ts",
     "import:test-run": "node --env-file-if-exists=.env.test-run --import tsx scripts/import-test-run.ts"

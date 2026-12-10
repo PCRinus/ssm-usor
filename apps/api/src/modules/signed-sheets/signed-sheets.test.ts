@@ -198,6 +198,7 @@ const signer = {
   prepareSheet: vi.fn(async (pdf: ArrayBuffer, fields: string[]) =>
     buffer(`${decode(pdf)}|prepared ${fields.length}`)
   ),
+  addSignatureFields: vi.fn(async (pdf: ArrayBuffer) => pdf),
   fillFields: vi.fn(async (pdf: ArrayBuffer, values: Record<string, string>) =>
     buffer(`${decode(pdf)}|fill ${JSON.stringify(values)}`)
   ),

@@ -498,6 +498,51 @@ export function missingItmReportHeaderFields(header: ItmReportHeader): ItmReport
 
 const itmReportStateSchema = z.enum(['draft', 'sent']).meta({ id: 'ItmReportState' });
 
+/** The report's two signatures (ADR 051), each by the member the slot names. */
+export const itmReportSignerSlots = ['legal_representative', 'head_of_service'] as const;
+export const itmReportSignerSlotSchema = z.enum(itmReportSignerSlots);
+export type ItmReportSignerSlot = z.infer<typeof itmReportSignerSlotSchema>;
+
+export const itmReportSignerSlotLabels: Record<ItmReportSignerSlot, string> = {
+  legal_representative: 'Titularul certificatului',
+  head_of_service: 'Conducătorul serviciului extern',
+};
+
+const itmReportSignerSchema = z.object({ accountId: z.uuid(), name: z.string() });
+
+/** `paper` is a slot the owner left to be signed on the printed report. */
+export const itmReportSigningSlotSchema = z.object({
+  slot: itmReportSignerSlotSchema,
+  state: z.enum(['pending', 'signed', 'paper']),
+  signer: itmReportSignerSchema.nullable(),
+  signedAt: z.iso.datetime({ offset: true }).nullable(),
+});
+
+/** `complete` once every slot not left for paper is signed. */
+export const itmReportSigningSchema = z.object({
+  round: z.int().min(1),
+  startedAt: z.iso.datetime({ offset: true }),
+  complete: z.boolean(),
+  slots: z.array(itmReportSigningSlotSchema).length(2),
+});
+
+export type ItmReportSigning = z.infer<typeof itmReportSigningSchema>;
+
+export type ItmReportSigningSlot = z.infer<typeof itmReportSigningSlotSchema>;
+
+/**
+ * The last round, voided by a change to the report, with each slot as it stood then: `pending`
+ * was still waiting, and its request went with the round.
+ */
+export const itmReportVoidedSigningSchema = z.object({
+  round: z.int().min(1),
+  startedAt: z.iso.datetime({ offset: true }),
+  voidedAt: z.iso.datetime({ offset: true }),
+  slots: z.array(itmReportSigningSlotSchema).length(2),
+});
+
+export type ItmReportVoidedSigning = z.infer<typeof itmReportVoidedSigningSchema>;
+
 export const itmReportSchema = z.object({
   semester: itmReportSemesterSchema,
   // The one in effect: the chosen one, or `defaultFormat`.
@@ -517,9 +562,55 @@ export const itmReportSchema = z.object({
   header: itmReportHeaderSchema.extend({ missing: z.array(itmReportHeaderFieldSchema) }),
   rows: z.array(itmReportRowSchema),
   totals: itmReportTotalsSchema,
+  // The round of signing under way, or null: none started, or the last one voided by a change.
+  // While there is one, the values are the ones its PDF was drawn from and the format is fixed.
+  signing: itmReportSigningSchema.nullable(),
+  // Null while a round is live, and once a later round has started.
+  voidedSigning: itmReportVoidedSigningSchema.nullable(),
 });
 
 export type ItmReport = z.infer<typeof itmReportSchema>;
+
+/** What `frozen` stores: the signing is read beside it, as it moves on. */
+export const frozenItmReportSchema = itmReportSchema.omit({ signing: true, voidedSigning: true });
+
+/**
+ * The member proposed for a slot, or null with why: the report names no legal representative
+ * (`no_name`), no member is the person the slot names (`no_member`), or several members bear the
+ * legal representative's name (`several_members`). `printedName` is the name the report's header
+ * prints for the slot when signing starts, from the organization as it is now.
+ */
+export const itmReportSigningProposalSchema = z.object({
+  slot: itmReportSignerSlotSchema,
+  printedName: z.string().nullable(),
+  // `email` is where the request goes; null for a member without one.
+  signer: itmReportSignerSchema.extend({ email: z.string().nullable() }).nullable(),
+  unmatched: z.enum(['no_name', 'no_member', 'several_members']).nullable(),
+});
+
+export type ItmReportSigningProposal = z.infer<typeof itmReportSigningProposalSchema>;
+
+export const itmReportSigningProposalsResponseSchema = z.object({
+  proposals: z.array(itmReportSigningProposalSchema).length(2),
+});
+
+/**
+ * The slots whose proposal the owner confirms; the others are left for paper. `replacingRound` is
+ * the live round the owner saw, which the start voids, or null when they saw none: a round
+ * started or signed since then refuses the start, for the page to be read again.
+ */
+export const startItmReportSigningRequestSchema = z.object({
+  replacingRound: z.int().min(1).nullable(),
+  confirmed: z
+    .array(itmReportSignerSlotSchema)
+    .min(1)
+    .max(2)
+    .refine((slots) => new Set(slots).size === slots.length, {
+      message: 'Each slot is confirmed once.',
+    }),
+});
+
+export type StartItmReportSigningRequest = z.infer<typeof startItmReportSigningRequestSchema>;
 
 export const itmReportResponseSchema = z.object({ report: itmReportSchema });
 
@@ -650,6 +741,12 @@ export const itmReportErrorReasons = {
   formatNotOffered: 'itm_report_format_not_offered',
   clientNotInReport: 'itm_report_client_not_in_report',
   columnDerived: 'itm_report_column_derived',
+  signingStarted: 'itm_report_signing_started',
+  signed: 'itm_report_signed',
+  formatLocked: 'itm_report_format_locked',
+  slotUnmatched: 'itm_report_slot_unmatched',
+  changed: 'itm_report_changed',
+  notSigning: 'itm_report_not_signing',
 } as const;
 
 /**

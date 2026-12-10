@@ -3,10 +3,13 @@ import {
   type ItmReport,
   itmReportListResponseSchema,
   itmReportResponseSchema,
+  itmReportSigningProposalsResponseSchema,
   type OrganizationRole,
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ApiEnv } from '../../lib/env';
+import { ApiError } from '../../lib/errors';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -17,6 +20,7 @@ import {
   stubFetch,
   testEnv,
   testOrganizationId as organizationId,
+  testSecretKey,
 } from '../../test/upstream';
 import { asJson, type StoredReportRow } from './store';
 
@@ -24,6 +28,14 @@ const render = vi.hoisted(() => vi.fn());
 vi.mock('./render', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./render')>()),
   renderItmReport: render,
+}));
+
+const startSigning = vi.hoisted(() => vi.fn());
+const readSigned = vi.hoisted(() => vi.fn());
+vi.mock('./signing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./signing')>()),
+  startItmReportSigning: startSigning,
+  readSignedItmReport: readSigned,
 }));
 
 const clientId = '6f1c0e52-3b0a-4f7e-9d1c-2a4b6c8d0e1f';
@@ -80,6 +92,7 @@ const storedRow = (overrides: Partial<StoredReportRow> = {}): StoredReportRow =>
   frozen_at: null,
   sent_on: null,
   itm_registration_number: null,
+  updated_at: '2027-01-05T10:00:00.000000+00:00',
   ...overrides,
 });
 
@@ -91,15 +104,19 @@ function mockUpstream({
   records = {},
   members = [{ user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' }],
   frozenOnWrite = false,
+  signing = null,
+  requests = [],
 }: {
   role?: OrganizationRole;
   stored?: StoredReportRow | null;
-  organization?: typeof organizationRow;
+  organization?: Record<string, unknown>;
   reports?: unknown[];
   records?: Partial<Record<string, unknown[]>>;
   members?: { user_id: string; full_name: string | null; email: string; role: string }[];
-  // Marked sent between the read and the write: the update guarded by `frozen` matches nothing.
+  // Marked sent between the read and the write: the update guarded by `sent_on` matches nothing.
   frozenOnWrite?: boolean;
+  signing?: unknown;
+  requests?: unknown[];
 } = {}) {
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
@@ -111,6 +128,11 @@ function mockUpstream({
         ? databaseError('23505', 'duplicate key value violates unique constraint', 409)
         : [{ id: 'r1' }],
     '/rest/v1/organizations': () => organization,
+    '/rest/v1/itm_report_signings': () => {
+      const live = typeof signing === 'function' ? (signing as () => unknown)() : signing;
+      return live ? [live] : [];
+    },
+    '/rest/v1/signature_requests': () => requests,
     '/rest/v1/rpc/organization_member_list': () => members,
     '/rest/v1/clients': () => records.clients ?? [clientRow],
     '/rest/v1/employees': () =>
@@ -132,7 +154,7 @@ function mockUpstream({
   });
 }
 
-const env = testEnv();
+const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
 const path = '/organization/itm-reports/2026/2';
 const request = (suffix = '', init: { method?: string; body?: unknown } = {}) =>
   apiRequest(`${path}${suffix}`, init, env);
@@ -167,6 +189,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2027-01-10T10:00:00Z'));
   render.mockReset();
+  startSigning.mockReset();
+  readSigned.mockReset();
 });
 
 afterEach(() => {
@@ -533,7 +557,9 @@ describe('PATCH /organization/itm-reports/{year}/{half}', () => {
       () => {
         const updates = callsTo('/rest/v1/itm_reports', 'PATCH');
         expect(updates.length).toBeGreaterThan(0);
-        for (const update of updates) expect(update.url.searchParams.get('frozen')).toBe('is.null');
+        for (const update of updates) {
+          expect(update.url.searchParams.get('sent_on')).toBe('is.null');
+        }
       },
     ],
     [
@@ -722,5 +748,586 @@ describe('GET /organization/itm-reports/{year}/{half}/file', () => {
 
     expect(response.status).toBe(503);
     expect(render).not.toHaveBeenCalled();
+  });
+});
+
+const holderId = 'a1111111-1111-4111-8111-111111111111';
+const headId = 'b2222222-2222-4222-8222-222222222222';
+const signingMembers = [
+  { user_id: holderId, full_name: 'Maria Popescu', email: 'maria@safety.example', role: 'owner' },
+  { user_id: headId, full_name: 'Ion Ionescu', email: 'ion@safety.example', role: 'specialist' },
+];
+
+const liveSigning = {
+  id: 'c3333333-3333-4333-8333-333333333333',
+  round: 2,
+  started_at: '2027-01-08T09:00:00+00:00',
+  signature_requests: [
+    { slot: 'legal_representative', state: 'signed', signer_account_id: holderId },
+    { slot: 'head_of_service', state: 'pending', signer_account_id: headId },
+  ],
+  itm_report_signatures: [
+    {
+      slot: 'legal_representative',
+      signer_account_id: holderId,
+      signer_name: 'Maria Popescu',
+      signed_at: '2027-01-09T10:00:00+00:00',
+    },
+  ],
+};
+
+describe('a report being signed', () => {
+  async function frozenWithRound(stored: Partial<StoredReportRow> = {}) {
+    mockUpstream();
+    const frozen = await reportOf(await request());
+    fetchMock.mockClear();
+    const row = storedRow({
+      format: 'timis',
+      frozen: asJson(frozen),
+      frozen_at: '2027-01-08T09:00:00+00:00',
+      ...stored,
+    });
+    mockUpstream({ stored: row, signing: liveSigning, members: signingMembers });
+    return row;
+  }
+
+  it('shows the values fixed when signing started, with each slot as it stands', async () => {
+    await frozenWithRound();
+
+    const report = await reportOf(await request());
+
+    expect(report).toMatchObject({ state: 'draft', frozenAt: '2027-01-08T09:00:00+00:00' });
+    expect(report.signing).toEqual({
+      round: 2,
+      startedAt: '2027-01-08T09:00:00.000Z',
+      complete: false,
+      slots: [
+        {
+          slot: 'legal_representative',
+          state: 'signed',
+          signer: { accountId: holderId, name: 'Maria Popescu' },
+          signedAt: '2027-01-09T10:00:00.000Z',
+        },
+        {
+          slot: 'head_of_service',
+          state: 'pending',
+          signer: { accountId: headId, name: 'Ion Ionescu' },
+          signedAt: null,
+        },
+      ],
+    });
+    expect(callsTo('/rest/v1/clients')).toHaveLength(0);
+    const [read] = callsTo('/rest/v1/itm_report_signings');
+    expect(Object.fromEntries(read!.url.searchParams)).toMatchObject({
+      organization_id: `eq.${organizationId}`,
+      year: 'eq.2026',
+      half: 'eq.2',
+      order: 'round.desc',
+      limit: '1',
+    });
+    expect(report.voidedSigning).toBeNull();
+  });
+
+  const voidedRound = (voidReason: string) => ({
+    ...liveSigning,
+    voided_at: '2027-01-09T12:00:00+00:00',
+    void_reason: voidReason,
+    signature_requests: [
+      {
+        slot: 'legal_representative',
+        state: 'void',
+        void_reason: 'report_changed',
+        signer_account_id: holderId,
+      },
+      {
+        slot: 'head_of_service',
+        state: 'void',
+        void_reason: 'report_changed',
+        signer_account_id: headId,
+      },
+    ],
+  });
+
+  it('remembers a round a change voided, with who had signed and who was still waiting', async () => {
+    const row = await frozenWithRound();
+    mockUpstream({ stored: row, signing: voidedRound('report_changed'), members: signingMembers });
+
+    const report = await reportOf(await request());
+
+    expect(report).toMatchObject({ frozenAt: null, signing: null });
+    expect(report.voidedSigning).toEqual({
+      round: 2,
+      startedAt: '2027-01-08T09:00:00.000Z',
+      voidedAt: '2027-01-09T12:00:00.000Z',
+      slots: [
+        {
+          slot: 'legal_representative',
+          state: 'signed',
+          signer: { accountId: holderId, name: 'Maria Popescu' },
+          signedAt: '2027-01-09T10:00:00.000Z',
+        },
+        {
+          slot: 'head_of_service',
+          state: 'pending',
+          signer: { accountId: headId, name: 'Ion Ionescu' },
+          signedAt: null,
+        },
+      ],
+    });
+  });
+
+  it('counts a request voided earlier, when its signer left, as left to paper in the voided round', async () => {
+    const row = await frozenWithRound();
+    const round = voidedRound('report_changed');
+    round.signature_requests[1] = { ...round.signature_requests[1]!, void_reason: 'signer_left' };
+    mockUpstream({ stored: row, signing: round, members: signingMembers });
+
+    const report = await reportOf(await request());
+
+    expect(report.voidedSigning?.slots[1]).toEqual({
+      slot: 'head_of_service',
+      state: 'paper',
+      signer: null,
+      signedAt: null,
+    });
+  });
+
+  it('forgets a round voided by a restart', async () => {
+    const row = await frozenWithRound();
+    mockUpstream({ stored: row, signing: voidedRound('restarted'), members: signingMembers });
+
+    const report = await reportOf(await request());
+
+    expect(report).toMatchObject({ signing: null, voidedSigning: null });
+  });
+
+  it('follows the records again once the round is gone, leaving values frozen for it aside', async () => {
+    const row = await frozenWithRound();
+    mockUpstream({ stored: row });
+
+    const report = await reportOf(await request());
+
+    expect(report).toMatchObject({ frozenAt: null, signing: null });
+    expect(callsTo('/rest/v1/clients')).toHaveLength(1);
+  });
+
+  it('voids the round on a change: the frozen values go in the same update, and the report follows the records', async () => {
+    await frozenWithRound();
+
+    const response = await request('', { method: 'PATCH', body: { reportNumber: '14' } });
+
+    expect(response.status).toBe(200);
+    const [update] = callsTo('/rest/v1/itm_reports', 'PATCH');
+    expect(update!.body).toEqual({ report_number: '14', frozen: null, frozen_at: null });
+    expect(update!.url.searchParams.get('sent_on')).toBe('is.null');
+    expect(await reportOf(response)).toMatchObject({
+      reportNumber: '14',
+      frozenAt: null,
+      signing: null,
+    });
+  });
+
+  it('answers a change that voids the round with the voided round, for the page to say so', async () => {
+    const row = await frozenWithRound();
+    const voided = voidedRound('report_changed');
+    mockUpstream({
+      stored: row,
+      members: signingMembers,
+      signing: () => (callsTo('/rest/v1/itm_reports', 'PATCH').length > 0 ? voided : liveSigning),
+    });
+
+    const response = await request('', { method: 'PATCH', body: { reportNumber: '14' } });
+
+    expect(response.status).toBe(200);
+    const report = await reportOf(response);
+    expect(report.signing).toBeNull();
+    expect(report.voidedSigning).toMatchObject({
+      round: 2,
+      voidedAt: '2027-01-09T12:00:00.000Z',
+    });
+  });
+
+  it('writes nothing, and so voids nothing, for a change that changes nothing', async () => {
+    await frozenWithRound({ report_number: '12' });
+
+    const response = await request('', { method: 'PATCH', body: { reportNumber: '12' } });
+
+    expect(response.status).toBe(200);
+    expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0);
+    expect(callsTo('/rest/v1/itm_reports', 'POST')).toHaveLength(0);
+    expect((await reportOf(response)).signing?.round).toBe(2);
+  });
+
+  it('takes a change to a row of the values being signed, though the records no longer list its client', async () => {
+    const row = await frozenWithRound();
+    mockUpstream({
+      stored: row,
+      signing: liveSigning,
+      members: signingMembers,
+      records: { clients: [] },
+    });
+
+    const response = await request('', {
+      method: 'PATCH',
+      body: { cells: [{ action: 'set', clientId, column: 'controls', value: 'Niciun control' }] },
+    });
+
+    expect(response.status).toBe(200);
+    const [update] = callsTo('/rest/v1/itm_reports', 'PATCH');
+    expect(update!.body).toMatchObject({
+      overrides: { cells: { [clientId]: { controls: 'Niciun control' } }, rows: {} },
+      frozen: null,
+    });
+  });
+
+  it('refuses another format while the round is under way', async () => {
+    await frozenWithRound();
+
+    const response = await request('', { method: 'PATCH', body: { format: 'standard' } });
+
+    expect(response.status).toBe(409);
+    expect(await reason(response)).toBe('itm_report_format_locked');
+    expect(callsTo('/rest/v1/itm_reports', 'PATCH')).toHaveLength(0);
+  });
+
+  it('marks it sent without touching the values being signed', async () => {
+    await frozenWithRound();
+
+    const response = await request('/sent', { method: 'POST', body: { sentOn: '2027-01-09' } });
+
+    expect(response.status).toBe(200);
+    const [update] = callsTo('/rest/v1/itm_reports', 'PATCH');
+    expect(update!.body).toEqual({ sent_on: '2027-01-09', itm_registration_number: null });
+    expect(await reportOf(response)).toMatchObject({
+      state: 'sent',
+      frozenAt: '2027-01-08T09:00:00+00:00',
+    });
+  });
+
+  it('keeps the values being signed when the mark is undone', async () => {
+    await frozenWithRound({ sent_on: '2027-01-09' });
+
+    const response = await request('/sent', { method: 'DELETE' });
+
+    expect(response.status).toBe(200);
+    const [update] = callsTo('/rest/v1/itm_reports', 'PATCH');
+    expect(update!.body).toEqual({ sent_on: null, itm_registration_number: null });
+  });
+});
+
+describe('GET /organization/itm-reports/{year}/{half}/signing/proposals', () => {
+  const proposalsOf = async (response: Response) =>
+    itmReportSigningProposalsResponseSchema.parse(await response.json()).proposals;
+
+  it('proposes the member named as the legal representative and the one linked as head of the service', async () => {
+    mockUpstream({
+      organization: {
+        ...organizationRow,
+        head_of_service_name: 'Ion Ionescu',
+        head_of_service_user_id: headId,
+      },
+      members: [
+        ...signingMembers,
+        {
+          user_id: 'd4444444-4444-4444-8444-444444444444',
+          full_name: null,
+          email: 'x@safety.example',
+          role: 'specialist',
+        },
+      ],
+    });
+
+    const response = await request('/signing/proposals');
+
+    expect(response.status).toBe(200);
+    expect(await proposalsOf(response)).toEqual([
+      {
+        slot: 'legal_representative',
+        printedName: 'Maria Popescu',
+        signer: { accountId: holderId, name: 'Maria Popescu', email: 'maria@safety.example' },
+        unmatched: null,
+      },
+      {
+        slot: 'head_of_service',
+        printedName: 'Ion Ionescu',
+        signer: { accountId: headId, name: 'Ion Ionescu', email: 'ion@safety.example' },
+        unmatched: null,
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      'no legal representative is named',
+      { legal_representative_name: null },
+      signingMembers,
+      'no_name',
+    ],
+    [
+      'no member bears the name',
+      { legal_representative_name: 'Elena Dumitru' },
+      signingMembers,
+      'no_member',
+    ],
+    [
+      'two members bear it',
+      {},
+      [
+        ...signingMembers,
+        {
+          user_id: headId.replace('b', 'e'),
+          full_name: 'POPESCU Maria',
+          email: 'p@safety.example',
+          role: 'specialist',
+        },
+      ],
+      'several_members',
+    ],
+  ])(
+    'leaves the certificate holder to paper when %s',
+    async (_, organization, members, unmatched) => {
+      mockUpstream({ organization: { ...organizationRow, ...organization }, members });
+
+      const [holder, head] = await proposalsOf(await request('/signing/proposals'));
+
+      expect(holder).toEqual({
+        slot: 'legal_representative',
+        printedName:
+          'legal_representative_name' in organization
+            ? organization.legal_representative_name
+            : 'Maria Popescu',
+        signer: null,
+        unmatched,
+      });
+      expect(head).toEqual({
+        slot: 'head_of_service',
+        printedName: null,
+        signer: null,
+        unmatched: 'no_member',
+      });
+    }
+  );
+});
+
+describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
+  it('starts the round on the report as it stands, then tells each signer', async () => {
+    const sendSignatureRequest = vi.fn(async () => {});
+    const mailEnv = testEnv({
+      SUPABASE_SECRET_KEY: testSecretKey,
+      APP_ORIGIN: 'https://app.example.ro',
+      MAIL: { sendSignatureRequest } as unknown as ApiEnv['Bindings']['MAIL'],
+    });
+    let live: unknown = null;
+    const stored = storedRow({ report_number: '12' });
+    mockUpstream({
+      stored,
+      members: signingMembers,
+      signing: () => live,
+      requests: [
+        {
+          id: 'f5555555-5555-4555-8555-555555555555',
+          slot: 'head_of_service',
+          signer_account_id: headId,
+        },
+      ],
+    });
+    startSigning.mockImplementation(async () => {
+      live = liveSigning;
+    });
+
+    const response = await apiRequest(
+      `${path}/signing`,
+      { method: 'POST', body: { confirmed: ['head_of_service'], replacingRound: null } },
+      mailEnv
+    );
+
+    expect(response.status).toBe(200);
+    const [, start] = startSigning.mock.calls[0]!;
+    expect(start).toMatchObject({
+      organizationId,
+      semester: { year: 2026, half: 2 },
+      updatedAt: stored.updated_at,
+      confirmed: ['head_of_service'],
+    });
+    expect(start.report).toMatchObject({ reportNumber: '12', frozenAt: null });
+    expect((await reportOf(response)).signing?.round).toBe(2);
+    expect(sendSignatureRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'ion@safety.example', count: 1, place: 'app' })
+    );
+    const [requests] = callsTo('/rest/v1/signature_requests');
+    expect(Object.fromEntries(requests!.url.searchParams)).toMatchObject({
+      organization_id: `eq.${organizationId}`,
+      state: 'eq.pending',
+      'itm_report_signings.year': 'eq.2026',
+      'itm_report_signings.half': 'eq.2',
+      'itm_report_signings.voided_at': 'is.null',
+    });
+  });
+
+  const signedRound = {
+    ...liveSigning,
+    signature_requests: liveSigning.signature_requests.map((each) => ({
+      ...each,
+      state: 'signed',
+    })),
+    itm_report_signatures: [
+      ...liveSigning.itm_report_signatures,
+      {
+        slot: 'head_of_service',
+        signer_account_id: headId,
+        signer_name: 'Ion Ionescu',
+        signed_at: '2027-01-09T11:00:00+00:00',
+      },
+    ],
+  };
+
+  it.each<[string, () => void, string, (number | null)?, string?]>([
+    [
+      'for a semester not yet ended',
+      () => mockUpstream(),
+      'itm_report_semester_not_ended',
+      null,
+      '/organization/itm-reports/2027/1',
+    ],
+    [
+      'for a report marked sent',
+      () => mockUpstream({ stored: storedRow({ sent_on: '2027-01-08' }) }),
+      'itm_report_frozen',
+    ],
+    [
+      'while a round is under way',
+      () => mockUpstream({ stored: storedRow(), signing: liveSigning, members: signingMembers }),
+      'itm_report_signing_started',
+      2,
+    ],
+    [
+      'over a round signed in both slots',
+      () => mockUpstream({ stored: storedRow(), signing: signedRound, members: signingMembers }),
+      'itm_report_signed',
+      2,
+    ],
+    [
+      'from a page that saw no round, once one has started',
+      () => mockUpstream({ stored: storedRow(), signing: signedRound, members: signingMembers }),
+      'itm_report_changed',
+      null,
+    ],
+    [
+      'from a page that saw an earlier round',
+      () => mockUpstream({ stored: storedRow(), signing: signedRound, members: signingMembers }),
+      'itm_report_changed',
+      1,
+    ],
+    [
+      'over a round that is gone',
+      () => mockUpstream({ stored: storedRow() }),
+      'itm_report_changed',
+      2,
+    ],
+  ])('refuses to start %s', async (_, setup, expected, replacingRound = null, at = path) => {
+    setup();
+
+    const response = await apiRequest(
+      `${at}/signing`,
+      { method: 'POST', body: { confirmed: ['legal_representative'], replacingRound } },
+      env
+    );
+
+    expect(response.status).toBe(409);
+    expect(await reason(response)).toBe(expected);
+    expect(startSigning).not.toHaveBeenCalled();
+  });
+
+  it('starts over a round with nothing left to wait for, on the rows it was signing and the header as it is now', async () => {
+    mockUpstream({ organization: { ...organizationRow, head_of_service_name: 'Ion Ionescu' } });
+    const frozen = await reportOf(await request());
+    fetchMock.mockClear();
+    const stored = storedRow({
+      report_number: '12',
+      frozen: asJson({ ...frozen, reportNumber: '12' }),
+      frozen_at: '2027-01-08T09:00:00+00:00',
+    });
+    mockUpstream({
+      stored,
+      members: signingMembers,
+      organization: {
+        ...organizationRow,
+        legal_representative_name: 'Maria Ionescu',
+        head_of_service_name: 'Radu Pop',
+      },
+      signing: {
+        ...liveSigning,
+        signature_requests: [
+          liveSigning.signature_requests[0],
+          {
+            slot: 'head_of_service',
+            state: 'void',
+            void_reason: 'signer_left',
+            signer_account_id: headId,
+          },
+        ],
+      },
+    });
+
+    const response = await request('/signing', {
+      method: 'POST',
+      body: { confirmed: ['head_of_service'], replacingRound: 2 },
+    });
+
+    expect(response.status).toBe(200);
+    const [, start] = startSigning.mock.calls[0]!;
+    expect(start).toMatchObject({ updatedAt: stored.updated_at });
+    expect(start.report).toMatchObject({
+      reportNumber: '12',
+      frozenAt: '2027-01-08T09:00:00+00:00',
+      rows: frozen.rows,
+      header: {
+        legalRepresentativeName: 'Maria Ionescu',
+        headOfServiceName: 'Radu Pop',
+        missing: [],
+      },
+    });
+    expect(frozen.header.headOfServiceName).toBe('Ion Ionescu');
+    expect(callsTo('/rest/v1/clients')).toHaveLength(0);
+  });
+
+  it('refuses a slot confirmed twice', async () => {
+    mockUpstream();
+
+    const response = await request('/signing', {
+      method: 'POST',
+      body: { confirmed: ['head_of_service', 'head_of_service'], replacingRound: null },
+    });
+
+    expect(response.status).toBe(400);
+  });
+});
+
+describe('GET /organization/itm-reports/{year}/{half}/signing/file', () => {
+  it('downloads the PDF of the round with the signatures given so far', async () => {
+    mockUpstream();
+    readSigned.mockResolvedValue(new TextEncoder().encode('%PDF signed'));
+
+    const response = await request('/signing/file');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('application/pdf');
+    expect(response.headers.get('content-disposition')).toContain(
+      'raport-semestrial-itm-S2-2026-semnat.pdf'
+    );
+    expect(await response.text()).toBe('%PDF signed');
+    expect(readSigned.mock.calls[0]!.slice(2)).toEqual([organizationId, { year: 2026, half: 2 }]);
+  });
+
+  it('answers 404 when no round is under way', async () => {
+    mockUpstream();
+    readSigned.mockRejectedValue(
+      new ApiError('not_found', 'none', undefined, 'itm_report_not_signing')
+    );
+
+    const response = await request('/signing/file');
+
+    expect(response.status).toBe(404);
+    expect(await reason(response)).toBe('itm_report_not_signing');
   });
 });

@@ -203,6 +203,7 @@ type PortalRecordRow = {
   };
 };
 
+// A client's requests never carry the ITM report's slots: signature_requests_slot_of_document.
 type PortalRequestRow = {
   id: string;
   slot: SignatureRequestSlot;
@@ -377,7 +378,7 @@ export const listPortalSignatureRequests: RouteHandler<
     .order('id')
     .limit(1000);
   if (error) throw fromDatabaseError(error, 'portal signature requests');
-  return c.json({ items: await portalItems(c, clientId, requests) }, 200);
+  return c.json({ items: await portalItems(c, clientId, requests as PortalRequestRow[]) }, 200);
 };
 
 export const listPortalClientSignatureRequests: RouteHandler<
@@ -402,5 +403,8 @@ export const listPortalClientSignatureRequests: RouteHandler<
     .order('id')
     .limit(2000);
   if (error) throw fromDatabaseError(error, 'portal client signature requests');
-  return c.json({ items: await portalItems(c, participation.clientId, data) }, 200);
+  return c.json(
+    { items: await portalItems(c, participation.clientId, data as PortalRequestRow[]) },
+    200
+  );
 };

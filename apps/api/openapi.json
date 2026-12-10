@@ -23482,6 +23482,115 @@
                   "people",
                   "hours"
                 ]
+              },
+              "signing": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "complete": {
+                    "type": "boolean"
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "enum": ["legal_representative", "head_of_service"]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["pending", "signed", "paper"]
+                        },
+                        "signer": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "accountId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["accountId", "name"]
+                        },
+                        "signedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": ["slot", "state", "signer", "signedAt"]
+                    }
+                  }
+                },
+                "required": ["round", "startedAt", "complete", "slots"]
+              },
+              "voidedSigning": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "voidedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "enum": ["legal_representative", "head_of_service"]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["pending", "signed", "paper"]
+                        },
+                        "signer": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "accountId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["accountId", "name"]
+                        },
+                        "signedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": ["slot", "state", "signer", "signedAt"]
+                    }
+                  }
+                },
+                "required": ["round", "startedAt", "voidedAt", "slots"]
               }
             },
             "required": [
@@ -23498,7 +23607,9 @@
               "reportDate",
               "header",
               "rows",
-              "totals"
+              "totals",
+              "signing",
+              "voidedSigning"
             ]
           }
         },
@@ -23745,6 +23856,72 @@
           }
         },
         "required": ["sentOn"]
+      },
+      "ItmReportSigningProposalsResponse": {
+        "type": "object",
+        "properties": {
+          "proposals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "enum": ["legal_representative", "head_of_service"]
+                },
+                "printedName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "signer": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "accountId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": ["accountId", "name", "email"]
+                },
+                "unmatched": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": ["no_name", "no_member", "several_members", null]
+                }
+              },
+              "required": ["slot", "printedName", "signer", "unmatched"]
+            }
+          }
+        },
+        "required": ["proposals"]
+      },
+      "StartItmReportSigningRequest": {
+        "type": "object",
+        "properties": {
+          "replacingRound": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          },
+          "confirmed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["legal_representative", "head_of_service"]
+            },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        },
+        "required": ["replacingRound", "confirmed"]
       },
       "BillingOverview": {
         "type": "object",
@@ -28699,147 +28876,221 @@
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "kind": {
-                  "type": "string",
-                  "enum": ["training", "test_sheet"]
-                },
-                "client": {
+              "oneOf": [
+                {
                   "type": "object",
                   "properties": {
                     "id": {
                       "type": "string",
                       "format": "uuid"
                     },
-                    "name": {
-                      "type": "string"
+                    "kind": {
+                      "type": "string",
+                      "enum": ["training", "test_sheet"]
+                    },
+                    "client": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name"]
+                    },
+                    "domain": {
+                      "type": "string",
+                      "enum": ["ssm", "su"]
+                    },
+                    "phase": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "introductory_general",
+                        "workplace",
+                        "periodic",
+                        "supplementary",
+                        null
+                      ]
+                    },
+                    "test": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": ["hiring", "annual", null]
+                    },
+                    "day": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["trainer", "verifier", "admitter", "examiner"]
+                      },
+                      "minItems": 1
+                    },
+                    "issuedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "signatures": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "workers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "employee": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "lastName", "firstName"]
+                          },
+                          "agreement": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "generated",
+                                  "signed_electronically",
+                                  "signed_on_paper",
+                                  "withdrawn",
+                                  "in_contract"
+                                ]
+                              },
+                              "employeeSignedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date-time"
+                              },
+                              "employerSignedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date-time"
+                              }
+                            },
+                            "required": ["state", "employeeSignedAt", "employerSignedAt"]
+                          },
+                          "requests": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "slot": {
+                                  "type": "string",
+                                  "enum": ["trainer", "verifier", "admitter", "examiner"]
+                                }
+                              },
+                              "required": ["id", "slot"]
+                            },
+                            "minItems": 1
+                          }
+                        },
+                        "required": ["employee", "agreement", "requests"]
+                      },
+                      "minItems": 1
                     }
                   },
-                  "required": ["id", "name"]
+                  "required": [
+                    "id",
+                    "kind",
+                    "client",
+                    "domain",
+                    "phase",
+                    "test",
+                    "day",
+                    "slots",
+                    "issuedAt",
+                    "signatures",
+                    "workers"
+                  ]
                 },
-                "domain": {
-                  "type": "string",
-                  "enum": ["ssm", "su"]
-                },
-                "phase": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": ["introductory_general", "workplace", "periodic", "supplementary", null]
-                },
-                "test": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": ["hiring", "annual", null]
-                },
-                "day": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "slots": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": ["trainer", "verifier", "admitter", "examiner"]
-                  },
-                  "minItems": 1
-                },
-                "issuedAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "signatures": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "workers": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "employee": {
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["itm_report"]
+                    },
+                    "semester": {
+                      "$ref": "#/components/schemas/ItmReportSemester"
+                    },
+                    "day": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["legal_representative", "head_of_service"]
+                      },
+                      "minItems": 1
+                    },
+                    "issuedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "signatures": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "requests": {
+                      "type": "array",
+                      "items": {
                         "type": "object",
                         "properties": {
                           "id": {
                             "type": "string",
                             "format": "uuid"
                           },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
+                          "slot": {
+                            "type": "string",
+                            "enum": ["legal_representative", "head_of_service"]
                           }
                         },
-                        "required": ["id", "lastName", "firstName"]
+                        "required": ["id", "slot"]
                       },
-                      "agreement": {
-                        "type": "object",
-                        "nullable": true,
-                        "properties": {
-                          "state": {
-                            "type": "string",
-                            "enum": [
-                              "generated",
-                              "signed_electronically",
-                              "signed_on_paper",
-                              "withdrawn",
-                              "in_contract"
-                            ]
-                          },
-                          "employeeSignedAt": {
-                            "type": "string",
-                            "nullable": true,
-                            "format": "date-time"
-                          },
-                          "employerSignedAt": {
-                            "type": "string",
-                            "nullable": true,
-                            "format": "date-time"
-                          }
-                        },
-                        "required": ["state", "employeeSignedAt", "employerSignedAt"]
-                      },
-                      "requests": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "slot": {
-                              "type": "string",
-                              "enum": ["trainer", "verifier", "admitter", "examiner"]
-                            }
-                          },
-                          "required": ["id", "slot"]
-                        },
-                        "minItems": 1
-                      }
-                    },
-                    "required": ["employee", "agreement", "requests"]
+                      "minItems": 1
+                    }
                   },
-                  "minItems": 1
+                  "required": [
+                    "id",
+                    "kind",
+                    "semester",
+                    "day",
+                    "slots",
+                    "issuedAt",
+                    "signatures",
+                    "requests"
+                  ]
                 }
-              },
-              "required": [
-                "id",
-                "kind",
-                "client",
-                "domain",
-                "phase",
-                "test",
-                "day",
-                "slots",
-                "issuedAt",
-                "signatures",
-                "workers"
               ]
             }
           },
@@ -58594,7 +58845,7 @@
         ],
         "operationId": "updateItmReport",
         "summary": "Change the format, the number and date, a row or a cell of a report",
-        "description": "Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
+        "description": "Owners only. The first change stores the report. A change while signing is under way voids the round, its pending requests and the signatures given, and the report follows the records again; a request that changes nothing voids nothing. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
         "parameters": [
           {
             "schema": {
@@ -58667,7 +58918,7 @@
             }
           },
           "409": {
-            "description": "The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), a client is not a row of the report (`itm_report_client_not_in_report`), or a cell is set in a column the format draws from another (`itm_report_column_derived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`) or no longer changes because signing has started (`itm_report_format_locked`), a client is not a row of the report (`itm_report_client_not_in_report`), or a cell is set in a column the format draws from another (`itm_report_column_derived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -58820,7 +59071,7 @@
         ],
         "operationId": "unmarkItmReportSent",
         "summary": "Undo marking a report as sent",
-        "description": "Owners only. Clears the day and the number, and the report follows the records again.",
+        "description": "Owners only. Clears the day and the number. The report follows the records again, unless a round of signing is under way, which keeps the values it is signing.",
         "parameters": [
           {
             "schema": {
@@ -59031,6 +59282,339 @@
           },
           "503": {
             "description": "No converter makes the PDF here, or a dependency is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports/{year}/{half}/signing/proposals": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getItmReportSigningProposals",
+        "summary": "Propose who signs each slot of a report",
+        "description": "Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One proposal per slot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportSigningProposalsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports/{year}/{half}/signing": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "startItmReportSigning",
+        "summary": "Start signing a report",
+        "description": "Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way. `replacingRound` is the live round the caller saw, or null for none. A live round with nobody waiting is started again: it is voided, and the new round signs its rows with the header and the signers as the organization has them now. It is not started again while a request still waits or once both slots are signed; an edit to the report voids it then.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartItmReportSigningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report: its rows with each value, where it comes from and whether it is overridden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItmReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), a request of the live round still waits (`itm_report_signing_started`), both slots are signed (`itm_report_signed`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the live round is not `replacingRound` or the report changed while the PDF was being drawn (`itm_report_changed`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The converter or the signing service is unavailable; nothing was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/itm-reports/{year}/{half}/signing/file": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getSignedItmReportFile",
+        "summary": "Download the PDF being signed, with the signatures given",
+        "description": "Owners only. The PDF of the round under way as it stands: every signature given so far is in it and validates there. The report's `signing` names each slot's signer and when they signed; the rest of a signature's evidence (address, code, moment, digests) stays in the database, as for a training record.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "required": true,
+            "name": "year",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "required": true,
+            "name": "half",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF, named in `Content-Disposition`",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No round of signing is under way (`itm_report_not_signing`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -65917,7 +66501,7 @@
       "get": {
         "operationId": "listMySignatures",
         "summary": "The signed-in member's pending signatures, one row per training or test sheet",
-        "description": "For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, or `test`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.",
+        "description": "For the Semnături place: the member's own pending requests as trainer, verifier, admitter or examiner in the membership's organization, grouped by training (or test sheet), each row with the member's slots on it and every worker with their requests, so that one row chooses all of them for a signing session. Paged and sorted by the oldest request (`issuedAt`), the day or the client; filtered by client, domain and `kind` (the training's phase, `test`, or `itm_report`); `q` matches the workers' names only, never a CNP. `total` counts rows, `signatures` the requests on them, and both have an unfiltered twin.",
         "security": [
           {
             "bearerAuth": []
@@ -66007,7 +66591,14 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["introductory_general", "workplace", "periodic", "supplementary", "test"]
+                "enum": [
+                  "introductory_general",
+                  "workplace",
+                  "periodic",
+                  "supplementary",
+                  "test",
+                  "itm_report"
+                ]
               },
               "minItems": 1,
               "maxItems": 50

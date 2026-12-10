@@ -156,6 +156,18 @@ const testErrors: Record<string, { code: 'conflict' | 'validation_error'; messag
   TST08: { code: 'conflict', message: 'Fișa de test nu se șterge și nu se întocmește din nou.' },
 };
 
+// Raised by the ITM report's signing (ADR 051); the message is the reason.
+const itmReportErrors: Record<string, { code: 'conflict'; message: string }> = {
+  ITM02: {
+    code: 'conflict',
+    message: 'The format no longer changes once signing has started or the report is marked sent.',
+  },
+  ITM04: { code: 'conflict', message: 'The report changed while signing was being started.' },
+  ITM05: { code: 'conflict', message: 'The report is marked sent and no longer changes.' },
+  ITM06: { code: 'conflict', message: 'The signing of the report has started already.' },
+  ITM07: { code: 'conflict', message: 'Both slots of the report are signed.' },
+};
+
 const constraintPatterns: Record<string, RegExp> = {
   '23505': /violates unique constraint "([^"]+)"/,
   '23503': /violates foreign key constraint "([^"]+)"/,
@@ -175,7 +187,9 @@ function brokenConstraint(error: PostgrestError): BrokenConstraint | undefined {
 
 // Translate PostgREST/Postgres failures into API errors without leaking details.
 export function fromDatabaseError(error: PostgrestError, context: string): ApiError {
-  const known = error.code ? (signingErrors[error.code] ?? testErrors[error.code]) : undefined;
+  const known = error.code
+    ? (signingErrors[error.code] ?? testErrors[error.code] ?? itmReportErrors[error.code])
+    : undefined;
   if (known) {
     return new ApiError(
       known.code,

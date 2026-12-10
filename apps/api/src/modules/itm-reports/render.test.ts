@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/errors';
 import type { PdfConverter } from '../../lib/pdf';
 import { sampleReport } from './document.fixture';
-import { type ItmReportServices, renderItmReport } from './render';
+import {
+  type ItmReportServices,
+  type ItmReportSigner,
+  renderItmReport,
+  renderItmReportForSigning,
+} from './render';
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -24,7 +29,8 @@ const standardTemplate = () => {
       '<w:p><w:r><w:t>{{header.reportNumber}}/{{header.reportDate}} {{header.fax}}|' +
       '{{semester.label}} {{semester.year}}|' +
       '{{#rows}}{{number}}:{{yesMark}}/{{noMark}}:{{hours}}:{{employees}};{{/rows}}|' +
-      '{{totals.hours}}|{{header.legalRepresentative}}</w:t></w:r></w:p></w:body></w:document>'
+      '{{totals.hours}}|{{header.legalRepresentative}}{{#form.on}}|form{{/form.on}}' +
+      '</w:t></w:r></w:p></w:body></w:document>'
   );
   return zip.generate({ type: 'uint8array' });
 };
@@ -41,6 +47,7 @@ function services(withConverter = true) {
     convertXlsx: vi.fn<(xlsx: Uint8Array) => Promise<Uint8Array>>(async () =>
       encode('%PDF workbook')
     ),
+    convertForm: vi.fn<(docx: Uint8Array) => Promise<Uint8Array>>(async () => encode('%PDF form')),
   };
   const given = {
     readWordTemplate: vi.fn<(typeKey: string) => Promise<Uint8Array>>(async () =>
@@ -194,4 +201,134 @@ it('refuses a PDF when there is no converter, before reading a template', async 
   expect(refused).toBeInstanceOf(ApiError);
   expect((refused as ApiError).reason).toBe('pdf_unavailable');
   expect(given.readWordTemplate).not.toHaveBeenCalled();
+});
+
+describe('the PDF a report is signed on', () => {
+  const asText = (pdf: ArrayBuffer) => new TextDecoder().decode(pdf);
+  const signer = () => ({
+    prepareSheet: vi.fn<ItmReportSigner['prepareSheet']>(async (pdf) => pdf),
+    addSignatureFields: vi.fn<ItmReportSigner['addSignatureFields']>(async (pdf) => pdf),
+  });
+  const noRoom = () =>
+    ApiError.conflict('no_room_for_signature', 'The document has no room for a signature field.');
+  const workbookSheet = (xlsx: Uint8Array) =>
+    strFromU8(unzipSync(xlsx)['xl/worksheets/sheet1.xml']!);
+
+  it('is the standard report drawn as a form, its two controls turned into signature fields', async () => {
+    const given = services();
+    const fields = signer();
+    const pdf = await renderItmReportForSigning(report('standard'), given, fields);
+    expect(asText(pdf)).toBe('%PDF form');
+    expect(documentText(given.converter.convertForm.mock.calls[0]![0])).toContain('|form');
+    expect(fields.prepareSheet.mock.calls[0]![1]).toEqual([
+      'itm_sig_legal_representative',
+      'itm_sig_head_of_service',
+    ]);
+    expect(given.converter.convertDocx).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['caras_severin', 'itm_semiannual_report_caras_severin'],
+    ['brasov', 'itm_semiannual_report_brasov'],
+  ] as const)('is the %s form, from its own template', async (format, typeKey) => {
+    const given = services();
+    const fields = signer();
+    await renderItmReportForSigning(report(format), given, fields);
+    expect(given.readWordTemplate).toHaveBeenCalledWith(typeKey);
+    expect(documentText(given.converter.convertForm.mock.calls[0]![0])).toContain('|form');
+    expect(fields.prepareSheet.mock.calls[0]![1]).toEqual([
+      'itm_sig_legal_representative',
+      'itm_sig_head_of_service',
+    ]);
+  });
+
+  it('is the Bihor workbook as PDF, the head of the service signing under the last line of its label', async () => {
+    const given = services();
+    const fields = signer();
+    fields.addSignatureFields.mockRejectedValueOnce(noRoom());
+    await renderItmReportForSigning(report('bihor'), given, fields);
+    const [, labelled, bottomMargin] = fields.addSignatureFields.mock.calls[0]!;
+    expect(labelled.map(({ label }) => label)).toEqual([
+      'Titularul certificatului *3)',
+      'de prevenire şi protecţie *4)',
+    ]);
+    expect(bottomMargin).toBe(77);
+    const rows = report('bihor').rows.length;
+    expect(workbookSheet(given.converter.convertXlsx.mock.calls[1]![0])).toContain(
+      `<brk id="${18 + rows - 1}" max="16383" man="1"/>`
+    );
+  });
+
+  it('is the plain file without the form', async () => {
+    const given = services();
+    await renderItmReport(report('standard'), 'pdf', given);
+    expect(documentText(given.converter.convertDocx.mock.calls[0]![0])).not.toContain('|form');
+  });
+
+  it('is the Timiș workbook as PDF, with a field under each label', async () => {
+    const given = services();
+    const fields = signer();
+    const pdf = await renderItmReportForSigning(report('timis'), given, fields);
+    expect(asText(pdf)).toBe('%PDF workbook');
+    expect(fields.addSignatureFields).toHaveBeenCalledOnce();
+    const [, labelled, bottomMargin] = fields.addSignatureFields.mock.calls[0]!;
+    expect(labelled).toEqual([
+      {
+        name: 'itm_sig_legal_representative',
+        label: 'Titularul certificatului *3)',
+        width: 170,
+        height: 40,
+      },
+      {
+        name: 'itm_sig_head_of_service',
+        label: 'Conducătorul serviciului extern',
+        width: 170,
+        height: 40,
+      },
+    ]);
+    // The page's half inch and the rows down to the names, less the field: a field fits only
+    // where its name does.
+    expect(bottomMargin).toBe(65);
+    expect(workbookSheet(given.converter.convertXlsx.mock.calls[0]![0])).not.toContain('rowBreaks');
+    expect(fields.prepareSheet).not.toHaveBeenCalled();
+  });
+
+  it('moves the Timiș signatures to a new page when they find no room under the rows', async () => {
+    const given = services();
+    const fields = signer();
+    fields.addSignatureFields.mockRejectedValueOnce(noRoom());
+    await renderItmReportForSigning(report('timis'), given, fields);
+    expect(fields.addSignatureFields).toHaveBeenCalledTimes(2);
+    const rows = report('timis').rows.length;
+    expect(workbookSheet(given.converter.convertXlsx.mock.calls[1]![0])).toContain(
+      `<brk id="${18 + rows - 1}" max="16383" man="1"/>`
+    );
+  });
+
+  it('gives up when the new page has no room either, or on any other refusal', async () => {
+    const given = services();
+    const fields = signer();
+    fields.addSignatureFields.mockRejectedValue(noRoom());
+    await expect(renderItmReportForSigning(report('timis'), given, fields)).rejects.toMatchObject({
+      reason: 'no_room_for_signature',
+    });
+    expect(fields.addSignatureFields).toHaveBeenCalledTimes(2);
+
+    const other = signer();
+    other.addSignatureFields.mockRejectedValue(
+      ApiError.conflict('label_not_found', 'The document has no label.')
+    );
+    await expect(
+      renderItmReportForSigning(report('timis'), services(), other)
+    ).rejects.toMatchObject({ reason: 'label_not_found' });
+    expect(other.addSignatureFields).toHaveBeenCalledOnce();
+  });
+
+  it('needs the converter', async () => {
+    const given = services(false);
+    await expect(
+      renderItmReportForSigning(report('standard'), given, signer())
+    ).rejects.toMatchObject({ reason: 'pdf_unavailable' });
+    expect(given.readWordTemplate).not.toHaveBeenCalled();
+  });
 });

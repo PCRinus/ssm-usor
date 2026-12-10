@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 
-import { documentText, itmReportSignatureLabels } from '@ssm-usor/document-engine';
+import {
+  documentText,
+  itmReportSignatureFields,
+  itmReportSignatureLabels,
+} from '@ssm-usor/document-engine';
 import { templatesUrl } from '@ssm-usor/document-engine/template-store';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -127,5 +131,31 @@ describe('the Brașov report template', () => {
     expect(text).not.toContain('circulație');
     expect(text).toMatch(/14\s*15\s*16\s*\{\{#rows\}\}/);
     expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
+  });
+});
+
+describe.each([
+  ['standard', 'itm_semiannual_report'],
+  ['caras_severin', 'itm_semiannual_report_caras_severin'],
+  ['brasov', 'itm_semiannual_report_brasov'],
+] as const)('the %s template signed in the app', (format, typeKey) => {
+  const xmlOf = (docx: Uint8Array) => strFromU8(unzipSync(docx)['word/document.xml']!);
+  const fields = Object.values(itmReportSignatureFields);
+
+  it('holds a text control per signature field, named for it, in the form alone', () => {
+    const xml = xmlOf(templateOf(typeKey));
+    const form = xml.slice(xml.indexOf('{{#form.on}}'), xml.lastIndexOf('{{/form.on}}'));
+    for (const field of fields) {
+      expect(form).toContain(`<w:alias w:val="${field}"/><w:tag w:val="${field}"/>`);
+      expect(xml.split(`w:val="${field}"`)).toHaveLength(3);
+    }
+    expect(form).toContain('<w:text/>');
+  });
+
+  it('prints the names once and no field in the file', async () => {
+    const report = { ...sampleReport, format };
+    const { bytes } = await renderItmReport(report, 'file', services);
+    for (const field of fields) expect(xmlOf(bytes)).not.toContain(field);
+    expect(documentText(bytes).split('Administrator, Ioana Exemplescu')).toHaveLength(2);
   });
 });

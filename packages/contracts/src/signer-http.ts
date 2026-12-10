@@ -10,7 +10,13 @@ import {
 // reaches a signer started locally by URL (docs/pdf.md).
 
 export type SignerRoute =
-  '/prepare-sheet' | '/fill' | '/sign/begin' | '/sign/finish' | '/validate' | '/stamp';
+  | '/prepare-sheet'
+  | '/add-signature-fields'
+  | '/fill'
+  | '/sign/begin'
+  | '/sign/finish'
+  | '/validate'
+  | '/stamp';
 
 /**
  * Posts a JSON body to a route and resolves with the parsed JSON answer of a 2xx; rejects
@@ -61,6 +67,12 @@ export function signerOverHttp(post: SignerPost): SignerService {
     async prepareSheet(pdf, signatureFields) {
       const answer = answerOf(
         await post('/prepare-sheet', { pdf: toBase64(pdf), signatureFields })
+      );
+      return fromBase64(answer.pdf);
+    },
+    async addSignatureFields(pdf, fields, bottomMargin) {
+      const answer = answerOf(
+        await post('/add-signature-fields', { pdf: toBase64(pdf), fields, bottomMargin })
       );
       return fromBase64(answer.pdf);
     },

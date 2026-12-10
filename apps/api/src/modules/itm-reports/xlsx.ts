@@ -8,6 +8,8 @@ export type WorkbookValue = string | number | null;
 export type WorkbookFill = {
   values: Record<string, WorkbookValue>;
   rows: Record<string, WorkbookValue>[];
+  /** A row of the template, below the row of cells, that starts a new page when printed. */
+  pageBreakBefore?: number;
 };
 
 const sheetPath = 'xl/worksheets/sheet1.xml';
@@ -104,6 +106,17 @@ function cachedSums(sheet: string) {
   );
 }
 
+// A break's id is the zero-based row that starts the new page, so the one-based row less one.
+function withPageBreak(sheet: string, row: number) {
+  if (sheet.includes('<rowBreaks')) throw new Error('The template has page breaks of its own.');
+  const breaks = `<rowBreaks count="1" manualBreakCount="1"><brk id="${row - 1}" max="16383" man="1"/></rowBreaks>`;
+  const after = /<pageSetup\b[^>]*\/>|<headerFooter\b[\s\S]*?<\/headerFooter>/g;
+  let end = -1;
+  for (const match of sheet.matchAll(after)) end = match.index + match[0].length;
+  if (end < 0) throw new Error('The template has no page setup to put the break after.');
+  return sheet.slice(0, end) + breaks + sheet.slice(end);
+}
+
 export function fillWorkbook(template: Uint8Array, fill: WorkbookFill): Uint8Array {
   const parts = unzipSync(template);
   if (parts['xl/sharedStrings.xml']) throw new Error('The template must use inline strings.');
@@ -141,7 +154,11 @@ export function fillWorkbook(template: Uint8Array, fill: WorkbookFill): Uint8Arr
   const filled = cachedSums(
     moved(filledCells(head, valueOf)) + body + moved(filledCells(below, valueOf))
   );
-  parts[sheetPath] = strToU8(filled);
+  parts[sheetPath] = strToU8(
+    fill.pageBreakBefore === undefined
+      ? filled
+      : withPageBreak(filled, fill.pageBreakBefore + delta)
+  );
 
   const workbook = strFromU8(parts[workbookPath]!);
   parts[workbookPath] = strToU8(

@@ -21,6 +21,7 @@ import {
   type UpstreamCall,
   type UpstreamRoute,
 } from '../../test/upstream';
+import { applyItmReportSignature } from '../itm-reports/signing';
 import { applySignature, placeRecord } from '../signed-sheets/signed-sheets';
 import { applyTestSheetSignature } from '../test-sheets/test-sheets';
 import { signStatement, statementDigest } from '../work-accidents/statement-signing';
@@ -70,6 +71,8 @@ vi.mock('../test-sheets/test-sheets', () => ({
   testSheetDeps: () => ({ deps: 'test sheets' }),
   applyTestSheetSignature: vi.fn(),
 }));
+
+vi.mock('../itm-reports/signing', () => ({ applyItmReportSignature: vi.fn() }));
 
 vi.mock(import('../work-accidents/statement-signing'), async (original) => ({
   ...(await original()),
@@ -205,6 +208,14 @@ beforeEach(() => {
   vi.mocked(placeRecord)
     .mockReset()
     .mockResolvedValue({} as never);
+  vi.mocked(applyItmReportSignature)
+    .mockReset()
+    .mockResolvedValue({
+      digestBefore: 'ee',
+      digestAfter: 'ff',
+      version: 3,
+      signedAt: new Date('2027-01-09T10:00:00Z'),
+    });
   vi.mocked(applyTestSheetSignature)
     .mockReset()
     .mockResolvedValue({
@@ -949,6 +960,79 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       signing_session_id: sessionId,
     });
     expect(callsTo('/rest/v1/training_signatures', 'POST')).toHaveLength(1);
+  });
+
+  it("signs the organization's ITM report as its head of service, with evidence that names no client", async () => {
+    const reportSigningId = 'c3333333-3333-4333-8333-333333333333';
+    await signUpstream({
+      '/rest/v1/signing_session_items': () => [
+        { request_id: requestC, agreement_employee_id: null, agreement_party: null },
+      ],
+      'GET /rest/v1/signature_requests': () => [
+        requestRow(requestC, null as unknown as string, {
+          client_id: null,
+          itm_report_signing_id: reportSigningId,
+          slot: 'head_of_service',
+        }),
+      ],
+      '/rest/v1/itm_report_signatures': () => [],
+    });
+
+    const body = signSessionResponseSchema.parse(
+      await (await send(path, { code: '123456' })).json()
+    );
+
+    expect(body.signed).toEqual([{ requestId: requestC, agreementState: null }]);
+    const [, signingId, slot, signer] = vi.mocked(applyItmReportSignature).mock.calls[0]!;
+    expect([signingId, slot, signer]).toEqual([
+      reportSigningId,
+      'head_of_service',
+      { certificatePem: 'CERT Ana Specialist', chainPem: ['CA'], name: 'Ana Specialist' },
+    ]);
+    const [evidence] = callsTo('/rest/v1/itm_report_signatures', 'POST');
+    expect(evidence!.secret).toBe(true);
+    expect(evidence!.body).toMatchObject({
+      organization_id: organizationId,
+      itm_report_signing_id: reportSigningId,
+      slot: 'head_of_service',
+      request_id: requestC,
+      signer_account_id: user.id,
+      signer_name: 'Ana Specialist',
+      signer_job_title: 'Conducătorul serviciului extern',
+      channel: 'email',
+      address: 'ana@example.ro',
+      signed_at: '2027-01-09T10:00:00.000Z',
+      digest_before: 'ee',
+      digest_after: 'ff',
+      certificate_serial: '0a1b',
+      signing_session_id: sessionId,
+    });
+    expect(evidence!.body).not.toHaveProperty('client_id');
+    expect(placeRecord).not.toHaveBeenCalled();
+    expect(callsTo('/rest/v1/employee_signing_agreements')).toHaveLength(0);
+  });
+
+  it('reports a signer who no longer holds the slot as no longer of the organization', async () => {
+    await signUpstream({
+      '/rest/v1/signing_session_items': () => [
+        { request_id: requestC, agreement_employee_id: null, agreement_party: null },
+      ],
+      'GET /rest/v1/signature_requests': () => [
+        requestRow(requestC, null as unknown as string, {
+          client_id: null,
+          itm_report_signing_id: 'c3333333-3333-4333-8333-333333333333',
+          slot: 'legal_representative',
+        }),
+      ],
+      'POST /rest/v1/itm_report_signatures': () =>
+        Response.json({ code: 'SIG05', message: 'signer_not_of_organization' }, { status: 400 }),
+    });
+
+    const body = signSessionResponseSchema.parse(
+      await (await send(path, { code: '123456' })).json()
+    );
+
+    expect(body.failed).toEqual([{ requestId: requestC, reason: 'signer_not_of_client' }]);
   });
 
   it('refuses a test sheet of an archived client before touching it', async () => {

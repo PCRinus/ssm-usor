@@ -231,6 +231,7 @@ sheet as a PDF form that collects PAdES signatures row by row. The second contai
 
 ```ts
 prepareSheet(pdf: ArrayBuffer, signatureFields: string[]): Promise<ArrayBuffer>;
+addSignatureFields(pdf: ArrayBuffer, fields: LabelledSignatureField[], bottomMargin: number): Promise<ArrayBuffer>;
 fillFields(pdf: ArrayBuffer, values: Record<string, string>): Promise<ArrayBuffer>;
 beginSignature(pdf: ArrayBuffer, options: BeginSignatureOptions): Promise<BeginSignatureResult>;
 finishSignature(prepared: ArrayBuffer, sessionToken: string, signature: ArrayBuffer): Promise<ArrayBuffer>;
@@ -247,6 +248,22 @@ fields and earlier signatures stay valid. Unknown field names are refused, and s
 a signature locks (below), with `409 locked_field` and the locked names as the detail: the
 service reads every signature's `/Reference` for a `/FieldMDP` and applies its action, `Include`,
 `Exclude` or `All`, so that a fill which would break a signature never reaches the file.
+
+`addSignatureFields` serves a PDF that has no form to name, such as a workbook converted by
+LibreOffice, whose fields cannot come from the template. It reads the pages' text with
+[pdfminer.six](https://pdfminersix.readthedocs.io), finds each field's label, the whole text of
+one line as the caller gives it, and adds an empty signature field of the given size centred
+under it, on the label's page, as an incremental update. The field keeps half an inch from the
+page's sides, which a label at the left edge of the text would otherwise have it cross. A label
+missing from every page is refused with `label_not_found`; a field that would cross
+`bottomMargin`, in points from the foot of the page, or cover text printed under the label, with
+`no_room_for_signature`, and the caller lays the document out again with the signatures on a page
+of their own. The semi-annual ITM report's Timiș and Bihor workbooks get their two fields this way
+([ADR 051](architecture/adr-051-itm-semi-annual-report.md)): the labels' rows move with the
+number of clients, so their position is found on the converted pages, not computed. Each format's
+`bottomMargin` is the page's own and the rows from a label down to its name, less the field: a
+field fits under a label at the foot of a page only where the name under it fits too, rather than
+being signed there while the name goes on to the next page.
 
 `stampPages` draws a line of text in small grey letters in the top margin of every page, in the
 same embedded font, as an incremental update that adds page content and touches no field or
@@ -326,18 +343,19 @@ not pyHanko's command line with its defaults.
 The container answers JSON, every PDF and signature in base64, on port 3301. The same client,
 `signerOverHttp` in `packages/contracts/src/signer-http.ts`, serves `apps/pdf` and a local API.
 
-| Route                 | Body                                                                                                           | Answer                                |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `POST /prepare-sheet` | `pdf`, `signatureFields`                                                                                       | `pdf`                                 |
-| `POST /fill`          | `pdf`, `values`                                                                                                | `pdf`                                 |
-| `POST /sign/begin`    | `pdf`, `field`, `certificatePem`, `chainPem`, `reason`, `signedAt`, `certify`, `lockFields`, `appearanceLines` | `prepared`, `toSign`, `sessionToken`  |
-| `POST /sign/finish`   | `prepared`, `sessionToken`, `signature`                                                                        | `pdf`                                 |
-| `POST /validate`      | `pdf`, `trustRootsPem` (optional)                                                                              | `signatures`: `SignatureValidation[]` |
-| `POST /stamp`         | `pdf`, `text`                                                                                                  | `pdf`                                 |
-| `GET /health`         |                                                                                                                | `{ "status": "ok" }`                  |
+| Route                        | Body                                                                                                           | Answer                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `POST /prepare-sheet`        | `pdf`, `signatureFields`                                                                                       | `pdf`                                 |
+| `POST /add-signature-fields` | `pdf`, `fields` (`name`, `label`, `width`, `height`), `bottomMargin`                                           | `pdf`                                 |
+| `POST /fill`                 | `pdf`, `values`                                                                                                | `pdf`                                 |
+| `POST /sign/begin`           | `pdf`, `field`, `certificatePem`, `chainPem`, `reason`, `signedAt`, `certify`, `lockFields`, `appearanceLines` | `prepared`, `toSign`, `sessionToken`  |
+| `POST /sign/finish`          | `prepared`, `sessionToken`, `signature`                                                                        | `pdf`                                 |
+| `POST /validate`             | `pdf`, `trustRootsPem` (optional)                                                                              | `signatures`: `SignatureValidation[]` |
+| `POST /stamp`                | `pdf`, `text`                                                                                                  | `pdf`                                 |
+| `GET /health`                |                                                                                                                | `{ "status": "ok" }`                  |
 
 A refusal is `{ "error", "detail" }`: 400 for the request or the PDF (`unknown_fields`,
-`already_signed`, `cannot_certify`, `bad_certificate`, `bad_lock_fields`, `bad_signature`,
+`already_signed`, `label_not_found`, `no_room_for_signature`, `cannot_certify`, `bad_certificate`, `bad_lock_fields`, `bad_signature`,
 `prepared_changed`, …), 404 for an unknown or expired session, 409 `locked_field` for a fill of a
 locked field, 422 for a malformed body. `apps/pdf` rejects a refusal with the message
 `signer_failed:<error>`, `signer_failed:locked_field` for instance, which the service binding

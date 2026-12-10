@@ -4136,6 +4136,192 @@ export type Database = {
           },
         ];
       };
+      itm_report_signatures: {
+        Row: {
+          address: string;
+          certificate_serial: string;
+          channel: string;
+          client_ip: unknown;
+          code_sent_at: string;
+          code_verified_at: string;
+          created_at: string;
+          digest_after: string;
+          digest_before: string;
+          id: string;
+          itm_report_signing_id: string;
+          organization_id: string;
+          request_id: string;
+          signed_at: string;
+          signer_account_id: string;
+          signer_job_title: string | null;
+          signer_name: string;
+          signing_session_id: string;
+          slot: Database['public']['Enums']['signer_slot'];
+          user_agent: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address: string;
+          certificate_serial: string;
+          channel: string;
+          client_ip?: unknown;
+          code_sent_at: string;
+          code_verified_at: string;
+          created_at?: string;
+          digest_after: string;
+          digest_before: string;
+          id?: string;
+          itm_report_signing_id: string;
+          organization_id: string;
+          request_id: string;
+          signed_at?: string;
+          signer_account_id: string;
+          signer_job_title?: string | null;
+          signer_name: string;
+          signing_session_id: string;
+          slot: Database['public']['Enums']['signer_slot'];
+          user_agent?: string | null;
+        };
+        Update: {
+          address?: string;
+          certificate_serial?: string;
+          channel?: string;
+          client_ip?: unknown;
+          code_sent_at?: string;
+          code_verified_at?: string;
+          created_at?: string;
+          digest_after?: string;
+          digest_before?: string;
+          id?: string;
+          itm_report_signing_id?: string;
+          organization_id?: string;
+          request_id?: string;
+          signed_at?: string;
+          signer_account_id?: string;
+          signer_job_title?: string | null;
+          signer_name?: string;
+          signing_session_id?: string;
+          slot?: Database['public']['Enums']['signer_slot'];
+          user_agent?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'itm_report_signatures_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'itm_report_signatures_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'itm_report_signatures_request_of_slot';
+            columns: ['request_id', 'itm_report_signing_id', 'slot'];
+            isOneToOne: false;
+            referencedRelation: 'signature_requests';
+            referencedColumns: ['id', 'itm_report_signing_id', 'slot'];
+          },
+          {
+            foreignKeyName: 'itm_report_signatures_signing_in_organization';
+            columns: ['itm_report_signing_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'itm_report_signings';
+            referencedColumns: ['id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'itm_report_signatures_signing_session_id_fkey';
+            columns: ['signing_session_id'];
+            isOneToOne: false;
+            referencedRelation: 'signing_sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      itm_report_signings: {
+        Row: {
+          certified_at: string | null;
+          created_at: string;
+          digest: string;
+          half: number;
+          id: string;
+          itm_report_id: string;
+          organization_id: string;
+          round: number;
+          started_at: string;
+          started_by: string | null;
+          storage_path: string;
+          updated_at: string;
+          version: number;
+          void_reason: string | null;
+          voided_at: string | null;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          certified_at?: string | null;
+          created_at?: string;
+          digest: string;
+          half: number;
+          id?: string;
+          itm_report_id: string;
+          organization_id: string;
+          round: number;
+          started_at?: string;
+          started_by?: string | null;
+          storage_path: string;
+          updated_at?: string;
+          version?: number;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          year: number;
+        };
+        Update: {
+          certified_at?: string | null;
+          created_at?: string;
+          digest?: string;
+          half?: number;
+          id?: string;
+          itm_report_id?: string;
+          organization_id?: string;
+          round?: number;
+          started_at?: string;
+          started_by?: string | null;
+          storage_path?: string;
+          updated_at?: string;
+          version?: number;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'itm_report_signings_of_report';
+            columns: ['itm_report_id', 'organization_id', 'year', 'half'];
+            isOneToOne: false;
+            referencedRelation: 'itm_reports';
+            referencedColumns: ['id', 'organization_id', 'year', 'half'];
+          },
+          {
+            foreignKeyName: 'itm_report_signings_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'itm_report_signings_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       itm_reports: {
         Row: {
           created_at: string;
@@ -6388,11 +6574,12 @@ export type Database = {
       };
       signature_requests: {
         Row: {
-          client_id: string;
+          client_id: string | null;
           created_at: string;
           id: string;
           issued_at: string;
           issued_by: string | null;
+          itm_report_signing_id: string | null;
           notified_at: string | null;
           organization_id: string;
           signer_account_id: string | null;
@@ -6408,11 +6595,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          client_id: string;
+          client_id?: string | null;
           created_at?: string;
           id?: string;
           issued_at?: string;
           issued_by?: string | null;
+          itm_report_signing_id?: string | null;
           notified_at?: string | null;
           organization_id: string;
           signer_account_id?: string | null;
@@ -6427,11 +6615,12 @@ export type Database = {
           voided_by?: string | null;
         };
         Update: {
-          client_id?: string;
+          client_id?: string | null;
           created_at?: string;
           id?: string;
           issued_at?: string;
           issued_by?: string | null;
+          itm_report_signing_id?: string | null;
           notified_at?: string | null;
           organization_id?: string;
           signer_account_id?: string | null;
@@ -6487,6 +6676,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'clients_missing_basic_data';
             referencedColumns: ['client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'signature_requests_itm_report_signing_in_organization';
+            columns: ['itm_report_signing_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'itm_report_signings';
+            referencedColumns: ['id', 'organization_id'];
           },
           {
             foreignKeyName: 'signature_requests_organization_id_fkey';
@@ -10307,7 +10503,10 @@ export type Database = {
           kind: string | null;
           organization_id: string | null;
           phase: Database['public']['Enums']['training_phase'] | null;
+          requests: Json | null;
           search_names: string | null;
+          semester_half: number | null;
+          semester_year: number | null;
           signature_count: number | null;
           signer_account_id: string | null;
           slots: string[] | null;
@@ -11294,6 +11493,14 @@ export type Database = {
         Args: { p_pdf_sha256: string; p_revision_id: string };
         Returns: undefined;
       };
+      itm_report_signer_has_standing: {
+        Args: {
+          p_account_id: string;
+          p_organization_id: string;
+          p_slot: Database['public']['Enums']['signer_slot'];
+        };
+        Returns: boolean;
+      };
       library_part_charge_key: {
         Args: {
           p_attempt: number;
@@ -12055,6 +12262,43 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      start_itm_report_signing: {
+        Args: {
+          p_digest: string;
+          p_frozen: Json;
+          p_half: number;
+          p_organization_id: string;
+          p_requests: Json;
+          p_started_by: string;
+          p_storage_path: string;
+          p_updated_at: string;
+          p_year: number;
+        };
+        Returns: {
+          certified_at: string | null;
+          created_at: string;
+          digest: string;
+          half: number;
+          id: string;
+          itm_report_id: string;
+          organization_id: string;
+          round: number;
+          started_at: string;
+          started_by: string | null;
+          storage_path: string;
+          updated_at: string;
+          version: number;
+          void_reason: string | null;
+          voided_at: string | null;
+          year: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'itm_report_signings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       start_regeneration_job: {
         Args: {
           p_client_ids: string[];
@@ -12327,7 +12571,14 @@ export type Database = {
       risk_zones_state: 'undecided' | 'none' | 'listed';
       sensitive_groups_state: 'undecided' | 'none' | 'evaluated';
       service_contract_state: 'none' | 'draft' | 'issued' | 'sent' | 'received' | 'signed';
-      signer_slot: 'trainee' | 'trainer' | 'verifier' | 'admitter' | 'examiner';
+      signer_slot:
+        | 'trainee'
+        | 'trainer'
+        | 'verifier'
+        | 'admitter'
+        | 'examiner'
+        | 'legal_representative'
+        | 'head_of_service';
       sms_kind: 'participant_invitation' | 'sign_in_code' | 'signing_code' | 'signature_request';
       staff_category: 'technical_administrative' | 'execution';
       subscription_plan: 'start' | 'profesional' | 'enterprise';
@@ -12595,7 +12846,15 @@ export const Constants = {
       risk_zones_state: ['undecided', 'none', 'listed'],
       sensitive_groups_state: ['undecided', 'none', 'evaluated'],
       service_contract_state: ['none', 'draft', 'issued', 'sent', 'received', 'signed'],
-      signer_slot: ['trainee', 'trainer', 'verifier', 'admitter', 'examiner'],
+      signer_slot: [
+        'trainee',
+        'trainer',
+        'verifier',
+        'admitter',
+        'examiner',
+        'legal_representative',
+        'head_of_service',
+      ],
       sms_kind: ['participant_invitation', 'sign_in_code', 'signing_code', 'signature_request'],
       staff_category: ['technical_administrative', 'execution'],
       subscription_plan: ['start', 'profesional', 'enterprise'],

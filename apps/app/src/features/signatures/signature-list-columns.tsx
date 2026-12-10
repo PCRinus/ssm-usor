@@ -2,6 +2,8 @@ import {
   capitalized,
   countOf,
   formatEmployeeName,
+  type ItmReportSignerSlot,
+  itmReportSignerSlotLabels,
   type KnowledgeTest,
   type SignatureListSlot,
   trainingDomainLabels,
@@ -10,13 +12,19 @@ import {
 import { Link } from '@tanstack/react-router';
 
 import { openedHere } from '@/app/opener';
-import { CellNote } from '@/components/data-table/cell-note';
+import { CellEmpty, CellNote } from '@/components/data-table/cell-note';
 import { createDataTableColumns } from '@/components/data-table/columns';
 import { workerNoun } from '@/features/employees/employee-format';
+import { semesterName } from '@/features/itm-report/labels';
 import { dateToIso, formatDate, todayIso } from '@/lib/dates';
 
 import { agreementAwaitsEmployer, agreementSigned } from './signature-format';
-import type { SignatureRow, SignatureWorker } from './signature-selection';
+import {
+  type ClientSignatureRow,
+  isReportRow,
+  type SignatureRow,
+  type SignatureWorker,
+} from './signature-selection';
 
 const helper = createDataTableColumns<SignatureRow>();
 
@@ -25,8 +33,10 @@ const testLabels: Record<KnowledgeTest, string> = {
   annual: 'Test anual',
 };
 
-export const subjectLabel = (row: SignatureRow) =>
+export const subjectLabel = (row: ClientSignatureRow) =>
   row.phase ? trainingPhaseLabels[row.phase] : testLabels[row.test!];
+
+export const reportSubject = 'Raportul semestrial pentru ITM';
 
 const roleLabels: Record<SignatureListSlot, string> = {
   trainer: 'instructor',
@@ -43,6 +53,9 @@ export function roleLabel(slots: readonly SignatureListSlot[]) {
   return capitalized(text);
 }
 
+export const reportRoleLabel = (slots: readonly ItmReportSignerSlot[]) =>
+  capitalized(joined(slots.map((slot) => itmReportSignerSlotLabels[slot].toLocaleLowerCase('ro'))));
+
 export function signAsPhrase(slots: readonly SignatureListSlot[]) {
   const roles = slots.filter((slot) => slot !== 'admitter').map((slot) => roleLabels[slot]);
   return joined([
@@ -54,6 +67,7 @@ export function signAsPhrase(slots: readonly SignatureListSlot[]) {
 export const signatureNoun = (count: number) => countOf(count, 'semnătură', 'semnături');
 
 export function rowName(row: SignatureRow) {
+  if (isReportRow(row)) return `raportul semestrial pentru ITM, ${semesterName(row.semester)}`;
   const what = row.phase
     ? `instruirea ${trainingPhaseLabels[row.phase].toLocaleLowerCase('ro')}`
     : `fișa de test, ${testLabels[row.test!].toLocaleLowerCase('ro')},`;
@@ -71,7 +85,7 @@ export function waitingDays(issuedAt: string, today = todayIso()) {
 const waitingLabel = (days: number) =>
   days === 0 ? 'de azi' : days === 1 ? 'o zi' : countOf(days, 'zi', 'zile');
 
-export function workerTab(row: SignatureRow, worker: SignatureWorker) {
+export function workerTab(row: ClientSignatureRow, worker: SignatureWorker) {
   return {
     to:
       row.domain === 'ssm'
@@ -111,17 +125,23 @@ export const signatureColumns = helper.columns([
     id: 'subject',
     header: 'Ce semnezi',
     meta: { headerClassName: 'w-48 min-w-48', cellClassName: 'whitespace-normal' },
-    cell: ({ row }) => (
-      <>
-        <span className="font-medium">{subjectLabel(row.original)}</span>
-        <CellNote>
-          {trainingDomainLabels[row.original.domain]}
-          {row.original.kind === 'test_sheet' && ' · fișa de test'}
-        </CellNote>
-      </>
-    ),
+    cell: ({ row: { original } }) =>
+      isReportRow(original) ? (
+        <>
+          <span className="font-medium">{reportSubject}</span>
+          <CellNote>{capitalized(semesterName(original.semester))}</CellNote>
+        </>
+      ) : (
+        <>
+          <span className="font-medium">{subjectLabel(original)}</span>
+          <CellNote>
+            {trainingDomainLabels[original.domain]}
+            {original.kind === 'test_sheet' && ' · fișa de test'}
+          </CellNote>
+        </>
+      ),
   }),
-  helper.accessor((row) => row.client.name, {
+  helper.accessor((row) => (isReportRow(row) ? '' : row.client.name), {
     id: 'client',
     header: 'Client',
     enableSorting: true,
@@ -130,24 +150,31 @@ export const signatureColumns = helper.columns([
       cellClassName: 'min-w-48 whitespace-normal break-words',
       skeletonClassName: 'w-40',
     },
-    cell: ({ row }) => (
-      <Link
-        to="/clienti/$clientId/instruiri-tinute"
-        params={{ clientId: row.original.client.id }}
-        state={openedHere}
-        data-testid="signatures-client"
-        className="hover:underline"
-      >
-        {row.original.client.name}
-      </Link>
-    ),
+    cell: ({ row: { original } }) =>
+      isReportRow(original) ? (
+        <CellEmpty />
+      ) : (
+        <Link
+          to="/clienti/$clientId/instruiri-tinute"
+          params={{ clientId: original.client.id }}
+          state={openedHere}
+          data-testid="signatures-client"
+          className="hover:underline"
+        >
+          {original.client.name}
+        </Link>
+      ),
   }),
   helper.display({
     id: 'signAs',
     header: 'Semnezi ca',
     meta: { headerClassName: 'w-33 min-w-33', cellClassName: 'whitespace-normal' },
     cell: ({ row }) => (
-      <span data-testid="signatures-sign-as">{roleLabel(row.original.slots)}</span>
+      <span data-testid="signatures-sign-as">
+        {isReportRow(row.original)
+          ? reportRoleLabel(row.original.slots)
+          : roleLabel(row.original.slots)}
+      </span>
     ),
   }),
   helper.display({
@@ -160,13 +187,15 @@ export const signatureColumns = helper.columns([
       personal: true,
     },
     cell: ({ row }) => {
-      const { workers, signatures } = row.original;
+      const original = row.original;
+      if (isReportRow(original)) return <CellEmpty />;
+      const { workers, signatures } = original;
       const one = workers.length === 1 ? workers[0]! : null;
       const note = agreementNote(workers);
       return (
         <div data-testid="signatures-workers">
           {one ? (
-            <Link {...workerTab(row.original, one)} className="font-medium hover:underline">
+            <Link {...workerTab(original, one)} className="font-medium hover:underline">
               {formatEmployeeName(one.employee)}
             </Link>
           ) : (

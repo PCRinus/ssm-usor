@@ -164,7 +164,9 @@ async function slotSignersOf(db: DataClient, recordIds: string[]) {
     .order('issued_at');
   if (error) throw fromDatabaseError(error, 'training signers');
   for (const { slot, signer_account_id: accountId } of data) {
-    if (slot !== 'trainee' && slot !== 'examiner') signers[slot] ??= accountId;
+    if (slot === 'trainer' || slot === 'verifier' || slot === 'admitter') {
+      signers[slot] ??= accountId;
+    }
   }
   return signers;
 }

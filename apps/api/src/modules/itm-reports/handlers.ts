@@ -11,29 +11,53 @@ import {
   semesterDays,
   semesterHasEnded,
 } from '@ssm-usor/contracts';
+import type { Context } from 'hono';
 
 import type { TablesUpdate } from '../../database.types';
+import { createAdminClient } from '../../lib/admin-db';
 import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError, saveByKey } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { adminFileStore } from '../../lib/files';
+import { stableJson } from '../../lib/json';
 import { sentColumns } from '../../lib/partial-update';
 import { pdfUnavailable } from '../../lib/pdf';
-import { computeItmReport, type StoredItmReport, toItmReportDocument } from './compute';
-import { loadItmReportSources } from './load';
+import { createSigner } from '../../lib/signer';
+import { notifySigners } from '../signing/requests';
+import { memberSigners } from '../signing/signers';
+import {
+  computeItmReport,
+  emptyOverrides,
+  itmReportHeader,
+  type StoredItmReport,
+  toItmReportDocument,
+} from './compute';
+import { loadItmReportOrganization, loadItmReportSources } from './load';
 import { itmReportServices, renderItmReport } from './render';
 import type {
   getItmReportFileRoute,
   getItmReportRoute,
+  getItmReportSigningProposalsRoute,
+  getSignedItmReportFileRoute,
   listItmReportsRoute,
   markItmReportSentRoute,
+  startItmReportSigningRoute,
   unmarkItmReportSentRoute,
   updateItmReportRoute,
 } from './routes';
 import {
+  itmReportSigningProposals,
+  readItmReportSigning,
+  readItmReportSignings,
+  readSignedItmReport,
+  startItmReportSigning,
+} from './signing';
+import {
   asJson,
   changedOverrides,
   frozenReport,
+  frozenValues,
   readStoredReport,
   type StoredReportRow,
   toStored,
@@ -41,13 +65,20 @@ import {
 
 const today = () => romanianCalendarDay(new Date());
 
-async function currentReport(db: DataClient, semester: ItmReportSemester) {
+// The values stand frozen while the report is marked sent or a round of signing is live; a value
+// frozen by a round voided since is stale, and the report follows the records again.
+async function currentReport(db: DataClient, organizationId: string, semester: ItmReportSemester) {
   const row = await readStoredReport(db, semester);
-  const frozen = row && frozenReport(row);
-  if (frozen) return { row, report: frozen };
+  const signings = row
+    ? await readItmReportSignings(db, organizationId, semester)
+    : { signing: null, voidedSigning: null };
+  const frozen = row && (row.sent_on || signings.signing) ? frozenReport(row) : null;
+  if (frozen) return { row, report: { ...frozen, ...signings } };
   const sources = await loadItmReportSources(db, semester);
-  return { row, report: computeItmReport(sources, toStored(row)), sources };
+  return { row, report: { ...computeItmReport(sources, toStored(row)), ...signings }, sources };
 }
+
+const organizationOf = (c: Context<ApiEnv>) => c.get('membership').organizationId;
 
 const frozenError = () =>
   ApiError.conflict(
@@ -66,7 +97,7 @@ async function save(
   return saveByKey({
     update: () => {
       const query = db.from('itm_reports').update(columns).eq('year', year).eq('half', half);
-      return (draftOnly ? query.is('frozen', null) : query).select('id').maybeSingle();
+      return (draftOnly ? query.is('sent_on', null) : query).select('id').maybeSingle();
     },
     insert: () =>
       db
@@ -74,7 +105,7 @@ async function save(
         .insert({ ...columns, organization_id: organizationId, year, half })
         .select('id')
         .single(),
-    // The row exists, yet the update guarded by `frozen` matched nothing: it froze after it was read.
+    // The row exists, yet the update guarded by `sent_on` matched nothing: it was marked sent after it was read.
     refusal: (error, step) =>
       draftOnly && step === 'insert' && error.code === '23505'
         ? frozenError()
@@ -110,7 +141,11 @@ export const listItmReports: RouteHandler<typeof listItmReportsRoute, ApiEnv> = 
 };
 
 export const getItmReport: RouteHandler<typeof getItmReportRoute, ApiEnv> = async (c) => {
-  const { report } = await currentReport(createDataClient(c), c.req.valid('param'));
+  const { report } = await currentReport(
+    createDataClient(c),
+    organizationOf(c),
+    c.req.valid('param')
+  );
   return c.json({ report }, 200);
 };
 
@@ -118,8 +153,15 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
   const semester = c.req.valid('param');
   const body = c.req.valid('json');
   const db = createDataClient(c);
-  const { row, report, sources } = await currentReport(db, semester);
-  if (!sources) throw frozenError();
+  const organizationId = organizationOf(c);
+  const row = await readStoredReport(db, semester);
+  if (row?.sent_on) throw frozenError();
+  const sources = await loadItmReportSources(db, semester);
+  const stored = toStored(row);
+  const report = computeItmReport(sources, stored);
+  const signing = row?.frozen ? await readItmReportSigning(db, organizationId, semester) : null;
+  // During a round the owner sees and changes the rows it signs, not the ones computed now.
+  const shown = (signing && row && frozenReport(row)) || report;
 
   if (body.format && !report.offeredFormats.includes(body.format)) {
     throw ApiError.conflict(
@@ -127,7 +169,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
       'The format is not offered to the organization.'
     );
   }
-  const clientIds = new Set(report.rows.map((reportRow) => reportRow.clientId));
+  const clientIds = new Set(shown.rows.map((reportRow) => reportRow.clientId));
   const unknown = [...(body.rows ?? []), ...(body.cells ?? [])].find(
     (change) => !clientIds.has(change.clientId)
   );
@@ -150,27 +192,53 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
     );
   }
 
-  const stored = toStored(row);
   const overrides =
     body.rows || body.fillColumn || body.cells
-      ? changedOverrides(stored?.overrides ?? { cells: {}, rows: {} }, body, report)
+      ? changedOverrides(stored?.overrides ?? emptyOverrides(), body, shown)
       : undefined;
+  const updated: StoredItmReport = {
+    format: body.format === undefined ? (stored?.format ?? null) : body.format,
+    reportNumber:
+      body.reportNumber === undefined ? (stored?.reportNumber ?? null) : body.reportNumber,
+    reportDate: body.reportDate === undefined ? (stored?.reportDate ?? null) : body.reportDate,
+    overrides: overrides ?? stored?.overrides ?? emptyOverrides(),
+  };
+  // A change voids the live round (ADR 051); a request that changes nothing must not.
+  if (sameStored(updated, stored)) {
+    return c.json({ report: (await currentReport(db, organizationId, semester)).report }, 200);
+  }
+  if (signing && updated.format !== (stored?.format ?? null)) throw formatLocked();
+
   const columns = sentColumns({
     format: body.format,
     report_number: body.reportNumber,
     report_date: body.reportDate,
     overrides: overrides && asJson(overrides),
   });
-  await save(db, c.get('membership').organizationId, semester, columns, { draftOnly: true });
-  const updated: StoredItmReport = {
-    format: body.format === undefined ? (stored?.format ?? null) : body.format,
-    reportNumber:
-      body.reportNumber === undefined ? (stored?.reportNumber ?? null) : body.reportNumber,
-    reportDate: body.reportDate === undefined ? (stored?.reportDate ?? null) : body.reportDate,
-    overrides: overrides ?? stored?.overrides ?? { cells: {}, rows: {} },
-  };
-  return c.json({ report: computeItmReport(sources, updated) }, 200);
+  await save(
+    db,
+    organizationId,
+    semester,
+    row?.frozen ? { ...columns, frozen: null, frozen_at: null } : columns,
+    { draftOnly: true }
+  );
+  const { voidedSigning } = row
+    ? await readItmReportSignings(db, organizationId, semester)
+    : { voidedSigning: null };
+  return c.json({ report: { ...computeItmReport(sources, updated), voidedSigning } }, 200);
 };
+
+const formatLocked = () =>
+  ApiError.conflict(
+    itmReportErrorReasons.formatLocked,
+    'The format no longer changes once signing has started.'
+  );
+
+const sameStored = (a: StoredItmReport, b: StoredItmReport | null) =>
+  stableJson(a) ===
+  stableJson(
+    b ?? { format: null, reportNumber: null, reportDate: null, overrides: emptyOverrides() }
+  );
 
 const invalidSentOn = (message: string) =>
   new ApiError('validation_error', message, [{ path: 'sentOn', message }]);
@@ -191,14 +259,16 @@ export const markItmReportSent: RouteHandler<typeof markItmReportSentRoute, ApiE
   if (sentOn > day) throw invalidSentOn('The day the report was sent is not in the future.');
 
   const db = createDataClient(c);
-  const { row, report } = await currentReport(db, semester);
-  const frozenAt = row?.frozen_at ?? new Date().toISOString();
+  const organizationId = organizationOf(c);
+  const { row, report } = await currentReport(db, organizationId, semester);
+  const kept = row?.frozen_at && (row.sent_on || report.signing);
+  const frozenAt = kept ? row.frozen_at! : new Date().toISOString();
   const sent = { sent_on: sentOn, itm_registration_number: registrationNumber ?? null };
   await save(
     db,
-    c.get('membership').organizationId,
+    organizationId,
     semester,
-    row?.frozen ? sent : { ...sent, frozen: asJson(report), frozen_at: frozenAt }
+    kept ? sent : { ...sent, frozen: frozenValues(report), frozen_at: frozenAt }
   );
   return c.json(
     {
@@ -219,18 +289,23 @@ export const unmarkItmReportSent: RouteHandler<typeof unmarkItmReportSentRoute, 
 ) => {
   const semester = c.req.valid('param');
   const db = createDataClient(c);
+  const organizationId = organizationOf(c);
   const row: StoredReportRow | null = await readStoredReport(db, semester);
   if (row?.sent_on) {
-    // Only the mark froze it while signing is not built (ADR 051 step 6); a report whose signing
-    // has started will stay frozen when the mark is undone.
+    // A live round signs the values frozen when it started, which must not move under it.
+    const signing = await readItmReportSigning(db, organizationId, semester);
     const { error } = await db
       .from('itm_reports')
-      .update({ sent_on: null, itm_registration_number: null, frozen: null, frozen_at: null })
+      .update({
+        sent_on: null,
+        itm_registration_number: null,
+        ...(signing ? {} : { frozen: null, frozen_at: null }),
+      })
       .eq('year', semester.year)
       .eq('half', semester.half);
     if (error) throw fromDatabaseError(error, 'unmark itm report sent');
   }
-  const { report } = await currentReport(db, semester);
+  const { report } = await currentReport(db, organizationId, semester);
   return c.json({ report }, 200);
 };
 
@@ -239,10 +314,127 @@ export const getItmReportFile: RouteHandler<typeof getItmReportFileRoute, ApiEnv
   const db = createDataClient(c);
   const services = itmReportServices(c, db);
   if (output === 'pdf' && !services.pdf) throw pdfUnavailable();
-  const { report } = await currentReport(db, c.req.valid('param'));
+  const { report } = await currentReport(db, organizationOf(c), c.req.valid('param'));
   const rendered = await renderItmReport(toItmReportDocument(report), output, services);
   return c.body(new Uint8Array(rendered.bytes), 200, {
     'Content-Type': rendered.contentType,
     'Content-Disposition': contentDisposition('attachment', rendered.fileName),
+  });
+};
+
+const semesterNotEnded = () =>
+  ApiError.conflict(
+    itmReportErrorReasons.semesterNotEnded,
+    'A report is signed after its semester ends.'
+  );
+
+export const getItmReportSigningProposals: RouteHandler<
+  typeof getItmReportSigningProposalsRoute,
+  ApiEnv
+> = async (c) =>
+  c.json(
+    { proposals: await itmReportSigningProposals(createDataClient(c), organizationOf(c)) },
+    200
+  );
+
+export const startItmReportSigningHandler: RouteHandler<
+  typeof startItmReportSigningRoute,
+  ApiEnv
+> = async (c) => {
+  const semester = c.req.valid('param');
+  const { confirmed, replacingRound } = c.req.valid('json');
+  if (!semesterHasEnded(semester, today())) throw semesterNotEnded();
+  const db = createDataClient(c);
+  const organizationId = organizationOf(c);
+  const row = await readStoredReport(db, semester);
+  if (row?.sent_on) throw frozenError();
+  const live = row ? await readItmReportSigning(db, organizationId, semester) : null;
+  if ((live?.round ?? null) !== replacingRound) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.changed,
+      'The signing of the report changed since it was read.'
+    );
+  }
+  if (live?.slots.some((slot) => slot.state === 'pending')) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.signingStarted,
+      'Signing is under way; a change to the report starts it over.'
+    );
+  }
+  if (live?.slots.every((slot) => slot.state === 'signed')) {
+    throw ApiError.conflict(
+      itmReportErrorReasons.signed,
+      'Both slots are signed; a change to the report starts it over.'
+    );
+  }
+  // A round with nothing left to wait for starts over on the rows it was signing, which the page
+  // shows. The signers are the organization's people now, so the header that names them is too.
+  const signed = live
+    ? {
+        ...(await currentReport(db, organizationId, semester)).report,
+        header: itmReportHeader(await loadItmReportOrganization(db)),
+      }
+    : computeItmReport(await loadItmReportSources(db, semester), toStored(row));
+  await startItmReportSigning(
+    {
+      db,
+      admin: createAdminClient(c),
+      files: adminFileStore(c.env),
+      services: itmReportServices(c, db),
+      signer: createSigner(c),
+    },
+    {
+      organizationId,
+      startedBy: c.get('user').id,
+      semester,
+      updatedAt: row?.updated_at ?? null,
+      report: signed,
+      confirmed,
+    }
+  );
+  const { report } = await currentReport(db, organizationId, semester);
+  await notifyItmReportSigners(c, db, organizationId, semester);
+  return c.json({ report }, 200);
+};
+
+async function notifyItmReportSigners(
+  c: Context<ApiEnv>,
+  db: DataClient,
+  organizationId: string,
+  { year, half }: ItmReportSemester
+) {
+  try {
+    const { data, error } = await db
+      .from('signature_requests')
+      .select('id, slot, signer_account_id, itm_report_signings!inner(year, half)')
+      .eq('organization_id', organizationId)
+      .eq('state', 'pending')
+      .eq('itm_report_signings.year', year)
+      .eq('itm_report_signings.half', half)
+      .is('itm_report_signings.voided_at', null);
+    if (error) throw fromDatabaseError(error, 'itm report signature requests');
+    await notifySigners(c, db, await memberSigners(db), data);
+  } catch {
+    console.error('ITM report signers not notified: the requests could not be read.');
+  }
+}
+
+export const getSignedItmReportFile: RouteHandler<
+  typeof getSignedItmReportFileRoute,
+  ApiEnv
+> = async (c) => {
+  const semester = c.req.valid('param');
+  const bytes = await readSignedItmReport(
+    createDataClient(c),
+    adminFileStore(c.env),
+    organizationOf(c),
+    semester
+  );
+  return c.body(new Uint8Array(bytes), 200, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': contentDisposition(
+      'attachment',
+      `raport-semestrial-itm-S${semester.half}-${semester.year}-semnat.pdf`
+    ),
   });
 };
