@@ -1097,6 +1097,27 @@ describe('signing the report in the app', () => {
     );
   });
 
+  it('says a report sent while in signing stays in signing when “trimis” is undone', async () => {
+    mockSigning({
+      report: {
+        ...inSigning([
+          signedSlot('head_of_service', head),
+          pendingSlot('legal_representative', holder),
+        ]),
+        state: 'sent',
+        sentOn: '2027-01-14',
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-unsend'));
+    const confirm = await screen.findByTestId('itm-report-unsend-confirm');
+    expect(confirm.closest('[role="alertdialog"], [role="dialog"]')!.textContent).toContain(
+      'Raportul nu mai e marcat ca trimis și rămâne în semnare, cu valorile care se semnează.'
+    );
+  });
+
   it('says a signer on paper signs after the signing in the app ends', async () => {
     mockSigning({
       report: inSigning([paperSlot('legal_representative'), pendingSlot('head_of_service', head)]),

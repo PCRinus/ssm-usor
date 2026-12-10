@@ -698,8 +698,9 @@ function UnsendDialog({
         onClose();
       }}
     >
-      Raportul redevine ciornă, iar valorile lui urmează din nou datele din aplicație. Ce ai
-      modificat de mână rămâne.
+      {report.signing
+        ? 'Raportul nu mai e marcat ca trimis și rămâne în semnare, cu valorile care se semnează.'
+        : 'Raportul redevine ciornă, iar valorile lui urmează din nou datele din aplicație. Ce ai modificat de mână rămâne.'}
     </ConfirmDialog>
   );
 }

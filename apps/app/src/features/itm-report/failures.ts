@@ -21,7 +21,7 @@ const reasons: Record<string, string> = {
   [itmReportErrorReasons.slotUnmatched]:
     'Un semnatar ales nu mai poate semna în aplicație. Închide fereastra și deschide-o din nou.',
   [itmReportErrorReasons.changed]:
-    'Raportul s-a modificat între timp. Reîncarcă pagina, verifică-l și pornește din nou semnarea.',
+    'Raportul sau semnarea lui s-au schimbat între timp. Reîncarcă pagina ca să vezi cum arată acum.',
   [itmReportErrorReasons.notSigning]:
     'Semnarea raportului a fost anulată între timp. Reîncarcă pagina.',
   signer_unavailable:
