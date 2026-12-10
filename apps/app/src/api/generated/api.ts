@@ -14329,6 +14329,65 @@ export interface RadarOfferResponse {
   clientId: string;
 }
 
+export type SearchResponseClientsItemsItem = {
+  id: string;
+  legalName: string;
+  cui: string;
+  vatPayer: boolean;
+  /** @nullable */
+  locality: string | null;
+  /** @minimum 0 */
+  currentEmployeeCount: number;
+  archived: boolean;
+};
+
+export type SearchResponseClients = {
+  /** @maxItems 5 */
+  items: SearchResponseClientsItemsItem[];
+  more: boolean;
+};
+
+export type SearchResponseOffersItemsItem = {
+  id: string;
+  legalName: string;
+  cui: string;
+  vatPayer: boolean;
+  /** @nullable */
+  locality: string | null;
+  archived: boolean;
+};
+
+export type SearchResponseOffers = {
+  /** @maxItems 5 */
+  items: SearchResponseOffersItemsItem[];
+  more: boolean;
+};
+
+export type SearchResponseEmployeesItemsItem = {
+  id: string;
+  clientId: string;
+  clientLegalName: string;
+  lastName: string;
+  firstName: string;
+  jobTitle: string;
+  /** @nullable */
+  employeeNumber: string | null;
+  former: boolean;
+  clientArchived: boolean;
+};
+
+export type SearchResponseEmployees = {
+  /** @maxItems 5 */
+  items: SearchResponseEmployeesItemsItem[];
+  more: boolean;
+};
+
+export interface SearchResponse {
+  clients: SearchResponseClients;
+  offers: SearchResponseOffers;
+  employees: SearchResponseEmployees;
+}
+
 export type ContractReturnResponseStatus =
   (typeof ContractReturnResponseStatus)[keyof typeof ContractReturnResponseStatus];
 
@@ -20867,6 +20926,14 @@ export const ListRadarDismissed = {
   true: 'true',
   false: 'false',
 } as const;
+
+export type SearchRecordsParams = {
+  /**
+   * @minLength 3
+   * @maxLength 100
+   */
+  q: string;
+};
 
 export type GetItmReportFileParams = {
   output?: GetItmReportFileOutput;
@@ -46005,6 +46072,150 @@ export const useOfferRadarOrganization = <TError = ErrorType<ApiErrorResponse>, 
 > => {
   return useMutation(getOfferRadarOrganizationMutationOptions(options), queryClient);
 };
+
+export const getSearchRecordsUrl = (params: SearchRecordsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/search?${stringifiedParams}` : `/search`;
+};
+
+/**
+ * The search box of the app (ADR 052). Every term of `q` must match, ignoring case and diacritics: a client or an offer by its legal name, its CUI or its locality, legal forms and an RO before the CUI left out; a worker by name or by marcă. Letter terms also match a near spelling, so "popesku" finds Popescu; terms with digits match only as written. The best matches come first, at most five of each kind, with `more` when there are others. Offers, and the workers of an offer's company, are an owner's only: they come back empty for any other member. Archived clients and offers, former workers and the workers of an archived client are found too, and say so. The CNP, e-mail addresses, phone numbers and addresses are never matched.
+ * @summary Find the organization's clients, offers and workers by a typed term
+ */
+export const searchRecords = async (
+  params: SearchRecordsParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<SearchResponse> => {
+  return apiFetch<SearchResponse>(getSearchRecordsUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getSearchRecordsQueryKey = (params?: SearchRecordsParams) => {
+  return [`/search`, ...(params ? [params] : [])] as const;
+};
+
+export const getSearchRecordsQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchRecords>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: SearchRecordsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchRecords>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getSearchRecordsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof searchRecords>>> = ({ signal }) =>
+    searchRecords(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchRecords>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type SearchRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof searchRecords>>>;
+export type SearchRecordsQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * The search box of the app (ADR 052). Every term of `q` must match, ignoring case and diacritics: a client or an offer by its legal name, its CUI or its locality, legal forms and an RO before the CUI left out; a worker by name or by marcă. Letter terms also match a near spelling, so "popesku" finds Popescu; terms with digits match only as written. The best matches come first, at most five of each kind, with `more` when there are others. Offers, and the workers of an offer's company, are an owner's only: they come back empty for any other member. Archived clients and offers, former workers and the workers of an archived client are found too, and say so. The CNP, e-mail addresses, phone numbers and addresses are never matched.
+ * @summary Find the organization's clients, offers and workers by a typed term
+ */
+export function useSearchRecords<
+  TData = Awaited<ReturnType<typeof searchRecords>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: SearchRecordsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchRecords>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchRecords>>,
+          TError,
+          Awaited<ReturnType<typeof searchRecords>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The search box of the app (ADR 052). Every term of `q` must match, ignoring case and diacritics: a client or an offer by its legal name, its CUI or its locality, legal forms and an RO before the CUI left out; a worker by name or by marcă. Letter terms also match a near spelling, so "popesku" finds Popescu; terms with digits match only as written. The best matches come first, at most five of each kind, with `more` when there are others. Offers, and the workers of an offer's company, are an owner's only: they come back empty for any other member. Archived clients and offers, former workers and the workers of an archived client are found too, and say so. The CNP, e-mail addresses, phone numbers and addresses are never matched.
+ * @summary Find the organization's clients, offers and workers by a typed term
+ */
+export function useSearchRecords<
+  TData = Awaited<ReturnType<typeof searchRecords>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: SearchRecordsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchRecords>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchRecords>>,
+          TError,
+          Awaited<ReturnType<typeof searchRecords>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The search box of the app (ADR 052). Every term of `q` must match, ignoring case and diacritics: a client or an offer by its legal name, its CUI or its locality, legal forms and an RO before the CUI left out; a worker by name or by marcă. Letter terms also match a near spelling, so "popesku" finds Popescu; terms with digits match only as written. The best matches come first, at most five of each kind, with `more` when there are others. Offers, and the workers of an offer's company, are an owner's only: they come back empty for any other member. Archived clients and offers, former workers and the workers of an archived client are found too, and say so. The CNP, e-mail addresses, phone numbers and addresses are never matched.
+ * @summary Find the organization's clients, offers and workers by a typed term
+ */
+export function useSearchRecords<
+  TData = Awaited<ReturnType<typeof searchRecords>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: SearchRecordsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchRecords>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * The search box of the app (ADR 052). Every term of `q` must match, ignoring case and diacritics: a client or an offer by its legal name, its CUI or its locality, legal forms and an RO before the CUI left out; a worker by name or by marcă. Letter terms also match a near spelling, so "popesku" finds Popescu; terms with digits match only as written. The best matches come first, at most five of each kind, with `more` when there are others. Offers, and the workers of an offer's company, are an owner's only: they come back empty for any other member. Archived clients and offers, former workers and the workers of an archived client are found too, and say so. The CNP, e-mail addresses, phone numbers and addresses are never matched.
+ * @summary Find the organization's clients, offers and workers by a typed term
+ */
+export function useSearchRecords<
+  TData = Awaited<ReturnType<typeof searchRecords>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: SearchRecordsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchRecords>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getSearchRecordsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getLookupContractReturnUrl = () => {
   return `/contract-returns/lookup`;

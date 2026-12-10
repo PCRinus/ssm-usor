@@ -44,26 +44,15 @@ import {
   useRouteContext,
 } from '@tanstack/react-router';
 import {
-  BookOpenText,
-  Briefcase,
   Building2,
   ChevronsUpDown,
-  ClipboardCheck,
   CreditCard,
-  Handshake,
-  LayoutDashboard,
   LifeBuoy,
   LogOut,
   Megaphone,
   MessageSquareWarning,
-  Radar,
-  Scale,
-  ScanText,
   Settings,
-  ShieldAlert,
-  Signature,
   UserRound,
-  UsersRound,
 } from 'lucide-react';
 import {
   type ComponentProps,
@@ -86,14 +75,14 @@ import {
   ImpersonationMarker,
 } from '@/features/impersonation/impersonation-banner';
 import { ImportReadyWatcher } from '@/features/imports/import-ready-watcher';
-import { importSections } from '@/features/imports/list/import-sections';
 import { MyImportsProvider } from '@/features/imports/my-imports';
 import { useMyImports } from '@/features/imports/use-my-imports';
-import { instructionSections } from '@/features/instructions/instruction-sections';
-import { testBankSections } from '@/features/knowledge-tests/test-bank-sections';
-import { legislationSections } from '@/features/legislation/legislation-sections';
 import { RegenerationsProvider } from '@/features/legislation/regenerations';
 import { behindCountOf, useBehindSummary } from '@/features/legislation/use-behind-summary';
+import { captureSearchOpened } from '@/features/search/analytics';
+import { SearchBox } from '@/features/search/search-box';
+import { useSearchShortcut } from '@/features/search/search-shortcut';
+import { SearchTrigger } from '@/features/search/search-trigger';
 import { SetupGuideHeaderButton, SetupGuidePanel } from '@/features/setup-guide/setup-guide-panel';
 import { SetupGuideProvider } from '@/features/setup-guide/setup-guide-provider';
 import { SubscriptionBadge, SubscriptionSeal } from '@/features/subscription/subscription-badge';
@@ -107,6 +96,7 @@ import { captureHelpOpened, helpHref, helpTarget, openHelpTab } from '@/lib/help
 import { releaseTag } from './build-version';
 import { CommitVersion } from './commit-version';
 import { EditorLayoutContext } from './editor-layout';
+import { navigation } from './navigation';
 import { ReportProblemContext } from './report-problem-context';
 import { ReportProblemDialog } from './report-problem-dialog';
 import { readSidebarOpen, saveSidebarOpen } from './sidebar-open';
@@ -115,117 +105,6 @@ import { readSidebarOpen, saveSidebarOpen } from './sidebar-open';
 const UpdateDialog = lazy(() =>
   import('@/features/updates/update-dialog').then((module) => ({ default: module.UpdateDialog }))
 );
-
-// `ownerOnly`: a specialist has no leads to see (ADR 007). `feature`: shown only when /me says
-// the plan and the environment have it, and hidden while that is unknown.
-const navigation = [
-  {
-    id: 'start',
-    entries: [
-      {
-        to: '/dashboard',
-        testId: 'dashboard',
-        label: 'Dashboard',
-        icon: LayoutDashboard,
-        ownerOnly: false,
-      },
-    ],
-  },
-  {
-    id: 'clients',
-    label: 'Clienții tăi',
-    entries: [
-      { to: '/clienti', testId: 'clients', label: 'Clienți', icon: Briefcase, ownerOnly: false },
-      {
-        to: '/angajati',
-        testId: 'employees',
-        label: 'Lucrători',
-        icon: UsersRound,
-        ownerOnly: false,
-      },
-      {
-        to: '/importuri',
-        testId: 'imports',
-        label: 'Importuri AI',
-        icon: ScanText,
-        ownerOnly: false,
-        children: importSections,
-      },
-      {
-        to: '/semnaturi',
-        testId: 'signatures',
-        label: 'Semnături',
-        icon: Signature,
-        ownerOnly: false,
-      },
-      {
-        to: '/oferte',
-        testId: 'leads',
-        label: 'Oferte',
-        icon: Handshake,
-        ownerOnly: true,
-      },
-      {
-        to: '/radar',
-        testId: 'radar',
-        label: 'Radar',
-        icon: Radar,
-        ownerOnly: true,
-        feature: 'radar',
-      },
-    ],
-  },
-  {
-    id: 'library',
-    label: 'Biblioteca ta',
-    entries: [
-      {
-        to: '/instructiuni',
-        testId: 'instructions',
-        label: 'Instrucțiuni proprii',
-        icon: BookOpenText,
-        ownerOnly: false,
-        children: instructionSections,
-      },
-      {
-        to: '/evaluari-de-risc',
-        testId: 'risks',
-        label: 'Evaluări de risc',
-        icon: ShieldAlert,
-        ownerOnly: false,
-      },
-      {
-        to: '/teste',
-        testId: 'tests',
-        label: 'Teste',
-        icon: ClipboardCheck,
-        ownerOnly: false,
-        children: testBankSections,
-      },
-      {
-        to: '/legislatie',
-        testId: 'legislatie',
-        label: 'Legislație',
-        icon: Scale,
-        ownerOnly: false,
-        children: legislationSections,
-      },
-    ],
-  },
-  {
-    id: 'firm',
-    label: 'Firma ta',
-    entries: [
-      {
-        to: '/organizatie',
-        testId: 'organization',
-        label: 'Organizație',
-        icon: Building2,
-        ownerOnly: false,
-      },
-    ],
-  },
-] as const;
 
 const foldsFor = 200;
 
@@ -645,6 +524,7 @@ export function AppShell() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reportingByEmail, setReportingByEmail] = useState<{ note?: string } | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen] = useState(readSidebarOpen);
   const email = session?.user.email ?? 'Contul meu';
   // A failed load leaves the menu with the email alone; the pages report the failure.
@@ -654,6 +534,13 @@ export function AppShell() {
   const updateDialogOpen = useUpdateDialogOpen();
   const shippedTag = releaseTag();
   const phone = useIsMobile();
+
+  function changeSearchOpen(next: boolean) {
+    if (next) captureSearchOpened();
+    setSearchOpen(next);
+  }
+  // Word-like editors insert a link with Cmd/Ctrl+K, so the editor keeps it (ADR 052).
+  useSearchShortcut(!editorPage, () => changeSearchOpen(!searchOpen));
 
   async function reportProblem(note?: string) {
     if (await openSupport()) return;
@@ -727,8 +614,18 @@ export function AppShell() {
                     impersonating={Boolean(me.data.impersonation)}
                   />
                 )}
+                {!phone && (
+                  <SearchTrigger
+                    phone={false}
+                    shortcut={!editorPage}
+                    onOpen={() => changeSearchOpen(true)}
+                  />
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-3 md:gap-2">
+                {phone && (
+                  <SearchTrigger phone shortcut={false} onOpen={() => changeSearchOpen(true)} />
+                )}
                 <SetupGuideHeaderButton variant="ring" />
                 <SetupGuideHeaderButton variant="pill" />
               </div>
@@ -812,6 +709,17 @@ export function AppShell() {
                 )}
               </div>
             </div>
+            <SearchBox
+              open={searchOpen}
+              onOpenChange={changeSearchOpen}
+              // An admin acting as a member keeps no recent items: they would name another
+              // organization's clients and workers once the admin is back in their own account.
+              userId={me.data && !me.data.impersonation ? session?.user.id : undefined}
+              access={{
+                isOwner: me.data?.membership?.role === 'owner',
+                features: me.data?.features,
+              }}
+            />
             <SetupGuidePanel />
             <ImportReadyWatcher />
             <ReportProblemDialog

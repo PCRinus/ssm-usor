@@ -1,6 +1,5 @@
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router';
-import { Award, Building2, CreditCard, Landmark, UsersRound } from 'lucide-react';
 
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
@@ -9,23 +8,12 @@ import { SectionNav, SectionNavLink } from '@/components/section-nav';
 import { TabContent } from '@/components/tab-content';
 import { useMe } from '@/features/account/use-me';
 import { roleLabels } from '@/features/organization/labels';
+import { visibleOrganizationSections } from '@/features/organization/organization-sections';
 
 export const Route = createFileRoute('/_authenticated/organizatie')({
   staticData: { title: 'Organizație' },
   component: OrganizationLayout,
 });
-
-const sections = [
-  { to: '/organizatie/echipa', label: 'Echipă', icon: UsersRound },
-  { to: '/organizatie/date-firma', label: 'Date firmă', icon: Building2 },
-  { to: '/organizatie/abilitari', label: 'Abilitări', icon: Award },
-  { to: '/organizatie/abonament', label: 'Abonament', icon: CreditCard },
-] as const;
-
-const ownerSections = [
-  ...sections,
-  { to: '/organizatie/raport-itm', label: 'Raport ITM', icon: Landmark },
-] as const;
 
 function OrganizationLayout() {
   const me = useMe();
@@ -72,7 +60,7 @@ function OrganizationLayout() {
         </div>
       </div>
       <SectionNav label="Secțiunile organizației" className={phoneBleed}>
-        {(membership.role === 'owner' ? ownerSections : sections).map(({ to, label, icon }) => (
+        {visibleOrganizationSections(membership.role === 'owner').map(({ to, label, icon }) => (
           <SectionNavLink key={to} to={to} data-testid="organization-section" icon={icon}>
             {label}
           </SectionNavLink>

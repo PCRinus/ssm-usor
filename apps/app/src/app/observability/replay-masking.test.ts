@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   maskPersonalPatterns,
   maskReplayInput,
+  maskReplayRequest,
   maskReplayText,
   replayMask,
   replayShape,
@@ -184,5 +185,30 @@ describe('fields in a replay', () => {
 
   it('masks a value it cannot place', () => {
     expect(maskReplayInput('Ion')).toBe('***');
+  });
+});
+
+describe('requests in a replay', () => {
+  it('masks the typed term of a search', () => {
+    expect(maskReplayRequest({ name: 'https://api.ssmusor.ro/search?q=popescu+ion' }).name).toBe(
+      'https://api.ssmusor.ro/search?q=***'
+    );
+  });
+
+  it('keeps every other parameter', () => {
+    expect(
+      maskReplayRequest({ name: 'https://app.ssmusor.ro/angajati?q=ion&status=terminated' }).name
+    ).toBe('https://app.ssmusor.ro/angajati?q=***&status=terminated');
+  });
+
+  it('masks the term of a request named by its path', () => {
+    expect(maskReplayRequest({ name: '/search?q=ion' }).name).toBe(
+      `${window.location.origin}/search?q=***`
+    );
+  });
+
+  it('leaves a request without a term as it is', () => {
+    const request = { name: 'https://api.ssmusor.ro/clients?page=2' };
+    expect(maskReplayRequest(request)).toBe(request);
   });
 });
