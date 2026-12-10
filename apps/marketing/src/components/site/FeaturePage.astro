@@ -1,0 +1,807 @@
+---
+import FluxLayout from '../../layouts/FluxLayout.astro';
+import BrowserFrame from './BrowserFrame.astro';
+import { access, cta, faq as homeFaq } from './copy';
+import FaqAnswer from './FaqAnswer.astro';
+import { featureMenuItem, type FeaturePageData } from './features';
+import IPhone from './IPhone.astro';
+import { screens } from './screens';
+import SiteMark from './SiteMark.astro';
+import { featureStructuredData, jsonForScript } from './structuredData';
+import TrainingSheets from './TrainingSheets.astro';
+import WaitlistForm from './WaitlistForm.astro';
+
+interface Props {
+  feature: FeaturePageData;
+}
+
+const { feature } = Astro.props;
+const structuredData = jsonForScript(featureStructuredData(Astro.site ?? Astro.url, feature));
+const relatedItems = feature.related.map((slug) => featureMenuItem(slug));
+const BandTag = feature.bandOrdered ? 'ol' : 'ul';
+---
+
+<FluxLayout title={feature.seoTitle} description={feature.seoDescription} current={feature.href}>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+  <div class="wrap feat">
+    <header class="fhero">
+      <h1>{feature.h1}</h1>
+      <p class="lede">{feature.lede}</p>
+      <div class="act">
+        <a
+          class="button primary"
+          href="#cont"
+          data-track="cta_clicked"
+          data-track-prop-target="notify"
+          data-track-prop-placement={`feature_${feature.slug}`}
+        >
+          {cta.notify}
+        </a>
+        <a
+          class="button quiet"
+          href="/preturi/"
+          data-track="cta_clicked"
+          data-track-prop-target="pricing"
+          data-track-prop-placement={`feature_${feature.slug}`}
+        >
+          Vezi prețurile
+        </a>
+      </div>
+    </header>
+
+    {feature.stage.kind === 'browser' ? (
+      <div class:list={['stage', { wide: feature.stage.wide }]}>
+        <BrowserFrame
+          class:list={[
+            'shot-frame',
+            { w1440: feature.stage.wide, 'at-diff': feature.stage.atDiff },
+          ]}
+          src={screens[feature.stage.screen]}
+          alt={feature.stage.alt}
+          address="app.ssmusor.ro"
+          sizes="(max-width: 760px) 100vw, 1104px"
+          widths={[640, 960, 1280, 1440]}
+          eager
+        />
+      </div>
+    ) : (
+      <figure class="istage" aria-label={feature.stage.label}>
+        <TrainingSheets />
+        <BrowserFrame
+          class="shot-frame"
+          src={screens[feature.stage.screen]}
+          alt={feature.stage.alt}
+          address="app.ssmusor.ro"
+          sizes="(max-width: 760px) 520px, 780px"
+          widths={[520, 780, 1040, 1280]}
+          eager
+        />
+      </figure>
+    )}
+
+    <BandTag class="band" aria-label={feature.bandLabel}>
+      {feature.bandItems.map((item) => (
+        <li>
+          <SiteMark class="mk" mark={item.mark} />
+          <h3>{item.title}</h3>
+          <p class="copy">{item.text}</p>
+        </li>
+      ))}
+    </BandTag>
+
+    {feature.spotlight.kind === 'phone' && (
+      <section class="phone-band" aria-labelledby="feat-spot">
+        <div>
+          <h2 id="feat-spot">{feature.spotlight.title}</h2>
+          <p class="copy">{feature.spotlight.text}</p>
+          <ul class="points">
+            {feature.spotlight.points.map((point) => (
+              <li>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <IPhone
+          src={screens[feature.spotlight.screen]}
+          alt={feature.spotlight.alt}
+          sizes="(max-width: 760px) 240px, 280px"
+          address="top"
+        />
+      </section>
+    )}
+
+    {feature.spotlight.kind === 'phones' && (
+      <section class="spot phones" aria-labelledby="feat-spot">
+        <div>
+          <h2 id="feat-spot">{feature.spotlight.title}</h2>
+          <p class="copy">{feature.spotlight.text}</p>
+          <ul class="points">
+            {feature.spotlight.points.map((point) => (
+              <li>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="phones3">
+          {feature.spotlight.phones.map((phone) => (
+            <IPhone
+              src={screens[phone.screen]}
+              alt={phone.alt}
+              sizes="(max-width: 760px) 31vw, 196px"
+            />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {feature.spotlight.kind === 'browser' && (
+      <section class="spot" aria-labelledby="feat-spot">
+        <div>
+          <h2 id="feat-spot">{feature.spotlight.title}</h2>
+          <p class="copy">{feature.spotlight.text}</p>
+          <ul class="points">
+            {feature.spotlight.points.map((point) => (
+              <li>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <BrowserFrame
+          class:list={[
+            'shot-frame',
+            { w1440: feature.spotlight.wide, 'at-plan': feature.spotlight.atPlan },
+          ]}
+          src={screens[feature.spotlight.screen]}
+          alt={feature.spotlight.alt}
+          address="app.ssmusor.ro"
+          sizes="(max-width: 760px) 100vw, 820px"
+          widths={[640, 960, 1280, 1440]}
+        />
+      </section>
+    )}
+
+    <section class="docs" aria-labelledby="feat-grid">
+      <div class="dhead">
+        <h2 id="feat-grid">{feature.gridTitle}</h2>
+        <p class="copy">{feature.gridIntro}</p>
+      </div>
+      <ul class="grid">
+        {feature.gridItems.map((item) => (
+          <li>
+            <h3>{item.title}</h3>
+            <p class="copy">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="faqsec" id="intrebari" aria-labelledby="feat-faq">
+      <h2 id="feat-faq">{homeFaq.title}</h2>
+      <div class="faq">
+        {feature.faq.map((item, index) => (
+          <details open={index === 0}>
+            <summary>{item.q}</summary>
+            <p>
+              <FaqAnswer item={item} />
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="cta" id="cont" aria-labelledby="feat-cta">
+      <div>
+        <h2 id="feat-cta">{access.title}</h2>
+        <p class="copy">{access.shortIntro}</p>
+      </div>
+      <div>
+        <WaitlistForm theme="dark" idPrefix={feature.slug} />
+      </div>
+    </section>
+
+    <nav class="next" aria-labelledby="feat-next">
+      <h2 id="feat-next">Continuă cu</h2>
+      <div class="nrow">
+        {relatedItems.map((item) => (
+          <a class="ncard" href={item.href}>
+            <SiteMark class="mk" mark={item.mark} />
+            <div>
+              <b>{item.title}</b>
+              <span>{item.subtitle}</span>
+            </div>
+            <span class="go" aria-hidden="true">
+              →
+            </span>
+          </a>
+        ))}
+      </div>
+    </nav>
+  </div>
+</FluxLayout>
+
+<style>
+  .feat h1 {
+    font-size: 56px;
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+  }
+  .feat h2 {
+    font-size: 40px;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+  }
+  .feat h3 {
+    font-family: var(--display);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .lede {
+    max-width: 60ch;
+    margin: 24px auto 0;
+    color: var(--ink-2);
+    font-size: 19px;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .copy {
+    max-width: 54ch;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .fhero {
+    padding: 104px 0 0;
+    text-align: center;
+  }
+  .fhero h1 {
+    max-width: 16ch;
+    margin-inline: auto;
+  }
+  .act {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 36px;
+  }
+
+  .stage {
+    height: 580px;
+    margin-top: 72px;
+    padding: 48px 48px 0;
+    border-radius: 24px;
+    background: var(--lime-soft);
+    overflow: hidden;
+  }
+  .stage > :global(.browser) {
+    border-bottom: 0;
+    box-shadow:
+      0 1px 2px rgba(24, 52, 46, 0.05),
+      0 32px 64px -40px rgba(24, 52, 46, 0.38);
+  }
+
+  .istage {
+    position: relative;
+    height: 560px;
+    margin: 72px 0 0;
+    border-radius: 24px;
+    background: var(--lime-soft);
+    overflow: hidden;
+    content-visibility: auto;
+  }
+  .istage > :global(.browser) {
+    position: absolute;
+    top: 52px;
+    left: 430px;
+    width: 780px;
+  }
+
+  .band {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 96px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .band li {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 36px 32px 40px;
+  }
+  .band li + li {
+    border-left: 1px solid var(--line);
+  }
+  .band :global(.mk) {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 6px;
+  }
+  .band .copy {
+    font-size: 16.5px;
+  }
+
+  .points {
+    display: grid;
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .points li {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: 10px;
+    font-size: 16.5px;
+  }
+  .points li::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin: 9px 0 0 2px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  .phone-band {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 56px;
+    margin-top: 96px;
+    padding: 56px 56px 0;
+    border-radius: 28px;
+    background: var(--cream);
+    overflow: hidden;
+  }
+  .phone-band > div {
+    align-self: center;
+    padding-bottom: 56px;
+  }
+  .phone-band h2 {
+    max-width: 17ch;
+  }
+  .phone-band .copy {
+    margin-top: 18px;
+  }
+  .phone-band > :global(.iphone) {
+    width: 280px;
+    justify-self: center;
+    align-self: end;
+    margin-bottom: -150px;
+  }
+
+  .spot {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    margin-top: 96px;
+    padding: 56px 0 0 56px;
+    border-radius: 28px;
+    background: var(--cream);
+    overflow: hidden;
+  }
+  .spot > div {
+    align-self: center;
+    padding-bottom: 56px;
+  }
+  .spot h2 {
+    max-width: 14ch;
+  }
+  .spot .copy {
+    margin-top: 18px;
+  }
+  .spot > :global(.browser) {
+    align-self: end;
+    margin-bottom: -96px;
+    border-right: 0;
+    border-radius: 12px 0 0 0;
+    box-shadow:
+      0 1px 2px rgba(24, 52, 46, 0.05),
+      0 32px 64px -40px rgba(24, 52, 46, 0.38);
+  }
+  .spot.phones {
+    padding-right: 56px;
+  }
+  .phones3 {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 20px;
+    align-self: end;
+    margin-bottom: -170px;
+  }
+  .phones3 > :global(.iphone) {
+    width: 196px;
+  }
+  .phones3 > :global(.iphone:nth-child(odd)) {
+    margin-top: 64px;
+  }
+
+  @media (min-width: 761px) {
+    .spot > :global(.browser .shot img) {
+      width: 124.27%;
+      max-width: none;
+      margin: -7.77% 0 0 -24.27%;
+    }
+    .spot > :global(.browser.w1440 .shot img) {
+      width: 125.22%;
+      margin: -6.09% 0 0 -23.48%;
+    }
+    .stage > :global(.browser.at-diff .shot img) {
+      margin-top: -16.4%;
+    }
+    .spot > :global(.browser.at-plan .shot img) {
+      margin-top: -40%;
+    }
+    .spot > :global(.browser.at-plan) {
+      margin-bottom: -52px;
+      border-bottom: 0;
+    }
+  }
+
+  .docs {
+    margin-top: 120px;
+  }
+  .dhead {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    align-items: end;
+  }
+  .dhead h2 {
+    max-width: 16ch;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 44px;
+    border-top: 1px solid var(--line);
+  }
+  .grid li {
+    padding: 32px 48px 36px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .grid li:nth-child(even) {
+    padding: 32px 0 36px 48px;
+    border-left: 1px solid var(--line);
+  }
+  .grid .copy {
+    margin-top: 10px;
+    font-size: 16.5px;
+  }
+
+  .faqsec {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 64px;
+    align-items: start;
+    margin-top: 120px;
+  }
+  .faqsec h2 {
+    max-width: 10ch;
+    font-size: 34px;
+  }
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq details {
+    border-bottom: 1px solid var(--line);
+  }
+  .faq summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq summary::after {
+    content: '+';
+    color: var(--ink-2);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .faq details[open] summary::after {
+    content: '−';
+  }
+  .faq details p {
+    max-width: 68ch;
+    padding: 0 0 22px;
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+
+  .cta {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 48px;
+    align-items: center;
+    margin-top: 96px;
+    padding: 40px 44px;
+    border-radius: 20px;
+    background: var(--ink);
+    color: #eef6f2;
+    scroll-margin-top: 96px;
+  }
+  .cta h2 {
+    font-size: 28px;
+    line-height: 1.15;
+    color: #fff;
+  }
+  .cta .copy {
+    margin-top: 8px;
+    color: #c3d1ca;
+    font-size: 16px;
+  }
+
+  .next {
+    padding: 64px 0 104px;
+  }
+  .next h2 {
+    color: var(--ink-2);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+  .nrow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 16px;
+  }
+  .ncard {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    gap: 20px;
+    align-items: center;
+    padding: 22px 28px 22px 22px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .ncard:hover {
+    background: var(--cream);
+  }
+  .ncard :global(.mk) {
+    width: 68px;
+    height: 68px;
+  }
+  .ncard b {
+    display: block;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  .ncard span {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .ncard .go {
+    margin: 0;
+    color: var(--ink);
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  @media (max-width: 1080px) {
+    .phone-band,
+    .spot,
+    .dhead,
+    .faqsec,
+    .cta {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .istage {
+      height: 720px;
+    }
+    .istage > :global(.browser) {
+      top: 330px;
+      left: 32px;
+      z-index: 3;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .feat h1 {
+      font-size: 38px;
+      line-height: 1.05;
+    }
+    .feat h2 {
+      font-size: 30px;
+      line-height: 1.1;
+    }
+    .feat h3 {
+      font-size: 19px;
+    }
+    .fhero {
+      padding-top: 44px;
+      text-align: center;
+    }
+    .lede {
+      margin: 18px auto 0;
+      font-size: 17px;
+    }
+    .copy {
+      font-size: 16px;
+    }
+    .act {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 28px;
+    }
+    .act .button {
+      width: 100%;
+    }
+    .stage {
+      height: 300px;
+      margin-top: 40px;
+      padding: 20px 20px 0;
+      border-radius: 20px;
+    }
+    .stage.wide {
+      height: 250px;
+    }
+    .feat :global(.shot-frame .shot) {
+      aspect-ratio: 956 / 820;
+    }
+    .feat :global(.shot-frame .shot img) {
+      width: 133.9%;
+      max-width: none;
+      margin: -8.37% 0 0 -30.33%;
+    }
+    .feat :global(.shot-frame.w1440 .shot) {
+      aspect-ratio: 1150 / 830;
+    }
+    .feat :global(.shot-frame.w1440 .shot img) {
+      width: 125.22%;
+      max-width: none;
+      margin: -6.09% 0 0 -23.48%;
+    }
+    .istage {
+      height: 560px;
+      margin-top: 40px;
+      border-radius: 18px;
+    }
+    .istage > :global(.browser) {
+      top: 300px;
+      left: 16px;
+      right: 16px;
+      width: auto;
+    }
+    .band {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 56px;
+    }
+    .band li {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 24px 20px;
+    }
+    .band li + li {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+    .band :global(.mk) {
+      width: 52px;
+      height: 52px;
+      margin: 0;
+    }
+    .band h3 {
+      flex: 1;
+      min-width: 0;
+    }
+    .band .copy {
+      flex-basis: 100%;
+      font-size: 15.5px;
+    }
+    .phone-band,
+    .spot,
+    .spot.phones {
+      gap: 0;
+      margin-top: 56px;
+      padding: 32px 20px 0;
+      border-radius: 20px;
+    }
+    .phone-band > div,
+    .spot > div {
+      padding-bottom: 32px;
+    }
+    .points li {
+      font-size: 15.5px;
+    }
+    .phone-band > :global(.iphone) {
+      width: 240px;
+      margin-bottom: -170px;
+    }
+    .spot > :global(.browser) {
+      margin: 0 -20px -64px 0;
+      border-radius: 12px 0 0 0;
+    }
+    .phones3 {
+      gap: 10px;
+      margin: 0 -8px -120px;
+    }
+    .phones3 > :global(.iphone) {
+      width: auto;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .phones3 > :global(.iphone:nth-child(odd)) {
+      margin-top: 40px;
+    }
+    .docs {
+      margin-top: 72px;
+    }
+    .dhead {
+      gap: 12px;
+    }
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 28px;
+    }
+    .grid li,
+    .grid li:nth-child(even) {
+      padding: 22px 0 24px;
+      border-left: 0;
+    }
+    .grid .copy {
+      font-size: 15.5px;
+    }
+    .faqsec {
+      gap: 8px;
+      margin-top: 72px;
+    }
+    .faqsec h2 {
+      max-width: none;
+      font-size: 28px;
+    }
+    .faq {
+      margin-top: 12px;
+    }
+    .cta {
+      gap: 20px;
+      margin-top: 56px;
+      padding: 24px 20px;
+    }
+    .cta h2 {
+      font-size: 22px;
+    }
+    .next {
+      padding: 48px 0 64px;
+    }
+    .nrow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ncard {
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+      gap: 14px;
+      padding: 18px;
+    }
+    .ncard :global(.mk) {
+      width: 56px;
+      height: 56px;
+    }
+    .ncard b {
+      font-size: 17px;
+    }
+  }
+</style>

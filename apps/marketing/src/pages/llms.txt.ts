@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 
 import { faq, footer, hero, links, nav, navHref, page, steps } from '../components/site/copy';
+import { featurePages } from '../components/site/features';
 import {
   aiCredits,
   calculator,
@@ -24,8 +25,12 @@ function llmsTxt(site: URL, posts: Post[]): string {
   const url = (path: string) => new URL(path, site).href;
 
   const stepLines = steps.items.map((step, index) => `${index + 1}. ${step.title} ${step.text}`);
+  const featureLines = featurePages.map(
+    (feature) => `- [${feature.name}](${url(feature.href)}): ${feature.seoDescription}`
+  );
   const pageLinks = [
     `- [${page.siteName}](${url('/')}): ${hero.title}`,
+    ...featureLines,
     ...nav.map((item) => `- [${item.label}](${url(navHref(item.href))})`),
     `- [${calculator.heading}](${url(pricingLinks.calculator)})`,
     ...(posts.length ? [`- [${blogCopy.name}](${url(blogPath)})`] : []),

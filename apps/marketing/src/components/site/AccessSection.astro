@@ -9,63 +9,85 @@ interface Props {
 const { placement } = Astro.props;
 ---
 
-<section class="sec" id="cont">
-  <div class="wrap access">
-    <div>
-      <h2>{access.title}</h2>
-      <p class="intro">{access.intro}</p>
-      <WaitlistForm />
-      <p class="have-account">
-        {cta.haveAccount}{' '}
-        <a
-          href={links.login}
-          data-track="cta_clicked"
-          data-track-prop-target="login"
-          data-track-prop-placement={placement}
-        >
-          {cta.login}
-        </a>
-      </p>
+<section class="closing" id="cont">
+  <div class="wrap">
+    <div class="access">
+      <div>
+        <h2>{access.title}</h2>
+        <p class="intro">{access.intro}</p>
+        <ul class="trust">
+          {access.trust.map((line) => (
+            <li>{line}</li>
+          ))}
+        </ul>
+      </div>
+      <div class="wl">
+        <WaitlistForm />
+        <p class="have-account">
+          {cta.haveAccount}{' '}
+          <a
+            href={links.login}
+            data-track="cta_clicked"
+            data-track-prop-target="login"
+            data-track-prop-placement={placement}
+          >
+            {cta.login}
+          </a>
+        </p>
+      </div>
     </div>
-    <ul class="facts">
-      {access.trust.map((line) => (
-        <li>{line}</li>
-      ))}
-    </ul>
   </div>
 </section>
 
 <style>
-  .sec {
-    padding: 104px 0;
-  }
-  h2 {
-    max-width: 22ch;
-  }
-  .intro {
-    max-width: 58ch;
-    margin-top: 16px;
-    color: var(--ink-2);
-    font-size: 18px;
+  .closing {
+    padding: 0 0 104px;
+    scroll-margin-top: 96px;
   }
   .access {
     display: grid;
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: 64px;
-    align-items: start;
+    gap: 48px;
+    align-items: center;
+    padding: 56px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--cream);
   }
-  .have-account {
-    margin-top: 8px;
+  h2 {
+    max-width: 16ch;
+  }
+  .intro {
+    max-width: 52ch;
+    margin-top: 16px;
     color: var(--ink-2);
-    font-size: 14px;
+    font-size: 18px;
   }
-  .facts {
+  .trust {
+    margin-top: 24px;
     border-top: 1px solid var(--line);
   }
-  .facts li {
+  .trust li {
     padding: 14px 0;
     border-bottom: 1px solid var(--line);
     font-size: 16px;
+  }
+  .wl {
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+  }
+  .wl :global(.waitlist),
+  .wl :global(.waitlist-fallback) {
+    margin-top: 0;
+  }
+  .have-account {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 14.5px;
   }
   @media (max-width: 1080px) {
     .access {
@@ -73,11 +95,19 @@ const { placement } = Astro.props;
     }
   }
   @media (max-width: 760px) {
-    .sec {
-      padding: 64px 0;
+    .closing {
+      padding-bottom: 64px;
+    }
+    .access {
+      gap: 28px;
+      padding: 28px 20px;
+      border-radius: 20px;
     }
     .intro {
       font-size: 16px;
+    }
+    .wl {
+      padding: 20px;
     }
   }
 </style>

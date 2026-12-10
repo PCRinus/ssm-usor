@@ -1,0 +1,684 @@
+import type { Faq } from './copy';
+import type { ScreenName } from './screens';
+import type { SiteMarkName } from './SiteMark.astro';
+
+export type FeatureSlug =
+  | 'documente-ssm-su'
+  | 'evaluare-riscuri'
+  | 'portal-instruiri'
+  | 'accidente-de-munca'
+  | 'import-ai'
+  | 'legislatie';
+
+export interface FeatureMenuItem {
+  slug: FeatureSlug;
+  href: `/functionalitati/${FeatureSlug}/`;
+  title: string;
+  subtitle: string;
+  mark: SiteMarkName;
+}
+
+export interface FeatureMenuGroup {
+  title: string;
+  items: FeatureMenuItem[];
+}
+
+export const featureGroups: FeatureMenuGroup[] = [
+  {
+    title: 'Dosare și conformitate',
+    items: [
+      {
+        slug: 'documente-ssm-su',
+        href: '/functionalitati/documente-ssm-su/',
+        title: 'Documentație SSM și SU',
+        subtitle: 'Dosarele clientului, gata completate.',
+        mark: 'formats',
+      },
+      {
+        slug: 'evaluare-riscuri',
+        href: '/functionalitati/evaluare-riscuri/',
+        title: 'Evaluare riscuri și bibliotecă',
+        subtitle: 'Un post evaluat o dată, la orice client.',
+        mark: 'risk',
+      },
+    ],
+  },
+  {
+    title: 'Oameni și teren',
+    items: [
+      {
+        slug: 'portal-instruiri',
+        href: '/functionalitati/portal-instruiri/',
+        title: 'Instruiri, teste și portal',
+        subtitle: 'Testul și fișa, semnate de pe telefon.',
+        mark: 'signature',
+      },
+      {
+        slug: 'accidente-de-munca',
+        href: '/functionalitati/accidente-de-munca/',
+        title: 'Accidente de muncă',
+        subtitle: 'Dosarul, cu termenul fiecărui pas.',
+        mark: 'accidents',
+      },
+    ],
+  },
+  {
+    title: 'Automatizare și firmă',
+    items: [
+      {
+        slug: 'import-ai',
+        href: '/functionalitati/import-ai/',
+        title: 'Import AI din dosare vechi',
+        subtitle: 'Clienții, preluați din dosarele vechi.',
+        mark: 'sheets',
+      },
+      {
+        slug: 'legislatie',
+        href: '/functionalitati/legislatie/',
+        title: 'Legislație urmărită zilnic',
+        subtitle: 'Ce s-a schimbat și ce refaci.',
+        mark: 'legislation',
+      },
+    ],
+  },
+];
+
+export const featureMenuItems: FeatureMenuItem[] = featureGroups.flatMap((group) => group.items);
+
+export type FeatureStage =
+  | {
+      kind: 'browser';
+      screen: ScreenName;
+      alt: string;
+      wide?: boolean;
+      atDiff?: boolean;
+    }
+  | {
+      kind: 'import';
+      label: string;
+      screen: ScreenName;
+      alt: string;
+    };
+
+export type FeatureSpotlight =
+  | {
+      kind: 'browser';
+      title: string;
+      text: string;
+      points: string[];
+      screen: ScreenName;
+      alt: string;
+      wide?: boolean;
+      atPlan?: boolean;
+    }
+  | {
+      kind: 'phone';
+      title: string;
+      text: string;
+      points: string[];
+      screen: ScreenName;
+      alt: string;
+    }
+  | {
+      kind: 'phones';
+      title: string;
+      text: string;
+      points: string[];
+      phones: { screen: ScreenName; alt: string }[];
+    };
+
+export interface FeaturePageData {
+  slug: FeatureSlug;
+  href: `/functionalitati/${FeatureSlug}/`;
+  name: string;
+  seoTitle: string;
+  seoDescription: string;
+  h1: string;
+  lede: string;
+  stage: FeatureStage;
+  bandLabel: string;
+  bandOrdered?: boolean;
+  bandItems: { mark: SiteMarkName; title: string; text: string }[];
+  spotlight: FeatureSpotlight;
+  gridTitle: string;
+  gridIntro: string;
+  gridItems: { title: string; text: string }[];
+  faq: Faq[];
+  related: [FeatureSlug, FeatureSlug];
+}
+
+export const featurePages: FeaturePageData[] = [
+  {
+    slug: 'documente-ssm-su',
+    href: '/functionalitati/documente-ssm-su/',
+    name: 'Documentație SSM și SU',
+    seoTitle: 'Documentație SSM și SU din datele clientului | SSM Ușor',
+    seoDescription:
+      'Dosarul SSM și dosarul SU pornesc cu firma, posturile și lucrătorii clientului deja puse. Emiți documentele când sunt gata și le descarci în Word sau PDF.',
+    h1: 'Dosarul SSM și SU, din datele clientului.',
+    lede: 'Documentele pornesc cu firma, posturile și lucrătorii clientului deja puse, iar tu completezi doar locurile marcate. Le emiți când sunt gata și descarci dosarul în Word sau PDF.',
+    stage: {
+      kind: 'browser',
+      screen: 'documents',
+      alt: 'Documentația SSM a unui client, așezată pe dosare numerotate, cu documentele emise și ciornele',
+    },
+    bandLabel: 'Cum arată documentația unui client',
+    bandItems: [
+      {
+        mark: 'formats',
+        title: 'Word sau PDF, oricând',
+        text: 'Descarci documentația clientului într-o arhivă Word sau, pentru documentele emise, în PDF. Poți încărca și varianta ta în Word, ca ciornă.',
+      },
+      {
+        mark: 'documents',
+        title: 'Pe dosare, ca în biblioraft',
+        text: 'Documentația SSM și cea SU stau pe secțiuni numerotate, ca dosarul tipărit. Pe fiecare vezi câte documente sunt emise și ce e de actualizat.',
+      },
+      {
+        mark: 'kept',
+        title: 'Ce ai emis rămâne emis',
+        text: 'Un document emis nu se mai modifică. Când refaci ceva, lucrezi pe o ciornă nouă și o emiți tu, când e gata.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Deschizi clientul și vezi ce e de făcut.',
+      text: 'Pagina clientului pune sus tot ce cere atenție, iar fiecare rând te duce unde rezolvi. Documentele pornesc din aceleași date, așa că nu mai copiezi nimic dintr-un Word în altul.',
+      points: [
+        'Mijloacele de apărare cu verificarea depășită, lucrătorii de instruit și semnăturile care așteaptă în portal.',
+        'Firma, punctele de lucru, posturile și lucrătorii intră singure în documente.',
+        'În editor, locurile marcate „DE COMPLETAT” te așteaptă pe rând, până nu mai rămâne niciunul.',
+      ],
+      screen: 'clientOverview',
+      alt: 'Pagina unui client: ce e de făcut, apoi lucrătorii, documentația și datele clientului',
+    },
+    gridTitle: 'Ce pregătești pentru fiecare client',
+    gridIntro:
+      'Documentația SSM și cea SU pleacă din aceleași date ale clientului. O citești, o ajustezi în editor și o emiți.',
+    gridItems: [
+      {
+        title: 'Dosar SSM complet',
+        text: 'Deciziile interne, materialele de instruire, evaluarea riscurilor și planul de prevenire și protecție stau pe secțiuni numerotate. Vezi pe fiecare ce e emis și ce mai e de făcut.',
+      },
+      {
+        title: 'Dosar SU pregătit',
+        text: 'Graficul anual de instruire, raportul de control propriu și raportul de evaluare pleacă din datele clientului. Formularele pentru exercițiile de evacuare îți vin gata de completat.',
+      },
+      {
+        title: 'Modificări rapide, cu „DE COMPLETAT”',
+        text: 'Unde aplicația nu a avut ce scrie, textul rămâne marcat. Înainte de emitere afli ce a mai rămas, iar editorul te duce la fiecare loc.',
+      },
+      {
+        title: 'Export Word și PDF, gata de control',
+        text: 'Descarci toată documentația într-o arhivă Word sau, pentru documentele emise, în PDF. La control arăți documentele exact cum le-ai emis.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Pot modifica documentele?',
+        a: 'Da. O ciornă o deschizi în editor și o modifici, o generezi din nou cu datele de acum ale clientului sau o înlocuiești cu un fișier Word al tău. Când e gata, o emiți.',
+      },
+      {
+        q: 'Ce se întâmplă cu un document emis când se schimbă legea?',
+        a: 'Rămâne în vigoare așa cum l-ai emis. Echipa SSM Ușor actualizează șablonul, iar tu regenerezi documentul: primești o ciornă nouă, pe care o verifici și o emiți când hotărăști.',
+      },
+      {
+        q: 'Pot descărca toată documentația unui client?',
+        a: 'Da, oricând: o arhivă cu fișierele Word sau una cu PDF-urile documentelor emise, separat pentru SSM și pentru SU.',
+      },
+      {
+        q: 'De unde vin datele din documente?',
+        a: 'Din pagina clientului: firma, punctele de lucru, posturile, lucrătorii și persoanele cu atribuții. Le scrii o dată sau le aduci din dosarele vechi cu importul AI.',
+      },
+    ],
+    related: ['evaluare-riscuri', 'legislatie'],
+  },
+  {
+    slug: 'evaluare-riscuri',
+    href: '/functionalitati/evaluare-riscuri/',
+    name: 'Evaluare riscuri și bibliotecă',
+    seoTitle: 'Evaluare riscuri I.N.C.D.P.M. și bibliotecă SSM | SSM Ușor',
+    seoDescription:
+      'Fișa de evaluare pornește din biblioteca ta, după metoda I.N.C.D.P.M. București. Măsurile alese intră în planul de prevenire și protecție al clientului.',
+    h1: 'Un post evaluat o\u00a0dată, la fiecare client.',
+    lede: 'Fișa de evaluare pornește din biblioteca ta, după metoda I.N.C.D.P.M.\u00a0București, nu de la o foaie goală. Măsurile alese ajung apoi în planul de prevenire și protecție al clientului.',
+    stage: {
+      kind: 'browser',
+      screen: 'riskLibrary',
+      alt: 'Evaluări de risc: posturi evaluate o dată, cu nivelul global și clienții la care sunt folosite',
+      wide: true,
+    },
+    bandLabel: 'Ce ține biblioteca ta',
+    bandItems: [
+      {
+        mark: 'instructions',
+        title: 'Instrucțiuni proprii',
+        text: 'Le scrii o dată sau le preiei din dosarul vechi, pentru SSM și pentru SU. Apoi le alegi pentru fiecare post al clientului.',
+      },
+      {
+        mark: 'risk',
+        title: 'Evaluări de risc',
+        text: 'Un post evaluat devine punctul de pornire pentru același post la alt client. Fișa clientului primește o copie, pe care o ajustezi.',
+      },
+      {
+        mark: 'tests',
+        title: 'Teste de verificare',
+        text: 'Pornești de la întrebările predefinite și le adaugi pe ale tale. Sunt aceleași la toți clienții, pentru testul SSM și pentru cele SU.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Din evaluare, direct în planul de prevenire.',
+      text: 'Pentru fiecare factor alegi gravitatea și probabilitatea, iar nivelul de risc se citește din grila metodei. Evaluarea riscurilor și planul de prevenire și protecție se generează apoi din aceleași fișe.',
+      points: [
+        'Aplici un post din bibliotecă, iar fiecare client își păstrează fișa lui.',
+        'Factorii cu măsuri intră în plan, fiecare măsură în coloana felului ei.',
+        'Zonele cu risc ridicat și specific îți sunt propuse din evaluare, iar tu le confirmi.',
+      ],
+      screen: 'documents',
+      alt: 'Dosarele numerotate ale documentației SSM, cu evaluarea riscurilor și planul de prevenire și protecție',
+      atPlan: true,
+    },
+    gridTitle: 'Ce face biblioteca pentru tine',
+    gridIntro:
+      'Tot ce pregătești pentru un client rămâne în biblioteca firmei. La clientul următor pornești de acolo și ajustezi doar ce diferă.',
+    gridItems: [
+      {
+        title: 'Metoda I.N.C.D.P.M.\u00a0București',
+        text: 'Alegi clasa de gravitate și pe cea de probabilitate, iar nivelul de risc se citește din grila metodei. Lângă fiecare post vezi nivelul global și câți factori sunt inacceptabili.',
+      },
+      {
+        title: 'Bibliotecă centrală pe firmă',
+        text: 'Evaluările, instrucțiunile proprii și testele sunt ale organizației tale, nu ale unui singur client. Biblioteca crește cu fiecare client pe care îl lucrezi.',
+      },
+      {
+        title: 'Măsuri legate de planul de prevenire',
+        text: 'Planul de prevenire și protecție se generează din fișele clientului, cu factorii și măsurile lor. Nu mai muți măsurile de mână dintr-un document în altul.',
+      },
+      {
+        title: 'Instrucțiuni alese pe post',
+        text: 'Pentru fiecare post alegi instrucțiunile proprii SSM și SU din bibliotecă. Testele de verificare rămân aceleași la toți clienții, cu întrebările tale adăugate.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Ce metodă folosiți pentru evaluare?',
+        a: 'Metoda I.N.C.D.P.M.\u00a0București. Alegi o clasă de gravitate și una de probabilitate pentru fiecare factor, iar nivelul de risc se citește din grila metodei.',
+      },
+      {
+        q: 'Pot porni de la evaluările pe care le am deja?',
+        a: 'Da. Le încarci în importul AI odată cu documentația clientului, iar după ce le verifici intră în biblioteca ta și în fișele clientului.',
+      },
+      {
+        q: 'Același post arată altfel la alt client. Cum îl țin?',
+        a: 'Aplici evaluarea din bibliotecă, iar fișa clientului primește o copie, nu o legătură. Ajustezi ce diferă, fără să schimbi biblioteca sau fișele altor clienți.',
+      },
+      {
+        q: 'Vine aplicația cu factori de risc deja scriși?',
+        a: 'Nu. Biblioteca de evaluări pornește goală și o completezi tu, din evaluările pe care le faci sau le aduci din dosarele vechi. Așa rămân evaluările tale, nu un șablon general.',
+      },
+    ],
+    related: ['documente-ssm-su', 'portal-instruiri'],
+  },
+  {
+    slug: 'portal-instruiri',
+    href: '/functionalitati/portal-instruiri/',
+    name: 'Instruiri, teste și portal',
+    seoTitle: 'Instruiri SSM și SU, teste și semnături pe telefon | SSM Ușor',
+    seoDescription:
+      'Lucrătorii intră în portal fără parolă, dau testul și semnează fișele de pe telefon. Tu semnezi alături, din aplicație, mai multe fișe cu un singur cod.',
+    h1: 'Instruiri și teste, semnate de pe telefon.',
+    lede: 'Lucrătorii intră în portal cu un cod, fără parolă și fără nimic de instalat, dau testul și semnează fișa. Tu semnezi alături, din aplicație, mai multe fișe cu un singur cod.',
+    stage: {
+      kind: 'browser',
+      screen: 'signatures',
+      alt: 'Lista ta de semnături la toți clienții, cu rândurile alese pentru semnare',
+      wide: true,
+    },
+    bandLabel: 'Cum ajunge fișa semnată la dosar',
+    bandItems: [
+      {
+        mark: 'signature',
+        title: 'Semnătură electronică avansată',
+        text: 'Lucrătorul semnează cu un cod primit pe email. Cine nu are email primește codul prin SMS, pe telefonul trecut la el.',
+      },
+      {
+        mark: 'tests',
+        title: 'Testul, imediat după instruire',
+        text: 'Testul SSM sau SU îl așteaptă în portal după instruirea pe care ai notat-o în aplicație. Tu îi vezi încercările pe loc.',
+      },
+      {
+        mark: 'kept',
+        title: 'Fișa semnată, la dosar',
+        text: 'Fișele semnate stau la originalele fiecărui lucrător, gata de arătat la control. Lucrătorul și le descarcă oricând din portal.',
+      },
+    ],
+    spotlight: {
+      kind: 'phones',
+      title: 'Portalul lucrătorului, pe telefon.',
+      text: 'Lucrătorul primește adresa portal.ssmusor.ro pe email sau prin SMS și intră cu un cod. Își vede instruirile, dă testul și semnează rubricile lui.',
+      points: [
+        'Fără parolă și fără nimic de instalat: intră cu un cod primit pe email sau prin SMS.',
+        'Semnătură electronică avansată, cu un cod primit pe email sau, fără email, prin SMS.',
+        'Instruiri, teste și declarații de accident în același loc, cu fișele semnate de descărcat.',
+      ],
+      phones: [
+        {
+          screen: 'phonePortalHome',
+          alt: 'Prima pagină a lucrătorului în portal, cu ce are de făcut',
+        },
+        {
+          screen: 'phonePortalTest',
+          alt: 'O întrebare din test, pe telefonul lucrătorului',
+        },
+        {
+          screen: 'phonePortalSign',
+          alt: 'Lucrătorul alege fișele pe care le semnează',
+        },
+      ],
+    },
+    gridTitle: 'Ce rezolvi din aplicație și din portal',
+    gridIntro:
+      'Instruirea o notezi o dată pentru tot grupul, iar semnăturile vin de pe telefoane. Fișele ajung la dosarul fiecărui lucrător.',
+    gridItems: [
+      {
+        title: 'Instruire la angajare și periodică',
+        text: 'Introductiv-generală, la locul de muncă, periodică și periodică suplimentară. O instruire de grup o notezi o singură dată, din pagina Instruiri ținute.',
+      },
+      {
+        title: 'Verificare rapidă prin teste grilă',
+        text: 'Testul SSM la angajare, cel SU la angajare și cel SU anual se alcătuiesc din întrebările tale. Lucrătorul răspunde în portal, iar tu vezi dacă a trecut.',
+      },
+      {
+        title: 'Semnare în bloc dintr-o confirmare',
+        text: 'Pe pagina Semnături alegi fișele de la mai mulți clienți și le semnezi cu un singur cod, primit pe emailul contului tău.',
+      },
+      {
+        title: 'Fișe și declarații păstrate la dosar',
+        text: 'Fișele semnate rămân la originalele lucrătorului, gata de arătat la control. Declarațiile semnate în portal după un accident intră în dosarul evenimentului.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Trebuie să instaleze lucrătorii ceva?',
+        a: 'Nu. Primesc adresa portalului pe email sau prin SMS, o deschid în browserul telefonului și intră cu un cod, fără parolă.',
+      },
+      {
+        q: 'Ce semnătură electronică folosiți?',
+        a: 'O semnătură electronică avansată, pentru fișele de instruire, fișele de testare și declarațiile de accident. Semnătura calificată vine în curând, ca extensie.',
+      },
+      {
+        q: 'Un lucrător nu are adresă de email. Poate semna?',
+        a: 'Da. Primește invitația și codurile prin SMS, pe numărul de telefon trecut la el în aplicație.',
+      },
+      {
+        q: 'Cum semnezi tu fișele?',
+        a: 'Din pagina Semnături, unde vezi tot ce te așteaptă la toți clienții. Alegi rândurile și le semnezi cu un singur cod, primit pe emailul contului tău.',
+      },
+    ],
+    related: ['accidente-de-munca', 'documente-ssm-su'],
+  },
+  {
+    slug: 'accidente-de-munca',
+    href: '/functionalitati/accidente-de-munca/',
+    name: 'Accidente de muncă',
+    seoTitle: 'Dosarul de accident de muncă, declarații și FIAM | SSM Ușor',
+    seoDescription:
+      'Știi din primul minut cine cercetează accidentul, după Legea nr. 319/2006 și H.G. nr. 1425/2006, cu declarații semnate din portal și opis complet.',
+    h1: 'Dosarul de accident, completat pas cu pas.',
+    lede: 'Știi din primul minut cine cercetează, după Legea\u00a0nr.\u00a0319/2006 și H.G.\u00a0nr.\u00a01425/2006, și vezi termenul fiecărui pas. Declarațiile vin semnate de pe telefon, iar actele intră în ordine în opisul dosarului.',
+    stage: {
+      kind: 'browser',
+      screen: 'workAccidents',
+      alt: 'Dosarul unui accident de muncă: pașii cercetării, starea și termenul fiecăruia, cu declarațiile victimei și ale martorei',
+    },
+    bandLabel: 'Cum merge cercetarea',
+    bandOrdered: true,
+    bandItems: [
+      {
+        mark: 'accidents',
+        title: 'Din prima zi: traseu și termene',
+        text: 'Pornești de la eveniment, iar aplicația propune comisia angajatorului sau ITM. Fiecare pas își arată termenul în dosar.',
+      },
+      {
+        mark: 'portalStatement',
+        title: 'În teren: declarații și CI din portal',
+        text: 'Victima și martorii scriu declarația de pe telefon și fotografiază buletinul. Semnează cu un cod primit pe email sau prin SMS.',
+      },
+      {
+        mark: 'kept',
+        title: 'La predare: dosar cu opis și FIAM',
+        text: 'Fiecare act semnat intră numerotat în opis. FIAM pornește din datele dosarului, gata de verificat și de semnat.',
+      },
+    ],
+    spotlight: {
+      kind: 'phone',
+      title: 'Martorul scrie și semnează de pe telefon.',
+      text: 'Declarația se completează pe formularul legal, cu datele lucrătorului deja puse. Ca membru al comisiei, o contrasemnezi cu „Pune în dosar”, iar ea intră direct în opis.',
+      points: [
+        'Fără parolă și fără nimic de instalat: intră cu un cod primit pe email sau prin SMS.',
+        'Buletinul fotografiat completează seria și numărul, iar codul primit confirmă semnătura.',
+        'Lucrătorul își descarcă apoi din portal declarația, FIAM și procesul\u2011verbal.',
+      ],
+      screen: 'phonePortalStatement',
+      alt: 'Declarația unei martore despre eveniment, deschisă în portal pe telefon, cu datele ei deja completate',
+    },
+    gridTitle: 'Ce documente pornesc gata completate',
+    gridIntro:
+      'Fiecare act pornește cu datele clientului, ale lucrătorului și ale evenimentului. Îl modifici în editor și îl descarci în Word sau PDF.',
+    gridItems: [
+      {
+        title: 'Comunicare și notă de constatare',
+        text: 'Comunicarea evenimentului pornește cu firma, locul și ora deja puse, iar tu o trimiți la ITM. Nota de constatare de la fața locului pornește din aceleași date.',
+      },
+      {
+        title: 'Declarații semnate electronic',
+        text: 'Declarațiile vin din portal cu semnătură electronică avansată. Pe cele date pe hârtie le încarci, iar aplicația pregătește copia dactilografiată.',
+      },
+      {
+        title: 'Proces\u2011verbal de cercetare',
+        text: 'Pe traseul angajatorului, procesul\u2011verbal pornește cu datele din dosar, pe capitolele cerute de lege. Tu completezi constatările comisiei, apoi trimiți dosarul la avizare.',
+      },
+      {
+        title: 'FIAM și opis complet',
+        text: 'FIAM pornește din datele dosarului, cu secțiunile modelului în ordine. Opisul listează fiecare act, gata pentru avizarea la ITM.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Cine cercetează accidentul: comisia angajatorului sau ITM?',
+        a: 'Aplicația îți propune traseul după urmările evenimentului, conform Legii\u00a0nr.\u00a0319/2006 și H.G.\u00a0nr.\u00a01425/2006, iar tu îl confirmi sau îl schimbi. Pe traseul angajatorului scrii procesul\u2011verbal în aplicație, iar pe traseul ITM încarci raportul primit de la inspector.',
+      },
+      {
+        q: 'Cum semnează martorii declarația de pe telefon?',
+        a: 'Primesc cererea în portal, completează declarația și fotografiază buletinul ca seria și numărul să se completeze singure. Semnează cu un cod primit pe email sau prin SMS, fără parolă și fără nimic de instalat.',
+      },
+      {
+        q: 'Pot modifica documentele înainte de semnare?',
+        a: 'Da. Comunicarea, nota de constatare, procesul\u2011verbal de cercetare și FIAM pornesc cu datele clientului și ale evenimentului deja puse, iar tu le modifici în editor și le descarci în Word sau PDF.',
+      },
+      {
+        q: 'Ce faci cu un accident ușor?',
+        a: 'Îl comunici ca pe orice eveniment, iar aplicația îl trece în registrul de evidență, fără cercetare și fără FIAM. Dosarul rămâne scurt, așa cum îl cere H.G.\u00a0nr.\u00a01425/2006.',
+      },
+    ],
+    related: ['documente-ssm-su', 'portal-instruiri'],
+  },
+  {
+    slug: 'import-ai',
+    href: '/functionalitati/import-ai/',
+    name: 'Import AI din dosare vechi',
+    seoTitle: 'Import AI din dosare SSM și fișe de instruire | SSM Ușor',
+    seoDescription:
+      'Încarci documentația clientului și fotografiile fișelor de instruire, iar inteligența artificială îți propune firma, posturile și lucrătorii. Tu verifici și confirmi.',
+    h1: 'Aduci clienții din dosarele pe care le ai.',
+    lede: 'Încarci documentația unui client și fotografiile fișelor de instruire, iar inteligența artificială îți propune firma, posturile și lucrătorii. Nu se salvează nimic până nu verifici și confirmi.',
+    stage: {
+      kind: 'import',
+      label: 'Fișele de instruire de pe hârtie devin lista de lucrători din aplicație',
+      screen: 'importEmployees',
+      alt: 'Lucrătorii unui client, creați din fișele de instruire, cu instruirile SSM și SU de pe fișe',
+    },
+    bandLabel: 'Ce citește importul AI',
+    bandItems: [
+      {
+        mark: 'documents',
+        title: 'Dosare Word, PDF și poze',
+        text: 'Încarci fișiere, un folder sau o arhivă ZIP, în Word, PDF sau fotografii. Un fișier ales de două ori se citește o singură dată.',
+      },
+      {
+        mark: 'sheets',
+        title: 'Fișe scrise de mână',
+        text: 'Fotografiezi fișele de instruire în orice ordine sau le încarci scanate. Scrisul de mână e citit și pus pe lucrători, cu instruirile lor.',
+      },
+      {
+        mark: 'review',
+        title: 'Verifici înainte de salvare',
+        text: 'Deschizi pasajul din document sau locul de pe fotografie din care a fost citită o valoare. O corectezi, apoi confirmi.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Tu verifici, secțiune cu secțiune.',
+      text: 'Propunerea e împărțită pe secțiuni: identitatea clientului, punctele de lucru, posturile, responsabilii, instruirea și apărarea împotriva incendiilor. Clientul se creează doar când confirmi.',
+      points: [
+        'Datele firmei, punctele de lucru, posturile și persoanele cu atribuții, citite din documentație.',
+        'Instrucțiunile proprii SSM și SU și evaluările de risc intră în biblioteca ta.',
+        'Instruirile făcute pe hârtie rămân făcute: lucrătorii nu reiau instruirea la angajare și nici testul.',
+      ],
+      screen: 'importReview',
+      alt: 'Verificarea datelor preluate din dosarul unui client, secțiune cu secțiune',
+    },
+    gridTitle: 'Ce preia importul AI',
+    gridIntro:
+      'Din dosarul unui client faci un client în aplicație, cu lucrătorii și istoricul lor. Tu hotărăști ce se preia.',
+    gridItems: [
+      {
+        title: 'Firme și angajați din dosare vechi',
+        text: 'Din documentație vin datele firmei și ale punctelor de lucru, iar din fișele de instruire vin lucrătorii. Pornești din Clienți, cu Adaugă cu AI.',
+      },
+      {
+        title: 'Istoric de instruiri păstrat',
+        text: 'Datele instruirilor și testele de pe fișe intră la fiecare lucrător. Ce s-a făcut pe hârtie rămâne făcut și nu se reia.',
+      },
+      {
+        title: 'Verificare pas cu pas înainte de import',
+        text: 'Pe fotografia fișei, locul valorii citite rămâne luminat. Schimbările se salvează pe măsură ce lucrezi, dar nimic nu se aplică până nu confirmi.',
+      },
+      {
+        title: 'Documente din surse amestecate',
+        text: 'Documente Word, PDF-uri, fotografii JPG, PNG sau HEIC și scanări, într-un folder sau o arhivă ZIP. Arhiva o deschide aplicația, ca să vezi ce intră.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Ce pot încărca?',
+        a: 'Documentația SSM și SU a clientului, în PDF sau Word, și fotografiile ori scanările fișelor de instruire. Poți trage un folder întreg sau o arhivă ZIP.',
+      },
+      {
+        q: 'Se salvează ceva fără să verific?',
+        a: 'Nu. Vezi ce s-a citit, corectezi și alegi ce se preia. Nimic nu intră în aplicație până nu confirmi.',
+      },
+      {
+        q: 'Cât costă un import?',
+        a: 'Citirile se plătesc în credite AI. Fiecare plan include credite în fiecare lună, iar la prima plată primești o singură dată credite de bun venit, care nu expiră. Dacă un import se oprește, creditele lui se întorc.',
+      },
+      {
+        q: 'Ce se întâmplă cu fișele semnate pe hârtie?',
+        a: 'Rămân dovada instruirii. Datele și testele de pe ele trec la lucrători, iar ei nu reiau instruirea la angajare și nici testul.',
+      },
+    ],
+    related: ['documente-ssm-su', 'portal-instruiri'],
+  },
+  {
+    slug: 'legislatie',
+    href: '/functionalitati/legislatie/',
+    name: 'Legislație urmărită zilnic',
+    seoTitle: 'Legislație SSM și SU urmărită zilnic, cu diferențe | SSM Ușor',
+    seoDescription:
+      'Verificăm zilnic, pe Portalul Legislativ, actele citate în documentele tale, îți arătăm diferențele cuvânt cu cuvânt și la ce clienți refaci documentele.',
+    h1: 'Afli când se schimbă legea, nu la control.',
+    lede: 'Aplicația verifică zilnic, pe Portalul Legislativ, actele citate în documentele tale și îți arată cuvânt cu cuvânt ce s-a schimbat. Vezi apoi la ce clienți refaci documentele.',
+    stage: {
+      kind: 'browser',
+      screen: 'legislationDiff',
+      alt: 'Pagina unei modificări: articolul schimbat, înainte și acum, și documentele de actualizat',
+      atDiff: true,
+    },
+    bandLabel: 'De la lege la documente',
+    bandItems: [
+      {
+        mark: 'legislation',
+        title: 'Zilnic, din Portalul Legislativ',
+        text: 'În fiecare dimineață, aplicația citește forma consolidată a fiecărui act urmărit. O formă nouă apare la Modificări.',
+      },
+      {
+        mark: 'review',
+        title: 'Înainte și acum',
+        text: 'Articolul schimbat apare în două coloane. Cuvintele scoase sunt tăiate, iar cele adăugate sunt evidențiate.',
+      },
+      {
+        mark: 'formats',
+        title: 'Documentele, refăcute',
+        text: 'Echipa SSM Ușor actualizează șabloanele atinse. Tu regenerezi documentele la toți clienții odată și emiți ciornele noi.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Vezi ce acte urmărești și pe cine ating.',
+      text: 'Fiecare act are domeniul lui, SSM, SU sau amândouă, și documentele care îl citează. Documentele de actualizat stau pe taburi separate, pentru SSM și pentru SU.',
+      points: [
+        'Urmărire zilnică din Portalul Legislativ, cu actul deschis dintr-un clic.',
+        'Vezi exact ce s-a schimbat în text, cuvânt cu cuvânt.',
+        'Afli ce clienți și ce documente trebuie refăcute.',
+      ],
+      screen: 'legislation',
+      alt: 'Actele urmărite, cu domeniul, starea și documentele care le citează',
+      wide: true,
+    },
+    gridTitle: 'De la schimbarea legii la documente noi',
+    gridIntro:
+      'Tu hotărăști când refaci documentele. Ce ai emis rămâne în vigoare până emiți versiunea nouă.',
+    gridItems: [
+      {
+        title: 'Acte SSM și SU urmărite automat',
+        text: 'Sunt urmărite actele normative citate în documentele aplicației. Pe tabul Acte urmărite vezi fiecare act, starea lui și documentele care îl citează.',
+      },
+      {
+        title: 'Diferențe cuvânt cu cuvânt',
+        text: 'Textul de înainte și cel de acum stau unul lângă altul. Vezi și forma consolidată nouă, cu actul care a modificat legea.',
+      },
+      {
+        title: 'Clienți afectați identificați imediat',
+        text: 'Pagina modificării îți spune câte documente sunt de actualizat și la câți clienți. Nu mai cauți prin dosare unde apare articolul.',
+      },
+      {
+        title: 'Regenerare rapidă a documentelor',
+        text: 'Cu Regenerează toate refaci deodată documentele unui tab. Ciornele editate de mână rămân neatinse, iar documentele emise primesc o ciornă nouă.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Ce acte urmăriți?',
+        a: 'Actele normative citate în documentele pe care le generează aplicația, pentru SSM și pentru SU. Textele vin de pe Portalul Legislativ al Ministerului Justiției.',
+      },
+      {
+        q: 'Se schimbă documentele fără mine?',
+        a: 'Nu. Echipa SSM Ușor actualizează șabloanele atinse, iar tu hotărăști când regenerezi. Un document emis rămâne în vigoare până emiți ciorna nouă.',
+      },
+      {
+        q: 'Ce se întâmplă cu ce am scris de mână într-un document?',
+        a: 'O ciornă editată de mână nu e suprascrisă când regenerezi în bloc. Fereastra de confirmare îți spune dinainte care ciorne rămân neatinse.',
+      },
+      {
+        q: 'Cât de des verificați?',
+        a: 'O dată pe zi, dimineața devreme. O formă consolidată nouă apare la Modificări, cu articolele schimbate.',
+      },
+    ],
+    related: ['documente-ssm-su', 'evaluare-riscuri'],
+  },
+];
+
+export function featureMenuItem(slug: FeatureSlug): FeatureMenuItem {
+  return featureMenuItems.find((item) => item.slug === slug)!;
+}

@@ -6,146 +6,217 @@ import { blogCopy } from '../../lib/blog/copy';
 import { hasPosts } from '../../lib/blog/posts';
 import { blogPath } from '../../lib/blog/routes';
 import { footer, links } from './copy';
+import { featureMenuItems } from './features';
 
 const year = new Date().getFullYear();
 const blog = await hasPosts();
 const commitSha = import.meta.env.PUBLIC_COMMIT_SHA ?? 'local';
 const shortCommitSha = commitSha.slice(0, 7);
+
+const resources = [
+  footer.resources[0]!,
+  footer.resources[1]!,
+  ...(blog ? [{ href: blogPath, label: blogCopy.name }] : []),
+  footer.resources[2]!,
+  footer.resources[3]!,
+];
 ---
 
 <footer class="foot">
   <div class="wrap">
-    <Image src={logo} alt="SSM Ușor" height={40} densities={[1, 2, 3]} />
-    <nav aria-label={blog ? 'Pagini' : 'Legal'}>
-      {blog && <a href={blogPath}>{blogCopy.name}</a>}
-      {footer.legal.map((item) => (
-        <a href={item.href}>{item.label}</a>
-      ))}
-      <a href={`mailto:${links.email}`}>{links.email}</a>
-    </nav>
-    <ul class="social">
-      {links.social.map((profile) => (
-        <li>
-          <a href={profile.href} rel="me" aria-label={profile.label} title={profile.label}>
-            <svg
-              aria-hidden="true"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              {profile.network === 'linkedin' && (
-                <>
-                  <rect x="3" y="3" width="18" height="18" rx="3" />
-                  <path d="M8 10.5V16M8 7.5v.01M12 16v-5.5M12 13a2.5 2.5 0 0 1 5 0v3" />
-                </>
-              )}
-              {profile.network === 'instagram' && (
-                <>
-                  <rect x="3" y="3" width="18" height="18" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M17 7v.01" />
-                </>
-              )}
-              {profile.network === 'facebook' && (
-                <path d="M15 3h-2a4 4 0 0 0-4 4v3H7v3.5h2V21h3.5v-7.5H15l.5-3.5h-3V7.5a1 1 0 0 1 1-1h2z" />
-              )}
-            </svg>
-          </a>
-        </li>
-      ))}
-    </ul>
-    <span class="copy">
-      © {year} SSM Ușor
-      <span
-        class="version"
-        title={`Commit ${commitSha}`}
-        aria-label={`Versiunea site-ului: commit ${commitSha}`}
-      >
-        {' · '}
-        <code aria-hidden="true">{shortCommitSha}</code>
+    <div class="footgrid">
+      <div class="brandcol">
+        <a class="brand" href="/" aria-label="SSM Ușor, pagina principală">
+          <Image src={logo} alt="SSM Ușor" height={40} densities={[1, 2, 3]} loading="eager" />
+        </a>
+        <p class="tag">{footer.tagline}</p>
+        <ul class="social">
+          {links.social.map((profile) => (
+            <li>
+              <a href={profile.href} rel="me" aria-label={profile.label} title={profile.label}>
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  {profile.network === 'linkedin' && (
+                    <>
+                      <rect x="3" y="3" width="18" height="18" rx="3" />
+                      <path d="M8 10.5V16M8 7.5v.01M12 16v-5.5M12 13a2.5 2.5 0 0 1 5 0v3" />
+                    </>
+                  )}
+                  {profile.network === 'instagram' && (
+                    <>
+                      <rect x="3" y="3" width="18" height="18" rx="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M17 7v.01" />
+                    </>
+                  )}
+                  {profile.network === 'facebook' && (
+                    <path d="M15 3h-2a4 4 0 0 0-4 4v3H7v3.5h2V21h3.5v-7.5H15l.5-3.5h-3V7.5a1 1 0 0 1 1-1h2z" />
+                  )}
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <nav class="prodcol" aria-label={footer.productTitle}>
+        <h2>{footer.productTitle}</h2>
+        <ul>
+          {featureMenuItems.map((item) => (
+            <li>
+              <a href={item.href}>{item.title}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <nav aria-label={footer.resourcesTitle}>
+        <h2>{footer.resourcesTitle}</h2>
+        <ul>
+          {resources.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <nav aria-label={footer.legalTitle}>
+        <h2>{footer.legalTitle}</h2>
+        <ul>
+          {footer.legal.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))}
+          <li>
+            <a href={`mailto:${links.email}`}>{links.email}</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="footbase">
+      <span class="copy">
+        © {year} SSM Ușor
+        <span
+          class="version"
+          title={`Commit ${commitSha}`}
+          aria-label={`Versiunea site-ului: commit ${commitSha}`}
+        >
+          {' · '}
+          <code aria-hidden="true">{shortCommitSha}</code>
+        </span>
       </span>
-    </span>
-    <p class="fine">
-      Exemplele de pe site sunt ilustrative. SSM Ușor nu oferă consultanță juridică și nu
-      înlocuiește responsabilitatea specialistului autorizat.
-    </p>
+      <p class="fine">{footer.disclaimer}</p>
+    </div>
   </div>
 </footer>
 
 <style>
   .foot {
-    padding: 40px 0 56px;
+    padding: 64px 0 48px;
     border-top: 1px solid var(--line);
+    background: #fff;
     color: var(--ink-2);
-    font-size: 14px;
+    font-size: 14.5px;
   }
-  .wrap {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px 32px;
+  .footgrid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 3fr));
+    gap: 40px;
   }
-  .wrap > :global(img) {
+  .brand {
+    display: inline-block;
+  }
+  .brand :global(img) {
     display: block;
     width: auto;
     height: 40px;
   }
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
+  .tag {
+    max-width: 30ch;
+    margin-top: 14px;
   }
-  nav a {
+  .foot h2 {
+    margin: 0 0 14px;
+    color: var(--ink);
+    font: 600 15px/1.3 var(--sans);
+    letter-spacing: 0;
+  }
+  .foot nav ul {
+    display: grid;
+    gap: 10px;
+  }
+  .foot nav a {
     color: var(--ink-2);
+    text-decoration: none;
+  }
+  .foot nav a:hover {
+    color: var(--ink);
   }
   .social {
     display: flex;
     gap: 4px;
-    margin-left: -12px;
+    margin: 16px 0 0 -10px;
   }
   .social a {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     color: var(--ink-2);
   }
   .social a:hover {
     color: var(--ink);
   }
-  .copy {
-    margin-left: auto;
+  .footbase {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 32px;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
   }
   .version code {
     font-size: 12px;
   }
-  /* A max-width would let the note share a row with the copyright once the row above wraps. */
   .fine {
-    flex-basis: 100%;
-    padding-right: max(0px, calc(100% - 72ch));
+    max-width: 72ch;
     margin: 0;
-    font-size: 13px;
   }
-  @media (max-width: 1040px) {
-    .copy {
-      margin-left: 0;
+  @media (max-width: 1080px) {
+    .footgrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .brandcol {
+      grid-column: 1 / -1;
     }
   }
   @media (max-width: 760px) {
-    nav {
-      gap: 0 20px;
+    .foot {
+      padding: 48px 0 40px;
     }
-    nav a {
-      padding-block: 9px;
+    .footgrid {
+      gap: 32px 20px;
     }
-    .social a {
-      width: 44px;
-      height: 44px;
+    .prodcol {
+      grid-column: 1 / -1;
+    }
+    .foot nav a {
+      display: inline-block;
+      padding-block: 4px;
     }
   }
 </style>
