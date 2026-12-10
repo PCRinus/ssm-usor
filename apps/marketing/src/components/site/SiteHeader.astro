@@ -118,11 +118,11 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
         type="button"
         class="button quiet sm"
         aria-expanded="false"
+        aria-haspopup="dialog"
         aria-controls="site-drawer"
         data-drawer-trigger
       >
         <svg
-          class="ic-open"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -135,8 +135,18 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
           <path d="M4 12h16" />
           <path d="M4 18h16" />
         </svg>
+        {header.menuLabel}
+      </button>
+    </div>
+  </div>
+
+  <dialog class="drawer" id="site-drawer" aria-label="Meniu" data-drawer-panel>
+    <div class="drawer-bar">
+      <a class="brand" href={home} aria-label="SSM Ușor, pagina principală">
+        <Image src={logo} alt="SSM Ușor" height={32} densities={[1, 2, 3]} loading="lazy" />
+      </a>
+      <button type="button" class="drawer-close" data-drawer-close>
         <svg
-          class="ic-close"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -148,91 +158,160 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
           <path d="M18 6 6 18" />
           <path d="m6 6 12 12" />
         </svg>
-        {header.menuLabel}
+        {header.closeLabel}
       </button>
     </div>
-  </div>
 
-  <nav class="drawer" id="site-drawer" aria-label="Meniu" hidden data-drawer-panel>
-    <ul>
-      <li>
-        <button
-          type="button"
-          class="drawer-feat"
-          aria-expanded="true"
-          aria-controls="site-drawer-features"
-          data-drawer-feat
-        >
-          {header.featuresLabel}
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-        <div class="dgroup" id="site-drawer-features" data-drawer-group>
-          {featureGroups.map((group) => (
-            <>
-              <p class="dgroup-heading">{group.title}</p>
-              {group.items.map((item) => (
-                <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
-                  {item.title}
-                </a>
-              ))}
-            </>
-          ))}
-        </div>
-      </li>
-      {topLinks.map((item) => (
+    <nav class="drawer-nav" aria-label="Pagini">
+      <ul class="drawer-list">
         <li>
-          <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
-            {item.label}
-          </a>
+          <button
+            type="button"
+            class:list={['drawer-row', { current: onFeature }]}
+            aria-expanded="false"
+            aria-controls="site-drawer-features"
+            data-drawer-feat
+          >
+            {header.featuresLabel}
+            <svg
+              class="drawer-chev"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="drawer-fold" id="site-drawer-features">
+            <div class="drawer-fold-in" inert data-drawer-fold-in>
+              <div class="drawer-card">
+                {featureGroups.map((group) => (
+                  <div class="drawer-group">
+                    <p class="drawer-heading">{group.title}</p>
+                    {group.items.map((item) => (
+                      <a
+                        class="drawer-feat-link"
+                        href={item.href}
+                        aria-current={item.href === current ? 'page' : undefined}
+                      >
+                        <SiteMark class="mk" mark={item.mark} />
+                        <span>{item.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </li>
-      ))}
-    </ul>
-    <a
-      class="button primary"
-      href={drawerCtaHref}
-      data-track="cta_clicked"
-      data-track-prop-target="notify"
-      data-track-prop-placement="header_drawer"
-    >
-      {cta.notify}
-    </a>
-    <p class="soonline">{header.drawerSoonNote}</p>
-  </nav>
+        {topLinks.map((item) => (
+          <li>
+            <a
+              class="drawer-row"
+              href={item.href}
+              aria-current={item.href === current ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="drawer-dock">
+      <a
+        class="button primary drawer-cta"
+        href={drawerCtaHref}
+        data-track="cta_clicked"
+        data-track-prop-target="notify"
+        data-track-prop-placement="header_drawer"
+      >
+        {cta.notify}
+      </a>
+      <div class="drawer-dock-row">
+        <a
+          class="button quiet drawer-login"
+          href={links.login}
+          data-track="cta_clicked"
+          data-track-prop-target="login"
+          data-track-prop-placement="header_drawer"
+        >
+          {cta.login}
+        </a>
+        <p class="soonline">{header.drawerSoonNote}</p>
+      </div>
+    </div>
+  </dialog>
 </header>
 
 <script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   for (const root of document.querySelectorAll<HTMLElement>('[data-site-header]')) {
     const megaTrigger = root.querySelector<HTMLButtonElement>('[data-mega-trigger]');
     const megaPanel = root.querySelector<HTMLElement>('[data-mega-panel]');
     const drawerTrigger = root.querySelector<HTMLButtonElement>('[data-drawer-trigger]');
-    const drawerPanel = root.querySelector<HTMLElement>('[data-drawer-panel]');
+    const drawerPanel = root.querySelector<HTMLDialogElement>('[data-drawer-panel]');
+    const drawerClose = root.querySelector<HTMLButtonElement>('[data-drawer-close]');
     const drawerFeat = root.querySelector<HTMLButtonElement>('[data-drawer-feat]');
-    const drawerGroup = root.querySelector<HTMLElement>('[data-drawer-group]');
+    const drawerFoldIn = root.querySelector<HTMLElement>('[data-drawer-fold-in]');
+
+    let closeTimer: number | undefined;
+    let onCloseEnd: ((event: TransitionEvent) => void) | undefined;
+
+    const clearPendingClose = () => {
+      if (closeTimer !== undefined) {
+        window.clearTimeout(closeTimer);
+        closeTimer = undefined;
+      }
+      if (onCloseEnd && drawerPanel) {
+        drawerPanel.removeEventListener('transitionend', onCloseEnd);
+        onCloseEnd = undefined;
+      }
+    };
 
     const setMega = (open: boolean, { focus = false } = {}) => {
       if (!megaTrigger || !megaPanel) return;
       megaTrigger.setAttribute('aria-expanded', String(open));
       megaTrigger.classList.toggle('open', open);
       megaPanel.hidden = !open;
-      if (!open && focus) megaTrigger.focus();
+      if (!open && focus) megaTrigger.focus({ preventScroll: true });
     };
 
-    const setDrawer = (open: boolean, { focus = false } = {}) => {
+    const setDrawer = (open: boolean, { focus = false, instant = false } = {}) => {
       if (!drawerTrigger || !drawerPanel) return;
+      clearPendingClose();
       drawerTrigger.setAttribute('aria-expanded', String(open));
-      drawerTrigger.classList.toggle('open', open);
-      drawerPanel.hidden = !open;
-      if (!open && focus) drawerTrigger.focus();
+
+      if (open) {
+        if (!drawerPanel.open) drawerPanel.showModal();
+        drawerClose?.focus({ preventScroll: true });
+        void drawerPanel.offsetHeight;
+        drawerPanel.classList.add('is-open');
+        return;
+      }
+
+      drawerPanel.classList.remove('is-open');
+      const finishClose = () => {
+        clearPendingClose();
+        if (drawerPanel.open) drawerPanel.close();
+        if (focus) drawerTrigger.focus({ preventScroll: true });
+      };
+
+      if (instant || reducedMotion.matches || !drawerPanel.open) {
+        finishClose();
+        return;
+      }
+
+      onCloseEnd = (event: TransitionEvent) => {
+        if (event.target === drawerPanel && event.propertyName === 'transform') finishClose();
+      };
+      drawerPanel.addEventListener('transitionend', onCloseEnd);
+      closeTimer = window.setTimeout(finishClose, 240);
     };
 
     // Click-only disclosure: hover triggers flicker when moving across the header.
@@ -242,15 +321,24 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     });
 
     drawerTrigger?.addEventListener('click', () => {
-      const open = drawerTrigger.getAttribute('aria-expanded') === 'true';
-      setDrawer(!open);
+      setDrawer(true);
+    });
+
+    drawerClose?.addEventListener('click', () => {
+      setDrawer(false, { focus: true });
+    });
+
+    drawerPanel?.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      setDrawer(false, { focus: true });
     });
 
     drawerFeat?.addEventListener('click', () => {
-      if (!drawerGroup) return;
+      if (!drawerPanel || !drawerFoldIn) return;
       const open = drawerFeat.getAttribute('aria-expanded') === 'true';
       drawerFeat.setAttribute('aria-expanded', String(!open));
-      drawerGroup.hidden = open;
+      drawerPanel.classList.toggle('is-feat', !open);
+      drawerFoldIn.inert = open;
     });
 
     megaPanel?.addEventListener('click', (event) => {
@@ -258,7 +346,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     });
 
     drawerPanel?.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('a')) setDrawer(false);
+      if ((event.target as HTMLElement).closest('a')) setDrawer(false, { instant: true });
     });
 
     document.addEventListener('click', (event) => {
@@ -266,19 +354,15 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       if (megaPanel && !megaPanel.hidden && !root.contains(target)) {
         setMega(false);
       }
-      if (drawerPanel && !drawerPanel.hidden && !root.contains(target)) {
-        setDrawer(false);
-      }
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (megaPanel && !megaPanel.hidden) setMega(false, { focus: true });
-      if (drawerPanel && !drawerPanel.hidden) setDrawer(false, { focus: true });
     });
 
     window.matchMedia('(min-width: 901px)').addEventListener('change', (event) => {
-      if (event.matches) setDrawer(false);
+      if (event.matches) setDrawer(false, { instant: true });
       else setMega(false);
     });
   }
@@ -368,15 +452,6 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     width: 18px;
     height: 18px;
   }
-  .ic-close {
-    display: none;
-  }
-  [data-drawer-trigger].open .ic-open {
-    display: none;
-  }
-  [data-drawer-trigger].open .ic-close {
-    display: block;
-  }
 
   .mega {
     position: absolute;
@@ -452,71 +527,296 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     text-underline-offset: 4px;
   }
 
+  :global(html:has(dialog.drawer[open])) {
+    overflow: hidden;
+  }
+
   .drawer {
-    max-height: calc(100dvh - 65px);
-    padding: 4px 16px 24px;
-    border-top: 1px solid var(--line);
-    background: #fff;
-    overflow-y: auto;
+    --drawer-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --drawer-in: cubic-bezier(0.4, 0, 1, 1);
+    --drawer-line: #d6e0d4;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--folder);
+    color: var(--ink);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 140ms ease-in 50ms,
+      transform 190ms var(--drawer-in);
   }
-  .drawer > ul > li {
-    border-bottom: 1px solid var(--line);
+  .drawer[open] {
+    display: flex;
+    flex-direction: column;
   }
-  .drawer > ul > li > a,
-  .drawer-feat {
+  .drawer::backdrop {
+    background: transparent;
+  }
+  .drawer.is-open {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 100ms linear,
+      transform 260ms var(--drawer-out);
+  }
+  .drawer > * {
+    opacity: 0;
+    transition: opacity 80ms linear;
+  }
+  .drawer.is-open > * {
+    opacity: 1;
+    transition: opacity 200ms var(--drawer-out) 90ms;
+  }
+
+  .drawer-bar {
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    height: 64px;
+    padding: 0 20px;
+  }
+  .drawer-bar .brand :global(img) {
+    display: block;
+    width: auto;
+    height: 32px;
+  }
+  .drawer-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--folder-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 15px/1 var(--sans);
+    cursor: pointer;
+  }
+  .drawer-close:hover {
+    border-color: var(--ink);
+  }
+  .drawer-close svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .drawer-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 20px 8px;
+  }
+  .drawer-list > li {
+    --d: 0ms;
+    border-bottom: 1px solid var(--drawer-line);
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 120ms linear,
+      transform 120ms linear;
+  }
+  .drawer-list > li:last-child {
+    border-bottom: 0;
+  }
+  .drawer-list > li:nth-child(1) {
+    --d: 90ms;
+  }
+  .drawer-list > li:nth-child(2) {
+    --d: 110ms;
+  }
+  .drawer-list > li:nth-child(3) {
+    --d: 130ms;
+  }
+  .drawer-list > li:nth-child(4) {
+    --d: 150ms;
+  }
+  .drawer.is-open .drawer-list > li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 240ms var(--drawer-out) var(--d),
+      transform 300ms var(--drawer-out) var(--d);
+  }
+  .drawer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    min-height: 52px;
+    min-height: 60px;
     padding: 0;
     border: 0;
     background: none;
     color: var(--ink);
-    font: 600 17px/1.2 var(--sans);
+    font: 600 24px/1.15 var(--display);
+    letter-spacing: -0.02em;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
   }
-  .drawer-feat svg {
-    width: 20px;
-    height: 20px;
-    transition: transform 0.16s ease;
+  .drawer-row[aria-current],
+  .drawer-row.current {
+    color: var(--moss);
   }
-  .drawer-feat[aria-expanded='true'] svg {
+  .drawer-chev {
+    box-sizing: content-box;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 7px;
+    border-radius: 50%;
+    background: var(--lime-soft);
+    box-shadow: inset 0 0 0 1px #cfe0a8;
+    color: var(--ink);
+    transition: transform 280ms var(--drawer-out);
+  }
+  .drawer-row[aria-expanded='true'] .drawer-chev {
     transform: rotate(180deg);
   }
-  .dgroup {
-    padding: 2px 0 10px;
+
+  .drawer-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    margin: 0 -12px;
+    transition: grid-template-rows 240ms var(--drawer-in);
   }
-  .dgroup-heading {
+  .drawer-fold-in {
+    min-height: 0;
+    padding: 0 12px;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 140ms linear,
+      visibility 0s linear 240ms;
+  }
+  .drawer.is-feat .drawer-fold {
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 320ms var(--drawer-out);
+  }
+  .drawer.is-feat .drawer-fold-in {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 260ms var(--drawer-out) 60ms,
+      visibility 0s;
+  }
+
+  .drawer-card {
+    margin: 0 0 14px;
+    padding: 2px 16px 6px;
+    border: 1px solid var(--folder-border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 10px 22px -14px rgba(24, 52, 46, 0.16);
+    transform: translateY(-6px);
+    transition: transform 240ms var(--drawer-in);
+  }
+  .drawer.is-feat .drawer-card {
+    transform: none;
+    transition: transform 320ms var(--drawer-out);
+  }
+  .drawer-group + .drawer-group {
+    border-top: 1px solid var(--drawer-line);
+  }
+  .drawer-heading {
     margin: 10px 0 2px;
-    color: var(--muted-ink);
+    color: var(--moss);
     font: 600 13px/1.4 var(--sans);
   }
-  .dgroup a {
-    display: flex;
+  .drawer-feat-link {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
     align-items: center;
+    gap: 12px;
     min-height: 44px;
-    padding: 4px 0;
+    padding: 2px 0;
     color: var(--ink);
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 1.3;
+    font: 500 15px/1.3 var(--sans);
     text-decoration: none;
   }
-  .dgroup a[aria-current] {
+  .drawer-feat-link[aria-current] {
     font-weight: 700;
   }
-  .drawer .button {
+  .drawer-feat-link :global(.mk) {
+    width: 32px;
+    height: 32px;
+  }
+
+  .drawer-dock {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 20px max(16px, env(safe-area-inset-bottom));
+    padding: 12px 16px 14px;
+    border: 1px solid var(--folder-border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 10px 26px -14px rgba(24, 52, 46, 0.14);
+  }
+  .drawer-dock .button.primary.drawer-cta {
     width: 100%;
-    margin-top: 16px;
+    padding: 0 12px;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--primary-foreground);
+  }
+  .drawer-dock .button.primary.drawer-cta:hover {
+    border-color: var(--moss);
+    background: var(--moss);
+  }
+  .drawer-dock-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .drawer-dock .button.quiet.drawer-login {
+    flex: none;
+    padding: 0 16px;
+    border-color: var(--folder-border);
+    background: var(--folder);
+    color: var(--ink);
+  }
+  .drawer-dock .button.quiet.drawer-login:hover {
+    border-color: var(--ink);
   }
   .soonline {
-    margin-top: 12px;
-    color: var(--muted-ink);
-    font-size: 14px;
-    text-align: center;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.4;
+    text-align: left;
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drawer,
+    .drawer-list > li,
+    .drawer-card {
+      transform: none;
+    }
+  }
+
+  @media (max-height: 520px) {
+    .drawer {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .drawer-nav {
+      flex: 0 0 auto;
+      overflow-y: visible;
+    }
   }
 
   @media (max-width: 1140px) {
@@ -541,9 +841,36 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       display: flex;
     }
   }
+  @media (max-width: 380px) {
+    .drawer-dock .button.primary.drawer-cta {
+      padding: 8px 12px;
+      font-size: 14px;
+      line-height: 1.25;
+      white-space: normal;
+      text-align: center;
+    }
+  }
   @media (max-width: 360px) {
-    .brand :global(img) {
+    .brand :global(img),
+    .drawer-bar .brand :global(img) {
       height: 28px;
+    }
+    .drawer-bar {
+      padding: 0 16px;
+    }
+    .drawer-nav {
+      padding: 8px 16px 8px;
+    }
+    .drawer-dock {
+      margin: 0 16px max(12px, env(safe-area-inset-bottom));
+      padding: 12px;
+    }
+    .drawer-dock-row {
+      gap: 10px;
+    }
+    .drawer-dock .button.quiet.drawer-login {
+      padding: 0 12px;
+      font-size: 14px;
     }
     .mactions {
       gap: 6px;

@@ -66,6 +66,7 @@ export const page = {
 export const header = {
   featuresLabel: 'Funcționalități',
   menuLabel: 'Meniu',
+  closeLabel: 'Închide',
   megaStripText: 'Oferte, contracte cu clienții și un singur abonament pentru tot portofoliul.',
   megaStripLink: 'Vezi planurile și prețurile',
   drawerSoonNote: 'Crearea contului se deschide în curând.',
