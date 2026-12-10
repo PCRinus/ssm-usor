@@ -19,8 +19,6 @@ export function signingStage(signing: ItmReportSigning): SigningStage {
   return states.includes('signed') ? 'paperDue' : 'stopped';
 }
 
-export const canStartOver = (signing: ItmReportSigning) => signingStage(signing) !== 'waiting';
-
 const ofSlot: Record<ItmReportSignerSlot, string> = {
   legal_representative: 'titularului certificatului',
   head_of_service: 'conducătorului serviciului extern',
