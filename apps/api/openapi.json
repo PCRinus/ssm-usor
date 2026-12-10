@@ -23536,6 +23536,61 @@
                   }
                 },
                 "required": ["round", "startedAt", "complete", "slots"]
+              },
+              "voidedSigning": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "voidedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "enum": ["legal_representative", "head_of_service"]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["pending", "signed", "paper"]
+                        },
+                        "signer": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "accountId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["accountId", "name"]
+                        },
+                        "signedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": ["slot", "state", "signer", "signedAt"]
+                    }
+                  }
+                },
+                "required": ["round", "startedAt", "voidedAt", "slots"]
               }
             },
             "required": [
@@ -23553,7 +23608,8 @@
               "header",
               "rows",
               "totals",
-              "signing"
+              "signing",
+              "voidedSigning"
             ]
           }
         },
@@ -23823,9 +23879,13 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
-                  "required": ["accountId", "name"]
+                  "required": ["accountId", "name", "email"]
                 },
                 "unmatched": {
                   "type": "string",

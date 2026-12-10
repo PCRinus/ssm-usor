@@ -619,6 +619,7 @@ export function computeItmReport(
     rows,
     totals: itmReportTotals(rows, format),
     signing: null,
+    voidedSigning: null,
   };
 }
 

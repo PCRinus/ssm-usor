@@ -14705,6 +14705,51 @@ export type ItmReportResponseReportSigning = {
   slots: ItmReportResponseReportSigningSlotsItem[];
 } | null;
 
+export type ItmReportResponseReportVoidedSigningSlotsItemSlot =
+  (typeof ItmReportResponseReportVoidedSigningSlotsItemSlot)[keyof typeof ItmReportResponseReportVoidedSigningSlotsItemSlot];
+
+export const ItmReportResponseReportVoidedSigningSlotsItemSlot = {
+  legal_representative: 'legal_representative',
+  head_of_service: 'head_of_service',
+} as const;
+
+export type ItmReportResponseReportVoidedSigningSlotsItemState =
+  (typeof ItmReportResponseReportVoidedSigningSlotsItemState)[keyof typeof ItmReportResponseReportVoidedSigningSlotsItemState];
+
+export const ItmReportResponseReportVoidedSigningSlotsItemState = {
+  pending: 'pending',
+  signed: 'signed',
+  paper: 'paper',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportVoidedSigningSlotsItemSigner = {
+  accountId: string;
+  name: string;
+} | null;
+
+export type ItmReportResponseReportVoidedSigningSlotsItem = {
+  slot: ItmReportResponseReportVoidedSigningSlotsItemSlot;
+  state: ItmReportResponseReportVoidedSigningSlotsItemState;
+  /** @nullable */
+  signer: ItmReportResponseReportVoidedSigningSlotsItemSigner;
+  /** @nullable */
+  signedAt: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type ItmReportResponseReportVoidedSigning = {
+  /** @minimum 1 */
+  round: number;
+  startedAt: string;
+  voidedAt: string;
+  slots: ItmReportResponseReportVoidedSigningSlotsItem[];
+} | null;
+
 export type ItmReportFormat = (typeof ItmReportFormat)[keyof typeof ItmReportFormat];
 
 export const ItmReportFormat = {
@@ -14738,6 +14783,8 @@ export type ItmReportResponseReport = {
   totals: ItmReportResponseReportTotals;
   /** @nullable */
   signing: ItmReportResponseReportSigning;
+  /** @nullable */
+  voidedSigning: ItmReportResponseReportVoidedSigning;
 };
 
 export interface ItmReportResponse {
@@ -14861,6 +14908,8 @@ export const ItmReportSigningProposalsResponseProposalsItemSlot = {
 export type ItmReportSigningProposalsResponseProposalsItemSigner = {
   accountId: string;
   name: string;
+  /** @nullable */
+  email: string | null;
 } | null;
 
 /**

@@ -528,6 +528,21 @@ export const itmReportSigningSchema = z.object({
 
 export type ItmReportSigning = z.infer<typeof itmReportSigningSchema>;
 
+export type ItmReportSigningSlot = z.infer<typeof itmReportSigningSlotSchema>;
+
+/**
+ * The last round, voided by a change to the report, with each slot as it stood then: `pending`
+ * was still waiting, and its request went with the round.
+ */
+export const itmReportVoidedSigningSchema = z.object({
+  round: z.int().min(1),
+  startedAt: z.iso.datetime({ offset: true }),
+  voidedAt: z.iso.datetime({ offset: true }),
+  slots: z.array(itmReportSigningSlotSchema).length(2),
+});
+
+export type ItmReportVoidedSigning = z.infer<typeof itmReportVoidedSigningSchema>;
+
 export const itmReportSchema = z.object({
   semester: itmReportSemesterSchema,
   // The one in effect: the chosen one, or `defaultFormat`.
@@ -550,12 +565,14 @@ export const itmReportSchema = z.object({
   // The round of signing under way, or null: none started, or the last one voided by a change.
   // While there is one, the values are the ones its PDF was drawn from and the format is fixed.
   signing: itmReportSigningSchema.nullable(),
+  // Null while a round is live, and once a later round has started.
+  voidedSigning: itmReportVoidedSigningSchema.nullable(),
 });
 
 export type ItmReport = z.infer<typeof itmReportSchema>;
 
 /** What `frozen` stores: the signing is read beside it, as it moves on. */
-export const frozenItmReportSchema = itmReportSchema.omit({ signing: true });
+export const frozenItmReportSchema = itmReportSchema.omit({ signing: true, voidedSigning: true });
 
 /**
  * The member proposed for a slot, or null with why: the report names no legal representative
@@ -564,7 +581,8 @@ export const frozenItmReportSchema = itmReportSchema.omit({ signing: true });
  */
 export const itmReportSigningProposalSchema = z.object({
   slot: itmReportSignerSlotSchema,
-  signer: itmReportSignerSchema.nullable(),
+  // `email` is where the request goes; null for a member without one.
+  signer: itmReportSignerSchema.extend({ email: z.string().nullable() }).nullable(),
   unmatched: z.enum(['no_name', 'no_member', 'several_members']).nullable(),
 });
 

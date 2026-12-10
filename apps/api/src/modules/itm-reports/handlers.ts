@@ -48,6 +48,7 @@ import type {
 import {
   itmReportSigningProposals,
   readItmReportSigning,
+  readItmReportSignings,
   readSignedItmReport,
   startItmReportSigning,
 } from './signing';
@@ -67,11 +68,13 @@ const today = () => romanianCalendarDay(new Date());
 // frozen by a round voided since is stale, and the report follows the records again.
 async function currentReport(db: DataClient, organizationId: string, semester: ItmReportSemester) {
   const row = await readStoredReport(db, semester);
-  const signing = row ? await readItmReportSigning(db, organizationId, semester) : null;
-  const frozen = row && (row.sent_on || signing) ? frozenReport(row) : null;
-  if (frozen) return { row, report: { ...frozen, signing } };
+  const signings = row
+    ? await readItmReportSignings(db, organizationId, semester)
+    : { signing: null, voidedSigning: null };
+  const frozen = row && (row.sent_on || signings.signing) ? frozenReport(row) : null;
+  if (frozen) return { row, report: { ...frozen, ...signings } };
   const sources = await loadItmReportSources(db, semester);
-  return { row, report: { ...computeItmReport(sources, toStored(row)), signing }, sources };
+  return { row, report: { ...computeItmReport(sources, toStored(row)), ...signings }, sources };
 }
 
 const organizationOf = (c: Context<ApiEnv>) => c.get('membership').organizationId;
@@ -216,7 +219,10 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
     row?.frozen ? { ...columns, frozen: null, frozen_at: null } : columns,
     { draftOnly: true }
   );
-  return c.json({ report: computeItmReport(sources, updated) }, 200);
+  const { voidedSigning } = row
+    ? await readItmReportSignings(db, organizationId, semester)
+    : { voidedSigning: null };
+  return c.json({ report: { ...computeItmReport(sources, updated), voidedSigning } }, 200);
 };
 
 const formatLocked = () =>
@@ -339,13 +345,18 @@ export const startItmReportSigningHandler: RouteHandler<
   const organizationId = organizationOf(c);
   const row = await readStoredReport(db, semester);
   if (row?.sent_on) throw frozenError();
-  if (row && (await readItmReportSigning(db, organizationId, semester))) {
+  const live = row ? await readItmReportSigning(db, organizationId, semester) : null;
+  if (live?.slots.some((slot) => slot.state === 'pending')) {
     throw ApiError.conflict(
       itmReportErrorReasons.signingStarted,
-      'Signing has already started; a change to the report starts it over.'
+      'Signing is under way; a change to the report starts it over.'
     );
   }
-  const sources = await loadItmReportSources(db, semester);
+  // A round with nothing left to wait for starts over on the values it was signing, which are
+  // the ones the page shows.
+  const signed = live
+    ? (await currentReport(db, organizationId, semester)).report
+    : computeItmReport(await loadItmReportSources(db, semester), toStored(row));
   await startItmReportSigning(
     {
       db,
@@ -359,7 +370,7 @@ export const startItmReportSigningHandler: RouteHandler<
       startedBy: c.get('user').id,
       semester,
       updatedAt: row?.updated_at ?? null,
-      report: computeItmReport(sources, toStored(row)),
+      report: signed,
       confirmed,
     }
   );
