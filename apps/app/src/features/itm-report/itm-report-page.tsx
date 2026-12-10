@@ -466,9 +466,11 @@ function StateBlock({
     );
     note = `Valorile sunt cele din ${frozenOn ?? 'ziua trimiterii'}. Ce s-a schimbat în aplicație de atunci nu mai intră în raport.`;
     buttons = [
-      signing?.slots.some((slot) => slot.state === 'signed')
-        ? downloadButton('signed', 'Descarcă PDF semnat')
-        : downloadButton('pdf', 'Descarcă PDF'),
+      stage === 'waiting'
+        ? downloadButton('signed', 'Descarcă PDF cu semnăturile date')
+        : stage === 'signed' || stage === 'paperDue'
+          ? downloadButton('signed', 'Descarcă PDF semnat')
+          : downloadButton('pdf', 'Descarcă PDF'),
       downloadButton('file', `Descarcă ${fileKind}`),
       <Button
         key="unsend"

@@ -1127,6 +1127,27 @@ describe('signing the report in the app', () => {
     expect(screen.getByTestId('itm-report-format')).toBeTruthy();
   });
 
+  it.each([
+    [
+      'a signature is still awaited',
+      [signedSlot('legal_representative', holder), pendingSlot('head_of_service', head)],
+      'Descarcă PDF cu semnăturile date',
+    ],
+    [
+      'every signer in the app has signed',
+      [signedSlot('legal_representative', holder), signedSlot('head_of_service', head)],
+      'Descarcă PDF semnat',
+    ],
+  ])('names the PDF of a report marked sent while %s by what it holds', async (_, slots, label) => {
+    mockSigning({
+      report: { ...inSigning(slots), state: 'sent', sentOn: '2027-01-13' },
+    });
+    mount();
+
+    await screen.findByTestId('itm-report-state');
+    expect(screen.getByTestId('itm-report-download-signed').textContent).toBe(label);
+  });
+
   it('keeps the report editable while it is being signed', async () => {
     mockSigning({
       report: inSigning([
