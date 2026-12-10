@@ -115,7 +115,7 @@ Numerele și denumirile coloanelor sunt cele din modelul standard. În tabelul d
 - **3. Profil.** Codul CAEN al clientului, cel de acum.
 - **4. Total salariați.** Lucrătorii clientului în ultima zi a semestrului: angajați până atunci și neplecați. Lucrătorii arhivați ca greșeli nu se numără. Aplicația nu știe care lucrători au contract individual de muncă, așa că numără lucrătorii înregistrați; corectezi unde contează.
 - **5. Participanți la instruire.** Lucrătorii, fiecare o singură dată, care au avut în semestru o instruire SSM, de orice fel, inclusiv cele de pe hârtie, sau un test SSM.
-- **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelul standard, un X la **Da** dacă au fost evenimente, altfel la **Nu**. În modelul Timiș, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile ITM Timiș.
+- **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelul standard, un X la **Da** dacă au fost evenimente, altfel la **Nu**. X-ul de la **Nu** urmează coloana 6, așa că nu se scrie de mână: pentru un X la **Nu**, scrii 0 la **Da**. În modelul Timiș, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile ITM Timiș.
 - **8–11. Evenimentele.** Din dosarele de accident ale clientului cu evenimentul produs în semestru și pe care clientul le înregistrează la el. Se numără dosarele, nu victimele:
   - **8. Accidente ușoare**: nicio victimă a clientului nu are urmări mai grave decât ușoare, iar cel puțin una are urmări ușoare (la celelalte, urmările pot să nu se știe încă);
   - **9. Accidente de muncă**: cel puțin o victimă are incapacitate temporară de muncă, invaliditate sau a decedat;
@@ -195,7 +195,7 @@ Aplicația nu trimite raportul la ITM: îl trimiți tu.
 
 ## Marcat ca trimis
 
-După ce ai trimis raportul, apasă **Marchează ca trimis**. Alegi **Ziua trimiterii**, între prima zi după încheierea semestrului și azi, și, dacă îl ai, **Numărul de înregistrare de la ITM**.
+După ce ai trimis raportul, apasă **Marchează ca trimis**. Alegi **Ziua trimiterii**, între prima zi după încheierea semestrului și azi, după ora României, și, dacă îl ai, **Numărul de înregistrare de la ITM**.
 
 Din acel moment:
 
