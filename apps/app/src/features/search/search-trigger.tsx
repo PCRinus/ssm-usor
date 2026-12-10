@@ -22,12 +22,12 @@ export function SearchTrigger({
     return (
       <Button
         type="button"
-        variant="ghost"
+        variant="bordered"
         size="icon"
         data-testid="search-trigger"
         aria-label="Caută"
         onClick={onOpen}
-        className={cn('text-muted-foreground hover:text-foreground', className)}
+        className={cn('bg-card text-muted-foreground shadow-xs', className)}
       >
         <Search aria-hidden="true" className="size-5" />
       </Button>
@@ -43,7 +43,7 @@ export function SearchTrigger({
       aria-keyshortcuts={shortcut ? 'Control+K Meta+K' : undefined}
       onClick={onOpen}
       className={cn(
-        'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-border bg-background/80 px-3 text-left text-sm text-muted-foreground transition-colors hover:border-input hover:bg-secondary/70 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:max-w-xs lg:max-w-sm',
+        'group flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-input bg-card px-3 text-left text-sm text-muted-foreground shadow-xs transition-colors hover:bg-secondary hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:max-w-xs lg:max-w-sm',
         className
       )}
     >
@@ -52,7 +52,7 @@ export function SearchTrigger({
       {shortcut && (
         <kbd
           aria-hidden="true"
-          className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-sans text-[11px] leading-none font-medium text-muted-foreground"
+          className="shrink-0 rounded border border-border bg-secondary px-1.5 py-0.5 font-sans text-[11px] leading-none font-medium text-muted-foreground group-hover:bg-card"
         >
           {keys}
         </kbd>
