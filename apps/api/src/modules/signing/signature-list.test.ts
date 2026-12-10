@@ -305,6 +305,15 @@ describe('GET /me/signatures', () => {
     }
   });
 
+  it('filters to the ITM report', async () => {
+    listUpstream([trainingRow], { filtered: [1], unfiltered: [4, 1] });
+
+    const response = await request('/me/signatures?kind=itm_report');
+
+    expect(response.status).toBe(200);
+    expect(pageCall().url.searchParams.get('subject')).toBe('in.(itm_report)');
+  });
+
   it('counts past the thousand rows PostgREST answers at once', async () => {
     listUpstream([trainingRow], { filtered: [...Array.from({ length: 1000 }, () => 2), 1, 1] });
 

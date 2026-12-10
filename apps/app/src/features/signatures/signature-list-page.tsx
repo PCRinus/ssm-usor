@@ -92,6 +92,7 @@ type FilterKey = (typeof filterKeys)[number];
 const subjectLabels: Record<(typeof signatureListSubjects)[number], string> = {
   ...trainingPhaseLabels,
   test: 'Test',
+  itm_report: 'Raport ITM',
 };
 
 function facetsOf(clients: readonly { id: string; name: string }[] | undefined) {

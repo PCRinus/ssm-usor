@@ -1146,6 +1146,16 @@ describe('the Semnături place', () => {
     expect(runtime.router.state.location.searchStr).toContain('kind=periodic&kind=test');
   });
 
+  it('offers the ITM report among what is signed, and asks the API for it', async () => {
+    mockApi({ 'GET /me/signatures': () => signaturePage([signatureRow()]) });
+    mount('/semnaturi?kind=itm_report');
+    await screen.findAllByTestId('signatures-row');
+
+    expect(requests('GET', '/me/signatures').at(-1)!.url.searchParams.getAll('kind')).toEqual([
+      'itm_report',
+    ]);
+  });
+
   it('says when nothing matches the filters, and clears them', async () => {
     mockApi({
       'GET /me/signatures': (url) =>
