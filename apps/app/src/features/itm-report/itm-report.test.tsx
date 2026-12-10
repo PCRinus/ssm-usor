@@ -4,12 +4,14 @@ import type {
   ItmReportListResponse,
   ItmReportRow,
 } from '@ssm-usor/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getGetDashboardSummaryQueryKey } from '@/api/generated/api';
 import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
+import { quietSummary } from '@/test/dashboard-fixture';
 import { mountApp } from '@/test/mount';
 import { meRecord, meResponse } from '@/test/records';
 
@@ -506,6 +508,66 @@ describe('the semi-annual report to the ITM', () => {
     await user.click(await screen.findByTestId('itm-report-unsend-confirm'));
     await waitFor(() => expect(requestsTo(`${reportPath}/sent`, 'DELETE')).toHaveLength(1));
     await screen.findByTestId('itm-report-mark-sent');
+  });
+
+  it('takes the reminder off the dashboard once the report is marked sent and brings it back on undo', async () => {
+    let sentOn: string | null = null;
+    mockApi((init, { pathname }) => {
+      const method = init?.method ?? 'GET';
+      const report = () =>
+        Response.json({
+          report: reportRecord(
+            sentOn
+              ? { state: 'sent', sentOn, frozenAt: `${sentOn}T09:00:00.000Z` }
+              : { state: 'draft' }
+          ),
+        });
+      if (pathname === '/dashboard/summary') {
+        const itmReport = sentOn ? null : { semester, deadline: '2027-01-15', overdue: false };
+        return Response.json({ ...quietSummary, todo: { ...quietSummary.todo, itmReport } });
+      }
+      if (pathname === '/releases') return Response.json({ items: [] });
+      if (pathname === '/documents/behind/summary') {
+        return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
+      }
+      if (pathname === '/organization/itm-reports') return Response.json(list);
+      if (pathname === reportPath && method === 'GET') return report();
+      if (pathname === `${reportPath}/sent`) {
+        sentOn = method === 'POST' ? '2027-01-12' : null;
+        return report();
+      }
+      if (pathname === '/me/invitations') return Response.json({ items: [] });
+    });
+    const runtime = mount('/dashboard');
+    const user = userEvent.setup();
+    const summaryInvalidated = () =>
+      runtime.queryClient
+        .getQueryCache()
+        .findAll({ queryKey: getGetDashboardSummaryQueryKey() })
+        .every((query) => query.state.isInvalidated);
+
+    await user.click(await screen.findByTestId('dashboard-todo-itm-report'));
+    await user.click(await screen.findByTestId('itm-report-mark-sent'));
+    const dialog = await screen.findByTestId('itm-report-sent-dialog');
+    const day = within(dialog).getByTestId('itm-report-sent-on');
+    await user.clear(day);
+    await user.type(day, '12.01.2027');
+    await user.click(within(dialog).getByTestId('itm-report-sent-save'));
+    await screen.findByTestId('itm-report-unsend');
+    expect(summaryInvalidated()).toBe(true);
+
+    await act(() => runtime.router.navigate({ to: '/dashboard' }));
+    await screen.findByTestId('dashboard-todo-done');
+    expect(screen.queryByTestId('dashboard-todo-itm-report')).toBeNull();
+
+    await act(() => runtime.router.navigate({ to: '/organizatie/raport-itm' }));
+    await user.click(await screen.findByTestId('itm-report-unsend'));
+    await user.click(await screen.findByTestId('itm-report-unsend-confirm'));
+    await screen.findByTestId('itm-report-mark-sent');
+    expect(summaryInvalidated()).toBe(true);
+
+    await act(() => runtime.router.navigate({ to: '/dashboard' }));
+    await screen.findByTestId('dashboard-todo-itm-report');
   });
 
   it('marks the events under Da or Nu in the standard format and saves the format', async () => {

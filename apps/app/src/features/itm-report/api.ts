@@ -2,6 +2,7 @@ import type { ItmReportSemester, UpdateItmReportRequest } from '@ssm-usor/contra
 import { useMutation } from '@tanstack/react-query';
 
 import {
+  getGetDashboardSummaryQueryKey,
   getGetItmReportQueryKey,
   getItmReportFile,
   type GetItmReportFileOutput,
@@ -52,7 +53,8 @@ export function useItmReport(semester: ItmReportSemester | null) {
 // carries the state and the day it was sent.
 function useReportChange<Variables>(
   { year, half }: ItmReportSemester,
-  send: (variables: Variables, options: ApiRequestOptions) => Promise<ItmReportResponse>
+  send: (variables: Variables, options: ApiRequestOptions) => Promise<ItmReportResponse>,
+  { changesSent = false } = {}
 ) {
   const { request, queryClient, key } = useApi();
   return useMutation({
@@ -60,6 +62,10 @@ function useReportChange<Variables>(
     onSuccess: (response) => {
       queryClient.setQueryData(key(getGetItmReportQueryKey(year, half)), response);
       void queryClient.invalidateQueries({ queryKey: key(getListItmReportsQueryKey()) });
+      // The dashboard reminds of the report until it is marked sent.
+      if (changesSent) {
+        void queryClient.invalidateQueries({ queryKey: key(getGetDashboardSummaryQueryKey()) });
+      }
     },
   });
 }
@@ -70,11 +76,15 @@ export const useUpdateItmReport = (semester: ItmReportSemester) =>
   );
 
 export const useMarkItmReportSent = (semester: ItmReportSemester) =>
-  useReportChange<MarkItmReportSentRequest>(semester, (body, options) =>
-    markItmReportSent(semester.year, semester.half, body, options)
+  useReportChange<MarkItmReportSentRequest>(
+    semester,
+    (body, options) => markItmReportSent(semester.year, semester.half, body, options),
+    { changesSent: true }
   );
 
 export const useUnmarkItmReportSent = (semester: ItmReportSemester) =>
-  useReportChange<void>(semester, (_, options) =>
-    unmarkItmReportSent(semester.year, semester.half, options)
+  useReportChange<void>(
+    semester,
+    (_, options) => unmarkItmReportSent(semester.year, semester.half, options),
+    { changesSent: true }
   );
