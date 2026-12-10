@@ -951,6 +951,43 @@
                     "overdue"
                   ]
                 }
+              },
+              "itmReport": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "semester": {
+                    "type": "object",
+                    "properties": {
+                      "year": {
+                        "type": "integer",
+                        "minimum": 2000,
+                        "maximum": 2100
+                      },
+                      "half": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "enum": [1]
+                          },
+                          {
+                            "type": "number",
+                            "enum": [2]
+                          }
+                        ]
+                      }
+                    },
+                    "required": ["year", "half"]
+                  },
+                  "deadline": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "overdue": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["semester", "deadline", "overdue"]
               }
             },
             "required": [
@@ -960,7 +997,8 @@
               "documentsBehind",
               "employeeSignatures",
               "testsPending",
-              "workAccidents"
+              "workAccidents",
+              "itmReport"
             ]
           },
           "trainings": {
@@ -35020,7 +35058,7 @@
       "get": {
         "operationId": "getDashboardSummary",
         "summary": "Get the dashboard's counts for the caller's organization",
-        "description": "Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` is null unless the caller is an owner.",
+        "description": "Every count of the dashboard in one answer (ADR 027), computed on each request. `contracts` and `todo.itmReport` are null unless the caller is an owner; `todo.itmReport` is also null once the latest ended semester's report is marked sent, or when the organization was created after that semester ended (ADR 051).",
         "security": [
           {
             "bearerAuth": []

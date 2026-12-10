@@ -8,6 +8,7 @@ import {
   Clock,
   FileCheck,
   FileExclamationPoint,
+  Landmark,
   PenLine,
   RefreshCw,
   TriangleAlert,
@@ -28,6 +29,7 @@ import {
   formatDueDay,
   formatToday,
   greetingAt,
+  itmReportDetail,
   summaryLine,
   waitingSince,
 } from './dashboard-format';
@@ -109,7 +111,8 @@ const todoTotal = (data: DashboardSummary) =>
   data.todo.draftsToIssue +
   data.todo.clientsMissingData +
   data.todo.documentsBehind +
-  data.todo.workAccidents.length;
+  data.todo.workAccidents.length +
+  (data.todo.itmReport ? 1 : 0);
 
 function DashboardSections({ data, now }: { data: DashboardSummary; now: Date }) {
   const { todo, trainings, nextDue, portfolio, contracts } = data;
@@ -253,6 +256,17 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
                 detail="Cu termen azi sau depășit"
                 target={dashboardLinks.clients()}
                 testId="dashboard-todo-work-accidents-more"
+              />
+            )}
+            {todo.itmReport && (
+              <DashboardItem
+                icon={Landmark}
+                tone={todo.itmReport.overdue ? 'red' : 'amber'}
+                surface="tile"
+                label="Raportul semestrial pentru ITM"
+                detail={itmReportDetail(todo.itmReport)}
+                target={dashboardLinks.itmReport()}
+                testId="dashboard-todo-itm-report"
               />
             )}
             {tiles.map((tile) => (

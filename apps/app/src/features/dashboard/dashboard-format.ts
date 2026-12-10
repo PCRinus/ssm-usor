@@ -1,4 +1,4 @@
-import { capitalized, countOf } from '@ssm-usor/contracts';
+import { capitalized, countOf, type DashboardSummary } from '@ssm-usor/contracts';
 
 const timeZone = 'Europe/Bucharest';
 
@@ -71,6 +71,19 @@ export const formatToday = (now: Date) => capitalized(todayFormat.format(now));
 
 export const formatDueDay = (isoDate: string) =>
   dueDayFormat.format(new Date(`${isoDate}T00:00:00Z`));
+
+const romanHalf = { 1: 'I', 2: 'II' } as const;
+
+export function itmReportDetail({
+  semester,
+  deadline,
+  overdue,
+}: NonNullable<DashboardSummary['todo']['itmReport']>) {
+  const when = overdue
+    ? `termen depășit, ${formatDueDay(deadline)}`
+    : `de trimis până ${formatDueDay(deadline)}`;
+  return `Semestrul ${romanHalf[semester.half]} ${semester.year} · ${when}`;
+}
 
 const bucharestDay = (instant: Date) => Date.parse(`${isoDayFormat.format(instant)}T00:00:00Z`);
 

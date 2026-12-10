@@ -3,6 +3,7 @@ import { linkOptions } from '@tanstack/react-router';
 
 export const dashboardLinks = {
   signatures: () => linkOptions({ to: '/semnaturi' }),
+  itmReport: () => linkOptions({ to: '/organizatie' }),
   draftsToIssue: () =>
     linkOptions({
       to: '/clienti',
