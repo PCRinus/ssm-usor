@@ -79,15 +79,20 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
       </figure>
     )}
 
-    <BandTag class="band" aria-label={feature.bandLabel}>
-      {feature.bandItems.map((item) => (
-        <li>
-          <SiteMark class="mk" mark={item.mark} />
-          <h3>{item.title}</h3>
-          <p class="copy">{item.text}</p>
-        </li>
-      ))}
-    </BandTag>
+    <section aria-labelledby="feat-band">
+      <h2 id="feat-band" class="sr-only">
+        {feature.bandLabel}
+      </h2>
+      <BandTag class="band">
+        {feature.bandItems.map((item) => (
+          <li>
+            <SiteMark class="mk" mark={item.mark} />
+            <h3>{item.title}</h3>
+            <p class="copy">{item.text}</p>
+          </li>
+        ))}
+      </BandTag>
+    </section>
 
     {feature.spotlight.kind === 'phone' && (
       <section class="phone-band" aria-labelledby="feat-spot">

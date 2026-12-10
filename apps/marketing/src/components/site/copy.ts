@@ -76,7 +76,6 @@ export const nav = [
   { href: links.help, label: 'Ajutor' },
 ];
 
-/** Section links (`#…`) point into the landing page wherever the header is shown. */
 export function navHref(href: string, home = '/'): string {
   return href.startsWith('#') ? `${home}${href}` : href;
 }

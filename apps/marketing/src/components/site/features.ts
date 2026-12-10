@@ -276,7 +276,7 @@ export const featurePages: FeaturePageData[] = [
         'Zonele cu risc ridicat și specific îți sunt propuse din evaluare, iar tu le confirmi.',
       ],
       screen: 'documents',
-      alt: 'Dosarele numerotate ale documentației SSM, cu evaluarea riscurilor și planul de prevenire și protecție',
+      alt: 'Dosarele numerotate ale documentației SSM, cu evaluarea riscurilor',
       atPlan: true,
     },
     gridTitle: 'Ce face biblioteca pentru tine',
@@ -340,7 +340,7 @@ export const featurePages: FeaturePageData[] = [
       {
         mark: 'signature',
         title: 'Semnătură electronică avansată',
-        text: 'Lucrătorul semnează cu un cod primit pe email. Cine nu are email primește codul prin SMS, pe telefonul trecut la el.',
+        text: 'Lucrătorul semnează cu un cod primit pe email. Cine nu are email primește codul prin SMS, pe un număr din România, pe planurile plătite.',
       },
       {
         mark: 'tests',
@@ -409,7 +409,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Un lucrător nu are adresă de email. Poate semna?',
-        a: 'Da. Primește invitația și codurile prin SMS, pe numărul de telefon trecut la el în aplicație.',
+        a: 'Da. Pe planurile plătite primește invitația și codurile prin SMS, pe numărul din România trecut la el în aplicație.',
       },
       {
         q: 'Cum semnezi tu fișele?',
@@ -458,7 +458,7 @@ export const featurePages: FeaturePageData[] = [
       points: [
         'Fără parolă și fără nimic de instalat: intră cu un cod primit pe email sau prin SMS.',
         'Buletinul fotografiat completează seria și numărul, iar codul primit confirmă semnătura.',
-        'Lucrătorul își descarcă apoi din portal declarația, FIAM și procesul\u2011verbal.',
+        'Fiecare își descarcă din portal propria declarație. Victima găsește acolo și FIAM, după avizarea la ITM, iar procesul\u2011verbal când e singura victimă.',
       ],
       screen: 'phonePortalStatement',
       alt: 'Declarația unei martore despre eveniment, deschisă în portal pe telefon, cu datele ei deja completate',
@@ -473,7 +473,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         title: 'Declarații semnate electronic',
-        text: 'Declarațiile vin din portal cu semnătură electronică avansată. Pe cele date pe hârtie le încarci, iar aplicația pregătește copia dactilografiată.',
+        text: 'Declarațiile vin din portal cu semnătură electronică avansată. Pe cele date pe hârtie le încarci, iar aplicația pregătește copia tehnoredactată.',
       },
       {
         title: 'Proces\u2011verbal de cercetare',
@@ -487,7 +487,7 @@ export const featurePages: FeaturePageData[] = [
     faq: [
       {
         q: 'Cine cercetează accidentul: comisia angajatorului sau ITM?',
-        a: 'Aplicația îți propune traseul după urmările evenimentului, conform Legii\u00a0nr.\u00a0319/2006 și H.G.\u00a0nr.\u00a01425/2006, iar tu îl confirmi sau îl schimbi. Pe traseul angajatorului scrii procesul\u2011verbal în aplicație, iar pe traseul ITM încarci raportul primit de la inspector.',
+        a: 'Aplicația îți propune traseul după urmările evenimentului, conform Legii\u00a0nr.\u00a0319/2006 și H.G.\u00a0nr.\u00a01425/2006, iar tu îl confirmi sau îl schimbi. Pe traseul angajatorului scrii procesul\u2011verbal în aplicație, iar pe traseul ITM încarci procesul\u2011verbal primit de la inspector.',
       },
       {
         q: 'Cum semnează martorii declarația de pe telefon?',
@@ -499,7 +499,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Ce faci cu un accident ușor?',
-        a: 'Îl comunici ca pe orice eveniment, iar aplicația îl trece în registrul de evidență, fără cercetare și fără FIAM. Dosarul rămâne scurt, așa cum îl cere H.G.\u00a0nr.\u00a01425/2006.',
+        a: 'Îl comunici ca pe orice eveniment, iar aplicația îl trece în registrul de evidență, fără cercetare și fără FIAM.',
       },
     ],
     related: ['documente-ssm-su', 'portal-instruiri'],
@@ -581,7 +581,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Cât costă un import?',
-        a: 'Citirile se plătesc în credite AI. Fiecare plan include credite în fiecare lună, iar la prima plată primești o singură dată credite de bun venit, care nu expiră. Dacă un import se oprește, creditele lui se întorc.',
+        a: 'Citirile se plătesc în credite AI. Fiecare plan include credite în fiecare lună, iar la prima plată primești o singură dată credite de bun venit, care nu expiră. Dacă un import eșuează înainte de final, creditele lui se întorc.',
       },
       {
         q: 'Ce se întâmplă cu fișele semnate pe hârtie?',

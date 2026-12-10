@@ -5,7 +5,7 @@ import logo from '../../assets/brand/logo.png';
 import { blogCopy } from '../../lib/blog/copy';
 import { hasPosts } from '../../lib/blog/posts';
 import { blogPath } from '../../lib/blog/routes';
-import { cta, header, links } from './copy';
+import { cta, header, links, nav } from './copy';
 import { featureGroups } from './features';
 import SiteMark from './SiteMark.astro';
 
@@ -18,10 +18,11 @@ const { home = '/', current } = Astro.props;
 const blog = await hasPosts();
 const onFeature = current?.startsWith('/functionalitati/') ?? false;
 const topLinks = [
-  { href: '/preturi/', label: 'Prețuri' },
+  nav[0]!,
   ...(blog ? [{ href: blogPath, label: blogCopy.name }] : []),
-  { href: links.help, label: 'Ajutor' },
+  ...nav.slice(1),
 ];
+const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 ---
 
 <header class="top" data-site-header>
@@ -52,6 +53,34 @@ const topLinks = [
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
+      <div class="mega" id="site-mega" hidden data-mega-panel>
+        <div class="mega-cols">
+          {featureGroups.map((group) => (
+            <div class="mega-col">
+              <p class="mega-heading">{group.title}</p>
+              {group.items.map((item) => (
+                <a
+                  class="mega-item"
+                  href={item.href}
+                  aria-current={item.href === current ? 'page' : undefined}
+                >
+                  <SiteMark class="mk" mark={item.mark} />
+                  <div>
+                    <b>{item.title}</b>
+                    <span>{item.subtitle}</span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="mega-strip">
+          <span>{header.megaStripText}</span>
+          <a class="textlink" href="/preturi/">
+            {header.megaStripLink}
+          </a>
+        </div>
+      </div>
       {topLinks.map((item) => (
         <a href={item.href} aria-current={item.href === current ? 'page' : undefined}>
           {item.label}
@@ -122,35 +151,6 @@ const topLinks = [
         {header.menuLabel}
       </button>
     </div>
-
-    <div class="mega" id="site-mega" hidden data-mega-panel>
-      <div class="mega-cols">
-        {featureGroups.map((group) => (
-          <div class="mega-col">
-            <p class="mega-heading">{group.title}</p>
-            {group.items.map((item) => (
-              <a
-                class="mega-item"
-                href={item.href}
-                aria-current={item.href === current ? 'page' : undefined}
-              >
-                <SiteMark class="mk" mark={item.mark} />
-                <div>
-                  <b>{item.title}</b>
-                  <span>{item.subtitle}</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div class="mega-strip">
-        <span>{header.megaStripText}</span>
-        <a class="textlink" href="/preturi/">
-          {header.megaStripLink}
-        </a>
-      </div>
-    </div>
   </div>
 
   <nav class="drawer" id="site-drawer" aria-label="Meniu" hidden data-drawer-panel>
@@ -199,7 +199,7 @@ const topLinks = [
     </ul>
     <a
       class="button primary"
-      href={`${home}#cont`}
+      href={drawerCtaHref}
       data-track="cta_clicked"
       data-track-prop-target="notify"
       data-track-prop-placement="header_drawer"
@@ -539,6 +539,19 @@ const topLinks = [
     }
     .mactions {
       display: flex;
+    }
+  }
+  @media (max-width: 360px) {
+    .brand :global(img) {
+      height: 28px;
+    }
+    .mactions {
+      gap: 6px;
+    }
+    .button.sm {
+      gap: 6px;
+      padding: 0 10px;
+      font-size: 13px;
     }
   }
 </style>
