@@ -571,7 +571,6 @@ def write_module(specs):
             file.write(f"    bottomMargin: {spec['field_margin']},\n")
             file.write(f'    fieldWidth: {SIGNATURE_FIELD_WIDTH},\n')
             file.write(f'    fieldHeight: {SIGNATURE_FIELD_HEIGHT},\n')
-            # The field goes under the label's last line.
             file.write('    labels: {\n')
             file.write(f"      legal_representative: {ts_string(labels['holder'][-1])},\n")
             file.write(f"      head_of_service: {ts_string(labels['head'][-1])},\n")
