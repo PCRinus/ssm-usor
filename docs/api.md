@@ -61,6 +61,7 @@ access token in the Authorization header; the publishable API key is not a user 
 | `GET /releases/{tag}`                                                  | Verified, non-anonymous Supabase user | One release with its update and `unread`; `404` for an unknown tag                                                                                                                                                                       |
 | `POST /releases/acknowledge`                                           | Verified, non-anonymous Supabase user | `{ "acknowledgedThrough" }` after acknowledging every release up to `{ tag }`                                                                                                                                                            |
 | `GET /dashboard/summary`                                               | Verified user with a membership       | The dashboard's counts for the organization in one answer; `contracts` and `todo.itmReport` are null unless the caller is an owner                                                                                                       |
+| `GET /search`                                                          | Verified user with a membership       | `{ "clients", "offers", "employees" }`, each `{ "items", "more" }`: top five matches for `?q=` (3–100 characters); offers and their workers come back empty for non-owners ([ADR 052](architecture/adr-052-global-search.md))            |
 | `POST /organization`                                                   | Verified user without a membership    | `201` with the new membership, after creating the organization                                                                                                                                                                           |
 | `GET /organization/members`                                            | Verified user with a membership       | `{ "items": [ … ] }` with names, emails, and roles                                                                                                                                                                                       |
 | `PATCH /organization/members/{userId}`                                 | Owner                                 | `204` after changing the member's role                                                                                                                                                                                                   |
@@ -1389,6 +1390,23 @@ organization without a row answers zeros. `todo.itmReport` is the latest ended s
 to the ITM ([ADR 051](architecture/adr-051-itm-semi-annual-report.md)) with its deadline and
 whether it has passed in the Romanian calendar, read for owners only: null for anyone else, once
 the report is marked sent, and for an organization created after that semester ended.
+
+## Search
+
+[ADR 052](architecture/adr-052-global-search.md). `GET /search?q=` backs the app's search box,
+taking a trimmed term of 3 to 100 characters (`400` outside that range) and answering
+`{ clients, offers, employees }`, each `{ items, more }` with at most five hits. The handler
+folds `q` into client terms (`clientSearchTerms`, stripping legal forms and an `RO` before a CUI)
+and worker terms (`searchTerms`), returning empty groups without touching the database when both
+fold to nothing. Otherwise it calls `public.search_records` with the caller's token (`security
+invoker`), so row-level security scopes every branch to the caller's organization and hides
+offers—and any workers of an offer—from non-owners. Every term must match (case- and
+diacritic-insensitive): clients and offers on legal name, CUI and locality; workers on name and
+marcă, excluding archived employees. Letter-only terms of three or more characters also match
+near spellings (`pg_trgm` word similarity), while terms with digits match only as substrings.
+Hits rank by prefix, word-start, substring, then near-spelling score, with shorter text and name
+breaking ties; archived clients and offers, former workers and workers of archived clients are
+included and flagged. CNP, e-mail addresses, phone numbers and street addresses are never matched.
 
 ## Participants
 
