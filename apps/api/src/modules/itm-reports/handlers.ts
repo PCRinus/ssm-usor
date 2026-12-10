@@ -159,6 +159,9 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
   const sources = await loadItmReportSources(db, semester);
   const stored = toStored(row);
   const report = computeItmReport(sources, stored);
+  const signing = row?.frozen ? await readItmReportSigning(db, organizationId, semester) : null;
+  // During a round the owner sees and changes the rows it signs, not the ones computed now.
+  const shown = (signing && row && frozenReport(row)) || report;
 
   if (body.format && !report.offeredFormats.includes(body.format)) {
     throw ApiError.conflict(
@@ -166,7 +169,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
       'The format is not offered to the organization.'
     );
   }
-  const clientIds = new Set(report.rows.map((reportRow) => reportRow.clientId));
+  const clientIds = new Set(shown.rows.map((reportRow) => reportRow.clientId));
   const unknown = [...(body.rows ?? []), ...(body.cells ?? [])].find(
     (change) => !clientIds.has(change.clientId)
   );
@@ -191,7 +194,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
 
   const overrides =
     body.rows || body.fillColumn || body.cells
-      ? changedOverrides(stored?.overrides ?? emptyOverrides(), body, report)
+      ? changedOverrides(stored?.overrides ?? emptyOverrides(), body, shown)
       : undefined;
   const updated: StoredItmReport = {
     format: body.format === undefined ? (stored?.format ?? null) : body.format,
@@ -204,7 +207,6 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
   if (sameStored(updated, stored)) {
     return c.json({ report: (await currentReport(db, organizationId, semester)).report }, 200);
   }
-  const signing = row?.frozen ? await readItmReportSigning(db, organizationId, semester) : null;
   if (signing && updated.format !== (stored?.format ?? null)) throw formatLocked();
 
   const columns = sentColumns({

@@ -958,6 +958,28 @@ describe('a report being signed', () => {
     expect((await reportOf(response)).signing?.round).toBe(2);
   });
 
+  it('takes a change to a row of the values being signed, though the records no longer list its client', async () => {
+    const row = await frozenWithRound();
+    mockUpstream({
+      stored: row,
+      signing: liveSigning,
+      members: signingMembers,
+      records: { clients: [] },
+    });
+
+    const response = await request('', {
+      method: 'PATCH',
+      body: { cells: [{ action: 'set', clientId, column: 'controls', value: 'Niciun control' }] },
+    });
+
+    expect(response.status).toBe(200);
+    const [update] = callsTo('/rest/v1/itm_reports', 'PATCH');
+    expect(update!.body).toMatchObject({
+      overrides: { cells: { [clientId]: { controls: 'Niciun control' } }, rows: {} },
+      frozen: null,
+    });
+  });
+
   it('refuses another format while the round is under way', async () => {
     await frozenWithRound();
 
