@@ -227,6 +227,21 @@ describe('the PDF a report is signed on', () => {
     expect(given.converter.convertDocx).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['caras_severin', 'itm_semiannual_report_caras_severin'],
+    ['brasov', 'itm_semiannual_report_brasov'],
+  ] as const)('is the %s form, from its own template', async (format, typeKey) => {
+    const given = services();
+    const fields = signer();
+    await renderItmReportForSigning(report(format), given, fields);
+    expect(given.readWordTemplate).toHaveBeenCalledWith(typeKey);
+    expect(documentText(given.converter.convertForm.mock.calls[0]![0])).toContain('|form');
+    expect(fields.prepareSheet.mock.calls[0]![1]).toEqual([
+      'itm_sig_legal_representative',
+      'itm_sig_head_of_service',
+    ]);
+  });
+
   it('is the Bihor workbook as PDF, the head of the service signing under the last line of its label', async () => {
     const given = services();
     const fields = signer();

@@ -764,6 +764,21 @@ def section(flag, xml, inverted=False):
     return w_paragraph(f'{{{{{mark}{flag}}}}}', keep=True) + xml + w_paragraph(f'{{{{/{flag}}}}}', keep=True)
 
 
+def signed_names(line, names, **options):
+    """
+    The two names, `NAMES_GAP` under the labels, left to sign by hand. In the form, the line of
+    the signature fields takes the gap's place exactly, so the form breaks its pages where the
+    file does. `line(left, right, before=…, exact_line=…, **options)` writes one line of the two
+    columns.
+    """
+    fields = (signature_field(SIGNATURE_FIELDS['legal_representative'], 1),
+              signature_field(SIGNATURE_FIELDS['head_of_service'], 2))
+    return (
+        section('form.on', line(*names, before=NAMES_GAP, **options), inverted=True)
+        + section('form.on', line(*fields, exact_line=NAMES_GAP) + line(*names, **options))
+    )
+
+
 def signatures():
     # Tabs rather than a table of two cells: LibreOffice keeps paragraphs with the next one, but
     # not a table, and the signatures would stay behind when the legend under them moves on.
@@ -775,15 +790,10 @@ def signatures():
 
     holder, head = SIGNATURE_LABELS['standard']['holder'], SIGNATURE_LABELS['standard']['head']
     names = (w_run('{{header.legalRepresentative}}'), w_run('{{header.headOfServiceName}}'))
-    fields = (signature_field(SIGNATURE_FIELDS['legal_representative'], 1),
-              signature_field(SIGNATURE_FIELDS['head_of_service'], 2))
     return (
         line(w_run(holder[0]), w_run(head[0]), before=240)
         + line('', w_run(head[1]))
-        + section('form.on', line(*names, before=NAMES_GAP), inverted=True)
-        # The fields' line takes the gap's place exactly, so the form breaks its pages where the
-        # file does.
-        + section('form.on', line(*fields, exact_line=NAMES_GAP) + line(*names))
+        + signed_names(line, names)
     )
 
 
@@ -1015,11 +1025,15 @@ def caras_body():
     labels = SIGNATURE_LABELS['caras_severin']
     # Tabs rather than a table, as in the standard: the signatures stay with the notes under them.
     stops = [('center', text_width // 4), ('center', text_width * 3 // 4)]
+
+    def signature_line(left, right, before=0, after=0, exact_line=None):
+        return line(w_tab() + left + w_tab() + right, before=before, after=after, keep=True, tabs=stops, size=10,
+                    exact_line=exact_line)
+
+    names = (run('{{header.legalRepresentative}}', 10), run('{{header.headOfServiceName}}', 10))
     signatures = [
-        line(w_tab() + run(labels['holder'][0], 10, True) + w_tab() + run(labels['head'][0], 10, True),
-             before=120, keep=True, tabs=stops, size=10),
-        line(w_tab() + run('{{header.legalRepresentative}}', 10) + w_tab() + run('{{header.headOfServiceName}}', 10),
-             before=480, after=240, keep=True, tabs=stops, size=10),
+        signature_line(run(labels['holder'][0], 10, True), run(labels['head'][0], 10, True), before=120),
+        signed_names(signature_line, names, after=240),
     ]
     notes = [
         run('*1) Numărul de înregistrare la emitent.', 9),
@@ -1138,11 +1152,14 @@ def brasov_body():
     labels = SIGNATURE_LABELS['brasov']
     # Tabs rather than a table, as in the standard: the signatures stay with the legend above them.
     stops = [('center', TEXT_WIDTH // 4), ('center', TEXT_WIDTH * 3 // 4)]
+
+    def signature_line(left, right, before=0, exact_line=None, keep=True):
+        return line(w_tab() + left + w_tab() + right, before=before, keep=keep, tabs=stops, exact_line=exact_line)
+
+    names = (run('{{header.legalRepresentative}}'), run('{{header.headOfServiceName}}'))
     signatures = [
-        line(w_tab() + run(labels['holder'][0]) + w_tab() + run(labels['head'][0]), before=240, keep=True,
-             tabs=stops),
-        line(w_tab() + run('{{header.legalRepresentative}}') + w_tab() + run('{{header.headOfServiceName}}'),
-             before=480, tabs=stops),
+        signature_line(run(labels['holder'][0]), run(labels['head'][0]), before=240),
+        signed_names(signature_line, names, keep=False),
     ]
     return ''.join(header) + brasov_table() + ''.join(legend) + ''.join(signatures)
 
