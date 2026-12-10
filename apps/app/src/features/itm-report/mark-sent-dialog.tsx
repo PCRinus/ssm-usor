@@ -1,4 +1,4 @@
-import { type ItmReport, printedDate, semesterDays } from '@ssm-usor/contracts';
+import { addCalendarDays, type ItmReport, printedDate, semesterDays } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   DialogBody,
@@ -45,11 +45,11 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
   const [failure, setFailure] = useState<string | null>(null);
   const busy = mark.isPending;
   useHoldOpen(busy);
-  const semesterEnd = semesterDays(report.semester).lastDay;
+  const firstDay = addCalendarDays(semesterDays(report.semester).lastDay, 1);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (isoToDate(sentOn) === undefined || sentOn < semesterEnd || sentOn > todayIso()) {
+    if (isoToDate(sentOn) === undefined || sentOn < firstDay || sentOn > todayIso()) {
       setInvalidDate(true);
       return;
     }
@@ -85,7 +85,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
             mark="required"
             error={
               invalidDate
-                ? { type: 'value', message: `Alege o zi între ${printedDate(semesterEnd)} și azi.` }
+                ? { type: 'value', message: `Alege o zi între ${printedDate(firstDay)} și azi.` }
                 : undefined
             }
           >
@@ -93,7 +93,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
               id="itm-report-sent-on"
               testId="itm-report-sent-on"
               value={sentOn}
-              min={semesterEnd}
+              min={firstDay}
               max={todayIso()}
               disabled={busy}
               invalid={invalidDate}

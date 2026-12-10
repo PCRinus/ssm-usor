@@ -390,7 +390,11 @@ describe('the semi-annual report to the ITM', () => {
     await user.clear(day);
     await user.type(day, '14.01.2027');
     await user.click(within(dialog).getByTestId('itm-report-sent-save'));
-    expect(within(dialog).getByText('Alege o zi între 31.12.2026 și azi.')).toBeTruthy();
+    expect(within(dialog).getByText('Alege o zi între 01.01.2027 și azi.')).toBeTruthy();
+    await user.clear(day);
+    await user.type(day, '31.12.2026');
+    await user.click(within(dialog).getByTestId('itm-report-sent-save'));
+    expect(within(dialog).getByText('Alege o zi între 01.01.2027 și azi.')).toBeTruthy();
     expect(requestsTo(`${reportPath}/sent`, 'POST')).toHaveLength(0);
 
     await user.clear(day);
