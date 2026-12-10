@@ -1,7 +1,12 @@
 import type { PostHog } from 'posthog-js';
 import { z } from 'zod';
 
-import { maskReplayInput, maskReplayRequest, maskReplayText } from './replay-masking';
+import {
+  maskReplayInput,
+  maskReplayRequest,
+  maskReplayText,
+  maskSearchTerm,
+} from './replay-masking';
 
 let clientPromise: Promise<PostHog | null> | null = null;
 
@@ -63,8 +68,29 @@ export function maskReplayAttribute(name: string, value: string, element?: Eleme
   if (name === 'value' && element?.matches('option')) {
     return maskReplayInput(value, element.closest('select'));
   }
-  const masked = textAttributes.has(name) || (addressAttributes.has(name) && !isSameOrigin(value));
-  return masked ? '*'.repeat(value.length) : value;
+  if (textAttributes.has(name)) return '*'.repeat(value.length);
+  if (!addressAttributes.has(name)) return value;
+  return isSameOrigin(value) ? maskSearchTerm(value) : '*'.repeat(value.length);
+}
+
+type AddressBags = { properties?: object; $set?: object; $set_once?: object };
+
+// The address also lands in the entry and initial URLs PostHog keeps on the person.
+export function withPrivateAddressPartsMasked<Event extends AddressBags>(event: Event | null) {
+  if (!event) return event;
+  for (const bag of [event.properties, event.$set, event.$set_once] as (
+    Record<string, unknown> | undefined
+  )[]) {
+    if (!bag) continue;
+    for (const [key, value] of Object.entries(bag)) {
+      if (typeof value !== 'string') continue;
+      let address = value;
+      if (address.includes('client_secret')) address = withoutClientSecrets(address);
+      if (/^https?:\/\//.test(address)) address = maskSearchTerm(address);
+      bag[key] = address;
+    }
+  }
+  return event;
 }
 
 // Stripe sends the owner back from Revolut Pay with the payment's client secret in the address,
@@ -102,19 +128,7 @@ export function loadPostHog(): Promise<PostHog | null> {
         ui_host: 'https://eu.posthog.com',
         defaults: '2026-05-30',
         capture_pageview: false,
-        before_send: (event) => {
-          if (!event) return event;
-          // The address also lands in the entry and initial URLs PostHog keeps on the person.
-          for (const bag of [event.properties, event.$set, event.$set_once]) {
-            if (!bag) continue;
-            for (const [key, value] of Object.entries(bag)) {
-              if (typeof value === 'string' && value.includes('client_secret')) {
-                bag[key] = withoutClientSecrets(value);
-              }
-            }
-          }
-          return event;
-        },
+        before_send: withPrivateAddressPartsMasked,
         capture_pageleave: false,
         autocapture: { dom_event_allowlist: ['click', 'submit'] },
         mask_all_element_attributes: true,

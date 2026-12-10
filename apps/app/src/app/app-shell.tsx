@@ -714,7 +714,7 @@ export function AppShell() {
               onOpenChange={changeSearchOpen}
               // An admin acting as a member keeps no recent items: they would name another
               // organization's clients and workers once the admin is back in their own account.
-              userId={me.data?.impersonation ? undefined : session?.user.id}
+              userId={me.data && !me.data.impersonation ? session?.user.id : undefined}
               access={{
                 isOwner: me.data?.membership?.role === 'owner',
                 features: me.data?.features,

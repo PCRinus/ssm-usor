@@ -9,8 +9,9 @@ import {
   sendPendingEvents,
   stopPostHog,
   withoutClientSecrets,
+  withPrivateAddressPartsMasked,
 } from './posthog';
-import { maskReplayInput, maskReplayText, replayShow } from './replay-masking';
+import { maskReplayInput, maskReplayRequest, maskReplayText, replayShow } from './replay-masking';
 
 const { sdk } = vi.hoisted(() => ({ sdk: { loaded: [] as string[] } }));
 vi.mock('posthog-js', () => ({
@@ -132,6 +133,7 @@ describe('session replay', () => {
           maskTextSelector: '*',
           maskTextFn: maskReplayText,
           maskAttributeFn: maskReplayAttribute,
+          maskCapturedNetworkRequestFn: maskReplayRequest,
           blockSelector: '[data-no-replay]',
         }),
       })
@@ -168,6 +170,12 @@ describe('session replay', () => {
     expect(maskReplayAttribute(name, value)).toBe(value);
   });
 
+  it('masks the typed term of a link to a list with its search', () => {
+    expect(maskReplayAttribute('href', '/angajati?q=popescu&status=active')).toBe(
+      `${window.location.origin}/angajati?q=***&status=active`
+    );
+  });
+
   it.each([
     'https://api.ssmusor.ro/files/download?source=https%3A%2F%2Fstorage%2Fsign%3Ftoken%3Dabc&name=Fi%C8%99a%20Ion%20Pop.pdf',
     'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
@@ -202,6 +210,14 @@ describe('session replay', () => {
 });
 
 describe('page addresses sent to PostHog', () => {
+  it('mask the term a list was searched for', () => {
+    expect(
+      withPrivateAddressPartsMasked({
+        properties: { $current_url: 'https://app.ssmusor.ro/angajati?q=ion+pop' },
+      })?.properties
+    ).toEqual({ $current_url: 'https://app.ssmusor.ro/angajati?q=***' });
+  });
+
   it('leave out the client secret Stripe adds when Revolut Pay sends the owner back', () => {
     expect(
       withoutClientSecrets(

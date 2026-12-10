@@ -201,6 +201,12 @@ describe('requests in a replay', () => {
     ).toBe('https://app.ssmusor.ro/angajati?q=***&status=terminated');
   });
 
+  it('masks the term of a request named by its path', () => {
+    expect(maskReplayRequest({ name: '/search?q=ion' }).name).toBe(
+      `${window.location.origin}/search?q=***`
+    );
+  });
+
   it('leaves a request without a term as it is', () => {
     const request = { name: 'https://api.ssmusor.ro/clients?page=2' };
     expect(maskReplayRequest(request)).toBe(request);

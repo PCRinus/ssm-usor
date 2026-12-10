@@ -30,7 +30,7 @@ A firm has tens to hundreds of clients and up to a few thousand workers.
 - **Short terms.** A term shorter than three characters finds pages and help only, matching the start of a word, with a line saying that clients and workers appear from three letters.
 - **No match.** The box shows one line ("Nu am găsit nimic pentru „…”.") and a link to the help site. The help site's search cannot take a term from the address, so the link opens its home.
 - **Where the term stays.** The typed term lives only in the box's state. The box never puts it into the app's address, and it never goes into analytics. Analytics records that the box opened (`search_opened`) and which kind of result was picked (`search_result_opened` with `kind`).
-- **One exception: the list link.** The link to a list (below) opens that list's own search, which keeps its term in the address as every list does. Session recordings mask the `q` of every address and request they capture.
+- **One exception: the list link.** The link to a list (below) opens that list's own search, which keeps its term in the address as every list does. Analytics and session recordings mask `q` in every address, link and request they capture, so the term reaches neither.
 - **Impersonation.** An admin acting as a member keeps no recent items: they would name another organization's records once the admin is back in their own account.
 
 ### What it finds

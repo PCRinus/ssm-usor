@@ -144,7 +144,8 @@ defaults to the help dev server (`http://localhost:4331`) in development; a buil
 shows no help links, and the deployment refuses to build without the environment's `HELP_URL`.
 Every link opens in the one tab named `ssm-usor-ajutor`, without `noopener`, so a second click
 reuses the help tab, and sends `help_opened` to PostHog with the topic id (`home` for the site's
-home). A plain click opens the tab with `window.open` and focuses it, and the help site closes an
+home); an article the search box finds by its title has no topic id and sends its `article` path
+instead. A plain click opens the tab with `window.open` and focuses it, and the help site closes an
 older tab of that name when a newer one loads, so a second app tab does not leave a second help
 tab.
 
@@ -2079,8 +2080,8 @@ and is mounted by `AppShell`, which owns its open state and sends `search_opened
   with a controlled selection that returns to the first row whenever the rows change.
 - **The term.** It lives only in the box's state; the box never puts it in the address or in
   analytics. The row to a list opens that list's own search, whose term is in the address as on
-  every list, and session recordings mask `q` in every address and request
-  (`maskReplayRequest`). Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
+  every list. Analytics masks `q` in the addresses it sends (`withPrivateAddressPartsMasked`), and
+  session recordings in every address, link and request (`maskSearchTerm`). Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
   `GET /search` 200 ms after the last keystroke and keeps the previous results while it loads.
   Pages and help are matched in the browser at any length (`match.ts`: folded with `searchTerms`,
   every term against the label or a written keyword, a term of one or two letters only at a word's

@@ -42,7 +42,14 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { captureHelpOpened, helpHref, helpTarget, openHelpTab, openHelpUrl } from '@/lib/help';
+import {
+  captureHelpArticleOpened,
+  captureHelpOpened,
+  helpHref,
+  helpTarget,
+  openHelpTab,
+  openHelpUrl,
+} from '@/lib/help';
 
 import { captureSearchResultOpened } from './analytics';
 import { type HelpResult, matchHelp } from './help-search';
@@ -382,7 +389,8 @@ function SearchBody({
     void navigate(page.link);
   }
   function openHelp(result: HelpResult) {
-    captureHelpOpened();
+    if (result.topic) captureHelpOpened(result.topic);
+    else captureHelpArticleOpened(new URL(result.href).pathname);
     openHelpUrl(result.href);
   }
   const groups: { id: string; heading: string; rows: ReactNode[] }[] = [];
@@ -674,6 +682,11 @@ function SearchBody({
             : 'max-h-[440px] p-1.5'
         )}
       >
+        {phone && term !== '' && asked === '' && (
+          <p className="px-4 py-3 text-center text-sm text-muted-foreground">
+            Clienții și lucrătorii apar de la 3 litere.
+          </p>
+        )}
         {groups.map((group, index) => (
           <Fragment key={group.id}>
             {index > 0 && (
@@ -730,11 +743,6 @@ function SearchBody({
               </a>
             )}
           </div>
-        )}
-        {phone && term !== '' && asked === '' && (
-          <p className="px-4 py-3 text-center text-sm text-muted-foreground">
-            Clienții și lucrătorii apar de la 3 litere.
-          </p>
         )}
       </CommandList>
       {!phone && (

@@ -30,6 +30,11 @@ export function captureHelpOpened(topic?: HelpTopic) {
   captureEvent('help_opened', { topic: topic ?? 'home' });
 }
 
+// An article found by its title has no topic id; its path says which one it was.
+export function captureHelpArticleOpened(path: string) {
+  captureEvent('help_opened', { article: path });
+}
+
 // For a help link chosen from the keyboard, where there is no anchor to follow.
 export function openHelpUrl(url: string) {
   const tab = window.open(url, helpTarget);
