@@ -1,5 +1,6 @@
 import {
   capitalized,
+  countOf,
   formatEmployeeName,
   itmReportSignerSlotLabels,
   signatureErrorReasons,
@@ -52,9 +53,21 @@ import { SigningCodeStep } from './signing-code-step';
 
 type SignatureRequest = AnySigningRequest;
 
+// A signer who holds both slots signs the same report twice: one report, two requests.
+const reportCount = (requests: readonly SignatureRequest[]) =>
+  new Set(
+    requests.filter(isReportRequest).map(({ semester }) => `${semester.year}-${semester.half}`)
+  ).size;
+
 function signingCount(requests: readonly SignatureRequest[]) {
   const trainings = requests.filter((request) => !isReportRequest(request)).length;
-  const report = requests.some(isReportRequest) ? 'raportul pentru ITM' : null;
+  const reports = reportCount(requests);
+  const report =
+    reports === 0
+      ? null
+      : reports === 1
+        ? 'raportul pentru ITM'
+        : `${countOf(reports, 'raport', 'rapoarte')} pentru ITM`;
   if (!report) return trainingCount(trainings);
   return trainings > 0 ? `${trainingCount(trainings)} și ${report}` : report;
 }
@@ -238,9 +251,9 @@ function SigningFlow({
 
 function signedWhere(signed: readonly SignatureRequest[]) {
   if (onlyTrainings(signed)) return 'Semnăturile sunt pe fișele lucrătorilor.';
-  return signed.every(isReportRequest)
-    ? 'Semnătura e pe raport.'
-    : 'Semnăturile sunt pe fișele lucrătorilor și pe raport.';
+  const where = reportCount(signed) > 1 ? 'pe rapoarte' : 'pe raport';
+  if (!signed.every(isReportRequest)) return `Semnăturile sunt pe fișele lucrătorilor și ${where}.`;
+  return signed.length === 1 ? 'Semnătura e pe raport.' : `Semnăturile sunt ${where}.`;
 }
 
 function SigningResult({

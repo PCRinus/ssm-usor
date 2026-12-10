@@ -2315,6 +2315,66 @@ describe('signing from the Semnături place', () => {
     );
   });
 
+  const reportRow = (id: string, half: 1 | 2, requests: { id: string; slot: string }[]) => ({
+    id,
+    kind: 'itm_report',
+    semester: { year: 2026, half },
+    day: half === 1 ? '2026-06-30' : '2026-12-31',
+    slots: requests.map((request) => request.slot),
+    issuedAt: '2027-01-08T09:00:00.000Z',
+    signatures: requests.length,
+    requests,
+  });
+
+  it.each([
+    [
+      'the reports of two semesters as two',
+      [
+        reportRow('88888888-9999-4aaa-8bbb-ccccccccccc1', 1, [
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb1', slot: 'head_of_service' },
+        ]),
+        reportRow('88888888-9999-4aaa-8bbb-ccccccccccc2', 2, [
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb2', slot: 'head_of_service' },
+        ]),
+      ],
+      'Semnezi 2 rapoarte pentru ITM',
+      'Ai semnat 2 rapoarte pentru ITM. Semnăturile sunt pe rapoarte.',
+    ],
+    [
+      'one report signed in both slots as one',
+      [
+        reportRow('88888888-9999-4aaa-8bbb-ccccccccccc3', 2, [
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb3', slot: 'legal_representative' },
+          { id: '77777777-8888-4999-8aaa-bbbbbbbbbbb4', slot: 'head_of_service' },
+        ]),
+      ],
+      'Semnezi raportul pentru ITM',
+      'Ai semnat raportul pentru ITM. Semnăturile sunt pe raport.',
+    ],
+  ])('counts %s', async (_, rows, heading, summary) => {
+    const ids = rows.flatMap((row) => row.requests.map((request) => request.id));
+    let listed: Record<string, unknown>[] = rows;
+    const { user, dialog } = await openSigning({
+      'GET /me/signatures': () => signaturePage(listed),
+      [`POST ${sessionPath}`]: session,
+      [`POST ${signPath}`]: () => {
+        listed = [];
+        return Response.json({
+          signed: ids.map((requestId) => ({ requestId, agreementState: null })),
+          failed: [],
+          agreements: [],
+          statements: [],
+        });
+      },
+    });
+
+    expect(within(dialog).getByRole('heading').textContent).toBe(heading);
+    const code = await askForCode(user, dialog);
+    await user.type(code, '123456');
+    await user.click(within(dialog).getByTestId('signing-submit'));
+    expect((await within(dialog).findByTestId('signing-result-summary')).textContent).toBe(summary);
+  });
+
   it('shows the ITM report in the list with the same columns', async () => {
     mockApi({
       'GET /me/signatures': () =>
