@@ -25,8 +25,10 @@ SHEET = 'MODEL RAPORT'
 STAMP = (2026, 12, 10, 0, 0, 0)
 
 # The model's widths in 1/256 of a character, columns A–R as report columns 0–17. Da, Nu and
-# Observații are a little wider than the model's, whose labels LibreOffice cut off.
-WIDTHS = [1024, 5445, 7028, 1233, 1210, 1210, 1300, 1300, 1163, 1163, 1140, 1024, 977, 1838, 5073, 1652, 3118, 2400]
+# Observații are a little wider than the model's, whose labels LibreOffice cut off. Cauza
+# evenimentului takes width from Activitatea and Beneficiarul, so that a FIAM cause's longest
+# words („necorespunzătoare”) fit on a line instead of breaking.
+WIDTHS = [1024, 4800, 5600, 1233, 1210, 1210, 1300, 1300, 1163, 1163, 1140, 1024, 977, 3911, 5073, 1652, 3118, 2400]
 COLUMNS = [chr(ord('A') + index) for index in range(18)]
 
 FONTS = [
