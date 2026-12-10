@@ -607,6 +607,34 @@ export const helpTopics = {
     anchor: 'când-plata-nu-reușește',
   },
   'organizatie.plata-si-facturi': { path: '/organizatie/abonament/', anchor: 'plata-și-facturile' },
+  'organizatie.raport-itm': { path: '/organizatie/raport-itm/', anchor: 'ce-este-raportul' },
+  'organizatie.raport-itm-antet': { path: '/organizatie/raport-itm/', anchor: 'antetul' },
+  'organizatie.raport-itm-clienti': {
+    path: '/organizatie/raport-itm/',
+    anchor: 'clienții-din-raport',
+  },
+  'organizatie.raport-itm-coloane': {
+    path: '/organizatie/raport-itm/',
+    anchor: 'de-unde-vine-fiecare-coloană',
+  },
+  'organizatie.raport-itm-de-mana': {
+    path: '/organizatie/raport-itm/',
+    anchor: 'ce-completezi-de-mână',
+  },
+  'organizatie.raport-itm-model': {
+    path: '/organizatie/raport-itm/',
+    anchor: 'modelul-raportului',
+  },
+  'organizatie.raport-itm-modificari': {
+    path: '/organizatie/raport-itm/',
+    anchor: 'cum-schimbi-o-valoare',
+  },
+  'organizatie.raport-itm-semnare': {
+    path: '/organizatie/raport-itm/',
+    anchor: 'semnarea-și-trimiterea',
+  },
+  'organizatie.raport-itm-termen': { path: '/organizatie/raport-itm/', anchor: 'termenul' },
+  'organizatie.raport-itm-trimis': { path: '/organizatie/raport-itm/', anchor: 'marcat-ca-trimis' },
   'organizatie.roluri': { path: '/organizatie/echipa/', anchor: 'rolurile' },
   'organizatie.schimbarea-planului': {
     path: '/organizatie/abonament/',
