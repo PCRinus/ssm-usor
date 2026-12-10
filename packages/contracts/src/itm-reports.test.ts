@@ -113,12 +113,7 @@ describe('formats', () => {
   it('has rules for every format', () => {
     expect(Object.keys(itmReportFormatRules).sort()).toEqual([...itmReportFormats].sort());
     expect(itmReportFormatRules.standard.eventsAnswer).toBe('mark');
-    expect(itmReportFormatRules.timis).toEqual({
-      file: 'xlsx',
-      eventsAnswer: 'count',
-      cause: 'text',
-    });
-    expect(itmReportFormatRules.caras_severin.cause).toBe('code');
+    expect(itmReportFormatRules.timis).toEqual({ file: 'xlsx', eventsAnswer: 'count' });
   });
 });
 

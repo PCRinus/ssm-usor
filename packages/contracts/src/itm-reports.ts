@@ -124,17 +124,17 @@ export function offeredItmReportFormats(countyCode: CountyCode | null): ItmRepor
 /**
  * How a format fills the cells the formats disagree on. `eventsAnswer`: `count` writes the counts
  * of cols. 6 and 7 and sums them in the TOTAL row; `mark` writes an X under Da or Nu and leaves
- * those TOTAL cells out. `cause`: the FIAM's causes as their text, or as their codes.
+ * those TOTAL cells out.
  */
 export const itmReportFormatRules: Record<
   ItmReportFormat,
-  { file: 'docx' | 'xlsx'; eventsAnswer: 'count' | 'mark'; cause: 'text' | 'code' }
+  { file: 'docx' | 'xlsx'; eventsAnswer: 'count' | 'mark' }
 > = {
-  standard: { file: 'docx', eventsAnswer: 'mark', cause: 'text' },
-  timis: { file: 'xlsx', eventsAnswer: 'count', cause: 'text' },
-  bihor: { file: 'xlsx', eventsAnswer: 'count', cause: 'text' },
-  caras_severin: { file: 'docx', eventsAnswer: 'mark', cause: 'code' },
-  brasov: { file: 'docx', eventsAnswer: 'mark', cause: 'text' },
+  standard: { file: 'docx', eventsAnswer: 'mark' },
+  timis: { file: 'xlsx', eventsAnswer: 'count' },
+  bihor: { file: 'xlsx', eventsAnswer: 'count' },
+  caras_severin: { file: 'docx', eventsAnswer: 'mark' },
+  brasov: { file: 'docx', eventsAnswer: 'mark' },
 };
 
 export type ItmReportColumnKind = 'text' | 'count' | 'hours';
