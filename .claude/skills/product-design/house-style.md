@@ -26,6 +26,7 @@ Source: `packages/design-tokens/src/tokens.css`; dashboard tokens, and the app's
 | `--dashboard-panel` | #eef5dc, border #d3e5a6 | the one lime panel: white tiles with solid lime badges |
 
 - Fields sit on white (`bg-card`): their border is 3:1 on white but not on cream.
+- The header search box is drawn as a field (white, `--input` edge) at the header's 36 px, so it reads as a place to type against the white header and the cream pages.
 - Row rules are lighter than section edges: `--row-rule` between rows, `--border` for the white block around them.
 - The table header keeps the sage fill; only its text is darker (#33413b), still lighter than the forest cell values.
 - Amber text is #8a5a00 (5.3:1 on the amber tint); the older #66470a read brown.
