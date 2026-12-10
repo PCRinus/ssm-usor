@@ -1,5 +1,6 @@
 import {
   countOf,
+  isDerivedItmReportColumn,
   type ItmReport,
   itmReportColumnByKey,
   type ItmReportColumnKey,
@@ -179,6 +180,8 @@ export function ReportTable({
               >
                 {frozen ? (
                   <CellContent report={report} row={row} column={column.key} frozen />
+                ) : isDerivedItmReportColumn(report.format, column.key) ? (
+                  <CellContent report={report} row={row} column={column.key} frozen={false} />
                 ) : (
                   <button
                     type="button"

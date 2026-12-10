@@ -10,6 +10,8 @@ const reasons: Record<string, string> = {
   [itmReportErrorReasons.formatNotOffered]: 'Modelul ales nu mai este oferit pentru sediul tău.',
   [itmReportErrorReasons.clientNotInReport]:
     'Clientul nu mai este printre cei ai semestrului. Reîncarcă pagina.',
+  [itmReportErrorReasons.columnDerived]:
+    'În modelul ales, coloana Nu urmează coloana Da și nu se completează de mână. Reîncarcă pagina.',
   pdf_unavailable:
     'Serviciul care face PDF-ul nu răspunde acum. Încearcă din nou peste câteva momente.',
   template_missing: 'Modelul raportului nu este disponibil acum. Încearcă din nou mai târziu.',

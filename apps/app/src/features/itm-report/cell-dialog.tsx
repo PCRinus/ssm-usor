@@ -28,6 +28,7 @@ import {
   columnRule,
   columnTitle,
   controlTypesTimis,
+  editableValue,
   formatValue,
   hoursUnit,
   invalidValue,
@@ -71,7 +72,7 @@ function CellForm({
   const update = useUpdateItmReport(report.semester);
   const cell = row.cells[column];
   const { kind, number } = itmReportColumnByKey[column];
-  const [text, setText] = useState(formatValue(kind, cell.value) ?? '');
+  const [text, setText] = useState(editableValue(cell.value));
   const [invalid, setInvalid] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const busy = update.isPending;

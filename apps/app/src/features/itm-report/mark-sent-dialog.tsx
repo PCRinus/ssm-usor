@@ -16,7 +16,7 @@ import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
-import { isoToDate, todayIso } from '@/lib/dates';
+import { isoToDate, romanianTodayIso } from '@/lib/dates';
 
 import { useMarkItmReportSent } from './api';
 import { reportFailure } from './failures';
@@ -39,7 +39,7 @@ export function MarkSentDialog({
 
 function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => void }) {
   const mark = useMarkItmReportSent(report.semester);
-  const [sentOn, setSentOn] = useState(todayIso());
+  const [sentOn, setSentOn] = useState(romanianTodayIso());
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [invalidDate, setInvalidDate] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -49,7 +49,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (isoToDate(sentOn) === undefined || sentOn < firstDay || sentOn > todayIso()) {
+    if (isoToDate(sentOn) === undefined || sentOn < firstDay || sentOn > romanianTodayIso()) {
       setInvalidDate(true);
       return;
     }
@@ -94,7 +94,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
               testId="itm-report-sent-on"
               value={sentOn}
               min={firstDay}
-              max={todayIso()}
+              max={romanianTodayIso()}
               disabled={busy}
               invalid={invalidDate}
               describedBy={invalidDate ? 'itm-report-sent-on-error' : undefined}

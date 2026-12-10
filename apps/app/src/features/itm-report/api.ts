@@ -29,7 +29,8 @@ export function useItmReports() {
   const { request, ready, key } = useApi();
   return useListItmReports({
     request,
-    query: { queryKey: key(getListItmReportsQueryKey()), enabled: ready },
+    // Computed from the organization and its clients, which other screens change.
+    query: { queryKey: key(getListItmReportsQueryKey()), enabled: ready, staleTime: 0 },
   });
 }
 
@@ -39,7 +40,11 @@ export function useItmReport(semester: ItmReportSemester | null) {
   const half = semester?.half ?? 1;
   return useGetItmReport(year, half, {
     request,
-    query: { queryKey: key(getGetItmReportQueryKey(year, half)), enabled: ready && !!semester },
+    query: {
+      queryKey: key(getGetItmReportQueryKey(year, half)),
+      enabled: ready && !!semester,
+      staleTime: 0,
+    },
   });
 }
 

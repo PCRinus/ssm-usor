@@ -203,6 +203,7 @@ describe('the semi-annual report to the ITM', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('shows an owner the draft with its deadline, header, sources and overrides', async () => {
@@ -296,6 +297,90 @@ describe('the semi-annual report to the ITM', () => {
       { cells: [{ action: 'set', clientId: brutarie, column: 'hours', value: 4.5 }] },
       { cells: [{ action: 'reset', clientId: logistic, column: 'hours' }] },
     ]);
+  });
+
+  it('starts the editor from hours without a thousands dot, and reads one typed', async () => {
+    const report = reportRecord();
+    report.rows[1]!.cells.hours = {
+      value: 1000,
+      computed: 10,
+      source: '5 instruiri, 10 h',
+      overridden: true,
+    };
+    mockReport({ report });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ore alocate, Logistic Fructe Vest S.A.' })
+    );
+    const dialog = await screen.findByTestId('itm-report-cell-dialog');
+    const input = within(dialog).getByTestId<HTMLInputElement>('itm-report-cell-value');
+    expect(input.value).toBe('1000');
+    await user.click(within(dialog).getByTestId('itm-report-cell-save'));
+    await waitFor(() => expect(screen.queryByTestId('itm-report-cell-dialog')).toBeNull());
+    expect(requestsTo(reportPath, 'PATCH')).toHaveLength(0);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Ore alocate, Logistic Fructe Vest S.A.' })
+    );
+    const again = await screen.findByTestId('itm-report-cell-dialog');
+    const typed = within(again).getByTestId('itm-report-cell-value');
+    await user.clear(typed);
+    await user.type(typed, '1.200,5');
+    await user.click(within(again).getByTestId('itm-report-cell-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(reportPath, 'PATCH')).toEqual([
+        { cells: [{ action: 'set', clientId: logistic, column: 'hours', value: 1200.5 }] },
+      ])
+    );
+  });
+
+  it('starts the editor from hours with a decimal as a comma and no thousands dot', async () => {
+    const report = reportRecord();
+    report.rows[1]!.cells.hours = {
+      value: 1200.5,
+      computed: 10,
+      source: '5 instruiri, 10 h',
+      overridden: true,
+    };
+    mockReport({ report });
+    mount();
+    const user = userEvent.setup();
+
+    await screen.findByTestId('itm-report-state');
+    expect(within(rowOf('Logistic')).getByTestId('itm-report-cell-hours').textContent).toContain(
+      '1.200,5'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Ore alocate, Logistic Fructe Vest S.A.' })
+    );
+    const dialog = await screen.findByTestId('itm-report-cell-dialog');
+    expect(within(dialog).getByTestId<HTMLInputElement>('itm-report-cell-value').value).toBe(
+      '1200,5'
+    );
+    await user.click(within(dialog).getByTestId('itm-report-cell-save'));
+    await waitFor(() => expect(screen.queryByTestId('itm-report-cell-dialog')).toBeNull());
+    expect(requestsTo(reportPath, 'PATCH')).toHaveLength(0);
+  });
+
+  it('reads the report again each time it is shown, since other screens change what it counts', async () => {
+    mockReport();
+    const runtime = mount();
+
+    await screen.findByTestId('itm-report-state');
+
+    const reports = runtime.queryClient
+      .getQueryCache()
+      .findAll()
+      .filter(
+        (query) =>
+          query.state.data !== undefined &&
+          JSON.stringify(query.queryKey).includes('/organization/itm-reports')
+      );
+    expect(reports).toHaveLength(2);
+    for (const query of reports) expect(query.isStale()).toBe(true);
   });
 
   it('offers the control types of ITM Timiș for col. 16', async () => {
@@ -442,11 +527,37 @@ describe('the semi-annual report to the ITM', () => {
     const cafeneaRow = rowOf('Cafeneaua');
     expect(within(cafeneaRow).getByTestId('itm-report-cell-eventsYes').textContent).toBe('—');
     expect(within(cafeneaRow).getByTestId('itm-report-cell-eventsNo').textContent).toBe('X');
+    expect(
+      screen.queryByRole('button', { name: 'Evenimente: Nu, Cafeneaua Bega Lounge S.R.L.' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Evenimente: Da, Cafeneaua Bega Lounge S.R.L.' })
+    ).toBeTruthy();
     expect(screen.getByTestId('itm-report-total-eventsYes').textContent).toBe('');
     expect(screen.getByTestId('itm-report-total-eventsNo').textContent).toBe('');
 
     await user.selectOptions(screen.getByTestId('itm-report-format'), 'timis');
     await waitFor(() => expect(bodiesOf(reportPath, 'PATCH')).toEqual([{ format: null }]));
+  });
+
+  it('takes today as the Romanian day, wherever the browser is', async () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    vi.setSystemTime(new Date('2027-01-15T22:30:00Z'));
+    mockReport();
+    mount();
+    const user = userEvent.setup();
+
+    const state = await screen.findByTestId('itm-report-state');
+    expect(state.textContent).toContain('termenul a trecut pe 15 ianuarie 2027');
+    await user.click(screen.getByTestId('itm-report-mark-sent'));
+    const dialog = await screen.findByTestId('itm-report-sent-dialog');
+    await user.click(within(dialog).getByTestId('itm-report-sent-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(`${reportPath}/sent`, 'POST')).toEqual([
+        { sentOn: '2027-01-16', registrationNumber: null },
+      ])
+    );
   });
 
   it('downloads the PDF for signing', async () => {

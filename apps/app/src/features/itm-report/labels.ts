@@ -123,6 +123,16 @@ export function formatValue(kind: ItmReportColumnKind, value: string | number | 
 
 export const hoursUnit = (value: number) => `${hoursFormat.format(value)} h`;
 
+/** What the editor starts from: a decimal comma and no grouping, so it parses back as it is. */
+export function editableValue(value: string | number | null) {
+  if (value === null) return '';
+  return typeof value === 'number' ? String(value).replace('.', ',') : value;
+}
+
+// A dot before exactly three digits groups thousands, as the table shows them; a decimal has at
+// most one digit, so "1.000" can only be a thousand.
+const groupedNumber = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/;
+
 /** What an owner typed, as the column takes it; undefined when it does not fit. */
 export function parseValue(
   kind: ItmReportColumnKind,
@@ -131,7 +141,10 @@ export function parseValue(
   const trimmed = text.trim();
   if (trimmed === '') return null;
   if (kind === 'text') return trimmed.length <= 2000 ? trimmed : undefined;
-  const normalized = trimmed.replace(',', '.');
+  const normalized = (groupedNumber.test(trimmed) ? trimmed.replaceAll('.', '') : trimmed).replace(
+    ',',
+    '.'
+  );
   if (kind === 'count') {
     if (!/^\d+$/.test(normalized)) return undefined;
     const count = Number(normalized);

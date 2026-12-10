@@ -23,7 +23,7 @@ import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { whiteBlock } from '@/components/page-spacing';
 import { SectionCard } from '@/components/section-card';
-import { formatRomanianDay, todayIso } from '@/lib/dates';
+import { formatRomanianDay, romanianTodayIso } from '@/lib/dates';
 
 import { AddClientDialog } from './add-client-dialog';
 import {
@@ -342,7 +342,7 @@ function StateBlock({
   const [downloading, setDownloading] = useState<ItmReportFileOutput | null>(null);
   const itm = itmOf(report.header.countyCode);
   const fileKind = fileKindLabel(report.format);
-  const overdue = todayIso() > report.deadline;
+  const overdue = romanianTodayIso() > report.deadline;
   const sent = report.state === 'sent';
 
   async function download(output: ItmReportFileOutput) {
