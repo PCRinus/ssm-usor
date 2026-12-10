@@ -522,7 +522,7 @@ function StateBlock({
   } else if (stage === 'stopped') {
     state = (
       <>
-        <span className="font-semibold">Ciornă</span> · {deadline}
+        <span className="font-semibold">De semnat pe hârtie</span> · {deadline}
       </>
     );
     note =

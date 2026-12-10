@@ -1096,6 +1096,8 @@ describe('signing the report in the app', () => {
     const restart = await screen.findByTestId('itm-report-start-open');
     expect(restart.textContent).toBe('Pornește din nou semnarea');
     expect(restart.dataset.variant).toBe('default');
+    expect(screen.getByTestId('itm-report-state').textContent).toContain('De semnat pe hârtie');
+    expect(screen.getByTestId('itm-report-state').textContent).not.toContain('Ciornă');
     expect(screen.getByTestId('itm-report-state-note').textContent).toContain(
       'Niciun semnatar nu mai așteaptă să semneze în aplicație.'
     );
