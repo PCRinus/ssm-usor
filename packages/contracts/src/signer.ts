@@ -83,12 +83,34 @@ export type BeginSignatureResult = {
   sessionToken: string;
 };
 
+/** A signature field to add under a label the page prints, as a PDF converted from a workbook needs. */
+export type LabelledSignatureField = {
+  name: string;
+  /** The label's text as printed; its whitespace is not compared. The last place it stands is used. */
+  label: string;
+  /** In points; the field is centred under the label, on the label's page. */
+  width: number;
+  height: number;
+};
+
 export interface SignerService {
   /**
    * Turns the named text fields of a PDF form into signature fields of the same rectangle,
    * for a sheet whose signature cells LibreOffice exported as text fields. Unknown names reject.
    */
   prepareSheet(pdf: ArrayBuffer, signatureFields: string[]): Promise<ArrayBuffer>;
+  /**
+   * Adds empty signature fields under the labels, as an incremental update. Rejects with
+   * `signer_failed:label_not_found` when a label is not in the PDF, and with
+   * `signer_failed:no_room_for_signature` when a field would cross `bottomMargin` (points from the
+   * foot of the page) or cover text under the label: the caller lays the document out again with
+   * the signatures on a page of their own.
+   */
+  addSignatureFields(
+    pdf: ArrayBuffer,
+    fields: LabelledSignatureField[],
+    bottomMargin: number
+  ): Promise<ArrayBuffer>;
   /**
    * Fills text fields as an incremental update, so that earlier signatures stay valid. Unknown
    * names reject, and so does a field that a signature's lock covers, with

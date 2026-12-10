@@ -85,6 +85,7 @@ const files = {
 const convertForm = vi.fn<(docx: Uint8Array) => Promise<Uint8Array>>();
 const signer = {
   prepareSheet: vi.fn<(pdf: ArrayBuffer, fields: string[]) => Promise<ArrayBuffer>>(),
+  addSignatureFields: vi.fn(async (pdf: ArrayBuffer) => pdf),
   fillFields: vi.fn<(pdf: ArrayBuffer, values: Record<string, string>) => Promise<ArrayBuffer>>(),
   beginSignature: vi.fn(),
   finishSignature: vi.fn(),

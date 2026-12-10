@@ -10,7 +10,7 @@ from pydantic.alias_generators import to_camel
 from pyhanko.pdf_utils.layout import LayoutError
 from pyhanko.pdf_utils.misc import FormFillingError, PdfError
 
-from . import forms, signing, stamp, validation
+from . import forms, labels, signing, stamp, validation
 from .errors import SignerError
 
 # An untrusted chain is the expected case here (the app is its own authority), and pyHanko logs
@@ -28,6 +28,19 @@ class Body(BaseModel):
 class PrepareSheet(Body):
     pdf: str
     signature_fields: list[str] = Field(min_length=1)
+
+
+class LabelledField(Body):
+    name: str = Field(min_length=1, max_length=120)
+    label: str = Field(min_length=1, max_length=200)
+    width: float = Field(gt=0, le=1000)
+    height: float = Field(gt=0, le=1000)
+
+
+class AddSignatureFields(Body):
+    pdf: str
+    fields: list[LabelledField] = Field(min_length=1, max_length=10)
+    bottom_margin: float = Field(ge=0, le=500)
 
 
 class Fill(Body):
@@ -106,6 +119,16 @@ async def health() -> dict:
 @app.post('/prepare-sheet')
 def prepare_sheet(body: PrepareSheet) -> dict:
     pdf = forms.prepare_sheet(decode('pdf', body.pdf), body.signature_fields)
+    return {'pdf': encode(pdf)}
+
+
+@app.post('/add-signature-fields')
+def add_signature_fields(body: AddSignatureFields) -> dict:
+    pdf = labels.add_signature_fields(
+        decode('pdf', body.pdf),
+        [labels.LabelledField(f.name, f.label, f.width, f.height) for f in body.fields],
+        body.bottom_margin,
+    )
     return {'pdf': encode(pdf)}
 
 

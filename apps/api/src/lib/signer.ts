@@ -31,6 +31,8 @@ export const signerRefusals = [
   'locked_field',
   'unknown_fields',
   'cannot_certify',
+  'label_not_found',
+  'no_room_for_signature',
 ] as const;
 export type SignerRefusal = (typeof signerRefusals)[number] | 'signer_refused';
 
@@ -39,6 +41,8 @@ const refusalMessages: Record<SignerRefusal, string> = {
   locked_field: 'A signature on the sheet locks a field this change would fill.',
   unknown_fields: 'The sheet has no such field.',
   cannot_certify: 'The sheet is certified already.',
+  label_not_found: 'The document has no label to put a signature field under.',
+  no_room_for_signature: 'The document has no room for a signature field under its label.',
   signer_refused: 'The signing service refused the document.',
 };
 
@@ -90,6 +94,8 @@ export function createSigner(c: Context<ApiEnv>): SignerService | null {
 
   return {
     prepareSheet: (pdf, fields) => guarded(() => service.prepareSheet(pdf, fields)),
+    addSignatureFields: (pdf, fields, bottomMargin) =>
+      guarded(() => service.addSignatureFields(pdf, fields, bottomMargin)),
     fillFields: (pdf, values) => guarded(() => service.fillFields(pdf, values)),
     beginSignature: (pdf, options) => guarded(() => service.beginSignature(pdf, options)),
     finishSignature: (prepared, token, signature) =>

@@ -4,6 +4,7 @@ import {
   type BeginSignatureResult,
   extractorOverHttp,
   type ExtractorService,
+  type LabelledSignatureField,
   type PdfService,
   type PdfText,
   type SignatureValidation,
@@ -99,6 +100,14 @@ export class Pdf
 
   async prepareSheet(pdf: ArrayBuffer, signatureFields: string[]): Promise<ArrayBuffer> {
     return this.signer().prepareSheet(pdf, signatureFields);
+  }
+
+  async addSignatureFields(
+    pdf: ArrayBuffer,
+    fields: LabelledSignatureField[],
+    bottomMargin: number
+  ): Promise<ArrayBuffer> {
+    return this.signer().addSignatureFields(pdf, fields, bottomMargin);
   }
 
   async fillFields(pdf: ArrayBuffer, values: Record<string, string>): Promise<ArrayBuffer> {
