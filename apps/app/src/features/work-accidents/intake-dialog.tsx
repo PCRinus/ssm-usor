@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
@@ -177,10 +178,10 @@ function IntakeForm({
     >
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center justify-center gap-1 sm:justify-start">
+          <DialogTitleRow>
             <DialogTitle>Anunță un eveniment</DialogTitle>
             <HelpLink topic="accidente.prezentare" label="Ajutor: Anunță un eveniment" />
-          </div>
+          </DialogTitleRow>
           <DialogDescription>
             Completezi acum ce se știe; restul adaugi pe parcurs.
           </DialogDescription>

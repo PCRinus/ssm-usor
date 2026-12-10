@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -74,10 +75,10 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
     >
       <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center justify-center gap-1 sm:justify-start">
+          <DialogTitleRow>
             <DialogTitle>Marchează ca trimis</DialogTitle>
             <HelpLink topic="organizatie.raport-itm-trimis" label="Ajutor: Marcat ca trimis" />
-          </div>
+          </DialogTitleRow>
           <DialogDescription>
             De acum valorile raportului nu se mai schimbă singure. Poți anula oricând.
           </DialogDescription>

@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -120,13 +121,13 @@ function CellForm({
     >
       <form onSubmit={save} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center justify-center gap-1 sm:justify-start">
+          <DialogTitleRow>
             <DialogTitle>{columnTitle(column)}</DialogTitle>
             <HelpLink
               topic="organizatie.raport-itm-coloane"
               label="Ajutor: De unde vine fiecare coloană"
             />
-          </div>
+          </DialogTitleRow>
           <DialogDescription>
             {row.cells.beneficiary.value} · coloana {number}
           </DialogDescription>

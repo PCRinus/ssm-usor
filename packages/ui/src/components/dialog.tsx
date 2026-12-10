@@ -60,7 +60,7 @@ function DialogContent({
           'has-data-[slot=dialog-body]:flex has-data-[slot=dialog-body]:flex-col has-data-[slot=dialog-body]:overflow-hidden has-data-[slot=dialog-body]:[&>form]:flex has-data-[slot=dialog-body]:[&>form]:min-h-0 has-data-[slot=dialog-body]:[&>form]:flex-col',
           // A phone centres the header, so its title keeps clear of the close button on both sides.
           showCloseButton &&
-            '[&_[data-slot=dialog-header]>[data-slot=dialog-title]]:px-6 sm:[&_[data-slot=dialog-header]>[data-slot=dialog-title]]:pl-0',
+            '[&_[data-slot=dialog-header]>[data-slot=dialog-title]]:px-6 sm:[&_[data-slot=dialog-header]>[data-slot=dialog-title]]:pl-0 [&_[data-slot=dialog-header]>[data-slot=dialog-title-row]]:px-6 sm:[&_[data-slot=dialog-header]>[data-slot=dialog-title-row]]:pl-0',
           className
         )}
         {...props}
@@ -85,6 +85,16 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-header"
       className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      {...props}
+    />
+  );
+}
+
+function DialogTitleRow({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-title-row"
+      className={cn('flex items-center justify-center gap-1 sm:justify-start', className)}
       {...props}
     />
   );
@@ -144,5 +154,6 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
+  DialogTitleRow,
   DialogTrigger,
 };
