@@ -23,6 +23,7 @@ import { fillWorkbook, type WorkbookValue } from './xlsx';
 export const wordReportTypeKeys = {
   standard: 'itm_semiannual_report',
   caras_severin: 'itm_semiannual_report_caras_severin',
+  brasov: 'itm_semiannual_report_brasov',
 } as const satisfies Partial<Record<ItmReportFormat, string>>;
 
 type WordFormat = keyof typeof wordReportTypeKeys;
@@ -171,10 +172,9 @@ async function reportFile(report: ItmReportDocument, services: ItmReportServices
   const extension = itmReportFormatRules[format].file;
   if (format === 'timis') return { bytes: timisWorkbook(report), extension };
   if (format === 'bihor') return { bytes: bihorWorkbook(report), extension };
-  const wordFormat = format === 'caras_severin' ? format : 'standard';
-  const typeKey = wordReportTypeKeys[wordFormat];
+  const typeKey = wordReportTypeKeys[format];
   const template = await services.readWordTemplate(typeKey);
-  const { bytes } = merge(template, wordData(report, wordFormat), typeKey);
+  const { bytes } = merge(template, wordData(report, format), typeKey);
   return { bytes, extension };
 }
 

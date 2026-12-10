@@ -47,6 +47,10 @@ SIGNATURE_LABELS = {
         'holder': ['Titularul certificatului*2),'],
         'head': ['Conducătorul serviciului extern de prevenire şi protecţie*3),'],
     },
+    'brasov': {
+        'holder': ['Titularul certificatului:*3)'],
+        'head': ['Conducătorul serviciului extern de prevenire şi protecţie,*4)'],
+    },
 }
 
 ROW_FIELDS = [
@@ -932,11 +936,120 @@ def caras_body():
     footnotes = [line(note, size=9, keep=index < len(notes) - 1) for index, note in enumerate(notes)]
     return ''.join(header) + caras_table() + ''.join(signatures) + ''.join(footnotes)
 
+# Report columns 0–17 in the Brașov form's order; its own widths leave cols. 3–5 too narrow for a
+# CAEN code, so these are redrawn for whole words in the headings.
+BRASOV_WIDTHS = [450, 1300, 1450, 520, 520, 520, 500, 500, 860, 860, 860, 1060, 1060, 1300, 1100, 600, 1050]
+BRASOV_WIDTHS.append(TEXT_WIDTH - sum(BRASOV_WIDTHS))
+
+
+def brasov_table():
+    w = BRASOV_WIDTHS
+
+    def cell(width, text='', **options):
+        return w_cell(width, text, **options)
+
+    first = [
+        cell(w[0], 'Nr\nCrt', merge='restart'),
+        cell(w[1], 'Activitatea desfăşurată\n*2)', merge='restart'),
+        cell(w[2], 'Beneficiarul', merge='restart'),
+        cell(sum(w[3:14]), 'Date referitoare la beneficiar', span=11),
+        cell(sum(w[14:16]), 'Date referitoare la furnizor', span=2),
+        cell(w[16], 'Informaţii referitoare la controale ale inspectorilor de muncă', merge='restart'),
+        cell(w[17], 'Obs', merge='restart'),
+    ]
+    second = (
+        [cell(w[index], merge='continue') for index in range(3)]
+        + [cell(w[3 + index], label, merge='restart') for index, label in enumerate('ABC')]
+        + [cell(sum(w[6:8]), 'Dacă s-au înregistrat evenimente', span=2),
+           cell(sum(w[8:14]), 'Tipul evenimentelor', span=6),
+           cell(w[14], 'Persoana care a efectuat activitatea', merge='restart'),
+           cell(w[15], 'Timp alocat', merge='restart'),
+           cell(w[16], merge='continue'), cell(w[17], merge='continue')]
+    )
+    third = (
+        [cell(w[index], merge='continue') for index in range(6)]
+        + [cell(w[6 + index], label) for index, label in enumerate([
+            'Da', 'Nu', 'Accidente uşoare', 'Accidente de muncă', 'Accidente de traseu', 'Incidente periculoase',
+            'Îmbolnăviri profesionale', 'Cauza evenimentului'])]
+        + [cell(w[index], merge='continue') for index in range(14, 18)]
+    )
+    # The form numbers the columns up to the controls, 16, and leaves Obs without a number.
+    numbers = [cell(w[index], str(index) if index < 17 else '') for index in range(18)]
+    client = [
+        cell(w[index], word_rows_cell(f'{{{{{field}}}}}', index, WORD_ROW_FIELDS),
+             align='left' if field in ('activities', 'beneficiary', 'cause', 'people', 'controls', 'remarks')
+             else 'center', valign='top')
+        for index, field in enumerate(WORD_ROW_FIELDS)
+    ]
+    totals = (
+        [cell(sum(w[0:8]), 'TOTAL:', span=8, align='right')]
+        + [cell(w[8 + index], f'{{{{totals.{field}}}}}') for index, field in enumerate([
+            'minorAccidents', 'workAccidents', 'commuteAccidents', 'dangerousIncidents', 'occupationalDiseases'])]
+        + [cell(w[13], '-')]
+        + [cell(w[14], '{{totals.people}}'), cell(w[15], '{{totals.hours}}'), cell(w[16]), cell(w[17])]
+    )
+    return w_table(w, [
+        w_row(first, head=True),
+        w_row(second, head=True),
+        w_row(third, head=True),
+        w_row(numbers, head=True),
+        w_row(client),
+        w_row(totals),
+    ])
+
+
+def brasov_body():
+    def run(text, size=11, bold=False):
+        return w_run(text, size, bold)
+
+    def line(content, **options):
+        return w_paragraph(content, size=options.pop('size', 11), **options)
+
+    right = [('right', TEXT_WIDTH)]
+    header = [
+        line(run('Denumirea: {{header.serviceName}}') + w_tab() + run('Anexa nr. 10 la HG 1425/2006'), tabs=right),
+        line(run('Sediu: {{header.address}}, {{header.locality}}, județul {{header.county}}') + w_tab()
+             + run('Nr. {{header.reportNumber}}/{{header.reportDate}} *1)'), tabs=right),
+        line(run('Cod poștal: {{header.postalCode}},  Telefon: {{header.phone}}')),
+        line(run('CUI: {{header.cui}}')),
+        line(run('Nr. înregistrare în Registrul Comerțului: {{header.tradeRegisterNumber}}')),
+        line(run('Certificat de abilitare nr. {{header.certificateNumber}} din {{header.certificateDate}}'),
+             after=240),
+        line(run('RAPORT DE ACTIVITATE SEMESTRIAL', 14), align='center', keep=True, size=14),
+        line(run('Semestrul {{semester.label}} / Anul {{semester.year}}'), align='center', after=200, keep=True),
+    ]
+    notes = [
+        'Semnificația coloanelor din tabel este următoarea:',
+        'A = profilul de activitate',
+        'B = Numărul total de salariați',
+        'C = Numărul de participanți la activitatea desfășurată',
+        '*1) Numărul de înregistrare la emitent',
+        '*2) Se vor completa activitățile de prevenire și protecție desfășurate, dintre cele prevăzute la art. 15 din '
+        'normele metodologice',
+        '*3) Se va specifica funcția, numele și prenumele reprezentantului legal sau titularului și va purta '
+        'semnătura și ștampila',
+        '*4) Numele și prenumele conducătorului și semnătura',
+    ]
+    legend = [line(run(note, 10), keep=True, size=10, before=200 if index == 0 else 0)
+              for index, note in enumerate(notes)]
+    labels = SIGNATURE_LABELS['brasov']
+    # Tabs rather than a table, as in the standard: the signatures stay with the legend above them.
+    stops = [('center', TEXT_WIDTH // 4), ('center', TEXT_WIDTH * 3 // 4)]
+    signatures = [
+        line(w_tab() + run(labels['holder'][0]) + w_tab() + run(labels['head'][0]), before=240, keep=True,
+             tabs=stops),
+        line(w_tab() + run('{{header.legalRepresentative}}') + w_tab() + run('{{header.headOfServiceName}}'),
+             before=480, tabs=stops),
+    ]
+    return ''.join(header) + brasov_table() + ''.join(legend) + ''.join(signatures)
+
 
 def main():
     word_document('itm_semiannual_report.docx', report_body(), font='Arial', family='swiss', margins=(MARGIN,) * 4)
     word_document('itm_semiannual_report_caras_severin.docx', caras_body(), font=TIMES, family='roman',
                   margins=CARAS_MARGINS)
+    word_document('itm_semiannual_report_brasov.docx', brasov_body(), font='Arial', family='swiss',
+                  margins=(MARGIN,) * 4)
     write_module({'timis': workbook(timis_sheet()), 'bihor': workbook(bihor_sheet())})
 
 

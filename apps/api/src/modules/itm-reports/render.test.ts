@@ -95,13 +95,6 @@ describe('the standard report', () => {
     expect(text).toMatch(/\|Administrator$/);
   });
 
-  it('stands in for the Brașov format, which is not built yet', async () => {
-    const given = services();
-    const rendered = await renderItmReport(report('brasov'), 'file', given);
-    expect(given.readWordTemplate).toHaveBeenCalledWith('itm_semiannual_report');
-    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
-  });
-
   it('goes to PDF through the Word converter', async () => {
     const given = services();
     const rendered = await renderItmReport(report('standard'), 'pdf', given);
@@ -123,6 +116,15 @@ describe('the Caraș-Severin report', () => {
     expect(documentText(rendered.bytes)).toContain(
       '|1:/NU:6:14;2:DA/:12,5:38;3:/NU:2:6;4:/NU::3;|'
     );
+  });
+});
+
+describe('the Brașov report', () => {
+  it('is its own Word template, with an X under Da or Nu', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('brasov'), 'file', given);
+    expect(given.readWordTemplate).toHaveBeenCalledWith('itm_semiannual_report_brasov');
+    expect(documentText(rendered.bytes)).toContain('|1:/X:6:14;2:X/:12,5:38;3:/X:2:6;4:/X::3;|');
   });
 });
 

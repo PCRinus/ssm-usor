@@ -192,9 +192,9 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
       if (itmReportFormatRules[format].cause === 'textForOneEvent') {
         return `Pentru un singur eveniment, cauza scrisă în FIAM. Pentru mai multe, ${itm} cere aici „conform P.V. cercetare avizat și înregistrat”, cu numărul și data fiecărui proces-verbal.`;
       }
-      return format === 'standard'
-        ? 'Cauza producerii evenimentului, cum e scrisă în FIAM.'
-        : `${itm} cere aici cauza scrisă în FIAM.`;
+      return format === 'timis'
+        ? `${itm} cere aici cauza scrisă în FIAM.`
+        : 'Cauza producerii evenimentului, cum e scrisă în FIAM.';
     case 'controls':
       if (format === 'timis') return `${itm} cere aici tipul controlului din semestru:`;
       if (format === 'bihor') {

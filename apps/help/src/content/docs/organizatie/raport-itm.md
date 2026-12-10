@@ -69,14 +69,13 @@ Lista **Semestrul** din tab are ultimul semestru încheiat și semestrele pentru
 
 ## Modelul raportului
 
-Unele ITM-uri cer raportul pe un formular al lor. Toate păstrează cele 18 coloane ale anexei nr. 10, numerotate de la 0 la 17, dar diferă în antet, în felul în care se completează unele celule și în tipul fișierului. **Modelul raportului** îl alege aplicația după județul sediului din **Date firmă**, fiindcă acolo trimiți raportul:
+Unele ITM-uri cer raportul pe un formular al lor. Toate păstrează cele 18 coloane ale anexei nr. 10, în aceeași ordine, dar diferă în antet, în felul în care se completează unele celule și în tipul fișierului. **Modelul raportului** îl alege aplicația după județul sediului din **Date firmă**, fiindcă acolo trimiți raportul:
 
 - **ITM Timiș** (Excel), pentru un sediu în județul Timiș. E modelul pe care ITM Timiș îl trimite serviciilor, cu un rând pe client.
 - **ITM Bihor, Iași, Neamț** (Excel), pentru un sediu în județele Bihor, Iași sau Neamț. E formularul Excel pe care îl publică cele trei ITM-uri, cu antetul, coloanele și notele lui.
 - **ITM Caraș-Severin** (Word), pentru un sediu în județul Caraș-Severin. E formularul ITM Caraș-Severin, cu titlul „Raport de activitate pentru semestrul … anul …”, legenda tipurilor de evenimente și notele lui despre coloanele 1, 13 și 16.
+- **ITM Brașov, Covasna** (Word), pentru un sediu în județele Brașov sau Covasna. E formularul publicat de cele două ITM-uri, cu rândul „Semestrul … / Anul …” sub titlu, fără fax și fără data înregistrării la registrul comerțului în antet, și cu legenda coloanelor A, B și C. Coloanele sunt numerotate de la 0 la 16; coloana de observații nu are număr.
 - **Standard, anexa nr. 10** (Word), pentru toate celelalte județe. E anexa nr. 10 așa cum e în lege, cu nota de subsol \*2) în forma dată de H.G. nr. 955/2010 și cu două schimbări: coloana controalelor are numărul 16 (în imaginea anexei apare a doua oară cu numărul 15), iar sub titlu apare rândul „Semestrul … anul …”, ca raportul să spună ce perioadă acoperă.
-
-ITM-urile din Brașov și Covasna au și ele un formular propriu, care nu e încă în aplicație. Până atunci primești modelul standard, iar sub listă scrie că modelul propriu al ITM-ului tău nu e încă în aplicație.
 
 Poți alege oricând modelul standard în locul celui ales după județ. Fără județ în **Date firmă**, modelul e cel standard. Modelul se poate schimba până marchezi raportul ca trimis.
 
@@ -118,7 +117,7 @@ Numerele și denumirile coloanelor sunt cele din modelul standard. În tabelul d
 - **3. Profil.** Codul CAEN al clientului, cel de acum.
 - **4. Total salariați.** Lucrătorii clientului în ultima zi a semestrului: angajați până atunci și neplecați. Lucrătorii arhivați ca greșeli nu se numără. Aplicația nu știe care lucrători au contract individual de muncă, așa că numără lucrătorii înregistrați; corectezi unde contează.
 - **5. Participanți la instruire.** Lucrătorii, fiecare o singură dată, care au avut în semestru o instruire SSM, de orice fel, inclusiv cele de pe hârtie, sau un test SSM.
-- **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelul standard, un X la **Da** dacă au fost evenimente, altfel la **Nu**. X-ul de la **Nu** urmează coloana 6, așa că nu se scrie de mână: pentru un X la **Nu**, scrii 0 la **Da**. Modelul Caraș-Severin scrie cuvintele: DA la **Da** sau NU la **Nu**. În modelele Timiș și Bihor, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile celor două ITM-uri.
+- **6 și 7. Dacă s-au înregistrat evenimente: Da / Nu.** În modelele standard și Brașov, un X la **Da** dacă au fost evenimente, altfel la **Nu**. X-ul de la **Nu** urmează coloana 6, așa că nu se scrie de mână: pentru un X la **Nu**, scrii 0 la **Da**. Modelul Caraș-Severin scrie cuvintele: DA la **Da** sau NU la **Nu**. În modelele Timiș și Bihor, **Da** e suma coloanelor 8–12, iar **Nu** e mereu 0, cum cer instrucțiunile celor două ITM-uri.
 - **8–11. Evenimentele.** Din dosarele de accident ale clientului cu evenimentul produs în semestru și pe care clientul le înregistrează la el. Se numără dosarele, nu victimele:
   - **8. Accidente ușoare**: nicio victimă a clientului nu are urmări mai grave decât ușoare, iar cel puțin una are urmări ușoare (la celelalte, urmările pot să nu se știe încă);
   - **9. Accidente de muncă**: cel puțin o victimă are incapacitate temporară de muncă, invaliditate sau a decedat;
@@ -165,8 +164,8 @@ Anexa privind semnarea electronică și documentele de situații de urgență nu
 Aplicația nu ține evidența acestora, așa că le scrii tu:
 
 - **12. Boli profesionale**: numărul lor, la clientul la care au fost semnalate.
-- **13. Cauza producerii**, acolo unde accidentul nu are FIAM sau unde cauzele din FIAM nu sunt alese. Modelul standard cere cauza producerii evenimentului; ITM Timiș cere cauza scrisă în FIAM. ITM Bihor cere cauza pentru un eveniment, iar pentru mai multe, „conform P.V. cercetare avizat și înregistrat” cu numărul și data fiecărui proces-verbal. ITM Caraș-Severin cere codul cauzei, cu litera listei.
-- **16. Controale ITM**: în modelul standard, controalele ITM la client din semestru. ITM Timiș cere tipul controlului, iar fereastra ți-l oferă din lista lui: tematic, campanie, verificare măsuri, autorizări (L126, L319), determinări de noxe, sesizări, dosare de cercetare. ITM Bihor cere numărul și data procesului-verbal al ultimului control din ultimii 3 ani, cu numele inspectorului. ITM Caraș-Severin cere doar controalele din semestru, cu sancțiunile date.
+- **13. Cauza producerii**, acolo unde accidentul nu are FIAM sau unde cauzele din FIAM nu sunt alese. Modelul standard și cel al ITM Brașov cer cauza producerii evenimentului; ITM Timiș cere cauza scrisă în FIAM. ITM Bihor cere cauza pentru un eveniment, iar pentru mai multe, „conform P.V. cercetare avizat și înregistrat” cu numărul și data fiecărui proces-verbal. ITM Caraș-Severin cere codul cauzei, cu litera listei.
+- **16. Controale ITM**: în modelul standard și în cel al ITM Brașov, controalele ITM la client din semestru. ITM Timiș cere tipul controlului, iar fereastra ți-l oferă din lista lui: tematic, campanie, verificare măsuri, autorizări (L126, L319), determinări de noxe, sesizări, dosare de cercetare. ITM Bihor cere numărul și data procesului-verbal al ultimului control din ultimii 3 ani, cu numele inspectorului. ITM Caraș-Severin cere doar controalele din semestru, cu sancțiunile date.
 - **15. Timp alocat**: aplicația numără doar orele instruirilor. Adaugă timpul pentru evaluări, documente, controale, cercetarea accidentelor și celelalte activități.
 
 Verifică și coloanele calculate unde aplicația nu poate ști tot: **Total salariați**, **Activități desfășurate** la clienții cu celula goală și **Persoana care a efectuat activitatea**.

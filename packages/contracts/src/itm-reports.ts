@@ -96,6 +96,7 @@ export const builtItmReportFormats: readonly ItmReportFormat[] = [
   'timis',
   'bihor',
   'caras_severin',
+  'brasov',
 ];
 
 export const isBuiltItmReportFormat = (format: ItmReportFormat) =>

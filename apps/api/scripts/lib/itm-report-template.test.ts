@@ -95,3 +95,36 @@ describe('the Caraș-Severin report template', () => {
     expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
   });
 });
+
+describe('the Brașov report template', () => {
+  const brasov = templateOf('itm_semiannual_report_brasov');
+
+  it('prints the header without fax or trade-register date, every client, an X and the totals', async () => {
+    const report = { ...sampleReport, format: 'brasov' as const };
+    const text = documentText((await renderItmReport(report, 'file', services)).bytes);
+    expect(text).toContain('Denumirea: Exemplu Prevenție SRL');
+    expect(text).toContain('Anexa nr. 10 la HG 1425/2006');
+    expect(text).toContain('Nr. 118/08.07.2026 *1)');
+    expect(text).toContain('Cod poștal: 300100,  Telefon: 0256 000 111');
+    expect(text).not.toContain('Fax');
+    expect(text).toContain('Nr. înregistrare în Registrul Comerțului: J35/1000/2019');
+    expect(text).not.toContain('14.03.2019');
+    expect(text).toContain('Semestrul I / Anul 2026');
+    for (const row of sampleReport.rows) expect(text).toContain(row.values.beneficiary!);
+    expect(text).toContain('20,5');
+    expect(text).toContain('Radu Probescu');
+    expect(text).not.toContain('{{');
+  });
+
+  it('keeps the signature labels, the A–C legend and the controls column numbered 16', () => {
+    const text = documentText(brasov);
+    for (const line of Object.values(itmReportSignatureLabels.brasov).flat()) {
+      expect(text).toContain(line);
+    }
+    expect(text).toContain('A = profilul de activitate');
+    expect(text).toContain('Accidente de traseu');
+    expect(text).not.toContain('circulație');
+    expect(text).toMatch(/14\s*15\s*16\s*\{\{#rows\}\}/);
+    expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
+  });
+});

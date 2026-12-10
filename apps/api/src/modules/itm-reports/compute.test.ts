@@ -672,7 +672,7 @@ describe('the report', () => {
     );
     expect(report.header.organizationName).toBe('Safety');
     expect(report.header.missing).toEqual(['postalCode', 'email']);
-    expect(report).toMatchObject({ format: 'standard', countyFormat: 'brasov' });
+    expect(report).toMatchObject({ format: 'brasov', countyFormat: 'brasov' });
   });
 
   it('gives a report with no rows when no client was served', () => {
