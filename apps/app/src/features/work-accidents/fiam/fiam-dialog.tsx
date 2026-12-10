@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
@@ -590,12 +591,12 @@ export default function FiamForm({
     <DialogContent showCloseButton={!busy} data-testid={text.testId} className={text.width}>
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center gap-1">
+          <DialogTitleRow>
             <DialogTitle>{text.title}</DialogTitle>
             {kind === 'form' && (
               <HelpLink topic="accidente.coduri-fiam" label="Ajutor: Codurile din FIAM" />
             )}
-          </div>
+          </DialogTitleRow>
           <DialogDescription {...replayMask}>
             {kind === 'case'
               ? 'Se folosesc în toate formularele FIAM din dosar.'
