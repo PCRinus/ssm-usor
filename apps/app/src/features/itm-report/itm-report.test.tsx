@@ -779,10 +779,12 @@ function mockSigning({
     pendingSlot('legal_representative', holder),
     pendingSlot('head_of_service', head),
   ]),
+  refused,
 }: {
   report?: ItmReport;
   proposals?: ItmReportSigningProposal[];
   started?: ItmReport;
+  refused?: string;
 } = {}) {
   mockApi((init, { pathname }) => {
     const method = init?.method ?? 'GET';
@@ -790,7 +792,9 @@ function mockSigning({
     if (pathname === reportPath && method === 'GET') return Response.json({ report });
     if (pathname === `${reportPath}/signing/proposals`) return Response.json({ proposals });
     if (pathname === `${reportPath}/signing` && method === 'POST') {
-      return Response.json({ report: started });
+      return refused
+        ? Response.json({ code: 'conflict', message: 'Refused.', reason: refused }, { status: 409 })
+        : Response.json({ report: started });
     }
     if (pathname === `${reportPath}/file` || pathname === `${reportPath}/signing/file`) {
       return new Response(new Blob(['%PDF-1.7']), {
@@ -1048,6 +1052,24 @@ describe('signing the report in the app', () => {
     }
     expect(within(dialog).getByTestId('itm-report-start-paper-only')).toBeTruthy();
     expect(within(dialog).queryByTestId('itm-report-start-loses-signatures')).toBeNull();
+  });
+
+  it('says when both signed in the app while the owner was starting over', async () => {
+    mockSigning({
+      report: inSigning([paperSlot('legal_representative'), signedSlot('head_of_service', head)]),
+      refused: 'itm_report_signed',
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('itm-report-start-open'));
+    const dialog = await screen.findByTestId('itm-report-start-signing');
+    await waitFor(() => proposalRow(dialog, 'head_of_service'));
+    await user.click(within(dialog).getByTestId('itm-report-start-confirm'));
+
+    expect((await within(dialog).findByTestId('itm-report-start-error')).textContent).toBe(
+      'Între timp au semnat amândoi semnatarii, așa că semnarea nu mai pornește din nou. Reîncarcă pagina.'
+    );
   });
 
   it('starts over in place of the round it saw, naming the signers the organization has now', async () => {

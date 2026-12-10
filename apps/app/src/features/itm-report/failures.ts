@@ -14,6 +14,8 @@ const reasons: Record<string, string> = {
     'În modelul ales, coloana Nu urmează coloana Da și nu se completează de mână. Reîncarcă pagina.',
   [itmReportErrorReasons.signingStarted]:
     'Semnarea raportului a pornit deja și încă așteaptă o semnătură. Reîncarcă pagina.',
+  [itmReportErrorReasons.signed]:
+    'Între timp au semnat amândoi semnatarii, așa că semnarea nu mai pornește din nou. Reîncarcă pagina.',
   [itmReportErrorReasons.formatLocked]:
     'Modelul nu se poate schimba cât timp raportul e în semnare. Reîncarcă pagina.',
   [itmReportErrorReasons.slotUnmatched]:
