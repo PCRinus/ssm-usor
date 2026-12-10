@@ -17,32 +17,43 @@ export const getDashboardSummary: RouteHandler<typeof getDashboardSummaryRoute, 
   const db = createDataClient(c);
   const now = new Date();
 
-  const [summary, months, mySignatures, workAccidents, itmReport] = await Promise.all([
-    db
-      .from('dashboard_summary')
-      .select(summaryColumns)
-      .eq('organization_id', organizationId)
-      .maybeSingle(),
-    db.rpc('dashboard_employees_at_month_ends', { p_organization_id: organizationId }),
-    // The predicates of GET /me/signatures, so the count matches the signatures of the page it
-    // links to; the inner join drops, as that list does, a request on a client the caller may
-    // not read.
-    db
-      .from('signature_requests')
-      .select('id, clients!signature_requests_client_id_fkey!inner(id)', {
-        count: 'exact',
-        head: true,
-      })
-      .eq('signer_account_id', c.get('user').id)
-      .eq('organization_id', organizationId)
-      .in('slot', [...signatureListSlots])
-      .eq('state', 'pending'),
-    loadWorkAccidentTodos(db, organizationId, now),
-    role === 'owner' ? loadItmReportTodo(db, organizationId, now) : null,
-  ]);
+  const [summary, months, mySignatures, myItmReportSignatures, workAccidents, itmReport] =
+    await Promise.all([
+      db
+        .from('dashboard_summary')
+        .select(summaryColumns)
+        .eq('organization_id', organizationId)
+        .maybeSingle(),
+      db.rpc('dashboard_employees_at_month_ends', { p_organization_id: organizationId }),
+      // The predicates of GET /me/signatures, so the count matches the signatures of the page it
+      // links to; the inner join drops, as that list does, a request on a client the caller may
+      // not read.
+      db
+        .from('signature_requests')
+        .select('id, clients!signature_requests_client_id_fkey!inner(id)', {
+          count: 'exact',
+          head: true,
+        })
+        .eq('signer_account_id', c.get('user').id)
+        .eq('organization_id', organizationId)
+        .in('slot', [...signatureListSlots])
+        .eq('state', 'pending'),
+      db
+        .from('signature_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('signer_account_id', c.get('user').id)
+        .eq('organization_id', organizationId)
+        .not('itm_report_signing_id', 'is', null)
+        .eq('state', 'pending'),
+      loadWorkAccidentTodos(db, organizationId, now),
+      role === 'owner' ? loadItmReportTodo(db, organizationId, now) : null,
+    ]);
   if (summary.error) throw fromDatabaseError(summary.error, 'dashboard summary');
   if (months.error) throw fromDatabaseError(months.error, 'dashboard month ends');
   if (mySignatures.error) throw fromDatabaseError(mySignatures.error, 'my pending signatures');
+  if (myItmReportSignatures.error) {
+    throw fromDatabaseError(myItmReportSignatures.error, 'my pending report signatures');
+  }
 
   const row = summary.data;
   const count = (value: number | null | undefined) => value ?? 0;
@@ -53,7 +64,7 @@ export const getDashboardSummary: RouteHandler<typeof getDashboardSummaryRoute, 
   return c.json(
     {
       todo: {
-        mySignatures: count(mySignatures.count),
+        mySignatures: count(mySignatures.count) + count(myItmReportSignatures.count),
         draftsToIssue: count(row?.drafts_to_issue),
         clientsMissingData: count(row?.clients_missing_data),
         documentsBehind: count(row?.documents_behind),

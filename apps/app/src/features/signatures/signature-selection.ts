@@ -4,7 +4,11 @@ import type { SignatureListResponseItemsItem } from '@/api/generated/api';
 
 import type { SigningRequest } from './signature-format';
 
-export type SignatureRow = SignatureListResponseItemsItem;
+export type SignatureRow = Exclude<SignatureListResponseItemsItem, { kind: 'itm_report' }>;
+
+// The report's rows get their own place in the list with the report's screen (ADR 051).
+export const isSignatureRow = (item: SignatureListResponseItemsItem): item is SignatureRow =>
+  item.kind !== 'itm_report';
 export type SignatureWorker = SignatureRow['workers'][number];
 
 export interface ChosenRequest extends SigningRequest {

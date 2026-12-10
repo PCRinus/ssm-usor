@@ -1,8 +1,8 @@
 import {
+  frozenItmReportSchema,
   type ItmReport,
   type ItmReportOverrides,
   itmReportOverridesSchema,
-  itmReportSchema,
   type ItmReportSemester,
   type UpdateItmReportRequest,
 } from '@ssm-usor/contracts';
@@ -13,7 +13,7 @@ import { fromDatabaseError } from '../../lib/db';
 import { emptyOverrides, type StoredItmReport } from './compute';
 
 const storedColumns =
-  'format, report_number, report_date, overrides, frozen, frozen_at, sent_on, itm_registration_number';
+  'format, report_number, report_date, overrides, frozen, frozen_at, sent_on, itm_registration_number, updated_at';
 
 export async function readStoredReport(db: DataClient, { year, half }: ItmReportSemester) {
   const { data, error } = await db
@@ -42,11 +42,12 @@ export function toStored(row: StoredReportRow | null): StoredItmReport | null {
 export function frozenReport(row: StoredReportRow): ItmReport | null {
   if (!row.frozen) return null;
   return {
-    ...itmReportSchema.parse(row.frozen),
+    ...frozenItmReportSchema.parse(row.frozen),
     state: row.sent_on ? 'sent' : 'draft',
     sentOn: row.sent_on,
     registrationNumber: row.itm_registration_number,
     frozenAt: row.frozen_at,
+    signing: null,
   };
 }
 
@@ -86,3 +87,9 @@ export function changedOverrides(
 }
 
 export const asJson = (value: object) => value as NonNullable<Json>;
+
+export function frozenValues(report: ItmReport) {
+  const values: Partial<ItmReport> = { ...report };
+  delete values.signing;
+  return asJson(values);
+}

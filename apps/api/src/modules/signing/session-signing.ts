@@ -1,5 +1,7 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  type ItmReportSignerSlot,
+  itmReportSignerSlotLabels,
   signatureErrorReasons,
   type SignatureRequestSlot,
   type SignerSlot,
@@ -25,8 +27,10 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createPortalReadClient, type Participation, participationOf } from '../../lib/participant';
 import { createPdfConverter } from '../../lib/pdf';
+import { pdfSigningServices } from '../../lib/pdf-signing';
 import { checkToSign } from '../../lib/signed-attributes';
 import { createSigner } from '../../lib/signer';
+import { applyItmReportSignature } from '../itm-reports/signing';
 import { applySignature, placeRecord, signedSheetContext } from '../signed-sheets/signed-sheets';
 import { applyTestSheetSignature, testSheetDeps } from '../test-sheets/test-sheets';
 import {
@@ -426,6 +430,7 @@ const databaseReasons: Record<string, SigningItemFailureReason> = {
   request_not_pending: 'request_not_pending',
   signer_not_addressed: 'request_not_pending',
   signer_not_of_client: 'signer_not_of_client',
+  signer_not_of_organization: 'signer_not_of_client',
   agreement_not_awaiting: 'agreement_not_awaiting',
   agreement_signer_not_party: 'agreement_not_awaiting',
   client_archived: 'client_archived',
@@ -491,10 +496,11 @@ const evidenceOf = (
 type RequestForSigning = {
   id: string;
   organization_id: string;
-  client_id: string;
+  client_id: string | null;
   training_record_id: string | null;
   test_sheet_id: string | null;
-  slot: SignatureRequestSlot;
+  itm_report_signing_id: string | null;
+  slot: SignatureRequestSlot | ItmReportSignerSlot;
   state: string;
   signer_account_id: string | null;
 };
@@ -508,7 +514,7 @@ async function signRequest(c: Context<ApiEnv>, requestId: string, signing: Signi
   const request = await admin
     .from('signature_requests')
     .select(
-      'id, organization_id, client_id, training_record_id, test_sheet_id, slot, state, signer_account_id'
+      'id, organization_id, client_id, training_record_id, test_sheet_id, itm_report_signing_id, slot, state, signer_account_id'
     )
     .eq('id', requestId)
     .maybeSingle();
@@ -516,8 +522,49 @@ async function signRequest(c: Context<ApiEnv>, requestId: string, signing: Signi
   if (request.data?.state !== 'pending' || request.data.signer_account_id !== session.accountId) {
     throw requestNotPending();
   }
+  if (request.data.itm_report_signing_id) return signItmReportRequest(c, request.data, signing);
   if (request.data.test_sheet_id) return signTestSheetRequest(c, request.data, signing);
   return signRecordRequest(c, request.data, signing);
+}
+
+async function signItmReportRequest(
+  c: Context<ApiEnv>,
+  request: RequestForSigning,
+  signing: Signing
+): Promise<{ employeeId: null }> {
+  const admin = createLastingAdminClient(c);
+  const { session } = signing;
+  const slot = request.slot as ItmReportSignerSlot;
+  const signingId = request.itm_report_signing_id!;
+  const identity = await signing.identities.identityFor(session.accountId, signing.accountName);
+  const result = await applyItmReportSignature(
+    { admin, sheets: pdfSigningServices(c) },
+    signingId,
+    slot,
+    {
+      certificatePem: identity.certificatePem,
+      chainPem: signing.identities.chainPem,
+      name: signing.accountName,
+    },
+    signedWith(signing, identity)
+  );
+
+  const evidence = await admin.from('itm_report_signatures').insert({
+    organization_id: request.organization_id,
+    itm_report_signing_id: signingId,
+    slot,
+    request_id: request.id,
+    signer_job_title: itmReportSignerSlotLabels[slot],
+    ...evidenceOf(signing, identity, signing.accountName, result),
+  });
+  if (evidence.error) {
+    // As on a sheet row: the field is spent, and the request stays as the database left it.
+    console.error(
+      `ITM report signature evidence failed for ${signingId} v${result.version}: ${evidence.error.code ?? 'no code'} ${evidence.error.message ?? ''}`
+    );
+    throw fromDatabaseError(evidence.error, 'itm report signature evidence');
+  }
+  return { employeeId: null };
 }
 
 async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning, signing: Signing) {
@@ -551,7 +598,7 @@ async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning,
 
   const evidence = await admin.from('training_signatures').insert({
     organization_id: request.organization_id,
-    client_id: request.client_id,
+    client_id: request.client_id!,
     training_record_id: recordId,
     slot,
     request_id: requestId,
@@ -611,7 +658,7 @@ async function signTestSheetRequest(
 
   const evidence = await admin.from('test_sheet_signatures').insert({
     organization_id: request.organization_id,
-    client_id: request.client_id,
+    client_id: request.client_id!,
     test_sheet_id: request.test_sheet_id!,
     slot,
     request_id: request.id,
@@ -694,7 +741,7 @@ async function signSession(
     userAgent: c.req.header('user-agent') ?? null,
   };
   const answer: SignSessionResponse = { signed: [], failed: [], agreements: [], statements: [] };
-  const signedEmployees: string[] = [];
+  const signedEmployees: (string | null)[] = [];
   const agreementResults: {
     employeeId: string;
     party: SigningAgreementParty;
@@ -756,12 +803,12 @@ async function signSession(
   }
 
   const states = await agreementStates(c, [
-    ...signedEmployees,
+    ...signedEmployees.filter((employeeId) => employeeId !== null),
     ...agreementResults.map((result) => result.employeeId),
   ]);
   answer.signed = answer.signed.map((each, index) => ({
     ...each,
-    agreementState: states.get(signedEmployees[index]!) ?? null,
+    agreementState: states.get(signedEmployees[index] ?? '') ?? null,
   }));
   answer.agreements = agreementResults.map(({ employeeId, party, reason }) => ({
     employeeId,

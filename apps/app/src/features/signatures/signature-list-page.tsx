@@ -63,6 +63,7 @@ import {
   type Chosen,
   chosenState,
   forSigning,
+  isSignatureRow,
   noneChosen,
   requestsOf,
   rowRequests,
@@ -181,7 +182,7 @@ export function SignatureListPage() {
     ...filters,
   };
   const signatures = useSignatures(params);
-  const rows = signatures.data?.items;
+  const rows = signatures.data?.items.filter(isSignatureRow);
   const meta = signatures.data ?? { page, pageSize: defaultPageSize, total: 0 };
   const unfilteredSignatures = signatures.data?.unfilteredSignatures ?? 0;
   const listStatus = !apiRequest.baseUrl ? 'error' : signatures.status;

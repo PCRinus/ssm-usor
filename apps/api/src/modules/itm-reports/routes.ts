@@ -4,7 +4,9 @@ import {
   itmReportListResponseSchema,
   itmReportResponseSchema,
   itmReportSemesterParamsSchema,
+  itmReportSigningProposalsResponseSchema,
   markItmReportSentRequestSchema,
+  startItmReportSigningRequestSchema,
   updateItmReportRequestSchema,
 } from '@ssm-usor/contracts';
 
@@ -68,7 +70,7 @@ export const updateItmReportRoute = createRoute({
   operationId: 'updateItmReport',
   summary: 'Change the format, the number and date, a row or a cell of a report',
   description:
-    "Owners only. The first change stores the report. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
+    "Owners only. The first change stores the report. A change while signing is under way voids the round, its pending requests and the signatures given, and the report follows the records again; a request that changes nothing voids nothing. `rows` include or exclude a client by hand, or return it to the app's choice; `fillColumn` overrides a column in every row included after that; `cells` set or reset one cell each, last. A cell set to null is emptied, which is an override too.",
   request: {
     params: semesterParams,
     body: {
@@ -81,7 +83,7 @@ export const updateItmReportRoute = createRoute({
     400: { description: 'Invalid path or request body', content: errorContent },
     409: {
       description:
-        'The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`), a client is not a row of the report (`itm_report_client_not_in_report`), or a cell is set in a column the format draws from another (`itm_report_column_derived`)',
+        'The report is marked sent (`itm_report_frozen`), the format is not offered to the organization (`itm_report_format_not_offered`) or no longer changes because signing has started (`itm_report_format_locked`), a client is not a row of the report (`itm_report_client_not_in_report`), or a cell is set in a column the format draws from another (`itm_report_column_derived`)',
       content: errorContent,
     },
     ...ownerErrors,
@@ -121,7 +123,7 @@ export const unmarkItmReportSentRoute = createRoute({
   operationId: 'unmarkItmReportSent',
   summary: 'Undo marking a report as sent',
   description:
-    'Owners only. Clears the day and the number, and the report follows the records again.',
+    'Owners only. Clears the day and the number. The report follows the records again, unless a round of signing is under way, which keeps the values it is signing.',
   request: { params: semesterParams },
   responses: { 200: reportResponse, 400: invalidPath, ...ownerErrors },
 });
@@ -148,6 +150,83 @@ export const getItmReportFileRoute = createRoute({
     ...ownerErrors,
     503: {
       description: 'No converter makes the PDF here, or a dependency is unavailable',
+      content: errorContent,
+    },
+  },
+});
+
+export const getItmReportSigningProposalsRoute = createRoute({
+  ...owner,
+  method: 'get',
+  path: `${semesterPath}/signing/proposals`,
+  operationId: 'getItmReportSigningProposals',
+  summary: 'Propose who signs each slot of a report',
+  description:
+    "Owners only (ADR 051). The certificate holder is the one member whose name is the legal representative's; the head of the external service, the member linked to that role. A slot with nobody to propose says why (`unmatched`) and is left for paper.",
+  request: { params: semesterParams },
+  responses: {
+    200: {
+      description: 'One proposal per slot',
+      content: json(
+        itmReportSigningProposalsResponseSchema.meta({ id: 'ItmReportSigningProposalsResponse' })
+      ),
+    },
+    400: invalidPath,
+    ...ownerErrors,
+  },
+});
+
+export const startItmReportSigningRoute = createRoute({
+  ...owner,
+  method: 'post',
+  path: `${semesterPath}/signing`,
+  operationId: 'startItmReportSigning',
+  summary: 'Start signing a report',
+  description:
+    'Owners only. Fixes the report: its values are stored as they stand and its PDF is drawn with an empty signature field per slot. Each confirmed slot is requested of the member proposed for it, who signs from their own signatures list; a slot left out is signed on paper. The format no longer changes while the round is under way.',
+  request: {
+    params: semesterParams,
+    body: {
+      required: true,
+      content: json(
+        startItmReportSigningRequestSchema.meta({ id: 'StartItmReportSigningRequest' })
+      ),
+    },
+  },
+  responses: {
+    200: reportResponse,
+    400: { description: 'Invalid path or request body', content: errorContent },
+    409: {
+      description:
+        'The semester has not ended (`itm_report_semester_not_ended`), the report is marked sent (`itm_report_frozen`), signing has already started (`itm_report_signing_started`), a confirmed slot has no member to sign it (`itm_report_slot_unmatched`), or the report changed while the PDF was being drawn (`itm_report_changed`)',
+      content: errorContent,
+    },
+    ...ownerErrors,
+    503: {
+      description: 'The converter or the signing service is unavailable; nothing was started',
+      content: errorContent,
+    },
+  },
+});
+
+export const getSignedItmReportFileRoute = createRoute({
+  ...owner,
+  method: 'get',
+  path: `${semesterPath}/signing/file`,
+  operationId: 'getSignedItmReportFile',
+  summary: 'Download the PDF being signed, with the signatures given',
+  description:
+    'Owners only. The PDF of the round under way, carrying every signature given so far, each with its evidence inside the file.',
+  request: { params: semesterParams },
+  responses: {
+    200: {
+      description: 'The PDF, named in `Content-Disposition`',
+      content: { 'application/pdf': binary },
+    },
+    400: invalidPath,
+    ...ownerErrors,
+    404: {
+      description: 'No round of signing is under way (`itm_report_not_signing`)',
       content: errorContent,
     },
   },

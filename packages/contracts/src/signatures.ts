@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { itmReportSemesterSchema, itmReportSignerSlotSchema } from './itm-reports';
 import { listQuerySchema, listSearchSchema, pageSchema, repeatedQueryValue } from './list';
 import { participantChannelSchema } from './participant-channels';
 import { signatureSlotStateSchema } from './signature-slot-states';
@@ -88,9 +89,11 @@ export const signatureErrorReasons = {
   recordHasSignatures: 'record_has_signatures',
   slotSigned: 'slot_signed',
   slotNotOnRecord: 'slot_not_on_record',
+  slotNotOnReport: 'slot_not_on_report',
   reasonRequired: 'reason_required',
   signerNameRequired: 'signer_name_required',
   signerNotOfClient: 'signer_not_of_client',
+  signerNotOfOrganization: 'signer_not_of_organization',
   signerNotAddressed: 'signer_not_addressed',
   signatureWrittenOnce: 'signature_written_once',
   agreementSignedElectronically: 'agreement_signed_electronically',
@@ -448,7 +451,7 @@ export const signatureListWorkerSchema = z.object({
 export type SignatureListWorker = z.infer<typeof signatureListWorkerSchema>;
 
 /** A training, or a test sheet: `phase` for a training and `test` for a sheet, the other null. */
-export const signatureListItemSchema = z.object({
+export const clientSignatureListItemSchema = z.object({
   id: z.uuid(),
   kind: z.enum(['training', 'test_sheet']),
   client: z.object({ id: z.uuid(), name: z.string() }),
@@ -463,7 +466,33 @@ export const signatureListItemSchema = z.object({
   workers: z.array(signatureListWorkerSchema).min(1),
 });
 
+export type ClientSignatureListItem = z.infer<typeof clientSignatureListItemSchema>;
+
+/** A round of signing of the organization's semi-annual ITM report (ADR 051): no client, no workers. */
+export const itmReportSignatureListItemSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal('itm_report'),
+  semester: itmReportSemesterSchema,
+  // The semester's last day.
+  day: z.iso.date(),
+  slots: z.array(itmReportSignerSlotSchema).min(1),
+  issuedAt: z.iso.datetime({ offset: true }),
+  signatures: z.int().min(1),
+  requests: z.array(z.object({ id: z.uuid(), slot: itmReportSignerSlotSchema })).min(1),
+});
+
+export type ItmReportSignatureListItem = z.infer<typeof itmReportSignatureListItemSchema>;
+
+export const signatureListItemSchema = z.discriminatedUnion('kind', [
+  clientSignatureListItemSchema,
+  itmReportSignatureListItemSchema,
+]);
+
 export type SignatureListItem = z.infer<typeof signatureListItemSchema>;
+
+export const isClientSignatureListItem = (
+  item: SignatureListItem
+): item is ClientSignatureListItem => item.kind !== 'itm_report';
 
 /** `total` counts rows; `signatures` counts the requests on them, which is what a code signs. */
 export const signatureListResponseSchema = pageSchema(signatureListItemSchema).extend({

@@ -88,6 +88,29 @@ const sheetRow = {
   ],
 };
 
+const reportSigningId = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
+
+const itmReportRow = {
+  id: reportSigningId,
+  kind: 'itm_report',
+  client_id: null,
+  client_name: null,
+  domain: null,
+  phase: null,
+  test: null,
+  day: '2026-12-31',
+  slots: ['legal_representative', 'head_of_service'],
+  issued_at: '2027-01-08T09:00:00+00:00',
+  signature_count: 2,
+  workers: [],
+  semester_year: 2026,
+  semester_half: 2,
+  requests: [
+    { id: 'f0000000-0000-4000-8000-000000000006', slot: 'legal_representative' },
+    { id: 'f0000000-0000-4000-8000-000000000007', slot: 'head_of_service' },
+  ],
+};
+
 const isCount = (call: UpstreamCall) => call.url.searchParams.get('select') === 'signature_count';
 
 function listUpstream(
@@ -124,6 +147,26 @@ afterEach(() => {
 });
 
 describe('GET /me/signatures', () => {
+  it("lists the organization's ITM report as one row of its semester, without a client or workers", async () => {
+    listUpstream([itmReportRow]);
+
+    const response = await request('/me/signatures');
+
+    expect(response.status).toBe(200);
+    expect(signatureListResponseSchema.parse(await response.json()).items).toEqual([
+      {
+        id: reportSigningId,
+        kind: 'itm_report',
+        semester: { year: 2026, half: 2 },
+        day: '2026-12-31',
+        slots: ['legal_representative', 'head_of_service'],
+        issuedAt: '2027-01-08T09:00:00.000Z',
+        signatures: 2,
+        requests: itmReportRow.requests,
+      },
+    ]);
+  });
+
   it('lists one row per training or test sheet, with the slots and every worker’s requests', async () => {
     listUpstream([trainingRow, sheetRow]);
 
@@ -215,7 +258,7 @@ describe('GET /me/signatures', () => {
     expect(page.get('offset')).toBe('0');
     expect(page.get('limit')).toBe('25');
     expect(page.get('select')).toBe(
-      'id,kind,client_id,client_name,domain,phase,test,day,slots,issued_at,signature_count,workers'
+      'id,kind,client_id,client_name,domain,phase,test,day,slots,issued_at,signature_count,workers,semester_year,semester_half,requests'
     );
     expect(countCalls()).toHaveLength(1);
   });

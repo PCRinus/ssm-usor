@@ -84,6 +84,7 @@ function reportRecord(overrides: Partial<ItmReport> = {}): ItmReport {
     sentOn: null,
     registrationNumber: null,
     frozenAt: null,
+    signing: null,
     reportNumber: '12',
     reportDate: '2027-01-08',
     header: {

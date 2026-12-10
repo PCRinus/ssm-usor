@@ -53,6 +53,7 @@ function mockUpstream({
   role = 'owner',
   rows = [summaryRow],
   mySignatures = 3,
+  myReportSignatures = 0,
   accidents = [],
   organizationCreatedAt = '2024-03-01T09:00:00+00:00',
   itmReports = [{ sent_on: '2026-07-10' }],
@@ -60,6 +61,7 @@ function mockUpstream({
   role?: OrganizationRole;
   rows?: unknown[];
   mySignatures?: number;
+  myReportSignatures?: number;
   accidents?: unknown[];
   organizationCreatedAt?: string;
   itmReports?: unknown[];
@@ -71,10 +73,14 @@ function mockUpstream({
     '/rest/v1/dashboard_summary': () => rows,
     '/rest/v1/rpc/dashboard_employees_at_month_ends': () => monthEnds,
     '/rest/v1/work_accident_cases': () => accidents,
-    '/rest/v1/signature_requests': () =>
-      new Response(null, {
-        headers: { 'content-range': mySignatures ? `0-0/${mySignatures}` : '*/0' },
-      }),
+    '/rest/v1/signature_requests': ({ url }) => {
+      const count = url.searchParams.has('itm_report_signing_id')
+        ? myReportSignatures
+        : mySignatures;
+      return new Response(null, {
+        headers: { 'content-range': count ? `0-0/${count}` : '*/0' },
+      });
+    },
   });
 }
 
@@ -122,15 +128,24 @@ describe('GET /dashboard/summary', () => {
   });
 
   it("gives a specialist no contracts and counts only the caller's own pending slots", async () => {
-    mockUpstream({ role: 'specialist', mySignatures: 5 });
+    mockUpstream({ role: 'specialist', mySignatures: 5, myReportSignatures: 1 });
 
     const response = await request();
 
     expect(response.status).toBe(200);
     const body = dashboardSummarySchema.parse(await response.json());
     expect(body.contracts).toBeNull();
-    expect(body.todo.mySignatures).toBe(5);
-    const { url, method } = callsTo('/rest/v1/signature_requests')[0]!;
+    expect(body.todo.mySignatures).toBe(6);
+    const calls = callsTo('/rest/v1/signature_requests');
+    const report = calls.find((call) => call.url.searchParams.has('itm_report_signing_id'));
+    const clients = calls.find((call) => call !== report);
+    expect(Object.fromEntries(report!.url.searchParams)).toMatchObject({
+      signer_account_id: `eq.${user.id}`,
+      organization_id: `eq.${organizationId}`,
+      itm_report_signing_id: 'not.is.null',
+      state: 'eq.pending',
+    });
+    const { url, method } = clients!;
     expect(method).toBe('HEAD');
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       signer_account_id: `eq.${user.id}`,

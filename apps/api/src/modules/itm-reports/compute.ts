@@ -618,6 +618,7 @@ export function computeItmReport(
     header: itmReportHeader(sources.organization),
     rows,
     totals: itmReportTotals(rows, format),
+    signing: null,
   };
 }
 

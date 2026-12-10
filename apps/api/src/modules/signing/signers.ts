@@ -71,7 +71,7 @@ function participantSigner(row: ParticipantRow): Signer {
  */
 export async function signersOfClient(db: DataClient, clientId: string): Promise<Signer[]> {
   const [members, participants] = await Promise.all([
-    db.rpc('organization_member_list'),
+    memberSigners(db),
     db
       .from('client_participants')
       .select(participantColumns)
@@ -80,19 +80,21 @@ export async function signersOfClient(db: DataClient, clientId: string): Promise
       .order('created_at')
       .limit(1000),
   ]);
-  if (members.error) throw fromDatabaseError(members.error, 'signer members');
   if (participants.error) throw fromDatabaseError(participants.error, 'signer participants');
-  return [
-    ...members.data.map((member): Signer => ({
-      accountId: member.user_id,
-      name: member.full_name,
-      jobTitle: member.professional_title || null,
-      kind: 'member',
-      employeeId: null,
-      contact: contactOf({ emails: [member.email], phones: [] }),
-    })),
-    ...(participants.data as ParticipantRow[]).map(participantSigner),
-  ];
+  return [...members, ...(participants.data as ParticipantRow[]).map(participantSigner)];
+}
+
+export async function memberSigners(db: DataClient): Promise<Signer[]> {
+  const { data, error } = await db.rpc('organization_member_list');
+  if (error) throw fromDatabaseError(error, 'signer members');
+  return data.map((member): Signer => ({
+    accountId: member.user_id,
+    name: member.full_name,
+    jobTitle: member.professional_title || null,
+    kind: 'member',
+    employeeId: null,
+    contact: contactOf({ emails: [member.email], phones: [] }),
+  }));
 }
 
 /** The employee's own active participant, who alone signs as the trainee. */

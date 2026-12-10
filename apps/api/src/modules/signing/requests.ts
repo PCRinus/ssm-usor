@@ -195,11 +195,11 @@ export async function issueSignatureRequests(
 
 // Best effort: the requests stand without the message, the member sees them unsigned, and a
 // request without `notified_at` is one whose signer was not told.
-async function notifySigners(
+export async function notifySigners(
   c: Context<ApiEnv>,
   db: DataClient,
   directory: Signer[],
-  issued: IssuedRow[]
+  issued: { id: string; slot: string; signer_account_id: string | null }[]
 ) {
   // The requests stand untold, as when a message fails: an admin acting as a member sends nobody
   // a message in their name (ADR 038).
