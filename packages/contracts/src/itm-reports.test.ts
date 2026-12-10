@@ -16,7 +16,6 @@ import {
   itmReportOverridesSchema,
   itmReportSemesterParamsSchema,
   itmReportTotalsSchema,
-  itmReportValuesSchema,
   latestEndedSemester,
   markItmReportSentRequestSchema,
   missingItmReportHeaderFields,
@@ -25,8 +24,6 @@ import {
   semesterDays,
   semesterHasEnded,
   semesterInstants,
-  semesterLabel,
-  semesterOfMoment,
   updateItmReportRequestSchema,
 } from './itm-reports';
 
@@ -42,7 +39,6 @@ describe('semesters', () => {
       firstDay: '2026-07-01',
       lastDay: '2026-12-31',
     });
-    expect(semesterLabel({ year: 2026, half: 2 })).toBe('S2 2026');
   });
 
   it('starts and ends at Romanian midnight, in summer and in winter time', () => {
@@ -56,13 +52,6 @@ describe('semesters', () => {
       from: '2025-12-31T22:00:00.000Z',
       to: '2026-06-30T21:00:00.000Z',
     });
-  });
-
-  it('places a moment by its Romanian day', () => {
-    expect(semesterOfMoment('2026-06-30T20:59:59Z')).toEqual({ year: 2026, half: 1 });
-    expect(semesterOfMoment('2026-06-30T21:30:00Z')).toEqual({ year: 2026, half: 2 });
-    expect(semesterOfMoment('2026-12-31T21:59:59Z')).toEqual({ year: 2026, half: 2 });
-    expect(semesterOfMoment('2026-12-31T22:30:00Z')).toEqual({ year: 2027, half: 1 });
   });
 
   it('is due on the 15th of the month after it ends', () => {
@@ -159,9 +148,8 @@ describe('columns', () => {
     ]);
   });
 
-  it('has a cell and a value for every column, in order', () => {
+  it('has a cell for every column, in order', () => {
     expect(Object.keys(itmReportCellsSchema.shape)).toEqual(itmReportColumnKeys);
-    expect(Object.keys(itmReportValuesSchema.shape)).toEqual(itmReportColumnKeys);
   });
 
   it('takes counts, hours with one decimal and text by the column', () => {

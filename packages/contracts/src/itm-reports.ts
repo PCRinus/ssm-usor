@@ -6,14 +6,14 @@ import { addCalendarDays, romanianCalendarDay } from './working-days';
 
 // The semi-annual activity report to the ITM (ADR 051, H.G. 1425/2006 art. 34 and anexa nr. 10).
 
-export const itmReportHalfSchema = z.union([z.literal(1), z.literal(2)]);
+const itmReportHalfSchema = z.union([z.literal(1), z.literal(2)]);
 
-export type ItmReportHalf = z.infer<typeof itmReportHalfSchema>;
-
-export const itmReportSemesterSchema = z.object({
-  year: z.int().min(2000).max(2100),
-  half: itmReportHalfSchema,
-});
+export const itmReportSemesterSchema = z
+  .object({
+    year: z.int().min(2000).max(2100),
+    half: itmReportHalfSchema,
+  })
+  .meta({ id: 'ItmReportSemester' });
 
 export type ItmReportSemester = z.infer<typeof itmReportSemesterSchema>;
 
@@ -21,11 +21,6 @@ export const itmReportSemesterParamsSchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
   half: z.coerce.number().pipe(itmReportHalfSchema),
 });
-
-/** "S2 2026". */
-export function semesterLabel({ year, half }: ItmReportSemester): string {
-  return `S${half} ${year}`;
-}
 
 /** The semester's first and last day, both included, as dates of the Romanian calendar. */
 export function semesterDays({ year, half }: ItmReportSemester): {
@@ -67,15 +62,11 @@ export function semesterInstants(semester: ItmReportSemester): { from: string; t
   };
 }
 
-export function semesterOfDay(day: string): ItmReportSemester {
+function semesterOfDay(day: string): ItmReportSemester {
   return { year: Number(day.slice(0, 4)), half: Number(day.slice(5, 7)) <= 6 ? 1 : 2 };
 }
 
-export function semesterOfMoment(moment: Date | string): ItmReportSemester {
-  return semesterOfDay(romanianCalendarDay(moment));
-}
-
-export function previousSemester({ year, half }: ItmReportSemester): ItmReportSemester {
+function previousSemester({ year, half }: ItmReportSemester): ItmReportSemester {
   return half === 2 ? { year, half: 1 } : { year: year - 1, half: 2 };
 }
 
@@ -95,17 +86,9 @@ export function semesterHasEnded(semester: ItmReportSemester, today: string): bo
 
 export const itmReportFormats = ['standard', 'timis', 'bihor', 'caras_severin', 'brasov'] as const;
 
-export const itmReportFormatSchema = z.enum(itmReportFormats);
+const itmReportFormatSchema = z.enum(itmReportFormats).meta({ id: 'ItmReportFormat' });
 
 export type ItmReportFormat = z.infer<typeof itmReportFormatSchema>;
-
-export const itmReportFormatLabels: Record<ItmReportFormat, string> = {
-  standard: 'Standard (anexa nr. 10)',
-  timis: 'Modelul ITM Timiș',
-  bihor: 'Modelul ITM Bihor',
-  caras_severin: 'Modelul ITM Caraș-Severin',
-  brasov: 'Modelul ITM Brașov',
-};
 
 /** The formats with a template today; a county whose format is not among them gets the standard. */
 export const builtItmReportFormats: readonly ItmReportFormat[] = ['standard', 'timis'];
@@ -307,7 +290,7 @@ export const itmReportColumns = [
   fillable: boolean;
 }[];
 
-export type ItmReportColumn = (typeof itmReportColumns)[number];
+type ItmReportColumn = (typeof itmReportColumns)[number];
 
 export type ItmReportColumnKey = ItmReportColumn['key'];
 
@@ -316,13 +299,13 @@ export const itmReportColumnKeys = itmReportColumns.map((column) => column.key) 
   ...ItmReportColumnKey[],
 ];
 
-export const itmReportColumnKeySchema = z.enum(itmReportColumnKeys);
+const itmReportColumnKeySchema = z.enum(itmReportColumnKeys).meta({ id: 'ItmReportColumnKey' });
 
 const fillableColumnKeys = itmReportColumns
   .filter((column) => column.fillable)
   .map((column) => column.key) as [ItmReportColumnKey, ...ItmReportColumnKey[]];
 
-export const itmReportFillableColumnKeySchema = z.enum(fillableColumnKeys);
+const itmReportFillableColumnKeySchema = z.enum(fillableColumnKeys);
 
 export const itmReportColumnByKey = Object.fromEntries(
   itmReportColumns.map((column) => [column.key, column])
@@ -342,15 +325,15 @@ export const itmReportSummedColumns = [
 
 const hasAtMostOneDecimal = (value: number) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6;
 
-export const itmReportCountSchema = z.int().min(0).max(1_000_000);
+const itmReportCountSchema = z.int().min(0).max(1_000_000);
 
-export const itmReportHoursSchema = z
+const itmReportHoursSchema = z
   .number()
   .min(0)
   .max(100_000)
   .refine(hasAtMostOneDecimal, { message: 'Hours have at most one decimal.' });
 
-export const itmReportTextSchema = z.string().max(2000);
+const itmReportTextSchema = z.string().max(2000);
 
 const valueSchemas = {
   text: itmReportTextSchema,
@@ -375,13 +358,9 @@ const cellOf = <Value extends z.ZodType>(value: Value) =>
     overridden: z.boolean(),
   });
 
-const textCell = cellOf(itmReportTextSchema);
-const countCell = cellOf(itmReportCountSchema);
-const hoursCell = cellOf(itmReportHoursSchema);
-
-export type ItmReportTextCell = z.infer<typeof textCell>;
-export type ItmReportCountCell = z.infer<typeof countCell>;
-export type ItmReportHoursCell = z.infer<typeof hoursCell>;
+const textCell = cellOf(itmReportTextSchema).meta({ id: 'ItmReportTextCell' });
+const countCell = cellOf(itmReportCountSchema).meta({ id: 'ItmReportCountCell' });
+const hoursCell = cellOf(itmReportHoursSchema).meta({ id: 'ItmReportHoursCell' });
 
 /**
  * Counts under Da and Nu in every format; a format whose `eventsAnswer` is `mark` prints an X
@@ -409,34 +388,16 @@ export const itmReportCellsSchema = z.object({
 
 export type ItmReportCells = z.infer<typeof itmReportCellsSchema>;
 
-export const itmReportValuesSchema = z.object({
-  activities: itmReportTextSchema.nullable(),
-  beneficiary: itmReportTextSchema.nullable(),
-  caen: itmReportTextSchema.nullable(),
-  employees: itmReportCountSchema.nullable(),
-  participants: itmReportCountSchema.nullable(),
-  eventsYes: itmReportCountSchema.nullable(),
-  eventsNo: itmReportCountSchema.nullable(),
-  minorAccidents: itmReportCountSchema.nullable(),
-  workAccidents: itmReportCountSchema.nullable(),
-  commuteAccidents: itmReportCountSchema.nullable(),
-  dangerousIncidents: itmReportCountSchema.nullable(),
-  occupationalDiseases: itmReportCountSchema.nullable(),
-  cause: itmReportTextSchema.nullable(),
-  people: itmReportTextSchema.nullable(),
-  hours: itmReportHoursSchema.nullable(),
-  controls: itmReportTextSchema.nullable(),
-  remarks: itmReportTextSchema.nullable(),
-});
-
-export type ItmReportValues = z.infer<typeof itmReportValuesSchema>;
+export type ItmReportValues = {
+  [Key in ItmReportColumnKey]: ItmReportCells[Key]['value'];
+};
 
 /**
  * One client. `rows` lists every client an owner may include, those the app leaves out among
  * them with `included` false. `inclusionSource` says why the app includes or leaves it out
  * ("contract din 01.03.2026", "nicio activitate înregistrată").
  */
-export const itmReportRowSchema = z.object({
+const itmReportRowSchema = z.object({
   clientId: z.uuid(),
   included: z.boolean(),
   includedComputed: z.boolean(),
@@ -485,12 +446,12 @@ export type ItmReportHeader = z.infer<typeof itmReportHeaderSchema>;
 
 export type ItmReportHeaderField = keyof ItmReportHeader;
 
-export const itmReportHeaderFields = Object.keys(itmReportHeaderSchema.shape) as [
+const itmReportHeaderFields = Object.keys(itmReportHeaderSchema.shape) as [
   ItmReportHeaderField,
   ...ItmReportHeaderField[],
 ];
 
-export const itmReportHeaderFieldSchema = z.enum(itmReportHeaderFields);
+const itmReportHeaderFieldSchema = z.enum(itmReportHeaderFields);
 
 /** Every value of the header is asked for, the fax aside, which the app does not keep. */
 export function missingItmReportHeaderFields(header: ItmReportHeader): ItmReportHeaderField[] {
@@ -500,9 +461,7 @@ export function missingItmReportHeaderFields(header: ItmReportHeader): ItmReport
   });
 }
 
-export const itmReportStateSchema = z.enum(['draft', 'sent']);
-
-export type ItmReportState = z.infer<typeof itmReportStateSchema>;
+const itmReportStateSchema = z.enum(['draft', 'sent']).meta({ id: 'ItmReportState' });
 
 export const itmReportSchema = z.object({
   semester: itmReportSemesterSchema,
@@ -531,16 +490,13 @@ export type ItmReport = z.infer<typeof itmReportSchema>;
 
 export const itmReportResponseSchema = z.object({ report: itmReportSchema });
 
-export type ItmReportResponse = z.infer<typeof itmReportResponseSchema>;
-
 // Null empties the cell. The column's kind decides which values it takes: `isValidItmReportValue`.
-export const itmReportCellValueSchema = z
+const itmReportCellValueSchema = z
   .union([z.number().min(0).max(1_000_000), itmReportTextSchema])
-  .nullable();
+  .nullable()
+  .meta({ id: 'ItmReportCellValue' });
 
-export type ItmReportCellValue = z.infer<typeof itmReportCellValueSchema>;
-
-export const itmReportCellChangeSchema = z.discriminatedUnion('action', [
+const itmReportCellChangeSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('set'),
     clientId: z.uuid(),
@@ -556,20 +512,16 @@ export const itmReportCellChangeSchema = z.discriminatedUnion('action', [
 
 export type ItmReportCellChange = z.infer<typeof itmReportCellChangeSchema>;
 
-export const itmReportRowChangeSchema = z.object({
+const itmReportRowChangeSchema = z.object({
   clientId: z.uuid(),
   // `computed` returns the row to what the app decides.
   inclusion: z.enum(['include', 'exclude', 'computed']),
 });
 
-export type ItmReportRowChange = z.infer<typeof itmReportRowChangeSchema>;
-
-export const itmReportColumnFillSchema = z.object({
+const itmReportColumnFillSchema = z.object({
   column: itmReportFillableColumnKeySchema,
   value: itmReportCellValueSchema,
 });
-
-export type ItmReportColumnFill = z.infer<typeof itmReportColumnFillSchema>;
 
 /**
  * A field left out stays as saved. `format` null returns to the default. `fillColumn` overrides
@@ -614,8 +566,6 @@ export const markItmReportSentRequestSchema = z.object({
   registrationNumber: z.string().trim().min(1).max(60).nullish(),
 });
 
-export type MarkItmReportSentRequest = z.infer<typeof markItmReportSentRequestSchema>;
-
 /**
  * What is stored in `itm_reports.overrides`. A cell's key present means overridden, its value
  * null an emptied cell; a row's key present means included or excluded by hand.
@@ -629,25 +579,21 @@ export const itmReportOverridesSchema = z.object({
 
 export type ItmReportOverrides = z.infer<typeof itmReportOverridesSchema>;
 
-export const itmReportDocumentRowSchema = z.object({
-  clientId: z.uuid(),
-  values: itmReportValuesSchema,
-});
-
-export type ItmReportDocumentRow = z.infer<typeof itmReportDocumentRowSchema>;
+export type ItmReportDocumentRow = {
+  clientId: string;
+  values: ItmReportValues;
+};
 
 /** The final values the file is drawn from: the included rows in order, numbered from 1 as printed. */
-export const itmReportDocumentSchema = z.object({
-  semester: itmReportSemesterSchema,
-  format: itmReportFormatSchema,
-  reportNumber: z.string().nullable(),
-  reportDate: z.iso.date().nullable(),
-  header: itmReportHeaderSchema,
-  rows: z.array(itmReportDocumentRowSchema),
-  totals: itmReportTotalsSchema,
-});
-
-export type ItmReportDocument = z.infer<typeof itmReportDocumentSchema>;
+export type ItmReportDocument = {
+  semester: ItmReportSemester;
+  format: ItmReportFormat;
+  reportNumber: string | null;
+  reportDate: string | null;
+  header: ItmReportHeader;
+  rows: ItmReportDocumentRow[];
+  totals: ItmReportTotals;
+};
 
 export const itmReportErrorReasons = {
   frozen: 'itm_report_frozen',
@@ -691,11 +637,7 @@ export const art15PointsByActivity = {
   // A step or a document of the case in the semester.
   accidentCaseActivity: [22],
   fiamIssued: [23],
-  // The H.G. 355 risk-factor sheet (ADR 048), once it is built.
-  riskFactorSheetIssued: [13],
 } as const satisfies Record<string, readonly number[]>;
-
-export type Art15Activity = keyof typeof art15PointsByActivity;
 
 /** Col. 1 as the format writes it; an empty string for no points. */
 export function formatArt15Points(points: readonly number[], format: ItmReportFormat): string {
