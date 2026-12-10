@@ -80,7 +80,8 @@ begin
   end if;
 
   update public.itm_reports r
-  set frozen = p_frozen, frozen_at = coalesce(r.frozen_at, now())
+  -- A restart freezes a new header, so the page dates it from the restart, not the first start.
+  set frozen = p_frozen, frozen_at = case when live is null then coalesce(r.frozen_at, now()) else now() end
   where r.id = report.id;
 
   insert into public.itm_report_signings (
