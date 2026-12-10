@@ -1,7 +1,8 @@
--- A round of the ITM report's signing with no request left pending (each slot signed, or left to
--- paper, or voided when its signer lost standing) can be started over (ADR 051). The start voids
--- it as restarted and opens the next round in the same call, so the report is never left without
--- a round between the two; a round with a request still pending is refused as before.
+-- A round of the ITM report's signing with no request left pending and a slot not yet signed (a
+-- slot left to paper, or voided when its signer lost standing) can be started over (ADR 051). The
+-- start voids it as restarted and opens the next round in the same call, so the report is never
+-- left without a round between the two. A round with a request still pending is refused as
+-- before, and so is one signed in both slots: that report changes only by an edit, which voids it.
 
 alter table public.itm_report_signings
   drop constraint itm_report_signings_void_reason_valid,
@@ -66,6 +67,11 @@ begin
       where q.itm_report_signing_id = live and q.state = 'pending'
     ) then
       raise exception 'itm_report_signing_started' using errcode = 'ITM06';
+    end if;
+    if (
+      select count(*) from public.itm_report_signatures g where g.itm_report_signing_id = live
+    ) = 2 then
+      raise exception 'itm_report_signed' using errcode = 'ITM07';
     end if;
     -- Before the values are written: the report's own trigger would void it as changed.
     update public.itm_report_signings s
