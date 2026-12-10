@@ -1,5 +1,7 @@
 import {
+  capitalized,
   formatEmployeeName,
+  itmReportSignerSlotLabels,
   signatureErrorReasons,
   trainingDomainLabels,
 } from '@ssm-usor/contracts';
@@ -29,9 +31,14 @@ import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Masked } from '@/components/replay';
 import { wordingRefusalHere } from '@/features/impersonation/refusal';
+import { semesterName } from '@/features/itm-report/labels';
 
 import { AgreementWarning } from './agreement-warning';
 import {
+  type AnySigningRequest,
+  isReportRequest,
+  reportItemFailures,
+  type ReportSigningRequest,
   requestDocument,
   signAsLabel,
   signingFailure,
@@ -40,10 +47,19 @@ import {
   signingSessionFailure,
   trainingCount,
 } from './signature-format';
-import { invalidateSignatures } from './signature-queries';
+import { invalidateItmReportSigning, invalidateSignatures } from './signature-queries';
 import { SigningCodeStep } from './signing-code-step';
 
-type SignatureRequest = SigningRequest;
+type SignatureRequest = AnySigningRequest;
+
+function signingCount(requests: readonly SignatureRequest[]) {
+  const trainings = requests.filter((request) => !isReportRequest(request)).length;
+  const report = requests.some(isReportRequest) ? 'raportul pentru ITM' : null;
+  if (!report) return trainingCount(trainings);
+  return trainings > 0 ? `${trainingCount(trainings)} și ${report}` : report;
+}
+
+const onlyTrainings = (requests: readonly SignatureRequest[]) => !requests.some(isReportRequest);
 
 // The refusal names the request that no longer waits by its place in the list sent.
 function namedRequests(cause: unknown, requests: readonly SignatureRequest[]) {
@@ -103,9 +119,13 @@ function SigningFlow({
   useEffect(
     () => () => {
       if (!touched.current) return;
-      for (const clientId of new Set(requests.map((request) => request.client.id))) {
+      const clients = requests.flatMap((request) =>
+        isReportRequest(request) ? [] : [request.client.id]
+      );
+      for (const clientId of new Set(clients)) {
         void invalidateSignatures(queryClient, clientId);
       }
+      if (requests.some(isReportRequest)) void invalidateItmReportSigning(queryClient);
     },
     [requests, queryClient]
   );
@@ -139,7 +159,7 @@ function SigningFlow({
     ]);
   }
 
-  const count = trainingCount(requests.length);
+  const count = signingCount(requests);
 
   return (
     <DialogContent
@@ -153,8 +173,9 @@ function SigningFlow({
           <DialogHeader>
             <DialogTitle>Semnezi {count}</DialogTitle>
             <DialogDescription>
-              Verifică lista. Îți trimitem un cod pe email, iar cu el le semnezi pe toate odată.
-              Dacă nu recunoști o instruire, închide și debifeaz-o.
+              {onlyTrainings(requests)
+                ? 'Verifică lista. Îți trimitem un cod pe email, iar cu el le semnezi pe toate odată. Dacă nu recunoști o instruire, închide și debifeaz-o.'
+                : 'Verifică lista. Îți trimitem un cod pe email, iar cu el semnezi tot ce e în ea odată. Dacă nu recunoști ceva, închide și debifează rândul.'}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -215,6 +236,13 @@ function SigningFlow({
   );
 }
 
+function signedWhere(signed: readonly SignatureRequest[]) {
+  if (onlyTrainings(signed)) return 'Semnăturile sunt pe fișele lucrătorilor.';
+  return signed.every(isReportRequest)
+    ? 'Semnătura e pe raport.'
+    : 'Semnăturile sunt pe fișele lucrătorilor și pe raport.';
+}
+
 function SigningResult({
   requests,
   result,
@@ -242,10 +270,14 @@ function SigningResult({
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription data-testid="signing-result-summary">
           {failed.length === 0
-            ? `Ai semnat ${trainingCount(signed.length)}. Semnăturile sunt pe fișele lucrătorilor.`
+            ? `Ai semnat ${signingCount(signed)}. ${signedWhere(signed)}`
             : signed.length === 0
-              ? 'Nicio instruire nu a fost semnată. Vezi mai jos de ce.'
-              : `Ai semnat ${signed.length} din ${trainingCount(requests.length)}. Celelalte rămân în listă.`}
+              ? onlyTrainings(requests)
+                ? 'Nicio instruire nu a fost semnată. Vezi mai jos de ce.'
+                : 'Nu s-a semnat nimic. Vezi mai jos de ce.'
+              : onlyTrainings(requests)
+                ? `Ai semnat ${signed.length} din ${trainingCount(requests.length)}. Celelalte rămân în listă.`
+                : `Ai semnat ${signed.length} din ${requests.length}. Celelalte rămân în listă.`}
         </DialogDescription>
       </DialogHeader>
       <DialogBody className="grid gap-5">
@@ -263,7 +295,7 @@ function SigningResult({
                   icon={<CircleAlert aria-hidden="true" className="size-4 text-destructive" />}
                 >
                   <p className="mt-1 text-sm text-destructive" data-testid="signing-failed-reason">
-                    {signingItemFailures[reason]}
+                    {(isReportRequest(request) ? reportItemFailures : signingItemFailures)[reason]}
                   </p>
                 </RequestItem>
               ))}
@@ -316,6 +348,57 @@ function RequestItem({
   children,
 }: {
   request: SignatureRequest;
+  testId: string;
+  icon?: ReactNode;
+  children?: ReactNode;
+}) {
+  if (isReportRequest(request)) {
+    return (
+      <ReportItem request={request} testId={testId} icon={icon}>
+        {children}
+      </ReportItem>
+    );
+  }
+  return (
+    <TrainingItem request={request} testId={testId} icon={icon}>
+      {children}
+    </TrainingItem>
+  );
+}
+
+function ReportItem({
+  request,
+  testId,
+  icon,
+  children,
+}: {
+  request: ReportSigningRequest;
+  testId: string;
+  icon?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <li data-testid={testId} data-kind={request.kind} className="flex gap-3 px-4 py-3">
+      {icon && <span className="mt-1 shrink-0">{icon}</span>}
+      <div className="min-w-0">
+        <p className="font-medium">Raportul semestrial pentru ITM</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {capitalized(semesterName(request.semester))} · semnezi ca{' '}
+          {itmReportSignerSlotLabels[request.slot].toLocaleLowerCase('ro')}
+        </p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+function TrainingItem({
+  request,
+  testId,
+  icon,
+  children,
+}: {
+  request: SigningRequest;
   testId: string;
   icon?: ReactNode;
   children?: ReactNode;
