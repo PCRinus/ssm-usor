@@ -5,6 +5,7 @@ import {
   type CountyCode,
   countyCodeSchema,
   countyItmReportFormat,
+  countyNames,
   defaultItmReportFormat,
   formatArt15Points,
   formatCount,
@@ -37,6 +38,7 @@ import {
   withLegalFormLast,
 } from '@ssm-usor/contracts';
 import {
+  fiamCauseCodes,
   fiamCauseLabels,
   readWorkAccidentFiamAnswers,
 } from '@ssm-usor/contracts/work-accident-fiam';
@@ -72,6 +74,7 @@ export type ReportClient = {
   legalName: string;
   caenCode: string | null;
   archivedAt: string | null;
+  office: { addressLine: string | null; locality: string | null; countyCode: CountyCode | null };
   contract: { startDate: string; durationMonths: number; renewsAutomatically: boolean } | null;
   // The Romanian day of its earliest occupational safety work on or before the semester's last
   // day; null for none. Read only for a client without a contract.
@@ -251,6 +254,18 @@ type Computed = {
 
 const monthOfLastDay = { 1: '30 iunie', 2: '31 decembrie' } as const;
 
+/** As Caraș-Severin's form writes a registered office: locality, street, county. */
+function officeOf({ office }: ReportClient) {
+  return [
+    office.locality,
+    office.addressLine,
+    office.countyCode && `jud. ${countyNames[office.countyCode]}`,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
 const toHours = (minutes: number) => Math.round(minutes / 6) / 10;
 
 function computeClient(
@@ -338,7 +353,7 @@ function computeClient(
           ['minorAccidents', 'workAccidents', 'commuteAccidents'].includes(place)
         )
         .flatMap(({ accident }) =>
-          fiamCauseLabels(
+          (itmReportFormatRules[format].cause === 'code' ? fiamCauseCodes : fiamCauseLabels)(
             ...accident.work_accident_victims
               .filter((victim) => !victim.registering_employer_name)
               .map((victim) => readWorkAccidentFiamAnswers(victim.fiam_answers))
@@ -364,6 +379,7 @@ function computeClient(
   const withoutDuration = trainings.filter((training) => training.durationMinutes === null).length;
   const hours = toHours(minutes);
 
+  const { marks } = itmReportFormatRules[format];
   const events = (place: EventPlace) => {
     const count = counted(place);
     return { value: count, source: eventSource(count) };
@@ -373,7 +389,15 @@ function computeClient(
       value: formatArt15Points(points, format) || null,
       source: seen.length ? seen.join(', ') : 'nicio activitate înregistrată în semestru',
     },
-    beneficiary: { value: withLegalFormLast(client.legalName), source: 'denumirea clientului' },
+    beneficiary:
+      itmReportFormatRules[format].beneficiary === 'nameAndOffice'
+        ? {
+            value: [withLegalFormLast(client.legalName), officeOf(client)]
+              .filter(Boolean)
+              .join('; '),
+            source: 'denumirea și sediul clientului',
+          }
+        : { value: withLegalFormLast(client.legalName), source: 'denumirea clientului' },
     caen: {
       value: client.caenCode,
       source: client.caenCode ? 'codul CAEN al clientului' : 'clientul nu are cod CAEN',
@@ -390,8 +414,7 @@ function computeClient(
     eventsYes: { value: 0, source: 'suma coloanelor 8–12' },
     eventsNo: {
       value: 0,
-      source:
-        itmReportFormatRules[format].eventsAnswer === 'mark' ? 'X când coloana 6 e 0' : 'mereu 0',
+      source: marks ? `${marks.no} când coloana 6 e 0` : 'mereu 0',
     },
     minorAccidents: events('minorAccidents'),
     workAccidents: events('workAccidents'),
@@ -510,7 +533,7 @@ export function itmReportTotals(rows: ItmReportRow[], format: ItmReportFormat): 
         : included.reduce((total, row) => total + (row.cells[key].value ?? 0), 0),
     ])
   ) as Omit<ItmReportTotals, 'people'>;
-  const counts = itmReportFormatRules[format].eventsAnswer === 'count';
+  const counts = itmReportFormatRules[format].marks === null;
   const people = new Set(
     included.flatMap((row) =>
       (row.cells.people.value ?? '').split(',').map(personNameKey).filter(Boolean)
@@ -524,7 +547,7 @@ export function itmReportTotals(rows: ItmReportRow[], format: ItmReportFormat): 
   };
 }
 
-const countyOf = (code: string | null): CountyCode | null =>
+export const countyOf = (code: string | null): CountyCode | null =>
   countyCodeSchema.safeParse(code).data ?? null;
 
 export function itmReportHeader(organization: ReportOrganization) {

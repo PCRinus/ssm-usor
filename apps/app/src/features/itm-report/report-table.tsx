@@ -4,7 +4,7 @@ import {
   type ItmReport,
   itmReportColumnByKey,
   type ItmReportColumnKey,
-  itmReportFormatRules,
+  itmReportEventMarks,
   type ItmReportRow,
 } from '@ssm-usor/contracts';
 import {
@@ -39,10 +39,9 @@ function expectedButEmpty(row: ItmReportRow, column: ItmReportColumnKey) {
 
 function shownValue(report: ItmReport, row: ItmReportRow, column: ScreenColumn['key']) {
   const { kind } = itmReportColumnByKey[column];
-  if (itmReportFormatRules[report.format].eventsAnswer === 'mark') {
-    const yes = (row.cells.eventsYes.value ?? 0) > 0;
-    if (column === 'eventsYes') return yes ? 'X' : null;
-    if (column === 'eventsNo') return yes ? null : 'X';
+  const marks = itmReportEventMarks(report.format, row.cells.eventsYes.value);
+  if (marks && (column === 'eventsYes' || column === 'eventsNo')) {
+    return (column === 'eventsYes' ? marks.yes : marks.no) || null;
   }
   return formatValue(kind, row.cells[column].value);
 }

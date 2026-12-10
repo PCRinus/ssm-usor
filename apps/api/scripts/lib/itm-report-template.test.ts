@@ -9,12 +9,12 @@ import { sampleReport } from '../../src/modules/itm-reports/document.fixture';
 import { renderItmReport } from '../../src/modules/itm-reports/render';
 
 // Lives with the scripts because it reads the repository's files, which the Worker's own
-// code cannot: the standard report's template, merged with what the API gives it.
+// code cannot: the Word formats' templates, merged with what the API gives them.
 
-const template = new Uint8Array(
-  readFileSync(new URL('other/itm_semiannual_report.docx', templatesUrl))
-);
-const services = { readStandardTemplate: async () => template, pdf: null };
+const templateOf = (typeKey: string) =>
+  new Uint8Array(readFileSync(new URL(`other/${typeKey}.docx`, templatesUrl)));
+const template = templateOf('itm_semiannual_report');
+const services = { readWordTemplate: async (typeKey: string) => templateOf(typeKey), pdf: null };
 
 describe('the standard report template', () => {
   it('prints the header, every client and the totals', async () => {
@@ -57,5 +57,35 @@ describe('the standard report template', () => {
     const afterTable = xml.slice(xml.indexOf('</w:tbl>')).match(/<w:p>[\s\S]*?<\/w:p>/g)!;
     expect(afterTable.at(-1)).toContain('*4) Numele');
     for (const paragraph of afterTable.slice(0, -1)) expect(paragraph).toContain('<w:keepNext/>');
+  });
+});
+
+describe('the Caraș-Severin report template', () => {
+  const caras = templateOf('itm_semiannual_report_caras_severin');
+
+  it('prints the header, every client, DA or NU and the totals', async () => {
+    const report = { ...sampleReport, format: 'caras_severin' as const };
+    const text = documentText((await renderItmReport(report, 'file', services)).bytes);
+    expect(text).toContain('Denumirea: Exemplu Prevenție SRL');
+    expect(text).toContain('Nr. 118/08.07.2026');
+    expect(text).toContain('RAPORT DE ACTIVITATE PENTRU SEMESTRUL I ANUL 2026');
+    for (const row of sampleReport.rows) expect(text).toContain(row.values.beneficiary!);
+    expect(text).toMatch(/\bDA\b/);
+    expect(text).toMatch(/\bNU\b/);
+    expect(text).toContain('20,5');
+    expect(text).toContain('Radu Probescu');
+    expect(text).not.toContain('{{');
+  });
+
+  it('keeps the signature labels and the notes on cols. 1, 13 and 16', () => {
+    const text = documentText(caras);
+    for (const line of Object.values(itmReportSignatureLabels.caras_severin).flat()) {
+      expect(text).toContain(line);
+    }
+    expect(text).toMatch(/Col\.\s*1/);
+    expect(text).toMatch(/Col\.\s*13/);
+    expect(text).toMatch(/Col\.\s*16/);
+    expect(text).toMatch(/14\s*15\s*16\s*17/);
+    expect(text).not.toMatch(/ssmusor|SSM Ușor/i);
   });
 });

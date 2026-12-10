@@ -43,6 +43,10 @@ SIGNATURE_LABELS = {
         'holder': ['Titularul certificatului *3)'],
         'head': ['Conducătorul serviciului extern', 'de prevenire şi protecţie *4)'],
     },
+    'caras_severin': {
+        'holder': ['Titularul certificatului*2),'],
+        'head': ['Conducătorul serviciului extern de prevenire şi protecţie*3),'],
+    },
 }
 
 ROW_FIELDS = [
@@ -534,18 +538,19 @@ WORD_LINE = '<w:{side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
 TABLE_SIZE = 8
 
 
-def w_run(text, size=10, bold=False):
+def w_run(text, size=10, bold=False, *, font='Arial', underline=False):
     return (
-        '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/>'
+        f'<w:r><w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:eastAsia="{font}" w:cs="{font}"/>'
         + ('<w:b/><w:bCs/>' if bold else '')
+        + ('<w:u w:val="single"/>' if underline else '')
         + f'<w:sz w:val="{size * 2}"/><w:szCs w:val="{size * 2}"/><w:lang w:val="ro-RO"/></w:rPr>'
         f'<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
     )
 
 
-def w_paragraph(content='', *, align='left', before=0, after=0, keep=False, tabs=(), size=10):
+def w_paragraph(content='', *, align='left', before=0, after=0, keep=False, tabs=(), size=10, font='Arial'):
     """`content` is text, or runs already written."""
-    runs = content if content.startswith('<w:r>') or not content else w_run(content, size)
+    runs = content if content.startswith('<w:r>') or not content else w_run(content, size, font=font)
     stops = ''.join(f'<w:tab w:val="{kind}" w:pos="{position}"/>' for kind, position in tabs)
     return (
         '<w:p><w:pPr>'
@@ -562,9 +567,9 @@ def w_tab():
 
 
 def w_cell(width, text='', *, span=1, merge=None, bold=False, align='center', valign='center', turned=False,
-           borders=True):
+           borders=True, size=TABLE_SIZE, font='Arial'):
     lines = text.split('\n')
-    paragraphs = ''.join(w_paragraph(w_run(line, TABLE_SIZE, bold) if line else '', align=align, size=TABLE_SIZE)
+    paragraphs = ''.join(w_paragraph(w_run(line, size, bold, font=font) if line else '', align=align, size=size)
                          for line in lines)
     sides = ''.join(WORD_LINE.format(side=side) for side in ('top', 'left', 'bottom', 'right')) if borders else ''
     return (
@@ -707,87 +712,231 @@ def report_body():
     return ''.join(header) + report_table() + signatures() + ''.join(legend) + ''.join(notes)
 
 
-WORD_PARTS = {
-    '[Content_Types].xml': (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-        '<Default Extension="xml" ContentType="application/xml"/>'
-        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
-        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
-        '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
-        '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
-        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
-        '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
-        '</Types>'
-    ),
-    '_rels/.rels': (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
-        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
-        '</Relationships>'
-    ),
-    'word/_rels/document.xml.rels': (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
-        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>'
-        '</Relationships>'
-    ),
-    'word/styles.xml': (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        f'<w:styles xmlns:w="{WORD_MAIN}"><w:docDefaults><w:rPrDefault><w:rPr>'
-        '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/>'
-        '<w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="ro-RO" w:eastAsia="ro-RO" w:bidi="ar-SA"/>'
-        '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:widowControl/></w:pPr></w:pPrDefault></w:docDefaults>'
-        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>'
-        '<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/></w:rPr></w:style>'
-        '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/>'
-        '<w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/>'
-        '<w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/>'
-        '</w:tblCellMar></w:tblPr></w:style></w:styles>'
-    ),
-    'word/settings.xml': (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        f'<w:settings xmlns:w="{WORD_MAIN}"><w:zoom w:percent="100"/><w:defaultTabStop w:val="709"/>'
-        '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" '
-        'w:val="15"/></w:compat></w:settings>'
-    ),
-    'word/fontTable.xml': (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        f'<w:fonts xmlns:w="{WORD_MAIN}"><w:font w:name="Arial"><w:charset w:val="00"/>'
-        '<w:family w:val="swiss"/><w:pitch w:val="variable"/></w:font></w:fonts>'
-    ),
-    'docProps/core.xml': CORE,
-    'docProps/app.xml': APP,
-}
+def word_parts(font, family):
+    return {
+        '[Content_Types].xml': (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+            '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+            '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
+            '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
+            '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+            '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
+            '</Types>'
+        ),
+        '_rels/.rels': (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+            '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+            '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+            '</Relationships>'
+        ),
+        'word/_rels/document.xml.rels': (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
+            '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>'
+            '</Relationships>'
+        ),
+        'word/styles.xml': (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            f'<w:styles xmlns:w="{WORD_MAIN}"><w:docDefaults><w:rPrDefault><w:rPr>'
+            f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:eastAsia="{font}" w:cs="{font}"/>'
+            '<w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="ro-RO" w:eastAsia="ro-RO" w:bidi="ar-SA"/>'
+            '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:widowControl/></w:pPr></w:pPrDefault></w:docDefaults>'
+            '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>'
+            f'<w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:eastAsia="{font}" w:cs="{font}"/></w:rPr></w:style>'
+            '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/>'
+            '<w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/>'
+            '<w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/>'
+            '</w:tblCellMar></w:tblPr></w:style></w:styles>'
+        ),
+        'word/settings.xml': (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            f'<w:settings xmlns:w="{WORD_MAIN}"><w:zoom w:percent="100"/><w:defaultTabStop w:val="709"/>'
+            '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" '
+            'w:val="15"/></w:compat></w:settings>'
+        ),
+        'word/fontTable.xml': (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            f'<w:fonts xmlns:w="{WORD_MAIN}"><w:font w:name="{font}"><w:charset w:val="00"/>'
+            f'<w:family w:val="{family}"/><w:pitch w:val="variable"/></w:font></w:fonts>'
+        ),
+        'docProps/core.xml': CORE,
+        'docProps/app.xml': APP,
+    }
 
 
-def standard_document():
+def word_document(file_name, body, *, font, family, margins):
+    top, right, bottom, left = margins
     section = (
         f'<w:sectPr><w:pgSz w:orient="landscape" w:w="{PAGE_WIDTH}" w:h="{PAGE_HEIGHT}"/>'
-        f'<w:pgMar w:top="{MARGIN}" w:right="{MARGIN}" w:bottom="{MARGIN}" w:left="{MARGIN}" '
+        f'<w:pgMar w:top="{top}" w:right="{right}" w:bottom="{bottom}" w:left="{left}" '
         'w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>'
     )
     document = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        f'<w:document xmlns:w="{WORD_MAIN}" xmlns:r="{RELATIONSHIPS}"><w:body>{report_body()}{section}</w:body>'
+        f'<w:document xmlns:w="{WORD_MAIN}" xmlns:r="{RELATIONSHIPS}"><w:body>{body}{section}</w:body>'
         '</w:document>'
     )
-    target = os.path.join(ROOT, 'templates', 'other', 'itm_semiannual_report.docx')
+    target = os.path.join(ROOT, 'templates', 'other', file_name)
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
-        for name, xml in {**WORD_PARTS, 'word/document.xml': document}.items():
+        for name, xml in {**word_parts(font, family), 'word/document.xml': document}.items():
             info = zipfile.ZipInfo(name, date_time=STAMP)
             info.compress_type = zipfile.ZIP_DEFLATED
             out.writestr(info, xml.encode('utf-8'))
     print(os.path.relpath(target, ROOT))
 
 
+TIMES = 'Times New Roman'
+WORD_ROW_FIELDS = [
+    'number', 'activities', 'beneficiary', 'caen', 'employees', 'participants', 'yesMark', 'noMark',
+    'minorAccidents', 'workAccidents', 'commuteAccidents', 'dangerousIncidents', 'occupationalDiseases',
+    'cause', 'people', 'hours', 'controls', 'remarks',
+]
+# (top, right, bottom, left) and the widths of report columns 0–17, from the Caraș-Severin form, but
+# col. 1 wider so its heading breaks between words, and the top margin smaller so a report of one
+# client keeps its signatures on the first page.
+CARAS_MARGINS = (850, 284, 567, 284)
+CARAS_WIDTHS = [531, 1168, 2551, 708, 711, 708, 532, 539, 536, 535, 533, 529, 532, 896, 1416, 900, 1563, 1056]
+
+
+def word_rows_cell(text, index, fields):
+    if index == 0:
+        text = '{{#rows}}' + text
+    if index == len(fields) - 1:
+        text += '{{/rows}}'
+    return text
+
+
+def caras_table():
+    w = CARAS_WIDTHS
+
+    def cell(width, text='', **options):
+        return w_cell(width, text, size=10, font=TIMES, **options)
+
+    def span(start, end):
+        return sum(w[start:end + 1])
+
+    first = [
+        cell(w[0], 'Nr\ncrt', merge='restart', bold=True),
+        cell(w[1], 'Activitatea desfăşurată', merge='restart', bold=True),
+        cell(w[2], 'BENEFICIARUL\n(denumire; sediu)', merge='restart', bold=True),
+        cell(span(3, 15), 'Date referitoare la:', span=13, bold=True),
+        cell(w[16], 'Informaţii referitoare la controale ale inspectorilor de muncă', merge='restart', bold=True),
+        cell(w[17], 'Obser-vaţii', merge='restart', bold=True),
+    ]
+    second = (
+        [cell(w[index], merge='continue') for index in range(3)]
+        + [cell(span(3, 13), 'BENEFICIAR', span=11, bold=True), cell(span(14, 15), 'FURNIZOR', span=2, bold=True)]
+        + [cell(w[16], merge='continue'), cell(w[17], merge='continue')]
+    )
+    third = (
+        [cell(w[index], merge='continue') for index in range(3)]
+        + [cell(w[3], 'Profilul de activitate CAEN', merge='restart', bold=True, turned=True),
+           cell(w[4], 'Nr. total de salariaţi', merge='restart', bold=True, turned=True),
+           cell(w[5], 'Nr. de participanţi la activitatea desfăşurată', merge='restart', bold=True, turned=True),
+           cell(span(6, 7), 'Dacă s-au înregis-trat eveni-mente', span=2, bold=True),
+           cell(span(8, 13), 'Tipul evenimentelor:\nAU - accidente uşoare;\nAM - accidente de muncă;\n'
+                'AT – accid. de traseu sau de circulaţie;\nIP - incidente periculoase;\nBP - îmbolnăviri profesionale.',
+                span=6, bold=True, align='left'),
+           cell(w[14], 'Persoana care a efectuat activitatea', merge='restart', bold=True),
+           cell(w[15], 'Timp alocat\n(ore)', merge='restart', bold=True),
+           cell(w[16], merge='continue'), cell(w[17], merge='continue')]
+    )
+    fourth = (
+        [cell(w[index], merge='continue') for index in range(3)]
+        + [cell(w[index], merge='continue', turned=True) for index in range(3, 6)]
+        + [cell(w[6 + index], label) for index, label in enumerate(['DA', 'NU', 'AU', 'AM', 'AT', 'IP', 'BP'])]
+        + [cell(w[13], 'Cauza eveni-ment')]
+        + [cell(w[index], merge='continue') for index in range(14, 18)]
+    )
+    numbers = [cell(w[index], str(index), bold=True) for index in range(18)]
+    client = [
+        cell(w[index], word_rows_cell(f'{{{{{field}}}}}', index, WORD_ROW_FIELDS),
+             align='left' if field in ('beneficiary', 'remarks') else 'center', valign='top', bold=field == 'hours')
+        for index, field in enumerate(WORD_ROW_FIELDS)
+    ]
+    totals = (
+        [cell(span(0, 7), 'TOTAL:', span=8, bold=True, align='right')]
+        + [cell(w[8 + index], f'{{{{totals.{field}}}}}', bold=True) for index, field in enumerate([
+            'minorAccidents', 'workAccidents', 'commuteAccidents', 'dangerousIncidents', 'occupationalDiseases'])]
+        + [cell(w[13])]
+        + [cell(w[14], '{{totals.people}}', bold=True), cell(w[15], '{{totals.hours}}', bold=True)]
+        + [cell(w[16]), cell(w[17])]
+    )
+    return w_table(w, [
+        w_row(first, head=True),
+        w_row(second, head=True),
+        w_row(third, head=True, height=2100),
+        w_row(fourth, head=True, height=500),
+        w_row(numbers, head=True),
+        w_row(client),
+        w_row(totals),
+    ])
+
+
+def caras_body():
+    text_width = PAGE_WIDTH - CARAS_MARGINS[1] - CARAS_MARGINS[3]
+
+    def run(text, size=11, bold=False, underline=False):
+        return w_run(text, size, bold, font=TIMES, underline=underline)
+
+    def line(content, **options):
+        return w_paragraph(content, size=options.pop('size', 11), font=TIMES, **options)
+
+    header = [
+        line(run('Denumirea: {{header.serviceName}}') + w_tab()
+             + run('Nr. {{header.reportNumber}}/{{header.reportDate}} *1)'), tabs=[('right', text_width)]),
+        line(run('Sediu: {{header.address}}, {{header.locality}}, județul {{header.county}}')),
+        line(run('Codul poştal: {{header.postalCode}}   Telefon: {{header.phone}}   Fax: {{header.fax}}')),
+        line(run('Cod unic de înregistrare: {{header.cui}}')),
+        line(run('Nr. înregistrare în Registrul comerţului: {{header.tradeRegisterNumber}} din data '
+                 '{{header.tradeRegisterDate}}')),
+        line(run('Certificat de abilitare nr. {{header.certificateNumber}} din {{header.certificateDate}}'),
+             after=240),
+        line(run('RAPORT DE ACTIVITATE PENTRU SEMESTRUL ', 12) + run('{{semester.label}}', 12, True, True)
+             + run(' ANUL ', 12) + run('{{semester.year}}', 12, True, True), align='center', after=200, keep=True,
+             size=12),
+    ]
+    labels = SIGNATURE_LABELS['caras_severin']
+    # Tabs rather than a table, as in the standard: the signatures stay with the notes under them.
+    stops = [('center', text_width // 4), ('center', text_width * 3 // 4)]
+    signatures = [
+        line(w_tab() + run(labels['holder'][0], 10, True) + w_tab() + run(labels['head'][0], 10, True),
+             before=120, keep=True, tabs=stops, size=10),
+        line(w_tab() + run('{{header.legalRepresentative}}', 10) + w_tab() + run('{{header.headOfServiceName}}', 10),
+             before=480, after=240, keep=True, tabs=stops, size=10),
+    ]
+    notes = [
+        run('*1) Numărul de înregistrare la emitent.', 9),
+        run('*2) Se va specifica funcţia, numele şi prenumele reprezentantului legal, al titularului şi va purta '
+            'semnătura şi ştampila.', 9),
+        run('*3) Numele şi prenumele conducătorului şi semnătura.', 9),
+        run('Col. 1 Se vor completa activităţile de prevenire şi protecţie desfăşurate, dintre cele prevăzute la '
+            'art. 15 din normele metodologice HG 1425/2006.', 9),
+        run('Col. 13 Se trece ', 9) + run('codul cauzei', 9, True) + run(' conform FIAM (pct. 26), inclusiv pentru '
+                                                                       'accidente uşoare, indiferent de cine a '
+                                                                       'efectuat cercetarea, pentru semestrul de '
+                                                                       'raportare.', 9),
+        run('Col. 16 Se trece nr. procesului-verbal de control / data controlului. Se trec numai controalele din '
+            'semestrul de raportare. Se trec sancţiunile aplicate de inspectori - nr. avertismente (ex. ', 9)
+        + run('3Av)', 9, True) + run(' şi nr. amenzi / valoare amenzi în lei (ex.: ', 9)
+        + run('1 Am / 5000 de lei', 9, True) + run(').', 9),
+    ]
+    footnotes = [line(note, size=9, keep=index < len(notes) - 1) for index, note in enumerate(notes)]
+    return ''.join(header) + caras_table() + ''.join(signatures) + ''.join(footnotes)
+
+
 def main():
-    standard_document()
+    word_document('itm_semiannual_report.docx', report_body(), font='Arial', family='swiss', margins=(MARGIN,) * 4)
+    word_document('itm_semiannual_report_caras_severin.docx', caras_body(), font=TIMES, family='roman',
+                  margins=CARAS_MARGINS)
     write_module({'timis': workbook(timis_sheet()), 'bihor': workbook(bihor_sheet())})
 
 

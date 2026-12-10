@@ -3,6 +3,8 @@ import {
   isBuiltItmReportFormat,
   type ItmReportDocument,
   type ItmReportDocumentRow,
+  itmReportEventMarks,
+  type ItmReportFormat,
   itmReportFormatRules,
   type ItmReportValues,
   printedDate,
@@ -18,12 +20,17 @@ import { createPdfConverter, type PdfConverter, pdfUnavailable } from '../../lib
 import { builtInTemplates, merge } from '../../lib/templates';
 import { fillWorkbook, type WorkbookValue } from './xlsx';
 
-export const standardReportTypeKey = 'itm_semiannual_report';
+export const wordReportTypeKeys = {
+  standard: 'itm_semiannual_report',
+  caras_severin: 'itm_semiannual_report_caras_severin',
+} as const satisfies Partial<Record<ItmReportFormat, string>>;
+
+type WordFormat = keyof typeof wordReportTypeKeys;
 
 export type ItmReportOutput = 'file' | 'pdf';
 
 export type ItmReportServices = {
-  readStandardTemplate(): Promise<Uint8Array>;
+  readWordTemplate(typeKey: string): Promise<Uint8Array>;
   pdf: PdfConverter | null;
 };
 
@@ -73,36 +80,38 @@ function printedHeader(report: ItmReportDocument) {
   };
 }
 
-function standardRow({ values }: ItmReportDocumentRow, index: number) {
-  const happened = (values.eventsYes ?? 0) > 0;
-  return {
-    number: String(index + 1),
-    activities: text(values.activities),
-    beneficiary: text(values.beneficiary),
-    caen: text(values.caen),
-    employees: printedNumber(values.employees),
-    participants: printedNumber(values.participants),
-    yesMark: happened ? 'X' : '',
-    noMark: happened ? '' : 'X',
-    minorAccidents: printedNumber(values.minorAccidents),
-    workAccidents: printedNumber(values.workAccidents),
-    commuteAccidents: printedNumber(values.commuteAccidents),
-    dangerousIncidents: printedNumber(values.dangerousIncidents),
-    occupationalDiseases: printedNumber(values.occupationalDiseases),
-    cause: text(values.cause),
-    people: text(values.people),
-    hours: printedNumber(values.hours),
-    controls: text(values.controls),
-    remarks: text(values.remarks),
+function wordRow(format: WordFormat) {
+  return ({ values }: ItmReportDocumentRow, index: number) => {
+    const marks = itmReportEventMarks(format, values.eventsYes)!;
+    return {
+      number: String(index + 1),
+      activities: text(values.activities),
+      beneficiary: text(values.beneficiary),
+      caen: text(values.caen),
+      employees: printedNumber(values.employees),
+      participants: printedNumber(values.participants),
+      yesMark: marks.yes,
+      noMark: marks.no,
+      minorAccidents: printedNumber(values.minorAccidents),
+      workAccidents: printedNumber(values.workAccidents),
+      commuteAccidents: printedNumber(values.commuteAccidents),
+      dangerousIncidents: printedNumber(values.dangerousIncidents),
+      occupationalDiseases: printedNumber(values.occupationalDiseases),
+      cause: text(values.cause),
+      people: text(values.people),
+      hours: printedNumber(values.hours),
+      controls: text(values.controls),
+      remarks: text(values.remarks),
+    };
   };
 }
 
-function standardData(report: ItmReportDocument) {
+function wordData(report: ItmReportDocument, format: WordFormat) {
   const { semester, totals } = report;
   return {
     header: printedHeader(report),
     semester: { label: semester.half === 1 ? 'I' : 'II', year: String(semester.year) },
-    rows: report.rows.map(standardRow),
+    rows: report.rows.map(wordRow(format)),
     totals: {
       minorAccidents: printedNumber(totals.minorAccidents),
       workAccidents: printedNumber(totals.workAccidents),
@@ -162,8 +171,10 @@ async function reportFile(report: ItmReportDocument, services: ItmReportServices
   const extension = itmReportFormatRules[format].file;
   if (format === 'timis') return { bytes: timisWorkbook(report), extension };
   if (format === 'bihor') return { bytes: bihorWorkbook(report), extension };
-  const template = await services.readStandardTemplate();
-  const { bytes } = merge(template, standardData(report), standardReportTypeKey);
+  const wordFormat = format === 'caras_severin' ? format : 'standard';
+  const typeKey = wordReportTypeKeys[wordFormat];
+  const template = await services.readWordTemplate(typeKey);
+  const { bytes } = merge(template, wordData(report, wordFormat), typeKey);
   return { bytes, extension };
 }
 
@@ -194,12 +205,10 @@ export async function renderItmReport(
 export function itmReportServices(c: Context<ApiEnv>, db: DataClient): ItmReportServices {
   const files = createFileStore(c);
   return {
-    async readStandardTemplate() {
-      const [template] = await builtInTemplates(db, [standardReportTypeKey]);
+    async readWordTemplate(typeKey) {
+      const [template] = await builtInTemplates(db, [typeKey]);
       if (!template) {
-        console.error(
-          `The template ${standardReportTypeKey} is not registered: run pnpm templates:register.`
-        );
+        console.error(`The template ${typeKey} is not registered: run pnpm templates:register.`);
         throw new ApiError(
           'service_unavailable',
           'The report template is not available yet.',

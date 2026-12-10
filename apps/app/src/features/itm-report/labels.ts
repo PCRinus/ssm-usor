@@ -186,8 +186,8 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
   const itm = formatNames[format];
   switch (column) {
     case 'cause':
-      if (format === 'caras_severin') {
-        return `${itm} cere aici codul cauzei din FIAM.`;
+      if (itmReportFormatRules[format].cause === 'code') {
+        return `${itm} cere aici codul cauzei din FIAM, cu litera listei, de exemplu a.01.`;
       }
       if (itmReportFormatRules[format].cause === 'textForOneEvent') {
         return `Pentru un singur eveniment, cauza scrisă în FIAM. Pentru mai multe, ${itm} cere aici „conform P.V. cercetare avizat și înregistrat”, cu numărul și data fiecărui proces-verbal.`;
@@ -205,12 +205,15 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
       }
       return 'Controalele ITM la client din semestru.';
     case 'eventsYes':
-    case 'eventsNo':
-      return itmReportFormatRules[format].eventsAnswer === 'mark'
-        ? 'În fișier apare un X la Da, dacă au fost evenimente, altfel la Nu.'
-        : column === 'eventsNo'
-          ? `${itm} cere aici mereu 0.`
-          : 'Suma coloanelor 8–12.';
+    case 'eventsNo': {
+      const { marks } = itmReportFormatRules[format];
+      if (marks) {
+        return marks.yes === marks.no
+          ? `În fișier apare un ${marks.yes} la Da, dacă au fost evenimente, altfel la Nu.`
+          : `În fișier apare ${marks.yes} la Da, dacă au fost evenimente, altfel ${marks.no} la Nu.`;
+      }
+      return column === 'eventsNo' ? `${itm} cere aici mereu 0.` : 'Suma coloanelor 8–12.';
+    }
     default:
       return null;
   }

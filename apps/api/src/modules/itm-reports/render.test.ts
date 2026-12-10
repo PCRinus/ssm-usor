@@ -43,7 +43,9 @@ function services(withConverter = true) {
     ),
   };
   const given = {
-    readStandardTemplate: vi.fn(async () => standardTemplate()),
+    readWordTemplate: vi.fn<(typeKey: string) => Promise<Uint8Array>>(async () =>
+      standardTemplate()
+    ),
     pdf: withConverter ? (converter as unknown as PdfConverter) : null,
   } satisfies ItmReportServices;
   return { ...given, converter };
@@ -56,7 +58,9 @@ const report = (format: ItmReportDocument['format']): ItmReportDocument => ({
 
 describe('the standard report', () => {
   it('is the Word template with an X under Da or Nu, Romanian dates and decimal commas', async () => {
-    const rendered = await renderItmReport(report('standard'), 'file', services());
+    const given = services();
+    const rendered = await renderItmReport(report('standard'), 'file', given);
+    expect(given.readWordTemplate).toHaveBeenCalledWith('itm_semiannual_report');
     expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
     expect(rendered.contentType).toBe(
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -91,13 +95,12 @@ describe('the standard report', () => {
     expect(text).toMatch(/\|Administrator$/);
   });
 
-  it.each(['caras_severin', 'brasov'] as const)(
-    'stands in for the %s format, which is not built yet',
-    async (format) => {
-      const rendered = await renderItmReport(report(format), 'file', services());
-      expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
-    }
-  );
+  it('stands in for the Brașov format, which is not built yet', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('brasov'), 'file', given);
+    expect(given.readWordTemplate).toHaveBeenCalledWith('itm_semiannual_report');
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
+  });
 
   it('goes to PDF through the Word converter', async () => {
     const given = services();
@@ -111,6 +114,18 @@ describe('the standard report', () => {
   });
 });
 
+describe('the Caraș-Severin report', () => {
+  it('is its own Word template, with DA or NU written out', async () => {
+    const given = services();
+    const rendered = await renderItmReport(report('caras_severin'), 'file', given);
+    expect(given.readWordTemplate).toHaveBeenCalledWith('itm_semiannual_report_caras_severin');
+    expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.docx');
+    expect(documentText(rendered.bytes)).toContain(
+      '|1:/NU:6:14;2:DA/:12,5:38;3:/NU:2:6;4:/NU::3;|'
+    );
+  });
+});
+
 describe('the Timiș report', () => {
   it('is the workbook, with a 0 in every event column a client had none in', async () => {
     const given = services();
@@ -119,7 +134,7 @@ describe('the Timiș report', () => {
     expect(rendered.contentType).toBe(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
-    expect(given.readStandardTemplate).not.toHaveBeenCalled();
+    expect(given.readWordTemplate).not.toHaveBeenCalled();
     const sheet = strFromU8(unzipSync(rendered.bytes)['xl/worksheets/sheet1.xml']!);
     expect(sheet).toContain('Semestrul 01 /2026');
     expect(sheet).toContain('Nr 118 /08.07.2026 *1)');
@@ -155,7 +170,7 @@ describe('the Bihor report', () => {
     const given = services();
     const rendered = await renderItmReport(report('bihor'), 'file', given);
     expect(rendered.fileName).toBe('raport-semestrial-itm-S1-2026.xlsx');
-    expect(given.readStandardTemplate).not.toHaveBeenCalled();
+    expect(given.readWordTemplate).not.toHaveBeenCalled();
     const sheet = strFromU8(unzipSync(rendered.bytes)['xl/worksheets/sheet1.xml']!);
     expect(sheet).toContain('Nr. 118 / 08.07.2026 *1)');
     expect(sheet).toContain('Sediu: Str. Exemplului nr. 10, Timișoara, județ Timiș');
@@ -176,5 +191,5 @@ it('refuses a PDF when there is no converter, before reading a template', async 
   );
   expect(refused).toBeInstanceOf(ApiError);
   expect((refused as ApiError).reason).toBe('pdf_unavailable');
-  expect(given.readStandardTemplate).not.toHaveBeenCalled();
+  expect(given.readWordTemplate).not.toHaveBeenCalled();
 });

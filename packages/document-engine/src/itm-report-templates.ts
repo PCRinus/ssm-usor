@@ -180,4 +180,8 @@ export const itmReportSignatureLabels = {
     holder: ['Titularul certificatului *3)'],
     head: ['Conducătorul serviciului extern', 'de prevenire şi protecţie *4)'],
   },
+  caras_severin: {
+    holder: ['Titularul certificatului*2),'],
+    head: ['Conducătorul serviciului extern de prevenire şi protecţie*3),'],
+  },
 } as const;

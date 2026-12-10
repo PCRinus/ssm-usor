@@ -11,6 +11,7 @@ import {
   itmReportColumnKeys,
   itmReportColumns,
   itmReportDeadline,
+  itmReportEventMarks,
   type ItmReportFillableColumnKey,
   itmReportFillableColumns,
   itmReportFormatRules,
@@ -98,7 +99,8 @@ describe('formats', () => {
   });
 
   it('falls back to the standard until the county format is built', () => {
-    expect(builtItmReportFormats).toEqual(['standard', 'timis', 'bihor']);
+    expect(builtItmReportFormats).toEqual(['standard', 'timis', 'bihor', 'caras_severin']);
+    expect(defaultItmReportFormat('CS')).toBe('caras_severin');
     expect(defaultItmReportFormat('TM')).toBe('timis');
     expect(['BH', 'IS', 'NT'].map((county) => defaultItmReportFormat(county as 'BH'))).toEqual([
       'bihor',
@@ -115,22 +117,39 @@ describe('formats', () => {
     expect(offeredItmReportFormats('TM')).toEqual(['timis', 'standard']);
     expect(offeredItmReportFormats('CJ')).toEqual(['standard']);
     expect(offeredItmReportFormats('IS')).toEqual(['bihor', 'standard']);
+    expect(offeredItmReportFormats('CS')).toEqual(['caras_severin', 'standard']);
     expect(offeredItmReportFormats('BV')).toEqual(['standard']);
   });
 
   it('has rules for every format', () => {
     expect(Object.keys(itmReportFormatRules).sort()).toEqual([...itmReportFormats].sort());
-    expect(itmReportFormatRules.standard.eventsAnswer).toBe('mark');
+    expect(itmReportFormatRules.standard.marks).toEqual({ yes: 'X', no: 'X' });
     expect(itmReportFormatRules.timis).toEqual({
       file: 'xlsx',
-      eventsAnswer: 'count',
+      marks: null,
+      beneficiary: 'name',
       cause: 'text',
     });
     expect(itmReportFormatRules.bihor).toEqual({
       file: 'xlsx',
-      eventsAnswer: 'count',
+      marks: null,
+      beneficiary: 'name',
       cause: 'textForOneEvent',
     });
+    expect(itmReportFormatRules.caras_severin).toEqual({
+      file: 'docx',
+      marks: { yes: 'DA', no: 'NU' },
+      beneficiary: 'nameAndOffice',
+      cause: 'code',
+    });
+  });
+
+  it('marks Da or Nu by whether col. 6 counts an event', () => {
+    expect(itmReportEventMarks('standard', 2)).toEqual({ yes: 'X', no: '' });
+    expect(itmReportEventMarks('standard', 0)).toEqual({ yes: '', no: 'X' });
+    expect(itmReportEventMarks('caras_severin', 1)).toEqual({ yes: 'DA', no: '' });
+    expect(itmReportEventMarks('caras_severin', null)).toEqual({ yes: '', no: 'NU' });
+    expect(itmReportEventMarks('timis', 3)).toBeNull();
   });
 });
 
