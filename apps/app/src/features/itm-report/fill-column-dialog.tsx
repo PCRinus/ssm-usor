@@ -1,8 +1,8 @@
 import {
   countOf,
   type ItmReport,
-  type ItmReportColumnKey,
-  itmReportColumns,
+  type ItmReportFillableColumnKey,
+  itmReportFillableColumns,
   type ItmReportRow,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
@@ -27,8 +27,6 @@ import { Field } from '@/components/form-field';
 import { useUpdateItmReport } from './api';
 import { reportFailure } from './failures';
 import { columnTitle, invalidValue, isEmptyValue, parseValue, valueHint } from './labels';
-
-const fillable = itmReportColumns.filter((column) => column.fillable);
 
 export function FillColumnDialog({
   report,
@@ -58,14 +56,16 @@ function FillColumnForm({
   onClose: () => void;
 }) {
   const update = useUpdateItmReport(report.semester);
-  const [columnKey, setColumnKey] = useState<ItmReportColumnKey>(fillable[0]!.key);
+  const [columnKey, setColumnKey] = useState<ItmReportFillableColumnKey>(
+    itmReportFillableColumns[0]!.key
+  );
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const busy = update.isPending;
   useHoldOpen(busy);
 
-  const column = fillable.find(({ key }) => key === columnKey)!;
+  const column = itmReportFillableColumns.find(({ key }) => key === columnKey)!;
   const empty = rows.filter((row) => isEmptyValue(row.cells[columnKey].value));
   const valueId = 'itm-report-fill-value';
 
@@ -115,12 +115,12 @@ function FillColumnForm({
               value={columnKey}
               disabled={busy}
               onChange={(event) => {
-                setColumnKey(event.target.value as ItmReportColumnKey);
+                setColumnKey(event.target.value as ItmReportFillableColumnKey);
                 setText('');
                 setInvalid(null);
               }}
             >
-              {fillable.map(({ key, number }) => (
+              {itmReportFillableColumns.map(({ key, number }) => (
                 <NativeSelectOption key={key} value={key}>
                   {number} · {columnTitle(key)}
                 </NativeSelectOption>

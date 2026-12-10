@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { countyCodes } from './counties';
 import {
@@ -11,6 +11,8 @@ import {
   itmReportColumnKeys,
   itmReportColumns,
   itmReportDeadline,
+  type ItmReportFillableColumnKey,
+  itmReportFillableColumns,
   itmReportFormatRules,
   itmReportFormats,
   itmReportOverridesSchema,
@@ -24,6 +26,7 @@ import {
   semesterDays,
   semesterHasEnded,
   semesterInstants,
+  type UpdateItmReportRequest,
   updateItmReportRequestSchema,
 } from './itm-reports';
 
@@ -239,6 +242,13 @@ describe('updateItmReportRequestSchema', () => {
       updateItmReportRequestSchema.safeParse({ fillColumn: { column: 'beneficiary', value: 'x' } })
         .success
     ).toBe(false);
+  });
+
+  it('types a filled column as one of the fillable columns only', () => {
+    expectTypeOf<
+      NonNullable<UpdateItmReportRequest['fillColumn']>['column']
+    >().toEqualTypeOf<ItmReportFillableColumnKey>();
+    expect(itmReportFillableColumns.map(({ key }) => key)).not.toContain('beneficiary');
   });
 
   it('returns to the default format with null', () => {

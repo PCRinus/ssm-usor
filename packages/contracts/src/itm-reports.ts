@@ -313,9 +313,18 @@ export const itmReportColumnKeys = itmReportColumns.map((column) => column.key) 
 
 const itmReportColumnKeySchema = z.enum(itmReportColumnKeys).meta({ id: 'ItmReportColumnKey' });
 
-const fillableColumnKeys = itmReportColumns
-  .filter((column) => column.fillable)
-  .map((column) => column.key) as [ItmReportColumnKey, ...ItmReportColumnKey[]];
+export type ItmReportFillableColumn = Extract<ItmReportColumn, { fillable: true }>;
+
+export type ItmReportFillableColumnKey = ItmReportFillableColumn['key'];
+
+export const itmReportFillableColumns = itmReportColumns.filter(
+  (column): column is ItmReportFillableColumn => column.fillable
+);
+
+const fillableColumnKeys = itmReportFillableColumns.map((column) => column.key) as [
+  ItmReportFillableColumnKey,
+  ...ItmReportFillableColumnKey[],
+];
 
 const itmReportFillableColumnKeySchema = z.enum(fillableColumnKeys);
 

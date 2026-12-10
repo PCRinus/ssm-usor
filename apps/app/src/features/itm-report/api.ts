@@ -1,4 +1,4 @@
-import type { ItmReportSemester } from '@ssm-usor/contracts';
+import type { ItmReportSemester, UpdateItmReportRequest } from '@ssm-usor/contracts';
 import { useMutation } from '@tanstack/react-query';
 
 import {
@@ -11,7 +11,6 @@ import {
   type MarkItmReportSentRequest,
   unmarkItmReportSent,
   updateItmReport,
-  type UpdateItmReportRequest,
   useGetItmReport,
   useListItmReports,
 } from '@/api/generated/api';

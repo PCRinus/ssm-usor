@@ -4,6 +4,7 @@ import {
   itmReportColumnByKey,
   type ItmReportColumnKey,
   type ItmReportRow,
+  type UpdateItmReportRequest,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
@@ -19,8 +20,6 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Link } from '@tanstack/react-router';
 import { Minus, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-
-import type { UpdateItmReportRequest } from '@/api/generated/api';
 
 import { useUpdateItmReport } from './api';
 import { reportFailure } from './failures';
