@@ -23983,13 +23983,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",
@@ -24006,13 +24004,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",
@@ -24029,13 +24025,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",
@@ -24277,13 +24271,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",
@@ -24300,13 +24292,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",
@@ -24348,13 +24338,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",
@@ -24371,13 +24359,11 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "computed": {
                               "type": "string",
-                              "nullable": true,
-                              "maxLength": 2000
+                              "nullable": true
                             },
                             "source": {
                               "type": "string",

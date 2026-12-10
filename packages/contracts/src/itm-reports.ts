@@ -334,10 +334,14 @@ const itmReportHoursSchema = z
   .max(100_000)
   .refine(hasAtMostOneDecimal, { message: 'Hours have at most one decimal.' });
 
-const itmReportTextSchema = z.string().max(2000);
+// Only typed text is limited: what the app computes, such as every cause chosen in a semester's
+// FIAMs, can run longer, and a frozen report must read back as it was stored.
+const itmReportTextSchema = z.string();
+
+const itmReportTypedTextSchema = z.string().max(2000);
 
 const valueSchemas = {
-  text: itmReportTextSchema,
+  text: itmReportTypedTextSchema,
   count: itmReportCountSchema,
   hours: itmReportHoursSchema,
 } as const;
@@ -508,9 +512,10 @@ export type ItmReportListResponse = z.infer<typeof itmReportListResponseSchema>;
 export const itmReportFileQuerySchema = z.object({
   output: z.enum(['file', 'pdf']).default('file'),
 });
+
 // Null empties the cell. The column's kind decides which values it takes: `isValidItmReportValue`.
 const itmReportCellValueSchema = z
-  .union([z.number().min(0).max(1_000_000), itmReportTextSchema])
+  .union([z.number().min(0).max(1_000_000), itmReportTypedTextSchema])
   .nullable()
   .meta({ id: 'ItmReportCellValue' });
 

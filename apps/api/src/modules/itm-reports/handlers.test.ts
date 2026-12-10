@@ -95,12 +95,14 @@ function mockUpstream({
   organization = organizationRow,
   reports = [],
   records = {},
+  members = [{ user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' }],
 }: {
   role?: OrganizationRole;
   stored?: Stored | null;
   organization?: typeof organizationRow;
   reports?: unknown[];
   records?: Partial<Record<string, unknown[]>>;
+  members?: { user_id: string; full_name: string | null; email: string; role: string }[];
 } = {}) {
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
@@ -109,9 +111,7 @@ function mockUpstream({
     'PATCH /rest/v1/itm_reports': () => (stored ? [{ id: 'r1' }] : []),
     'POST /rest/v1/itm_reports': () => [{ id: 'r1' }],
     '/rest/v1/organizations': () => organization,
-    '/rest/v1/rpc/organization_member_list': () => [
-      { user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' },
-    ],
+    '/rest/v1/rpc/organization_member_list': () => members,
     '/rest/v1/clients': () => records.clients ?? [clientRow],
     '/rest/v1/employees': () =>
       records.employees ?? [
@@ -248,6 +248,34 @@ describe('GET /organization/itm-reports/{year}/{half}', () => {
     expect(callsTo('/rest/v1/clients')).toHaveLength(0);
   });
 
+  it('reads back a frozen report whose computed text runs past what can be typed', async () => {
+    mockUpstream();
+    const frozen = await reportOf(await request());
+    const causes = 'Nefolosirea echipamentului individual de protecție; '.repeat(60);
+    frozen.rows[0]!.cells.cause = {
+      ...frozen.rows[0]!.cells.cause,
+      value: causes,
+      computed: causes,
+    };
+    fetchMock.mockClear();
+    mockUpstream({
+      stored: storedRow({ frozen, frozen_at: '2027-01-08T09:00:00+00:00', sent_on: '2027-01-08' }),
+    });
+    render.mockResolvedValue({
+      bytes: new Uint8Array([80, 75, 3, 4]),
+      fileName: 'Raport semestrial S2 2026.xlsx',
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+    const response = await request();
+    const file = await request('/file');
+
+    expect(response.status).toBe(200);
+    expect((await reportOf(response)).rows[0]!.cells.cause.value).toBe(causes);
+    expect(file.status).toBe(200);
+    expect(render.mock.calls[0]![0].rows[0].values.cause).toBe(causes);
+  });
+
   it('refuses a semester that does not exist', async () => {
     mockUpstream();
 
@@ -327,6 +355,118 @@ describe('reading the records', () => {
     expect(query.get('client_documents.document_revisions.issued_at')).toBe(
       'lt.2026-12-31T22:00:00.000Z'
     );
+  });
+
+  it('takes the earliest issue among the documents, leaving out those of a case being deleted', async () => {
+    mockUpstream({
+      records: {
+        ...records,
+        clients: [
+          {
+            ...records.clients[0],
+            trainings: [],
+            test_results: [],
+            work_accident_cases: [],
+            client_documents: [
+              {
+                work_accident_cases: null,
+                document_revisions: [{ issued_at: '2025-05-20T08:00:00+00:00' }],
+              },
+              {
+                work_accident_cases: { deleting_at: '2026-12-01T08:00:00+00:00' },
+                document_revisions: [{ issued_at: '2025-01-05T08:00:00+00:00' }],
+              },
+              {
+                work_accident_cases: null,
+                document_revisions: [{ issued_at: '2025-03-10T08:00:00+00:00' }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const report = await reportOf(await request());
+
+    expect(report.rows[0]!.inclusionSource).toBe('fără contract, activitate din 10.03.2025');
+    const query = callsTo('/rest/v1/clients')[0]!.url.searchParams;
+    expect(query.get('client_documents.limit')).toBeNull();
+    expect(query.get('client_documents.document_revisions.limit')).toBe('1');
+    expect(query.get('client_documents.document_revisions.order')).toBe('issued_at.asc');
+  });
+
+  it('leaves an employee row archived as a mistake out of the participants, whatever its dates', async () => {
+    mockUpstream({
+      records: {
+        ...records,
+        employees: [
+          {
+            id: 'e1',
+            client_id: clientId,
+            hired_at: '2020-01-01',
+            terminated_at: null,
+            archived_at: null,
+          },
+          {
+            id: 'e2',
+            client_id: clientId,
+            hired_at: '2019-01-01',
+            terminated_at: '2019-06-30',
+            archived_at: '2026-10-02T08:00:00+00:00',
+          },
+        ],
+        trainings: [
+          {
+            ...trainingRow,
+            training_records: [
+              { employee_id: 'e1', training_signatures: [] },
+              { employee_id: 'e2', training_signatures: [] },
+            ],
+          },
+        ],
+      },
+    });
+
+    const { cells } = (await reportOf(await request())).rows[0]!;
+
+    expect(cells.participants.value).toBe(1);
+    const query = callsTo('/rest/v1/employees')[0]!.url.searchParams;
+    expect(query.get('or')).toBe(
+      '(archived_at.not.is.null,and(hired_at.lte.2026-12-31,or(terminated_at.is.null,terminated_at.gte.2026-07-01)))'
+    );
+    expect(query.get('hired_at')).toBeNull();
+  });
+
+  it('names no member who has no name, as trainer or as issuer', async () => {
+    const nameless = {
+      ...records,
+      trainings: [
+        {
+          ...records.trainings[0],
+          training_records: [
+            { employee_id: 'e1', training_signatures: [{ signer_account_id: 'u2' }] },
+          ],
+        },
+      ],
+      client_documents: [
+        {
+          ...records.client_documents[0],
+          document_revisions: [{ issued_at: '2026-09-01T08:00:00+00:00', issued_by: 'u2' }],
+        },
+      ],
+    };
+    mockUpstream({
+      records: nameless,
+      members: [
+        { user_id: 'u1', full_name: 'Maria Popescu', email: 'm@x.ro', role: 'owner' },
+        { user_id: 'u2', full_name: null, email: 'n@x.ro', role: 'specialist' },
+      ],
+    });
+
+    const response = await request();
+
+    expect(response.status).toBe(200);
+    expect((await reportOf(response)).rows[0]!.cells.people.value).toBeNull();
   });
 
   it('reads documents, trainers and accident victims into their columns', async () => {

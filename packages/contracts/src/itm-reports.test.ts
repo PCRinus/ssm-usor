@@ -161,6 +161,13 @@ describe('columns', () => {
     expect(isValidItmReportValue('remarks', null)).toBe(true);
   });
 
+  it('limits typed text, and not the text a report shows', () => {
+    const long = 'Nefolosirea echipamentului individual de protecție; '.repeat(60);
+    expect(isValidItmReportValue('remarks', 'x'.repeat(2000))).toBe(true);
+    expect(isValidItmReportValue('remarks', long)).toBe(false);
+    expect(itmReportCellsSchema.shape.cause.shape.value.parse(long)).toBe(long);
+  });
+
   it('leaves the TOTAL cells under Da and Nu empty where the format marks an X', () => {
     const totals = {
       eventsYes: null,

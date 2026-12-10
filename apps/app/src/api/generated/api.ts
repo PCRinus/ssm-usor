@@ -15401,15 +15401,9 @@ export type ItmReportResponseReportHeader = {
 };
 
 export type ItmReportResponseReportRowsItemCellsActivities = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;
@@ -15417,15 +15411,9 @@ export type ItmReportResponseReportRowsItemCellsActivities = {
 };
 
 export type ItmReportResponseReportRowsItemCellsBeneficiary = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;
@@ -15433,15 +15421,9 @@ export type ItmReportResponseReportRowsItemCellsBeneficiary = {
 };
 
 export type ItmReportResponseReportRowsItemCellsCaen = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;
@@ -15611,15 +15593,9 @@ export type ItmReportResponseReportRowsItemCellsOccupationalDiseases = {
 };
 
 export type ItmReportResponseReportRowsItemCellsCause = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;
@@ -15627,15 +15603,9 @@ export type ItmReportResponseReportRowsItemCellsCause = {
 };
 
 export type ItmReportResponseReportRowsItemCellsPeople = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;
@@ -15661,15 +15631,9 @@ export type ItmReportResponseReportRowsItemCellsHours = {
 };
 
 export type ItmReportResponseReportRowsItemCellsControls = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;
@@ -15677,15 +15641,9 @@ export type ItmReportResponseReportRowsItemCellsControls = {
 };
 
 export type ItmReportResponseReportRowsItemCellsRemarks = {
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   value: string | null;
-  /**
-   * @maxLength 2000
-   * @nullable
-   */
+  /** @nullable */
   computed: string | null;
   /** @nullable */
   source: string | null;

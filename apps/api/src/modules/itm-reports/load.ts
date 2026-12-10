@@ -28,7 +28,7 @@ function clientsWithFirstWork(db: DataClient, lastDay: string, before: string) {
       trainings!trainings_client_id_fkey(held_on),
       test_results!test_results_client_id_fkey(taken_on),
       work_accident_cases(occurred_at),
-      client_documents!client_documents_client_id_fkey(document_revisions!inner(issued_at))`
+      client_documents!client_documents_client_id_fkey(work_accident_cases(deleting_at), document_revisions!inner(issued_at))`
     )
     .eq('stage', 'client')
     .eq('trainings.domain', 'ssm')
@@ -45,8 +45,6 @@ function clientsWithFirstWork(db: DataClient, lastDay: string, before: string) {
     .limit(1, { referencedTable: 'work_accident_cases' })
     .in('client_documents.type_key', countedTypeKeys)
     .lt('client_documents.document_revisions.issued_at', before)
-    .order('created_at', { referencedTable: 'client_documents', ...earliestFirst })
-    .limit(1, { referencedTable: 'client_documents' })
     .order('issued_at', {
       referencedTable: 'client_documents.document_revisions',
       ...earliestFirst,
@@ -58,12 +56,17 @@ function clientsWithFirstWork(db: DataClient, lastDay: string, before: string) {
 type ClientRow = NonNullable<Awaited<ReturnType<typeof clientsWithFirstWork>>['data']>[number];
 
 function toReportClient(row: ClientRow): ReportClient {
+  const moments = [
+    row.work_accident_cases[0]?.occurred_at,
+    ...row.client_documents
+      .filter((document) => !document.work_accident_cases?.deleting_at)
+      .map((document) => document.document_revisions[0]?.issued_at),
+  ];
   const days = [
     row.trainings[0]?.held_on,
     row.test_results[0]?.taken_on,
-    row.work_accident_cases[0]?.occurred_at,
-    row.client_documents[0]?.document_revisions[0]?.issued_at,
-  ].flatMap((value, index) => (value ? [index < 2 ? value : romanianCalendarDay(value)] : []));
+    ...moments.map((moment) => (moment ? romanianCalendarDay(moment) : null)),
+  ].filter((day) => typeof day === 'string');
   // An array: the composite key to clients hides that a client has one contract at most.
   const [contract] = row.service_contracts;
   return {
@@ -116,8 +119,10 @@ export async function loadItmReportSources(
         db
           .from('employees')
           .select('id, client_id, hired_at, terminated_at, archived_at')
-          .lte('hired_at', lastDay)
-          .or(`terminated_at.is.null,terminated_at.gte.${firstDay}`)
+          // Archived rows whatever their dates: col. 5 leaves them out of the participants.
+          .or(
+            `archived_at.not.is.null,and(hired_at.lte.${lastDay},or(terminated_at.is.null,terminated_at.gte.${firstDay}))`
+          )
           .order('id')
           .range(start, end),
       'itm report: employees'
@@ -228,10 +233,9 @@ export async function loadItmReportSources(
       legalRepresentativeRole: row.legal_representative_role,
       headOfServiceName: row.head_of_service_name,
     },
-    members: members.data.map((member) => ({
-      userId: member.user_id,
-      fullName: member.full_name,
-    })),
+    members: members.data.flatMap((member) =>
+      member.full_name ? [{ userId: member.user_id, fullName: member.full_name }] : []
+    ),
     clients: clients.map(toReportClient),
     employees: employees.map((employee) => ({
       id: employee.id,
