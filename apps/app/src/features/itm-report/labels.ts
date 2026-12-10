@@ -186,7 +186,7 @@ export function columnRule(format: ItmReportFormat, column: ItmReportColumnKey):
   const itm = formatNames[format];
   switch (column) {
     case 'cause':
-      if (itmReportFormatRules[format].cause === 'code') {
+      if (format === 'caras_severin') {
         return `${itm} cere aici codul cauzei din FIAM.`;
       }
       if (format === 'bihor') {
