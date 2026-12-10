@@ -123,6 +123,12 @@ describe('a filled workbook', () => {
     expect(filled.cells.get('D3')?.text).toBe('Cădere\nde la înălțime');
   });
 
+  it('refuses a page break in a template without a page setup to put it after', () => {
+    expect(() => fillWorkbook(template(), { values, rows: [], pageBreakBefore: 6 })).toThrow(
+      /page setup/
+    );
+  });
+
   it('refuses a placeholder it has no value for', () => {
     expect(() => fillWorkbook(template(), { values: { name: 'X' }, rows: [] })).toThrow(/people/);
     expect(() =>
@@ -200,6 +206,20 @@ describe('the Timiș template', () => {
     expect(filled.merges).toContain('P23:R23');
     expect(filled.names['_xlnm.Print_Area']).toBe("'MODEL RAPORT'!$A$1:$R$23");
     expect(filled.names['_xlnm.Print_Titles']).toBe("'MODEL RAPORT'!$12:$15");
+    expect(filled.sheet).not.toContain('<rowBreaks');
+  });
+
+  it('starts a new page at the signatures when asked, wherever the rows moved them', () => {
+    const filled = read(
+      fillWorkbook(itmWorkbookTemplate('timis'), {
+        values: header,
+        rows: [client(1, 0), client(2, 1), client(3, 0)],
+        pageBreakBefore: 19,
+      })
+    );
+    expect(filled.sheet).toMatch(
+      /<pageSetup [^>]*\/><rowBreaks count="1" manualBreakCount="1"><brk id="20" max="16383" man="1"\/><\/rowBreaks><\/worksheet>$/
+    );
   });
 });
 

@@ -35,8 +35,11 @@ export {
   fiamTypeKeys,
 } from './fiam';
 export {
+  itmReportSignatureFields,
   itmReportSignatureLabels,
   type ItmWorkbookFormat,
+  type ItmWorkbookSignatureLayout,
+  itmWorkbookSignatureLayouts,
   itmWorkbookTemplate,
 } from './itm-report-templates';
 export { printableDocx } from './printable';

@@ -2,6 +2,49 @@
 
 export type ItmWorkbookFormat = 'timis' | 'bihor';
 
+/** Each slot's signature field (ADR 051), in a Word template's form and in a workbook's PDF. */
+export const itmReportSignatureFields = {
+  legal_representative: 'itm_sig_legal_representative',
+  head_of_service: 'itm_sig_head_of_service',
+} as const;
+
+/**
+ * Where a workbook's signatures go once it is converted to PDF (ADR 051): a field of
+ * `fieldWidth` by `fieldHeight` points under each slot's label, kept above `bottomMargin`, points
+ * from the foot of the page. `labelsRow` is the template's row of the labels, before which the
+ * workbook breaks the page when the fields find no room.
+ */
+export type ItmWorkbookSignatureLayout = {
+  labelsRow: number;
+  bottomMargin: number;
+  fieldWidth: number;
+  fieldHeight: number;
+  labels: { legal_representative: string; head_of_service: string };
+};
+
+export const itmWorkbookSignatureLayouts: Record<ItmWorkbookFormat, ItmWorkbookSignatureLayout> = {
+  timis: {
+    labelsRow: 19,
+    bottomMargin: 36,
+    fieldWidth: 170,
+    fieldHeight: 40,
+    labels: {
+      legal_representative: 'Titularul certificatului *3)',
+      head_of_service: 'Conducătorul serviciului extern',
+    },
+  },
+  bihor: {
+    labelsRow: 19,
+    bottomMargin: 36,
+    fieldWidth: 170,
+    fieldHeight: 40,
+    labels: {
+      legal_representative: 'Titularul certificatului *3)',
+      head_of_service: 'de prevenire şi protecţie *4)',
+    },
+  },
+};
+
 const encoded: Record<ItmWorkbookFormat, string> = {
   timis:
     'UEsDBBQAAAAIAAAAil0ZJ74wLgEAAJYDAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2TzU4CMRSF9z5F0y2ZdnBhjGFg4c9SWeAD' +
@@ -35,7 +78,7 @@ const encoded: Record<ItmWorkbookFormat, string> = {
     'B+xmOAjvkV7KQXCL6xUfhA/Q3WvrDJuyjDD26Nh+FVs7pikGu2Xk9opYmzbZnRloguP4h2yBe0g7eRcvaIrOwHXN2rkMEtERuYL3' +
     'hdFScNJnAPcuqKSiLxbqCt59ZOjOOEMz52cWQJRffFO8Lik6oaROwttFvZan6P+ivnrgsUSCZ4XrBWn6j3phioGxxoM02Pg7bzZ6' +
     'dymcdQ37RI7PKPLfLWUPugOqorvB3yj3fsWXRM39xb+ReZJMu2XsVD6ZXajwiyjirbo4WOYZ03uuw/myLshTStr7DVD3Uhk8h7Ye' +
-    'Q+socE/lBN67OmEDZcsVZYaKHQ8hy4k2f2/Sv1BLAwQUAAAACAAAAIpdAHgKcbcIAAARJgAAGAAAAHhsL3dvcmtzaGVldHMvc2hl' +
+    'Q+socE/lBN67OmEDZcsVZYaKHQ8hy4k2f2/Sv1BLAwQUAAAACAAAAIpdjJ+5Cr8IAAA8JgAAGAAAAHhsL3dvcmtzaGVldHMvc2hl' +
     'ZXQxLnhtbK1azW7jOBK+91MQPm03ZmxL/o2QZOD4J3F+bEdxz+4eGYlOuC2JAkUl6Q4CLND3fYE99GGAPe5LTDewz7FPskXJli2T' +
     'VsbKAu2OVJ/qq2KpqihSOvzlyffQA+ERZcFRxajWK4gEDnNpcHdU+Tgf/dytoEjgwMUeC8hR5TOJKr8cvzt8ZPxTdE+IQEAQREeV' +
     'eyFCq1aLnHvi46jKQhIAsmDcxwJO+V0tCjnBbqLkezWzXm/XfEyDSspg8T/CwRYL6pABc2KfBCIl4cTDAtyP7mkYVY4PEwszfnwY' +
@@ -61,18 +104,19 @@ const encoded: Record<ItmWorkbookFormat, string> = {
     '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
-    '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',
+    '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' +
+    'AAA=',
   bihor:
     'UEsDBBQAAAAIAAAAil0ZJ74wLgEAAJYDAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2TzU4CMRSF9z5F0y2ZdnBhjGFg4c9SWeAD' +
     '1PYO09C/9BaEt/fOgC4MgkZWTXvPOd9tczuZbb1jG8hoY2j4WNScQdDR2LBs+OviqbrlDIsKRrkYoOE7QD6bXk0WuwTIyByw4V0p' +

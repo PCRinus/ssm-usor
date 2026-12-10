@@ -53,6 +53,17 @@ SIGNATURE_LABELS = {
     },
 }
 
+# Each slot's signature field, in a Word template's form and in what the app adds to a workbook's PDF.
+SIGNATURE_FIELDS = {
+    'legal_representative': 'itm_sig_legal_representative',
+    'head_of_service': 'itm_sig_head_of_service',
+}
+# Points. A workbook's field keeps this far from the foot of the page, and the signer's three
+# lines of appearance need 34 of its height.
+SIGNATURE_FIELD_WIDTH = 170
+SIGNATURE_FIELD_HEIGHT = 40
+SIGNATURE_BOTTOM_MARGIN = 36
+
 ROW_FIELDS = [
     'number', 'activities', 'beneficiary', 'caen', 'employees', 'participants', 'eventsYes', 'eventsNo',
     'minorAccidents', 'workAccidents', 'commuteAccidents', 'dangerousIncidents', 'occupationalDiseases',
@@ -217,7 +228,7 @@ def timis_sheet():
     sheet = Sheet(TIMIS_STYLES)
     head_rows = first, middle, last = (12, 13, 14)
     numbers_row, client_row, total_row = 15, 16, 17
-    labels_row, names_row = 19, 21
+    labels_row, room_row, names_row = 19, 20, 21
     text = sheet.text
 
     text(1, 'A', 'ANEXA 10 la normele metodologice', 'header', through='R1')
@@ -284,8 +295,10 @@ def timis_sheet():
         'name': 'MODEL RAPORT',
         'title_rows': (first, numbers_row),
         'last_row': names_row,
+        'labels_row': labels_row,
         'styles': styles_xml(TIMIS_FONTS, TIMIS_STYLES),
-        'sheet': sheet.xml(widths=TIMIS_WIDTHS, heights={first: 255, middle: 1095, last: 1710},
+        # The room row leaves room to sign by hand, and for the fields the app adds under the labels.
+        'sheet': sheet.xml(widths=TIMIS_WIDTHS, heights={first: 255, middle: 1095, last: 1710, room_row: 900},
                            last_row=names_row, default_height=12,
                            margins='left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"'),
     }
@@ -434,6 +447,7 @@ def bihor_sheet():
         'name': 'Draft',
         'title_rows': (first, numbers_row),
         'last_row': last_row,
+        'labels_row': holder_row,
         'styles': styles_xml(BIHOR_FONTS, BIHOR_STYLES),
         'sheet': sheet.xml(widths=BIHOR_WIDTHS, heights=heights, last_row=last_row, default_height=15,
                            margins='left="0.4" right="0.2" top="0.4" bottom="0.3" header="0.2" footer="0.2"'),
@@ -505,14 +519,51 @@ def ts_string(text):
     return "'" + text.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n') + "'"
 
 
-def write_module(workbooks):
+SIGNATURE_LAYOUT_TYPE = """
+/**
+ * Where a workbook's signatures go once it is converted to PDF (ADR 051): a field of
+ * `fieldWidth` by `fieldHeight` points under each slot's label, kept above `bottomMargin`, points
+ * from the foot of the page. `labelsRow` is the template's row of the labels, before which the
+ * workbook breaks the page when the fields find no room.
+ */
+export type ItmWorkbookSignatureLayout = {
+  labelsRow: number;
+  bottomMargin: number;
+  fieldWidth: number;
+  fieldHeight: number;
+  labels: { legal_representative: string; head_of_service: string };
+};
+"""
+
+
+def write_module(specs):
     path = os.path.join(ROOT, 'src', 'itm-report-templates.ts')
     with open(path, 'w', encoding='utf8') as file:
         file.write('// Written by tools/import/build_itm_reports.py.\n\n')
-        file.write(f"export type ItmWorkbookFormat = {' | '.join(repr(name) for name in workbooks)};\n\n")
+        file.write(f"export type ItmWorkbookFormat = {' | '.join(repr(name) for name in specs)};\n\n")
+        file.write("/** Each slot's signature field (ADR 051), in a Word template's form and in a workbook's PDF. */\n")
+        file.write('export const itmReportSignatureFields = {\n')
+        for slot, name in SIGNATURE_FIELDS.items():
+            file.write(f'  {slot}: {ts_string(name)},\n')
+        file.write('} as const;\n')
+        file.write(SIGNATURE_LAYOUT_TYPE + '\n')
+        file.write('export const itmWorkbookSignatureLayouts: Record<ItmWorkbookFormat, ItmWorkbookSignatureLayout> = {\n')
+        for name, spec in specs.items():
+            labels = SIGNATURE_LABELS[name]
+            file.write(f'  {name}: {{\n')
+            file.write(f"    labelsRow: {spec['labels_row']},\n")
+            file.write(f'    bottomMargin: {SIGNATURE_BOTTOM_MARGIN},\n')
+            file.write(f'    fieldWidth: {SIGNATURE_FIELD_WIDTH},\n')
+            file.write(f'    fieldHeight: {SIGNATURE_FIELD_HEIGHT},\n')
+            # The field goes under the label's last line.
+            file.write('    labels: {\n')
+            file.write(f"      legal_representative: {ts_string(labels['holder'][-1])},\n")
+            file.write(f"      head_of_service: {ts_string(labels['head'][-1])},\n")
+            file.write('    },\n  },\n')
+        file.write('};\n\n')
         file.write('const encoded: Record<ItmWorkbookFormat, string> = {\n')
-        for name, data in workbooks.items():
-            text = base64.b64encode(data).decode('ascii')
+        for name, spec in specs.items():
+            text = base64.b64encode(workbook(spec)).decode('ascii')
             lines = [text[index:index + 100] for index in range(0, len(text), 100)]
             file.write(f'  {name}:\n')
             file.write('\n'.join(f"    '{line}'{' +' if index < len(lines) - 1 else ','}" for index, line in enumerate(lines)))
@@ -552,15 +603,18 @@ def w_run(text, size=10, bold=False, *, font='Arial', underline=False):
     )
 
 
-def w_paragraph(content='', *, align='left', before=0, after=0, keep=False, tabs=(), size=10, font='Arial'):
-    """`content` is text, or runs already written."""
+def w_paragraph(content='', *, align='left', before=0, after=0, keep=False, tabs=(), size=10, font='Arial',
+                exact_line=None):
+    """`content` is text, or runs already written; `exact_line` fixes the line's height, in twips."""
     runs = content if content.startswith('<w:r>') or not content else w_run(content, size, font=font)
     stops = ''.join(f'<w:tab w:val="{kind}" w:pos="{position}"/>' for kind, position in tabs)
     return (
         '<w:p><w:pPr>'
         + ('<w:keepNext/>' if keep else '')
         + (f'<w:tabs>{stops}</w:tabs>' if stops else '')
-        + f'<w:spacing w:before="{before}" w:after="{after}"/><w:jc w:val="{align}"/>'
+        + f'<w:spacing w:before="{before}" w:after="{after}"'
+        + (f' w:line="{exact_line}" w:lineRule="exact"' if exact_line else '')
+        + f'/><w:jc w:val="{align}"/>'
         f'<w:rPr><w:sz w:val="{size * 2}"/><w:szCs w:val="{size * 2}"/><w:lang w:val="ro-RO"/></w:rPr>'
         f'</w:pPr>{runs}</w:p>'
     )
@@ -667,19 +721,53 @@ def report_table():
     ])
 
 
+# A one-line control at this size gives LibreOffice's field the 34 pt the signer's three lines of
+# appearance need; a control of several lines would not keep to its tab stop.
+SIGNATURE_FIELD_SIZE = 30
+SIGNATURE_FIELD_SPACES = 12
+# Twips between the labels and the names, left to sign by hand.
+NAMES_GAP = 600
+
+
+def signature_field(name, control_id):
+    run_properties = (
+        '<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/>'
+        f'<w:sz w:val="{SIGNATURE_FIELD_SIZE * 2}"/><w:szCs w:val="{SIGNATURE_FIELD_SIZE * 2}"/></w:rPr>'
+    )
+    return (
+        f'<w:sdt><w:sdtPr>{run_properties}<w:alias w:val="{name}"/><w:tag w:val="{name}"/>'
+        f'<w:id w:val="{control_id}"/><w:showingPlcHdr/><w:text/></w:sdtPr>'
+        f'<w:sdtContent><w:r>{run_properties}<w:t xml:space="preserve">{chr(0x2002) * SIGNATURE_FIELD_SPACES}'
+        '</w:t></w:r></w:sdtContent></w:sdt>'
+    )
+
+
+def section(flag, xml, inverted=False):
+    """`xml` where the data's `flag` holds (or does not); the merge removes the tags' paragraphs."""
+    mark = '^' if inverted else '#'
+    return w_paragraph(f'{{{{{mark}{flag}}}}}') + xml + w_paragraph(f'{{{{/{flag}}}}}')
+
+
 def signatures():
     # Tabs rather than a table of two cells: LibreOffice keeps paragraphs with the next one, but
     # not a table, and the signatures would stay behind when the legend under them moves on.
     stops = [('center', TEXT_WIDTH // 4), ('center', TEXT_WIDTH * 3 // 4)]
 
-    def line(left, right, before=0):
-        return w_paragraph(w_tab() + w_run(left) + w_tab() + w_run(right), before=before, keep=True, tabs=stops)
+    def line(left, right, before=0, exact_line=None):
+        return w_paragraph(w_tab() + left + w_tab() + right, before=before, keep=True, tabs=stops,
+                           exact_line=exact_line)
 
     holder, head = SIGNATURE_LABELS['standard']['holder'], SIGNATURE_LABELS['standard']['head']
+    names = (w_run('{{header.legalRepresentative}}'), w_run('{{header.headOfServiceName}}'))
+    fields = (signature_field(SIGNATURE_FIELDS['legal_representative'], 1),
+              signature_field(SIGNATURE_FIELDS['head_of_service'], 2))
     return (
-        line(holder[0], head[0], before=240)
-        + line('', head[1])
-        + line('{{header.legalRepresentative}}', '{{header.headOfServiceName}}', before=600)
+        line(w_run(holder[0]), w_run(head[0]), before=240)
+        + line('', w_run(head[1]))
+        + section('form.on', line(*names, before=NAMES_GAP), inverted=True)
+        # The fields' line takes the gap's place exactly, so the form breaks its pages where the
+        # file does.
+        + section('form.on', line(*fields, exact_line=NAMES_GAP) + line(*names))
     )
 
 
@@ -1049,7 +1137,7 @@ def main():
                   margins=CARAS_MARGINS)
     word_document('itm_semiannual_report_brasov.docx', brasov_body(), font='Arial', family='swiss',
                   margins=(MARGIN,) * 4)
-    write_module({'timis': workbook(timis_sheet()), 'bihor': workbook(bihor_sheet())})
+    write_module({'timis': timis_sheet(), 'bihor': bihor_sheet()})
 
 
 if __name__ == '__main__':

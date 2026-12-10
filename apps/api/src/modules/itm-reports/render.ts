@@ -7,8 +7,14 @@ import {
   itmReportFormatRules,
   type ItmReportValues,
   printedDate,
+  type SignerService,
 } from '@ssm-usor/contracts';
-import { itmWorkbookTemplate } from '@ssm-usor/document-engine';
+import {
+  itmReportSignatureFields,
+  type ItmWorkbookFormat,
+  itmWorkbookSignatureLayouts,
+  itmWorkbookTemplate,
+} from '@ssm-usor/document-engine';
 import type { Context } from 'hono';
 
 import type { DataClient } from '../../lib/db';
@@ -16,6 +22,7 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createFileStore } from '../../lib/files';
 import { createPdfConverter, type PdfConverter, pdfUnavailable } from '../../lib/pdf';
+import { arrayBufferOf } from '../../lib/pdf-signing';
 import { builtInTemplates, merge } from '../../lib/templates';
 import { fillWorkbook, type WorkbookValue } from './xlsx';
 
@@ -106,9 +113,10 @@ function wordRow(format: WordFormat) {
   };
 }
 
-function wordData(report: ItmReportDocument, format: WordFormat) {
+function wordData(report: ItmReportDocument, format: WordFormat, form = false) {
   const { semester, totals } = report;
   return {
+    form: { on: form },
     header: printedHeader(report),
     semester: { label: semester.half === 1 ? 'I' : 'II', year: String(semester.year) },
     rows: report.rows.map(wordRow(format)),
@@ -146,7 +154,7 @@ function workbookRow(
   };
 }
 
-function timisWorkbook(report: ItmReportDocument) {
+function timisWorkbook(report: ItmReportDocument, pageBreakBefore?: number) {
   const { semester } = report;
   return fillWorkbook(itmWorkbookTemplate('timis'), {
     values: {
@@ -156,21 +164,29 @@ function timisWorkbook(report: ItmReportDocument) {
       'totals.people': report.totals.people,
     },
     rows: report.rows.map(workbookRow),
+    pageBreakBefore,
   });
 }
 
-function bihorWorkbook(report: ItmReportDocument) {
+function bihorWorkbook(report: ItmReportDocument, pageBreakBefore?: number) {
   return fillWorkbook(itmWorkbookTemplate('bihor'), {
     values: printedHeader(report),
     rows: report.rows.map(workbookRow),
+    pageBreakBefore,
   });
 }
+
+const workbooks = { timis: timisWorkbook, bihor: bihorWorkbook } satisfies Record<
+  ItmWorkbookFormat,
+  unknown
+>;
 
 async function reportFile(report: ItmReportDocument, services: ItmReportServices) {
   const { format } = report;
   const extension = itmReportFormatRules[format].file;
-  if (format === 'timis') return { bytes: timisWorkbook(report), extension };
-  if (format === 'bihor') return { bytes: bihorWorkbook(report), extension };
+  if (format === 'timis' || format === 'bihor') {
+    return { bytes: workbooks[format](report), extension };
+  }
   const typeKey = wordReportTypeKeys[format];
   const template = await services.readWordTemplate(typeKey);
   const { bytes } = merge(template, wordData(report, format), typeKey);
@@ -199,6 +215,62 @@ export async function renderItmReport(
       ? await pdf.convertXlsx(file.bytes)
       : await pdf.convertDocx(file.bytes);
   return { bytes, contentType: contentTypes.pdf, fileName: `${name}.pdf` };
+}
+
+export type ItmReportSigner = Pick<SignerService, 'prepareSheet' | 'addSignatureFields'>;
+
+const isNoRoom = (error: unknown) =>
+  error instanceof ApiError && error.reason === 'no_room_for_signature';
+
+async function workbookForSigning(
+  report: ItmReportDocument,
+  format: ItmWorkbookFormat,
+  pdf: PdfConverter,
+  signer: ItmReportSigner
+) {
+  const layout = itmWorkbookSignatureLayouts[format];
+  const fields = (['legal_representative', 'head_of_service'] as const).map((slot) => ({
+    name: itmReportSignatureFields[slot],
+    label: layout.labels[slot],
+    width: layout.fieldWidth,
+    height: layout.fieldHeight,
+  }));
+  const signable = async (pageBreakBefore?: number) => {
+    const pages = await pdf.convertXlsx(workbooks[format](report, pageBreakBefore));
+    return signer.addSignatureFields(arrayBufferOf(pages), fields, layout.bottomMargin);
+  };
+  try {
+    return await signable();
+  } catch (error) {
+    // The rows ended too low on the page for the fields: the signatures start the next page.
+    if (!isNoRoom(error)) throw error;
+    return signable(layout.labelsRow);
+  }
+}
+
+/**
+ * The PDF the report is signed on (ADR 051): the format's pages with an empty signature field
+ * per slot, named as `itmReportSignatureFields`. Word's fields come from the template's form;
+ * a workbook's are added under its labels once converted.
+ */
+export async function renderItmReportForSigning(
+  report: ItmReportDocument,
+  services: ItmReportServices,
+  signer: ItmReportSigner
+): Promise<ArrayBuffer> {
+  const { pdf } = services;
+  if (!pdf) throw pdfUnavailable();
+  const { format } = report;
+  if (format === 'timis' || format === 'bihor') {
+    return workbookForSigning(report, format, pdf, signer);
+  }
+  const typeKey = wordReportTypeKeys[format];
+  const template = await services.readWordTemplate(typeKey);
+  const { bytes } = merge(template, wordData(report, format, true), typeKey);
+  return signer.prepareSheet(
+    arrayBufferOf(await pdf.convertForm(bytes)),
+    Object.values(itmReportSignatureFields)
+  );
 }
 
 export function itmReportServices(c: Context<ApiEnv>, db: DataClient): ItmReportServices {
