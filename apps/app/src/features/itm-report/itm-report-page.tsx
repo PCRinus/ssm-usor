@@ -5,6 +5,7 @@ import {
   itmReportFormatRules,
   type ItmReportRow,
   type ItmReportSemester,
+  type ItmReportSummary,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -26,9 +27,8 @@ import { formatRomanianDay, todayIso } from '@/lib/dates';
 
 import { AddClientDialog } from './add-client-dialog';
 import {
-  getItmReportFile,
+  downloadItmReport,
   type ItmReportFileOutput,
-  type ItmReportSummary,
   useItmReport,
   useItmReports,
   useUnmarkItmReportSent,
@@ -62,7 +62,7 @@ export function ItmReportPage({
   semester: string | undefined;
   onSemester: (key: string) => void;
 }) {
-  const list = useItmReports(true);
+  const list = useItmReports();
   const wanted = semesterFromKey(requested);
   const items = list.data?.items ?? [];
   const chosen =
@@ -348,7 +348,7 @@ function StateBlock({
   async function download(output: ItmReportFileOutput) {
     setDownloading(output);
     try {
-      const file = await getItmReportFile(report.semester, output, request);
+      const file = await downloadItmReport(report.semester, output, request);
       const extension = output === 'pdf' ? 'pdf' : itmReportFormatRules[report.format].file;
       saveFile(
         file,

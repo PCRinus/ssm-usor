@@ -1,4 +1,9 @@
-import type { ItmReport, ItmReportCells, ItmReportRow } from '@ssm-usor/contracts';
+import type {
+  ItmReport,
+  ItmReportCells,
+  ItmReportListResponse,
+  ItmReportRow,
+} from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,8 +12,6 @@ import { bodiesOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { meRecord, meResponse } from '@/test/records';
-
-import type { ItmReportListResponse } from './api';
 
 const brutarie = '0b6d3a7e-1c2f-4a5b-8c9d-0e1f2a3b4c5d';
 const logistic = '1c7e4b8f-2d3a-4b6c-9d0e-1f2a3b4c5d6e';
