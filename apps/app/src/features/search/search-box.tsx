@@ -1,5 +1,6 @@
 import {
   countOf,
+  formatCui,
   formatEmployeeName,
   listSearchMaxLength,
   searchGroupLimit,
@@ -63,7 +64,7 @@ function asksServer(term: string) {
 
 function clientLine(hit: SearchResponseClientsItemsItem) {
   return [
-    `CUI ${hit.cui}`,
+    `CUI ${formatCui(hit.cui, hit.vatPayer)}`,
     hit.locality,
     countOf(hit.currentEmployeeCount, 'lucrător', 'lucrători'),
   ]
@@ -72,7 +73,7 @@ function clientLine(hit: SearchResponseClientsItemsItem) {
 }
 
 function offerLine(hit: SearchResponseOffersItemsItem) {
-  return [`CUI ${hit.cui}`, hit.locality].filter(Boolean).join(' · ');
+  return [`CUI ${formatCui(hit.cui, hit.vatPayer)}`, hit.locality].filter(Boolean).join(' · ');
 }
 
 function employeeLine(hit: SearchResponseEmployeesItemsItem) {

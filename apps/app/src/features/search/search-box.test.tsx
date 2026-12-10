@@ -34,6 +34,7 @@ const client = {
   id: clientId,
   legalName: 'Exemplu Construct SRL',
   cui: '1590082',
+  vatPayer: true,
   locality: 'Cluj-Napoca',
   currentEmployeeCount: 12,
   archived: false,
@@ -104,6 +105,7 @@ describe('SearchBox', () => {
             id: offerId,
             legalName: 'Popas Turistic SRL',
             cui: '42118790',
+            vatPayer: false,
             locality: null,
             archived: false,
           },
@@ -137,7 +139,7 @@ describe('SearchBox', () => {
     expect(ana?.textContent).toContain('Fost lucrător');
     expect(ana?.textContent).toContain('Client arhivat');
     const found = within(box).getByTestId('search-client');
-    expect(found.textContent).toContain('CUI 1590082 · Cluj-Napoca · 12 lucrători');
+    expect(found.textContent).toContain('CUI RO1590082 · Cluj-Napoca · 12 lucrători');
     expect(found.textContent).toContain('Arhivat');
     expect(within(box).getByTestId('search-offer').textContent).toContain('CUI 42118790');
     expect(
