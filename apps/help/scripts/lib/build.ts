@@ -21,7 +21,7 @@ export function idsInHtml(html: string): Set<string> {
 }
 
 export function missingAnchors(
-  topics: Record<string, HelpTopicTarget>,
+  topics: Record<string, Pick<HelpTopicTarget, 'path' | 'anchor'>>,
   readPage: (path: string) => string | undefined
 ): string[] {
   const problems: string[] = [];

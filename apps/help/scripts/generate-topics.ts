@@ -4,7 +4,13 @@ import { writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import process from 'node:process';
 
-import { ArticleError, collectTopics, readArticles, renderTopicsModule } from './lib/articles';
+import {
+  ArticleError,
+  collectArticles,
+  collectTopics,
+  readArticles,
+  renderTopicsModule,
+} from './lib/articles';
 import { docsDirectory, repositoryRoot, topicsModule } from './lib/paths';
 import { unmatchedSources } from './lib/sources';
 
@@ -28,9 +34,10 @@ try {
     );
   }
   const topics = collectTopics(articles);
-  writeFileSync(topicsModule, renderTopicsModule(topics));
+  const articleList = collectArticles(articles);
+  writeFileSync(topicsModule, renderTopicsModule(topics, articleList));
   console.log(
-    `Wrote the help topics (${Object.keys(topics).length}) to ${relative(repositoryRoot, topicsModule)}.`
+    `Wrote the help topics (${Object.keys(topics).length}) and articles (${articleList.length}) to ${relative(repositoryRoot, topicsModule)}.`
   );
 } catch (error) {
   if (!(error instanceof ArticleError)) throw error;

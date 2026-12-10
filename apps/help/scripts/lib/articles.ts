@@ -16,6 +16,7 @@ export interface Article {
   file: string;
   /** The page's address on the help site, with a trailing slash. */
   path: string;
+  title: string;
   topics: ArticleTopic[];
   sources: string[];
   headings: { text: string; anchor: string }[];
@@ -24,6 +25,13 @@ export interface Article {
 export interface HelpTopicTarget {
   path: string;
   anchor: string;
+  title: string;
+  heading: string;
+}
+
+export interface HelpArticleEntry {
+  path: string;
+  title: string;
 }
 
 export class ArticleError extends Error {
@@ -98,6 +106,9 @@ export function parseArticle(file: string, source: string): Article {
   const { data: rawData, body } = splitFrontMatter(source);
   const data = (rawData && typeof rawData === 'object' ? rawData : {}) as Record<string, unknown>;
 
+  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  if (!title) problems.push(`${file}: missing a \`title\`.`);
+
   const topics: ArticleTopic[] = [];
   for (const entry of stringList(data.topics, 'topics', file, problems)) {
     const topic = entry as Partial<Record<keyof ArticleTopic, unknown>> | null;
@@ -115,7 +126,7 @@ export function parseArticle(file: string, source: string): Article {
   }
 
   if (problems.length) throw new ArticleError(problems);
-  return { file, path: pagePath(file, data), topics, sources, headings: headingsOf(body) };
+  return { file, path: pagePath(file, data), title, topics, sources, headings: headingsOf(body) };
 }
 
 export function readArticles(docsDirectory: string): Article[] {
@@ -166,22 +177,42 @@ export function collectTopics(articles: Article[]): Record<string, HelpTopicTarg
         );
         continue;
       }
-      topics.set(topic.id, { path: article.path, anchor: heading.anchor, file: article.file });
+      topics.set(topic.id, {
+        path: article.path,
+        anchor: heading.anchor,
+        title: article.title,
+        heading: heading.text,
+        file: article.file,
+      });
     }
   }
   if (problems.length) throw new ArticleError(problems);
   return Object.fromEntries(
     [...topics.entries()]
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([id, { path, anchor }]) => [id, { path, anchor }])
+      .map(([id, { path, anchor, title, heading }]) => [id, { path, anchor, title, heading }])
   );
 }
 
-export function renderTopicsModule(topics: Record<string, HelpTopicTarget>): string {
+export function collectArticles(articles: Article[]): HelpArticleEntry[] {
+  return articles
+    .map(({ path, title }) => ({ path, title }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+export function renderTopicsModule(
+  topics: Record<string, HelpTopicTarget>,
+  articles: readonly HelpArticleEntry[]
+): string {
   const entries = Object.entries(topics)
     .map(
-      ([id, { path, anchor }]) =>
-        `  ${JSON.stringify(id)}: { path: ${JSON.stringify(path)}, anchor: ${JSON.stringify(anchor)} },\n`
+      ([id, { path, anchor, title, heading }]) =>
+        `  ${JSON.stringify(id)}: { path: ${JSON.stringify(path)}, anchor: ${JSON.stringify(anchor)}, title: ${JSON.stringify(title)}, heading: ${JSON.stringify(heading)} },\n`
+    )
+    .join('');
+  const articleEntries = articles
+    .map(
+      ({ path, title }) => `  { path: ${JSON.stringify(path)}, title: ${JSON.stringify(title)} },\n`
     )
     .join('');
   return [
@@ -190,6 +221,8 @@ export function renderTopicsModule(topics: Record<string, HelpTopicTarget>): str
     `export const helpTopics = {${entries ? `\n${entries}` : ''}} as const;`,
     '',
     'export type HelpTopic = keyof typeof helpTopics;',
+    '',
+    `export const helpArticles = [${articleEntries ? `\n${articleEntries}` : ''}] as const;`,
     '',
   ].join('\n');
 }
