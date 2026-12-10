@@ -120,7 +120,7 @@ function CellForm({
     >
       <form onSubmit={save} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1 sm:justify-start">
             <DialogTitle>{columnTitle(column)}</DialogTitle>
             <HelpLink
               topic="organizatie.raport-itm-coloane"

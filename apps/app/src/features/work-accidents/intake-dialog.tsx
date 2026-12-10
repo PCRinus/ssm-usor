@@ -177,7 +177,7 @@ function IntakeForm({
     >
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1 sm:justify-start">
             <DialogTitle>Anunță un eveniment</DialogTitle>
             <HelpLink topic="accidente.prezentare" label="Ajutor: Anunță un eveniment" />
           </div>

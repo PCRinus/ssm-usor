@@ -74,7 +74,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
     >
       <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1 sm:justify-start">
             <DialogTitle>Marchează ca trimis</DialogTitle>
             <HelpLink topic="organizatie.raport-itm-trimis" label="Ajutor: Marcat ca trimis" />
           </div>

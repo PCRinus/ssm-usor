@@ -590,7 +590,7 @@ export default function FiamForm({
     <DialogContent showCloseButton={!busy} data-testid={text.testId} className={text.width}>
       <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1 sm:justify-start">
             <DialogTitle>{text.title}</DialogTitle>
             {kind === 'form' && (
               <HelpLink topic="accidente.coduri-fiam" label="Ajutor: Codurile din FIAM" />
