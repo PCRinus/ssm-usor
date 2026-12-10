@@ -27,7 +27,7 @@ A firm has tens to hundreds of clients and up to a few thousand workers.
 - **The document editor.** The editor keeps Cmd/Ctrl+K, which Word-like editors use to insert a link; the header button still opens the box there.
 - **Layout.** On desktop the box is a dialog about 640 px wide, anchored near the top so it doesn't jump while results change. On phones it is the app's `Drawer`.
 - **Recent items.** An empty box shows "Deschise recent": the last five records or pages opened from the box. They are kept in this browser, per member, and the box works without them.
-- **Short terms.** A term shorter than three characters finds pages only.
+- **Short terms.** A term shorter than three characters finds pages and help only, matching the start of a word, with a line saying that clients and workers appear from three letters.
 - **No match.** The box shows one line ("Nu am găsit nimic pentru „…”.") and a link that searches the help site.
 - **Where the term stays.** The typed term lives only in the box's state. It never goes into the app's address or into analytics. Analytics records that the box opened (`search_opened`) and which kind of result was picked (`search_result_opened` with `kind`).
 
@@ -35,7 +35,7 @@ A firm has tens to hundreds of clients and up to a few thousand workers.
 
 The results come in this order, each group only when it has matches:
 
-1. **Clienți**: legal name, then CUI · locality · number of workers. An archived client says "Arhivat". It opens the client's home.
+1. **Clienți**: legal name, then CUI (with RO for a VAT payer, as the clients list prints it) · locality · number of workers. An archived client says "Arhivat". It opens the client's home.
 2. **Oferte**: owners only. Legal name, then CUI · locality. It opens `/oferte/$leadId`.
 3. **Lucrători**: last and first name, then client · job title. A former worker says "Fost lucrător", and a worker of an archived client says "Client arhivat". It opens the worker's page.
 4. **Pagini**: the sidebar's pages (with its owner-only and feature rules), the organization's tabs, Profilul meu and Setări.

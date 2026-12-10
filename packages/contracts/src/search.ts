@@ -16,6 +16,7 @@ export const searchClientHitSchema = z.object({
   id: z.uuid(),
   legalName: z.string(),
   cui: z.string(),
+  vatPayer: z.boolean(),
   locality: z.string().nullable(),
   currentEmployeeCount: z.int().min(0),
   archived: z.boolean(),
@@ -25,6 +26,7 @@ export const searchOfferHitSchema = z.object({
   id: z.uuid(),
   legalName: z.string(),
   cui: z.string(),
+  vatPayer: z.boolean(),
   locality: z.string().nullable(),
   archived: z.boolean(),
 });

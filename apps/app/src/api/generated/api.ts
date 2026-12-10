@@ -14333,6 +14333,7 @@ export type SearchResponseClientsItemsItem = {
   id: string;
   legalName: string;
   cui: string;
+  vatPayer: boolean;
   /** @nullable */
   locality: string | null;
   /** @minimum 0 */
@@ -14350,6 +14351,7 @@ export type SearchResponseOffersItemsItem = {
   id: string;
   legalName: string;
   cui: string;
+  vatPayer: boolean;
   /** @nullable */
   locality: string | null;
   archived: boolean;

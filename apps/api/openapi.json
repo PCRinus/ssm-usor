@@ -22942,6 +22942,9 @@
                     "cui": {
                       "type": "string"
                     },
+                    "vatPayer": {
+                      "type": "boolean"
+                    },
                     "locality": {
                       "type": "string",
                       "nullable": true
@@ -22958,6 +22961,7 @@
                     "id",
                     "legalName",
                     "cui",
+                    "vatPayer",
                     "locality",
                     "currentEmployeeCount",
                     "archived"
@@ -22989,6 +22993,9 @@
                     "cui": {
                       "type": "string"
                     },
+                    "vatPayer": {
+                      "type": "boolean"
+                    },
                     "locality": {
                       "type": "string",
                       "nullable": true
@@ -22997,7 +23004,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["id", "legalName", "cui", "locality", "archived"]
+                  "required": ["id", "legalName", "cui", "vatPayer", "locality", "archived"]
                 },
                 "maxItems": 5
               },
