@@ -182,20 +182,63 @@ export function paidRow(choice: BillingChoice, overrides: Row = {}): Row {
   });
 }
 
+function compareField(actual: unknown, expected: string) {
+  if (typeof actual === 'string') {
+    const actualTime = Date.parse(actual);
+    const expectedTime = Date.parse(expected);
+    if (!Number.isNaN(actualTime) && !Number.isNaN(expectedTime)) {
+      return actualTime - expectedTime;
+    }
+    return actual < expected ? -1 : actual > expected ? 1 : 0;
+  }
+  const actualNum = Number(actual);
+  const expectedNum = Number(expected);
+  if (!Number.isNaN(actualNum) && !Number.isNaN(expectedNum)) {
+    return actualNum - expectedNum;
+  }
+  return String(actual).localeCompare(expected);
+}
+
+function matchesCondition(row: Row, key: string, value: string) {
+  if (value === 'is.null') return row[key] === null || row[key] === undefined;
+  if (value.startsWith('eq.')) return String(row[key]) === value.slice(3);
+  if (
+    value.startsWith('lt.') ||
+    value.startsWith('lte.') ||
+    value.startsWith('gt.') ||
+    value.startsWith('gte.')
+  ) {
+    if (row[key] === undefined) return true;
+    if (row[key] === null) return false;
+    if (value.startsWith('lt.')) return compareField(row[key], value.slice(3)) < 0;
+    if (value.startsWith('lte.')) return compareField(row[key], value.slice(4)) <= 0;
+    if (value.startsWith('gt.')) return compareField(row[key], value.slice(3)) > 0;
+    return compareField(row[key], value.slice(4)) >= 0;
+  }
+  if (value.startsWith('cs.')) {
+    const contained = JSON.parse(value.slice(3)) as Row;
+    const held = (row[key] ?? {}) as Row;
+    return !Object.entries(contained).some(([field, wanted]) => held[field] !== wanted);
+  }
+  return true;
+}
+
 function matches(row: Row, url: URL) {
   for (const [key, value] of url.searchParams) {
     if (['select', 'order', 'limit', 'offset', 'columns'].includes(key) || key.includes('.')) {
       continue;
     }
-    if (value === 'is.null' && row[key] !== null && row[key] !== undefined) return false;
-    if (value.startsWith('eq.') && String(row[key]) !== value.slice(3)) return false;
-    if (value.startsWith('cs.')) {
-      const contained = JSON.parse(value.slice(3)) as Row;
-      const held = (row[key] ?? {}) as Row;
-      if (Object.entries(contained).some(([field, wanted]) => held[field] !== wanted)) {
-        return false;
-      }
+    if (key === 'or' && value.startsWith('(') && value.endsWith(')')) {
+      const clauses = value.slice(1, -1).split(',');
+      const ok = clauses.some((clause) => {
+        const dot = clause.indexOf('.');
+        if (dot <= 0) return false;
+        return matchesCondition(row, clause.slice(0, dot), clause.slice(dot + 1));
+      });
+      if (!ok) return false;
+      continue;
     }
+    if (!matchesCondition(row, key, value)) return false;
   }
   return true;
 }
@@ -221,6 +264,23 @@ function database(fake: Fake, call: Call, headers: Headers) {
   }
   if (call.method === 'GET') {
     let found = rows.filter((row) => matches(row, call.url));
+    const order = call.url.searchParams.get('order');
+    if (order) {
+      const specs = order
+        .split(',')
+        .map((part) => part.split('.'))
+        .filter(([field]) => Boolean(field));
+      if (specs.length > 0) {
+        found = [...found].sort((a, b) => {
+          for (const [field, direction] of specs) {
+            const sign = direction === 'desc' ? -1 : 1;
+            const diff = compareField(a[field!], String(b[field!] ?? '')) * sign;
+            if (diff !== 0) return diff;
+          }
+          return 0;
+        });
+      }
+    }
     const limit = call.url.searchParams.get('limit');
     if (limit) found = found.slice(0, Number(limit));
     return answer(found);
@@ -465,11 +525,13 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
           attempted_at: nowIso,
           attempts: 1,
           processed_at: null,
+          alerted_at: null,
+          given_up_at: null,
           error: null,
         });
         return json('new');
       }
-      if (existing.processed_at) return json('done');
+      if (existing.processed_at || existing.given_up_at) return json('done');
       const attemptedAt =
         typeof existing.attempted_at === 'string' ? Date.parse(existing.attempted_at) : null;
       if (attemptedAt === null || attemptedAt <= Date.now() - p_lease_seconds * 1000) {

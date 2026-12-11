@@ -42,6 +42,15 @@ export class WebhookRefused extends Error {}
 
 // Events carry `account` only through a Connect endpoint, which we never set up: one that does
 // came from somewhere else, as does one of the other mode.
+export function assertStripeEventScope(event: Stripe.Event, access: StripeAccess) {
+  if (event.livemode !== access.livemode) {
+    throw new WebhookRefused(`A ${event.livemode ? 'live' : 'test'} event reached this API.`);
+  }
+  if ((event as { account?: string }).account) {
+    throw new WebhookRefused('The event belongs to a connected account.');
+  }
+}
+
 export async function verifyWebhook(
   env: ApiEnv['Bindings'],
   payload: string,
@@ -63,12 +72,7 @@ export async function verifyWebhook(
   } catch {
     throw new WebhookRefused('The Stripe signature does not match.');
   }
-  if (event.livemode !== access.livemode) {
-    throw new WebhookRefused(`A ${event.livemode ? 'live' : 'test'} event reached this API.`);
-  }
-  if ((event as { account?: string }).account) {
-    throw new WebhookRefused('The event belongs to a connected account.');
-  }
+  assertStripeEventScope(event, access);
   return { event, access };
 }
 

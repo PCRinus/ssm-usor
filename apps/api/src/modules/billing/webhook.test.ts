@@ -193,6 +193,25 @@ describe('POST /billing/stripe-webhook', () => {
     expect(fake.calls.filter((call) => call.url.host === 'api.stripe.com')).toEqual([]);
   });
 
+  it('does nothing for an event marked given_up_at, blocking Stripe redeliveries and dashboard resends', async () => {
+    const fake = createFake();
+    fake.tables.stripe_events!.push({
+      id: 'evt_1',
+      type: 'invoice.paid',
+      processed_at: null,
+      given_up_at: '2026-12-11T10:00:00Z',
+    });
+
+    const response = await deliver({
+      id: 'evt_1',
+      type: 'invoice.paid',
+      data: { object: { id: 'in_1Paid', object: 'invoice' } },
+    });
+
+    expect(response.status).toBe(200);
+    expect(fake.calls.filter((call) => call.url.host === 'api.stripe.com')).toEqual([]);
+  });
+
   it('records a failure and answers 500, so Stripe delivers it again', async () => {
     const fake = createFake();
     fake.stripe['GET /v1/subscriptions/sub_1Test'] = stripeDown;
@@ -1516,8 +1535,8 @@ describe('POST /billing/stripe-webhook', () => {
           'Total Stripe: 180,30 EUR · liniile cu TVA: 180,29 EUR',
           'Motiv: liniile cu TVA nu dau totalul plătit.',
           'Detalii în jurnalul Worker-ului, la evenimentul Stripe evt_paid.',
-          'Clientul a plătit și nu are factură; reîncercările lui Stripe, timp de trei zile, vor eșua la fel.',
-          'Ce faci: emite-o manual în Oblio și nu mai retrimite evenimentul, sau corectează cauza și retrimite-l din Stripe.',
+          'Clientul a plătit și nu are factură; reîncercările lui Stripe și ale cronului (din oră în oră, 30 de zile) vor eșua la fel.',
+          'Ce faci: corectează cauza și lasă cronul să reîncerce, sau emite-o manual în Oblio după ce oprești reîncercările (setează `given_up_at` în `stripe_events` pentru evt_paid).',
         ].join('\n'),
       ]);
       expect(marks(fake)).toEqual([
@@ -1567,7 +1586,7 @@ describe('POST /billing/stripe-webhook', () => {
       expect(posted).not.toContain('Email invalid');
       expect(posted).not.toContain(owner.email);
       expect(posted).toContain('dacă o reîncercare reușește, documentul se emite singur');
-      expect(posted).toContain('Nu o emite manual cât timp Stripe reîncearcă');
+      expect(posted).toContain('Nu o emite manual cât timp Stripe sau cronul reîncearcă');
     });
 
     it('waits for a redelivery before telling the operator of a failure that may pass, and posts a later, different one again', async () => {

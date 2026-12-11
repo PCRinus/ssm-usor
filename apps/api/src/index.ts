@@ -4,6 +4,7 @@ import { createAdminApp } from './admin-app';
 import { createApp } from './app';
 import type { ApiEnv } from './lib/env';
 import { scheduledEmployeesOverStep } from './modules/billing/employees-over-step-notices';
+import { scheduledStripeEventRetries } from './modules/billing/event-retries';
 import { consumeRegenerationBatch } from './modules/documents/regeneration-queue';
 import { scheduledBlockReports } from './modules/extras/reporting';
 import { scheduledImportCleanUp } from './modules/imports/cleanup';
@@ -13,6 +14,10 @@ import { scheduledIdPhotoDeletion } from './modules/work-accidents/id-photo-dele
 
 const app = createApp();
 const adminApp = createAdminApp();
+
+// Matches apps/api/wrangler.jsonc (production and non-prod).
+const hourlyStripeRetryCrons = new Set(['17 * * * *', '47 * * * *']);
+const dailyCrons = new Set(['41 2 * * *', '11 3 * * *']);
 
 // Reached only by the admin Worker's service binding, never from the internet (ADR 038).
 export class Admin extends WorkerEntrypoint<ApiEnv['Bindings']> {
@@ -31,14 +36,23 @@ export default {
     if (batch.queue.startsWith('ssm-usor-import')) return consumeImportBatch(batch, env);
     return consumeRegenerationBatch(batch, env);
   },
-  scheduled: (_controller, env, context) =>
-    context.waitUntil(
-      Promise.allSettled([
-        scheduledImportCleanUp(env),
-        scheduledOverageReports(env),
-        scheduledEmployeesOverStep(env),
-        scheduledBlockReports(env),
-        scheduledIdPhotoDeletion(env),
-      ])
-    ),
+  scheduled: (controller, env, context) => {
+    if (hourlyStripeRetryCrons.has(controller.cron)) {
+      context.waitUntil(scheduledStripeEventRetries(env));
+      return;
+    }
+    if (dailyCrons.has(controller.cron)) {
+      context.waitUntil(
+        Promise.allSettled([
+          scheduledImportCleanUp(env),
+          scheduledOverageReports(env),
+          scheduledEmployeesOverStep(env),
+          scheduledBlockReports(env),
+          scheduledIdPhotoDeletion(env),
+        ])
+      );
+      return;
+    }
+    console.warn(`Unknown scheduled cron expression: ${controller.cron}`);
+  },
 } satisfies ExportedHandler<ApiEnv['Bindings']>;

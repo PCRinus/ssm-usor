@@ -7431,9 +7431,11 @@ export type Database = {
       };
       stripe_events: {
         Row: {
+          alerted_at: string | null;
           attempted_at: string | null;
           attempts: number;
           error: string | null;
+          given_up_at: string | null;
           id: string;
           processed_at: string | null;
           received_at: string;
@@ -7441,18 +7443,22 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          alerted_at?: string | null;
           attempted_at?: string | null;
           attempts?: number;
           error?: string | null;
+          given_up_at?: string | null;
           id: string;
           processed_at?: string | null;
           received_at?: string;
           type: string;
         };
         Update: {
+          alerted_at?: string | null;
           attempted_at?: string | null;
           attempts?: number;
           error?: string | null;
+          given_up_at?: string | null;
           id?: string;
           processed_at?: string | null;
           received_at?: string;

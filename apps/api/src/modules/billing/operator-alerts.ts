@@ -62,6 +62,22 @@ export type BillingAlert = { organizationId: string } & (
   | { kind: 'canceled_unpaid'; subscription: StripeObjectRef; accessUntil: string | null }
 );
 
+export type StripeEventAlertCause =
+  { kind: 'expired' } | { kind: 'missing' } | { kind: 'failed'; code: string };
+
+export type StripeEventStuckAlert = {
+  event: {
+    id: string;
+    type: string;
+    accountId: string | null;
+    livemode: boolean;
+  };
+  attempts: number;
+  receivedAt: string;
+  ageHours: number;
+  cause: StripeEventAlertCause;
+};
+
 export interface BillingAlerts {
   // Returns at once: the post, and the reads an alert is made from, run after the response and
   // never fail billing. An alert made as null is not posted.
@@ -111,6 +127,64 @@ function stripeLink(ref: StripeObjectRef, path: string) {
   );
 }
 
+function stripeEventLink(event: StripeEventStuckAlert['event']) {
+  const account = event.accountId ? `/${event.accountId}` : '';
+  return noPreview(
+    `https://dashboard.stripe.com${account}${event.livemode ? '' : '/test'}/events/${event.id}`
+  );
+}
+
+function formatAge(ageHours: number) {
+  const hours = Math.max(1, Math.floor(ageHours));
+  if (hours < 24) {
+    if (hours === 1) return '1 oră';
+    return hours >= 20 ? `${hours} de ore` : `${hours} ore`;
+  }
+  const days = Math.floor(hours / 24);
+  if (days === 1) return '1 zi';
+  return days >= 20 ? `${days} de zile` : `${days} zile`;
+}
+
+function stuckEventTitle(cause: StripeEventAlertCause) {
+  switch (cause.kind) {
+    case 'expired':
+      return 'Eveniment Stripe neprocesat a expirat în Stripe';
+    case 'missing':
+      return 'Eveniment Stripe neprocesat nu mai există în Stripe';
+    case 'failed':
+      return 'Eveniment Stripe neprocesat după reîncercare';
+  }
+}
+
+function stuckEventCauseLine(cause: StripeEventAlertCause) {
+  switch (cause.kind) {
+    case 'expired':
+      return 'Motiv: evenimentul are peste 30 de zile și nu mai poate fi citit din Stripe (`stripe_event_expired`).';
+    case 'missing':
+      return 'Motiv: Stripe nu mai găsește evenimentul (`resource_missing`).';
+    case 'failed':
+      return `Motiv: eroare la procesare (\`${ownCode(cause.code)}\`).`;
+  }
+}
+
+export function stripeEventStuckAlertMessage(alert: StripeEventStuckAlert): AlertMessage {
+  const unrecoverable = alert.cause.kind === 'expired' || alert.cause.kind === 'missing';
+  return {
+    severity: 'now',
+    title: stuckEventTitle(alert.cause),
+    lines: [
+      `Eveniment Stripe: ${ownCode(alert.event.type)} · ${alert.event.id}`,
+      stripeEventLink(alert.event),
+      `Primit la ${day(alert.receivedAt)} (acum ${formatAge(alert.ageHours)}) · încercări: ${alert.attempts}`,
+      stuckEventCauseLine(alert.cause),
+      `Detalii în jurnalul Worker-ului, la evenimentul Stripe ${alert.event.id}.`,
+      unrecoverable
+        ? 'Ce faci: verifică starea abonamentului și a facturii în Stripe și în Oblio; cronul nu mai poate relua evenimentul.'
+        : 'Ce faci: verifică jurnalul Worker-ului și corectează cauza; cronul reîncearcă evenimentul din oră în oră timp de 30 de zile.',
+    ],
+  };
+}
+
 const amount = ({ cents, currency }: Money) =>
   `${(cents / 100).toFixed(2).replace('.', ',')} ${currency.toUpperCase()}`;
 
@@ -147,11 +221,11 @@ export function billingAlertMessage(alert: BillingAlert): AlertMessage {
           causeLine(alert.cause),
           `Detalii în jurnalul Worker-ului, la evenimentul Stripe ${alert.eventId}.`,
           linesMismatch
-            ? `Clientul a plătit și nu are ${document}; reîncercările lui Stripe, timp de trei zile, vor eșua la fel.`
-            : `Clientul a plătit și nu are ${document}; Stripe reîncearcă evenimentul timp de trei zile, iar dacă o reîncercare reușește, documentul se emite singur.`,
+            ? `Clientul a plătit și nu are ${document}; reîncercările lui Stripe și ale cronului (din oră în oră, 30 de zile) vor eșua la fel.`
+            : `Clientul a plătit și nu are ${document}; Stripe reîncearcă evenimentul timp de trei zile, iar cronul din oră în oră timp de 30 de zile — dacă o reîncercare reușește, documentul se emite singur.`,
           linesMismatch
-            ? 'Ce faci: emite-o manual în Oblio și nu mai retrimite evenimentul, sau corectează cauza și retrimite-l din Stripe.'
-            : `Ce faci: corectează cauza, dacă nu trece singură, și retrimite evenimentul din Stripe. Nu o emite manual cât timp Stripe reîncearcă, ca să nu iasă două; verifică întâi în Oblio dacă nu există deja.`,
+            ? `Ce faci: corectează cauza și lasă cronul să reîncerce, sau emite-o manual în Oblio după ce oprești reîncercările (setează \`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}).`
+            : `Ce faci: corectează cauza, dacă nu trece singură; cronul va reîncerca singur. Nu o emite manual cât timp Stripe sau cronul reîncearcă, ca să nu iasă două — dacă trebuie emisă manual, verifică întâi în Oblio și oprește reîncercările (\`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}).`,
         ],
       };
     }

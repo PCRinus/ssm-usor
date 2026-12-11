@@ -72,10 +72,10 @@
       },
     ],
   },
-  // The daily clean-up of imports (ADR 030) and retry of the SMS overage not reported to Stripe
-  // (ADR 029). 02:41 UTC, away from the legislation check.
+  // Daily clean-up of imports (ADR 030), SMS/credit overage retries and billing notices (ADR 029)
+  // at 02:41 UTC, away from the legislation check; hourly retry of stuck Stripe webhook events at :17.
   "triggers": {
-    "crons": ["41 2 * * *"],
+    "crons": ["41 2 * * *", "17 * * * *"],
   },
   "observability": {
     "enabled": true,
@@ -137,7 +137,7 @@
         ],
       },
       "triggers": {
-        "crons": ["11 3 * * *"],
+        "crons": ["11 3 * * *", "47 * * * *"],
       },
     },
   },

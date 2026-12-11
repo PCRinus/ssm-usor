@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(26);
 
 insert into public.organizations (id, name) values
   ('11111111-0000-4000-8000-000000000001', 'Billing Org One'),
@@ -14,10 +14,10 @@ select is(
 );
 
 select results_eq(
-  $$ select attempted_at is not null, attempts, processed_at is null, error is null
+  $$ select attempted_at is not null, attempts, processed_at is null, alerted_at is null, error is null
      from public.stripe_events where id = 'evt_1Lease' $$,
-  $$ values (true, 1, true, true) $$,
-  'first claim sets attempted_at and attempts = 1'
+  $$ values (true, 1, true, true, true) $$,
+  'first claim sets attempted_at and attempts = 1 with alerted_at null'
 );
 
 select is(
@@ -60,7 +60,8 @@ select is(
 );
 
 update public.stripe_events
-set attempted_at = now() - interval '301 seconds'
+set attempted_at = now() - interval '301 seconds',
+    alerted_at = '2026-12-11T10:00:00Z'::timestamptz
 where id = 'evt_1Lease';
 
 select is(
@@ -74,6 +75,51 @@ select results_eq(
      from public.stripe_events where id = 'evt_1Lease' $$,
   $$ values (true, 3) $$,
   'reclaiming an expired lease refreshes attempted_at and increments attempts'
+);
+
+select is(
+  (select alerted_at from public.stripe_events where id = 'evt_1Lease'),
+  '2026-12-11T10:00:00Z'::timestamptz,
+  'reclaiming a previously alerted event preserves alerted_at'
+);
+
+select ok(
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'stripe_events'
+      and column_name = 'alerted_at'
+      and data_type = 'timestamp with time zone'
+  ),
+  'stripe_events has a timestamptz alerted_at column'
+);
+
+select ok(
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'stripe_events'
+      and column_name = 'given_up_at'
+      and data_type = 'timestamp with time zone'
+  ),
+  'stripe_events has a timestamptz given_up_at column'
+);
+
+insert into public.stripe_events (id, type, attempted_at, attempts, given_up_at)
+values ('evt_1GivenUp', 'invoice.paid', null, 2, now());
+
+select is(
+  public.claim_stripe_event('evt_1GivenUp', 'invoice.paid'),
+  'done',
+  'an event with given_up_at returns done so neither cron nor webhook redelivery runs it again'
+);
+
+select is(
+  (select attempts from public.stripe_events where id = 'evt_1GivenUp'),
+  2,
+  'claiming a given-up event does not increment attempts'
 );
 
 update public.stripe_events

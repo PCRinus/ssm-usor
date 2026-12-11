@@ -87,8 +87,10 @@ batch, since a message can wait minutes on a model, runs at most 10 at once, and
 way. The last delivery records the client, the file or the import as failed itself. An import
 message whose invocation ran out of memory or time cannot, so after its last delivery it goes to
 the dead-letter queue, whose consumer records the failure. `wrangler dev` runs the queues locally, so `pnpm dev` and
-`pnpm dev:local` need nothing more. The API Worker also has a daily cron, the clean-up of
-imports (02:41 UTC in production, 03:11 in non-prod).
+`pnpm dev:local` need nothing more. The API Worker has two cron triggers: a daily cron for import
+clean-up, unreported SMS/credit overages, employee-step notices, and ID-photo deletion (`41 2 * * *`
+in production, `11 3 * * *` in non-prod), and an hourly cron (`17 * * * *` in production,
+`47 * * * *` in non-prod) that retries unprocessed Stripe webhook events and alerts on stuck ones.
 Start with the official template if the custom-token UI or the first deployment rejects the minimal
 set, then tighten the token after deployment is working.
 
@@ -201,8 +203,10 @@ one, replace the secret, then delete the old token.
 The API tells the operator in Discord when invoicing goes wrong
 ([ADR 029](architecture/adr-029-billing-plans-and-trials.md#amendment-2026-11-15-invoicing-problems-reach-the-operator)):
 a paid Stripe invoice left without its Oblio document, a document whose total differs from what
-Stripe charged or could not be read back, a renewal or change whose payment failed, and a
-subscription Stripe cancelled after failed payments. Each environment posts to its own channel,
+Stripe charged or could not be read back, a renewal or change whose payment failed, a
+subscription Stripe cancelled after failed payments, and a Stripe webhook event still unprocessed
+when the hourly retry fails, finds it missing in Stripe (`resource_missing`), or sees it pass
+Stripe's 30-day retention window. Each environment posts to its own channel,
 `#facturare-prod` and `#facturare-non-prod`, through the GitHub environment secret
 `DISCORD_BILLING_WEBHOOK`, which the deploy workflow uploads to the API Worker when it is set; without
 it the deployment warns, nothing is posted and invoicing works as before. Once, by hand, for each
@@ -219,8 +223,11 @@ and id with a link to it in the Stripe dashboard, the totals, the Oblio series a
 document exists, the kind of failure, and what to do. As with the imports' alerts it carries no
 name and no personal data, so Discord is not a sub-processor: no organization or company name, no
 address, CUI, email or card details, and no text from Oblio or from an error, which stays in the
-Worker's log. Each problem is posted once: a row `operator_alerted` in `subscription_changes`, under
-a unique key, claims it before the post and is removed when Discord does not take it. To stop the alerts, delete both the
+Worker's log. Each invoicing problem is posted once: a row `operator_alerted` in
+`subscription_changes`, under a unique key, claims it before the post and is removed when Discord
+does not take it; a stuck Stripe webhook event is claimed once by `stripe_events.alerted_at`,
+stamped only after Discord accepts the post (and carries only event id, event type, attempt count,
+received day/age, safe error code, and the Stripe events link). To stop the alerts, delete both the
 GitHub secret and the Worker's, with
 `pnpm --filter @ssm-usor/api exec wrangler secret delete DISCORD_BILLING_WEBHOOK`, adding
 `--env non-prod` for non-prod.
