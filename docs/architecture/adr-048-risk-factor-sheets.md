@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-03
 - Moves the annex on the electronic signature of [ADR 023](adr-023-advanced-electronic-signature.md) and [ADR 046](adr-046-ssm-duties-for-job-descriptions.md) from 14 to 15.
+- Amended 2026-12-11: a post ticks every kind of work it does, and their answers are combined; see the amendment below.
 - Departs from the rule of [ADR 015](adr-015-risk-assessment.md) and [ADR 036](adr-036-risk-library-and-import.md) that the app ships no risk text, for the presets below.
 
 ## Context
@@ -144,3 +145,22 @@ The document needs every current position's section answered, the sanitary facil
 5. Document 14: its type, number and section, the merge context and snapshot, the readiness gaps, the clients list's applicability row, and the template, built from the model and checked against it.
 6. The worker's copy and annex 2: the download dialog on the worker's page and the batch download on the Posturi tab.
 7. The help articles and the update's lines.
+
+## Amendment (2026-12-11): kinds of work, combined
+
+A post is rarely one kind of work: the shop assistant also sits at the till, the office worker also drives the company car. The whole-post presets become **kinds of work**, and the specialist ticks every kind the post does, plus the „În plus” items „Conduce mașina firmei” (the company car, a licence category to ask, field trips to clients and suppliers) and „Merge pe teren” (work or meetings at the clients' premises). Another post of the same client can be ticked like a kind, so copying a post is the same act. The name „post obișnuit” is dropped.
+
+The answers of every ticked source are combined question by question (`combineRiskSheetAnswers` in `packages/contracts`):
+
+- **A yes over a no**, and the heavier over the lighter: effort, the pension law's conditions, noise and vibration, where „nu s-au efectuat determinări” ranks above „sub V.L.E.” because it is an unknown, not a measured safe level.
+- **Lists and texts joined**, the same item or the same comma-separated part once; „nu este cazul” gives way to any real answer. A joined text longer than its question takes stays a question for the specialist.
+- **Seated work beside work on one's feet is „mixtă”.**
+- **A microclimate that differs between kinds stays a question** for the specialist.
+- **What a kind leaves to the client stays the client's**, over another kind's no: an office beside a building site does not print the office's „no carcinogens”. Only a yes stands beside such a gap, since nothing the client says makes it lighter. An „În plus” item only adds: what it leaves out is no answer at all, except the follow-ups its own answers open, such as the licence category.
+- **A follow-up counts only the sources whose answers open it**: the office's silence on impulsive noise does not stop the driver's answer.
+
+Applying the combination fills what the post leaves open, and lists what it already answers otherwise for the specialist to confirm one by one. The questions no kind of work answers (the licence category, the heaviest load, the kind of non-ionizing radiation, the collective protection and the remarks) are never cleared by it.
+
+The ticked kinds are not stored: they are a way to answer, and the answers are what the sheet prints. „Completează din nou…” opens with nothing ticked.
+
+The load presets of the table above stay, offered in the load questions' dialog as „Completează ca pentru”.

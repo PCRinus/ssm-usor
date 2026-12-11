@@ -1,11 +1,27 @@
+import { foldText } from './fold-text';
 import {
+  bodyZones,
+  emptyRiskSheetAnswers,
+  handlingOperations,
+  isNotApplicableAnswer,
+  isRiskSheetQuestionAsked,
   notApplicableAnswer,
+  physicalEfforts,
   type RiskSheetAnswers,
+  riskSheetLongTextMaxLength,
   type RiskSheetQuestion,
+  riskSheetQuestions,
   riskSheetSections,
+  riskSheetShortTextMaxLength,
+  sheetRisks,
+  vibrationZones,
+  workOverloads,
+  workSettings,
+  workSurfaces,
 } from './risk-factor-sheets';
 
-export const riskSheetPresetKeys = [
+/** The kinds of work a post can do; the specialist ticks every one it does (ADR 048). */
+export const riskSheetWorkKinds = [
   'office',
   'retail',
   'warehouse',
@@ -14,9 +30,9 @@ export const riskSheetPresetKeys = [
   'construction',
 ] as const;
 
-export type RiskSheetPresetKey = (typeof riskSheetPresetKeys)[number];
+export type RiskSheetWorkKind = (typeof riskSheetWorkKinds)[number];
 
-interface RiskSheetPreset {
+interface RiskSheetWorkKindAnswers {
   label: string;
   /** The name of its answers on physical and mental load, offered on their own. */
   loadLabel: string;
@@ -42,10 +58,10 @@ const noUnusualConditions = {
 const slips = 'cădere la același nivel prin alunecare sau împiedicare';
 
 /**
- * A preset leaves out what only the client knows (the heaviest load, the licence category, the
- * protection really in place), so those stay gaps instead of guesses on a legal form (ADR 048).
+ * A kind of work leaves out what only the client knows (the heaviest load, the licence category,
+ * the protection really in place), so those stay gaps instead of guesses on a legal form (ADR 048).
  */
-export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
+export const riskSheetWorkKindAnswers: Record<RiskSheetWorkKind, RiskSheetWorkKindAnswers> = {
   office: {
     label: 'Birou',
     loadLabel: 'Birou, lucru la calculator',
@@ -294,26 +310,269 @@ export const riskSheetPresets: Record<RiskSheetPresetKey, RiskSheetPreset> = {
   },
 };
 
-const presetQuestions = new Set(
-  Object.values(riskSheetPresets).flatMap(({ answers }) => Object.keys(answers))
-);
+/** What a post may do besides its kinds of work, under „În plus”. */
+export const riskSheetWorkExtras = ['company_vehicle', 'field_work'] as const;
 
-/**
- * The whole preset as an update. It clears what another preset answers and this one leaves to the
- * client: a post first taken for an office must not keep the office's "no carcinogens".
- */
-export function riskSheetPresetUpdate(key: RiskSheetPresetKey): Partial<RiskSheetAnswers> {
-  return {
-    ...Object.fromEntries([...presetQuestions].map((question) => [question, null])),
-    ...riskSheetPresets[key].answers,
-  };
+export type RiskSheetWorkExtra = (typeof riskSheetWorkExtras)[number];
+
+interface RiskSheetWorkExtraAnswers {
+  label: string;
+  description: string;
+  answers: Partial<RiskSheetAnswers>;
 }
 
-export function riskSheetLoadPreset(key: RiskSheetPresetKey): Partial<RiskSheetAnswers> {
+export const riskSheetWorkExtraAnswers: Record<RiskSheetWorkExtra, RiskSheetWorkExtraAnswers> = {
+  company_vehicle: {
+    label: 'Conduce mașina firmei',
+    description: 'la clienți, la furnizori, între puncte de lucru',
+    answers: {
+      drivesCompanyVehicle: true,
+      operations: 'deplasări cu mașina firmei',
+      otherRisks: 'accident de circulație',
+      workSettings: ['in_motion'],
+      fieldTrips: true,
+      fieldTripsDescription: 'la clienți, la furnizori, între puncte de lucru',
+    },
+  },
+  field_work: {
+    label: 'Merge pe teren',
+    description: 'lucrări sau întâlniri la sediul clienților',
+    answers: {
+      fieldTrips: true,
+      fieldTripsDescription: 'lucrări sau întâlniri la sediul clienților',
+    },
+  },
+};
+
+export function riskSheetLoadPreset(kind: RiskSheetWorkKind): Partial<RiskSheetAnswers> {
   const loadQuestions: readonly RiskSheetQuestion[] = riskSheetSections.load;
   return Object.fromEntries(
-    Object.entries(riskSheetPresets[key].answers).filter(([question]) =>
+    Object.entries(riskSheetWorkKindAnswers[kind].answers).filter(([question]) =>
       loadQuestions.includes(question as RiskSheetQuestion)
     )
   );
+}
+
+/**
+ * One source of a post's answers. A whole source (a kind of work, another post's sheet) speaks for
+ * every question, so one it leaves out is for the client. One that is not whole (an „În plus”
+ * item) only adds what it answers, and the follow-ups its own answers open.
+ */
+export interface RiskSheetAnswerSource {
+  answers: Partial<RiskSheetAnswers>;
+  whole: boolean;
+}
+
+export const riskSheetWorkSources = ({
+  kinds = [],
+  extras = [],
+}: {
+  kinds?: readonly RiskSheetWorkKind[];
+  extras?: readonly RiskSheetWorkExtra[];
+}): RiskSheetAnswerSource[] => [
+  ...kinds.map((kind) => ({ answers: riskSheetWorkKindAnswers[kind].answers, whole: true })),
+  ...extras.map((extra) => ({ answers: riskSheetWorkExtraAnswers[extra].answers, whole: false })),
+];
+
+const isFollowUp = (question: RiskSheetQuestion) =>
+  !isRiskSheetQuestionAsked(question, emptyRiskSheetAnswers);
+
+const inOrder = <T extends string>(order: readonly T[], values: readonly (readonly T[])[]) => {
+  const chosen = new Set(values.flat());
+  return order.filter((value) => chosen.has(value));
+};
+
+const heaviest = <T extends string>(order: readonly T[], values: readonly T[]) =>
+  order[Math.max(...values.map((value) => order.indexOf(value)))]!;
+
+const onlyOne = <T>(values: readonly T[]) => (new Set(values).size === 1 ? values[0]! : null);
+
+const joined =
+  (max: number) =>
+  (values: readonly string[]): string | null => {
+    const parts = new Map<string, string>();
+    for (const value of values) {
+      if (isNotApplicableAnswer(value)) continue;
+      for (const part of value.split(/\s*,\s*/)) {
+        const key = foldText(part);
+        if (key && !parts.has(key)) parts.set(key, part.trim());
+      }
+    }
+    if (parts.size === 0) return notApplicableAnswer;
+    const text = [...parts.values()].join(', ');
+    // Longer than the question takes, it is the specialist's to shorten.
+    return text.length <= max ? text : null;
+  };
+
+// "Not measured" ranks above "below the limit": it is an unknown, never a measured safe level.
+const exposureRank = ['below_limit', 'not_measured', 'above_limit'] as const;
+const sourceExposureRank = ['none', ...exposureRank] as const;
+const effortRank = physicalEfforts;
+const conditionsRank = ['normal', 'particular', 'special'] as const;
+
+function mergedByName<T extends { name: string }>(
+  max: number,
+  merge: (kept: T, next: T) => T
+): (values: readonly (readonly T[])[]) => T[] | null {
+  return (values) => {
+    const byName = new Map<string, T>();
+    for (const item of values.flat()) {
+      const key = foldText(item.name);
+      const kept = byName.get(key);
+      byName.set(key, kept ? merge(kept, item) : item);
+    }
+    return byName.size <= max ? [...byName.values()] : null;
+  };
+}
+
+type Combiners = {
+  [Question in RiskSheetQuestion]: (
+    values: readonly NonNullable<RiskSheetAnswers[Question]>[]
+  ) => RiskSheetAnswers[Question];
+};
+
+const anyYes = (values: readonly boolean[]) => values.includes(true);
+const largest = (values: readonly number[]) => Math.max(...values);
+const shortJoin = joined(riskSheetShortTextMaxLength);
+const longJoin = joined(riskSheetLongTextMaxLength);
+
+const combiners: Combiners = {
+  department: shortJoin,
+  teamWork: anyYes,
+  hoursPerDay: largest,
+  shifts: largest,
+  nightShift: anyYes,
+  organizedBreaks: anyYes,
+  conveyorBelt: anyYes,
+  risks: (values) => inOrder(sheetRisks, values),
+  otherRisks: shortJoin,
+  drivesCompanyVehicle: anyYes,
+  licenceCategory: joined(40),
+  drivesOnPremisesOnly: anyYes,
+  workConditions: (values) => heaviest(conditionsRank, values),
+  foodSector: anyYes,
+  carriesWeapon: anyYes,
+  operations: longJoin,
+  workSurfaces: (values) => inOrder(workSurfaces, values),
+  workSettings: (values) => inOrder(workSettings, values),
+  otherWorkSettings: shortJoin,
+  fieldTrips: anyYes,
+  fieldTripsDescription: shortJoin,
+  physicalEffort: (values) => heaviest(effortRank, values),
+  // Seated work beside work on one's feet is the model's „mixtă”.
+  posture: (values) => onlyOne(values) ?? 'mixed',
+  forcedPostures: anyYes,
+  forcedPosturesDescription: shortJoin,
+  professionalGestures: shortJoin,
+  overloads: (values) => inOrder(workOverloads, values),
+  forcedMovements: anyYes,
+  repetitiveMovements: anyYes,
+  bodyZones: (values) => inOrder(bodyZones, values),
+  handlingOperations: (values) => inOrder(handlingOperations, values),
+  handledLoads: shortJoin,
+  heaviestLoadKg: largest,
+  chemicalAgents: mergedByName(30, (kept, next) => ({
+    ...kept,
+    exposure: heaviest(exposureRank, [kept.exposure, next.exposure]),
+    veryDangerous: kept.veryDangerous || next.veryDangerous,
+    carcinogenic: kept.carcinogenic || next.carcinogenic,
+    absorbedThroughSkin: kept.absorbedThroughSkin || next.absorbedThroughSkin,
+  })),
+  biologicalAgents: mergedByName(20, (kept, next) => ({
+    ...kept,
+    group:
+      kept.group === null || next.group === null
+        ? (kept.group ?? next.group)
+        : Math.max(kept.group, next.group),
+  })),
+  carcinogens: shortJoin,
+  dusts: mergedByName(20, (kept, next) => ({
+    ...kept,
+    exposure: heaviest(exposureRank, [kept.exposure, next.exposure]),
+  })),
+  noise: (values) => heaviest(sourceExposureRank, values),
+  impulsiveNoise: anyYes,
+  vibration: (values) => heaviest(sourceExposureRank, values),
+  vibrationZones: (values) => inOrder(vibrationZones, values),
+  // A post that is warm in one of its kinds of work and cold in another is the specialist's call.
+  microclimate: onlyOne,
+  temperatureVariations: anyYes,
+  raisedPressure: anyYes,
+  ionizingRadiation: anyYes,
+  nonIonizingRadiation: anyYes,
+  nonIonizingRadiationKind: shortJoin,
+  collectiveProtection: longJoin,
+  workClothes: shortJoin,
+  remarks: longJoin,
+};
+
+/**
+ * The answers of several sources together: a yes over a no, the heavier over the lighter, lists
+ * and texts joined. A question one whole source leaves to the client stays the client's, unless
+ * another source answers it yes, which nothing the client says can make lighter. A question no
+ * source takes part in is left out of the result.
+ */
+export function combineRiskSheetAnswers(
+  sources: readonly RiskSheetAnswerSource[]
+): Partial<RiskSheetAnswers> {
+  const combined: Partial<Record<RiskSheetQuestion, unknown>> = {};
+  for (const question of riskSheetQuestions) {
+    const values: unknown[] = [];
+    let leftToClient = false;
+    for (const { answers, whole } of sources) {
+      if (!isRiskSheetQuestionAsked(question, { ...emptyRiskSheetAnswers, ...answers })) continue;
+      const value = answers[question];
+      if (value !== undefined && value !== null) values.push(value);
+      else if (whole || isFollowUp(question)) leftToClient = true;
+    }
+    if (values.length === 0 && !leftToClient) continue;
+    const answer =
+      values.length === 0 ? null : (combiners[question] as (values: unknown[]) => unknown)(values);
+    combined[question] = leftToClient && answer !== true ? null : answer;
+  }
+  return combined as Partial<RiskSheetAnswers>;
+}
+
+/** The questions no kind of work answers: only the client can, so a new choice never clears them. */
+export const riskSheetClientQuestions: readonly RiskSheetQuestion[] = riskSheetQuestions.filter(
+  (question) =>
+    ![...Object.values(riskSheetWorkKindAnswers), ...Object.values(riskSheetWorkExtraAnswers)].some(
+      ({ answers }) => question in answers
+    )
+);
+
+const comparable = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map((item) => JSON.stringify(item)).sort()
+    : typeof value === 'string'
+      ? foldText(value)
+      : value;
+
+export const sameRiskSheetAnswer = (a: unknown, b: unknown) =>
+  JSON.stringify(comparable(a)) === JSON.stringify(comparable(b));
+
+/**
+ * What applying combined answers does to a post: `fills` answers what it leaves open, and
+ * `changes` are the questions it already answers otherwise, which the specialist confirms one by
+ * one. A question only the client answers is never cleared.
+ */
+export function riskSheetWorkChanges(
+  current: RiskSheetAnswers,
+  combined: Partial<RiskSheetAnswers>
+): { fills: Partial<RiskSheetAnswers>; changes: RiskSheetQuestion[] } {
+  const fills: Partial<Record<RiskSheetQuestion, unknown>> = {};
+  const changes: RiskSheetQuestion[] = [];
+  for (const question of riskSheetQuestions) {
+    if (!(question in combined)) continue;
+    const before = current[question];
+    const after = combined[question];
+    if (before === null) {
+      if (after !== null) fills[question] = after;
+    } else if (after === null) {
+      if (!riskSheetClientQuestions.includes(question)) changes.push(question);
+    } else if (!sameRiskSheetAnswer(before, after)) {
+      changes.push(question);
+    }
+  }
+  return { fills: fills as Partial<RiskSheetAnswers>, changes };
 }

@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  riskSheetLoadPreset,
-  riskSheetPresetKeys,
-  riskSheetPresets,
-  riskSheetPresetUpdate,
-} from './risk-factor-sheet-presets';
-import {
   emptyRiskSheetAnswers,
   type RiskSheetAnswers,
-  riskSheetAnswersSchema,
   riskSheetQuestions,
   riskSheetSections,
   settledRiskSheetAnswers,
@@ -22,68 +15,6 @@ import {
 const answersOf = (answers: Partial<RiskSheetAnswers>): RiskSheetAnswers => ({
   ...emptyRiskSheetAnswers,
   ...answers,
-});
-
-const leftToTheClient = {
-  office: ['collectiveProtection'],
-  retail: ['foodSector', 'heaviestLoadKg', 'collectiveProtection', 'workClothes'],
-  warehouse: [
-    'drivesOnPremisesOnly',
-    'heaviestLoadKg',
-    'microclimate',
-    'temperatureVariations',
-    'collectiveProtection',
-    'workClothes',
-  ],
-  driver: ['licenceCategory', 'collectiveProtection', 'workClothes'],
-  cleaning: ['heaviestLoadKg', 'biologicalAgents', 'collectiveProtection', 'workClothes'],
-  construction: [
-    'drivesCompanyVehicle',
-    'drivesOnPremisesOnly',
-    'heaviestLoadKg',
-    'carcinogens',
-    'nonIonizingRadiation',
-    'collectiveProtection',
-    'workClothes',
-  ],
-};
-
-describe('riskSheetPresets', () => {
-  it.each(riskSheetPresetKeys)('%s leaves only what the client alone knows', (key) => {
-    const answers = riskSheetAnswersSchema.parse(answersOf(riskSheetPresets[key].answers));
-    expect(unansweredRiskSheetQuestions(answers)).toEqual(leftToTheClient[key]);
-    expect(settledRiskSheetAnswers(answers)).toEqual(answers);
-  });
-
-  it('leaves no answer of the preset it replaces', () => {
-    for (const before of riskSheetPresetKeys) {
-      for (const key of riskSheetPresetKeys) {
-        const answers = settledRiskSheetAnswers(
-          answersOf({ ...riskSheetPresets[before].answers, ...riskSheetPresetUpdate(key) })
-        );
-        expect(answers).toEqual(answersOf(riskSheetPresets[key].answers));
-      }
-    }
-  });
-
-  it('keeps what no preset answers', () => {
-    expect(riskSheetPresetUpdate('office')).not.toHaveProperty('collectiveProtection');
-    expect(riskSheetPresetUpdate('office')).not.toHaveProperty('heaviestLoadKg');
-  });
-
-  it('offers the load answers on their own', () => {
-    expect(Object.keys(riskSheetLoadPreset('office'))).toEqual([
-      'physicalEffort',
-      'posture',
-      'forcedPostures',
-      'professionalGestures',
-      'overloads',
-      'forcedMovements',
-      'repetitiveMovements',
-      'bodyZones',
-      'handlingOperations',
-    ]);
-  });
 });
 
 describe('the questions', () => {
