@@ -140,8 +140,8 @@ export function PrintPreview({
             {maxPostingPointsForExport === 1
               ? 'primul punct de afișare'
               : `primele ${maxPostingPointsForExport} puncte de afișare`}{' '}
-            în PDF vectorial. Pentru export în lot (toate paginile rotite într-un singur PDF, fără
-            subsol), folosește modulul din SSM Ușor.
+            în PDF vectorial. Exportul în lot pentru toate punctele de afișare rotite, fără subsol,
+            va fi disponibil în SSM Ușor (în curând).
           </span>
         </div>
       )}
