@@ -6,7 +6,7 @@ import {
   type InstructionBody,
   type PreventionMeasureKind,
   riskLevelTotals,
-  riskSheetPresets,
+  riskSheetWorkKindAnswers,
   textHash,
   type WorkSystemComponent,
 } from '@ssm-usor/contracts';
@@ -617,7 +617,10 @@ export async function answerRiskSheets(organizationId: string, clientId: string)
     .eq('client_id', clientId)
     .is('archived_at', null);
   if (positions.error) throw positions.error;
-  const answers = { ...riskSheetPresets.office.answers, collectiveProtection: 'nu este cazul' };
+  const answers = {
+    ...riskSheetWorkKindAnswers.office.answers,
+    collectiveProtection: 'nu este cazul',
+  };
   const sheets = await admin
     .from('job_position_risk_sheets')
     .upsert(positions.data.map(({ id }) => ({ ...owner, job_position_id: id, answers })));

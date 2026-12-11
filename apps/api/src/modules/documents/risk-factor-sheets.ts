@@ -108,9 +108,14 @@ export function unassignedWorkplaces<
   return office ? [office] : workplaces.filter((each) => !each.registeredOffice);
 }
 
-function workplacesOfPosition({ workplaces, riskSheets }: RiskSheetsInput, positionId: string) {
+type DescribedWorkplace = { id: string; registeredOffice: boolean; officeHasActivity: boolean };
+
+/** The workplaces a post's sheet describes, from where its current workers work. */
+export function describedWorkplaces<Workplace extends DescribedWorkplace>(
+  workplaces: readonly Workplace[],
+  named: readonly (string | null)[]
+): Workplace[] {
   const unassigned = unassignedWorkplaces(workplaces);
-  const named = riskSheets.workplacesOf[positionId] ?? [];
   const used = new Set(
     (named.length > 0 ? named : [null]).flatMap((id) => {
       const workplace = workplaces.find((each) => each.id === id);
@@ -119,6 +124,9 @@ function workplacesOfPosition({ workplaces, riskSheets }: RiskSheetsInput, posit
   );
   return workplaces.filter((workplace) => used.has(workplace));
 }
+
+const workplacesOfPosition = ({ workplaces, riskSheets }: RiskSheetsInput, positionId: string) =>
+  describedWorkplaces(workplaces, riskSheets.workplacesOf[positionId] ?? []);
 
 const answersOf = ({ riskSheets }: RiskSheetsInput, workplace: Workplace) =>
   riskSheets.workplaces[workplace.id] ?? unansweredWorkplace;

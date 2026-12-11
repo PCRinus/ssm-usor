@@ -7,7 +7,7 @@ import {
   fireSafetyDocumentTypeKeys,
   generateDocumentsResponseSchema,
   periodOfDay,
-  riskSheetPresets,
+  riskSheetWorkKindAnswers,
   ssmDutiesFingerprintsSchema,
 } from '@ssm-usor/contracts';
 import { unzipSync } from 'fflate';
@@ -198,7 +198,7 @@ const revisionRow = {
   },
 };
 const riskSheetAnswers = {
-  ...riskSheetPresets.office.answers,
+  ...riskSheetWorkKindAnswers.office.answers,
   collectiveProtection: 'nu este cazul',
 };
 const positionRow = {

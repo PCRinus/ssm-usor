@@ -13,6 +13,7 @@ import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { requireWritableClient } from '../clients/lookup';
+import { describedWorkplaces } from '../documents/risk-factor-sheets';
 import { findJobPosition, noSuchJobPosition } from '../job-positions/positions';
 import { bySortOrder } from '../risk-evaluations/evaluation';
 import { storedRiskSheetAnswers } from './answers';
@@ -63,12 +64,14 @@ async function loadSheet(db: DataClient, jobPositionId: string): Promise<StoredS
   return toStoredSheet(data);
 }
 
+type Sources = SuggestionSources & { workplaceIds: string[] };
+
 async function loadSources(
   db: DataClient,
   clientId: string,
   jobPositionId: string
-): Promise<SuggestionSources> {
-  const [position, evaluation, substances] = await Promise.all([
+): Promise<Sources> {
+  const [position, evaluation, substances, workplaces, employees] = await Promise.all([
     db.from('job_positions').select('activities').eq('id', jobPositionId).maybeSingle(),
     db
       .from('risk_evaluations')
@@ -84,8 +87,24 @@ async function loadSources(
       .eq('client_id', clientId)
       .order('sort_order')
       .order('id'),
+    db
+      .from('client_workplaces')
+      .select('id, is_registered_office, office_has_activity')
+      .eq('client_id', clientId)
+      .is('archived_at', null)
+      .order('name')
+      .order('id'),
+    db
+      .from('employees')
+      .select('workplace_id')
+      .eq('client_id', clientId)
+      .eq('job_position_id', jobPositionId)
+      .eq('status', 'active')
+      .is('archived_at', null),
   ]);
   if (position.error) throw fromDatabaseError(position.error, 'find job position');
+  if (workplaces.error) throw fromDatabaseError(workplaces.error, 'list workplaces');
+  if (employees.error) throw fromDatabaseError(employees.error, 'list employees');
   if (evaluation.error) throw fromDatabaseError(evaluation.error, 'find risk evaluation');
   if (substances.error) throw fromDatabaseError(substances.error, 'list fire substances');
   if (!position.data) throw noSuchJobPosition();
@@ -98,13 +117,21 @@ async function loadSources(
       description: factor.description,
       measures: [...factor.prevention_measures].sort(bySortOrder),
     })),
+    workplaceIds: describedWorkplaces(
+      workplaces.data.map((row) => ({
+        id: row.id,
+        registeredOffice: row.is_registered_office,
+        officeHasActivity: row.office_has_activity,
+      })),
+      [...new Set(employees.data.map((employee) => employee.workplace_id))]
+    ).map(({ id }) => id),
   };
 }
 
 async function toResponse(
   jobPositionId: string,
   { answers, version, answered, dismissed }: StoredSheet,
-  sources: SuggestionSources
+  sources: Sources
 ): Promise<RiskSheetResponse> {
   const suggestions = await riskSheetSuggestions(answers, sources);
   return {
@@ -116,6 +143,7 @@ async function toResponse(
     },
     suggestions: suggestions.filter(({ id }) => !dismissed.includes(id)),
     dismissedSuggestions: suggestions.filter(({ id }) => dismissed.includes(id)),
+    workplaceIds: sources.workplaceIds,
   };
 }
 

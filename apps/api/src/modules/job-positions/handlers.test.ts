@@ -3,7 +3,7 @@ import {
   emptyRiskSheetAnswers,
   jobPositionListResponseSchema,
   jobPositionResponseSchema,
-  riskSheetPresets,
+  riskSheetWorkKindAnswers,
   unansweredRiskSheetQuestions,
 } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
@@ -65,7 +65,7 @@ function mockUpstream(handlers: { clients?: Handler; positions?: Handler } = {})
             job_position_equipment: [{ count: 2 }],
             instructions: [{ count: 1 }],
             fire_instructions: [{ count: 0 }],
-            job_position_risk_sheets: [{ answers: riskSheetPresets.office.answers }],
+            job_position_risk_sheets: [{ answers: riskSheetWorkKindAnswers.office.answers }],
           },
           {
             id: accountantId,

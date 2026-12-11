@@ -604,6 +604,8 @@ export const riskSheetResponseSchema = z.object({
   suggestions: z.array(riskSheetSuggestionSchema),
   /** Set aside by the specialist, and offered again only once restored or reworded. */
   dismissedSuggestions: z.array(riskSheetSuggestionSchema),
+  /** The workplaces the post's sheet describes, as document 14 prints them, in the client's order. */
+  workplaceIds: z.array(z.uuid()),
 });
 
 export type RiskSheetResponse = z.infer<typeof riskSheetResponseSchema>;

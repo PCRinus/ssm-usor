@@ -1,7 +1,7 @@
 import {
   emptyRiskSheetAnswers,
   type RiskSheetAnswers,
-  riskSheetPresets,
+  riskSheetWorkKindAnswers,
   type WorkplaceRiskSheetAnswers,
 } from '@ssm-usor/contracts';
 
@@ -57,14 +57,14 @@ export const site: RiskFactorSheetWorkplace = {
 
 export const officeAnswers: RiskSheetAnswers = {
   ...emptyRiskSheetAnswers,
-  ...riskSheetPresets.office.answers,
+  ...riskSheetWorkKindAnswers.office.answers,
   collectiveProtection: 'instalație electrică cu împământare și protecție diferențială',
 };
 
 /** Every follow-up question asked and answered, and every box the form has a reason to tick. */
 export const constructionAnswers: RiskSheetAnswers = {
   ...emptyRiskSheetAnswers,
-  ...riskSheetPresets.construction.answers,
+  ...riskSheetWorkKindAnswers.construction.answers,
   department: 'Execuție lucrări',
   nightShift: true,
   shifts: 2,
@@ -141,7 +141,7 @@ const driverPost: RiskFactorSheetFacts = {
   },
   answers: {
     ...emptyRiskSheetAnswers,
-    ...riskSheetPresets.driver.answers,
+    ...riskSheetWorkKindAnswers.driver.answers,
     licenceCategory: 'B, C, CE',
     collectiveProtection: 'centuri de siguranță, sistem de frânare asistată',
     workClothes: 'nu este cazul',

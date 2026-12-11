@@ -2,8 +2,8 @@ import {
   emptyRiskSheetAnswers,
   notApplicableAnswer,
   type RiskSheetAnswers,
-  riskSheetPresetKeys,
-  riskSheetPresets,
+  riskSheetWorkKindAnswers,
+  riskSheetWorkKinds,
   settledRiskSheetAnswers,
   type SheetRisk,
   updateRiskSheetRequestSchema,
@@ -378,11 +378,11 @@ describe('any suggestion', () => {
     substances: [{ name: 'D'.repeat(160), classification: null }],
   });
 
-  it.each([undefined, ...riskSheetPresetKeys])(
+  it.each([undefined, ...riskSheetWorkKinds])(
     'over the preset %s is a valid update of one question that keeps the saved entries and is then no longer offered',
     async (preset) => {
       let saved = settledRiskSheetAnswers(
-        answersOf(preset ? riskSheetPresets[preset].answers : {})
+        answersOf(preset ? riskSheetWorkKindAnswers[preset].answers : {})
       );
       const offered = await riskSheetSuggestions(saved, evaluated);
       expect(new Set(offered.map(({ id }) => id)).size).toBe(offered.length);

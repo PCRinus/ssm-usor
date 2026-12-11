@@ -69,6 +69,8 @@ function mock(...layers: UpstreamRoutes[]) {
     ],
     '/rest/v1/risk_evaluations': () => [],
     '/rest/v1/fire_substances': () => [],
+    '/rest/v1/client_workplaces': () => [],
+    '/rest/v1/employees': () => [],
   });
 }
 
@@ -128,6 +130,24 @@ describe('GET …/risk-factor-sheet', () => {
     expect(callsTo('/rest/v1/risk_evaluations')[0]!.url.searchParams.get('job_position_id')).toBe(
       `eq.${jobPositionId}`
     );
+  });
+
+  it('names the workplaces the sheet describes, the office for a worker without one', async () => {
+    const office = 'b0b0b0b0-0000-4000-8000-000000000001';
+    const shop = 'b0b0b0b0-0000-4000-8000-000000000002';
+    const depot = 'b0b0b0b0-0000-4000-8000-000000000003';
+    mock({
+      '/rest/v1/client_workplaces': () => [
+        { id: depot, is_registered_office: false, office_has_activity: true },
+        { id: shop, is_registered_office: false, office_has_activity: true },
+        { id: office, is_registered_office: true, office_has_activity: true },
+      ],
+      '/rest/v1/employees': () => [{ workplace_id: shop }, { workplace_id: null }],
+    });
+    expect((await read(await request())).workplaceIds).toEqual([shop, office]);
+    const employees = callsTo('/rest/v1/employees')[0]!.url.searchParams;
+    expect(employees.get('job_position_id')).toBe(`eq.${jobPositionId}`);
+    expect(employees.get('status')).toBe('eq.active');
   });
 
   it('answers 404 for a post that is archived or of another client', async () => {

@@ -1,4 +1,4 @@
-import { emptyRiskSheetAnswers, riskSheetPresets } from '@ssm-usor/contracts';
+import { emptyRiskSheetAnswers, riskSheetWorkKindAnswers } from '@ssm-usor/contracts';
 
 import type { DocumentFacts } from './context';
 import type { BankQuestion } from './knowledge-tests';
@@ -328,12 +328,12 @@ export const facts: DocumentFacts = {
     answers: {
       '5d0f1a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f': {
         ...emptyRiskSheetAnswers,
-        ...riskSheetPresets.office.answers,
+        ...riskSheetWorkKindAnswers.office.answers,
         collectiveProtection: 'instalație electrică cu protecție diferențială',
       },
       '7c9e6679-7425-40de-944b-e07fc1f90ae7': {
         ...emptyRiskSheetAnswers,
-        ...riskSheetPresets.construction.answers,
+        ...riskSheetWorkKindAnswers.construction.answers,
         drivesCompanyVehicle: false,
         drivesOnPremisesOnly: false,
         heaviestLoadKg: 25,

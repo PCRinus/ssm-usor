@@ -9335,9 +9335,16 @@
               },
               "required": ["id", "question", "basis", "answers", "evidence"]
             }
+          },
+          "workplaceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
-        "required": ["riskSheet", "suggestions", "dismissedSuggestions"]
+        "required": ["riskSheet", "suggestions", "dismissedSuggestions", "workplaceIds"]
       },
       "UpdateRiskSheetRequest": {
         "type": "object",

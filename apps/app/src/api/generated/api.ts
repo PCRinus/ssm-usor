@@ -7234,6 +7234,7 @@ export interface RiskSheetResponse {
   riskSheet: RiskSheetResponseRiskSheet;
   suggestions: RiskSheetResponseSuggestionsItem[];
   dismissedSuggestions: RiskSheetResponseDismissedSuggestionsItem[];
+  workplaceIds: string[];
 }
 
 export type UpdateRiskSheetRequestRisksItem =
