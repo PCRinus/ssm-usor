@@ -68,7 +68,7 @@ organization without a row and returns `started` to say so. It refuses an unknow
 later than the current one (`TRL04`), an email that matches more than one owner (`TRL05`), and a
 missing reason or actor (`22023`). Every change is written to `subscription_changes` (`source`,
 `change`, `reason`, `details` with the actor), which no signed-in user reads; Stripe event rows
-with `details.stripe_event` are unique per `(organization_id, change, details.stripe_event)`. Only an `active`
+with `details.stripe_event` are unique per `(organization_id, change, details.stripe_event, coalesce(details.stripe_invoice, ''))`. Only an `active`
 subscription may have no `access_until`, so a cancelled or failing one always has an end.
 
 `access_at(access_until)` answers `full` before that moment, or when there is none, and

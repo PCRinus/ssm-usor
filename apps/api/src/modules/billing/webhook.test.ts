@@ -1424,6 +1424,56 @@ describe('POST /billing/stripe-webhook', () => {
 
       expect(stripeWrites(fake, '/v1/subscriptions/sub_1Test')).toEqual([]);
     });
+
+    it('records card_payment_declined for every open invoice the new card fails to pay', async () => {
+      const fake = createFake();
+      fake.tables.subscriptions!.push(
+        paidRow(pro, { status: 'past_due', access_until: new Date().toISOString() })
+      );
+      fake.stripe['GET /v1/customers/cus_1Test'] = () => currentCustomer('pm_new');
+      fake.stripe['POST /v1/subscriptions/sub_1Test'] = () =>
+        stripeSubscription({ status: 'past_due', choice: pro });
+      fake.stripe['GET /v1/invoices'] = () =>
+        stripeList([
+          {
+            id: 'in_1OpenA',
+            object: 'invoice',
+            status: 'open',
+            billing_reason: 'subscription_cycle',
+            attempt_count: 1,
+          },
+          {
+            id: 'in_1OpenB',
+            object: 'invoice',
+            status: 'open',
+            billing_reason: 'subscription_cycle',
+            attempt_count: 2,
+          },
+        ]);
+      const cardDeclined = () =>
+        new Response(
+          JSON.stringify({
+            error: { type: 'card_error', code: 'card_declined', message: 'Card declined' },
+          }),
+          { status: 402, headers: { 'content-type': 'application/json' } }
+        );
+      fake.stripe['POST /v1/invoices/in_1OpenA/pay'] = cardDeclined;
+      fake.stripe['POST /v1/invoices/in_1OpenB/pay'] = cardDeclined;
+
+      const response = await deliver(
+        cardEvent({ invoice_settings: { default_payment_method: 'pm_old' } })
+      );
+
+      expect(response.status).toBe(200);
+      expect(
+        changes(fake)
+          .filter((row) => row.change === 'card_payment_declined')
+          .map((row) => row.details)
+      ).toEqual([
+        { stripe_event: 'evt_card', stripe_invoice: 'in_1OpenA' },
+        { stripe_event: 'evt_card', stripe_invoice: 'in_1OpenB' },
+      ]);
+    });
   });
 
   describe('billing alerts on Discord', () => {

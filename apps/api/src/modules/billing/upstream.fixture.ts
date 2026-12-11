@@ -263,16 +263,26 @@ function database(fake: Fake, call: Call, headers: Headers) {
         }
       }
       if (table === 'subscription_changes' && row.source === 'stripe') {
-        const stripeEvent = (row.details as Row | undefined)?.stripe_event;
+        const details = row.details as Row | undefined;
+        const stripeEvent = details?.stripe_event;
+        const stripeInvoice =
+          typeof details?.stripe_invoice === 'string' ? details.stripe_invoice : '';
         if (
           typeof stripeEvent === 'string' &&
-          rows.some(
-            (existing) =>
+          rows.some((existing) => {
+            const existingDetails = existing.details as Row | undefined;
+            const existingInvoice =
+              typeof existingDetails?.stripe_invoice === 'string'
+                ? existingDetails.stripe_invoice
+                : '';
+            return (
               existing.source === 'stripe' &&
               existing.organization_id === row.organization_id &&
               existing.change === row.change &&
-              (existing.details as Row | undefined)?.stripe_event === stripeEvent
-          )
+              existingDetails?.stripe_event === stripeEvent &&
+              existingInvoice === stripeInvoice
+            );
+          })
         ) {
           return json({ code: '23505', message: 'duplicate key', details: null, hint: null }, 409);
         }

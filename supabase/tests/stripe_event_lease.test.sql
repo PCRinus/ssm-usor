@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(21);
 
 insert into public.organizations (id, name) values
   ('11111111-0000-4000-8000-000000000001', 'Billing Org One'),
@@ -92,6 +92,12 @@ select throws_ok(
   'a negative lease duration is refused'
 );
 
+select throws_ok(
+  $$ select public.claim_stripe_event('evt_1ZeroLease', 'invoice.paid', 0) $$,
+  '22023', null,
+  'a zero lease duration is refused'
+);
+
 select lives_ok(
   $$ insert into public.subscription_changes (organization_id, source, change, details)
      values (
@@ -146,6 +152,16 @@ select lives_ok(
        '{"stripe_event": "evt_1Hist", "stripe_invoice": "in_1"}'
      ) $$,
   'another organization can record the same change and event id'
+);
+
+select lives_ok(
+  $$ insert into public.subscription_changes (organization_id, source, change, details)
+     values
+       ('11111111-0000-4000-8000-000000000001', 'stripe', 'card_payment_declined',
+         '{"stripe_event": "evt_1MultiInv", "stripe_invoice": "in_1"}'),
+       ('11111111-0000-4000-8000-000000000001', 'stripe', 'card_payment_declined',
+         '{"stripe_event": "evt_1MultiInv", "stripe_invoice": "in_2"}') $$,
+  'one Stripe event can record the same change for distinct invoices'
 );
 
 select lives_ok(

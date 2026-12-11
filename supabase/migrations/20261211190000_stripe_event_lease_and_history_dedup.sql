@@ -17,7 +17,7 @@ as $$
 declare
   v_processed_at timestamptz;
 begin
-  if p_lease_seconds is null or p_lease_seconds < 0 then
+  if p_lease_seconds is null or p_lease_seconds <= 0 then
     raise exception 'lease_seconds_invalid' using errcode = '22023';
   end if;
 
@@ -69,7 +69,7 @@ using (
     select
       id,
       row_number() over (
-        partition by organization_id, change, details ->> 'stripe_event'
+        partition by organization_id, change, details ->> 'stripe_event', coalesce(details ->> 'stripe_invoice', '')
         order by id
       ) as rn
     from public.subscription_changes
@@ -82,5 +82,10 @@ using (
 where sc.id = duplicates.id;
 
 create unique index subscription_changes_stripe_event_unique_idx
-  on public.subscription_changes (organization_id, change, (details ->> 'stripe_event'))
+  on public.subscription_changes (
+    organization_id,
+    change,
+    (details ->> 'stripe_event'),
+    (coalesce(details ->> 'stripe_invoice', ''))
+  )
   where source = 'stripe' and details ? 'stripe_event';
