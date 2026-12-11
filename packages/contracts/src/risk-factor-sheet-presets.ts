@@ -317,6 +317,8 @@ export type RiskSheetWorkExtra = (typeof riskSheetWorkExtras)[number];
 interface RiskSheetWorkExtraAnswers {
   label: string;
   description: string;
+  /** The question the item itself answers yes to, which ticking it is asking for. */
+  question: RiskSheetQuestion;
   answers: Partial<RiskSheetAnswers>;
 }
 
@@ -324,6 +326,7 @@ export const riskSheetWorkExtraAnswers: Record<RiskSheetWorkExtra, RiskSheetWork
   company_vehicle: {
     label: 'Conduce mașina firmei',
     description: 'la clienți, la furnizori, între puncte de lucru',
+    question: 'drivesCompanyVehicle',
     answers: {
       drivesCompanyVehicle: true,
       operations: 'deplasări cu mașina firmei',
@@ -336,6 +339,7 @@ export const riskSheetWorkExtraAnswers: Record<RiskSheetWorkExtra, RiskSheetWork
   field_work: {
     label: 'Merge pe teren',
     description: 'lucrări sau întâlniri la sediul clienților',
+    question: 'fieldTrips',
     answers: {
       fieldTrips: true,
       fieldTripsDescription: 'lucrări sau întâlniri la sediul clienților',
@@ -595,16 +599,22 @@ export const sameRiskSheetAnswer = (a: unknown, b: unknown) =>
 
 const sameItem = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-// A no that becomes a yes, or a list or text that keeps all it held, loses nothing the post says.
-function onlyAdds(question: RiskSheetQuestion, before: unknown, after: unknown) {
-  if (before === false) return after === true;
-  if (before === 'none') return typeof after === 'string' && after !== 'none';
+// A list or text that keeps all it held loses nothing the post says. A „nu”, „nu este cazul” or
+// no exposure is an answer too, which a yes replaces, unless the specialist asked for that yes by
+// ticking the „În plus” item it belongs to.
+function onlyAdds(
+  question: RiskSheetQuestion,
+  before: unknown,
+  after: unknown,
+  asked: readonly RiskSheetQuestion[]
+) {
+  if (before === false) return after === true && asked.includes(question);
   if (typeof before === 'string' && typeof after === 'string' && isFreeText(question)) {
-    if (isNotApplicableAnswer(before)) return true;
+    if (isNotApplicableAnswer(before)) return false;
     const kept = new Set(partsOf(after).map(foldText));
     return listParts(before).every((part) => kept.has(foldText(part)));
   }
-  if (Array.isArray(before) && Array.isArray(after)) {
+  if (Array.isArray(before) && Array.isArray(after) && before.length > 0) {
     return before.every((item) => after.some((each) => sameItem(each, item)));
   }
   return false;
@@ -613,12 +623,14 @@ function onlyAdds(question: RiskSheetQuestion, before: unknown, after: unknown) 
 /**
  * What applying combined answers does to a post: `fills` answers what it leaves open, and
  * `changes` are the questions it already answers otherwise, which the specialist confirms one by
- * one; `additions` are the changes that only add to what the post says. A question only the
- * client answers is never cleared.
+ * one; `additions` are the changes that only add to what the post says, or turn to yes the
+ * question of an „În plus” item among `extras`. A question only the client answers is never
+ * cleared.
  */
 export function riskSheetWorkChanges(
   current: RiskSheetAnswers,
-  combined: Partial<RiskSheetAnswers>
+  combined: Partial<RiskSheetAnswers>,
+  extras: readonly RiskSheetWorkExtra[] = []
 ): {
   fills: Partial<RiskSheetAnswers>;
   changes: RiskSheetQuestion[];
@@ -638,8 +650,9 @@ export function riskSheetWorkChanges(
       changes.push(question);
     }
   }
+  const asked = extras.map((extra) => riskSheetWorkExtraAnswers[extra].question);
   const additions = changes.filter((question) =>
-    onlyAdds(question, current[question], combined[question])
+    onlyAdds(question, current[question], combined[question], asked)
   );
   return { fills: fills as Partial<RiskSheetAnswers>, changes, additions };
 }

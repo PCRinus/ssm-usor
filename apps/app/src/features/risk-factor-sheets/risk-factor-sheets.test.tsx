@@ -342,7 +342,7 @@ describe("a post's risk-factor sheet", () => {
     expect(body).toMatchObject({ posture: 'mixed' });
   });
 
-  it('adds what an „În plus” item alone brings to the answers the post has, every row ticked', async () => {
+  it('adds what an „În plus” item alone brings, ticking its own yes and what only adds', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
     const user = userEvent.setup();
@@ -351,8 +351,13 @@ describe("a post's risk-factor sheet", () => {
     const dialog = await screen.findByTestId('risk-sheet-work-dialog');
     await user.click(byId('risk-sheet-extra-company_vehicle'));
     const changes = within(dialog).getByTestId('risk-sheet-work-changes');
-    expect(Object.values(tickedRows(changes))).not.toContain(false);
-    expect(tickedRows(changes)).not.toHaveProperty('Poziția de lucru');
+    expect(tickedRows(changes)).toEqual({
+      'Alte riscuri': true,
+      'Conduce mașina firmei': true,
+      'Operațiuni executate': true,
+      'Unde se lucrează': true,
+      'Deplasări pe teren': false,
+    });
     await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
 
     await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
@@ -360,7 +365,31 @@ describe("a post's risk-factor sheet", () => {
       drivesCompanyVehicle: true,
       operations: `${officeAnswers.operations}, deplasări cu mașina firmei`,
     });
-    expect(bodiesOf(sheetPath, 'PATCH')[0]).not.toHaveProperty('posture');
+    expect(bodiesOf(sheetPath, 'PATCH')[0]).not.toHaveProperty('fieldTrips');
+    expect(bodiesOf(sheetPath, 'PATCH')[0]).not.toHaveProperty('fieldTripsDescription');
+  });
+
+  it('leaves unticked a „nu” that a kind of work would turn to „da”', async () => {
+    mockSheetApi(
+      sheetOf(
+        answered({
+          ...officeAnswers,
+          teamWork: false,
+          organizedBreaks: false,
+        })
+      )
+    );
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-refill'));
+    const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+    await user.click(byId('risk-sheet-kind-office'));
+    const changes = within(dialog).getByTestId('risk-sheet-work-changes');
+    expect(tickedRows(changes)).toEqual({ 'Lucru în echipă': false, 'Pauze organizate': false });
+    expect(within(dialog).getByTestId<HTMLButtonElement>('risk-sheet-work-apply').disabled).toBe(
+      true
+    );
   });
 
   it('fills a follow-up only while the answer that opens it is ticked', async () => {
@@ -614,6 +643,44 @@ describe("a post's risk-factor sheet", () => {
         }),
       ])
     );
+  });
+
+  it('keeps an agent row not named yet, with its exposure and ticks, when a suggestion is added', async () => {
+    const glue = agent('adezivi');
+    mockSheetApi(
+      sheetOf(answered({ ...officeAnswers, chemicalAgents: null }), {
+        suggestions: [offer('9999999999999999', 'chemicalAgents', { chemicalAgents: [glue] })],
+      })
+    );
+    mount();
+    const user = userEvent.setup();
+    const dialog = await openClientDialog(user);
+
+    await user.click(within(dialog).getByTestId('risk-sheet-chemicalAgents-add'));
+    await user.selectOptions(
+      within(dialog).getByTestId('risk-sheet-chemicalAgents-exposure'),
+      'above_limit'
+    );
+    await user.click(within(dialog).getByTestId('risk-sheet-chemicalAgents-carcinogenic'));
+    await acceptIn(user, dialog, 'adezivi');
+
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getAllByTestId<HTMLInputElement>('risk-sheet-chemicalAgents-name')
+          .map((input) => input.value)
+      ).toEqual(['', 'adezivi'])
+    );
+    expect(
+      within(dialog)
+        .getAllByTestId<HTMLSelectElement>('risk-sheet-chemicalAgents-exposure')
+        .map((select) => select.value)
+    ).toEqual(['above_limit', 'not_measured']);
+    expect(
+      within(dialog)
+        .getAllByTestId('risk-sheet-chemicalAgents-carcinogenic')
+        .map((box) => box.getAttribute('aria-checked') ?? String((box as HTMLInputElement).checked))
+    ).toEqual(['true', 'false']);
   });
 
   it('adds only its own box and its own part, leaving what was unticked or deleted out', async () => {

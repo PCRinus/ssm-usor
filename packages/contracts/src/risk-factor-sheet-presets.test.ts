@@ -297,8 +297,10 @@ describe('combineRiskSheetAnswers', () => {
       riskSheetWorkSources({ extras: ['company_vehicle'] }),
       office
     );
-    const { fills, changes, additions } = riskSheetWorkChanges(office, withCar);
-    expect(additions).toEqual(changes);
+    const { fills, changes, additions } = riskSheetWorkChanges(office, withCar, [
+      'company_vehicle',
+    ]);
+    expect(additions).toEqual(changes.filter((question) => question !== 'fieldTrips'));
     expect(withCar).toMatchObject({
       drivesCompanyVehicle: true,
       licenceCategory: null,
@@ -400,14 +402,15 @@ describe('riskSheetWorkChanges', () => {
 describe('which changes only add', () => {
   const office = answersOf(combined(['office']));
 
-  it('takes a no turned yes and a list or text that keeps all it held', () => {
-    const { changes, additions } = riskSheetWorkChanges(office, {
+  it('takes a list or text that keeps all it held, and the yes of an „În plus” item ticked', () => {
+    const answers = {
       drivesCompanyVehicle: true,
       operations: `${office.operations}, deplasări`,
       workSettings: ['in_motion', 'on_ground'],
       physicalEffort: 'medium',
       otherWorkSettings: 'în aer liber',
-    });
+    } as const;
+    const { changes, additions } = riskSheetWorkChanges(office, answers, ['company_vehicle']);
     expect(changes).toEqual([
       'drivesCompanyVehicle',
       'operations',
@@ -416,14 +419,51 @@ describe('which changes only add', () => {
       'physicalEffort',
     ]);
     expect(additions).toEqual(['drivesCompanyVehicle', 'operations', 'workSettings']);
+    expect(riskSheetWorkChanges(office, answers).additions).toEqual(['operations', 'workSettings']);
   });
 
-  it('takes „nu este cazul” or no exposure given way to an answer', () => {
-    const quiet = answersOf({ ...office, carcinogens: notApplicableAnswer, noise: 'none' });
-    expect(
-      riskSheetWorkChanges(quiet, { carcinogens: 'gaze de eșapament', noise: 'not_measured' })
-        .additions
-    ).toEqual(['carcinogens', 'noise']);
+  it('leaves out a „nu”, „nu este cazul” or no exposure that an answer would replace', () => {
+    const quiet = answersOf({
+      ...office,
+      teamWork: false,
+      organizedBreaks: false,
+      fieldTrips: false,
+      carcinogens: notApplicableAnswer,
+      collectiveProtection: notApplicableAnswer,
+      noise: 'none',
+      chemicalAgents: [],
+    });
+    const { changes, additions } = riskSheetWorkChanges(
+      quiet,
+      {
+        teamWork: true,
+        organizedBreaks: true,
+        fieldTrips: true,
+        carcinogens: 'gaze de eșapament',
+        collectiveProtection: 'hotă',
+        noise: 'below_limit',
+        chemicalAgents: [
+          {
+            name: 'benzină',
+            exposure: 'not_measured',
+            veryDangerous: false,
+            carcinogenic: false,
+            absorbedThroughSkin: false,
+          },
+        ],
+      },
+      ['company_vehicle']
+    );
+    expect(changes).toEqual([
+      'teamWork',
+      'organizedBreaks',
+      'fieldTrips',
+      'chemicalAgents',
+      'carcinogens',
+      'noise',
+      'collectiveProtection',
+    ]);
+    expect(additions).toEqual([]);
   });
 
   it('leaves out an agent that changes, though its name stays', () => {

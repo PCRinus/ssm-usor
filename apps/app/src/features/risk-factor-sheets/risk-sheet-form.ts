@@ -61,6 +61,21 @@ export function mergedAnswers(saved: RiskSheetAnswers, edits: RiskSheetDraft): R
   return merged as RiskSheetAnswers;
 }
 
+// A row not named yet is no answer, so the suggestion is read without it, but it is the
+// specialist's row and stays in the draft as it is, exposure and ticks with it.
+function withUnnamedRows(
+  question: RiskSheetQuestion,
+  drafted: DraftValue | undefined,
+  typed: unknown,
+  value: unknown
+) {
+  if (riskSheetQuestionInfo[question].control.kind !== 'agents' || !Array.isArray(drafted)) {
+    return value;
+  }
+  const named = Array.isArray(typed) ? typed.length : 0;
+  return [...drafted, ...(value as unknown[]).slice(named)];
+}
+
 /**
  * The draft once a suggestion is accepted, or why it is not: saving the dialog sends the draft
  * over what accepting saved, so a question being edited takes only what the suggestion adds, and
@@ -104,7 +119,11 @@ export function draftWithSuggestion(
         },
       };
     }
-    if (outcome.kind === 'added') draft[question] = draftValue(outcome.value);
+    if (outcome.kind === 'added') {
+      draft[question] = draftValue(
+        withUnnamedRows(question, edits[question], typed, outcome.value)
+      );
+    }
   }
   return { draft, refused: null };
 }

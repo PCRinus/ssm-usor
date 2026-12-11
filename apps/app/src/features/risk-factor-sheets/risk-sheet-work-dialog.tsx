@@ -227,7 +227,7 @@ function WorkForm({
     ),
   ];
   const { answers: combined, tooLong } = combineRiskSheetSources(sources, current);
-  const { fills, changes, additions } = riskSheetWorkChanges(current, combined);
+  const { fills, changes, additions } = riskSheetWorkChanges(current, combined, choice.extras);
   // A row that only adds loses nothing the post has; one that removes or replaces waits for a tick.
   const ticked = (question: RiskSheetQuestion) =>
     overrides[question] ?? additions.includes(question);
