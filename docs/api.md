@@ -3027,13 +3027,21 @@ to preview a page behind Access; the day summary has none. `ADMIN_ORIGIN` is
 | 🟡 Abandoned after a reading             | `ended`, the clean-up                            | abandoned by the member after `ready`, failed as left after `ready`, or a part left `to_review` until it expired                                                                               |
 | 🟡 Expensive import                      | a reading ends                                   | the import with its parts passes $1; once, by `expensive_alerted_at` set from null                                                                                                             |
 | 🔴 Busy organization                     | an import starts or a split starts one           | more than 10 imports started in the last hour, or more than $5 on imports started since midnight UTC; once an hour per organization, per Worker isolate                                        |
+| 🔴 AI reading failed                     | an AI reading outside the imports fails          | the gateway or provider refused (401/403/429/5xx), was unreachable, timed out, returned no usable answer, failed to render a scan, or threw an unexpected error (`aiReadingReporter`)          |
+| 🟡 AI reading fell back                  | an AI reading's fallback model answers           | the fallback answered after the primary failed (ID read); at most once per UTC day per `(kind, fallback_reason)` via `ai_reading_runs`                                                         |
+| 🔴 AI reading credit refund failed       | a credit refund fails after a reading fails      | refunding the charged credit threw or returned a database error (`aiReadingReporter`)                                                                                                          |
 
-The thresholds are the constants of `import-alerts.ts`. **The day summary** (📋), posted after
-the clean-up, counts the previous UTC day's imports started, confirmed, abandoned and failed, the
-share of proposed values changed or unticked in the imports and parts confirmed, the cost of the
-imports started, the alerts (the rules above re-checked on the day's events, the expensive ones
-by `expensive_alerted_at`, the busy organizations left out) and the clean-up's own line. It reads
-the day's imports and parts page by page, without their proposals.
+The thresholds are the constants of `import-alerts.ts`. AI readings outside the document imports
+(work-accident statement ID read, safety data sheet reading, and future AI readings) report through
+`aiReadingReporter` (`src/lib/ai-reading-alerts.ts`) and record value-free rows in
+`public.ai_reading_runs` (ids, generated keys, codes, HTTP status, model names, fallback status and
+USD cost only). **The day summary** (📋), posted after the clean-up, counts the previous UTC day's
+imports started, confirmed, abandoned and failed, the share of proposed values changed or unticked
+in the imports and parts confirmed, the cost of the imports started, the alerts (the rules above
+re-checked on the day's events, the expensive ones by `expensive_alerted_at`, the busy
+organizations left out), an `Other AI readings` line from `ai_reading_runs` (ran, failed, fell
+back, cost, shown even on a quiet day), and the clean-up's own line. It reads the day's imports and
+parts page by page, without their proposals.
 
 **Reporting.** `POST /imports/{importId}/report` and
 `POST /imports/{importId}/library-parts/{part}/report` (`reportImport`,

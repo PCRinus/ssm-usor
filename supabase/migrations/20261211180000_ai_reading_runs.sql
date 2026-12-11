@@ -1,6 +1,6 @@
 -- Value-free telemetry for AI readings outside the document imports (statement ID read,
 -- safety data sheet, and future readings): powers per-day fallback alert deduplication
--- across Worker isolates and the daily summary line (ADR 037, #1401).
+-- across Worker isolates and the daily summary line (ADR 037).
 
 create table public.ai_reading_runs (
   id uuid primary key default gen_random_uuid(),
@@ -50,7 +50,6 @@ create unique index ai_reading_runs_fallback_alert_once_idx
   on public.ai_reading_runs (kind, fallback_reason, fallback_alerted_day)
   where fallback_alerted_day is not null;
 
--- Supports the daily summary range query on [from, to).
 create index ai_reading_runs_created_at_idx
   on public.ai_reading_runs (created_at);
 

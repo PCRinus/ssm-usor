@@ -81,6 +81,7 @@ describe('classifiers', () => {
     ).toEqual({ name: 'ApiError', reason: 'safety_sheet_failed', status: 500 });
     expect(refundFailureOf(new RangeError('Popescu secret'))).toEqual({ name: 'RangeError' });
     expect(safeCode('valid_code-1.2')).toBe('valid_code-1.2');
+    expect(safeCode('23505')).toBe('23505');
     expect(safeCode('Popescu Ion\n**bold**')).toBe('Error');
   });
 });

@@ -423,12 +423,13 @@ export const readPortalStatementId: RouteHandler<
       }
       fields = parsed;
     } catch (error) {
-      const refusal =
+      const abortedBeforeRefund = signal.aborted;
+      const isMemberRefusal =
         error instanceof ApiError &&
         (error.reason === statementIdReadErrorReasons.unreadable ||
-          error.reason === statementIdReadErrorReasons.invalidPhoto)
-          ? error
-          : unavailable();
+          error.reason === statementIdReadErrorReasons.invalidPhoto ||
+          error.reason === statementIdReadErrorReasons.unsupportedDocument);
+      const refusal = isMemberRefusal ? error : unavailable();
       const reason =
         error instanceof ModelAnswerError || error instanceof ApiError ? error.reason : undefined;
       const status =
@@ -447,14 +448,11 @@ export const readPortalStatementId: RouteHandler<
       if (refundFailure)
         console.error('Statement ID read refund failed', { key, ...refundFailure });
 
-      const isMemberRefusal =
-        error instanceof ApiError &&
-        (error.reason === statementIdReadErrorReasons.unreadable ||
-          error.reason === statementIdReadErrorReasons.invalidPhoto);
       const isStatementClosed = error instanceof ApiError && error.code === 'not_found';
-      const isAborted = signal.aborted;
+      const failedOnOurSide =
+        Boolean(track.failure) || (!isMemberRefusal && !isStatementClosed && !abortedBeforeRefund);
 
-      if (!isMemberRefusal && !isStatementClosed && !isAborted) {
+      if (failedOnOurSide) {
         const failure = track.failure ?? classifyUnexpectedError(error);
         later(
           c,
@@ -474,7 +472,7 @@ export const readPortalStatementId: RouteHandler<
           })
         );
       } else {
-        const refusalReason = isAborted
+        const refusalReason = abortedBeforeRefund
           ? 'client_aborted'
           : isStatementClosed
             ? 'statement_closed'

@@ -75,7 +75,7 @@ export interface AiReadingStore extends AiReadingDayReader {
   releaseFallbackClaim(runId: string): Promise<void>;
 }
 
-const codePattern = /^[A-Za-z][A-Za-z0-9_.:/-]{0,59}$/;
+const codePattern = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,59}$/;
 const keyPattern = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
 
 // PostgREST's max_rows in supabase/config.toml: a longer answer is cut there without an error.

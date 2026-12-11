@@ -139,6 +139,17 @@ For the legal review:
 
 [ADR 045](adr-045-risk-zones-record.md) left the import out of the new document 9.2. Before building a reading of it, we want to know whether testers' packs hold one. The sorting now recognises a risk zones record (`risk_zones_record`) and sets it aside like the other set-aside kinds: it is not sent to the client reading, and a member can still send it back to be read. A new rule, "Risk zones record found", trips as a client reading ends when the sorting found at least one such file; its message names the file by its place and kind only, "file 3 of 9, risk zones record". The daily summary counts the imports in which one was found. Nothing of the file is read.
 
+## Amendment 2026-12-11: AI readings outside the imports
+
+AI readings outside the four document imports — the identity card read on a work-accident statement, the safety data sheet reading, and any future AI reading — now report through a shared helper (`aiReadingReporter`) to the same Discord alerts channel (`DISCORD_ALERTS_WEBHOOK`), under the same value-free rule: only ids, generated reading keys, reason codes, HTTP status, error names, model names, counts and cost; never names, document values or file names.
+
+- **Failed on our side (🔴 now):** the gateway or a provider refused the request (401/403/429/5xx) or was unreachable, timed out, returned no usable answer, failed to render a scan, or threw an unexpected error. Member errors (not an ID card, not a safety data sheet, invalid photo, unsupported document, file too large, no credits, read limit reached) are not alerted.
+- **Fallback model answered (🟡 week):** posted when the fallback model answers after the primary model failed (ID read), deduplicated to at most one alert per UTC day per `(kind, fallback_reason)` across Worker isolates via `public.ai_reading_runs` and `public.record_ai_reading_run(...)`, releasing the day's claim if Discord drops the post.
+- **Credit refund failed (🔴 now):** posted whenever refunding the AI credit after a failed reading fails.
+- **Daily summary:** the summary posted after the daily import clean-up gains an `Other AI readings` line built from `public.ai_reading_runs` showing how many ran, failed, and fell back, and what they cost, including on quiet days.
+
+The help articles and privacy pages do not change: Discord receives no personal data, and `public.ai_reading_runs` is service-role-only and stores no document content.
+
 ## Consequences
 
 - Every import, abandoned and failed ones included, now leaves its documents with us for 12 months, where before an abandoned import's were gone in 14 days and a confirmed import's proposal in 30. What members see does not change.
