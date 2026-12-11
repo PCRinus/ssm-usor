@@ -1,3 +1,4 @@
+import { emptyRiskSheetAnswers, unansweredRiskSheetQuestions } from '@ssm-usor/contracts';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -239,6 +240,38 @@ describe("a client's job positions", () => {
     );
     expect(within(first!).getByTestId('job-position-instructions').getAttribute('href')).toBe(
       `${listPage}/${barista.id}#instructions`
+    );
+  });
+
+  it("names each post's medical sheet by how much is answered, linking to its section", async () => {
+    const questions = unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length;
+    mockPositionsApi({
+      items: [
+        { ...barista, riskSheetUnansweredCount: questions },
+        { ...manager, riskSheetUnansweredCount: 2 },
+        {
+          ...barista,
+          id: '3f1d2c4b-5a6e-4f7a-8b9c-0d1e2f3a4b5c',
+          name: 'Casier',
+          riskSheetUnansweredCount: 0,
+        },
+      ],
+    });
+    mount();
+
+    const rows = await screen.findAllByTestId('job-position-row');
+    expect(
+      rows.map((row) => [
+        within(row).getByTestId('job-position-risk-sheet').textContent,
+        within(row).queryByTestId('job-position-risk-sheet-missing')?.textContent ?? null,
+      ])
+    ).toEqual([
+      ['De completat', null],
+      ['Completă', null],
+      ['De completat', '2 răspunsuri lipsă'],
+    ]);
+    expect(within(rows[0]!).getByTestId('job-position-risk-sheet').getAttribute('href')).toBe(
+      `${listPage}/${barista.id}#risk-factor-sheet`
     );
   });
 
