@@ -436,7 +436,7 @@ export const missingDocumentData = [
   'responsible.risk_evaluation_team',
   'responsible.imminent_danger',
   'responsible.workers_representative',
-  'responsible.workers_representatives_two',
+  'responsible.workers_representatives_count',
   'responsible.workers_representative_is_legal_representative',
   'responsible.fire_safety_coordinator',
   'responsible.fire_intervention_leader',

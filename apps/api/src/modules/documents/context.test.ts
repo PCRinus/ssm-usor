@@ -159,11 +159,15 @@ describe('what is missing', () => {
       expect(missing(9, 'Florin Cristian TALOȘ')).toEqual([]);
     });
 
-    it('need one from 10 current employees and two from 50', () => {
+    it('need one from 10 current employees, two from 50 and three from 101', () => {
       expect(missing(10)).toEqual(['responsible.workers_representative']);
       expect(missing(10, 'Ioana PETRE')).toEqual([]);
-      expect(missing(50, 'Ioana PETRE')).toEqual(['responsible.workers_representatives_two']);
+      expect(missing(50, 'Ioana PETRE')).toEqual(['responsible.workers_representatives_count']);
       expect(missing(50, 'Ioana PETRE', 'Mihai DOBRE')).toEqual([]);
+      expect(missing(101, 'Ioana PETRE', 'Mihai DOBRE')).toEqual([
+        'responsible.workers_representatives_count',
+      ]);
+      expect(missing(101, 'Ioana PETRE', 'Mihai DOBRE', 'Elena VASILE')).toEqual([]);
     });
 
     it('do not count once their employee has left', () => {

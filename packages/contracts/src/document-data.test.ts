@@ -10,6 +10,7 @@ import {
   updateClientDocumentDetailsRequestSchema,
   updateOrganizationAuthorizationsRequestSchema,
   updateOrganizationCompanyDetailsRequestSchema,
+  workersRepresentativesCount,
 } from './document-data';
 
 describe('trainingMonths', () => {
@@ -160,8 +161,27 @@ describe('isLegalRepresentative', () => {
 });
 
 describe('requiredWorkersRepresentatives', () => {
-  it('asks for none under 10, one from 10 and two from 50', () => {
+  it('asks for none under 10, one from 10 and two from 50 to 100', () => {
     expect([0, 9, 10, 49, 50, 100].map(requiredWorkersRepresentatives)).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
+  it('follows the committee scale from 101 workers', () => {
+    expect(
+      [101, 500, 501, 1000, 1001, 2000, 2001, 3000, 3001, 4000, 4001, 12000].map(
+        requiredWorkersRepresentatives
+      )
+    ).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
+  });
+});
+
+describe('workersRepresentativesCount', () => {
+  it('agrees the noun with the number', () => {
+    expect([1, 2, 3, 8].map(workersRepresentativesCount)).toEqual([
+      'un reprezentant',
+      'doi reprezentanți',
+      'trei reprezentanți',
+      'opt reprezentanți',
+    ]);
   });
 });
 

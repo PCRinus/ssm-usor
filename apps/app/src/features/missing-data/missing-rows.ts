@@ -10,6 +10,7 @@ import {
   type ResponsiblePersonRole,
   type RiskEvaluationGap,
   type RiskEvaluationKind,
+  workersRepresentativesCount,
 } from '@ssm-usor/contracts';
 import { linkOptions } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -215,6 +216,9 @@ const responsible = (role: ResponsiblePersonRole, focus: TrainingFocus) => ({
   target: ({ clientId }: DocumentContext) => to.training(clientId, focus),
 });
 
+const representativesNeeded = (currentEmployeeCount: number) =>
+  `Cu ${countOf(currentEmployeeCount, 'lucrător', 'lucrători')}, clientul are nevoie de cel puțin ${workersRepresentativesCount(requiredWorkersRepresentatives(currentEmployeeCount))}.`;
+
 export const documentMissingData: Record<
   MissingDocumentData,
   {
@@ -287,17 +291,26 @@ export const documentMissingData: Record<
     place: 'training',
     label: 'Reprezentantul lucrătorilor',
     // Below 10 employees only a decision 1.5 generated earlier asks for one (ADR 010).
-    detail: ({ currentEmployeeCount }) =>
-      currentEmployeeCount !== undefined &&
-      requiredWorkersRepresentatives(currentEmployeeCount) === 0
-        ? 'Ales dintre lucrătorii actuali. Decizia îl numește și când clientul are sub 10 lucrători.'
-        : 'Ales dintre lucrători. Clientul are cel puțin 10 lucrători.',
+    detail: ({ currentEmployeeCount }) => {
+      if (currentEmployeeCount === undefined) {
+        return 'Ales dintre lucrători. Clientul are cel puțin 10 lucrători.';
+      }
+      const needed = requiredWorkersRepresentatives(currentEmployeeCount);
+      if (needed === 0) {
+        return 'Ales dintre lucrătorii actuali. Decizia îl numește și când clientul are sub 10 lucrători.';
+      }
+      if (needed === 1) return 'Ales dintre lucrători. Clientul are cel puțin 10 lucrători.';
+      return `Aleși dintre lucrători. ${representativesNeeded(currentEmployeeCount)}`;
+    },
     target: ({ clientId }) => to.training(clientId, 'workers-representative'),
   },
-  'responsible.workers_representatives_two': {
+  'responsible.workers_representatives_count': {
     place: 'training',
-    label: 'Al doilea reprezentant al lucrătorilor',
-    detail: 'Clientul are cel puțin 50 de lucrători.',
+    label: 'Mai mulți reprezentanți ai lucrătorilor',
+    detail: ({ currentEmployeeCount }) =>
+      currentEmployeeCount === undefined
+        ? 'Clientul are cel puțin 50 de lucrători.'
+        : representativesNeeded(currentEmployeeCount),
     target: ({ clientId }) => to.training(clientId, 'workers-representative'),
   },
   'responsible.workers_representative_is_legal_representative': {

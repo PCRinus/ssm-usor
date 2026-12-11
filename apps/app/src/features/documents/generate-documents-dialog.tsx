@@ -53,6 +53,7 @@ import { todayIso } from '@/lib/dates';
 import {
   appliesAt,
   fireSafetyHeadcountRule,
+  fromFiftyWorkersGap,
   notGeneratedTitles,
   periodHint,
   workersRepresentativesRule,
@@ -156,6 +157,7 @@ function GenerateDocumentsForm({
         missing: readiness.data.missing,
         clientId,
         clash: readiness.data.workersRepresentativeClash,
+        currentEmployeeCount: readiness.data.currentEmployeeCount,
         undecidedJobPositions: readiness.data.undecidedJobPositions,
         incompleteRiskEvaluations: readiness.data.incompleteRiskEvaluations,
         incompleteFireSubstances: readiness.data.incompleteFireSubstances,
@@ -181,6 +183,10 @@ function GenerateDocumentsForm({
     }));
   // The cached answer predates what was filled in since, so it waits for the one asked above.
   const checking = readiness.isPending || (readiness.isFetching && !readiness.isFetchedAfterMount);
+  const fiftyWorkersGap =
+    !checking && !readiness.isError && occupationalSafety && readiness.data
+      ? fromFiftyWorkersGap(readiness.data.currentEmployeeCount)
+      : null;
   const ready = !checking && readiness.data?.ready === true;
   const evaluatorHint = readiness.data?.hints.includes('provider.riskEvaluator') === true;
   const datedTypeKeys = readiness.data
@@ -263,6 +269,11 @@ function GenerateDocumentsForm({
                     generatedTypeKeys,
                     notApplicable
                   )}
+            </Notice>
+          )}
+          {fiftyWorkersGap && (
+            <Notice variant="warning" data-testid="generate-from-fifty-workers">
+              {fiftyWorkersGap}
             </Notice>
           )}
           {canGenerate && evaluatorHint && (

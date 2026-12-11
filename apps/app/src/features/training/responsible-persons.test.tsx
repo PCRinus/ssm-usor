@@ -163,6 +163,39 @@ describe('client responsible persons', () => {
     );
   });
 
+  it.each([
+    [1, 'Încă doi reprezentanți ai lucrătorilor'],
+    [2, 'Reprezentantul lucrătorilor (al treilea)'],
+  ])(
+    'asks for the representatives still missing from 101 current workers, with %i named',
+    async (named, label) => {
+      const representatives = Array.from({ length: named }, (_, index) => ({
+        ...manager,
+        id: `${index}c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f`,
+        fullName: `Reprezentant ${index + 1}`,
+        roles: ['workers_representative'],
+      }));
+      mockApi({
+        client: { ...sampleClient, currentEmployeeCount: 101 },
+        items: [manager, ...representatives],
+      });
+      mount();
+      await screen.findAllByTestId('responsible-row');
+      expect(screen.getByTestId('responsible-missing-workers_representative').textContent).toBe(
+        label
+      );
+    }
+  );
+
+  it('asks for every representative by number when none is named', async () => {
+    mockApi({ client: { ...sampleClient, currentEmployeeCount: 600 } });
+    mount();
+    await screen.findAllByTestId('responsible-row');
+    expect(screen.getByTestId('responsible-missing-workers_representative').textContent).toBe(
+      'Patru reprezentanți ai lucrătorilor'
+    );
+  });
+
   it('opens a new person with the missing role ticked from the line beside the title', async () => {
     mockApi();
     mount();

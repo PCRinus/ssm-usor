@@ -175,10 +175,14 @@ O anexă a instrucțiunilor proprii are meniul ei, cu **Deschide** și **Descarc
 
 Un document pe care clientul nu trebuie să îl aibă nu apare deloc, nici în dosare, nici în numărători:
 
-- **Decizia 1.5**, privind reprezentanții lucrătorilor, se generează de la 10 lucrători în lista clientului. H.G. nr. 1425/2006, art. 53 alin. (2), cere cel puțin un reprezentant de la 10 la 49 de lucrători și doi de la 50 la 100. Dacă decizia a fost generată și numărul a scăzut, ea rămâne în documentație.
+- **Decizia 1.5**, privind reprezentanții lucrătorilor, se generează de la 10 lucrători în lista clientului. H.G. nr. 1425/2006, art. 53 alin. (2), cere cel puțin un reprezentant de la 10 la 49 de lucrători și doi de la 50 la 100; peste 100, numărul din art. 60 alin. (3): trei de la 101 la 500, patru până la 1.000, cinci până la 2.000, șase până la 3.000, șapte până la 4.000 și opt peste 4.000. Decizia enumeră pragurile până la 500 de lucrători, iar peste 500 trimite la art. 60 alin. (3). Dacă decizia a fost generată și numărul a scăzut, ea rămâne în documentație.
 - **Documentul 14**, anexa la regulamentul privind semnarea electronică, apare doar la un client care are persoane invitate să semneze electronic fișele de instruire.
 
 Fereastra de generare spune ce înseamnă numărul de lucrători al clientului pentru decizia 1.5.
+
+## De la 50 de lucrători
+
+De la 50 de lucrători, legea cere în plus un comitet de securitate și sănătate în muncă (H.G. nr. 1425/2006, art. 57) și pe cineva din firmă pentru activitățile de prevenire și protecție: între 50 și 249 de lucrători, un lucrător desemnat sau un serviciu intern (art. 18), iar serviciul intern este obligatoriu dacă firma are activități din anexa nr. 5 a normelor; de la 250 de lucrători, un serviciu intern (art. 19). Serviciul extern face doar ce aceștia nu pot face. Aplicația nu generează încă documentele lor, așa că fereastra de generare te avertizează când clientul are cel puțin 50 de lucrători în listă. Restul documentației se generează ca la orice client.
 
 ## Clientul arhivat
 

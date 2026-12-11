@@ -50,7 +50,7 @@ const documentTargets: Record<MissingDocumentData, string> = {
   'responsible.risk_evaluation_team': `${training}risk-evaluation-team`,
   'responsible.imminent_danger': `${training}imminent-danger`,
   'responsible.workers_representative': `${training}workers-representative`,
-  'responsible.workers_representatives_two': `${training}workers-representative`,
+  'responsible.workers_representatives_count': `${training}workers-representative`,
   'responsible.workers_representative_is_legal_representative': `${training}workers-representative-clash`,
   'positions.any': `/clienti/${clientId}/posturi?focus=add-position`,
   'positions.equipment': `/clienti/${clientId}/posturi`,
@@ -396,7 +396,30 @@ describe('the rows of the generation form', () => {
       'Ales dintre lucrătorii actuali. Decizia îl numește și când clientul are sub 10 lucrători.'
     );
     expect(detailFor(10)).toBe('Ales dintre lucrători. Clientul are cel puțin 10 lucrători.');
+    expect(detailFor(120)).toBe(
+      'Aleși dintre lucrători. Cu 120 de lucrători, clientul are nevoie de cel puțin trei reprezentanți.'
+    );
     expect(detailFor()).toBe('Ales dintre lucrători. Clientul are cel puțin 10 lucrători.');
+  });
+
+  it('say how many representatives the client needs when some are named', () => {
+    const rowFor = (currentEmployeeCount?: number) =>
+      documentMissingGroups({
+        missing: ['responsible.workers_representatives_count'],
+        clientId,
+        clash: null,
+        undecidedJobPositions: [],
+        currentEmployeeCount,
+        canEditOrganization: true,
+      })[0]!.rows[0]!;
+    expect(rowFor(120).label).toBe('Mai mulți reprezentanți ai lucrătorilor');
+    expect(rowFor(60).detail).toBe(
+      'Cu 60 de lucrători, clientul are nevoie de cel puțin doi reprezentanți.'
+    );
+    expect(rowFor(120).detail).toBe(
+      'Cu 120 de lucrători, clientul are nevoie de cel puțin trei reprezentanți.'
+    );
+    expect(rowFor().detail).toBe('Clientul are cel puțin 50 de lucrători.');
   });
 });
 

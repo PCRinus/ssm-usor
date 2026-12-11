@@ -101,7 +101,7 @@ export const ApiErrorResponseMissingItem = {
   responsiblerisk_evaluation_team: 'responsible.risk_evaluation_team',
   responsibleimminent_danger: 'responsible.imminent_danger',
   responsibleworkers_representative: 'responsible.workers_representative',
-  responsibleworkers_representatives_two: 'responsible.workers_representatives_two',
+  responsibleworkers_representatives_count: 'responsible.workers_representatives_count',
   responsibleworkers_representative_is_legal_representative:
     'responsible.workers_representative_is_legal_representative',
   responsiblefire_safety_coordinator: 'responsible.fire_safety_coordinator',

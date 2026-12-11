@@ -307,7 +307,7 @@ describe('a document generated again while the set lacks data', () => {
         'responsible.risk_evaluation_team',
         'responsible.imminent_danger',
         'responsible.workers_representative',
-        'responsible.workers_representatives_two',
+        'responsible.workers_representatives_count',
         'responsible.workers_representative_is_legal_representative',
         'positions.any',
         'positions.equipment',

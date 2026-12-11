@@ -472,9 +472,43 @@ export function isLegalRepresentative(
   return Boolean(name) && samePerson(person.fullName, name!);
 }
 
+// H.G. 1425/2006 art. 53 alin. (2), and art. 60 alin. (3) from 101 workers.
+const workersRepresentativeBands = [
+  { from: 4001, representatives: 8 },
+  { from: 3001, representatives: 7 },
+  { from: 2001, representatives: 6 },
+  { from: 1001, representatives: 5 },
+  { from: 501, representatives: 4 },
+  { from: 101, representatives: 3 },
+  { from: 50, representatives: 2 },
+  { from: 10, representatives: 1 },
+] as const;
+
 /** The fewest workers' representatives a client needs for its current employees (ADR 010). */
 export function requiredWorkersRepresentatives(currentEmployees: number): number {
-  if (currentEmployees >= 50) return 2;
-  if (currentEmployees >= 10) return 1;
-  return 0;
+  return (
+    workersRepresentativeBands.find(({ from }) => currentEmployees >= from)?.representatives ?? 0
+  );
+}
+
+const representativeWords = ['un', 'doi', 'trei', 'patru', 'cinci', 'șase', 'șapte', 'opt'];
+
+export function workersRepresentativesCount(count: number) {
+  const word = representativeWords[count - 1] ?? String(count);
+  return count === 1 ? `${word} reprezentant` : `${word} reprezentanți`;
+}
+
+const representativeOrdinals = [
+  'primul',
+  'al doilea',
+  'al treilea',
+  'al patrulea',
+  'al cincilea',
+  'al șaselea',
+  'al șaptelea',
+  'al optulea',
+];
+
+export function workersRepresentativeOrdinal(position: number) {
+  return representativeOrdinals[position - 1] ?? `al ${position}-lea`;
 }

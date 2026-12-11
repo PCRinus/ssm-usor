@@ -535,7 +535,15 @@ describe('client documents', () => {
     ],
     [
       50,
-      '50 de lucrători în lista clientului, așa că se generează și decizia privind reprezentanții lucrătorilor, cu cel puțin doi reprezentanți',
+      '50 de lucrători în lista clientului, așa că se generează și decizia privind reprezentanții lucrătorilor, cu cel puțin doi reprezentanți.',
+    ],
+    [
+      120,
+      '120 de lucrători în lista clientului, așa că se generează și decizia privind reprezentanții lucrătorilor, cu cel puțin trei reprezentanți.',
+    ],
+    [
+      600,
+      '600 de lucrători în lista clientului, așa că se generează și decizia privind reprezentanții lucrătorilor, cu cel puțin patru reprezentanți.',
     ],
   ])('says before generating what %i employees mean for decision 1.5', async (count, rule) => {
     mockApi({ currentEmployeeCount: count });
@@ -543,6 +551,32 @@ describe('client documents', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-headcount')).textContent).toContain(rule);
+  });
+
+  it('warns from 50 employees that the set leaves out what the law adds at that size', async () => {
+    mockApi({ currentEmployeeCount: 50 });
+    mount();
+    await userEvent.setup().click(await screen.findByTestId('documents-generate'));
+    expect((await screen.findByTestId('generate-from-fifty-workers')).textContent).toBe(
+      'De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 18 și 57). Aplicația nu generează încă aceste documente.'
+    );
+  });
+
+  it('names the internal service from 250 employees', async () => {
+    mockApi({ currentEmployeeCount: 250 });
+    mount();
+    await userEvent.setup().click(await screen.findByTestId('documents-generate'));
+    expect((await screen.findByTestId('generate-from-fifty-workers')).textContent).toBe(
+      'De la 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.'
+    );
+  });
+
+  it('does not warn under 50 employees', async () => {
+    mockApi({ currentEmployeeCount: 49 });
+    mount();
+    await userEvent.setup().click(await screen.findByTestId('documents-generate'));
+    await screen.findByTestId('generate-headcount');
+    expect(screen.queryByTestId('generate-from-fifty-workers')).toBeNull();
   });
 
   it('has a row per position and per section still undecided, each to that section', async () => {
