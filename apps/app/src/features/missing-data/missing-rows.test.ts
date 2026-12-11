@@ -396,6 +396,9 @@ describe('the rows of the generation form', () => {
       'Ales dintre lucrătorii actuali. Decizia îl numește și când clientul are sub 10 lucrători.'
     );
     expect(detailFor(10)).toBe('Ales dintre lucrători. Clientul are cel puțin 10 lucrători.');
+    expect(detailFor(120)).toBe(
+      'Aleși dintre lucrători. Cu 120 de lucrători, clientul are nevoie de cel puțin trei reprezentanți.'
+    );
     expect(detailFor()).toBe('Ales dintre lucrători. Clientul are cel puțin 10 lucrători.');
   });
 
