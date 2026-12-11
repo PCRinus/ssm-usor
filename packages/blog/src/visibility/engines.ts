@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Agent } from 'undici';
 
-import { type Gateway, withoutProviderKey } from '../gateway';
+import { type Gateway, withoutBearerAuth, withoutProviderKey } from '../gateway';
 
 export type SearchEngineId = 'openai' | 'claude' | 'google' | 'perplexity';
 
@@ -148,11 +148,15 @@ export function createSearchClient({
     ...(perplexityApiKey ? (['perplexity'] as const) : []),
   ];
 
+  const anthropicKey = gateway.anthropicApiKey?.trim();
   const anthropic = new Anthropic({
     baseURL: `${base}/anthropic`,
-    apiKey: 'unified-billing',
-    defaultHeaders: { 'cf-aig-authorization': `Bearer ${gateway.token}` },
-    fetch: withoutProviderKey(fetcher),
+    apiKey: anthropicKey || 'unified-billing',
+    defaultHeaders: {
+      'cf-aig-authorization': `Bearer ${gateway.token}`,
+      ...(anthropicKey ? { 'x-api-key': anthropicKey } : {}),
+    },
+    fetch: anthropicKey ? withoutBearerAuth(fetcher) : withoutProviderKey(fetcher),
     timeout: 120_000,
   });
 

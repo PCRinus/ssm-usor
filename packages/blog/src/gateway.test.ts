@@ -119,6 +119,23 @@ describe('gatewayModels().text with a Claude model', () => {
     });
   });
 
+  it('forwards x-api-key through AI Gateway when anthropicApiKey is set', async () => {
+    const calls: Headers[] = [];
+    const models = gatewayModels(
+      { ...gateway, anthropicApiKey: 'sk-ant-blog' },
+      {
+        fetcher: async (_url, init) => {
+          calls.push(new Headers(init?.headers));
+          return reply(200, message([{ type: 'text', text: 'TITLU: x' }]));
+        },
+      }
+    );
+    await models.text({ ...request, model: 'claude-sonnet-5-5', step: 'review' });
+    expect(calls[0]!.get('x-api-key')).toBe('sk-ant-blog');
+    expect(calls[0]!.get('authorization')).toBeNull();
+    expect(calls[0]!.get('cf-aig-authorization')).toBe(`Bearer ${gateway.token}`);
+  });
+
   it('refuses an answer cut off at the token limit, keeping its cost', async () => {
     const models = gatewayModels(gateway, {
       fetcher: async () => reply(200, message([{ type: 'text', text: 'half' }], 'max_tokens')),

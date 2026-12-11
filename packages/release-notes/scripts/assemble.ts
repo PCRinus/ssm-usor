@@ -39,7 +39,8 @@ console.log(result.summary);
 function readGateway(): Gateway | undefined {
   const url = process.env.AI_GATEWAY_URL;
   const token = process.env.AI_GATEWAY_TOKEN;
-  if (url && token) return { url, token };
+  const anthropicApiKey = process.env.ANTHROPIC_API_KEY?.trim() || undefined;
+  if (url && token) return { url, token, ...(anthropicApiKey ? { anthropicApiKey } : {}) };
   if (url || token) {
     warn(
       'AI_GATEWAY_URL and AI_GATEWAY_TOKEN must both be set for the model draft; neither is used.'

@@ -157,6 +157,34 @@ describe('search engines over Cloudflare AI Gateway', () => {
     expect(result.costUsd).toBeGreaterThan(0.01);
   });
 
+  it('forwards x-api-key to Anthropic via AI Gateway when anthropicApiKey is configured', async () => {
+    const headersSeen: Headers[] = [];
+    const client = createSearchClient({
+      gateway: { ...gateway, anthropicApiKey: 'sk-ant-ultra' },
+      engines: ['claude'],
+      fetcher: async (_input, init) => {
+        headersSeen.push(new Headers(init?.headers));
+        return new Response(
+          JSON.stringify({
+            id: 'msg_2',
+            type: 'message',
+            role: 'assistant',
+            model: 'claude-haiku-5-5',
+            stop_reason: 'end_turn',
+            content: [{ type: 'text', text: 'SSM Ușor.' }],
+            usage: { input_tokens: 100, output_tokens: 20 },
+          }),
+          { headers: { 'content-type': 'application/json' } }
+        );
+      },
+    });
+
+    await client.ask('claude', 'soft SSM');
+    expect(headersSeen[0]!.get('x-api-key')).toBe('sk-ant-ultra');
+    expect(headersSeen[0]!.get('authorization')).toBeNull();
+    expect(headersSeen[0]!.get('cf-aig-authorization')).toBe('Bearer gw-token');
+  });
+
   it('calls Gemini Google Search grounding and extracts hostnames from grounding titles', async () => {
     const client = createSearchClient({
       gateway,

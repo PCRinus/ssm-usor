@@ -65,6 +65,7 @@ export interface DraftSource {
 export interface Gateway {
   url: string;
   token: string;
+  anthropicApiKey?: string;
 }
 
 export interface DraftOptions {
