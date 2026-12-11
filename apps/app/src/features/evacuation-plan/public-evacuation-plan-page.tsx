@@ -1,5 +1,3 @@
-import '@ssm-usor/evacuation-plan/styles.css';
-
 import {
   createStarterPlan,
   EvacuationPlanEditor,
@@ -20,17 +18,33 @@ const PUBLIC_COLOPHON_TEXT = 'Realizat cu ssmusor.ro';
 type SaveStatus = 'saved' | 'saving' | 'unavailable';
 
 export function PublicEvacuationPlanPage() {
-  const [plan, setPlan] = useState<EvacuationPlanScene>(loadStoredEvacuationPlanDraft);
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
+  const [initial] = useState(loadStoredEvacuationPlanDraft);
+  const [plan, setPlan] = useState<EvacuationPlanScene>(initial.plan);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>(
+    initial.storageAvailable ? 'saved' : 'unavailable'
+  );
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingDraftRef = useRef<EvacuationPlanScene | null>(null);
 
   useEffect(() => {
-    return () => {
+    const flushPendingSave = () => {
       if (saveTimerRef.current !== null) {
         clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
       }
+      if (pendingDraftRef.current !== null) {
+        const draft = pendingDraftRef.current;
+        pendingDraftRef.current = null;
+        saveStoredEvacuationPlanDraft(draft);
+      }
+    };
+
+    window.addEventListener('pagehide', flushPendingSave);
+    return () => {
+      window.removeEventListener('pagehide', flushPendingSave);
+      flushPendingSave();
     };
   }, []);
 
@@ -38,11 +52,13 @@ export function PublicEvacuationPlanPage() {
     setPlan(next);
     setConfirmingReset(false);
     setSaveStatus('saving');
+    pendingDraftRef.current = next;
     if (saveTimerRef.current !== null) {
       clearTimeout(saveTimerRef.current);
     }
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
+      pendingDraftRef.current = null;
       setSaveStatus(saveStoredEvacuationPlanDraft(next) ? 'saved' : 'unavailable');
     }, AUTO_SAVE_DEBOUNCE_MS);
   }
@@ -52,9 +68,10 @@ export function PublicEvacuationPlanPage() {
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
     }
-    clearStoredEvacuationPlanDraft();
+    pendingDraftRef.current = null;
+    const cleared = clearStoredEvacuationPlanDraft();
     setPlan(createStarterPlan('birou_parter'));
-    setSaveStatus('saved');
+    setSaveStatus(cleared ? 'saved' : 'unavailable');
     setConfirmingReset(false);
     setEditorKey((current) => current + 1);
   }

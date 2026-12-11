@@ -1,5 +1,5 @@
 import { createStarterPlan, parseEvacuationPlan } from '@ssm-usor/evacuation-plan';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,11 +44,29 @@ describe('public evacuation plan route and page', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('renders /plan-de-evacuare immediately even when auth is unconfigured', async () => {
-    mountApp(null, '/plan-de-evacuare');
-
+  it('renders /plan-de-evacuare immediately even when auth is unconfigured, loading, or errored', async () => {
+    const unconfigured = mountApp(null, '/plan-de-evacuare');
     expect(await screen.findByTestId('public-evacuation-plan-page')).toBeTruthy();
     expect(screen.queryByTestId('auth-unavailable')).toBeNull();
+    cleanup();
+    unconfigured.dispose();
+
+    const loadingAuth = authFixture();
+    vi.spyOn(loadingAuth.client, 'getSession').mockImplementation(() => new Promise(() => {}));
+    const loading = mountApp(loadingAuth.client, '/plan-de-evacuare');
+    expect(await screen.findByTestId('public-evacuation-plan-page')).toBeTruthy();
+    expect(screen.queryByTestId('auth-loading')).toBeNull();
+    cleanup();
+    loading.dispose();
+
+    const errorAuth = authFixture();
+    vi.spyOn(errorAuth.client, 'getSession').mockRejectedValue(new Error('network down'));
+    const errored = mountApp(errorAuth.client, '/plan-de-evacuare');
+    expect(await screen.findByTestId('public-evacuation-plan-page')).toBeTruthy();
+    expect(screen.queryByTestId('auth-unavailable')).toBeNull();
+    cleanup();
+    errored.dispose();
+
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -84,6 +102,27 @@ describe('public evacuation plan route and page', () => {
 
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement;
     expect(companyInput.value).toBe(createStarterPlan('birou_parter').meta.companyName);
+    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain(
+      'Fără salvare locală'
+    );
+  });
+
+  it('flushes a pending debounced save on pagehide', () => {
+    render(<PublicEvacuationPlanPage />);
+
+    const companyInput = screen.getByLabelText('Denumire firmă / obiectiv');
+    fireEvent.change(companyInput, { target: { value: 'S.C. SALVARE RAPIDA S.R.L.' } });
+    expect(window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
+    expect(raw).not.toBeNull();
+    const parsed = parseEvacuationPlan(raw);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.meta.companyName).toBe('S.C. SALVARE RAPIDA S.R.L.');
+    }
   });
 
   it('auto-saves edits to localStorage after the debounce and updates the status cue', async () => {
@@ -160,6 +199,7 @@ describe('public evacuation plan route and page', () => {
 
     expect(screen.getByText(/Plan cu mai multe puncte de afișare:/)).toBeTruthy();
     expect(screen.getByText(/primul punct de afișare/)).toBeTruthy();
+    expect(screen.getByText(/în curând/)).toBeTruthy();
     expect(screen.getByText(/Realizat cu ssmusor\.ro/)).toBeTruthy();
   });
 });

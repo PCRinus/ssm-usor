@@ -6,17 +6,22 @@ import {
 
 export const EVACUATION_PLAN_DRAFT_STORAGE_KEY = 'ssm-usor:evacuation-plan:draft:v1';
 
-export function loadStoredEvacuationPlanDraft(): EvacuationPlanScene {
+export interface LoadedDraft {
+  plan: EvacuationPlanScene;
+  storageAvailable: boolean;
+}
+
+export function loadStoredEvacuationPlanDraft(): LoadedDraft {
   try {
     const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
     if (raw) {
       const parsed = parseEvacuationPlan(raw);
-      if (parsed.ok) return parsed.data;
+      if (parsed.ok) return { plan: parsed.data, storageAvailable: true };
     }
+    return { plan: createStarterPlan('birou_parter'), storageAvailable: true };
   } catch {
-    return createStarterPlan('birou_parter');
+    return { plan: createStarterPlan('birou_parter'), storageAvailable: false };
   }
-  return createStarterPlan('birou_parter');
 }
 
 export function saveStoredEvacuationPlanDraft(plan: EvacuationPlanScene): boolean {
@@ -28,10 +33,11 @@ export function saveStoredEvacuationPlanDraft(plan: EvacuationPlanScene): boolea
   }
 }
 
-export function clearStoredEvacuationPlanDraft(): void {
+export function clearStoredEvacuationPlanDraft(): boolean {
   try {
     window.localStorage.removeItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
+    return true;
   } catch {
-    // Browser privacy modes throw on storage access; nothing needs to be cleared.
+    return false;
   }
 }
