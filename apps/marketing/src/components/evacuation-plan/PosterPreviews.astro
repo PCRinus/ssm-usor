@@ -1,0 +1,1359 @@
+---
+import type { PosterLayoutId } from './copy';
+
+interface Props {
+  variant: 'hero' | PosterLayoutId;
+  ariaLabel?: string;
+}
+
+const { variant, ariaLabel } = Astro.props;
+---
+
+{variant === 'hero' && (
+  <svg class="poster-svg hero-poster" viewBox="0 0 840 594" role="img" aria-label={ariaLabel}>
+    <defs>
+      <pattern id="ep-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r="0.7" fill="#cbd5e1" />
+      </pattern>
+    </defs>
+
+    <rect x="0" y="0" width="840" height="594" rx="4" fill="#ffffff" />
+    <rect
+      x="0.75"
+      y="0.75"
+      width="838.5"
+      height="592.5"
+      rx="4"
+      fill="none"
+      stroke="#cfd8d2"
+      stroke-width="1.5"
+    />
+
+    <g>
+      <rect
+        x="16"
+        y="16"
+        width="170"
+        height="272"
+        rx="3"
+        fill="#ffffff"
+        stroke="#c81e1e"
+        stroke-width="1.4"
+      />
+      <path d="M16 19a3 3 0 0 1 3-3h164a3 3 0 0 1 3 3v25H16z" fill="#c81e1e" />
+      <text
+        x="101"
+        y="33"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="9"
+        font-weight="700"
+        letter-spacing="0.4"
+      >
+        PREVENIREA INCENDIILOR
+      </text>
+
+      <g font-size="7.7" fill="#1f2937">
+        <circle cx="27" cy="61" r="2" fill="#c81e1e" />
+        <text x="34" y="63.5">
+          Păstrați libere căile de
+        </text>
+        <text x="34" y="74.5">
+          evacuare și accesul la ieșiri.
+        </text>
+
+        <circle cx="27" cy="96" r="2" fill="#c81e1e" />
+        <text x="34" y="98.5">
+          Nu folosiți instalații sau
+        </text>
+        <text x="34" y="109.5">
+          prelungitoare improvizate.
+        </text>
+
+        <circle cx="27" cy="131" r="2" fill="#c81e1e" />
+        <text x="34" y="133.5">
+          Nu blocați stingătoarele,
+        </text>
+        <text x="34" y="144.5">
+          hidranții și tabloul electric.
+        </text>
+
+        <circle cx="27" cy="166" r="2" fill="#c81e1e" />
+        <text x="34" y="168.5">
+          Respectați regula fumatului
+        </text>
+        <text x="34" y="179.5">
+          stabilită la punctul de lucru.
+        </text>
+
+        <circle cx="27" cy="201" r="2" fill="#c81e1e" />
+        <text x="34" y="203.5">
+          Opriți echipamentele electrice
+        </text>
+        <text x="34" y="214.5">
+          la încheierea programului.
+        </text>
+
+        <rect
+          x="26"
+          y="234"
+          width="150"
+          height="42"
+          rx="3"
+          fill="#fef2f2"
+          stroke="#fecaca"
+          stroke-width="1"
+        />
+        <text x="101" y="250" text-anchor="middle" fill="#991b1b" font-size="7.6" font-weight="700">
+          NU FOLOSIȚI LIFTUL
+        </text>
+        <text x="101" y="263" text-anchor="middle" fill="#7f1d1d" font-size="7.1">
+          Folosiți exclusiv scările și ieșirile
+        </text>
+        <text x="101" y="272" text-anchor="middle" fill="#7f1d1d" font-size="7.1">
+          marcate cu verde în caz de incendiu.
+        </text>
+      </g>
+
+      <rect
+        x="16"
+        y="298"
+        width="170"
+        height="280"
+        rx="3"
+        fill="#ffffff"
+        stroke="#c81e1e"
+        stroke-width="1.4"
+      />
+      <path d="M16 301a3 3 0 0 1 3-3h164a3 3 0 0 1 3 3v25H16z" fill="#c81e1e" />
+      <text
+        x="101"
+        y="315"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="9"
+        font-weight="700"
+        letter-spacing="0.4"
+      >
+        ÎN CAZ DE INCENDIU
+      </text>
+
+      <g font-size="7.7" fill="#1f2937">
+        <circle cx="30" cy="346" r="7" fill="#c81e1e" />
+        <text
+          x="30"
+          y="348.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          1
+        </text>
+        <text x="43" y="344">
+          Acționați butonul de alarmă
+        </text>
+        <text x="43" y="355">
+          și apelați de urgență 112.
+        </text>
+
+        <circle cx="30" cy="384" r="7" fill="#c81e1e" />
+        <text
+          x="30"
+          y="386.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          2
+        </text>
+        <text x="43" y="382">
+          Anunțați colegii din jur și
+        </text>
+        <text x="43" y="393">
+          începeți evacuarea calm.
+        </text>
+
+        <circle cx="30" cy="422" r="7" fill="#c81e1e" />
+        <text
+          x="30"
+          y="424.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          3
+        </text>
+        <text x="43" y="420">
+          Dacă focarul este mic, folosiți
+        </text>
+        <text x="43" y="431">
+          stingătorul fără a vă expune.
+        </text>
+
+        <circle cx="30" cy="460" r="7" fill="#c81e1e" />
+        <text
+          x="30"
+          y="462.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          4
+        </text>
+        <text x="43" y="458">
+          În fum dens, deplasați-vă
+        </text>
+        <text x="43" y="469">
+          aplecat, spre ieșirea verde.
+        </text>
+
+        <circle cx="30" cy="498" r="7" fill="#c81e1e" />
+        <text
+          x="30"
+          y="500.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          5
+        </text>
+        <text x="43" y="496">
+          Mergeți la punctul de adunare
+        </text>
+        <text x="43" y="507">
+          și nu vă întoarceți în clădire.
+        </text>
+
+        <rect
+          x="26"
+          y="527"
+          width="150"
+          height="39"
+          rx="3"
+          fill="#fff7ed"
+          stroke="#fed7aa"
+          stroke-width="1"
+        />
+        <text x="101" y="543" text-anchor="middle" fill="#9a3412" font-size="7.4" font-weight="700">
+          ÎNCHIDEȚI UȘILE ÎN URMĂ
+        </text>
+        <text x="101" y="555" text-anchor="middle" fill="#7c2d12" font-size="7">
+          Limitați răspândirea fumului și a focului.
+        </text>
+      </g>
+    </g>
+
+    <g>
+      <rect x="196" y="16" width="448" height="56" rx="3" fill="#00539b" />
+      <rect x="205" y="23" width="66" height="42" rx="3" fill="#dc2626" />
+      <text x="238" y="47" text-anchor="middle" fill="#ffffff" font-size="21" font-weight="800">
+        112
+      </text>
+      <text
+        x="238"
+        y="59"
+        text-anchor="middle"
+        fill="#fee2e2"
+        font-size="6.4"
+        font-weight="700"
+        letter-spacing="0.4"
+      >
+        URGENȚE
+      </text>
+      <text
+        x="456"
+        y="39"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="14.5"
+        font-weight="800"
+        letter-spacing="0.3"
+      >
+        PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ
+      </text>
+      <text x="456" y="57" text-anchor="middle" fill="#dbeafe" font-size="9.5" font-weight="500">
+        S.C. ATELIER NORD S.R.L. · Sediu Central — Parter
+      </text>
+
+      <rect
+        x="196"
+        y="80"
+        width="448"
+        height="366"
+        rx="3"
+        fill="#ffffff"
+        stroke="#1e293b"
+        stroke-width="1.5"
+      />
+      <rect x="198" y="82" width="444" height="362" fill="url(#ep-grid)" opacity="0.65" />
+
+      <g>
+        <rect
+          x="220"
+          y="102"
+          width="128"
+          height="106"
+          fill="#f8fafc"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+        <rect
+          x="348"
+          y="102"
+          width="144"
+          height="106"
+          fill="#f8fafc"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+        <rect
+          x="492"
+          y="102"
+          width="124"
+          height="106"
+          fill="#f8fafc"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+
+        <rect
+          x="220"
+          y="208"
+          width="396"
+          height="66"
+          fill="#ffffff"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+
+        <rect
+          x="220"
+          y="274"
+          width="158"
+          height="104"
+          fill="#f8fafc"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+        <rect
+          x="378"
+          y="274"
+          width="82"
+          height="104"
+          fill="#f1f5f9"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+        <rect
+          x="460"
+          y="274"
+          width="58"
+          height="54"
+          fill="#fef2f2"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+        <rect
+          x="460"
+          y="328"
+          width="58"
+          height="50"
+          fill="#f8fafc"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+        <rect
+          x="518"
+          y="274"
+          width="98"
+          height="104"
+          fill="#f8fafc"
+          stroke="#1e293b"
+          stroke-width="1.6"
+        />
+
+        <rect
+          x="220"
+          y="102"
+          width="396"
+          height="276"
+          fill="none"
+          stroke="#0f172a"
+          stroke-width="2.6"
+        />
+
+        <g stroke="#94a3b8" stroke-width="1">
+          <line x1="382" y1="292" x2="456" y2="292" />
+          <line x1="382" y1="304" x2="456" y2="304" />
+          <line x1="382" y1="316" x2="456" y2="316" />
+          <line x1="382" y1="328" x2="456" y2="328" />
+          <line x1="382" y1="340" x2="456" y2="340" />
+          <line x1="382" y1="352" x2="456" y2="352" />
+          <line x1="382" y1="364" x2="456" y2="364" />
+        </g>
+
+        <line x1="464" y1="278" x2="514" y2="324" stroke="#fca5a5" stroke-width="1" />
+        <line x1="514" y1="278" x2="464" y2="324" stroke="#fca5a5" stroke-width="1" />
+
+        <g>
+          <line x1="276" y1="208" x2="302" y2="208" stroke="#ffffff" stroke-width="4" />
+          <path d="M276 208v-24a24 24 0 0 1 24 24" fill="none" stroke="#64748b" stroke-width="1" />
+
+          <line x1="406" y1="208" x2="432" y2="208" stroke="#ffffff" stroke-width="4" />
+          <path d="M406 208v-24a24 24 0 0 1 24 24" fill="none" stroke="#64748b" stroke-width="1" />
+
+          <line x1="538" y1="208" x2="564" y2="208" stroke="#ffffff" stroke-width="4" />
+          <path d="M538 208v-24a24 24 0 0 1 24 24" fill="none" stroke="#64748b" stroke-width="1" />
+
+          <line x1="286" y1="274" x2="320" y2="274" stroke="#ffffff" stroke-width="4" />
+          <line x1="398" y1="274" x2="424" y2="274" stroke="#ffffff" stroke-width="4" />
+
+          <line x1="544" y1="274" x2="570" y2="274" stroke="#ffffff" stroke-width="4" />
+          <path d="M544 274v22a22 22 0 0 0 22-22" fill="none" stroke="#64748b" stroke-width="1" />
+        </g>
+
+        <line x1="282" y1="378" x2="324" y2="378" stroke="#007a3d" stroke-width="4.5" />
+        <line x1="616" y1="226" x2="616" y2="256" stroke="#007a3d" stroke-width="4.5" />
+
+        <g font-size="8.5" font-weight="600" fill="#334155" text-anchor="middle">
+          <text x="284" y="140">
+            Birou 1
+          </text>
+          <text x="420" y="140">
+            Sală ședințe
+          </text>
+          <text x="554" y="140">
+            Birou 2
+          </text>
+          <text x="356" y="232" fill="#475569" font-size="8">
+            Hol central
+          </text>
+          <text x="262" y="302">
+            Recepție
+          </text>
+          <text x="419" y="372" font-size="7.6">
+            Casă scară
+          </text>
+          <text x="489" y="356" font-size="7.2">
+            Grup sanitar
+          </text>
+          <text x="567" y="338">
+            Arhivă
+          </text>
+        </g>
+
+        <g
+          fill="none"
+          stroke="#007a3d"
+          stroke-width="3.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M289 162v80h14v150" />
+          <path d="M419 162v80H303" />
+          <path d="M551 162v80H419" />
+          <path d="M557 312v-70" />
+          <path d="M303 392v18h86" />
+        </g>
+        <path
+          d="M557 242h70"
+          fill="none"
+          stroke="#007a3d"
+          stroke-width="3.2"
+          stroke-dasharray="6 4"
+          stroke-linecap="round"
+        />
+
+        <g fill="#007a3d">
+          <polygon points="303,388 296,374 310,374" />
+          <polygon points="354,242 367,236 367,248" />
+          <polygon points="482,242 495,236 495,248" />
+          <polygon points="396,410 383,404 383,416" />
+          <polygon points="633,242 621,236 621,248" />
+        </g>
+
+        <g>
+          <circle cx="262" cy="332" r="10" fill="#00539b" opacity="0.18" />
+          <circle cx="262" cy="332" r="6" fill="#00539b" stroke="#ffffff" stroke-width="2" />
+          <rect x="226" y="346" width="72" height="15" rx="3" fill="#00539b" />
+          <text
+            x="262"
+            y="356.2"
+            text-anchor="middle"
+            fill="#ffffff"
+            font-size="7.4"
+            font-weight="700"
+          >
+            Vă aflați aici
+          </text>
+        </g>
+
+        <g transform="translate(230 218)">
+          <rect width="18" height="18" rx="2" fill="#c81e1e" />
+          <rect x="6.5" y="6.5" width="5" height="8.5" rx="1.2" fill="#ffffff" />
+          <path
+            d="M7.5 6.5V4.8h3.5M11 4.8l2.5 1.5"
+            stroke="#ffffff"
+            stroke-width="1.2"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <text x="9" y="26" text-anchor="middle" fill="#991b1b" font-size="6.8" font-weight="700">
+            P6
+          </text>
+        </g>
+
+        <g transform="translate(466 218)">
+          <rect width="18" height="18" rx="2" fill="#c81e1e" />
+          <circle cx="9" cy="9" r="5" fill="none" stroke="#ffffff" stroke-width="1.5" />
+          <circle cx="9" cy="9" r="1.6" fill="#ffffff" />
+          <path
+            d="M13 12.5h2.5v2"
+            stroke="#ffffff"
+            stroke-width="1.2"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <text x="9" y="26" text-anchor="middle" fill="#991b1b" font-size="6.8" font-weight="700">
+            H1
+          </text>
+        </g>
+
+        <g transform="translate(344 344)">
+          <rect width="18" height="18" rx="2" fill="#c81e1e" />
+          <rect
+            x="4"
+            y="4"
+            width="10"
+            height="10"
+            rx="1"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="1.3"
+          />
+          <circle cx="9" cy="9" r="2.2" fill="#ffffff" />
+        </g>
+
+        <g transform="translate(230 282)">
+          <rect width="16" height="16" rx="2" fill="#007a3d" />
+          <path d="M8 3.5v9M3.5 8h9" stroke="#ffffff" stroke-width="2.4" />
+        </g>
+
+        <g transform="translate(489 301)">
+          <circle cx="0" cy="0" r="10.5" fill="#ffffff" stroke="#c81e1e" stroke-width="2.1" />
+          <rect
+            x="-4.2"
+            y="-4"
+            width="8.4"
+            height="8"
+            rx="0.8"
+            fill="none"
+            stroke="#1f2937"
+            stroke-width="1.1"
+          />
+          <line x1="-7.2" y1="-7.2" x2="7.2" y2="7.2" stroke="#c81e1e" stroke-width="2.1" />
+        </g>
+
+        <g transform="translate(274 395)">
+          <rect width="18" height="18" rx="2" fill="#007a3d" />
+          <path
+            d="M5 9h7M9.5 5.8L12.8 9l-3.3 3.2"
+            stroke="#ffffff"
+            stroke-width="1.8"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </g>
+        <g transform="translate(620 202)">
+          <rect width="18" height="18" rx="2" fill="#007a3d" />
+          <path
+            d="M5 9h7M9.5 5.8L12.8 9l-3.3 3.2"
+            stroke="#ffffff"
+            stroke-width="1.8"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </g>
+
+        <g transform="translate(402 398)">
+          <rect width="22" height="22" rx="2.5" fill="#007a3d" />
+          <circle cx="11" cy="8.2" r="2.1" fill="#ffffff" />
+          <path d="M7.8 14.8c0-2 1.4-3.3 3.2-3.3s3.2 1.3 3.2 3.3" fill="#ffffff" />
+          <path
+            d="M3 3l2.6 2.6M19 3l-2.6 2.6M3 19l2.6-2.6M19 19l-2.6-2.6"
+            stroke="#ffffff"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        </g>
+        <text x="431" y="408" fill="#065f46" font-size="8.2" font-weight="700">
+          Punct de adunare
+        </text>
+        <text x="431" y="419" fill="#475569" font-size="7.4">
+          Curte Nord (ieșirea principală)
+        </text>
+      </g>
+
+      <rect
+        x="206"
+        y="423"
+        width="128"
+        height="16"
+        rx="3"
+        fill="#f1f5f9"
+        stroke="#cbd5e1"
+        stroke-width="0.9"
+      />
+      <text x="270" y="433.8" text-anchor="middle" fill="#334155" font-size="7.1" font-weight="600">
+        Afiș Recepție · orientare 0°
+      </text>
+
+      <rect
+        x="196"
+        y="454"
+        width="448"
+        height="78"
+        rx="3"
+        fill="#f8fafc"
+        stroke="#cbd5e1"
+        stroke-width="1.2"
+      />
+      <text x="208" y="469" fill="#18342e" font-size="7.8" font-weight="700" letter-spacing="0.4">
+        LEGENDĂ (SIMBOLURI PREZENTE PE PLAN)
+      </text>
+      <line x1="206" y1="474" x2="634" y2="474" stroke="#e2e8f0" stroke-width="1" />
+
+      <g font-size="7.5" fill="#1f2937">
+        <line
+          x1="208"
+          y1="490"
+          x2="224"
+          y2="490"
+          stroke="#007a3d"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <polygon points="227,490 222,487 222,493" fill="#007a3d" />
+        <text x="232" y="492.5">
+          Traseu evacuare
+        </text>
+
+        <circle cx="323" cy="490" r="4.5" fill="#00539b" />
+        <text x="333" y="492.5">
+          Vă aflați aici
+        </text>
+
+        <rect x="424" y="484" width="12" height="12" rx="1.5" fill="#007a3d" />
+        <path
+          d="M427 490h5.5M430.5 487.5l2.2 2.5-2.2 2.5"
+          stroke="#ffffff"
+          stroke-width="1.3"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <text x="441" y="492.5">
+          Ieșire de urgență
+        </text>
+
+        <rect x="536" y="484" width="12" height="12" rx="1.5" fill="#007a3d" />
+        <circle cx="542" cy="489.5" r="2.2" fill="#ffffff" />
+        <text x="553" y="492.5">
+          Punct de adunare
+        </text>
+
+        <rect x="208" y="509" width="12" height="12" rx="1.5" fill="#c81e1e" />
+        <rect x="212" y="512.5" width="4" height="6" rx="0.8" fill="#ffffff" />
+        <text x="225" y="517.5">
+          Stingător (F001)
+        </text>
+
+        <rect x="317" y="509" width="12" height="12" rx="1.5" fill="#c81e1e" />
+        <circle cx="323" cy="515" r="3.4" fill="none" stroke="#ffffff" stroke-width="1.2" />
+        <text x="334" y="517.5">
+          Hidrant (F002)
+        </text>
+
+        <rect x="424" y="509" width="12" height="12" rx="1.5" fill="#c81e1e" />
+        <rect x="427" y="512" width="6" height="6" fill="none" stroke="#ffffff" stroke-width="1" />
+        <circle cx="430" cy="515" r="1.3" fill="#ffffff" />
+        <text x="441" y="517.5">
+          Buton alarmă (F005)
+        </text>
+
+        <circle cx="542" cy="515" r="5.5" fill="#ffffff" stroke="#c81e1e" stroke-width="1.5" />
+        <line x1="538.5" y1="511.5" x2="545.5" y2="518.5" stroke="#c81e1e" stroke-width="1.5" />
+        <text x="553" y="517.5">
+          Interzis liftul (P020)
+        </text>
+      </g>
+
+      <rect
+        x="196"
+        y="540"
+        width="448"
+        height="38"
+        rx="3"
+        fill="#ffffff"
+        stroke="#cbd5e1"
+        stroke-width="1.1"
+      />
+      <text x="208" y="555" fill="#475569" font-size="7.3">
+        <tspan font-weight="700" fill="#18342e">
+          Întocmit:
+        </tspan>{' '}
+        _____________________
+      </text>
+      <text x="378" y="555" fill="#475569" font-size="7.3">
+        <tspan font-weight="700" fill="#18342e">
+          Aprobat:
+        </tspan>{' '}
+        Reprezentant legal
+      </text>
+      <text x="208" y="570" fill="#64748b" font-size="6.8">
+        Format A3 peisaj · OMAI 163/2007 &amp; SR ISO 23601
+      </text>
+      <text x="634" y="570" text-anchor="end" fill="#64748b" font-size="6.8">
+        Realizat cu ssmusor.ro
+      </text>
+    </g>
+
+    <g>
+      <rect
+        x="654"
+        y="16"
+        width="170"
+        height="272"
+        rx="3"
+        fill="#ffffff"
+        stroke="#007a3d"
+        stroke-width="1.4"
+      />
+      <path d="M654 19a3 3 0 0 1 3-3h164a3 3 0 0 1 3 3v25H654z" fill="#007a3d" />
+      <text
+        x="739"
+        y="33"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="9"
+        font-weight="700"
+        letter-spacing="0.4"
+      >
+        EVACUARE DE URGENȚĂ
+      </text>
+
+      <g font-size="7.7" fill="#1f2937">
+        <circle cx="665" cy="61" r="2" fill="#007a3d" />
+        <text x="672" y="63.5">
+          Păstrați calmul și întrerupeți
+        </text>
+        <text x="672" y="74.5">
+          imediat activitatea.
+        </text>
+
+        <circle cx="665" cy="96" r="2" fill="#007a3d" />
+        <text x="672" y="98.5">
+          Urmați săgețile verzi către
+        </text>
+        <text x="672" y="109.5">
+          cea mai apropiată ieșire.
+        </text>
+
+        <circle cx="665" cy="131" r="2" fill="#007a3d" />
+        <text x="672" y="133.5">
+          Sprijiniți vizitatorii și persoanele
+        </text>
+        <text x="672" y="144.5">
+          cu mobilitate redusă.
+        </text>
+
+        <circle cx="665" cy="166" r="2" fill="#007a3d" />
+        <text x="672" y="168.5">
+          Nu vă întoarceți în clădire
+        </text>
+        <text x="672" y="179.5">
+          pentru bunuri personale.
+        </text>
+
+        <circle cx="665" cy="201" r="2" fill="#007a3d" />
+        <text x="672" y="203.5">
+          Prezentați-vă la punctul de
+        </text>
+        <text x="672" y="214.5">
+          adunare pentru prezență.
+        </text>
+
+        <rect
+          x="664"
+          y="234"
+          width="150"
+          height="42"
+          rx="3"
+          fill="#ecfdf5"
+          stroke="#a7f3d0"
+          stroke-width="1"
+        />
+        <text x="739" y="250" text-anchor="middle" fill="#065f46" font-size="7.6" font-weight="700">
+          PUNCT DE ADUNARE
+        </text>
+        <text x="739" y="263" text-anchor="middle" fill="#047857" font-size="7.2">
+          Curte Nord — ieșirea principală
+        </text>
+        <text x="739" y="272" text-anchor="middle" fill="#047857" font-size="6.9">
+          Așteptați confirmarea responsabilului.
+        </text>
+      </g>
+
+      <rect
+        x="654"
+        y="298"
+        width="170"
+        height="280"
+        rx="3"
+        fill="#ffffff"
+        stroke="#1e3a5f"
+        stroke-width="1.4"
+      />
+      <path d="M654 301a3 3 0 0 1 3-3h164a3 3 0 0 1 3 3v25H654z" fill="#1e3a5f" />
+      <text
+        x="739"
+        y="315"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="9"
+        font-weight="700"
+        letter-spacing="0.4"
+      >
+        ÎN CAZ DE CUTREMUR
+      </text>
+
+      <g font-size="7.7" fill="#1f2937">
+        <circle cx="668" cy="346" r="7" fill="#1e3a5f" />
+        <text
+          x="668"
+          y="348.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          1
+        </text>
+        <text x="681" y="344">
+          Rămâneți în interior, departe
+        </text>
+        <text x="681" y="355">
+          de ferestre și corpuri grele.
+        </text>
+
+        <circle cx="668" cy="384" r="7" fill="#1e3a5f" />
+        <text
+          x="668"
+          y="386.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          2
+        </text>
+        <text x="681" y="382">
+          Adăpostiți-vă sub o grindă
+        </text>
+        <text x="681" y="393">
+          sau un birou solid.
+        </text>
+
+        <circle cx="668" cy="422" r="7" fill="#1e3a5f" />
+        <text
+          x="668"
+          y="424.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          3
+        </text>
+        <text x="681" y="420">
+          Nu alergați pe scări și nu
+        </text>
+        <text x="681" y="431">
+          folosiți liftul în timpul mișcării.
+        </text>
+
+        <circle cx="668" cy="460" r="7" fill="#1e3a5f" />
+        <text
+          x="668"
+          y="462.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          4
+        </text>
+        <text x="681" y="458">
+          După încetarea seismului,
+        </text>
+        <text x="681" y="469">
+          evacuați pe traseul verde.
+        </text>
+
+        <circle cx="668" cy="498" r="7" fill="#1e3a5f" />
+        <text
+          x="668"
+          y="500.7"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="7.5"
+          font-weight="700"
+        >
+          5
+        </text>
+        <text x="681" y="496">
+          Mergeți în spațiu deschis,
+        </text>
+        <text x="681" y="507">
+          la punctul de adunare.
+        </text>
+
+        <rect
+          x="664"
+          y="527"
+          width="150"
+          height="39"
+          rx="3"
+          fill="#eff6ff"
+          stroke="#bfdbfe"
+          stroke-width="1"
+        />
+        <text x="739" y="543" text-anchor="middle" fill="#1e3a8a" font-size="7.4" font-weight="700">
+          VARIANTA BILINGVĂ RO + EN
+        </text>
+        <text x="739" y="555" text-anchor="middle" fill="#1e40af" font-size="7">
+          Activabilă printr-un click în editor.
+        </text>
+      </g>
+    </g>
+  </svg>
+)}
+
+{variant === 'ro_frame' && (
+  <svg class="poster-svg mini-poster" viewBox="0 0 360 254" aria-hidden="true">
+    <rect
+      x="8"
+      y="8"
+      width="344"
+      height="238"
+      rx="4"
+      fill="#ffffff"
+      stroke="#cbd5e1"
+      stroke-width="1.2"
+    />
+
+    <rect
+      x="16"
+      y="16"
+      width="68"
+      height="106"
+      rx="2"
+      fill="#ffffff"
+      stroke="#c81e1e"
+      stroke-width="1"
+    />
+    <rect x="16" y="16" width="68" height="14" rx="2" fill="#c81e1e" />
+    <path
+      d="M22 39h56M22 48h48M22 57h54M22 68h50M22 77h44M22 88h52M22 97h40"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+
+    <rect
+      x="16"
+      y="128"
+      width="68"
+      height="110"
+      rx="2"
+      fill="#ffffff"
+      stroke="#c81e1e"
+      stroke-width="1"
+    />
+    <rect x="16" y="128" width="68" height="14" rx="2" fill="#c81e1e" />
+    <path
+      d="M22 152h54M22 162h46M22 174h54M22 184h44M22 196h52M22 206h42"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+
+    <rect x="90" y="16" width="180" height="24" rx="2" fill="#00539b" />
+    <rect x="94" y="19" width="28" height="18" rx="2" fill="#dc2626" />
+    <text x="108" y="31.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">
+      112
+    </text>
+    <text x="195" y="31" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="700">
+      PLAN DE EVACUARE
+    </text>
+
+    <rect
+      x="90"
+      y="45"
+      width="180"
+      height="146"
+      rx="2"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="1.2"
+    />
+    <rect
+      x="104"
+      y="58"
+      width="152"
+      height="116"
+      fill="#f8fafc"
+      stroke="#1e293b"
+      stroke-width="1.4"
+    />
+    <line x1="104" y1="98" x2="256" y2="98" stroke="#1e293b" stroke-width="1" />
+    <line x1="104" y1="128" x2="256" y2="128" stroke="#1e293b" stroke-width="1" />
+    <line x1="158" y1="58" x2="158" y2="98" stroke="#1e293b" stroke-width="1" />
+    <line x1="208" y1="58" x2="208" y2="98" stroke="#1e293b" stroke-width="1" />
+    <line x1="176" y1="128" x2="176" y2="174" stroke="#1e293b" stroke-width="1" />
+    <path
+      d="M132 78v35h8v65M183 78v35h-43M232 78v35h-49"
+      fill="none"
+      stroke="#007a3d"
+      stroke-width="2.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <polygon points="140,181 135,172 145,172" fill="#007a3d" />
+    <circle cx="122" cy="148" r="4" fill="#00539b" />
+    <rect x="111" y="106" width="8" height="8" rx="1" fill="#c81e1e" />
+    <rect x="218" y="106" width="8" height="8" rx="1" fill="#c81e1e" />
+    <rect x="150" y="166" width="8" height="8" rx="1" fill="#007a3d" />
+
+    <rect
+      x="90"
+      y="196"
+      width="180"
+      height="42"
+      rx="2"
+      fill="#f8fafc"
+      stroke="#cbd5e1"
+      stroke-width="1"
+    />
+    <circle cx="102" cy="210" r="3" fill="#00539b" />
+    <path d="M109 210h34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+    <rect x="156" y="207" width="6" height="6" rx="1" fill="#c81e1e" />
+    <path d="M166 210h34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+    <rect x="214" y="207" width="6" height="6" rx="1" fill="#007a3d" />
+    <path d="M224 210h34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+    <path d="M98 226h74M188 226h72" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
+
+    <rect
+      x="276"
+      y="16"
+      width="68"
+      height="106"
+      rx="2"
+      fill="#ffffff"
+      stroke="#007a3d"
+      stroke-width="1"
+    />
+    <rect x="276" y="16" width="68" height="14" rx="2" fill="#007a3d" />
+    <path
+      d="M282 39h56M282 48h46M282 57h52M282 68h48M282 77h44M282 88h54"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+
+    <rect
+      x="276"
+      y="128"
+      width="68"
+      height="110"
+      rx="2"
+      fill="#ffffff"
+      stroke="#1e3a5f"
+      stroke-width="1"
+    />
+    <rect x="276" y="128" width="68" height="14" rx="2" fill="#1e3a5f" />
+    <path
+      d="M282 152h54M282 162h44M282 174h52M282 184h46M282 196h50M282 206h40"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+  </svg>
+)}
+
+{variant === 'iso_23601' && (
+  <svg class="poster-svg mini-poster" viewBox="0 0 360 254" aria-hidden="true">
+    <rect
+      x="8"
+      y="8"
+      width="344"
+      height="238"
+      rx="4"
+      fill="#ffffff"
+      stroke="#cbd5e1"
+      stroke-width="1.2"
+    />
+
+    <rect x="16" y="16" width="328" height="28" rx="2.5" fill="#007a3d" />
+    <text x="28" y="33.5" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.4">
+      PLAN DE EVACUARE
+    </text>
+    <text x="334" y="33" text-anchor="end" fill="#dcfce7" font-size="7.5" font-weight="600">
+      SR ISO 23601 · PARTER
+    </text>
+
+    <rect
+      x="16"
+      y="51"
+      width="228"
+      height="187"
+      rx="2"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="1.3"
+    />
+    <rect
+      x="30"
+      y="66"
+      width="200"
+      height="148"
+      fill="#f8fafc"
+      stroke="#1e293b"
+      stroke-width="1.5"
+    />
+    <line x1="30" y1="118" x2="230" y2="118" stroke="#1e293b" stroke-width="1.1" />
+    <line x1="30" y1="158" x2="230" y2="158" stroke="#1e293b" stroke-width="1.1" />
+    <line x1="96" y1="66" x2="96" y2="118" stroke="#1e293b" stroke-width="1.1" />
+    <line x1="164" y1="66" x2="164" y2="118" stroke="#1e293b" stroke-width="1.1" />
+    <line x1="126" y1="158" x2="126" y2="214" stroke="#1e293b" stroke-width="1.1" />
+
+    <path
+      d="M64 92v46h16v82M130 92v46H80M198 92v46h-68"
+      fill="none"
+      stroke="#007a3d"
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <polygon points="80,224 74,213 86,213" fill="#007a3d" />
+    <circle cx="54" cy="184" r="4.5" fill="#00539b" stroke="#ffffff" stroke-width="1.2" />
+    <rect x="38" y="128" width="9" height="9" rx="1.2" fill="#c81e1e" />
+    <rect x="184" y="128" width="9" height="9" rx="1.2" fill="#c81e1e" />
+    <rect x="96" y="218" width="9" height="9" rx="1.2" fill="#007a3d" />
+
+    <rect
+      x="252"
+      y="51"
+      width="92"
+      height="72"
+      rx="2"
+      fill="#f8fafc"
+      stroke="#cbd5e1"
+      stroke-width="1"
+    />
+    <rect x="252" y="51" width="92" height="14" rx="2" fill="#18342e" />
+    <text x="298" y="60.8" text-anchor="middle" fill="#ffffff" font-size="6.8" font-weight="700">
+      LEGENDĂ
+    </text>
+    <circle cx="263" cy="76" r="3" fill="#00539b" />
+    <path d="M271 76h62" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+    <rect x="260" y="86" width="6" height="6" rx="1" fill="#c81e1e" />
+    <path d="M271 89h56" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+    <rect x="260" y="99" width="6" height="6" rx="1" fill="#007a3d" />
+    <path d="M271 102h58" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+    <path d="M260 113h10" stroke="#007a3d" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M274 113h52" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+
+    <rect
+      x="252"
+      y="129"
+      width="92"
+      height="62"
+      rx="2"
+      fill="#ffffff"
+      stroke="#cbd5e1"
+      stroke-width="1"
+    />
+    <rect x="252" y="129" width="92" height="14" rx="2" fill="#c81e1e" />
+    <text x="298" y="138.8" text-anchor="middle" fill="#ffffff" font-size="6.6" font-weight="700">
+      ÎN CAZ DE INCENDIU
+    </text>
+    <path
+      d="M260 153h74M260 162h66M260 171h72M260 180h58"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+
+    <rect
+      x="252"
+      y="197"
+      width="92"
+      height="41"
+      rx="2"
+      fill="#fef2f2"
+      stroke="#fca5a5"
+      stroke-width="1"
+    />
+    <circle cx="270" cy="217.5" r="9" fill="#ffffff" stroke="#c81e1e" stroke-width="1.8" />
+    <line x1="264" y1="211.5" x2="276" y2="223.5" stroke="#c81e1e" stroke-width="1.8" />
+    <text x="284" y="215" fill="#991b1b" font-size="6.5" font-weight="700">
+      NU FOLOSIȚI
+    </text>
+    <text x="284" y="224" fill="#991b1b" font-size="6.5" font-weight="700">
+      LIFTUL
+    </text>
+  </svg>
+)}
+
+{variant === 'sketch_only' && (
+  <svg class="poster-svg mini-poster" viewBox="0 0 360 254" aria-hidden="true">
+    <rect
+      x="28"
+      y="8"
+      width="304"
+      height="238"
+      rx="6"
+      fill="#edf2ea"
+      stroke="#c5d0c7"
+      stroke-width="1.2"
+      stroke-dasharray="4 3"
+    />
+    <text x="58" y="34" fill="#7b8782" font-size="6.8" font-weight="600" text-anchor="middle">
+      PANOU PVC
+    </text>
+    <path
+      d="M40 46h36M40 54h30M40 62h34M40 76h32M40 84h28"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+    <path
+      d="M284 46h36M284 54h30M284 62h34M284 76h32M284 84h28"
+      stroke="#cbd5e1"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+
+    <rect
+      x="104"
+      y="16"
+      width="152"
+      height="222"
+      rx="3"
+      fill="#ffffff"
+      stroke="#18342e"
+      stroke-width="1.4"
+    />
+    <rect
+      x="112"
+      y="24"
+      width="136"
+      height="22"
+      rx="2"
+      fill="#f8fafc"
+      stroke="#cbd5e1"
+      stroke-width="0.9"
+    />
+    <text
+      x="180"
+      y="34"
+      text-anchor="middle"
+      fill="#18342e"
+      font-size="7.4"
+      font-weight="800"
+      letter-spacing="0.3"
+    >
+      PLAN DE EVACUARE
+    </text>
+    <text x="180" y="42.5" text-anchor="middle" fill="#56645e" font-size="6.2">
+      Etaj 1 · Buzunar A4
+    </text>
+
+    <rect
+      x="112"
+      y="52"
+      width="136"
+      height="154"
+      rx="2"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="1.2"
+    />
+    <rect
+      x="122"
+      y="64"
+      width="116"
+      height="126"
+      fill="#f8fafc"
+      stroke="#1e293b"
+      stroke-width="1.4"
+    />
+    <line x1="122" y1="106" x2="238" y2="106" stroke="#1e293b" stroke-width="1" />
+    <line x1="122" y1="144" x2="238" y2="144" stroke="#1e293b" stroke-width="1" />
+    <line x1="178" y1="64" x2="178" y2="106" stroke="#1e293b" stroke-width="1" />
+    <line x1="184" y1="144" x2="184" y2="190" stroke="#1e293b" stroke-width="1" />
+
+    <path
+      d="M150 84v40h10v72M208 84v40h-48"
+      fill="none"
+      stroke="#007a3d"
+      stroke-width="2.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <polygon points="160,199 155,190 165,190" fill="#007a3d" />
+    <circle cx="144" cy="166" r="4" fill="#00539b" stroke="#ffffff" stroke-width="1.1" />
+    <rect x="130" y="118" width="8" height="8" rx="1" fill="#c81e1e" />
+    <rect x="216" y="118" width="8" height="8" rx="1" fill="#c81e1e" />
+
+    <rect
+      x="112"
+      y="212"
+      width="136"
+      height="18"
+      rx="2"
+      fill="#ecfdf5"
+      stroke="#a7f3d0"
+      stroke-width="0.9"
+    />
+    <text x="180" y="223.5" text-anchor="middle" fill="#065f46" font-size="6.8" font-weight="700">
+      Punct de adunare: Curte Nord
+    </text>
+  </svg>
+)}
+
+<style>
+  .poster-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--sans);
+  }
+  .hero-poster {
+    border-radius: 8px;
+    box-shadow:
+      0 1px 2px rgba(24, 52, 46, 0.08),
+      0 28px 56px -34px rgba(24, 52, 46, 0.36);
+  }
+  .mini-poster {
+    border-radius: 10px;
+  }
+</style>

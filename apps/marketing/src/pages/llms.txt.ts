@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 
+import { evacuationPlanPage, evacuationPlanPath } from '../components/evacuation-plan/copy';
 import { faq, footer, hero, links, nav, navHref, page, steps } from '../components/site/copy';
 import { featurePages } from '../components/site/features';
 import {
@@ -33,6 +34,7 @@ function llmsTxt(site: URL, posts: Post[]): string {
     ...featureLines,
     ...nav.map((item) => `- [${item.label}](${url(navHref(item.href))})`),
     `- [${calculator.heading}](${url(pricingLinks.calculator)})`,
+    `- [${evacuationPlanPage.llmsLabel}](${url(evacuationPlanPath)}): ${evacuationPlanPage.seoDescription}`,
     ...(posts.length ? [`- [${blogCopy.name}](${url(blogPath)})`] : []),
     ...footer.legal.map((item) => `- [${item.label}](${url(item.href)})`),
   ];

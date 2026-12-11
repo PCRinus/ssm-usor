@@ -1,0 +1,897 @@
+---
+import {
+  comparisonSection,
+  evacuationBottomCta,
+  evacuationFaq,
+  evacuationHero,
+  evacuationPlanPage,
+  evacuationPlanPath,
+  legalSection,
+  posterLayouts,
+} from '../../components/evacuation-plan/copy';
+import PosterPreviews from '../../components/evacuation-plan/PosterPreviews.astro';
+import { links } from '../../components/site/copy';
+import FaqAnswer from '../../components/site/FaqAnswer.astro';
+import { evacuationPlanStructuredData, jsonForScript } from '../../components/site/structuredData';
+import FluxLayout from '../../layouts/FluxLayout.astro';
+
+const structuredData = jsonForScript(evacuationPlanStructuredData(Astro.site ?? Astro.url));
+---
+
+<FluxLayout
+  title={evacuationPlanPage.seoTitle}
+  description={evacuationPlanPage.seoDescription}
+  current={evacuationPlanPath}
+>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+  <div class="ep">
+    <section class="wrap hero" id="inceput">
+      <p class="eyebrow">{evacuationHero.eyebrow}</p>
+      <h1>{evacuationHero.h1}</h1>
+      <p class="lede">{evacuationHero.lede}</p>
+
+      <div class="act">
+        <a
+          class="button primary"
+          href={links.evacuationPlanEditor}
+          target="_blank"
+          rel="noopener"
+          data-track="cta_clicked"
+          data-track-prop-target="evacuation_editor"
+          data-track-prop-placement="evacuation_hero"
+        >
+          {evacuationHero.primaryCta}
+          <svg
+            class="ext"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7" />
+            <path d="M9 7h8v8" />
+          </svg>
+        </a>
+        <a
+          class="button quiet"
+          href={`#${posterLayouts.id}`}
+          data-track="cta_clicked"
+          data-track-prop-target="evacuation_layouts"
+          data-track-prop-placement="evacuation_hero"
+        >
+          {evacuationHero.secondaryCta}
+        </a>
+      </div>
+
+      <ul class="facts" aria-label="Caracteristici principale">
+        {evacuationHero.facts.map((fact) => (
+          <li>
+            <span class="dot" aria-hidden="true"></span>
+            <span>{fact}</span>
+          </li>
+        ))}
+      </ul>
+
+      <figure class="stage">
+        <div class="stage-sheet">
+          <PosterPreviews variant="hero" ariaLabel={evacuationHero.previewAriaLabel} />
+        </div>
+        <figcaption class="stage-caption">{evacuationHero.previewCaption}</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec" id={posterLayouts.id} aria-labelledby="layouts-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="layouts-title">{posterLayouts.title}</h2>
+          <p class="copy">{posterLayouts.intro}</p>
+        </div>
+
+        <ul class="layouts-grid">
+          {posterLayouts.items.map((layout) => (
+            <li class="layout-card">
+              <div class="layout-thumb">
+                <PosterPreviews variant={layout.id} />
+              </div>
+              <div class="layout-body">
+                <div class="layout-meta">
+                  <span class="pill">{layout.badge}</span>
+                  <span class="formats">{layout.formats}</span>
+                </div>
+                <h3>{layout.title}</h3>
+                <p class="copy">{layout.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div class="rotation-note">
+          <svg class="rotation-icon" viewBox="0 0 68 68" aria-hidden="true">
+            <circle cx="34" cy="34" r="33" fill="#eaf2d6" />
+            <rect
+              x="16"
+              y="18"
+              width="36"
+              height="32"
+              rx="4"
+              fill="#ffffff"
+              stroke="#18342e"
+              stroke-width="1.6"
+            />
+            <path
+              d="M23 40h10V27h11"
+              fill="none"
+              stroke="#007a3d"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <polygon points="47,27 42,24 42,30" fill="#007a3d" />
+            <circle cx="24" cy="30" r="4" fill="#00539b" />
+            <circle cx="51" cy="50" r="9" fill="#18342e" stroke="#eaf2d6" stroke-width="2" />
+            <path
+              d="M47.5 49.5a4 4 0 0 1 6.7-2.4M54.5 50.5a4 4 0 0 1-6.7 2.4"
+              fill="none"
+              stroke="#b6d86f"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            />
+            <path
+              d="M54.2 45.2v2.2H52M47.8 54.8v-2.2H50"
+              fill="none"
+              stroke="#b6d86f"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div>
+            <h3>{posterLayouts.rotationNote.title}</h3>
+            <p class="copy">{posterLayouts.rotationNote.text}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec cream-band" id={legalSection.id} aria-labelledby="legal-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="legal-title">{legalSection.title}</h2>
+          <p class="copy">{legalSection.intro}</p>
+        </div>
+
+        <div class="legal-grid">
+          {legalSection.tracks.map((track) => (
+            <article class="legal-card">
+              <div class="legal-top">
+                <span class="pill">{track.badge}</span>
+                <p class="legal-act">{track.act}</p>
+                <h3>{track.title}</h3>
+                <p class="legal-lead">{track.lead}</p>
+              </div>
+              <ul class="points">
+                {track.points.map((point) => (
+                  <li>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="legal-note">{track.note}</p>
+            </article>
+          ))}
+        </div>
+
+        <div class="takeaway">
+          <div class="takeaway-mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </div>
+          <div>
+            <h3>{legalSection.takeaway.title}</h3>
+            <p class="copy">{legalSection.takeaway.text}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id={comparisonSection.id} aria-labelledby="compare-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="compare-title">{comparisonSection.title}</h2>
+          <p class="copy">{comparisonSection.intro}</p>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <div>
+              <span class="pill">{comparisonSection.free.badge}</span>
+              <h3>{comparisonSection.free.title}</h3>
+              <p class="card-sub">{comparisonSection.free.subtitle}</p>
+              <ul class="check-list">
+                {comparisonSection.free.items.map((item) => (
+                  <li>
+                    <svg
+                      class="ck"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class="card-actions">
+              <a
+                class="button quiet"
+                href={links.evacuationPlanEditor}
+                target="_blank"
+                rel="noopener"
+                data-track="cta_clicked"
+                data-track-prop-target="evacuation_editor"
+                data-track-prop-placement="evacuation_compare_free"
+              >
+                {comparisonSection.free.cta}
+              </a>
+            </div>
+          </div>
+
+          <div class="compare-card pro">
+            <div>
+              <span class="pill pro-pill">{comparisonSection.app.badge}</span>
+              <h3>{comparisonSection.app.title}</h3>
+              <p class="card-sub">{comparisonSection.app.subtitle}</p>
+              <ul class="check-list">
+                {comparisonSection.app.items.map((item) => (
+                  <li>
+                    <svg
+                      class="ck"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class="card-actions">
+              <a
+                class="button lime"
+                href="/#cont"
+                data-track="cta_clicked"
+                data-track-prop-target="notify"
+                data-track-prop-placement="evacuation_compare_app"
+              >
+                {comparisonSection.app.primaryCta}
+              </a>
+              <a
+                class="button ghost-dark"
+                href="/preturi/"
+                data-track="cta_clicked"
+                data-track-prop-target="pricing"
+                data-track-prop-placement="evacuation_compare_app"
+              >
+                {comparisonSection.app.secondaryCta}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap faqsec" id={evacuationFaq.id} aria-labelledby="ep-faq-title">
+      <h2 id="ep-faq-title">{evacuationFaq.title}</h2>
+      <div class="faq">
+        {evacuationFaq.items.map((item, index) => (
+          <details open={index === 0}>
+            <summary>{item.q}</summary>
+            <p>
+              <FaqAnswer item={item} />
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="wrap bottom-wrap" id={evacuationBottomCta.id} aria-labelledby="ep-bottom-cta">
+      <div class="bottom-cta">
+        <div>
+          <h2 id="ep-bottom-cta">{evacuationBottomCta.title}</h2>
+          <p class="copy">{evacuationBottomCta.text}</p>
+        </div>
+        <div class="bottom-actions">
+          <a
+            class="button lime"
+            href={links.evacuationPlanEditor}
+            target="_blank"
+            rel="noopener"
+            data-track="cta_clicked"
+            data-track-prop-target="evacuation_editor"
+            data-track-prop-placement="evacuation_bottom_cta"
+          >
+            {evacuationBottomCta.primaryCta}
+            <svg
+              class="ext"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 17 17 7" />
+              <path d="M9 7h8v8" />
+            </svg>
+          </a>
+          <a
+            class="button ghost-dark"
+            href={evacuationBottomCta.secondaryHref}
+            data-track="cta_clicked"
+            data-track-prop-target="documents_feature"
+            data-track-prop-placement="evacuation_bottom_cta"
+          >
+            {evacuationBottomCta.secondaryCta}
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</FluxLayout>
+
+<style>
+  .ep h1 {
+    max-width: 19ch;
+    margin-inline: auto;
+    font-size: 54px;
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+  }
+  .ep h2 {
+    font-size: 40px;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+  }
+  .ep h3 {
+    font-family: var(--display);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .copy {
+    max-width: 58ch;
+    color: var(--ink-2);
+    font-size: 16.5px;
+    line-height: 1.6;
+  }
+
+  .hero {
+    padding: 88px 0 0;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 18px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--lime-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .lede {
+    max-width: 62ch;
+    margin: 22px auto 0;
+    color: var(--ink-2);
+    font-size: 19px;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .act {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .ext {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 24px;
+    margin-top: 22px;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .facts .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  .stage {
+    margin: 56px 0 0;
+    padding: 36px 36px 24px;
+    border-radius: 24px;
+    background: var(--lime-soft);
+  }
+  .stage-sheet {
+    max-width: 980px;
+    margin-inline: auto;
+  }
+  .stage-caption {
+    margin-top: 16px;
+    color: var(--ink-2);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .sec {
+    padding: 96px 0;
+  }
+  .cream-band {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--cream);
+  }
+  .sec-head {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: 48px;
+    align-items: end;
+  }
+  .sec-head h2 {
+    max-width: 17ch;
+  }
+
+  .layouts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 44px;
+  }
+  .layout-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .layout-thumb {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--cream);
+  }
+  .layout-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 24px 26px;
+  }
+  .layout-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .formats {
+    color: var(--muted-ink);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .layout-body .copy {
+    font-size: 15.5px;
+  }
+
+  .rotation-note {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+    margin-top: 28px;
+    padding: 24px 28px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--cream);
+  }
+  .rotation-icon {
+    width: 60px;
+    height: 60px;
+  }
+  .rotation-note .copy {
+    max-width: 78ch;
+    margin-top: 6px;
+    font-size: 15.5px;
+  }
+
+  .legal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 44px;
+  }
+  .legal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #ffffff;
+  }
+  .legal-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .legal-act {
+    margin-top: 4px;
+    color: var(--moss);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .legal-lead {
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .points {
+    display: grid;
+    gap: 10px;
+  }
+  .points li {
+    display: grid;
+    grid-template-columns: 14px 1fr;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .points li::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+  .legal-note {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .takeaway {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin-top: 28px;
+    padding: 24px 28px;
+    border: 1px solid #bfd98a;
+    border-radius: 20px;
+    background: #eff6dc;
+  }
+  .takeaway-mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--lime);
+  }
+  .takeaway-mark svg {
+    width: 20px;
+    height: 20px;
+  }
+  .takeaway .copy {
+    max-width: 82ch;
+    margin-top: 6px;
+    color: var(--ink);
+    font-size: 15.5px;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 44px;
+  }
+  .compare-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 36px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: #ffffff;
+  }
+  .compare-card h3 {
+    margin-top: 14px;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .card-sub {
+    margin-top: 8px;
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+  .check-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .check-list li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+  .ck {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    color: var(--moss);
+  }
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .compare-card.pro {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #eef6f2;
+  }
+  .compare-card.pro h3 {
+    color: #ffffff;
+  }
+  .compare-card.pro .card-sub {
+    color: #c3d1ca;
+  }
+  .compare-card.pro .ck {
+    color: var(--lime);
+  }
+  .pro-pill {
+    background: rgba(182, 216, 111, 0.18);
+    color: var(--lime);
+  }
+
+  .button.lime {
+    background: var(--lime);
+    color: var(--ink);
+  }
+  .button.lime:hover {
+    background: #a7cc5c;
+    color: var(--ink);
+  }
+  .button.ghost-dark {
+    border-color: rgba(238, 246, 242, 0.28);
+    background: transparent;
+    color: #eef6f2;
+  }
+  .button.ghost-dark:hover {
+    border-color: #eef6f2;
+    color: #ffffff;
+  }
+
+  .faqsec {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 64px;
+    align-items: start;
+    padding-top: 16px;
+  }
+  .faqsec h2 {
+    max-width: 10ch;
+    font-size: 34px;
+  }
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq details {
+    border-bottom: 1px solid var(--line);
+  }
+  .faq summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq summary::after {
+    content: '+';
+    color: var(--ink-2);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .faq details[open] summary::after {
+    content: '−';
+  }
+  .faq details p {
+    max-width: 68ch;
+    padding: 0 0 22px;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .bottom-wrap {
+    padding: 88px 0 104px;
+  }
+  .bottom-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) auto;
+    gap: 32px;
+    align-items: center;
+    padding: 44px 48px;
+    border-radius: 24px;
+    background: var(--ink);
+    color: #eef6f2;
+  }
+  .bottom-cta h2 {
+    max-width: 22ch;
+    color: #ffffff;
+    font-size: 32px;
+    line-height: 1.12;
+  }
+  .bottom-cta .copy {
+    margin-top: 10px;
+    color: #c3d1ca;
+    font-size: 16px;
+  }
+  .bottom-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  @media (max-width: 1080px) {
+    .sec-head,
+    .layouts-grid,
+    .legal-grid,
+    .compare-grid,
+    .faqsec,
+    .bottom-cta {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sec-head {
+      gap: 16px;
+    }
+    .sec-head h2 {
+      max-width: none;
+    }
+    .faqsec {
+      gap: 24px;
+    }
+    .faqsec h2 {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .ep h1 {
+      font-size: 36px;
+      line-height: 1.06;
+    }
+    .ep h2 {
+      font-size: 30px;
+      line-height: 1.1;
+    }
+    .ep h3 {
+      font-size: 19px;
+    }
+    .hero {
+      padding-top: 44px;
+    }
+    .lede {
+      margin-top: 18px;
+      font-size: 17px;
+    }
+    .act {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 26px;
+    }
+    .act .button {
+      width: 100%;
+    }
+    .stage {
+      margin-top: 36px;
+      padding: 16px 14px 14px;
+      border-radius: 18px;
+    }
+    .sec {
+      padding: 60px 0;
+    }
+    .layouts-grid,
+    .legal-grid,
+    .compare-grid {
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .rotation-note,
+    .takeaway {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 20px;
+    }
+    .legal-card,
+    .compare-card {
+      padding: 24px 20px;
+    }
+    .compare-card h3 {
+      font-size: 24px;
+    }
+    .card-actions .button,
+    .bottom-actions .button {
+      width: 100%;
+    }
+    .bottom-wrap {
+      padding: 56px 0 72px;
+    }
+    .bottom-cta {
+      gap: 24px;
+      padding: 28px 22px;
+    }
+    .bottom-cta h2 {
+      font-size: 26px;
+    }
+  }
+</style>

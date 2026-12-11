@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { evacuationFaq, evacuationPlanPath } from '../evacuation-plan/copy';
 import { links } from './copy';
 import { featurePages } from './features';
 import { legalEntity } from './legal';
-import { featureStructuredData, homeStructuredData } from './structuredData';
+import {
+  evacuationPlanStructuredData,
+  featureStructuredData,
+  homeStructuredData,
+} from './structuredData';
 
 function organization() {
   const graph = homeStructuredData(new URL('https://ssmusor.ro'))['@graph'];
@@ -42,5 +47,23 @@ describe('feature structured data', () => {
     expect(types).toEqual(['WebPage', 'SoftwareApplication', 'FAQPage']);
     const webPage = graph[0] as Record<string, unknown>;
     expect(webPage.url).toBe(`https://ssmusor.ro${feature.href}`);
+  });
+});
+
+describe('evacuation plan structured data', () => {
+  it('emits WebPage, free WebApplication and FAQPage', () => {
+    const graph = evacuationPlanStructuredData(new URL('https://ssmusor.ro'))['@graph'];
+    expect(graph.map((node) => node['@type'])).toEqual(['WebPage', 'WebApplication', 'FAQPage']);
+
+    const webPage = graph[0] as Record<string, unknown>;
+    expect(webPage.url).toBe(`https://ssmusor.ro${evacuationPlanPath}`);
+
+    const webApp = graph[1] as Record<string, unknown>;
+    expect(webApp.url).toBe(links.evacuationPlanEditor);
+    expect(webApp.isAccessibleForFree).toBe(true);
+    expect(webApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
+
+    const faqNode = graph[2] as { mainEntity: unknown[] };
+    expect(faqNode.mainEntity).toHaveLength(evacuationFaq.items.length);
   });
 });
