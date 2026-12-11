@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   scheduledImportCleanUp: vi.fn(() => Promise.resolve()),
   scheduledOverageReports: vi.fn(() => Promise.resolve()),
   scheduledEmployeesOverStep: vi.fn(() => Promise.resolve()),
+  scheduledPaymentFailedReminders: vi.fn(() => Promise.resolve()),
   scheduledBlockReports: vi.fn(() => Promise.resolve()),
   scheduledIdPhotoDeletion: vi.fn(() => Promise.resolve()),
   scheduledStripeEventRetries: vi.fn(() => Promise.resolve()),
@@ -25,6 +26,9 @@ vi.mock('./modules/sms-usage/overage', () => ({
 }));
 vi.mock('./modules/billing/employees-over-step-notices', () => ({
   scheduledEmployeesOverStep: mocks.scheduledEmployeesOverStep,
+}));
+vi.mock('./modules/billing/payment-notices', () => ({
+  scheduledPaymentFailedReminders: mocks.scheduledPaymentFailedReminders,
 }));
 vi.mock('./modules/extras/reporting', () => ({
   scheduledBlockReports: mocks.scheduledBlockReports,
@@ -75,6 +79,7 @@ describe('Worker scheduled cron dispatch', () => {
       expect(mocks.scheduledImportCleanUp).not.toHaveBeenCalled();
       expect(mocks.scheduledOverageReports).not.toHaveBeenCalled();
       expect(mocks.scheduledEmployeesOverStep).not.toHaveBeenCalled();
+      expect(mocks.scheduledPaymentFailedReminders).not.toHaveBeenCalled();
       expect(mocks.scheduledBlockReports).not.toHaveBeenCalled();
       expect(mocks.scheduledIdPhotoDeletion).not.toHaveBeenCalled();
     }
@@ -93,6 +98,7 @@ describe('Worker scheduled cron dispatch', () => {
       expect(mocks.scheduledImportCleanUp).toHaveBeenCalledTimes(1);
       expect(mocks.scheduledOverageReports).toHaveBeenCalledTimes(1);
       expect(mocks.scheduledEmployeesOverStep).toHaveBeenCalledTimes(1);
+      expect(mocks.scheduledPaymentFailedReminders).toHaveBeenCalledTimes(1);
       expect(mocks.scheduledBlockReports).toHaveBeenCalledTimes(1);
       expect(mocks.scheduledIdPhotoDeletion).toHaveBeenCalledTimes(1);
     }

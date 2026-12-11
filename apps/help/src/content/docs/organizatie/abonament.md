@@ -38,7 +38,9 @@ sources:
   - apps/api/src/modules/sms-usage/notices.ts
   - apps/api/src/modules/billing/usage-notices.ts
   - apps/api/src/modules/billing/employees-over-step-notices.ts
+  - apps/api/src/modules/billing/payment-notices.ts
   - apps/mail/src/emails/employees-over-step-notice.tsx
+  - apps/mail/src/emails/billing-payment-notice.tsx
   - supabase/migrations/20261117120000_employees_over_step.sql
   - apps/mail/src/emails/sms-usage-notice.tsx
   - apps/mail/src/emails/extras-notice.tsx
@@ -240,6 +242,8 @@ Fiecare factură vine și pe email, după ce plata a reușit. Tot atunci apare �
 ## Când plata nu reușește
 
 Dacă o plată de reînnoire e refuzată, pagina arată metoda de plată refuzată, iar insigna planului primește un punct. Reîncercăm plata automat în zilele următoare. Ai acces complet încă 14 zile de la prima plată nereușită; data apare pe pagină.
+
+Adminul organizației (și adresa setată la **Email pentru facturi**, dacă e diferită) primește un email când plata nu reușește (o singură dată pe factură, nu la fiecare reîncercare), un memento cu câteva zile înainte de sfârșitul celor 14 zile de acces complet și un email dacă abonamentul se anulează după reîncercări.
 
 Cel mai repede rezolvi cu **Schimbă metoda de plată**: când salvezi o metodă de plată nouă, plata restantă se reîncearcă pe loc. Dacă plata nu reușește în cele 14 zile, contul devine doar pentru citire.
 

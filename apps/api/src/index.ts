@@ -5,6 +5,7 @@ import { createApp } from './app';
 import type { ApiEnv } from './lib/env';
 import { scheduledEmployeesOverStep } from './modules/billing/employees-over-step-notices';
 import { scheduledStripeEventRetries } from './modules/billing/event-retries';
+import { scheduledPaymentFailedReminders } from './modules/billing/payment-notices';
 import { consumeRegenerationBatch } from './modules/documents/regeneration-queue';
 import { scheduledBlockReports } from './modules/extras/reporting';
 import { scheduledImportCleanUp } from './modules/imports/cleanup';
@@ -47,6 +48,7 @@ export default {
           scheduledImportCleanUp(env),
           scheduledOverageReports(env),
           scheduledEmployeesOverStep(env),
+          scheduledPaymentFailedReminders(env),
           scheduledBlockReports(env),
           scheduledIdPhotoDeletion(env),
         ])

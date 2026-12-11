@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(34);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -268,6 +268,18 @@ select throws_ok(
        '{"alert": "payment_failed", "alert_key": "payment_failed:in_1Test"}') $$,
   '23505', null,
   'an alert to the operator is claimed once'
+);
+
+insert into public.subscription_changes (organization_id, source, change, details)
+values ('11111111-0000-4000-8000-000000000001', 'stripe', 'customer_notified',
+  '{"notice": "payment_failed", "notice_key": "payment_failed:in_1Test"}');
+
+select throws_ok(
+  $$ insert into public.subscription_changes (organization_id, source, change, details)
+     values ('11111111-0000-4000-8000-000000000001', 'stripe', 'customer_notified',
+       '{"notice": "payment_failed", "notice_key": "payment_failed:in_1Test"}') $$,
+  '23505', null,
+  'a billing payment email to the customer is claimed once'
 );
 
 select * from finish();

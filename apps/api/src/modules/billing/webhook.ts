@@ -9,6 +9,7 @@ import { ApiError, errorMessage } from '../../lib/errors';
 import { later } from '../../lib/later';
 import { handleChargeRefunded, handleInvoicePaid } from './invoices';
 import { type BillingAlerts, billingAlerts, type PaymentNextStep } from './operator-alerts';
+import { type BillingPaymentNotices, billingPaymentNotices } from './payment-notices';
 import { findSubscriptionByCustomer, recordChange } from './store';
 import {
   idOf,
@@ -28,6 +29,7 @@ type Handling = {
   catalogue: StripeCatalogue;
   event: Stripe.Event;
   alerts: BillingAlerts;
+  notices: BillingPaymentNotices;
   delivery: { eventId: string; redelivered: boolean };
 };
 
@@ -60,6 +62,13 @@ async function syncById(handling: Handling, subscriptionId: string, failedAt?: D
         livemode: handling.access.livemode,
       },
       accessUntil: row.access_until,
+    });
+    handling.notices.notify({
+      kind: 'subscription_canceled_unpaid',
+      organizationId: row.organization_id,
+      subscriptionId: subscription.id,
+      accessUntil: row.access_until,
+      invoiceEmail: row.invoice_email,
     });
   }
   return { row, subscription };
@@ -99,13 +108,19 @@ async function paymentFailed(handling: Handling, invoice: Stripe.Invoice) {
   const { accountId } = handling.catalogue;
   const organizationId = row.organization_id;
   const accessUntil = row.status === 'past_due' ? row.access_until : null;
+  const reason = invoice.billing_reason === 'subscription_update' ? 'change' : 'renewal';
+  const invoiceEmail = row.invoice_email;
+  let invoiceRead: Promise<Stripe.Invoice | null> | null = null;
+  const openInvoice = () =>
+    (invoiceRead ??= stripe.invoices
+      .retrieve(invoice.id, { expand: ['payments.data.payment.payment_intent'] })
+      .then((current) => (current.status === 'open' ? current : null)));
+
   handling.alerts.notify(async () => {
     // The event's copy is as it was when sent: the browser may have paid it since, and Stripe
     // numbers an invoice only once it is finalized.
-    const current = await stripe.invoices.retrieve(invoice.id, {
-      expand: ['payments.data.payment.payment_intent'],
-    });
-    if (current.status !== 'open') return null;
+    const current = await openInvoice();
+    if (!current) return null;
     return {
       kind: 'payment_failed',
       organizationId,
@@ -115,6 +130,23 @@ async function paymentFailed(handling: Handling, invoice: Stripe.Invoice) {
       next: nextStep(current),
     };
   });
+  if (row.status !== 'canceled') {
+    handling.notices.notify(async () => {
+      const current = await openInvoice();
+      if (!current || current.amount_due <= 0) return null;
+      return {
+        kind: 'payment_failed',
+        organizationId,
+        invoiceId: current.id,
+        reason,
+        amountCents: current.amount_due,
+        currency: current.currency,
+        accessUntil,
+        nextStep: nextStep(current) ?? 'none',
+        invoiceEmail,
+      };
+    });
+  }
 }
 
 async function paymentActionRequired(handling: Handling, invoice: Stripe.Invoice) {
@@ -247,9 +279,11 @@ export async function stripeWebhook(c: Context<ApiEnv>) {
 
   try {
     const catalogue = await stripeCatalogue(access);
-    const alerts = billingAlerts(c.env, db, (work) => later(c, work));
+    const scheduleLater = (work: Promise<unknown>) => later(c, work);
+    const alerts = billingAlerts(c.env, db, scheduleLater);
+    const notices = billingPaymentNotices(c.env, db, scheduleLater);
     const delivery = { eventId: event.id, redelivered: claimed === 'retry' };
-    await handleEvent({ env: c.env, db, access, catalogue, event, alerts, delivery });
+    await handleEvent({ env: c.env, db, access, catalogue, event, alerts, notices, delivery });
   } catch (error) {
     const message = errorMessage(error);
     console.error(`Stripe event ${event.id} (${event.type}) failed: ${message}`);

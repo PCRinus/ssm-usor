@@ -1,4 +1,6 @@
 import {
+  type BillingPaymentNoticeEmail,
+  billingPaymentNoticeEmailSchema,
   type EmployeesOverStepNoticeEmail,
   employeesOverStepNoticeEmailSchema,
   type ExtrasNoticeEmail,
@@ -36,6 +38,9 @@ import {
 } from '@ssm-usor/contracts/mail';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 
+import BillingPaymentNotice, {
+  subject as billingPaymentNoticeSubject,
+} from './emails/billing-payment-notice';
 import EmployeesOverStepNotice, {
   subject as employeesOverStepNoticeSubject,
 } from './emails/employees-over-step-notice';
@@ -228,6 +233,16 @@ export class Mail extends WorkerEntrypoint<MailEnv> implements MailService {
       to,
       subject: extrasNoticeSubject(notice),
       body: <ExtrasNotice {...notice} />,
+    });
+  }
+
+  async sendBillingPaymentNotice(input: BillingPaymentNoticeEmail): Promise<MailReceipt> {
+    const { to, ...notice } = billingPaymentNoticeEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: billingPaymentNoticeSubject(notice),
+      body: <BillingPaymentNotice {...notice} />,
     });
   }
 }

@@ -201,6 +201,7 @@ function compareField(actual: unknown, expected: string) {
 
 function matchesCondition(row: Row, key: string, value: string) {
   if (value === 'is.null') return row[key] === null || row[key] === undefined;
+  if (value === 'not.is.null') return row[key] !== null && row[key] !== undefined;
   if (value.startsWith('eq.')) return String(row[key]) === value.slice(3);
   if (
     value.startsWith('lt.') ||
@@ -322,6 +323,18 @@ function database(fake: Fake, call: Call, headers: Headers) {
           return json({ code: '23505', message: 'duplicate key', details: null, hint: null }, 409);
         }
       }
+      if (table === 'subscription_changes' && row.change === 'customer_notified') {
+        const noticeKey = (row.details as Row).notice_key;
+        if (
+          rows.some(
+            (existing) =>
+              existing.change === 'customer_notified' &&
+              (existing.details as Row).notice_key === noticeKey
+          )
+        ) {
+          return json({ code: '23505', message: 'duplicate key', details: null, hint: null }, 409);
+        }
+      }
       if (table === 'subscription_changes' && row.source === 'stripe') {
         const details = row.details as Row | undefined;
         const stripeEvent = details?.stripe_event;
@@ -383,6 +396,7 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
       organizations: [
         {
           id: organizationId,
+          name: 'Prevenție Activă SRL',
           legal_name: 'Prevenție Activă SRL',
           cui: '12345678',
           trade_register_number: 'J12/345/2020',

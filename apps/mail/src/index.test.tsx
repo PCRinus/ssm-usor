@@ -1,6 +1,7 @@
 import type { MailReceipt } from '@ssm-usor/contracts/mail';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import BillingPaymentNotice from './emails/billing-payment-notice';
 import EmployeesOverStepNotice from './emails/employees-over-step-notice';
 import ExtrasNotice from './emails/extras-notice';
 import OrganizationInvitation from './emails/organization-invitation';
@@ -377,6 +378,37 @@ const cases: { method: keyof Mail; send: (mail: Mail) => Promise<MailReceipt>; e
             used={80}
             limit={100}
             periodEnd="2026-12-01T08:00:00.000Z"
+            subscriptionUrl="https://app.ssmusor.ro/organizatie/abonament"
+          />
+        ),
+      },
+    },
+    {
+      method: 'sendBillingPaymentNotice',
+      send: (mail) =>
+        mail.sendBillingPaymentNotice({
+          to,
+          kind: 'payment_failed',
+          organizationName: 'Prevenire Plus SRL',
+          reason: 'renewal',
+          amountCents: 18029,
+          currency: 'eur',
+          accessUntil: '2026-12-25',
+          nextStep: 'retry',
+          subscriptionUrl: 'https://app.ssmusor.ro/organizatie/abonament',
+        }),
+      email: {
+        to,
+        subject: 'Plata pentru reînnoirea abonamentului SSM Ușor nu a reușit',
+        body: (
+          <BillingPaymentNotice
+            kind="payment_failed"
+            organizationName="Prevenire Plus SRL"
+            reason="renewal"
+            amountCents={18029}
+            currency="eur"
+            accessUntil="2026-12-25"
+            nextStep="retry"
             subscriptionUrl="https://app.ssmusor.ro/organizatie/abonament"
           />
         ),

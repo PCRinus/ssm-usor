@@ -243,6 +243,45 @@ export const extrasNoticeEmailSchema = z.object({
 
 export type ExtrasNoticeEmail = z.infer<typeof extrasNoticeEmailSchema>;
 
+const billingPaymentNoticeBase = {
+  to: z.email(),
+  organizationName: z.string().trim().min(2).max(200),
+  /** The Abonament tab in the SPA. */
+  subscriptionUrl: z.url(),
+};
+
+/**
+ * Tells an organization's owner (and invoice email, if distinct) when a renewal or plan-change
+ * payment fails, a few days before full access ends, or when Stripe cancels the subscription
+ * after failed retries (ADR 029).
+ */
+export const billingPaymentNoticeEmailSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...billingPaymentNoticeBase,
+    kind: z.literal('payment_failed'),
+    reason: z.enum(['renewal', 'change']),
+    // Amount due in minor units (cents), VAT included.
+    amountCents: z.int().min(1),
+    currency: z.string().trim().length(3),
+    // Romanian calendar day full access ends (14 days from first failure); null when not past due.
+    accessUntil: z.iso.date().nullable(),
+    nextStep: z.enum(['retry', 'confirmation', 'none']),
+  }),
+  z.object({
+    ...billingPaymentNoticeBase,
+    kind: z.literal('payment_failed_reminder'),
+    accessUntil: z.iso.date(),
+  }),
+  z.object({
+    ...billingPaymentNoticeBase,
+    kind: z.literal('subscription_canceled_unpaid'),
+    // Romanian calendar day full access ends (or ended); 30 days of read-only follow it.
+    accessUntil: z.iso.date().nullable(),
+  }),
+]);
+
+export type BillingPaymentNoticeEmail = z.infer<typeof billingPaymentNoticeEmailSchema>;
+
 /** `id` is the provider's message id, or null when the email was only logged. */
 export type MailReceipt = { id: string | null };
 
@@ -268,4 +307,5 @@ export interface MailService {
   sendSmsUsageNotice(input: SmsUsageNoticeEmail): Promise<MailReceipt>;
   sendEmployeesOverStepNotice(input: EmployeesOverStepNoticeEmail): Promise<MailReceipt>;
   sendExtrasNotice(input: ExtrasNoticeEmail): Promise<MailReceipt>;
+  sendBillingPaymentNotice(input: BillingPaymentNoticeEmail): Promise<MailReceipt>;
 }

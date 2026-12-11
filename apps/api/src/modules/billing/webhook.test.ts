@@ -1,3 +1,4 @@
+import type { BillingPaymentNoticeEmail, MailService } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app';
@@ -2023,6 +2024,241 @@ describe('POST /billing/stripe-webhook', () => {
 
         expect(row(fake)).toMatchObject({ status: 'canceled' });
         expect(discordPosts(fake)).toEqual([]);
+      });
+    });
+
+    describe('customer payment emails', () => {
+      const failed = (id: string, overrides: Record<string, unknown> = {}) => ({
+        id,
+        type: 'invoice.payment_failed',
+        data: {
+          object: {
+            ...paidInvoice({ status: 'open', number: 'YZSR1GVQ-0031', amount_due: 18029 }),
+            id: 'in_1Open',
+            ...overrides,
+          },
+        },
+      });
+      const deleted = (reason: string) => () => ({
+        ...stripeSubscription({ status: 'canceled', choice: pro, endedAt: now() }),
+        cancellation_details: { reason, comment: null, feedback: null },
+      });
+      const notices = (fake: Fake) =>
+        changes(fake).filter((change) => change.change === 'customer_notified');
+
+      function withMail(baseBindings = env) {
+        const sent: BillingPaymentNoticeEmail[] = [];
+        const sendBillingPaymentNotice = vi.fn(async (input: BillingPaymentNoticeEmail) => {
+          sent.push(input);
+          return { id: `msg_${sent.length}` };
+        });
+        const mail = { sendBillingPaymentNotice } as unknown as MailService;
+        return { bindings: { ...baseBindings, MAIL: mail }, sent, sendBillingPaymentNotice };
+      }
+
+      it('emails the owner and distinct invoice_email once per failed renewal, not on Stripe retries', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(
+          paidRow(pro, { invoice_email: 'contabilitate@example.ro' })
+        );
+        fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        const { bindings, sent } = withMail();
+
+        await deliver(failed('evt_mail_fail1'), bindings);
+        await deliver(failed('evt_mail_fail2'), bindings);
+
+        const until = romanianDay(row(fake).access_until as string);
+        expect(sent).toEqual([
+          {
+            kind: 'payment_failed',
+            to: owner.email,
+            organizationName: 'Prevenție Activă SRL',
+            reason: 'renewal',
+            amountCents: 18029,
+            currency: 'eur',
+            accessUntil: until,
+            nextStep: 'retry',
+            subscriptionUrl: 'https://app.example.ro/organizatie/abonament',
+          },
+          {
+            kind: 'payment_failed',
+            to: 'contabilitate@example.ro',
+            organizationName: 'Prevenție Activă SRL',
+            reason: 'renewal',
+            amountCents: 18029,
+            currency: 'eur',
+            accessUntil: until,
+            nextStep: 'retry',
+            subscriptionUrl: 'https://app.example.ro/organizatie/abonament',
+          },
+        ]);
+        expect(notices(fake)).toEqual([
+          expect.objectContaining({
+            source: 'stripe',
+            change: 'customer_notified',
+            details: {
+              notice: 'payment_failed',
+              stripe_invoice: 'in_1Open',
+              notice_key: 'payment_failed:in_1Open',
+            },
+          }),
+        ]);
+      });
+
+      it('deduplicates invoice_email case-insensitively and shares one Stripe invoice read with Discord alerts', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro, { invoice_email: owner.email.toUpperCase() }));
+        fake.stripe['GET /v1/invoices/in_1Open'] = () => unpaidInvoice('requires_action', null);
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        const { bindings, sent } = withMail(alerting);
+
+        await deliver(failed('evt_shared_read'), bindings);
+
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+          kind: 'payment_failed',
+          to: owner.email,
+          nextStep: 'confirmation',
+        });
+        expect(discordPosts(fake)).toHaveLength(1);
+        expect(
+          fake.calls.filter((call) => call.url.pathname === '/v1/invoices/in_1Open')
+        ).toHaveLength(1);
+      });
+
+      it('emails a failed plan change without pending_update and omits accessUntil while active', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/invoices/in_1Open'] = () =>
+          unpaidInvoice('requires_payment_method', null);
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'active', choice: pro, latestInvoice: 'in_1Open' });
+        const { bindings, sent } = withMail();
+
+        await deliver(
+          failed('evt_mail_change', { billing_reason: 'subscription_update' }),
+          bindings
+        );
+
+        expect(sent).toEqual([
+          expect.objectContaining({
+            kind: 'payment_failed',
+            reason: 'change',
+            accessUntil: null,
+            nextStep: 'none',
+          }),
+        ]);
+      });
+
+      it('skips subscription_create, browser-confirmed pending_update changes, and already-paid invoices', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        const { bindings, sent } = withMail();
+
+        await deliver(
+          failed('evt_skip_create', { billing_reason: 'subscription_create' }),
+          bindings
+        );
+
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({
+            choice: pro,
+            latestInvoice: 'in_1Open',
+            pendingUpdate: { expires_at: now() + day, subscription_items: [] },
+          });
+        await deliver(
+          failed('evt_skip_pending', { billing_reason: 'subscription_update' }),
+          bindings
+        );
+
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ choice: pro, latestInvoice: 'in_1Open' });
+        fake.stripe['GET /v1/invoices/in_1Open'] = () =>
+          unpaidInvoice('succeeded', null, { status: 'paid' });
+        await deliver(failed('evt_skip_paid', { billing_reason: 'subscription_update' }), bindings);
+
+        expect(sent).toEqual([]);
+        expect(notices(fake)).toEqual([]);
+      });
+
+      it('never fails the webhook when mail sending fails and releases the claim for a retry', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/invoices/in_1Open'] = retrying;
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        const { bindings, sent, sendBillingPaymentNotice } = withMail();
+        sendBillingPaymentNotice.mockRejectedValueOnce(new Error('Resend unavailable'));
+
+        const first = await deliver(failed('evt_mail_err1'), bindings);
+        expect(first.status).toBe(200);
+        expect(notices(fake)).toEqual([]);
+
+        const second = await deliver(failed('evt_mail_err2'), bindings);
+        expect(second.status).toBe(200);
+        expect(sent).toHaveLength(1);
+        expect(notices(fake)).toHaveLength(1);
+      });
+
+      it('emails once when Stripe cancels a subscription for failed payments, ignoring owner cancellations', async () => {
+        const fake = createFake();
+        const until = new Date(Date.now() + 2 * day * 1000).toISOString();
+        fake.tables.subscriptions!.push(
+          paidRow(pro, {
+            status: 'past_due',
+            access_until: until,
+            invoice_email: 'facturi@example.ro',
+          })
+        );
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = deleted('payment_failed');
+        const { bindings, sent } = withMail();
+
+        await Promise.all([
+          deliver(subscriptionEvent('customer.subscription.deleted', 'evt_mail_del1'), bindings),
+          deliver(subscriptionEvent('customer.subscription.updated', 'evt_mail_del2'), bindings),
+        ]);
+
+        expect(sent).toEqual([
+          {
+            kind: 'subscription_canceled_unpaid',
+            to: owner.email,
+            organizationName: 'Prevenție Activă SRL',
+            accessUntil: romanianDay(until),
+            subscriptionUrl: 'https://app.example.ro/organizatie/abonament',
+          },
+          {
+            kind: 'subscription_canceled_unpaid',
+            to: 'facturi@example.ro',
+            organizationName: 'Prevenție Activă SRL',
+            accessUntil: romanianDay(until),
+            subscriptionUrl: 'https://app.example.ro/organizatie/abonament',
+          },
+        ]);
+        expect(notices(fake)).toEqual([
+          expect.objectContaining({
+            details: {
+              notice: 'subscription_canceled_unpaid',
+              stripe_subscription: 'sub_1Test',
+              notice_key: 'canceled_unpaid:sub_1Test',
+            },
+          }),
+        ]);
+
+        const fakeOwnerCancel = createFake();
+        fakeOwnerCancel.tables.subscriptions!.push(paidRow(pro));
+        fakeOwnerCancel.stripe['GET /v1/subscriptions/sub_1Test'] =
+          deleted('cancellation_requested');
+        const ownerCancelMail = withMail();
+
+        await deliver(
+          subscriptionEvent('customer.subscription.deleted', 'evt_owner_cancel'),
+          ownerCancelMail.bindings
+        );
+
+        expect(ownerCancelMail.sent).toEqual([]);
       });
     });
   });
