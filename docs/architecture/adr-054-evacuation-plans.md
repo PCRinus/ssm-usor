@@ -51,14 +51,13 @@ The editor lives in a standalone workspace package with zero auth, Supabase or A
   - The legend prints only the symbols actually placed on the plan (plus evacuation routes, posting point and lift prohibition when active).
   - A live non-blocking checklist flags missing exits, missing green routes, missing posting point, missing assembly point, a lift on the plan with lift prohibition turned off, and (in-app) unplaced fire-safety means from the workplace inventory.
 
-### 2. Four print-ready vector poster layouts and multi-wall rotation
+### 2. Three print-ready vector poster layouts and multi-wall rotation
 
-All four layouts render from the same scene JSON in **A3 landscape** (default for levels/corridors) or **A4 portrait** (rooms/accommodation doors):
+All three layouts render from the same scene JSON in **A3 landscape** (default for levels/corridors) or **A4 portrait** (rooms/accommodation doors):
 
-1. **Cadru românesc (3 coloane — Incendiu + Cutremur, default):** the ubiquitous Romanian wall frame — red left column (_Prevenirea incendiilor_, _În caz de incendiu_), blue emergency strip (`112` + company/workplace/level, omitting dead legacy `928`/`929` shortcodes) + map + compact legend + approval strip in the center, green/navy right column (_Evacuare de urgență_, _În caz de cutremur_). Includes a RO / RO+EN bilingual toggle with clean English and adapts the smoking rule from the client record in-app.
+1. **Cadru românesc (3 coloane — Incendiu + Cutremur, default):** the ubiquitous Romanian wall frame — red left column (_Prevenirea incendiilor_, _În caz de incendiu_), blue emergency strip (`112` + company/workplace/level, omitting dead legacy `928`/`929` shortcodes) + map + compact legend + optional approval strip in the center, green/navy right column (_Evacuare de urgență_, _În caz de cutremur_). Includes a RO / RO+EN bilingual toggle with clean English and adapts the smoking rule from the client record in-app.
 2. **SR ISO 23601:** safety-green top banner, ~72% map frame, right sidebar with legend, fire instructions and automatic lift prohibition banner.
-3. **Instituțional simplu:** company header left, `APROBAT` block top-right, map centered, legend and instructions across the bottom.
-4. **Doar schița (pentru panou PVC cu buzunar):** clean floor schematic with header and assembly point alone, for clients who already own pre-printed PVC evacuation boards with transparent A4 pockets.
+3. **Doar schița (pentru panou PVC cu buzunar):** clean floor schematic with header and assembly point alone, for clients who already own pre-printed PVC evacuation boards with transparent A4 pockets.
 
 **Multiple posting points per floor.** One floor plan can hold multiple named posting points (`Afiș 1 — Recepție (0°)`, `Afiș 2 — Hol Nord (180°)`). On export, each posting point generates its own poster page with the floor schematic rotated by `(360 - facing) % 360` so left and right on the paper match the building for a viewer facing that wall, while room labels and ISO pictograms counter-rotate to stay upright.
 
@@ -72,7 +71,7 @@ The public experience splits into two distinct surfaces:
 2. **Full-screen public editor (`app.ssmusor.ro/plan-de-evacuare`):** a public, unauthenticated lazy-loaded route in `apps/app` alongside [contract.tsx](../../apps/app/src/routes/contract.tsx) (outside `_authenticated.tsx`), using a minimal single top bar so 100% of the viewport goes to the canvas.
    - Silently auto-saves the working draft in `localStorage` with a quiet _„Salvat local”_ cue and a **„Resetează planul”** button. No `.json` export/import controls are shown to end users.
    - **Same-origin handoff:** because the public editor shares origin with `app.ssmusor.ro`, a visitor who clicks _„Salvează în SSM Ușor”_ and creates a trial account keeps their `localStorage` draft straight into onboarding/a client; an already-signed-in member automatically gets a _„Salvează la un client”_ action.
-   - **Generous, zero-cost gating:** full drawing, trace underlay, all four poster layouts, and A3/A4 vector PDF export for **1 posting point** are completely free without signup, carrying a subtle colophon line (_„Realizat cu ssmusor.ro”_) in the footer. Account/trial unlocks: unbranded PDF export, saving per client/workplace/level, synced _Mijloace de apărare_ checklist, batch multi-posting-point rotated PDF export, written Anexa nr. 2, and AI assistance. Optional non-blocking email-capture levers remain parked in #1430.
+   - **Generous, zero-cost gating:** full drawing, trace underlay, all three poster layouts, and A3/A4 vector PDF export for **1 posting point** are completely free without signup, carrying a subtle colophon line (_„Realizat cu ssmusor.ro”_) in the footer. Account/trial unlocks: unbranded PDF export, saving per client/workplace/level, synced _Mijloace de apărare_ checklist, batch multi-posting-point rotated PDF export, written Anexa nr. 2, and AI assistance. Optional non-blocking email-capture levers remain parked in #1430.
 
 ### 4. In-app fire-safety set integration (conditional / opt-in per workplace)
 
@@ -117,7 +116,7 @@ Because the scene is a compact semantic JSON object rather than raw vector paths
 
 1. **This ADR and glossary in `CONTEXT.md`.**
 2. **Phase 1 — Shared editor package & two-page public launch:**
-   - `packages/evacuation-plan`: Zod scene schema, verified public-domain ISO 7010 SVG library + Romanian technical symbols, 3-zone schematic editor (drag-to-draw & auto-finish green routes, 4-corner resize, wall-snapping openings, trace underlay, search + frequency-ordered categories, OS-aware shortcuts & context menu), live OMAI 163/2007 & ISO 23601 checks, all 4 A3/A4 poster layouts, client-side vector PDF export.
+   - `packages/evacuation-plan`: Zod scene schema, verified public-domain ISO 7010 SVG library + Romanian technical symbols, 3-zone schematic editor (drag-to-draw & auto-finish green routes, 4-corner resize, wall-snapping openings, trace underlay, search + frequency-ordered categories, OS-aware shortcuts & context menu), live OMAI 163/2007 & ISO 23601 checks, all 3 A3/A4 poster layouts, client-side vector PDF export.
    - In parallel once the package API is set:
      - public route `app.ssmusor.ro/plan-de-evacuare` in `apps/app` (`localStorage` auto-save, reset, 1-pin free export with subtle colophon, same-origin handoff);
      - static marketing & SEO landing page `ssmusor.ro/plan-de-evacuare/` in `apps/marketing` (opening the editor in a new tab).

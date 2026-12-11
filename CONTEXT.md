@@ -240,7 +240,7 @@ The vocabulary of SSM Ușor. One product, one vocabulary: code, documentation, i
 
 **Posting point** (_punct de afișare_): one "Vă aflați aici" location placed on an evacuation plan together with the viewer's facing direction (0°, 90°, 180°, 270°), from which the poster rotates the schematic so left and right on the wall match the building while keeping labels and pictograms upright. One floor plan produces one poster page per posting point. ADR 054. Avoid: pin (in what members read), marker.
 
-**Poster layout** (_model de afiș_): the print frame wrapped around an evacuation plan's floor schematic: the three-column Romanian frame (fire prevention, fire response, 112, evacuation and earthquake, Romanian or bilingual), the SR ISO 23601 layout, the simple institutional frame, or the schematic alone for a pre-printed PVC pocket. ADR 054. Avoid: template, which is a Word file of the document engine.
+**Poster layout** (_model de afiș_): the print frame wrapped around an evacuation plan's floor schematic: the three-column Romanian frame (fire prevention, fire response, 112, evacuation and earthquake, Romanian or bilingual), the SR ISO 23601 layout, or the schematic alone for a pre-printed PVC pocket. ADR 054. Avoid: template, which is a Word file of the document engine.
 
 **Client file** (_fișier_): a file about a client that the app did not write: uploaded, named, downloaded, deleted. Has no revisions and no type. An owner can keep one **for owners only**. A lead has them too. One can belong to an employee, such as the photograph of a paper training sheet, shown on their page only; the client's own list holds the files of no employee (ADR 021). ADR 013. Avoid: document, which the app generates and issues, and attachment.
 
