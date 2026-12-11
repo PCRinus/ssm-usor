@@ -18,7 +18,10 @@ const slabs = [
 export function AuthBackdrop() {
   const latticeId = useId();
   return (
-    <div aria-hidden="true" className="auth-backdrop pointer-events-none absolute inset-0">
+    <div
+      aria-hidden="true"
+      className="auth-backdrop pointer-events-none absolute inset-0 overflow-clip"
+    >
       <svg className="auth-backdrop-lattice absolute inset-0 size-full">
         <defs>
           <pattern id={latticeId} width="56" height="28" patternUnits="userSpaceOnUse">

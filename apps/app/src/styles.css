@@ -20,7 +20,7 @@
 
   body {
     min-width: 320px;
-    min-height: 100vh;
+    min-height: 100svh;
   }
 }
 
@@ -74,7 +74,8 @@ tr[data-pointed] {
   }
 }
 
-.auth-backdrop {
+.auth-backdrop,
+body:has(.auth-backdrop) {
   background: color-mix(in srgb, var(--brand-forest) 4%, var(--muted));
 }
 

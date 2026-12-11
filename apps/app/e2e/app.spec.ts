@@ -39,3 +39,44 @@ test('direct dashboard navigation redirects signed-out users to login', async ({
   await expect(page).toHaveURL(/\/autentificare$/);
   await expect(page.getByTestId('login-page')).toBeVisible();
 });
+
+test('login frame does not scroll into clipped backdrop overflow on validation error', async ({
+  page,
+}) => {
+  await page.goto('/autentificare');
+  const main = page.getByTestId('login-page');
+  await expect(main).toBeVisible();
+
+  await page.getByTestId('login-email').fill('ana.popescu@atelier-nord.ro');
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('login-password')).toHaveAttribute('aria-invalid', 'true');
+  // Mimics useRevealErrors scrolling an auth error near the bottom of the form into view.
+  await page
+    .getByTestId('login-submit')
+    .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
+  const geometry = await main.evaluate((el) => {
+    const backdrop = el.querySelector<HTMLElement>('.auth-backdrop');
+    const mainRect = el.getBoundingClientRect();
+    const backdropRect = backdrop?.getBoundingClientRect();
+    return {
+      scrollTop: el.scrollTop,
+      scrollLeft: el.scrollLeft,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      backdropTop: backdropRect ? Math.round(backdropRect.top) : null,
+      backdropBottom: backdropRect ? Math.round(backdropRect.bottom) : null,
+      mainTop: Math.round(mainRect.top),
+      mainBottom: Math.round(mainRect.bottom),
+    };
+  });
+
+  expect(geometry.scrollTop).toBe(0);
+  expect(geometry.scrollLeft).toBe(0);
+  expect(geometry.scrollHeight).toBe(geometry.clientHeight);
+  expect(geometry.scrollWidth).toBe(geometry.clientWidth);
+  expect(geometry.backdropTop).toBe(geometry.mainTop);
+  expect(geometry.backdropBottom).toBe(geometry.mainBottom);
+});
