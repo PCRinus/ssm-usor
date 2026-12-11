@@ -1580,6 +1580,13 @@ describe('training sheet fields on employees (ADR 021)', () => {
     });
     expect((await put(sheetBody)).status).toBe(200);
     expect(sent('PATCH')).toMatchObject({ workplace_id: workplaceId, commute_minutes: 35 });
+
+    mockUpstream({
+      employees: () => Response.json(employeeRow),
+      workplaces: () => Response.json({ id: workplaceId, office_has_activity: true }),
+    });
+    expect((await put({ ...sheetBody, commuteMinutes: 0 })).status).toBe(200);
+    expect(sent('PATCH')).toMatchObject({ commute_minutes: 0 });
   });
 
   it.each([
@@ -1589,7 +1596,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
     [{ ...body, authorizations: 'x'.repeat(501) }, 'authorizations'],
     [{ ...body, commuteRoute: 'x'.repeat(1001) }, 'commuteRoute'],
     [{ ...body, commuteRoute: '   ' }, 'commuteRoute'],
-    [{ ...body, commuteMinutes: 0 }, 'commuteMinutes'],
+    [{ ...body, commuteMinutes: -1 }, 'commuteMinutes'],
     [{ ...body, commuteMinutes: 601 }, 'commuteMinutes'],
     [{ ...body, commuteMinutes: 12.5 }, 'commuteMinutes'],
   ])('rejects an invalid sheet field before touching the database: %j', async (payload, path) => {

@@ -72,7 +72,7 @@ def splittable_body_row(match):
     return re.sub(r'<w:cantSplit\b[^>]*/>', '', row).replace('<w:trPr></w:trPr>', '')
 
 
-def let_rows_flow(path):
+def let_rows_flow(path, loop='{{#riskZones.zones}}'):
     # A row forced onto the next page can leave the first page with only the hand-over block.
     with zipfile.ZipFile(path) as archive:
         entries = [(item, archive.read(item.filename)) for item in archive.infolist()]
@@ -81,7 +81,7 @@ def let_rows_flow(path):
             if item.filename == 'word/document.xml':
                 xml = data.decode('utf8')
                 for start, end in reversed(list(top_level_tables(xml))):
-                    if '{{#riskZones.zones}}' in xml[start:end]:
+                    if loop in xml[start:end]:
                         table = edit_properties(xml[start:end], 'tblPr', lambda inner: put(
                             inner, 'tblCaption', FLOWING_ROWS, TBL_PR_ORDER))
                         table = re.sub(r'<w:tr\b(?:(?!</w:tr>).)*</w:tr>', splittable_body_row,

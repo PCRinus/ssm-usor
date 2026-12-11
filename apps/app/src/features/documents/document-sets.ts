@@ -91,5 +91,7 @@ export const documentSetCopy = {
   }
 >;
 
-export const builtFromDataNote =
-  'Se generează din datele clientului; o regulă a unui post se adaugă prin instrucțiunile proprii.';
+export const builtFromDataNote = (typeKey: string) =>
+  typeKey === 'risk_factor_sheets'
+    ? 'Se generează din datele clientului; o fișă se schimbă din pagina postului și din datele locului de muncă.'
+    : 'Se generează din datele clientului; o regulă a unui post se adaugă prin instrucțiunile proprii.';

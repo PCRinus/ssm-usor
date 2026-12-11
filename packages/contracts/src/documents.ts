@@ -7,7 +7,7 @@ import { riskEvaluationKindSchema } from './risk-evaluations';
 /**
  * The built-in documents of the occupational safety set, in the order of the provider's pack.
  * Mirrors the manifest of `packages/document-engine/templates`. Documents 9.2 (ADR 045), 13
- * (ADR 046) and 14 (ADR 023) are ours, not the provider's.
+ * (ADR 046) and 15 (ADR 023) are ours, not the provider's.
  */
 export const documentTypeKeys = [
   'cover_decisions',
@@ -35,6 +35,7 @@ export const documentTypeKeys = [
   'employer_briefing',
   'control_regulation',
   'ssm_duties',
+  'risk_factor_sheets',
   'signing_regulation_annex',
 ] as const;
 
@@ -200,6 +201,8 @@ export const occupationalSafetyDocumentTitles = {
   control_regulation: 'Regulament intern privind controlul propriu',
   ssm_duties:
     'Atribuții și răspunderi în domeniul securității și sănătății în muncă – anexe la fișele posturilor',
+  risk_factor_sheets:
+    'Lista locurilor de muncă cu riscuri profesionale și fișele de identificare a factorilor de risc profesional',
   signing_regulation_annex:
     'Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor',
 } as const satisfies Record<DocumentTypeKey, string>;
@@ -274,7 +277,8 @@ export const occupationalSafetyDocumentNumbers = {
   employer_briefing: '11.1',
   control_regulation: '12',
   ssm_duties: '13',
-  signing_regulation_annex: '14',
+  risk_factor_sheets: '14',
+  signing_regulation_annex: '15',
 } as const satisfies Record<DocumentTypeKey, string>;
 
 /** Held to the fire-safety manifest by a test. */
@@ -452,6 +456,14 @@ export const missingDocumentData = [
   'risk_zones.decided',
   // Only for 9.2: a zone that would print no measures, from its current linked factors or its own.
   'risk_zones.measures',
+  // Only for document 14 (ADR 048): a current position with a question of its sheet unanswered.
+  'risk_factor_sheets.positions',
+  // Only for document 14: a workplace its sheets describe with a question unanswered, or none.
+  'risk_factor_sheets.workplaces',
+  // Only for document 14, whose header prints them: a registered office without its county,
+  // locality or street, and the contact's phone.
+  'client.address',
+  'client.phone',
   'fire.trainingSchedule',
   'fire.smokingPolicy',
   'fire.waste',
@@ -513,6 +525,9 @@ export const documentDataHints = [
   // Without the organization's risk evaluator, decision 1.2 and the risk assessment name the
   // member who generates as the coordinator of the evaluation (ADR 015, amendment of 2026-10-22).
   'provider.riskEvaluator',
+  // A post exposed to ionizing radiation prints the special part of document 14 blank: it is
+  // filled in by hand from the worker's dosimetry record before signing (ADR 048).
+  'risk_factor_sheets.ionizing_radiation',
 ] as const;
 
 export const documentDataHintSchema = z.enum(documentDataHints);
@@ -563,6 +578,12 @@ export const documentReadinessResponseSchema = z.object({
       missing: z.array(missingDocumentDataSchema).min(1),
     })
   ),
+  // What stands behind `risk_factor_sheets.*`: the positions and the workplaces with questions of
+  // the risk-factor sheets unanswered (ADR 048). Empty for the fire-safety set.
+  unansweredRiskSheets: z.object({
+    positions: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    workplaces: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  }),
   // The listed substances behind `fire.substances`, each with what the list 5.3 still needs;
   // empty for the occupational safety set.
   incompleteFireSubstances: z.array(
@@ -929,9 +950,14 @@ export const ssmDutyRoles = [
 
 export type SsmDutyRole = (typeof ssmDutyRoles)[number];
 
-// Document 13 is read back by the acknowledgement sheets, which print what its data built; a hand
-// edit would reach neither them nor a regeneration (ADR 046).
-export const nonEditableDocumentTypeKeys: readonly string[] = ['ssm_duties', 'accident_dossier'];
+// Documents 13 and 14 are read back from the data they printed, by the acknowledgement sheets
+// (ADR 046) and by each worker's copy of their post's sheet (ADR 048); a hand edit or an uploaded
+// file would reach neither them nor a regeneration.
+export const nonEditableDocumentTypeKeys: readonly string[] = [
+  'ssm_duties',
+  'risk_factor_sheets',
+  'accident_dossier',
+];
 
 export const isDocumentEditable = (typeKey: string) =>
   !nonEditableDocumentTypeKeys.includes(typeKey);

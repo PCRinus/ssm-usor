@@ -1,9 +1,9 @@
 import {
   commuteMeansLabels,
+  commuteMinutesRange,
   employeeImportValuesDiffer,
-  inMinutesRange,
+  inCommuteMinutesRange,
   isValidCnp,
-  minutesRange,
   parseCommuteMeansKey,
 } from '@ssm-usor/contracts';
 
@@ -80,9 +80,9 @@ export function fieldProblem(name: FieldName, value: string, initial = '') {
   if (
     name === 'commuteMinutes' &&
     text !== '' &&
-    !(/^\d+$/.test(text) && inMinutesRange(Number(text)))
+    !(/^\d+$/.test(text) && inCommuteMinutesRange(Number(text)))
   ) {
-    return `Scrie un număr de minute între ${minutesRange.min} și ${minutesRange.max}.`;
+    return `Scrie un număr de minute între ${commuteMinutesRange.min} și ${commuteMinutesRange.max}; 0 dacă nu face navetă.`;
   }
   if (name === 'cnp' && value !== initial && text !== '' && !isValidCnp(text)) {
     return 'CNP-ul nu e valid. Verifică cele 13 cifre.';

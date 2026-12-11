@@ -30,6 +30,7 @@ import {
   workplaceListItem,
 } from '@/test/records';
 import { replayedInput, replayedText } from '@/test/replay';
+import { riskSheetReads } from '@/test/risk-sheets';
 import { fullText } from '@/test/text';
 import { employeeTests } from '@/test/training-fixture';
 
@@ -232,6 +233,8 @@ function mockApi(
     if (url.pathname === `${employeesPath}/${sampleEmployee.id}/duties-acknowledgement`) {
       return Response.json(dutiesNotIssued);
     }
+    const riskSheet = riskSheetReads(url.pathname, init?.method);
+    if (riskSheet) return riskSheet;
     if (url.pathname === `${employeesPath}/${sampleEmployee.id}/training-sheets`) {
       return Response.json({
         ssm: { ready: true, missing: [], stored: false, sequences: [], versions: {} },
@@ -1340,7 +1343,21 @@ describe('training sheet fields on employees (ADR 021)', () => {
     });
   });
 
-  it('refuses a commute duration outside 1 to 600 minutes before contacting the API', async () => {
+  it('saves 0 minutes for a worker who does not commute', async () => {
+    mockApi();
+    mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
+    const user = userEvent.setup();
+    await screen.findByTestId('new-employee-page');
+    await fillRequired(user);
+    await user.type(screen.getByTestId('employee-commute-minutes'), '0');
+    await user.click(screen.getByTestId('employee-submit'));
+    await screen.findByTestId('employees-page');
+    expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
+      commuteMinutes: 0,
+    });
+  });
+
+  it('refuses a commute duration outside 0 to 600 minutes before contacting the API', async () => {
     mockApi();
     mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
     const user = userEvent.setup();
@@ -1349,7 +1366,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
     await user.type(screen.getByTestId('employee-commute-minutes'), '601');
     await user.click(screen.getByTestId('employee-submit'));
     expect((await screen.findByTestId('commuteMinutes-error')).textContent).toBe(
-      'Durata trebuie să fie între 1 și 600 de minute.'
+      'Durata trebuie să fie între 0 și 600 de minute.'
     );
     expect(requestsTo(employeesPath, 'POST')).toHaveLength(0);
   });

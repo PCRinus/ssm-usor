@@ -17,6 +17,7 @@ import type { ChangeEvent, ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import {
+  getGetRiskFactorSheetQueryKey,
   getListJobPositionsQueryKey,
   useCreateJobPosition,
   useUpdateJobPosition,
@@ -150,6 +151,10 @@ function JobPositionForm({
         await queryClient.invalidateQueries({
           predicate: ({ queryKey }) =>
             String(queryKey[0]).startsWith(`/clients/${clientId}/employees`),
+        });
+        // The sheet suggests answers from the post's activities.
+        await queryClient.invalidateQueries({
+          queryKey: getGetRiskFactorSheetQueryKey(clientId, position.id),
         });
       }
       savedToast(position ? 'Postul de lucru a fost salvat.' : 'Postul de lucru a fost adăugat.');

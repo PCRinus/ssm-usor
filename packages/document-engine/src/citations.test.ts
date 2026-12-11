@@ -284,6 +284,76 @@ describe('a reference', () => {
     ]);
   });
 
+  it.each([
+    ['după modelul din anexa nr. 3 la H.G. 355/2007, semnată', ['Anexa 3']],
+    ['cele din anexele nr. 1 și 2 din H.G. 1091/2006.', ['Anexa 1', 'Anexa 2']],
+    ['prevederile anexelor 1\u00a0–\u00a03 din H.G. 1048/2006.', ['Anexa 1', 'Anexa 2', 'Anexa 3']],
+    ['conținutul din anexa nr. 6 lit. A din H.G. 1425/2006', ['Anexa 6']],
+    ['anexa nr. 11 la normele metodologice aprobate prin H.G. 1425/2006', ['Anexa 11']],
+    ['Permisul de lucru cu foc (OMAI 163/2007, anexa 4).', ['Anexa 4']],
+    ['potrivit Ordinului 427/2002 – Anexa 2; pentru', ['Anexa 2']],
+    ['Ordinul 427/2002 – Anexele 2, 3', ['Anexa 2', 'Anexa 3']],
+  ])('names the annexes of its act: %s', (text, locators) => {
+    expect(references(text).map(({ article, locator }) => [article, locator])).toEqual(
+      locators.map((locator) => [null, locator])
+    );
+  });
+
+  it('keeps an annex to the act it belongs to, beside an article of the other', () => {
+    expect(
+      references('art. 8 din Legea 319/2006, anexa nr. 13 la H.G. 1425/2006').map(
+        ({ act, article, locator }) => [act, article, locator]
+      )
+    ).toEqual([
+      ['lege-319-2006', '8', null],
+      ['hg-1425-2006', null, 'Anexa 13'],
+    ]);
+    expect(
+      references('H.G. 971/2006 – Art. 2, 3, Anexele 1, 2 (cu completări), 4 – 5;').map(
+        ({ article, locator }) => article ?? locator
+      )
+    ).toEqual(['2', '3', 'Anexa 1', 'Anexa 2', 'Anexa 4', 'Anexa 5']);
+  });
+
+  it.each([
+    ['art. 8 din Legea 319/2006, anexele 1, 2 din H.G. 971/2006', ['Anexa 1', 'Anexa 2']],
+    ['art. 8 din Legea 319/2006, anexa nr. 6 lit. A din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6 lit. a din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6 lit. a) din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6, pct. 3 din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6 pct. 3 din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6, lit. a) din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6 lit. a) pct. 2 din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6, alin. (2) din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6 lit. a-c din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6, pct. 3.1 din H.G. 1425/2006', ['Anexa 6']],
+    [
+      'art. 8 din Legea 319/2006, anexele 1 – 3 lit. b și c din H.G. 1048/2006',
+      ['Anexa 1', 'Anexa 2', 'Anexa 3'],
+    ],
+    [
+      'art. 8 din Legea 319/2006, anexele 1 (cu modificări), 2 din H.G. 971/2006',
+      ['Anexa 1', 'Anexa 2'],
+    ],
+    [
+      'art. 8 din Legea 319/2006, anexele nr. 1 – 3 la H.G. 1048/2006',
+      ['Anexa 1', 'Anexa 2', 'Anexa 3'],
+    ],
+  ])("gives the previous act none of the next act's annexes: %s", (text, locators) => {
+    expect(references(text).map(({ act, article, locator }) => [act, article ?? locator])).toEqual([
+      ['lege-319-2006', '8'],
+      ...locators.map((locator) => [expect.any(String), locator]),
+    ]);
+  });
+
+  it.each([
+    'prezenta anexă, potrivit H.G. 1425/2006',
+    'pct. I din anexa la H.G. 600/2007',
+    'anexele la aceasta se aplică H.G. 1048/2006',
+  ])('has no annex where the sentence gives no number: %s', (text) => {
+    expect(references(text).map(({ locator }) => locator)).toEqual([null]);
+  });
+
   it('is counted once per paragraph for the same act and article', () => {
     expect(found('Legea 319/2006 și iar Legea 319/2006.')).toEqual([['lege-319-2006', null]]);
   });
@@ -383,6 +453,20 @@ describe("the built-in templates' citations", () => {
 
   const unresolved = acts.filter((act) => act.portalId === null).map((act) => act.name);
   if (unresolved.length) console.warn(`Legal acts without a portal page: ${unresolved.join(', ')}`);
+  // ADR 048: a sheet laid out on a form quotes no article, so only these mark document 14 for review.
+  it('name every unit document 14 rests on', () => {
+    const units = buildCitationIndex()
+      .citations.filter(({ file }) => file === '14_risk_factor_sheets.docx')
+      .map(({ act, article, locator }) => `${act} ${article ?? locator}`);
+    expect(units.sort()).toEqual([
+      'hg-355-2007 16',
+      'hg-355-2007 38',
+      'hg-355-2007 8',
+      'hg-355-2007 Anexa 2',
+      'hg-355-2007 Anexa 3',
+    ]);
+  });
+
   it('are the committed index, regenerated after every template change', () => {
     const committed = JSON.parse(readFileSync(new URL('citations.json', templatesUrl), 'utf8'));
     expect(committed, 'run pnpm --filter @ssm-usor/document-engine citations').toEqual(index);

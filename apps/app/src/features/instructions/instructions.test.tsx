@@ -12,6 +12,7 @@ import { bodiesOf, fetchMock, installFetchMock, mockApi, requestsTo } from '@/te
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
 import { clientId, clientRecord, jobPositionRecord, pageOf } from '@/test/records';
+import { riskSheetReads } from '@/test/risk-sheets';
 import { noRiskZones, riskZonesPath } from '@/test/risk-zones';
 
 import { instructionStateLabel, moduleCountLabel } from './instruction-schema';
@@ -312,6 +313,7 @@ function mockInstructionsApi({
       return Response.json({ items: [], needsProtectiveEquipment: null });
     }
     if (pathname.endsWith('/risk-evaluation')) return Response.json({ evaluation: null });
+    return riskSheetReads(pathname, method);
   });
 }
 

@@ -20,12 +20,13 @@ import {
 } from '@/features/clients/document-details/use-document-details-form';
 import {
   type CompanyFocus,
+  type ContactFocus,
   type LegalRepresentativeFocus,
   useFocusRequest,
 } from '@/features/missing-data/focus';
 import { formatRoDateOf } from '@/lib/dates';
 
-import { addressField, type Client } from '../client-form-schema';
+import { type Client, companyField } from '../client-form-schema';
 import { CompanyForm } from '../company-card';
 import { ContactForm } from '../contact-card';
 import { LegalRepresentativeForm } from '../legal-representative-form';
@@ -52,11 +53,13 @@ export function CompanyPeoplePanel({
   readOnly,
   companyFocus,
   representativeFocus,
+  contactFocus,
 }: {
   client: Client;
   readOnly: boolean;
   companyFocus?: CompanyFocus;
   representativeFocus?: LegalRepresentativeFocus;
+  contactFocus?: ContactFocus;
 }) {
   const {
     editing: companyEditing,
@@ -82,11 +85,7 @@ export function CompanyPeoplePanel({
   useFocusRequest(companyFocus !== undefined, {
     anchor: () => companyRef.current,
     open: readOnly ? undefined : openCompany,
-    field: readOnly
-      ? undefined
-      : companyFocus === 'company-trade-register'
-        ? 'tradeRegisterNumber'
-        : addressField(client),
+    field: readOnly ? undefined : companyField(client, companyFocus),
   });
   useFocusRequest(representativeFocus !== undefined, {
     ready: !details.isPending,
@@ -98,6 +97,12 @@ export function CompanyPeoplePanel({
         : representativeFocus === 'legal-representative-role'
           ? 'details-representative-role'
           : 'details-representative-name',
+  });
+
+  useFocusRequest(contactFocus !== undefined, {
+    anchor: () => contactRef.current,
+    open: readOnly ? undefined : openContact,
+    field: readOnly ? undefined : 'contactPhone',
   });
 
   const editingCompany = companyEditing && !readOnly;

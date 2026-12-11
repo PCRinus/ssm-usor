@@ -782,7 +782,7 @@ stay a one-line comparison like on `clients`.
 | `workplace_id`                              | Optional: the workplace the person works at, by a composite foreign key on `(workplace_id, client_id)` to `client_workplaces (id, client_id)`. ADR 021.           |
 | `qualification`, `education`                | Optional free text the individual training sheets print (calificarea, studiile), up to 160 characters each.                                                       |
 | `authorizations`                            | Optional free text (autorizații: "ISCIR" and the like), up to 500 characters.                                                                                     |
-| `commute_route`, `commute_minutes`          | Optional: the commute (traseul de deplasare) as free text up to 1000 characters, and its duration, 1 to 600 minutes.                                              |
+| `commute_route`, `commute_minutes`          | Optional: the commute (traseul de deplasare) as free text up to 1000 characters, and its one-way duration, 0 (does not commute) to 600 minutes.                   |
 | `commute_means`, `commute_means_other`      | The means of transport: codes among `on_foot`, `bicycle`, `personal_car`, `employer_transport`, `public_transport`, and one typed apart, up to 120 characters.    |
 | `archived_at`                               | Soft delete for rows entered by mistake; a leaver is a status change, not an archive.                                                                             |
 
@@ -1134,6 +1134,23 @@ sets it back to null, and an update by hand is refused when it contradicts the e
 Members read, create, update and delete the entries of their organization under active
 clients; updates are granted on the five descriptive columns only, so an entry never moves to
 another position.
+
+## Risk-factor sheets
+
+`job_position_risk_sheets` holds a post's answers for its risk-factor sheet, document 14
+([ADR 048](architecture/adr-048-risk-factor-sheets.md)): one row per position, from the first
+answer or dismissed suggestion on, that goes with a position deleted as a mistake. `answers` is a JSON object by
+question, whose shape `riskSheetAnswersSchema` owns; null or missing is unanswered. The API
+saves the whole object only over the `updated_at` it read, which changes with `answers` alone.
+`dismissed_suggestions` holds the ids of the suggestions set aside (16 hex digits each), written by
+`dismiss_risk_sheet_suggestion` and `restore_risk_sheet_suggestion`. Members may update these
+two columns only, and never write `created_at` or `updated_at`, not even on the first save.
+
+What the sheets say about the place is on `client_workplaces`, all nullable:
+`sanitary_facilities` (an empty list says there are none) and `other_sanitary_facilities`;
+`sufficient_lighting` and `lighting_kind` (`natural`, `artificial` or `mixed`); and
+`room_length_m`, `room_width_m` and `room_height_m`, or `room_size_varies` where the work is
+done in several rooms.
 
 ## Instruction modules
 

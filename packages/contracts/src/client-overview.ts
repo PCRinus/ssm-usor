@@ -55,6 +55,10 @@ export const missingDocumentDataPlaces: Record<MissingDocumentData, MissingDataP
   'risk_evaluations.plan': 'riskEvaluations',
   'risk_zones.decided': 'riskEvaluations',
   'risk_zones.measures': 'riskEvaluations',
+  'risk_factor_sheets.positions': 'jobPositions',
+  'risk_factor_sheets.workplaces': 'workplaces',
+  'client.address': 'company',
+  'client.phone': 'company',
   'documents.own_instructions': 'documents',
   'fire.trainingSchedule': 'training',
   'fire.smokingPolicy': 'training',
@@ -90,19 +94,25 @@ type ReadinessRows = {
     jobPositionId: string | null;
     missing: readonly RiskEvaluationGap[];
   }[];
+  unansweredRiskSheets?: { positions: readonly { id: string }[] };
 };
 
 /**
  * The rows the missing-data list shows for one readiness answer, each with the key the app gives
  * it: a code the readiness names positions or evaluations for becomes one row per position and
- * decision, or per evaluation and gap.
+ * decision, per evaluation and gap, or per position whose risk-factor sheet has questions.
  */
 export function missingDataRows({
   missing,
   undecidedJobPositions,
   incompleteRiskEvaluations,
+  unansweredRiskSheets,
 }: ReadinessRows): { key: string; place: MissingDataPlace }[] {
-  const listed = new Set([
+  const sheetPositions = missing.includes('risk_factor_sheets.positions')
+    ? (unansweredRiskSheets?.positions ?? [])
+    : [];
+  const listed = new Set<MissingDocumentData>([
+    ...(sheetPositions.length > 0 ? (['risk_factor_sheets.positions'] as const) : []),
     ...undecidedJobPositions.flatMap((position) =>
       position.undecided.map((decision) => decisionCodes[decision])
     ),
@@ -119,6 +129,10 @@ export function missingDataRows({
         .filter((decision) => missing.includes(decisionCodes[decision]))
         .map((decision) => ({ key: `${position.id}:${decision}`, place: 'jobPositions' as const }))
     ),
+    ...sheetPositions.map(({ id }) => ({
+      key: `${id}:risk_factor_sheet`,
+      place: 'jobPositions' as const,
+    })),
     ...incompleteRiskEvaluations.flatMap((evaluation) =>
       evaluation.missing
         .filter((gap) => missing.includes(gapCode(evaluation.kind, gap)))

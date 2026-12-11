@@ -3,7 +3,11 @@ import {
   countyCodes,
   type FireExtinguisherNorm,
   fireExtinguisherNorms,
+  type LightingKind,
+  lightingKinds,
   romanianCounties,
+  sanitaryFacilities,
+  unansweredWorkplaceRiskSheetQuestions,
   workplaceHasAreaAndNorm,
   workplaceKinds,
 } from '@ssm-usor/contracts';
@@ -28,6 +32,17 @@ const optionalText = (max: number, what: string) =>
       (value) => value.length === 0 || value.length >= 2,
       `${what} are cel puțin 2 caractere.`
     );
+
+// Typed with a comma or a point, to one decimal, as the room's metres are measured.
+const roomMetres = (value: string) => {
+  const trimmed = value.trim().replace(',', '.');
+  if (!/^\d+(\.\d)?$/.test(trimmed)) return null;
+  const metres = Number(trimmed);
+  return metres >= 0.5 && metres <= 1000 ? metres : null;
+};
+
+const metresText = (metres: number | null) =>
+  metres === null ? '' : String(metres).replace('.', ',');
 
 const validArea = (value: string) =>
   /^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= 1_000_000;
@@ -64,6 +79,28 @@ export const workplaceFormSchema = z
     ignitionSources: optionalText(600, 'Textul'),
     fireRiskEquipment: optionalText(600, 'Textul'),
     specificMeasures: optionalText(600, 'Textul'),
+    sanitaryFacilities: z.array(z.enum(sanitaryFacilities)),
+    noSanitaryFacilities: z.boolean(),
+    otherSanitaryFacilities: optionalText(300, 'Textul'),
+    sufficientLighting: z.enum(['', 'yes', 'no']),
+    lightingKind: z.enum(['', ...lightingKinds]),
+    roomSizeVaries: z.boolean(),
+    roomLengthM: z.string(),
+    roomWidthM: z.string(),
+    roomHeightM: z.string(),
+  })
+  // A mobile site hides the room as it does the area; neither blocks the save once hidden.
+  .superRefine((values, context) => {
+    if (values.kind === 'mobile_site' || values.roomSizeVaries) return;
+    for (const path of ['roomLengthM', 'roomWidthM', 'roomHeightM'] as const) {
+      if (values[path].trim() !== '' && roomMetres(values[path]) === null) {
+        context.addIssue({
+          code: 'custom',
+          path: [path],
+          message: 'Scrie metrii ca număr de la 0,5 la 1000, cu cel mult o zecimală.',
+        });
+      }
+    }
   })
   // A mobile site hides the area, so a bad one typed before must not block the save.
   .refine(
@@ -95,6 +132,15 @@ export const emptyWorkplaceForm: WorkplaceFormValues = {
   ignitionSources: '',
   fireRiskEquipment: '',
   specificMeasures: '',
+  sanitaryFacilities: [],
+  noSanitaryFacilities: false,
+  otherSanitaryFacilities: '',
+  sufficientLighting: '',
+  lightingKind: '',
+  roomSizeVaries: false,
+  roomLengthM: '',
+  roomWidthM: '',
+  roomHeightM: '',
 };
 
 export function toWorkplaceForm(workplace: Workplace): WorkplaceFormValues {
@@ -114,6 +160,16 @@ export function toWorkplaceForm(workplace: Workplace): WorkplaceFormValues {
     ignitionSources: workplace.ignitionSources ?? '',
     fireRiskEquipment: workplace.fireRiskEquipment ?? '',
     specificMeasures: workplace.specificMeasures ?? '',
+    sanitaryFacilities: workplace.sanitaryFacilities ?? [],
+    noSanitaryFacilities: workplace.sanitaryFacilities?.length === 0,
+    otherSanitaryFacilities: workplace.otherSanitaryFacilities ?? '',
+    sufficientLighting:
+      workplace.sufficientLighting === null ? '' : workplace.sufficientLighting ? 'yes' : 'no',
+    lightingKind: workplace.lightingKind ?? '',
+    roomSizeVaries: workplace.roomSizeVaries === true,
+    roomLengthM: metresText(workplace.roomLengthM),
+    roomWidthM: metresText(workplace.roomWidthM),
+    roomHeightM: metresText(workplace.roomHeightM),
   };
 }
 
@@ -134,6 +190,31 @@ export function toWorkplaceRequest(values: WorkplaceFormValues): WorkplaceReques
     ignitionSources: values.ignitionSources || null,
     fireRiskEquipment: values.fireRiskEquipment || null,
     specificMeasures: values.specificMeasures || null,
+  };
+}
+
+// Sent only from the dialog's own section: the route keeps a sheet answer left out as saved, so
+// a change made elsewhere never rewrites them.
+export function toWorkplaceRiskSheetRequest(
+  values: WorkplaceFormValues
+): Partial<WorkplaceRequest> {
+  return {
+    sanitaryFacilities: values.noSanitaryFacilities
+      ? []
+      : values.sanitaryFacilities.length > 0
+        ? sanitaryFacilities.filter((facility) => values.sanitaryFacilities.includes(facility))
+        : null,
+    otherSanitaryFacilities: values.otherSanitaryFacilities || null,
+    sufficientLighting:
+      values.sufficientLighting === '' ? null : values.sufficientLighting === 'yes',
+    lightingKind: (values.lightingKind || null) as LightingKind | null,
+    // A mobile site is never asked its room, so what it kept from before stays as saved.
+    ...(values.kind !== 'mobile_site' && {
+      roomSizeVaries: values.roomSizeVaries,
+      roomLengthM: roomMetres(values.roomLengthM),
+      roomWidthM: roomMetres(values.roomWidthM),
+      roomHeightM: roomMetres(values.roomHeightM),
+    }),
   };
 }
 
@@ -162,6 +243,19 @@ export function firstMissingFireField(workplace: Workplace) {
     ? requiredFireFields
     : requiredFireFields.filter(([field]) => !areaAndNorm.has(field));
   return asked.find(([field]) => workplace[field] === null)?.[1] ?? null;
+}
+
+const riskSheetFields = {
+  sanitaryFacilities: 'workplace-sanitary',
+  lighting: 'workplace-lighting',
+  roomSize: 'workplace-room-length',
+} as const;
+
+export function firstMissingRiskSheetField(workplace: Workplace) {
+  const [missing] = unansweredWorkplaceRiskSheetQuestions(workplace, {
+    mobile: workplace.kind === 'mobile_site',
+  });
+  return missing ? riskSheetFields[missing] : null;
 }
 
 const countyNames = new Map<string, string>(

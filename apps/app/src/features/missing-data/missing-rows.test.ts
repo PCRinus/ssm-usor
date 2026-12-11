@@ -62,6 +62,10 @@ const documentTargets: Record<MissingDocumentData, string> = {
   'documents.own_instructions': `/clienti/${clientId}/documente-ssm?section=own-instructions`,
   'risk_zones.decided': `/clienti/${clientId}/posturi#risk-zones`,
   'risk_zones.measures': `/clienti/${clientId}/posturi#risk-zones`,
+  'risk_factor_sheets.positions': `/clienti/${clientId}/posturi`,
+  'risk_factor_sheets.workplaces': `${details}workplace-risk-sheet`,
+  'client.address': `${details}company-address`,
+  'client.phone': `${details}contact-phone`,
   'responsible.fire_safety_coordinator': `${training}fire-safety-coordinator`,
   'responsible.fire_intervention_leader': `${training}fire-intervention-leader`,
   'fire.trainingSchedule': `${training}fire-training-schedule`,
@@ -199,6 +203,51 @@ describe('the rows of the generation form', () => {
       `/clienti/${clientId}/posturi/p-contabil#protective-equipment`,
       `/clienti/${clientId}/posturi/p-contabil#instructions`,
       `/clienti/${clientId}/posturi/p-sudor#instructions`,
+    ]);
+  });
+
+  it('name the posts and the workplaces whose sheets in document 14 have questions', () => {
+    const groups = documentMissingGroups({
+      missing: ['risk_factor_sheets.positions', 'risk_factor_sheets.workplaces'],
+      clientId,
+      clash: null,
+      undecidedJobPositions: [],
+      unansweredRiskSheets: {
+        positions: [
+          { id: 'p-contabil', name: 'Contabil' },
+          { id: 'p-sudor', name: 'Sudor' },
+        ],
+        workplaces: [
+          { id: 'w-sediu', name: 'Sediul social' },
+          { id: 'w-atelier', name: 'Atelier' },
+        ],
+      },
+      canEditOrganization: true,
+    });
+    expect(
+      groups.map((group) => [group.heading, group.rows.map(({ label, detail }) => [label, detail])])
+    ).toEqual([
+      [
+        'Firmă și puncte de lucru',
+        [
+          [
+            'Condițiile de la locurile de muncă',
+            'Dotările sanitare, iluminatul și dimensiunile încăperii la „Sediul social” și „Atelier”, pentru fișele din documentul 14.',
+          ],
+        ],
+      ],
+      [
+        'Posturile de lucru',
+        ['Contabil', 'Sudor'].map((name) => [
+          `${name} · fișa pentru medicina muncii`,
+          'Răspunsurile din care se completează fișa postului din documentul 14.',
+        ]),
+      ],
+    ]);
+    expect(hrefs(groups)).toEqual([
+      `${details}workplace-risk-sheet`,
+      `/clienti/${clientId}/posturi/p-contabil#risk-factor-sheet`,
+      `/clienti/${clientId}/posturi/p-sudor#risk-factor-sheet`,
     ]);
   });
 
@@ -582,6 +631,13 @@ describe('the counts of the client overview', () => {
           missing: ['factors'] as 'factors'[],
         },
       ],
+      unansweredRiskSheets: {
+        positions: [
+          { id: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e', name: 'Sudor' },
+          { id: 'e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b', name: 'Vânzător' },
+        ],
+        workplaces: [{ id: 'f1a2b3c4-d5e6-4f7a-8b9c-0d1e2f3a4b5c', name: 'Atelier' }],
+      },
     };
     const groups = documentMissingGroups({
       ...readiness,

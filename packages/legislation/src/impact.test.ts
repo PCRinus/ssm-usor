@@ -168,6 +168,25 @@ describe('assessing what a new consolidated form means for the templates', () =>
     ]);
   });
 
+  it('sends a referred annex the law changed for review, and no other', () => {
+    const toAnnex = (number: number): CitedPassage => ({
+      ...reference('hg-1-2000', null),
+      locator: `Anexa ${number}`,
+    });
+    const forms = (model: string) =>
+      annex('ANEXA Nr. 2', 'Fișa de solicitare.') + annex('ANEXA Nr. 3', model);
+    const impact = assess(forms('Fișa: zgomot.'), forms('Fișa: zgomot, vibrații.'), [
+      toAnnex(2),
+      toAnnex(3),
+    ]);
+    expect(impact.outcome).toBe('needs_review');
+    expect(impact.review).toEqual(['Anexa 3 is referred to and was changed.']);
+    expect(impact.citations.map((result) => result.status)).toEqual([
+      'unaffected',
+      'reference_touched',
+    ]);
+  });
+
   it('sends a cited article in neither form for review', () => {
     const impact = assessImpact({
       actId: 'oug-195-2002',

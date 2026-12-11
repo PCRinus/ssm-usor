@@ -133,14 +133,14 @@ The values aim at what happened, not at what was practical on paper. The contact
 | 5.1 hiring test                                               | 8                    |
 | 1.4 decision on serious and imminent danger                   | 9                    |
 | 9.2 record of high and specific risk zones                    | 10                   |
-| The H.G. 355 risk-factor sheet (ADR 048), once built          | 13                   |
+| 14 H.G. 355 risk-factor sheets (ADR 048)                      | 13                   |
 | 8 control report; 12 internal control regulation              | 17                   |
 | 6 internal list of protective equipment                       | 20                   |
 | An accident case with a step or a document in the semester    | 22                   |
 | 7.1 event registers; a FIAM issued                            | 23                   |
 | 1.5 decision on workers' representatives                      | 26                   |
 | 1.3 decision on first aid; 11.1 employer briefing             | 33                   |
-| 14 annex on electronic signing; fire-safety (SU) documents    | none                 |
+| 15 annex on electronic signing; fire-safety (SU) documents    | none                 |
 
 Fire-safety work is left out of the report. Anexa nr. 10 and every ITM format ask for occupational safety activities and events only.
 

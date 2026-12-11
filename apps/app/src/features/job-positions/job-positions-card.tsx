@@ -3,7 +3,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { BriefcaseBusiness, Plus, SearchX } from 'lucide-react';
+import { BriefcaseBusiness, FileDown, Plus, SearchX } from 'lucide-react';
 import { forwardRef, useMemo, useRef, useState } from 'react';
 
 import {
@@ -26,6 +26,7 @@ import type { ListFilterValues } from '@/components/list-filters/types';
 import { listFilterSearch } from '@/components/list-filters/url';
 import { LoadFailed } from '@/components/load-failed';
 import { useFocusRequest } from '@/features/missing-data/focus';
+import { ClientRiskSheetCopiesDialog } from '@/features/risk-factor-sheets/risk-sheet-copies';
 import { commonFailure } from '@/lib/api-errors';
 
 import { jobPositionColumns } from './job-position-columns';
@@ -74,6 +75,7 @@ export function JobPositionsCard({
   const remove = useRemoveJobPosition({ request });
   const [editing, setEditing] = useState<JobPositionEditing>(null);
   const [removing, setRemoving] = useState<JobPosition | null>(null);
+  const [copying, setCopying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   useFocusRequest(focus === 'add-position', {
@@ -209,9 +211,17 @@ export function JobPositionsCard({
                     </span>
                   )}
                 </div>
-                {!readOnly && (
-                  <AddButton ref={addRef} className="ml-auto" onClick={() => setEditing('new')} />
-                )}
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    data-testid="job-positions-risk-sheet-copies"
+                    onClick={() => setCopying(true)}
+                  >
+                    <FileDown aria-hidden="true" />
+                    Fișe pentru medicina muncii…
+                  </Button>
+                  {!readOnly && <AddButton ref={addRef} onClick={() => setEditing('new')} />}
+                </div>
               </ListCardHeader>
               <AppliedFilters
                 facets={jobPositionFacets}
@@ -288,6 +298,11 @@ export function JobPositionsCard({
         </>
       )}
       <JobPositionDialog clientId={clientId} editing={editing} onClose={() => setEditing(null)} />
+      <ClientRiskSheetCopiesDialog
+        clientId={clientId}
+        open={copying}
+        onClose={() => setCopying(false)}
+      />
       {removing && (
         <ConfirmDialog
           open

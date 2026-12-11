@@ -1882,6 +1882,7 @@ describe('client details', () => {
     ['legal-representative-name', 'details-representative-name'],
     ['legal-representative-role', 'details-representative-role'],
     ['company-trade-register', 'tradeRegisterNumber'],
+    ['company-caen', 'caenCode'],
   ])('opens ?focus=%s at its field', async (focus, field) => {
     mockApi({ details: () => Response.json({ documentDetails: representative }) });
     const runtime = mountApp(authFixture(makeSession()).client, `${detailsPath}?focus=${focus}`);

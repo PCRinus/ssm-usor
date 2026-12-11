@@ -103,7 +103,7 @@ Ca să-ți fie mai ușor:
 
 Omul cu care vorbești la client. Poate fi altcineva decât reprezentantul legal. Pe rândul **Persoană de contact** vezi numele, iar dedesubt emailul și telefonul, pe care le poți folosi direct. **Modifică** de pe rând, sau **Adaugă** cât timp rândul e gol, deschide câmpurile ei. Toate câmpurile sunt opționale: **Nume**, între 2 și 160 de caractere, **Email** și **Telefon**.
 
-Fișa obiectivului din setul SU tipărește telefonul și emailul ca date de contact ale firmei. Dacă persoana de contact e chiar reprezentantul legal, cu același nume, fișa tipărește telefonul și ca telefon de serviciu al administratorului. Contractul de prestări servicii tipărește telefonul.
+Fișa obiectivului din setul SU tipărește telefonul și emailul ca date de contact ale firmei. Dacă persoana de contact e chiar reprezentantul legal, cu același nume, fișa tipărește telefonul și ca telefon de serviciu al administratorului. Contractul de prestări servicii tipărește telefonul, iar documentul 14, lista locurilor de muncă cu riscuri profesionale și fișele factorilor de risc, îl tipărește în antetul fiecărei fișe, lângă adresa sediului. Fișa fiecărui lucrător pentru examenul medical, descărcată din pagina lui, le tipărește la fel.
 
 Persoana de contact nu are acces în portal. Lucrătorii intră în portal cu emailul și telefonul lor, din pagina fiecăruia.
 
@@ -135,6 +135,8 @@ Când generezi documentele, lista datelor lipsă te trimite aici pentru:
 
 - „Numele reprezentantului legal” și „Funcția reprezentantului legal”, la documentele SSM și SU;
 - „Datele SU ale locurilor de muncă”, la documentele SU (vezi [Datele SU](/clienti/detalii/puncte-de-lucru/#datele-su));
+- „Adresa sediului” și „Telefonul persoanei de contact”, la documentul 14, care le tipărește în antetul fiecărei fișe;
+- adresa sediului, telefonul persoanei de contact și reprezentantul legal, la fișa lucrătorului pentru examenul medical, iar codul CAEN doar când descarci și fișa de solicitare a examenului medical;
 - numărul din Registrul Comerțului, adresa sediului și reprezentantul legal, la contractul de prestări servicii.
 
 Linkul deschide pe loc câmpurile de completat, cu cursorul în câmpul care lipsește. După salvare, mesajul de confirmare îți oferă **Înapoi la generare** sau **Înapoi la contract**, ca să revii de unde ai plecat.

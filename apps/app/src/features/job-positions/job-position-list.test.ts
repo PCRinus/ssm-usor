@@ -17,6 +17,8 @@ const position = (name: string, overrides: Partial<JobPosition> = {}): JobPositi
   equipmentCount: 0,
   instructionCount: 1,
   fireInstructionCount: 1,
+  riskSheetUnansweredCount: 0,
+  riskSheetStarted: true,
   createdAt: '2026-09-20T10:00:00.000Z',
   updatedAt: '2026-09-20T10:00:00.000Z',
   ...overrides,

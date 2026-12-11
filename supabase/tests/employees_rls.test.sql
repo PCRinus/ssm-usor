@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(28);
 
 -- Fixtures: two organizations with one member and one client each, plus an archived client in A.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -67,11 +67,18 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.employees (organization_id, client_id, last_name, first_name, job_title, hired_at, commute_minutes)
-     values ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'No', 'Commute', 'Sudor', '2020-01-01', 0) $$,
+     values ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Negative', 'Commute', 'Sudor', '2020-01-01', -1) $$,
   '23514',
   null,
-  'a commute lasts between 1 and 600 minutes'
+  'a commute lasts between 0 and 600 minutes'
 );
+
+select lives_ok(
+  $$ insert into public.employees (organization_id, client_id, last_name, first_name, job_title, hired_at, commute_minutes)
+     values ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'No', 'Commute', 'Sudor', '2020-01-01', 0) $$,
+  'a worker who does not commute has 0 minutes'
+);
+delete from public.employees where last_name = 'No' and first_name = 'Commute';
 
 select throws_ok(
   $$ insert into public.employees (organization_id, client_id, last_name, first_name, job_title, hired_at, qualification)

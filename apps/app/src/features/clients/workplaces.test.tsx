@@ -35,6 +35,17 @@ const noFireData = {
   specificMeasures: null,
 };
 
+const noSheetAnswers = {
+  sanitaryFacilities: null,
+  otherSanitaryFacilities: null,
+  sufficientLighting: null,
+  lightingKind: null,
+  roomSizeVaries: false,
+  roomLengthM: null,
+  roomWidthM: null,
+  roomHeightM: null,
+};
+
 const office = workplaceListItem({
   createdAt: '2026-09-18T10:00:00.000Z',
   updatedAt: '2026-09-18T10:00:00.000Z',
@@ -302,6 +313,7 @@ describe('client workplaces', () => {
           locality: 'Sectorul 3',
           addressLine: null,
           ...noFireData,
+          ...noSheetAnswers,
         },
       ])
     );
@@ -432,6 +444,7 @@ describe('client workplaces', () => {
           locality: 'Timișoara',
           addressLine: 'Str. Goethe 2',
           ...noFireData,
+          ...noSheetAnswers,
         },
       ])
     );
@@ -636,11 +649,71 @@ describe('client workplaces', () => {
           locality: 'Timișoara',
           addressLine: 'Str. Goethe 2',
           ...fireData,
+          ...noSheetAnswers,
         },
       ])
     );
   });
 
+  it('saves the answers the risk-factor sheets of its posts print, and asks no room of a mobile site', async () => {
+    mockApi();
+    mount();
+    const user = userEvent.setup();
+
+    await openRowMenu(user, 'Magazin Timișoara');
+    await user.click(await screen.findByTestId('workplace-edit'));
+    const dialog = await screen.findByTestId('workplace-dialog');
+    expect(
+      within(dialog).getByRole('heading', { name: 'Fișa pentru medicina muncii' })
+    ).toBeTruthy();
+    await user.click(within(dialog).getByTestId('workplace-sanitary-toilet'));
+    await user.click(within(dialog).getByTestId('workplace-sanitary-washbasin'));
+    await user.click(within(dialog).getByTestId('workplace-lighting-yes'));
+    await user.click(within(dialog).getByTestId('workplace-lighting-kind-mixed'));
+    await user.type(within(dialog).getByTestId('workplace-room-length'), '9');
+    await user.type(within(dialog).getByTestId('workplace-room-width'), '6,5');
+    await user.type(within(dialog).getByTestId('workplace-room-height'), '3');
+    await user.click(within(dialog).getByTestId('workplace-save'));
+
+    await waitFor(() =>
+      expect(requests(`${listPath}/${shop.id}`, 'PUT')).toEqual([
+        expect.objectContaining({
+          sanitaryFacilities: ['washbasin', 'toilet'],
+          otherSanitaryFacilities: null,
+          sufficientLighting: true,
+          lightingKind: 'mixed',
+          roomSizeVaries: false,
+          roomLengthM: 9,
+          roomWidthM: 6.5,
+          roomHeightM: 3,
+        }),
+      ])
+    );
+  });
+
+  it("refuses a room size that is no length, and keeps a mobile site's room as saved", async () => {
+    mockApi();
+    mount();
+    const user = userEvent.setup();
+
+    await openRowMenu(user, 'Magazin Timișoara');
+    await user.click(await screen.findByTestId('workplace-edit'));
+    const dialog = await screen.findByTestId('workplace-dialog');
+    await user.type(within(dialog).getByTestId('workplace-room-length'), 'nouă');
+    await user.click(within(dialog).getByTestId('workplace-save'));
+    expect((await within(dialog).findByTestId('workplace-room-error')).textContent).toContain(
+      'de la 0,5 la 1000'
+    );
+    await user.selectOptions(within(dialog).getByTestId('workplace-kind'), 'mobile_site');
+    expect(within(dialog).queryByTestId('workplace-room-length')).toBeNull();
+    await user.click(within(dialog).getByTestId('workplace-sanitary-none'));
+    await user.click(within(dialog).getByTestId('workplace-save'));
+
+    await waitFor(() => expect(requests(`${listPath}/${shop.id}`, 'PUT')).toHaveLength(1));
+    const [sent] = requests(`${listPath}/${shop.id}`, 'PUT') as Record<string, unknown>[];
+    expect(sent).toMatchObject({ kind: 'mobile_site', sanitaryFacilities: [] });
+    expect(sent).not.toHaveProperty('roomLengthM');
+  });
   it('refuses a floor area that is not a whole number of square metres', async () => {
     mockApi();
     mount();
@@ -672,6 +745,30 @@ describe('client workplaces', () => {
     const name = await screen.findByTestId<HTMLInputElement>('workplace-name');
     expect(name.value).toBe('Magazin Timișoara');
     await waitFor(() => expect(document.activeElement?.id).toBe('workplace-assembly-point'));
+  });
+
+  it("opens the first workplace whose conditions the posts' sheets still miss", async () => {
+    const conditions = {
+      sanitaryFacilities: ['toilet'],
+      sufficientLighting: true,
+      lightingKind: 'mixed',
+      roomSizeVaries: true,
+    } as const;
+    mockApi({
+      items: [
+        { ...office, officeHasActivity: false },
+        { ...shop, ...conditions, id: crypto.randomUUID(), name: 'Magazin Arad' },
+        { ...shop, id: crypto.randomUUID(), name: 'Arhivă', currentEmployeeCount: 0 },
+        { ...shop, currentEmployeeCount: 2 },
+      ],
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/detalii?focus=workplace-risk-sheet`
+    );
+
+    const name = await screen.findByTestId<HTMLInputElement>('workplace-name');
+    expect(name.value).toBe('Magazin Timișoara');
   });
 
   it('opens the new workplace dialog for ?focus=add-workplace', async () => {

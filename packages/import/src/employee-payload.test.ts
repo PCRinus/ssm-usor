@@ -546,6 +546,26 @@ describe('toEmployeePayload', () => {
     });
   });
 
+  it('keeps a stored commute of 0 minutes, which says the worker does not commute', () => {
+    const employee = { ...existingPop, commuteMinutes: 0 };
+    const proposal = toEmployeeProposal({
+      pages: pagesOf(popFront),
+      client: { ...client, employees: [employee] },
+      today,
+    });
+    const changes = noChanges();
+    changes.people[proposal.people[0]!.id] = { state: 'checked' };
+
+    const { blockers } = toEmployeePayload({
+      proposal,
+      changes,
+      records: { ...records, employees: [employee] },
+      today,
+    });
+
+    expect(blockers).toEqual([]);
+  });
+
   it('blocks a second person proposed as the employee another one completes', () => {
     const { proposal, check, map } = setUp(popFront, comanFront);
     const pop = idOf(proposal, 'Pop');

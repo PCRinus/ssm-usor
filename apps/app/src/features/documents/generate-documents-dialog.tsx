@@ -177,6 +177,7 @@ function GenerateDocumentsForm({
         clientId,
         clash: null,
         undecidedJobPositions: [],
+        unansweredRiskSheets: readiness.data?.unansweredRiskSheets,
         canEditOrganization: isOwner,
         set,
       }),
@@ -189,6 +190,8 @@ function GenerateDocumentsForm({
       : null;
   const ready = !checking && readiness.data?.ready === true;
   const evaluatorHint = readiness.data?.hints.includes('provider.riskEvaluator') === true;
+  const ionizingHint =
+    readiness.data?.hints.includes('risk_factor_sheets.ionizing_radiation') === true;
   const datedTypeKeys = readiness.data
     ? documentSetTypeKeys[set]
         .filter(isDatedDocumentType)
@@ -297,6 +300,13 @@ function GenerateDocumentsForm({
               Niciun evaluator de riscuri în Abilitări: decizia privind echipa de evaluare și
               evaluarea riscurilor te numesc pe tine coordonator, cu titlul din profilul tău.
               {isOwner ? '' : ' Îl completează proprietarul organizației.'}
+            </Notice>
+          )}
+          {canGenerate && ionizingHint && (
+            <Notice variant="info" data-testid="generate-ionizing-hint">
+              Un post lucrează cu radiații ionizante: partea specială a fișei lui din documentul 14
+              rămâne necompletată. O completezi de mână, din evidența dozimetrică individuală a
+              lucrătorului, înainte de semnare.
             </Notice>
           )}
           {checking || !readiness.data || (onlyWaiting && ready) ? null : !ready ? (

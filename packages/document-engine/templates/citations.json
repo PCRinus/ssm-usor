@@ -1759,6 +1759,110 @@
       "manifest": "ssm",
       "file": "2.1_general_training_material.docx",
       "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 4",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 5",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 6",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 7",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 8",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 10,
+      "lastParagraph": 10,
+      "block": null,
+      "form": "reference",
+      "act": "hg-971-2006",
+      "article": null,
+      "locator": "Anexa 9",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
       "paragraph": 11,
       "lastParagraph": 11,
       "block": null,
@@ -2344,6 +2448,19 @@
       "manifest": "ssm",
       "file": "2.1_general_training_material.docx",
       "typeKey": "general_training_material",
+      "paragraph": 12,
+      "lastParagraph": 12,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1091-2006",
+      "article": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
       "paragraph": 13,
       "lastParagraph": 13,
       "block": null,
@@ -2454,7 +2571,20 @@
       "form": "reference",
       "act": "ordin-427-2002",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 15,
+      "lastParagraph": 15,
+      "block": null,
+      "form": "reference",
+      "act": "ordin-427-2002",
+      "article": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -3157,6 +3287,32 @@
       "act": "oug-96-2003",
       "article": "21",
       "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 19,
+      "lastParagraph": 19,
+      "block": null,
+      "form": "reference",
+      "act": "oug-96-2003",
+      "article": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 19,
+      "lastParagraph": 19,
+      "block": null,
+      "form": "reference",
+      "act": "oug-96-2003",
+      "article": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -6003,7 +6159,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 6",
       "text": null
     },
     {
@@ -6341,7 +6497,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -6354,7 +6510,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -6367,7 +6523,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -6432,7 +6588,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 5",
       "text": null
     },
     {
@@ -6523,7 +6679,20 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 383,
+      "lastParagraph": 383,
+      "block": null,
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -6536,7 +6705,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 4",
       "text": null
     },
     {
@@ -6549,7 +6718,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -6562,7 +6731,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -6640,7 +6809,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -6666,7 +6835,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 4",
       "text": null
     },
     {
@@ -6679,7 +6848,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -6692,7 +6861,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 4",
       "text": null
     },
     {
@@ -6705,7 +6874,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 5",
       "text": null
     },
     {
@@ -6718,7 +6887,7 @@
       "form": "reference",
       "act": "hg-355-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -7160,7 +7329,20 @@
       "form": "reference",
       "act": "hg-1091-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 457,
+      "lastParagraph": 457,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1091-2006",
+      "article": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -7173,7 +7355,20 @@
       "form": "reference",
       "act": "hg-1091-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 459,
+      "lastParagraph": 459,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1091-2006",
+      "article": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -7200,6 +7395,19 @@
       "act": "hg-1091-2006",
       "article": null,
       "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 460,
+      "lastParagraph": 460,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1091-2006",
+      "article": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -7329,7 +7537,20 @@
       "form": "reference",
       "act": "hg-1091-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "2.1_general_training_material.docx",
+      "typeKey": "general_training_material",
+      "paragraph": 575,
+      "lastParagraph": 575,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1091-2006",
+      "article": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -7771,7 +7992,7 @@
       "form": "reference",
       "act": "hg-971-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -7797,7 +8018,7 @@
       "form": "reference",
       "act": "hg-971-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -7836,7 +8057,7 @@
       "form": "reference",
       "act": "hg-971-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -7849,7 +8070,7 @@
       "form": "reference",
       "act": "hg-971-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -8785,7 +9006,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 13",
       "text": null
     },
     {
@@ -9084,7 +9305,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 15",
       "text": null
     },
     {
@@ -9097,7 +9318,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 16",
       "text": null
     },
     {
@@ -9110,7 +9331,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 17",
       "text": null
     },
     {
@@ -9123,7 +9344,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 18",
       "text": null
     },
     {
@@ -10007,7 +10228,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -10540,7 +10761,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -10566,7 +10787,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -10956,7 +11177,7 @@
       "form": "reference",
       "act": "hg-1093-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -10969,7 +11190,7 @@
       "form": "reference",
       "act": "hg-1093-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -11580,7 +11801,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 11",
       "text": null
     },
     {
@@ -11632,7 +11853,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 12",
       "text": null
     },
     {
@@ -11645,7 +11866,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 12",
       "text": null
     },
     {
@@ -11762,7 +11983,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 11",
       "text": null
     },
     {
@@ -11775,7 +11996,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 11",
       "text": null
     },
     {
@@ -12334,7 +12555,7 @@
       "form": "reference",
       "act": "oug-195-2002",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -12828,7 +13049,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 11",
       "text": null
     },
     {
@@ -13478,7 +13699,20 @@
       "form": "reference",
       "act": "ordin-427-2002",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 3",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "3.1_own_instructions.docx",
+      "typeKey": "own_instructions",
+      "paragraph": 592,
+      "lastParagraph": 592,
+      "block": null,
+      "form": "reference",
+      "act": "ordin-427-2002",
+      "article": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -13634,7 +13868,7 @@
       "form": "reference",
       "act": "hg-1091-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -13855,7 +14089,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -14388,7 +14622,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -14414,7 +14648,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -15493,7 +15727,33 @@
       "form": "reference",
       "act": "hg-1048-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "3.1_own_instructions.docx",
+      "typeKey": "own_instructions",
+      "paragraph": 1800,
+      "lastParagraph": 1800,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1048-2006",
+      "article": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "3.1_own_instructions.docx",
+      "typeKey": "own_instructions",
+      "paragraph": 1800,
+      "lastParagraph": 1800,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1048-2006",
+      "article": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -16013,7 +16273,33 @@
       "form": "reference",
       "act": "hg-1048-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "6_protective_equipment_list.docx",
+      "typeKey": "protective_equipment_list",
+      "paragraph": 74,
+      "lastParagraph": 74,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1048-2006",
+      "article": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "6_protective_equipment_list.docx",
+      "typeKey": "protective_equipment_list",
+      "paragraph": 74,
+      "lastParagraph": 74,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1048-2006",
+      "article": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -16026,7 +16312,7 @@
       "form": "reference",
       "act": "hg-1048-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -16052,7 +16338,7 @@
       "form": "reference",
       "act": "hg-1048-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -16078,7 +16364,7 @@
       "form": "reference",
       "act": "hg-1048-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -18613,7 +18899,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 5",
       "text": null
     },
     {
@@ -18626,7 +18912,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 6",
       "text": null
     },
     {
@@ -18704,7 +18990,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 5",
       "text": null
     },
     {
@@ -18951,7 +19237,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 6",
       "text": null
     },
     {
@@ -22331,7 +22617,7 @@
       "form": "reference",
       "act": "oug-96-2003",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -22648,7 +22934,72 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "14_risk_factor_sheets.docx",
+      "typeKey": "risk_factor_sheets",
+      "paragraph": 12,
+      "lastParagraph": 12,
+      "block": null,
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": "38",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "14_risk_factor_sheets.docx",
+      "typeKey": "risk_factor_sheets",
+      "paragraph": 13,
+      "lastParagraph": 13,
+      "block": null,
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": null,
+      "locator": "Anexa 3",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "14_risk_factor_sheets.docx",
+      "typeKey": "risk_factor_sheets",
+      "paragraph": 13,
+      "lastParagraph": 13,
+      "block": null,
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": "8",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "14_risk_factor_sheets.docx",
+      "typeKey": "risk_factor_sheets",
+      "paragraph": 13,
+      "lastParagraph": 13,
+      "block": null,
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": null,
+      "locator": "Anexa 2",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "14_risk_factor_sheets.docx",
+      "typeKey": "risk_factor_sheets",
+      "paragraph": 13,
+      "lastParagraph": 13,
+      "block": null,
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": "16",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 2,
       "lastParagraph": 2,
@@ -22661,7 +23012,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 2,
       "lastParagraph": 2,
@@ -22674,7 +23025,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 2,
       "lastParagraph": 2,
@@ -22687,7 +23038,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 2,
       "lastParagraph": 2,
@@ -22700,7 +23051,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 3,
       "lastParagraph": 3,
@@ -22708,12 +23059,12 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 11",
       "text": null
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 3,
       "lastParagraph": 3,
@@ -22726,7 +23077,20 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
+      "typeKey": "signing_regulation_annex",
+      "paragraph": 3,
+      "lastParagraph": 3,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1425-2006",
+      "article": null,
+      "locator": "Anexa 14",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 3,
       "lastParagraph": 3,
@@ -22739,7 +23103,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 7,
       "lastParagraph": 7,
@@ -22752,7 +23116,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 7,
       "lastParagraph": 7,
@@ -22765,7 +23129,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 7,
       "lastParagraph": 7,
@@ -22778,7 +23142,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 7,
       "lastParagraph": 7,
@@ -22791,7 +23155,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 8,
       "lastParagraph": 8,
@@ -22804,7 +23168,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 8,
       "lastParagraph": 8,
@@ -22817,7 +23181,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 9,
       "lastParagraph": 9,
@@ -22830,7 +23194,7 @@
     },
     {
       "manifest": "ssm",
-      "file": "14_signing_regulation_annex.docx",
+      "file": "15_signing_regulation_annex.docx",
       "typeKey": "signing_regulation_annex",
       "paragraph": 9,
       "lastParagraph": 9,
@@ -22851,7 +23215,7 @@
       "form": "reference",
       "act": "hg-1425-2006",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 11",
       "text": null
     },
     {
@@ -23099,6 +23463,71 @@
       "act": "lege-319-2006",
       "article": "10",
       "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "fisa_medicina_muncii.docx",
+      "typeKey": "worker_risk_factor_sheet",
+      "paragraph": 97,
+      "lastParagraph": 97,
+      "block": "#copies",
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": "8",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "fisa_medicina_muncii.docx",
+      "typeKey": "worker_risk_factor_sheet",
+      "paragraph": 97,
+      "lastParagraph": 97,
+      "block": "#copies",
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": null,
+      "locator": "Anexa 3",
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "fisa_medicina_muncii.docx",
+      "typeKey": "worker_risk_factor_sheet",
+      "paragraph": 122,
+      "lastParagraph": 122,
+      "block": "#underHiringRules",
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": "15",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "fisa_medicina_muncii.docx",
+      "typeKey": "worker_risk_factor_sheet",
+      "paragraph": 122,
+      "lastParagraph": 122,
+      "block": "#underHiringRules",
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": "16",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
+      "file": "fisa_medicina_muncii.docx",
+      "typeKey": "worker_risk_factor_sheet",
+      "paragraph": 122,
+      "lastParagraph": 122,
+      "block": "#request",
+      "form": "reference",
+      "act": "hg-355-2007",
+      "article": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -24307,7 +24736,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 4",
       "text": null
     },
     {
@@ -25269,7 +25698,7 @@
       "form": "reference",
       "act": "omai-135-2023",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -26413,7 +26842,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -26465,7 +26894,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -26504,7 +26933,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 3",
       "text": null
     },
     {
@@ -27050,7 +27479,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 4",
       "text": null
     },
     {
@@ -27336,7 +27765,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 8",
       "text": null
     },
     {
@@ -27661,7 +28090,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 7",
       "text": null
     },
     {
@@ -27765,7 +28194,7 @@
       "form": "reference",
       "act": "omai-135-2023",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 1",
       "text": null
     },
     {
@@ -27817,7 +28246,7 @@
       "form": "reference",
       "act": "omai-135-2023",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 2",
       "text": null
     },
     {
@@ -28129,7 +28558,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 6",
       "text": null
     },
     {
@@ -28142,7 +28571,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 6",
       "text": null
     },
     {

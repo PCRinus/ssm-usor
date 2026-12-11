@@ -91,13 +91,15 @@ function MyData({ participantId }: { participantId: string }) {
             <Fact label={t`Durata`}>
               {minutes === null
                 ? null
-                : t({
-                    message: plural(minutes, {
-                      one: '# minut',
-                      few: '# minute',
-                      other: '# de minute',
-                    }),
-                  })}
+                : minutes === 0
+                  ? t`Nu faci navetă`
+                  : t({
+                      message: plural(minutes, {
+                        one: '# minut',
+                        few: '# minute',
+                        other: '# de minute',
+                      }),
+                    })}
             </Fact>
           </Facts>
         </DataCard>

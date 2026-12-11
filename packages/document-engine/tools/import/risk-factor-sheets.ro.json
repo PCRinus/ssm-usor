@@ -1,0 +1,185 @@
+{
+  "file": "14_risk_factor_sheets.docx",
+  "header": {
+    "code": "LFIFRP",
+    "title": "Lista locurilor de muncă cu riscuri profesionale și fișele de identificare a factorilor de risc profesional"
+  },
+  "title": "LISTA LOCURILOR DE MUNCĂ CU RISCURI PROFESIONALE ȘI FIȘELE DE IDENTIFICARE A FACTORILOR DE RISC PROFESIONAL",
+  "subtitle": "din cadrul {{client.legalName}}",
+  "handover": [["Am întocmit și predat un exemplar"], ["Am primit și aprobat"]],
+  "intro": [
+    "Temei legal: angajatorul păstrează lista locurilor de muncă cu riscuri profesionale, potrivit art. 38 din H.G. 355/2007.",
+    "Examinările medicale profilactice ale lucrătorilor se efectuează în baza fișei de identificare a factorilor de risc profesional, întocmită după modelul din anexa nr. 3 la H.G. 355/2007, completată la toate rubricile și semnată de angajator, potrivit art. 8 alin. (5) din H.G. 355/2007. La angajare, aceasta se transmite împreună cu fișa de solicitare a examenului medical, al cărei model este cuprins în anexa nr. 2 la H.G. 355/2007, potrivit art. 16 alin. (1) din H.G. 355/2007."
+  ],
+  "list": {
+    "widths": [7, 28, 65],
+    "left": [1, 2],
+    "headerRows": 1,
+    "keepWithNext": [0],
+    "split": true,
+    "top": true,
+    "wholeRows": true,
+    "rows": [
+      ["Nr. crt.", "Postul și locul de muncă", "Riscuri profesionale"],
+      [
+        "{{#riskFactorSheets.sheets}}{{$index}}.",
+        "{{post}}\n{{place}}",
+        "{{occupationalRisks}}{{/riskFactorSheets.sheets}}"
+      ]
+    ]
+  },
+  "sheet": {
+    "unit": [
+      "Unitatea: {{client.legalName}}, adresa: {{riskFactorSheets.unit.address}}, telefon: {{riskFactorSheets.unit.phone}}",
+      "NUMELE ȘI PRENUMELE LUCRĂTORULUI: {{workerName}}",
+      "CNP: {{workerCnp}}"
+    ],
+    "title": ["FIȘA", "de identificare a factorilor de risc profesional"],
+    "content": [
+      "Denumirea postului și a locului de muncă: {{post}} – {{place}}",
+      "Secția/Departamentul: {{department}}",
+      "NAVETĂ: {{commute}}",
+      "Descrierea activității: În echipă: {{teamWork}}; Nr. ore/zi: {{hoursPerDay}}; Nr. schimburi de lucru: {{shifts}}; Schimb de noapte {{nightShift}}; Pauze organizate {{organizedBreaks}}; Bandă rulantă {{conveyorBelt}}",
+      "Risc de: {{risks}}",
+      "Alte riscuri: {{otherRisks}}",
+      "Conduce mașina instituției: {{companyVehicle}}, dacă da, ce categorie: {{licenceCategory}}",
+      "Conduce utilaje/vehicule numai intrauzinal: {{premisesVehicles}}",
+      "Loc de muncă: {{conditions}}",
+      "Operațiuni executate de lucrător în cadrul procesului tehnologic: {{operations}}",
+      {
+        "heading": "Descrierea spațiului de lucru"
+      },
+      {
+        "each": "buildings",
+        "lines": ["Dimensiuni încăpere{{building}}: {{room}}"]
+      },
+      "Suprafața de lucru: {{surfaces}}",
+      "Muncă: {{settings}} / altele: {{otherSettings}}",
+      "Deplasări pe teren în interesul serviciului: {{fieldTrips}}, dacă da, descriere: {{fieldTripsDescription}}",
+      "Efort fizic: {{effort}}",
+      "Poziție preponderent: {{posture}} / poziții forțate, nefiziologice: {{forcedPostures}}, dacă da, ce tip: {{forcedPosturesKind}}",
+      "Gesturi profesionale: {{gestures}}",
+      "Suprasolicitări: {{overloads}}",
+      "Suprasolicitări osteomusculoarticulare: mișcări forțate: {{forcedMovements}} / repetitive: {{repetitiveMovements}}, dacă da, specificați zona: {{bodyZones}}",
+      "Manipulare manuală a maselor: Dacă da, precizați caracteristicile maselor manipulate: {{handledLoads}}; {{handling}}",
+      "Greutate maximă manipulată manual: {{heaviestLoad}}",
+      "Agenți chimici: {{hasChemicals}}, dacă da, precizați:",
+      {
+        "table": {
+          "widths": [52, 12, 12, 8, 8, 8],
+          "left": [0],
+          "headerRows": 1,
+          "keepWithNext": [0],
+          "rows": [
+            ["Tipul agentului chimic", "< V.L.E.", "> V.L.E.", "Fp", "C", "P"],
+            [
+              "{{#chemicals}}{{agent}}",
+              "{{below}}",
+              "{{above}}",
+              "{{veryDangerous}}",
+              "{{carcinogenic}}",
+              "{{skin}}{{/chemicals}}"
+            ]
+          ]
+        }
+      },
+      {
+        "note": "Legendă: V.L.E. = valoarea-limită de expunere profesională / Fp = foarte periculos / C = cancerigen / P = pătrunde prin piele"
+      },
+      "Agenți biologici: {{biologicalAgents}}",
+      "Agenți cancerigeni: {{carcinogens}}",
+      "Pulberi profesionale: {{hasDusts}}, dacă da, precizați:",
+      {
+        "table": {
+          "widths": [64, 18, 18],
+          "left": [0],
+          "headerRows": 1,
+          "keepWithNext": [0],
+          "rows": [
+            ["Tipul pulberilor", "< V.L.E.", "> V.L.E."],
+            ["{{#dusts}}{{agent}}", "{{below}}", "{{above}}{{/dusts}}"]
+          ]
+        }
+      },
+      {
+        "note": "Legendă: V.L.E. = valoarea-limită de expunere profesională"
+      },
+      "Zgomot profesional: {{noise}} / zgomote impulsive: {{impulsiveNoise}}",
+      "Vibrații mecanice: {{vibration}}, dacă da, specificați zona: {{vibrationZones}}",
+      "Microclimat: {{microclimate}}. Temperatură aer: {{temperature}}, variații repetate de temperatură: {{temperatureVariations}}. Presiune aer: {{pressure}}. Umiditate relativă: {{humidity}}",
+      "Radiații: {{radiation}}, dacă da: Radiații ionizante: {{ionizingRadiation}}, dacă da, se va completa partea specială.",
+      "PARTE SPECIALĂ PENTRU EXPUNEREA PROFESIONALĂ LA RADIAȚII IONIZANTE: {{ionizingPart}}",
+      {
+        "each": "ionizingExposure",
+        "lines": [
+          "Data intrării în mediul cu expunere profesională la radiații ionizante (ZZ.LL.AAAA): ____________",
+          "Clasificare actuală în grupa A ☐ sau B ☐ și condiții de expunere:",
+          "Aparatură folosită: ____________",
+          "Proces tehnologic: ____________",
+          "Operațiuni îndeplinite: ____________",
+          "Surse folosite: închise ☐; deschise ☐",
+          "Tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐",
+          "Măsuri de protecție individuală: ____________",
+          "Expunere anterioară: perioada ____________, nr. ani: ____________",
+          "Doză cumulată prin expunere externă (mSv): ____________",
+          "Doză cumulată prin expunere internă: ____________",
+          "Doză totală: ____________",
+          "Supraexpuneri anterioare:",
+          "– excepționale: tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐; data: ____________; doză (mSv): ____________; concluzii: ____________",
+          "– accidentale: tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐; data: ____________; doză (mSv): ____________; concluzii: ____________"
+        ]
+      },
+      "Radiații neionizante, tipul: {{nonIonizingRadiation}}",
+      {
+        "each": "buildings",
+        "lines": ["Iluminat{{building}}: {{lighting}}"]
+      },
+      "Mijloace de protecție colectivă: {{collectiveProtection}}",
+      "Mijloace de protecție individuală: {{individualProtection}}",
+      "Echipament de lucru: {{workClothes}}",
+      {
+        "each": "buildings",
+        "lines": [
+          "Anexe igienico-sanitare{{building}}: {{facilities}}; altele: {{otherFacilities}}"
+        ]
+      },
+      "Observații: {{remarks}}",
+      "Data completării: {{issueDate}}"
+    ],
+    "signatures": [
+      [["Angajator,"], "{{client.representativeName}}", "{{client.representativeRole}}"],
+      [
+        ["Serviciul extern de prevenire și protecție"],
+        "{{specialist.name}}",
+        "{{provider.legalName}} – {{specialist.professionalTitle}}"
+      ]
+    ]
+  },
+  "copy": {
+    "file": "fisa_medicina_muncii.docx",
+    "basis": "Temei legal: art. 8 alin. (5) din H.G. 355/2007; modelul din anexa nr. 3 la H.G. 355/2007.",
+    "request": {
+      "title": ["FIȘA", "de solicitare a examenului medical la angajare"],
+      "employer": [
+        "Subsemnatul/a **{{client.representativeName}}**, angajator la întreprinderea/societatea comercială/unitatea **{{client.legalName}}**,",
+        "adresa: {{riskFactorSheets.unit.address}},",
+        "tel.: {{riskFactorSheets.unit.phone}}, fax: —,",
+        "Cod CAEN și domeniu de activitate: {{activity}},"
+      ],
+      "requests": "solicit examen medical de medicina muncii pentru:",
+      "exams": "{{exams}}",
+      "law": "conform legislației de securitate și sănătate în muncă în vigoare, pentru:",
+      "worker": [
+        "domnul/doamna **{{workerName}}**, născut/ă la {{born}}, CNP: {{workerCnp}},",
+        "având profesiunea/ocupația de: {{occupation}}",
+        "și care urmează a fi/este angajat/ă în funcția: {{contractTitle}},",
+        "la locul de muncă: {{workplace}}",
+        "din secția (atelier, compartiment etc.): {{department}}."
+      ],
+      "closing": "Persoana examinată urmează să efectueze activitatea profesională la un loc/post de muncă ce prezintă riscurile profesionale detaliate în Fișa de identificare a factorilor de risc profesional, anexată prezentei cereri.",
+      "date": "Data: ____________________",
+      "signature": "Semnătura și ștampila angajatorului",
+      "basis": "Temei legal: {{#underHiringRules}}art. 15 din H.G. 355/2007, art. 16 alin. (1) din H.G. 355/2007; {{/underHiringRules}}modelul din anexa nr. 2 la H.G. 355/2007."
+    }
+  }
+}

@@ -84,8 +84,14 @@ export const documentSections = [
     typeKeys: ['ssm_duties'],
   },
   {
-    id: 'signing-regulation-annex',
+    id: 'risk-factor-sheets',
     number: '14',
+    title: 'Locurile de muncă cu riscuri profesionale și fișele factorilor de risc',
+    typeKeys: ['risk_factor_sheets'],
+  },
+  {
+    id: 'signing-regulation-annex',
+    number: '15',
     title: 'Anexă la Regulamentul intern privind semnarea electronică',
     typeKeys: ['signing_regulation_annex'],
   },

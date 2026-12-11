@@ -12,7 +12,9 @@ export const legalRepresentativeFocus = [
   'legal-representative-role',
 ] as const;
 
-export const companyFocus = ['company-trade-register', 'company-address'] as const;
+export const companyFocus = ['company-trade-register', 'company-caen', 'company-address'] as const;
+
+export const contactFocus = ['contact-phone'] as const;
 
 export const contractFocus = [
   'contract-details',
@@ -20,11 +22,16 @@ export const contractFocus = [
   'contract-representative-role',
 ] as const;
 
-export const workplacesFocus = ['add-workplace', 'workplace-fire-data'] as const;
+export const workplacesFocus = [
+  'add-workplace',
+  'workplace-fire-data',
+  'workplace-risk-sheet',
+] as const;
 
 export const clientDetailsFocus = [
   ...legalRepresentativeFocus,
   ...companyFocus,
+  ...contactFocus,
   ...workplacesFocus,
 ] as const;
 
@@ -96,6 +103,7 @@ export const employeeFocus = [
 
 export type LegalRepresentativeFocus = (typeof legalRepresentativeFocus)[number];
 export type CompanyFocus = (typeof companyFocus)[number];
+export type ContactFocus = (typeof contactFocus)[number];
 export type ContractFocus = (typeof contractFocus)[number];
 export type ClientDetailsFocus = (typeof clientDetailsFocus)[number];
 export type WorkplacesFocus = (typeof workplacesFocus)[number];

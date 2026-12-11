@@ -4,6 +4,7 @@ import { keepOpener } from '@/app/opener';
 import { useAuth } from '@/features/auth/auth-context';
 import { EmployeePending } from '@/features/employees/employee-pending';
 import { useEmployee } from '@/features/employees/use-employee';
+import { EmployeeRiskSheetCopyCard } from '@/features/risk-factor-sheets/risk-sheet-copies';
 
 import { ClientFilesCard } from './client-files-card';
 
@@ -21,6 +22,11 @@ export function EmployeeFilesTab() {
   if (!session) return null;
   return (
     <div data-testid="employee-files-tab">
+      <EmployeeRiskSheetCopyCard
+        clientId={clientId}
+        employee={employee}
+        readOnly={client.archivedAt !== null}
+      />
       <ClientFilesCard
         client={client}
         employee={employee}

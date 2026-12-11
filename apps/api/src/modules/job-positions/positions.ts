@@ -1,9 +1,14 @@
-import type { JobPosition } from '@ssm-usor/contracts';
+import {
+  emptyRiskSheetAnswers,
+  type JobPosition,
+  unansweredRiskSheetQuestions,
+} from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database, Json } from '../../database.types';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { toTrainMatch } from '../employees/training-match';
+import { storedRiskSheetAnswers } from '../risk-factor-sheets/answers';
 
 type JobPositionRow = Pick<
   Database['public']['Tables']['job_positions']['Row'],
@@ -28,6 +33,8 @@ export type JobPositionCounts = {
   equipment: number;
   instructions: number;
   fireInstructions: number;
+  riskSheetUnanswered: number;
+  riskSheetStarted: boolean;
 };
 
 const noCounts: JobPositionCounts = {
@@ -36,6 +43,8 @@ const noCounts: JobPositionCounts = {
   equipment: 0,
   instructions: 0,
   fireInstructions: 0,
+  riskSheetUnanswered: unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length,
+  riskSheetStarted: false,
 };
 
 export const toJobPosition = (
@@ -55,6 +64,8 @@ export const toJobPosition = (
   equipmentCount: counts.equipment,
   instructionCount: counts.instructions,
   fireInstructionCount: counts.fireInstructions,
+  riskSheetUnansweredCount: counts.riskSheetUnanswered,
+  riskSheetStarted: counts.riskSheetStarted,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -81,7 +92,7 @@ export async function jobPositionCounts(db: DataClient, clientId: string, jobPos
   let query = db
     .from('job_positions')
     .select(
-      'id, employees(count), to_train:employee_list(count), job_position_equipment(count), instructions:job_position_instructions(count), fire_instructions:job_position_instructions(count)'
+      'id, employees(count), to_train:employee_list(count), job_position_equipment(count), instructions:job_position_instructions(count), fire_instructions:job_position_instructions(count), job_position_risk_sheets(answers)'
     )
     .eq('client_id', clientId)
     .neq('employees.status', 'terminated')
@@ -101,19 +112,25 @@ export async function jobPositionCounts(db: DataClient, clientId: string, jobPos
       job_position_equipment: { count: number }[];
       instructions: { count: number }[];
       fire_instructions: { count: number }[];
+      job_position_risk_sheets: { answers: Json }[];
     }[]
   >();
   if (error) throw fromDatabaseError(error, 'count by job position');
   return new Map(
-    data.map((row) => [
-      row.id,
-      {
-        employees: row.employees[0]?.count ?? 0,
-        employeesToTrain: row.to_train[0]?.count ?? 0,
-        equipment: row.job_position_equipment[0]?.count ?? 0,
-        instructions: row.instructions[0]?.count ?? 0,
-        fireInstructions: row.fire_instructions[0]?.count ?? 0,
-      },
-    ])
+    data.map((row) => {
+      const answers = storedRiskSheetAnswers(row.job_position_risk_sheets[0]?.answers);
+      return [
+        row.id,
+        {
+          employees: row.employees[0]?.count ?? 0,
+          employeesToTrain: row.to_train[0]?.count ?? 0,
+          equipment: row.job_position_equipment[0]?.count ?? 0,
+          instructions: row.instructions[0]?.count ?? 0,
+          fireInstructions: row.fire_instructions[0]?.count ?? 0,
+          riskSheetUnanswered: unansweredRiskSheetQuestions(answers).length,
+          riskSheetStarted: Object.values(answers).some((answer) => answer !== null),
+        },
+      ];
+    })
   );
 }

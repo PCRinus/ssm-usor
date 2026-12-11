@@ -211,6 +211,16 @@ access token in the Authorization header; the publishable API key is not a user 
 | `PUT …/job-positions/{jobPositionId}/equipment/{entryId}`              | Verified user with a membership       | `{ "entry": { … } }` after the change                                                                                                                                                                                                    |
 | `DELETE …/job-positions/{jobPositionId}/equipment/{entryId}`           | Verified user with a membership       | `204`                                                                                                                                                                                                                                    |
 | `PATCH …/job-positions/{jobPositionId}/protective-equipment`           | Verified user with a membership       | `{ "jobPosition": { … } }` after saying the post needs none (`false`) or taking that back (`null`)                                                                                                                                       |
+| `GET …/job-positions/{jobPositionId}/risk-factor-sheet`                | Verified user with a membership       | `{ "riskSheet": { … }, "suggestions": [ … ], "dismissedSuggestions": [ … ], "workplaceIds": [ … ] }`, every answer null for a post without a sheet; `workplaceIds` are the workplaces document 14 describes for the post                 |
+| `PATCH …/job-positions/{jobPositionId}/risk-factor-sheet`              | Verified user with a membership       | The same, after changing the answers sent and no others                                                                                                                                                                                  |
+| `POST …/risk-factor-sheet/suggestions/{suggestionId}/accept`           | Verified user with a membership       | The same, after saving a suggested value                                                                                                                                                                                                 |
+| `POST …/risk-factor-sheet/suggestions/{suggestionId}/dismiss`          | Verified user with a membership       | The same, after setting a suggestion aside                                                                                                                                                                                               |
+| `POST …/risk-factor-sheet/suggestions/{suggestionId}/restore`          | Verified user with a membership       | The same, after taking that back                                                                                                                                                                                                         |
+| `GET …/employees/{employeeId}/risk-factor-sheet`                       | Verified user with a membership       | `{ ready, reasons, issueDate }`: whether the employee's copy of their post's sheet can be drawn up from the issued document 14                                                                                                           |
+| `GET …/employees/{employeeId}/risk-factor-sheet/pdf`                   | Verified user with a membership       | `200 application/pdf`, the copy built on the spot; `?exam=&withRequest=`; `409` with the reason, `503 pdf_unavailable`                                                                                                                   |
+| `GET …/employees/{employeeId}/risk-factor-sheet/word`                  | Verified user with a membership       | The same as a `.docx`                                                                                                                                                                                                                    |
+| `GET /clients/{clientId}/risk-factor-sheet-copies`                     | Verified user with a membership       | `{ reasons, issueDate, readyCount, leftOut }`: how many current employees have a copy, and who has none and why                                                                                                                          |
+| `GET /clients/{clientId}/risk-factor-sheet-copies/pdf`                 | Verified user with a membership       | `200 application/pdf`, every ready copy in one file; `?exam=` (`periodic` when left out) `&withRequest=`                                                                                                                                 |
 | `GET /equipment-suggestions`                                           | Verified user with a membership       | `{ "items": [ … ] }`, risks or items typed before; `?field=risk                                                                                                                                                                          | item&query=` |
 | `GET /instruction-modules`                                             | Verified user with a membership       | `{ "items", "page", "pageSize", "total", "unfilteredTotal" }`, a page of the library; `?status=archived`, `?domain=`, `q`, `category`, `usage=unused`                                                                                    |
 | `GET /instruction-modules/choices`                                     | Verified user with a membership       | `{ "items": [ … ] }`, unpaged, every active module by domain, category and title, for the pickers; `?domain=`                                                                                                                            |
@@ -461,8 +471,9 @@ The facts the individual training sheets print
 bodies, all optional: `workplaceId`, `qualification` and `education` (up to 160 characters),
 `authorizations` (up to 500), `commuteRoute` (up to 1000), `commuteMeans` (codes among `on_foot`,
 `bicycle`, `personal_car`, `employer_transport` and `public_transport`, stored once each in that
-order; left out, none), `commuteMeansOther` (up to 120) and `commuteMinutes` (an integer from 1
-to 600). `residenceAddress` (up to 240), where the person lives when it is not the domicile, rides
+order; left out, none), `commuteMeansOther` (up to 120) and `commuteMinutes` (an integer from 0
+to 600, one way; 0 for a worker who does not commute, which the copy of the risk-factor sheet
+prints as „nu”). `residenceAddress` (up to 240), where the person lives when it is not the domicile, rides
 along too, though no sheet prints it. A `workplaceId` that is archived, belongs to another client or is a registered office
 where no activity takes place (ADR 041) answers `400` with an issue on `workplaceId`, as for a
 job position. `POST` without one gives the employee the client's only active workplace where
@@ -657,6 +668,50 @@ position itself or one of another client. `PATCH …/protective-equipment` takes
 or `item`, the distinct values the organization typed before that contain `query`, most
 recently used first, at most twenty; it filters in the Worker, so a typed `%` or `,` is a
 character, not a PostgREST operator.
+
+The risk-factor sheet ([ADR 048](architecture/adr-048-risk-factor-sheets.md)) holds a post's
+answers to H.G. 355/2007 annex 3. `PATCH …/risk-factor-sheet` takes any of them: one left out
+stays, null makes it unanswered again, and a follow-up whose condition no longer holds is
+dropped. Two saves at the same time both keep their answers; `409` means the sheet changed
+before every attempt. `unanswered` names the questions still to answer, and job positions
+carry their number as `riskSheetUnansweredCount`, beside `riskSheetStarted`, true once any
+question is answered.
+
+Each of its `suggestions` is one value for one `question`, read from the post's risk evaluation
+and activities and from the client's dangerous substances, with the `evidence` it was read from;
+an exposure is always suggested as `not_measured`. `POST …/suggestions/{suggestionId}/accept`
+adds the value to what is saved at that moment, so two accepted from the same response are both
+kept; its `answers` sent as a `PATCH` would replace a list with the one of that response.
+`…/dismiss` moves one to `dismissedSuggestions`, without changing the answers or `updatedAt`, and
+`…/restore` takes it back. The id follows the question, the value and the wording, so a source
+that is reworded is suggested again. Dismissing an id the sheet no longer offers changes nothing.
+
+An employee's copy of that sheet, the one the occupational-medicine clinic examines by, is read
+from the snapshot of the latest issued revision of document 14, never from the post's answers of
+today, and is built on every download: nothing is stored. `exam` is one of the exams annex 2
+names (`hiring`, `periodic`, `workplace_change` and so on). The exam request (annex 2) follows the
+sheet for `hiring` and `workplace_change` whatever `withRequest` says, and for the others with
+`withRequest=true`. `GET …/employees/{employeeId}/risk-factor-sheet` gives every reason there is
+no copy, and a download answers `409` with the first: of the client, `client_archived`,
+`risk_sheets_not_issued`, `risk_sheets_form_changed` (document 14 was issued on an earlier form
+of the sheet, so it is generated and issued again), and what the copy prints of the client today
+and the client lacks, since art. 8 (5) wants every rubric filled in: `client_address_missing` (the
+registered office's county, locality or street), `client_phone_missing` and
+`client_representative_missing` (the legal representative's name or role); of the employee,
+`employee_terminated`, `risk_sheet_post_not_issued` (their post has no sheet in the issued
+document), `employee_workplace_archived` (no sheet describes an archived workplace),
+`risk_sheet_workplace_not_issued` (that sheet does not describe the workplace they moved to; an
+employee without a workplace counts where document 14 counts them, at the registered office, or at
+the other workplaces while nothing is done at the office), `employee_cnp_missing` and
+`employee_commute_missing` (nobody has said whether they commute; `commuteMinutes` 0 says they do
+not, and the copy prints „nu”). `requestReasons` holds `client_caen_missing` apart: only the exam request
+prints the client's CAEN code, so a download refuses it only when it adds the request, and a
+periodic copy without one is drawn up. A missing qualification or birth date is no reason: each
+prints as a line to fill in by hand. A post with ionizing radiation prints the rubrics of the
+special part blank, filled in by hand from the worker's dosimetry record before signing:
+`ionizingRadiation` says so, of the employee's copy, and of the batch when any ready copy does.
+`GET …/risk-factor-sheet-copies` answers for every current employee, with the ones left out under
+`leftOut`; its `/pdf` answers `409 no_risk_sheet_copies` when that is everyone.
 
 The instruction library ([ADR 012](architecture/adr-012-own-instructions.md),
 [ADR 034](architecture/adr-034-own-instructions-as-app-text.md)) is the organization's own
@@ -2098,6 +2153,10 @@ optional: `activity`, `floorAreaM2`, `extinguisherNorm`, `assemblyPoint`,
 when left out, or `mobile_site`, and `extinguisherNorm` may be `none` beside the five rows of
 annex 6. A mobile site keeps an area and a norm it is sent, which the fire-safety set neither
 asks for nor prints.
+What the risk-factor sheets say about a workplace (ADR 048) is the exception on `PUT`:
+`sanitaryFacilities`, `otherSanitaryFacilities`, `sufficientLighting`, `lightingKind`,
+`roomSizeVaries`, `roomLengthM`, `roomWidthM` and `roomHeightM` stay as saved when left out, and
+null clears them.
 `officeHasActivity` (ADR 041), true when left out, says whether any activity takes place at a
 registered office: false on any other workplace is `400` with the issue on `officeHasActivity`.
 False is `409` with the reason `office_needs_workplace` while the client has no other active
@@ -2217,17 +2276,23 @@ the set makes the own instructions first. Document 9.2, the record of risk zones
 ([ADR 045](architecture/adr-045-risk-zones-record.md)), waits for gaps of its own that block
 nothing else: `risk_zones.decided` while the client's `riskZonesState` is `undecided`, and
 `risk_zones.measures` while a zone has neither a current linked factor nor measures of its own.
-Readiness lists them not in `missing` but in `waitingDocuments`, each
-`{ typeKey: 'risk_zones_record', missing }`; generating the set leaves 9.2 out while they stand,
-and generating it again is refused with them. The fire-safety set's `waitingDocuments` is
+Document 14, the risk-factor sheets ([ADR 048](architecture/adr-048-risk-factor-sheets.md)), waits
+the same way: `risk_factor_sheets.positions` while a current post has an unanswered question, and
+`risk_factor_sheets.workplaces` while a workplace its sheets describe has one, or the client has
+no workplace. `unansweredRiskSheets` names both, as `positions` and `workplaces` of `id` and
+`name`. Readiness lists these gaps not in `missing` but in `waitingDocuments`, each
+`{ typeKey, missing }`; generating the set leaves the document out while they stand, and
+generating it again is refused with them. The fire-safety set's `waitingDocuments` is
 empty. `POST …/documents/generate` takes `issueDate` and `firstDecisionNumber`
 (1 when left out) and is `409` with the reason `missing_document_data` until that list is empty,
 `409` for an archived client, and `503` while no template of the set is registered
 (`pnpm templates:register`). Readiness also returns `hints`, what generating would do better
 with but does not wait for: `provider.riskEvaluator` while the organization has named no risk
 evaluator, in which case decision 1.2 and the risk assessment name the caller as the
-coordinator of the evaluation (ADR 015, amendment of 2026-10-22); the fire-safety set's hints
-are empty.
+coordinator of the evaluation (ADR 015, amendment of 2026-10-22), and
+`risk_factor_sheets.ionizing_radiation` while a current post's risk-factor sheet answers yes to
+ionizing radiation, whose special part document 14 prints blank, to be filled in by hand from the
+worker's dosimetry record before signing (ADR 048); the fire-safety set's hints are empty.
 
 The fire-safety set asks only what its documents print: `provider.legalName`,
 `provider.fireSafetyTechnician` (the organization's fire-safety technician, by name, the same

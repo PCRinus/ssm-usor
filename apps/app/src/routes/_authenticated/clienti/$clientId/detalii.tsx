@@ -13,6 +13,7 @@ import { WaitingImportPanel } from '@/features/imports/library/waiting-import-pa
 import {
   clientDetailsFocus,
   companyFocus,
+  contactFocus,
   focusAmong,
   focusSearch,
   legalRepresentativeFocus,
@@ -48,6 +49,7 @@ function ClientDetailsPage() {
         readOnly={readOnly}
         companyFocus={focusAmong(focus, companyFocus)}
         representativeFocus={focusAmong(focus, legalRepresentativeFocus)}
+        contactFocus={focusAmong(focus, contactFocus)}
       />
       <div id={workplacesAnchor} className="scroll-mt-32">
         <WorkplacesCard

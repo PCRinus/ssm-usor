@@ -29,6 +29,7 @@ import {
   jobPositionRecord,
   pageOf,
 } from '@/test/records';
+import { notIssuedCopy } from '@/test/risk-sheets';
 import { fullText } from '@/test/text';
 import { employeeTests, testStatus, trainingStatus, untrained } from '@/test/training-fixture';
 
@@ -223,6 +224,8 @@ function mockApi(routes: Partial<Record<string, Handler>> = {}) {
           ssm: { ready: true, missing: [], stored: false, sequences: [], versions: {} },
           su: { ready: true, missing: [], stored: false, sequences: [], versions: {} },
         });
+      case `GET ${employeePath}/risk-factor-sheet`:
+        return Response.json(notIssuedCopy);
       case `GET ${employeePath}/duties-acknowledgement`:
         return Response.json(dutiesNotIssued);
       case `GET /clients/${clientId}/job-positions`:

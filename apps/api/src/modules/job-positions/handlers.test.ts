@@ -1,7 +1,10 @@
 import {
   apiErrorResponseSchema,
+  emptyRiskSheetAnswers,
   jobPositionListResponseSchema,
   jobPositionResponseSchema,
+  riskSheetWorkKindAnswers,
+  unansweredRiskSheetQuestions,
 } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -62,6 +65,7 @@ function mockUpstream(handlers: { clients?: Handler; positions?: Handler } = {})
             job_position_equipment: [{ count: 2 }],
             instructions: [{ count: 1 }],
             fire_instructions: [{ count: 0 }],
+            job_position_risk_sheets: [{ answers: riskSheetWorkKindAnswers.office.answers }],
           },
           {
             id: accountantId,
@@ -70,6 +74,7 @@ function mockUpstream(handlers: { clients?: Handler; positions?: Handler } = {})
             job_position_equipment: [{ count: 0 }],
             instructions: [{ count: 0 }],
             fire_instructions: [{ count: 0 }],
+            job_position_risk_sheets: [],
           },
         ]);
       }
@@ -155,6 +160,42 @@ describe('GET /clients/{clientId}/job-positions', () => {
     expect(counts.get('to_train.status')).toBe('neq.terminated');
     expect(counts.get('to_train.archived_at')).toBe('is.null');
     expect(counts.get('to_train.or')).toBe(`(${toTrainMatch})`);
+  });
+
+  it('counts the unanswered questions of each risk-factor sheet, all of them for a post without one', async () => {
+    mockUpstream();
+    const response = await request(path);
+    const { items } = jobPositionListResponseSchema.parse(await response.json());
+    expect(
+      items.map((item) => [item.name, item.riskSheetUnansweredCount, item.riskSheetStarted])
+    ).toEqual([
+      ['Contabil', unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length, false],
+      ['Sudor', 1, true],
+    ]);
+  });
+
+  it('counts a sheet as started when its one answer only opened a follow-up', async () => {
+    mockUpstream({
+      positions: (_init, url) =>
+        url?.searchParams.get('select')?.includes('employees(count)')
+          ? Response.json([
+              {
+                id: accountantId,
+                employees: [{ count: 0 }],
+                to_train: [{ count: 0 }],
+                job_position_equipment: [{ count: 0 }],
+                instructions: [{ count: 0 }],
+                fire_instructions: [{ count: 0 }],
+                job_position_risk_sheets: [{ answers: { noise: 'below_limit' } }],
+              },
+            ])
+          : Response.json([accountant]),
+    });
+    const response = await request(path);
+    const { items } = jobPositionListResponseSchema.parse(await response.json());
+    expect(items.map((item) => [item.riskSheetUnansweredCount, item.riskSheetStarted])).toEqual([
+      [unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length, true],
+    ]);
   });
 
   it('answers 404 for a client of another organization', async () => {

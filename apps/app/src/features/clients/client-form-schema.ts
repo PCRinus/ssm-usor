@@ -4,13 +4,20 @@ import type { FieldError } from 'react-hook-form';
 import { z } from 'zod';
 
 import type { ClientResponse, CreateClientRequest, UpdateClientRequest } from '@/api/generated/api';
+import type { CompanyFocus } from '@/features/missing-data/focus';
 
 export type Client = ClientResponse['client'];
 export type ClientStage = Client['stage'];
 
-export function addressField(client: Client) {
+function addressField(client: Client) {
   if (!client.countyCode) return 'countyCode';
   return client.locality ? 'addressLine' : 'locality';
+}
+
+export function companyField(client: Client, focus: CompanyFocus | undefined) {
+  if (focus === 'company-trade-register') return 'tradeRegisterNumber';
+  if (focus === 'company-caen') return 'caenCode';
+  return addressField(client);
 }
 
 export const clientMessages = {

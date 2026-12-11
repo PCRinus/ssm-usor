@@ -1989,6 +1989,204 @@
     "name": "Dan MARIN",
     "professionalTitle": "Evaluator de risc SSM"
   },
+  "riskFactorSheets": {
+    "sheets": [
+      {
+        "biologicalAgents": "nu este cazul, Grupa: nu este cazul",
+        "bodyZones": "coloană vertebrală (cervicală: da ☒; nu ☐, toracală: da ☐; nu ☒, lombară: da ☐; nu ☒), membre superioare (umăr: da ☒; nu ☐, cot: da ☐; nu ☒, pumn: da ☒; nu ☐), membre inferioare (șold: da ☐; nu ☒, genunchi: da ☐; nu ☒, gleznă: da ☐; nu ☒)",
+        "buildings": [
+          {
+            "building": "",
+            "facilities": "vestiar ☐; chiuvetă ☒; WC ☒; duș ☐; sală de mese ☐; spațiu de recreere ☐",
+            "lighting": "suficient ☒; insuficient ☐ / natural ☒; artificial ☐; mixt ☐",
+            "otherFacilities": "chicinetă",
+            "room": "L 6 m, l 4,5 m, H 2,8 m"
+          }
+        ],
+        "carcinogens": "nu este cazul",
+        "chemicals": [
+          {
+            "above": "—",
+            "agent": "nu este cazul",
+            "below": "—",
+            "carcinogenic": "—",
+            "skin": "—",
+            "veryDangerous": "—"
+          }
+        ],
+        "collectiveProtection": "instalație electrică cu protecție diferențială",
+        "commute": "se completează la trimiterea la examenul medical",
+        "companyVehicle": "da ☐; nu ☒",
+        "conditions": "în condiții deosebite ☐ / în condiții speciale ☐ / sector alimentar ☐ / port-armă ☐",
+        "conveyorBelt": "☐",
+        "department": "nu este cazul",
+        "dusts": [
+          {
+            "above": "—",
+            "agent": "nu este cazul",
+            "below": "—"
+          }
+        ],
+        "effort": "mic ☒; mediu ☐; mare ☐; foarte mare ☐",
+        "fieldTrips": "da ☐; nu ☒",
+        "fieldTripsDescription": "nu este cazul",
+        "forcedMovements": "da ☐; nu ☒",
+        "forcedPostures": "da ☐; nu ☒",
+        "forcedPosturesKind": "nu este cazul",
+        "gestures": "tastare, folosirea mouse-ului, scris",
+        "handledLoads": "nu este cazul",
+        "handling": "ridicare ☐; coborâre ☐; împingere ☐; tragere ☐; purtare ☐; deplasare ☐",
+        "hasChemicals": "da ☐; nu ☒",
+        "hasDusts": "da ☐; nu ☒",
+        "heaviestLoad": "nu este cazul",
+        "hoursPerDay": "8",
+        "humidity": "normală",
+        "impulsiveNoise": "da ☐ / nu ☒",
+        "individualProtection": "nu este cazul",
+        "ionizingExposure": false,
+        "ionizingPart": "nu este cazul",
+        "ionizingRadiation": "da ☐; nu ☒",
+        "licenceCategory": "nu este cazul",
+        "microclimate": "normal (spațiu închis, încălzit și ventilat)",
+        "nightShift": "☐",
+        "noise": "< V.L.E. ☐ / > V.L.E. ☐ (nu este cazul)",
+        "nonIonizingRadiation": "nu este cazul",
+        "occupationalRisks": "Risc de: electrocutare; joasă, medie tensiune; lovire; mișcări repetitive.\nAlte riscuri: cădere la același nivel prin alunecare sau împiedicare.\nSolicitări: suprasolicitări vizuale, mentale.",
+        "operations": "lucru la calculator, întocmirea și arhivarea documentelor, comunicare la telefon și în scris",
+        "organizedBreaks": "da ☒ sau nu ☐",
+        "otherRisks": "cădere la același nivel prin alunecare sau împiedicare",
+        "otherSettings": "în spațiu închis, la birou",
+        "overloads": "vizuale ☒; auditive ☐; suprasolicitări neuropsihosenzoriale ☒, dacă da: mentale ☒; emoționale ☐; altele ☐",
+        "place": "Birou",
+        "positionId": "5d0f1a9e-2a6b-4c3d-8e7f-1a2b3c4d5e6f",
+        "post": "Contabil",
+        "posture": "ortostatică/în picioare ☐; așezat ☒; aplecată ☐; mixtă ☐",
+        "premisesVehicles": "☐",
+        "pressure": "normală (atmosferică)",
+        "radiation": "da ☐; nu ☒",
+        "remarks": "nu sunt",
+        "repetitiveMovements": "da ☒; nu ☐",
+        "risks": "infectare ☐ / electrocutare ☒ / înaltă tensiune ☐ / joasă, medie tensiune ☒ / înecare ☐ / asfixiere ☐ / blocare ☐ / microtraumatisme repetate ☐ / lovire ☒ / mușcătură ☐ / zgâriere ☐ / strivire ☐ / tăiere ☐ / înțepare ☐ / împușcare ☐ / ardere ☐ / opărire ☐ / degerare ☐ / mișcări repetitive ☒",
+        "settings": "în condiții de izolare ☐ / la înălțime ☐ / la altitudine ☐ / în mișcare ☐ / pe sol ☒ / în aer ☐ / pe apă ☐ / sub apă ☐ / nișă ☐ / cabină etanșă ☐ / aer liber ☐",
+        "shifts": "1",
+        "surfaces": "verticală ☐; orizontală ☒; oblică ☐",
+        "teamWork": "da ☒, nu ☐",
+        "temperature": "normală",
+        "temperatureVariations": "da ☐ nu ☒",
+        "vibration": "< V.L.E. ☐ / > V.L.E. ☐ (nu este cazul)",
+        "vibrationZones": "coloană vertebrală ☐; membre superioare ☐; acțiune asupra întregului organism ☐",
+        "workClothes": "nu este cazul",
+        "workerCnp": "se completează la trimiterea la examenul medical",
+        "workerName": "se completează la trimiterea la examenul medical",
+        "workplaceIds": [
+          "f1f1f1f1-0000-4000-8000-000000000002"
+        ]
+      },
+      {
+        "biologicalAgents": "nu este cazul, Grupa: nu este cazul",
+        "bodyZones": "coloană vertebrală (cervicală: da ☒; nu ☐, toracală: da ☒; nu ☐, lombară: da ☒; nu ☐), membre superioare (umăr: da ☒; nu ☐, cot: da ☐; nu ☒, pumn: da ☐; nu ☒), membre inferioare (șold: da ☐; nu ☒, genunchi: da ☒; nu ☐, gleznă: da ☐; nu ☒)",
+        "buildings": [
+          {
+            "building": " – Punct de lucru „Atelier Ghiroda”",
+            "facilities": "vestiar ☒; chiuvetă ☒; WC ☒; duș ☒; sală de mese ☐; spațiu de recreere ☐",
+            "lighting": "suficient ☒; insuficient ☐ / natural ☐; artificial ☐; mixt ☒",
+            "otherFacilities": "nu este cazul",
+            "room": "variabile (mai multe încăperi)"
+          },
+          {
+            "building": " – Sediu social",
+            "facilities": "vestiar ☐; chiuvetă ☒; WC ☒; duș ☐; sală de mese ☐; spațiu de recreere ☐",
+            "lighting": "suficient ☒; insuficient ☐ / natural ☒; artificial ☐; mixt ☐",
+            "otherFacilities": "chicinetă",
+            "room": "L 6 m, l 4,5 m, H 2,8 m"
+          }
+        ],
+        "carcinogens": "fum de sudură",
+        "chemicals": [
+          {
+            "above": "☐",
+            "agent": "ciment, var, adezivi (nu s-au efectuat determinări)",
+            "below": "☐",
+            "carcinogenic": "☐",
+            "skin": "☐",
+            "veryDangerous": "☐"
+          }
+        ],
+        "collectiveProtection": "ventilație locală, paravane de sudură",
+        "commute": "se completează la trimiterea la examenul medical",
+        "companyVehicle": "da ☐; nu ☒",
+        "conditions": "în condiții deosebite ☐ / în condiții speciale ☐ / sector alimentar ☐ / port-armă ☐",
+        "conveyorBelt": "☐",
+        "department": "nu este cazul",
+        "dusts": [
+          {
+            "above": "☐",
+            "agent": "praf de ciment și de materiale de construcții (nu s-au efectuat determinări)",
+            "below": "☐"
+          }
+        ],
+        "effort": "mic ☐; mediu ☐; mare ☒; foarte mare ☐",
+        "fieldTrips": "da ☒; nu ☐",
+        "fieldTripsDescription": "lucrări pe șantier sau la beneficiar",
+        "forcedMovements": "da ☒; nu ☐",
+        "forcedPostures": "da ☒; nu ☐",
+        "forcedPosturesKind": "aplecat, în genunchi, cu brațele ridicate",
+        "gestures": "folosirea uneltelor de mână și a uneltelor electrice",
+        "handledLoads": "materiale de construcții, unelte",
+        "handling": "ridicare ☒; coborâre ☒; împingere ☒; tragere ☒; purtare ☒; deplasare ☒",
+        "hasChemicals": "da ☒; nu ☐",
+        "hasDusts": "da ☒; nu ☐",
+        "heaviestLoad": "25 kg",
+        "hoursPerDay": "8",
+        "humidity": "variabilă cu anotimpul",
+        "impulsiveNoise": "da ☒ / nu ☐",
+        "individualProtection": "Mască de sudură; Mănuși de sudor; Mască de unică folosință",
+        "ionizingExposure": false,
+        "ionizingPart": "nu este cazul",
+        "ionizingRadiation": "da ☐; nu ☒",
+        "licenceCategory": "nu este cazul",
+        "microclimate": "în aer liber, variabil cu anotimpul",
+        "nightShift": "☐",
+        "noise": "< V.L.E. ☐ / > V.L.E. ☐ (nu s-au efectuat determinări)",
+        "nonIonizingRadiation": "ultraviolete, de la arcul electric",
+        "occupationalRisks": "Risc de: electrocutare; joasă, medie tensiune; lovire; strivire; tăiere; înțepare; mișcări repetitive.\nAlte riscuri: cădere de la înălțime, căderea materialelor, cădere la același nivel prin alunecare sau împiedicare.\nMuncă: la înălțime.\nSolicitări: efort fizic mare; poziții forțate, nefiziologice; mișcări forțate; manipulare manuală a maselor, cel mult 25 kg.\nAgenți chimici: ciment, var, adezivi.\nAgenți cancerigeni: fum de sudură.\nPulberi: praf de ciment și de materiale de construcții.\nAgenți fizici: zgomot; zgomote impulsive; vibrații mecanice; microclimat: în aer liber, variabil cu anotimpul; variații repetate de temperatură; radiații neionizante (ultraviolete, de la arcul electric).",
+        "operations": "pregătirea și punerea în operă a materialelor de construcții, lucrări de finisaj",
+        "organizedBreaks": "da ☒ sau nu ☐",
+        "otherRisks": "cădere de la înălțime, căderea materialelor, cădere la același nivel prin alunecare sau împiedicare",
+        "otherSettings": "nu este cazul",
+        "overloads": "vizuale ☐; auditive ☐; suprasolicitări neuropsihosenzoriale ☐, dacă da: mentale ☐; emoționale ☐; altele ☐",
+        "place": "Punct de lucru „Atelier Ghiroda”; Sediu social",
+        "positionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "post": "Sudor",
+        "posture": "ortostatică/în picioare ☐; așezat ☐; aplecată ☐; mixtă ☒",
+        "premisesVehicles": "☐",
+        "pressure": "normală (atmosferică)",
+        "radiation": "da ☒; nu ☐",
+        "remarks": "nu sunt",
+        "repetitiveMovements": "da ☒; nu ☐",
+        "risks": "infectare ☐ / electrocutare ☒ / înaltă tensiune ☐ / joasă, medie tensiune ☒ / înecare ☐ / asfixiere ☐ / blocare ☐ / microtraumatisme repetate ☐ / lovire ☒ / mușcătură ☐ / zgâriere ☐ / strivire ☒ / tăiere ☒ / înțepare ☒ / împușcare ☐ / ardere ☐ / opărire ☐ / degerare ☐ / mișcări repetitive ☒",
+        "settings": "în condiții de izolare ☐ / la înălțime ☒ / la altitudine ☐ / în mișcare ☐ / pe sol ☒ / în aer ☐ / pe apă ☐ / sub apă ☐ / nișă ☐ / cabină etanșă ☐ / aer liber ☒",
+        "shifts": "1",
+        "surfaces": "verticală ☒; orizontală ☒; oblică ☒",
+        "teamWork": "da ☒, nu ☐",
+        "temperature": "variabilă cu anotimpul",
+        "temperatureVariations": "da ☒ nu ☐",
+        "vibration": "< V.L.E. ☐ / > V.L.E. ☐ (nu s-au efectuat determinări)",
+        "vibrationZones": "coloană vertebrală ☐; membre superioare ☒; acțiune asupra întregului organism ☐",
+        "workClothes": "salopetă",
+        "workerCnp": "se completează la trimiterea la examenul medical",
+        "workerName": "se completează la trimiterea la examenul medical",
+        "workplaceIds": [
+          "f1f1f1f1-0000-4000-8000-000000000001",
+          "f1f1f1f1-0000-4000-8000-000000000002"
+        ]
+      }
+    ],
+    "unit": {
+      "address": "Timișoara, județul Timiș, Str. Gheorghe Lazăr 24",
+      "phone": "0722 111 222"
+    }
+  },
   "riskZones": {
     "listed": true,
     "none": false,

@@ -153,6 +153,7 @@ Activitățile din aplicație și punctul din art. 15 alin. (1) la care se socot
 | Testul la angajare                                                         | 8       |
 | Decizia privind pericolul grav și iminent                                  | 9       |
 | Evidența zonelor cu risc ridicat și specific                               | 10      |
+| Fișele de identificare a factorilor de risc profesional                    | 13      |
 | Raportul de control; regulamentul de control intern                        | 17      |
 | Lista internă a echipamentului individual de protecție                     | 20      |
 | Un dosar de accident cu o etapă încheiată sau un document emis în semestru | 22      |

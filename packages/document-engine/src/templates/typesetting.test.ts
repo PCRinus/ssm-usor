@@ -542,7 +542,7 @@ describe('wording', () => {
 
   it.each(texts)("%s has none of the originals' typos or missing diacritics", (_, text) => {
     expect(text).not.toMatch(
-      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|(?<!Subsemnatul\/)Subsemnat(?!ul\/Subsemnata)|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
+      /instuirii|activitatatilor|deasemeni|deoparte|în tabelului|securitatii|sanatatii|(?<!\p{L})in munca(?!\p{L})|(?<!\p{L})si(?!\p{L})|functia|(?<!Subsemnatul\/)Subsemnat(?!ul\/Subsemnata|ul\/a )|laindemana|tinanduse|preventelor|contcteaza|cf\.deciziei|vor hotăra/u
     );
   });
 
@@ -825,7 +825,7 @@ describe('house styles of the occupational safety set', () => {
         '6_protective_equipment_list.docx',
         '11.1_employer_briefing.docx',
         '12_control_regulation.docx',
-        '14_signing_regulation_annex.docx',
+        '15_signing_regulation_annex.docx',
       ])
     );
   });

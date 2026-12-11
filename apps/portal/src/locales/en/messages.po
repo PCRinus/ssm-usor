@@ -1570,6 +1570,10 @@ msgstr "We have no email or phone to send you a signing code. The specialist wil
 msgid "nu e cazul"
 msgstr "not applicable"
 
+#: src/features/my-data/my-data-page.tsx
+msgid "Nu faci navetă"
+msgstr "You do not commute"
+
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Nu îți putem trimite codul acum."
 msgstr "We cannot send you the code now."

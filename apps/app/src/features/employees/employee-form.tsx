@@ -1,4 +1,9 @@
-import { bloodGroups, formatEmployeeName, minutesRange, rhFactors } from '@ssm-usor/contracts';
+import {
+  bloodGroups,
+  commuteMinutesRange,
+  formatEmployeeName,
+  rhFactors,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Card } from '@ssm-usor/ui/components/card';
 import { Input } from '@ssm-usor/ui/components/input';
@@ -623,6 +628,7 @@ export function EmployeeForm({
               label="Durata deplasării (minute)"
               mark="optional"
               help="angajati.durata-deplasarii"
+              hint="0 dacă nu face navetă."
               error={errors.commuteMinutes}
             >
               <Input
@@ -630,13 +636,13 @@ export function EmployeeForm({
                 data-testid="employee-commute-minutes"
                 type="number"
                 inputMode="numeric"
-                min={minutesRange.min}
-                max={minutesRange.max}
+                min={commuteMinutesRange.min}
+                max={commuteMinutesRange.max}
                 step={1}
                 className="h-11"
                 {...register('commuteMinutes')}
                 autoComplete="off"
-                {...control('commuteMinutes')}
+                {...control('commuteMinutes', true)}
               />
             </Field>
             <Field

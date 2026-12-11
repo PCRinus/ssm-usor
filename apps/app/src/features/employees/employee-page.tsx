@@ -170,7 +170,9 @@ function commuteLine({ means, other }: CommuteMeansValue, minutes: number | null
       </span>
     );
   }
-  if (minutes !== null) {
+  if (minutes === 0) {
+    parts.push(<span key="minutes">nu face navetă</span>);
+  } else if (minutes !== null) {
     parts.push(<span key="minutes">{countOf(minutes, 'minut', 'minute')}</span>);
   }
   if (parts.length === 0) return null;

@@ -7,6 +7,7 @@ import { dutiesAcknowledgementTypeKey } from '../src/ssm-duties';
 import { manifestEntries, templateSets } from '../src/template-store';
 import { testSheetTypeKey } from '../src/test-sheet';
 import { workAccidentTypeKeys } from '../src/work-accidents';
+import { workerRiskFactorSheetTypeKey } from '../src/worker-risk-factor-sheets';
 import { dutiesAcknowledgementSamples } from './duties-acknowledgement-samples';
 import { fiamSamples } from './fiam-samples';
 import {
@@ -19,6 +20,7 @@ import { signingAgreementSamples } from './signing-samples';
 import { testSheetSamples } from './test-sheet-samples';
 import { trainingSheetSamples } from './training-sheet-samples';
 import { workAccidentSamples } from './work-accident-samples';
+import { workerRiskFactorSheetSamples } from './worker-risk-factor-sheet-samples';
 
 export interface PreviewDocument {
   /** The template's file name, without its folder. */
@@ -67,7 +69,9 @@ export function previewDocuments(templates: URL): PreviewDocuments {
             ? dutiesAcknowledgementSamples()
             : entry.typeKey === testSheetTypeKey
               ? testSheetSamples()
-              : trainingSheetSamples(entry.typeKey.endsWith('_su') ? 'su' : 'ssm'),
+              : entry.typeKey === workerRiskFactorSheetTypeKey
+                ? workerRiskFactorSheetSamples()
+                : trainingSheetSamples(entry.typeKey.endsWith('_su') ? 'su' : 'ssm'),
       ])
   );
   const knowledgeTestCodes = new Map(

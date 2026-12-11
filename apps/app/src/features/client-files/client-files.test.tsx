@@ -8,6 +8,7 @@ import { bodyOf, fetchMock, installFetchMock, mockApi, requestsTo } from '@/test
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, employeeRecord, meRecord, meResponse } from '@/test/records';
+import { riskSheetReads } from '@/test/risk-sheets';
 import { fullText } from '@/test/text';
 
 const client = clientRecord({ promotedAt: '2026-09-20T10:00:00+00:00' });
@@ -114,6 +115,7 @@ function mockFilesApi({
       if (pathname === `/clients/${clientId}/owner-notes`) {
         return Response.json({ notes: { body: '', updatedAt: null } });
       }
+      return riskSheetReads(pathname, method);
     },
     { me: meRecord({ membership: { ...meResponse.membership, role } }) }
   );

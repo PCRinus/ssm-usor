@@ -71,6 +71,8 @@ export * from './protective-equipment';
 export * from './radar';
 export * from './releases';
 export * from './risk-evaluations';
+export * from './risk-factor-sheet-presets';
+export * from './risk-factor-sheets';
 export * from './risk-levels';
 export * from './risk-zones';
 export * from './romanian';
@@ -89,6 +91,7 @@ export * from './training-categories';
 export * from './training-sheets';
 export * from './trainings';
 export * from './waitlist';
+export * from './worker-risk-factor-sheets';
 
 export const apiHealthSchema = z.object({
   status: z.literal('ok'),

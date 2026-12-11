@@ -76,7 +76,7 @@ export const listClientDocumentsRoute = createRoute({
   summary:
     "List the documents of one of a client's documentation sets, with their current draft and issued revisions",
   description:
-    'The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.',
+    'The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for documents 13 and 14, which are only regenerated: they take no edit in the app and no draft started from their issued revision.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: clientParams, query: documentSetQuerySchema },
@@ -337,7 +337,7 @@ export const startDocumentDraftRoute = createRoute({
     404: noSuchDocument,
     409: {
       description:
-        'The document already has a draft (`draft_exists`), has nothing issued, its client is archived (reason `client_archived`), or it is built from the data alone and only regenerated (reason `document_not_editable`, document 13)',
+        'The document already has a draft (`draft_exists`), has nothing issued, its client is archived (reason `client_archived`), or it is built from the data alone and only regenerated (reason `document_not_editable`, documents 13 and 14)',
       content: errorContent,
     },
     ...membershipErrors,
@@ -387,7 +387,7 @@ export const saveDocumentDraftFileRoute = createRoute({
     404: noSuchDocument,
     409: {
       description:
-        'The document has no draft, or it is built from the data alone and only regenerated (reason `document_not_editable`, document 13)',
+        'The document has no draft, or it is built from the data alone and only regenerated (reason `document_not_editable`, documents 13 and 14)',
       content: errorContent,
     },
     ...membershipErrors,

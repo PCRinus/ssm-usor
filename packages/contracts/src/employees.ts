@@ -21,6 +21,15 @@ const text = ([min, max]: readonly [number, number]) => z.string().trim().min(mi
 const optionalText = (min: number, max: number) => text([min, max]).nullish();
 
 // The lengths an employee's text takes, which an import's values are checked against too.
+/** 0 says the worker does not commute; a training's duration starts at 1 (`minutesRange`). */
+export const commuteMinutesRange = { min: 0, max: minutesRange.max } as const;
+
+export const inCommuteMinutesRange = (value: unknown) =>
+  typeof value === 'number' &&
+  Number.isInteger(value) &&
+  value >= commuteMinutesRange.min &&
+  value <= commuteMinutesRange.max;
+
 export const employeeTextLimits = {
   lastName: [1, 100],
   firstName: [1, 100],
@@ -99,7 +108,13 @@ export const createEmployeeRequestSchema = z
     // Left out, none; repeated codes count once.
     commuteMeans: z.array(commuteMeanSchema).max(20).nullish(),
     commuteMeansOther: optionalText(1, commuteMeansOtherMaxLength),
-    commuteMinutes: z.number().int().min(minutesRange.min).max(minutesRange.max).nullish(),
+    // 0: the worker does not commute; null: not known yet.
+    commuteMinutes: z
+      .number()
+      .int()
+      .min(commuteMinutesRange.min)
+      .max(commuteMinutesRange.max)
+      .nullish(),
     workerFacts: workerFactsPatchSchema.optional(),
   })
   .superRefine((body, ctx) => {

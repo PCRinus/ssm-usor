@@ -52,6 +52,7 @@ export function DocumentMissingRows({
     incompleteRiskEvaluations: readiness.data?.incompleteRiskEvaluations ?? [],
     incompleteFireSubstances: readiness.data?.incompleteFireSubstances ?? [],
     workplacesWithoutExtinguisher: readiness.data?.workplacesWithoutExtinguisher ?? [],
+    unansweredRiskSheets: readiness.data?.unansweredRiskSheets,
     currentEmployeeCount: readiness.data?.currentEmployeeCount,
     canEditOrganization: isOwner,
     set,

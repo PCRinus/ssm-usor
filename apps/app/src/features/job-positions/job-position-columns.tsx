@@ -15,6 +15,7 @@ import {
   evaluationNeedsAttention,
   factorsNote,
 } from '@/features/risk-evaluations/risk-evaluation-schema';
+import { riskSheetMissingNote } from '@/features/risk-factor-sheets/risk-sheet-state';
 
 import { DecisionBadge } from './decision-badge';
 import { PositionMenu, StateLink, WorkersCell } from './job-position-cells';
@@ -62,7 +63,7 @@ export function jobPositionColumns({
       header: 'Post',
       enableSorting: true,
       meta: {
-        headerClassName: 'w-full min-w-55',
+        headerClassName: 'w-full min-w-44',
         cellClassName: 'whitespace-normal',
         skeletonClassName: 'w-40',
       },
@@ -172,6 +173,36 @@ export function jobPositionColumns({
               <CellNote data-testid="job-position-factors">
                 {factorsNote(evaluation.factorCount)}
               </CellNote>
+            )}
+          </>
+        );
+      },
+    }),
+    helper.display({
+      id: 'riskSheet',
+      header: headerLines('Medicina', 'muncii'),
+      meta: {
+        headerClassName: 'min-w-32',
+        cellClassName: 'whitespace-normal',
+        skeletonClassName: 'w-24',
+      },
+      cell: ({ row }) => {
+        const { position } = row.original;
+        const complete = position.riskSheetUnansweredCount === 0;
+        const missing = riskSheetMissingNote(position);
+        return (
+          <>
+            <StateLink
+              clientId={clientId}
+              position={position}
+              section={positionSections.riskFactorSheet}
+              decision={complete || null}
+              readOnly={readOnly}
+              label={complete ? 'Completă' : 'De completat'}
+              testId="job-position-risk-sheet"
+            />
+            {missing && (
+              <CellNote data-testid="job-position-risk-sheet-missing">{missing}</CellNote>
             )}
           </>
         );

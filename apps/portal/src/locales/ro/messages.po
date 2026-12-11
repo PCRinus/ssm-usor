@@ -1570,6 +1570,10 @@ msgstr "Nu avem un e-mail sau un telefon la care să-ți trimitem codul de semna
 msgid "nu e cazul"
 msgstr "nu e cazul"
 
+#: src/features/my-data/my-data-page.tsx
+msgid "Nu faci navetă"
+msgstr "Nu faci navetă"
+
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Nu îți putem trimite codul acum."
 msgstr "Nu îți putem trimite codul acum."
