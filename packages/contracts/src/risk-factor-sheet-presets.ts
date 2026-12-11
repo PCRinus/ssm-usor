@@ -14,6 +14,7 @@ import {
   riskSheetQuestions,
   riskSheetSections,
   riskSheetShortTextMaxLength,
+  settledRiskSheetAnswers,
   sheetRisks,
   vibrationZones,
   workOverloads,
@@ -599,6 +600,11 @@ export const sameRiskSheetAnswer = (a: unknown, b: unknown) =>
 
 const sameItem = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+// Typed by hand in place of „nu este cazul”, and meaning the same.
+const noTextAnswers = new Set(['', 'nu', 'nu e cazul', 'n a', 'nu se aplica']);
+const isNoTextAnswer = (text: string) =>
+  isNotApplicableAnswer(text) || noTextAnswers.has(foldText(text));
+
 // A list or text that keeps all it held loses nothing the post says. A „nu”, „nu este cazul” or
 // no exposure is an answer too, which a yes replaces, unless the specialist asked for that yes by
 // ticking the „În plus” item it belongs to.
@@ -610,9 +616,10 @@ function onlyAdds(
 ) {
   if (before === false) return after === true && asked.includes(question);
   if (typeof before === 'string' && typeof after === 'string' && isFreeText(question)) {
-    if (isNotApplicableAnswer(before)) return false;
+    if (isNoTextAnswer(before)) return false;
     const kept = new Set(partsOf(after).map(foldText));
-    return listParts(before).every((part) => kept.has(foldText(part)));
+    const parts = listParts(before);
+    return parts.length > 0 && parts.every((part) => kept.has(foldText(part)));
   }
   if (Array.isArray(before) && Array.isArray(after) && before.length > 0) {
     return before.every((item) => after.some((each) => sameItem(each, item)));
@@ -620,12 +627,18 @@ function onlyAdds(
   return false;
 }
 
+const carcinogenSources = ['chemicalAgents', 'dusts'] as const satisfies RiskSheetQuestion[];
+
 /**
  * What applying combined answers does to a post: `fills` answers what it leaves open, and
  * `changes` are the questions it already answers otherwise, which the specialist confirms one by
  * one; `additions` are the changes that only add to what the post says, or turn to yes the
  * question of an „În plus” item among `extras`. A question only the client answers is never
  * cleared.
+ *
+ * `tied` are the agent lists whose new answer names a carcinogen beside the post's „nu este
+ * cazul” for carcinogens, which saving would then clear: they are changes, never fills, and go
+ * with the carcinogens, which `values` holds for every change as it would be saved.
  */
 export function riskSheetWorkChanges(
   current: RiskSheetAnswers,
@@ -635,6 +648,8 @@ export function riskSheetWorkChanges(
   fills: Partial<RiskSheetAnswers>;
   changes: RiskSheetQuestion[];
   additions: RiskSheetQuestion[];
+  tied: RiskSheetQuestion[];
+  values: Partial<RiskSheetAnswers>;
 } {
   const fills: Partial<Record<RiskSheetQuestion, unknown>> = {};
   const changes: RiskSheetQuestion[] = [];
@@ -650,11 +665,47 @@ export function riskSheetWorkChanges(
       changes.push(question);
     }
   }
+  const tied = carcinogenTies(current, combined);
+  const values: Partial<Record<RiskSheetQuestion, unknown>> = { ...combined };
+  if (tied.length > 0) {
+    for (const question of tied) delete fills[question];
+    const carcinogens = settledRiskSheetAnswers({
+      ...current,
+      ...Object.fromEntries(tied.map((question) => [question, combined[question]])),
+      carcinogens: combined.carcinogens ?? current.carcinogens,
+    } as RiskSheetAnswers).carcinogens;
+    values.carcinogens = carcinogens;
+    const rows = new Set([...changes, ...tied, 'carcinogens']);
+    changes.splice(0, changes.length, ...riskSheetQuestions.filter((q) => rows.has(q)));
+  }
   const asked = extras.map((extra) => riskSheetWorkExtraAnswers[extra].question);
-  const additions = changes.filter((question) =>
-    onlyAdds(question, current[question], combined[question], asked)
+  const additions = changes.filter(
+    (question) =>
+      question !== 'carcinogens' &&
+      !tied.includes(question) &&
+      onlyAdds(question, current[question], combined[question], asked)
   );
-  return { fills: fills as Partial<RiskSheetAnswers>, changes, additions };
+  return {
+    fills: fills as Partial<RiskSheetAnswers>,
+    changes,
+    additions,
+    tied,
+    values: values as Partial<RiskSheetAnswers>,
+  };
+}
+
+function carcinogenTies(
+  current: RiskSheetAnswers,
+  combined: Partial<RiskSheetAnswers>
+): RiskSheetQuestion[] {
+  if (current.carcinogens === null || !isNotApplicableAnswer(current.carcinogens)) return [];
+  return carcinogenSources.filter(
+    (question) =>
+      combined[question] !== undefined &&
+      !sameRiskSheetAnswer(current[question], combined[question]) &&
+      settledRiskSheetAnswers({ ...current, [question]: combined[question] } as RiskSheetAnswers)
+        .carcinogens === null
+  );
 }
 
 type Named = { name: string };

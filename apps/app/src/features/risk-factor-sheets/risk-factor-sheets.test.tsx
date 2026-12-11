@@ -439,6 +439,115 @@ describe("a post's risk-factor sheet", () => {
     expect(bodiesOf(sheetPath, 'PATCH')[0]).not.toHaveProperty('operations');
   });
 
+  const paperDust = { name: 'praf de hârtie', exposure: 'below_limit' as const };
+  const quartzDust = { name: 'praf de cuarț', exposure: 'not_measured' as const };
+  const chemical = (name: string, carcinogenic: boolean) => ({
+    name,
+    exposure: 'not_measured' as const,
+    veryDangerous: false,
+    carcinogenic,
+    absorbedThroughSkin: false,
+  });
+  it.each([
+    {
+      name: 'a copied carcinogenic dust',
+      post: { dusts: [paperDust] },
+      copied: { dusts: [paperDust, quartzDust], carcinogens: 'praf de cuarț' },
+      row: 'Pulberi',
+      saved: { dusts: [paperDust, quartzDust], carcinogens: 'praf de cuarț' },
+    },
+    {
+      name: 'a copied carcinogenic agent',
+      post: { chemicalAgents: [chemical('toner', false)] },
+      copied: {
+        chemicalAgents: [chemical('toner', false), chemical('benzen', true)],
+        carcinogens: 'benzen',
+      },
+      row: 'Agenți chimici',
+      saved: {
+        chemicalAgents: [chemical('toner', false), chemical('benzen', true)],
+        carcinogens: 'benzen',
+      },
+    },
+    {
+      name: 'a carcinogenic dust filling an empty answer',
+      post: { dusts: null },
+      copied: { dusts: [quartzDust], carcinogens: null },
+      row: 'Pulberi',
+      saved: { dusts: [quartzDust], carcinogens: null },
+    },
+  ])(
+    'keeps „nu este cazul” for carcinogens beside $name until both rows are ticked',
+    async ({ post, copied, row, saved }) => {
+      const mine = answered({ ...officeAnswers, carcinogens: 'nu este cazul', ...post });
+      const bakers = answered({ ...officeAnswers, ...copied });
+      mockSheetApi(sheetOf(mine), {
+        baker: {
+          ...sheetOf(bakers),
+          riskSheet: { ...sheetOf(bakers).riskSheet, jobPositionId: baker.id },
+        },
+      });
+      mount();
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId('risk-sheet-refill'));
+      const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+      await user.click(byId(`risk-sheet-post-${baker.id}`));
+      const changes = await within(dialog).findByTestId('risk-sheet-work-changes');
+      expect(tickedRows(changes)).toMatchObject({ [row]: false, 'Noxe cancerigene': false });
+      expect(
+        within(changes)
+          .getAllByTestId('risk-sheet-work-together')
+          .map((note) => note.textContent)
+          .sort()
+      ).toEqual(
+        [`se schimbă împreună cu ${row}`, 'se schimbă împreună cu Noxe cancerigene'].sort()
+      );
+
+      const box = (label: string) =>
+        within(changes).getByRole('checkbox', { name: `Schimbă: ${label}` });
+      await user.click(box(row));
+      expect(tickedRows(changes)).toMatchObject({ [row]: true, 'Noxe cancerigene': true });
+      await user.click(box('Noxe cancerigene'));
+      expect(tickedRows(changes)).toMatchObject({ [row]: false, 'Noxe cancerigene': false });
+      await user.click(box(row));
+      await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
+
+      await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
+      expect(bodiesOf(sheetPath, 'PATCH')[0]).toMatchObject(saved);
+    }
+  );
+
+  it('saves neither the dust nor the carcinogens while their rows stay unticked', async () => {
+    const mine = answered({ ...officeAnswers, carcinogens: 'nu este cazul', dusts: null });
+    const bakers = answered({
+      ...officeAnswers,
+      dusts: [quartzDust],
+      carcinogens: null,
+      hoursPerDay: 6,
+    });
+    mockSheetApi(sheetOf(mine), {
+      baker: {
+        ...sheetOf(bakers),
+        riskSheet: { ...sheetOf(bakers).riskSheet, jobPositionId: baker.id },
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-refill'));
+    const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+    await user.click(byId(`risk-sheet-post-${baker.id}`));
+    const changes = await within(dialog).findByTestId('risk-sheet-work-changes');
+    await user.click(within(changes).getByRole('checkbox', { name: 'Schimbă: Ore pe zi' }));
+    await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
+
+    await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
+    const [body] = bodiesOf(sheetPath, 'PATCH') as Record<string, unknown>[];
+    expect(body).not.toHaveProperty('dusts');
+    expect(body).not.toHaveProperty('carcinogens');
+  });
+
   it('refreshes the suggestions once the post itself is saved', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();

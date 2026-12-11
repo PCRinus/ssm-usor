@@ -483,6 +483,73 @@ describe('which changes only add', () => {
   });
 });
 
+describe('a text typed as no answer', () => {
+  const office = answersOf(combined(['office']));
+
+  it.each(['nu', '-', '—', 'Nu e cazul', 'N/A', 'nu se aplică', 'NU SE APLICA', 'Nu este cazul.'])(
+    'leaves unticked a row replacing %s',
+    (typed) => {
+      const post = answersOf({ ...office, otherRisks: typed });
+      const { changes, additions } = riskSheetWorkChanges(post, {
+        otherRisks: `${typed}, accident de circulație`,
+      });
+      expect(changes).toEqual(['otherRisks']);
+      expect(additions).toEqual([]);
+    }
+  );
+});
+
+describe('carcinogens beside „nu este cazul”', () => {
+  const office = answersOf({ ...combined(['office']), carcinogens: notApplicableAnswer });
+  const paper = { name: 'praf de hârtie', exposure: 'below_limit' as const };
+  const quartz = { name: 'praf de cuarț', exposure: 'not_measured' as const };
+  const agent = (name: string, carcinogenic: boolean) => ({
+    name,
+    exposure: 'not_measured' as const,
+    veryDangerous: false,
+    carcinogenic,
+    absorbedThroughSkin: false,
+  });
+
+  it('ties a copied carcinogenic dust to the carcinogens, both unticked', () => {
+    const post = answersOf({ ...office, dusts: [paper] });
+    const { changes, additions, tied, values } = riskSheetWorkChanges(post, {
+      dusts: [paper, quartz],
+    });
+    expect(tied).toEqual(['dusts']);
+    expect(changes).toEqual(['carcinogens', 'dusts']);
+    expect(additions).toEqual([]);
+    expect(values.carcinogens).toBeNull();
+  });
+
+  it('ties a copied carcinogenic agent, keeping the carcinogens the copy names', () => {
+    const toner = agent('toner', false);
+    const post = answersOf({ ...office, chemicalAgents: [toner] });
+    const { changes, tied, values } = riskSheetWorkChanges(post, {
+      chemicalAgents: [toner, agent('benzen', true)],
+      carcinogens: 'benzen',
+    });
+    expect(tied).toEqual(['chemicalAgents']);
+    expect(changes).toEqual(['chemicalAgents', 'carcinogens']);
+    expect(values.carcinogens).toBe('benzen');
+  });
+
+  it('turns a carcinogenic dust filling an empty answer into a row tied to the carcinogens', () => {
+    const post = answersOf({ ...office, dusts: null });
+    const { fills, changes, tied } = riskSheetWorkChanges(post, { dusts: [quartz] });
+    expect(fills).toEqual({});
+    expect(tied).toEqual(['dusts']);
+    expect(changes).toEqual(['carcinogens', 'dusts']);
+  });
+
+  it('ties nothing to a dust that names no carcinogen', () => {
+    const post = answersOf({ ...office, dusts: null });
+    const { fills, tied } = riskSheetWorkChanges(post, { dusts: [paper] });
+    expect(tied).toEqual([]);
+    expect(fills).toEqual({ dusts: [paper] });
+  });
+});
+
 describe('riskSheetAnswerWithSuggestion', () => {
   const agent = (name: string, carcinogenic = false) => ({
     name,

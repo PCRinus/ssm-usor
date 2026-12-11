@@ -227,15 +227,33 @@ function WorkForm({
     ),
   ];
   const { answers: combined, tooLong } = combineRiskSheetSources(sources, current);
-  const { fills, changes, additions } = riskSheetWorkChanges(current, combined, choice.extras);
+  const { fills, changes, additions, tied, values } = riskSheetWorkChanges(
+    current,
+    combined,
+    choice.extras
+  );
   // A row that only adds loses nothing the post has; one that removes or replaces waits for a tick.
   const ticked = (question: RiskSheetQuestion) =>
     overrides[question] ?? additions.includes(question);
+  // A carcinogen beside „nu este cazul” would clear it on saving, so the two never part.
+  const tick = (question: RiskSheetQuestion, on: boolean) => {
+    const group: RiskSheetQuestion[] = ['carcinogens', ...tied];
+    if (!group.includes(question) || tied.length === 0) {
+      setOverrides({ ...overrides, [question]: on });
+    } else if (on) {
+      setOverrides({ ...overrides, [question]: true, carcinogens: true });
+    } else {
+      setOverrides({
+        ...overrides,
+        ...Object.fromEntries(group.map((each) => [each, false])),
+      });
+    }
+  };
   const chosen = changes.filter(ticked);
   const proposed = {
     ...current,
     ...fills,
-    ...Object.fromEntries(chosen.map((question) => [question, combined[question]])),
+    ...Object.fromEntries(chosen.map((question) => [question, values[question]])),
   } as RiskSheetAnswers;
   // A follow-up whose question stays unticked is no answer: the save would drop it anyway.
   const applied = Object.fromEntries(
@@ -316,11 +334,12 @@ function WorkForm({
           ) : changes.length > 0 ? (
             <ChangeList
               current={current}
-              combined={combined}
+              combined={values}
               changes={changes}
+              tied={tied}
               ticked={ticked}
               disabled={saving}
-              onTick={(question, on) => setOverrides({ ...overrides, [question]: on })}
+              onTick={tick}
             />
           ) : (
             <Preview answers={after} />
@@ -397,6 +416,7 @@ function ChangeList({
   current,
   combined,
   changes,
+  tied,
   ticked,
   disabled,
   onTick,
@@ -404,6 +424,7 @@ function ChangeList({
   current: RiskSheetAnswers;
   combined: Partial<RiskSheetAnswers>;
   changes: readonly RiskSheetQuestion[];
+  tied: readonly RiskSheetQuestion[];
   ticked: (question: RiskSheetQuestion) => boolean;
   disabled: boolean;
   onTick: (question: RiskSheetQuestion, on: boolean) => void;
@@ -412,6 +433,14 @@ function ChangeList({
     answers[question] === null || answers[question] === undefined
       ? 'pentru client'
       : riskSheetAnswerText(question, answers[question] as never);
+  const labelOf = (question: RiskSheetQuestion) => riskSheetQuestionInfo[question].label;
+  const together = (question: RiskSheetQuestion) => {
+    if (tied.length === 0) return null;
+    if (question === 'carcinogens') {
+      return `se schimbă împreună cu ${joinedWithAnd(tied.map(labelOf))}`;
+    }
+    return tied.includes(question) ? `se schimbă împreună cu ${labelOf('carcinogens')}` : null;
+  };
   return (
     <div className="grid gap-3" data-testid="risk-sheet-work-changes">
       <p className="text-sm font-medium">
@@ -452,7 +481,17 @@ function ChangeList({
                       onCheckedChange={(checked) => onTick(question, checked === true)}
                     />
                   </td>
-                  <td className="px-1 pt-2 font-medium sm:py-2">{label}</td>
+                  <td className="px-1 pt-2 font-medium sm:py-2">
+                    {label}
+                    {together(question) && (
+                      <span
+                        className="mt-0.5 block text-[0.8125rem] leading-5 font-normal text-section-tab-foreground"
+                        data-testid="risk-sheet-work-together"
+                      >
+                        {together(question)}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-1 text-section-tab-foreground sm:py-2 sm:text-foreground">
                     <span className="sm:hidden">acum: </span>
                     {text(current, question)}
