@@ -12,7 +12,7 @@ export const legalRepresentativeFocus = [
   'legal-representative-role',
 ] as const;
 
-export const companyFocus = ['company-trade-register', 'company-address'] as const;
+export const companyFocus = ['company-trade-register', 'company-caen', 'company-address'] as const;
 
 export const contactFocus = ['contact-phone'] as const;
 

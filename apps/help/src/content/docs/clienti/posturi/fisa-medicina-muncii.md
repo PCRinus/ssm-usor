@@ -456,7 +456,7 @@ Medicul de medicina muncii examinează fiecare lucrător pe baza fișei postului
 
 Fișa se poate descărca după ce documentul 14 e emis. Dacă nu se poate încă, rândul spune de ce și te duce acolo unde se rezolvă: la documentație, când documentul 14 nu e emis, a fost emis pe o formă mai veche a fișei sau nu descrie punctul de lucru al lucrătorului, ori la postul lucrătorului, când documentul emis nu are încă fișa postului.
 
-Fișa se completează la toate rubricile (H.G. nr. 355/2007, art. 8 alin. (5)), așa că nu se descarcă nici cât timp clientului îi lipsește ceva din ce tipărește ea: adresa sediului, cu județul, localitatea și strada, telefonul persoanei de contact, numele și funcția reprezentantului legal sau codul CAEN, pe care îl tipărește fișa de solicitare. Rândul te duce atunci în fila **Firmă și puncte de lucru** a clientului. Nu se descarcă nici pentru un lucrător al cărui punct de lucru e arhivat, pentru că nicio fișă nu îl descrie: îl muți întâi la un punct de lucru actual, din datele lucrătorului.
+Fișa se completează la toate rubricile (H.G. nr. 355/2007, art. 8 alin. (5)), așa că nu se descarcă nici cât timp clientului îi lipsește ceva din ce tipărește ea: adresa sediului, cu județul, localitatea și strada, telefonul persoanei de contact sau numele și funcția reprezentantului legal. Rândul te duce atunci în fila **Firmă și puncte de lucru** a clientului. Nu se descarcă nici pentru un lucrător al cărui punct de lucru e arhivat, pentru că nicio fișă nu îl descrie: îl muți întâi la un punct de lucru actual, din datele lucrătorului.
 
 ### Examenul medical
 
@@ -470,6 +470,8 @@ Fișa nu se face fără CNP. Dacă lucrătorul nu are CNP-ul trecut, îl scrii �
 
 La angajare, angajatorul completează și fișa de solicitare a examenului medical, după modelul din anexa nr. 2 (H.G. nr. 355/2007, art. 16 alin. (1)). Aceeași regulă se aplică la schimbarea locului de muncă (art. 15). Pentru aceste două examene fișa de solicitare vine mereu împreună cu fișa lucrătorului. Pentru celelalte o adaugi bifând **Adaugă și fișa de solicitare a examenului medical**.
 
+Fișa de solicitare tipărește codul CAEN al clientului, așa că nu se descarcă cât timp acesta lipsește. Fișa lucrătorului fără fișa de solicitare se descarcă și fără codul CAEN. Când îl ceri, dialogul spune că lipsește și te duce la el, în datele firmei clientului.
+
 ## Fișele pentru controlul medical periodic
 
-În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului, punctul lui de lucru sau postul lui. Când clientului îi lipsesc date pe care le tipăresc fișele, dialogul le numește și te duce la ele. Poți adăuga și fișele de solicitare.
+În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului, punctul lui de lucru sau postul lui. Când clientului îi lipsesc date pe care le tipăresc fișele, dialogul le numește și te duce la ele. Poți adăuga și fișele de solicitare, dacă clientul are codul CAEN trecut.

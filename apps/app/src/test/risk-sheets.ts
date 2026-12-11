@@ -20,6 +20,7 @@ export const emptyRiskSheet = (jobPositionId: string): RiskSheetResponse => ({
 export const notIssuedCopy: EmployeeRiskSheetCopyResponse = {
   ready: false,
   reasons: ['risk_sheets_not_issued'],
+  requestReasons: [],
   issueDate: null,
 };
 

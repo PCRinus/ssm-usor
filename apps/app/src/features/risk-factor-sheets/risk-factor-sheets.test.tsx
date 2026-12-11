@@ -603,6 +603,7 @@ const saved: { name: string }[] = [];
 
 function mockCopyApi({
   reasons = [] as string[],
+  requestReasons = [] as string[],
   update = (() => Response.json({ employee: { ...employee, cnp: '1900101400127' } })) as (
     init: RequestInit | undefined
   ) => Response,
@@ -626,7 +627,12 @@ function mockCopyApi({
       return Response.json({ notes: { body: '', updatedAt: null } });
     }
     if (pathname === `${employeePath}/risk-factor-sheet`) {
-      return Response.json({ ready: reasons.length === 0, reasons, issueDate: '2026-12-03' });
+      return Response.json({
+        ready: reasons.length === 0,
+        reasons,
+        requestReasons,
+        issueDate: '2026-12-03',
+      });
     }
     if (pathname === `${employeePath}/risk-factor-sheet/pdf`) {
       return new Response(new Uint8Array([37, 80, 68, 70]), {
@@ -744,6 +750,44 @@ describe("a worker's copy of their post's sheet", () => {
     ).toBe(`/clienti/${clientId}/detalii?focus=contact-phone`);
   });
 
+  it("downloads a periodic copy without the client's CAEN code, and waits for it once the exam request is added", async () => {
+    mockCopyApi({ requestReasons: ['client_caen_missing'] });
+    mount(documentsPage);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('employee-risk-sheet-copy-open'));
+    const dialog = await screen.findByTestId('employee-risk-sheet-copy-dialog');
+    const download = within(dialog).getByTestId<HTMLButtonElement>(
+      'employee-risk-sheet-copy-download'
+    );
+    expect(within(dialog).queryByTestId('risk-sheet-copy-request-blocked')).toBeNull();
+    expect(download.disabled).toBe(false);
+
+    await user.click(within(dialog).getByTestId('risk-sheet-copy-request'));
+    const blocked = within(dialog).getByTestId('risk-sheet-copy-request-blocked');
+    expect(blocked.textContent).toContain(
+      'Fișa de solicitare a examenului medical tipărește codul CAEN al clientului, care lipsește.'
+    );
+    expect(
+      within(blocked).getByRole('link', { name: 'Completează datele firmei' }).getAttribute('href')
+    ).toBe(`/clienti/${clientId}/detalii?focus=company-caen`);
+    expect(download.disabled).toBe(true);
+
+    await user.click(within(dialog).getByTestId('risk-sheet-copy-request'));
+    await user.click(within(dialog).getByTestId('risk-sheet-copy-exam-hiring'));
+    expect(within(dialog).getByTestId('risk-sheet-copy-request-blocked')).toBeTruthy();
+    expect(download.disabled).toBe(true);
+
+    await user.click(within(dialog).getByTestId('risk-sheet-copy-exam-periodic'));
+    await user.click(download);
+    await waitFor(() => expect(saved).toHaveLength(1));
+    const [pdf] = requestsTo(`${employeePath}/risk-factor-sheet/pdf`)[0]!;
+    expect(Object.fromEntries(new URL(String(pdf)).searchParams)).toEqual({
+      exam: 'periodic',
+      withRequest: 'false',
+    });
+  });
+
   it('sends a worker at an archived workplace to their edit page', async () => {
     mockCopyApi({ reasons: ['employee_workplace_archived'] });
     mount(documentsPage);
@@ -767,6 +811,7 @@ describe("a worker's copy of their post's sheet", () => {
       if (pathname === copiesPath) {
         return Response.json({
           reasons: [],
+          requestReasons: [],
           issueDate: '2026-12-03',
           readyCount: 2,
           leftOut: [
@@ -806,10 +851,62 @@ describe("a worker's copy of their post's sheet", () => {
     });
   });
 
+  it("downloads every worker's copy without the client's CAEN code, and waits for it once the requests are added", async () => {
+    const copiesPath = `/clients/${clientId}/risk-factor-sheet-copies`;
+    mockApi((_init, { pathname }) => {
+      if (pathname === `/clients/${clientId}`) return Response.json({ client: sampleClient });
+      if (pathname === positionsPath) return Response.json({ items: [seller, baker] });
+      if (pathname === riskZonesPath(clientId)) return Response.json(noRiskZones);
+      if (pathname === `/clients/${clientId}/risk-evaluations`) return Response.json({ items: [] });
+      if (pathname === copiesPath) {
+        return Response.json({
+          reasons: [],
+          requestReasons: ['client_caen_missing'],
+          issueDate: '2026-12-03',
+          readyCount: 2,
+          leftOut: [],
+        });
+      }
+      if (pathname === `${copiesPath}/pdf`) {
+        return new Response(new Uint8Array([37, 80, 68, 70]), {
+          headers: { 'Content-Type': 'application/pdf' },
+        });
+      }
+    });
+    mount(`/clienti/${clientId}/posturi`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('job-positions-risk-sheet-copies'));
+    const dialog = await screen.findByTestId('client-risk-sheet-copies-dialog');
+    const download = await within(dialog).findByTestId<HTMLButtonElement>(
+      'client-risk-sheet-copies-download'
+    );
+    await waitFor(() => expect(download.disabled).toBe(false));
+    await user.click(within(dialog).getByTestId('risk-sheet-copy-request'));
+    expect(
+      within(within(dialog).getByTestId('risk-sheet-copy-request-blocked'))
+        .getByRole('link', { name: 'Completează datele firmei' })
+        .getAttribute('href')
+    ).toBe(`/clienti/${clientId}/detalii?focus=company-caen`);
+    expect(download.disabled).toBe(true);
+
+    await user.click(within(dialog).getByTestId('risk-sheet-copy-request'));
+    await user.click(download);
+    await waitFor(() => expect(saved).toEqual([{ name: 'Fise-medicina-muncii.pdf' }]));
+    const [pdf] = requestsTo(`${copiesPath}/pdf`)[0]!;
+    expect(new URL(String(pdf)).searchParams.get('withRequest')).toBe('false');
+  });
+
   it.each([
     {
       name: 'says a client without current workers has nothing to download',
-      copies: { reasons: [], issueDate: '2026-12-03', readyCount: 0, leftOut: [] },
+      copies: {
+        reasons: [],
+        requestReasons: [],
+        issueDate: '2026-12-03',
+        readyCount: 0,
+        leftOut: [],
+      },
       check: (dialog: HTMLElement) =>
         expect(within(dialog).getByTestId('client-risk-sheet-copies-empty').textContent).toBe(
           'Clientul nu are lucrători actuali, așa că nu este nicio fișă de descărcat.'
@@ -819,6 +916,7 @@ describe("a worker's copy of their post's sheet", () => {
       name: "sends to the client's address when the copies wait for it",
       copies: {
         reasons: ['client_address_missing'],
+        requestReasons: [],
         issueDate: '2026-12-03',
         readyCount: 0,
         leftOut: [],

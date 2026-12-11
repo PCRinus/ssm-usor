@@ -2,10 +2,12 @@ import {
   employeeConflictReasons,
   examRequestRequired,
   formatEmployeeName,
+  includesExamRequest,
   type MedicalExam,
   medicalExamLabels,
   medicalExams,
   type RiskSheetCopyReason,
+  type RiskSheetCopyRequestReason,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
@@ -66,8 +68,6 @@ const copyReasonText: Record<RiskSheetCopyReason, string> = {
     'Fișa tipărește adresa sediului clientului, căreia îi lipsește județul, localitatea sau strada.',
   client_phone_missing:
     'Fișa tipărește telefonul persoanei de contact a clientului, care lipsește.',
-  client_caen_missing:
-    'Fișa de solicitare a examenului medical tipărește codul CAEN al clientului, care lipsește.',
   client_representative_missing:
     'Fișa tipărește numele și funcția reprezentantului legal al clientului, care lipsesc.',
   employee_terminated: 'Lucrătorul nu mai lucrează la client.',
@@ -77,6 +77,11 @@ const copyReasonText: Record<RiskSheetCopyReason, string> = {
   risk_sheet_workplace_not_issued:
     'Lucrătorul s-a mutat la alt punct de lucru decât cel din documentul 14 emis. Emite-l din nou.',
   employee_cnp_missing: 'Fără CNP',
+};
+
+const requestReasonText: Record<RiskSheetCopyRequestReason, string> = {
+  client_caen_missing:
+    'Fișa de solicitare a examenului medical tipărește codul CAEN al clientului, care lipsește.',
 };
 
 const downloadFailure = (cause: unknown) => {
@@ -102,14 +107,37 @@ function ToDocuments({ clientId }: { clientId: string }) {
 const clientDataFocus = {
   client_address_missing: 'company-address',
   client_phone_missing: 'contact-phone',
-  client_caen_missing: undefined,
+  client_caen_missing: 'company-caen',
   client_representative_missing: 'legal-representative-name',
-} as const satisfies Partial<Record<RiskSheetCopyReason, ClientDetailsFocus | undefined>>;
+} as const satisfies Partial<
+  Record<RiskSheetCopyReason | RiskSheetCopyRequestReason, ClientDetailsFocus>
+>;
 
 type ClientDataReason = keyof typeof clientDataFocus;
 
-const isClientDataReason = (reason: RiskSheetCopyReason): reason is ClientDataReason =>
-  reason in clientDataFocus;
+const isClientDataReason = <Reason extends string>(
+  reason: Reason
+): reason is Extract<Reason, ClientDataReason> => reason in clientDataFocus;
+
+function RequestBlocked({
+  clientId,
+  reasons,
+  readOnly,
+}: {
+  clientId: string;
+  reasons: readonly RiskSheetCopyRequestReason[];
+  readOnly: boolean;
+}) {
+  return (
+    <div
+      className="grid justify-items-start gap-3 text-sm"
+      data-testid="risk-sheet-copy-request-blocked"
+    >
+      <p>{reasons.map((reason) => requestReasonText[reason]).join(' ')}</p>
+      {!readOnly && <ToClientDetails clientId={clientId} reason={reasons[0]!} />}
+    </div>
+  );
+}
 
 function ToClientDetails({ clientId, reason }: { clientId: string; reason: ClientDataReason }) {
   return (
@@ -372,6 +400,8 @@ export function EmployeeRiskSheetCopyCard({
             clientId={clientId}
             employee={employee}
             asksCnp={data.reasons.includes('employee_cnp_missing')}
+            requestReasons={data.requestReasons}
+            readOnly={readOnly}
             onClose={() => setOpen(false)}
           />
         )}
@@ -384,11 +414,15 @@ function EmployeeCopyForm({
   clientId,
   employee,
   asksCnp,
+  requestReasons,
+  readOnly,
   onClose,
 }: {
   clientId: string;
   employee: Employee;
   asksCnp: boolean;
+  requestReasons: readonly RiskSheetCopyRequestReason[];
+  readOnly: boolean;
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
@@ -399,6 +433,8 @@ function EmployeeCopyForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useHoldOpen(busy);
+  const withExamRequest = includesExamRequest({ exam, withRequest });
+  const requestBlocked = withExamRequest && requestReasons.length > 0;
 
   async function saveCnp() {
     const values = toEmployeeForm(employee);
@@ -440,6 +476,7 @@ function EmployeeCopyForm({
     event.preventDefault();
     setFailure(null);
     setCnpError(null);
+    if (requestBlocked) return;
     if (asksCnp && cnp.trim() === '') {
       setCnpError('Scrie CNP-ul lucrătorului: fișa nu se eliberează fără el.');
       return;
@@ -450,7 +487,7 @@ function EmployeeCopyForm({
       const file = await getEmployeeRiskSheetCopyPdf(
         clientId,
         employee.id,
-        { exam, withRequest: String(withRequest || examRequestRequired(exam)) },
+        { exam, withRequest: String(withExamRequest) },
         request
       );
       saveFile(file, `Fisa-medicina-muncii-${fileName(formatEmployeeName(employee))}.pdf`);
@@ -517,12 +554,19 @@ function EmployeeCopyForm({
             disabled={busy}
             onChange={setWithRequest}
           />
+          {requestBlocked && (
+            <RequestBlocked clientId={clientId} reasons={requestReasons} readOnly={readOnly} />
+          )}
         </div>
         <DialogFooter className="mt-6">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
             Renunță
           </Button>
-          <Button type="submit" data-testid="employee-risk-sheet-copy-download" disabled={busy}>
+          <Button
+            type="submit"
+            data-testid="employee-risk-sheet-copy-download"
+            disabled={busy || requestBlocked}
+          >
             {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
             Descarcă
           </Button>
@@ -563,6 +607,7 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
   const [busy, setBusy] = useState(false);
   useHoldOpen(busy);
   const data = copies.data;
+  const requestBlocked = withRequest && (data?.requestReasons.length ?? 0) > 0;
 
   async function download() {
     setFailure(null);
@@ -650,6 +695,9 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
                 onChange={setWithRequest}
               />
             )}
+            {requestBlocked && (
+              <RequestBlocked clientId={clientId} reasons={data.requestReasons} readOnly={false} />
+            )}
             {data.leftOut.length > 0 && (
               <section className="grid gap-2" data-testid="client-risk-sheet-copies-left-out">
                 <h3 className="text-sm font-semibold">
@@ -702,7 +750,7 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
         <Button
           type="button"
           data-testid="client-risk-sheet-copies-download"
-          disabled={busy || !data || data.readyCount === 0}
+          disabled={busy || !data || data.readyCount === 0 || requestBlocked}
           onClick={() => void download()}
         >
           {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}

@@ -26,7 +26,7 @@ import {
 } from '@/features/missing-data/focus';
 import { formatRoDateOf } from '@/lib/dates';
 
-import { addressField, type Client } from '../client-form-schema';
+import { type Client, companyField } from '../client-form-schema';
 import { CompanyForm } from '../company-card';
 import { ContactForm } from '../contact-card';
 import { LegalRepresentativeForm } from '../legal-representative-form';
@@ -85,11 +85,7 @@ export function CompanyPeoplePanel({
   useFocusRequest(companyFocus !== undefined, {
     anchor: () => companyRef.current,
     open: readOnly ? undefined : openCompany,
-    field: readOnly
-      ? undefined
-      : companyFocus === 'company-trade-register'
-        ? 'tradeRegisterNumber'
-        : addressField(client),
+    field: readOnly ? undefined : companyField(client, companyFocus),
   });
   useFocusRequest(representativeFocus !== undefined, {
     ready: !details.isPending,

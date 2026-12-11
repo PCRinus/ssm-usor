@@ -8,7 +8,7 @@ import { useRevealErrors } from '@/components/use-reveal-errors';
 import { type CompanyFocus, useFocusRequest } from '@/features/missing-data/focus';
 
 import { IdentificationFields, RegisteredOfficeFields, RegistrationFields } from './client-fields';
-import { addressField, type Client, type ClientFormValues } from './client-form-schema';
+import { type Client, type ClientFormValues, companyField } from './client-form-schema';
 import { useClientFieldsForm } from './use-client-fields-form';
 import { useClientCompanyLookup } from './use-company-lookup';
 
@@ -37,11 +37,7 @@ export function CompanyCard({
   useFocusRequest(focus !== undefined, {
     anchor: () => editRef.current,
     open: readOnly ? undefined : open,
-    field: readOnly
-      ? undefined
-      : focus === 'company-trade-register'
-        ? 'tradeRegisterNumber'
-        : addressField(client),
+    field: readOnly ? undefined : companyField(client, focus),
   });
   const caen = client.caenCode ? caenClassName(client.caenCode) : null;
 
