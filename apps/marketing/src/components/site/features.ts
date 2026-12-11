@@ -167,7 +167,7 @@ export const featurePages: FeaturePageData[] = [
       {
         mark: 'formats',
         title: 'Word sau PDF, oricând',
-        text: 'Descarci documentația clientului într-o arhivă Word sau, pentru documentele emise, în PDF. Poți încărca și varianta ta în Word, ca ciornă.',
+        text: 'Descarci documentația clientului într-o arhivă Word sau, pentru documentele emise, în PDF.',
       },
       {
         mark: 'documents',
@@ -216,7 +216,7 @@ export const featurePages: FeaturePageData[] = [
     faq: [
       {
         q: 'Pot modifica documentele?',
-        a: 'Da. O ciornă o deschizi în editor și o modifici, o generezi din nou cu datele de acum ale clientului sau o înlocuiești cu un fișier Word al tău. Când e gata, o emiți.',
+        a: 'Da. O ciornă o deschizi în editor și o modifici, ori o generezi din nou cu datele de acum ale clientului. Când e gata, o emiți.',
       },
       {
         q: 'Ce se întâmplă cu un document emis când se schimbă legea?',

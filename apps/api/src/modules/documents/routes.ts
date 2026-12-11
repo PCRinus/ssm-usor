@@ -367,7 +367,7 @@ export const saveDocumentDraftFileRoute = createRoute({
   operationId: 'saveDocumentDraftFile',
   summary: "Replace the Word file of a document's draft",
   description:
-    'Takes the bytes of a `.docx`, as the in-app editor saves them or as edited elsewhere, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.',
+    'Takes the bytes of a `.docx`, as the in-app editor saves them, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership, documentWithinLimit] as const,
   request: {

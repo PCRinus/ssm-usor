@@ -41301,7 +41301,7 @@ export const getSaveDocumentDraftFileUrl = (documentId: string) => {
 };
 
 /**
- * Takes the bytes of a `.docx`, as the in-app editor saves them or as edited elsewhere, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.
+ * Takes the bytes of a `.docx`, as the in-app editor saves them, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.
  * @summary Replace the Word file of a document's draft
  */
 export const saveDocumentDraftFile = async (
@@ -41366,7 +41366,7 @@ export type SaveDocumentDraftFileMutationError = ErrorType<ApiErrorResponse>;
 export type SaveDocumentDraftFileMutationVariables = { documentId: string; data: Blob };
 
 /**
- * Takes the bytes of a `.docx`, as the in-app editor saves them or as edited elsewhere, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.
+ * Takes the bytes of a `.docx`, as the in-app editor saves them, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.
  * @summary Replace the Word file of a document's draft
  */
 export const useSaveDocumentDraftFile = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
