@@ -34,6 +34,7 @@ export type JobPositionCounts = {
   instructions: number;
   fireInstructions: number;
   riskSheetUnanswered: number;
+  riskSheetStarted: boolean;
 };
 
 const noCounts: JobPositionCounts = {
@@ -43,6 +44,7 @@ const noCounts: JobPositionCounts = {
   instructions: 0,
   fireInstructions: 0,
   riskSheetUnanswered: unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length,
+  riskSheetStarted: false,
 };
 
 export const toJobPosition = (
@@ -63,6 +65,7 @@ export const toJobPosition = (
   instructionCount: counts.instructions,
   fireInstructionCount: counts.fireInstructions,
   riskSheetUnansweredCount: counts.riskSheetUnanswered,
+  riskSheetStarted: counts.riskSheetStarted,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -114,18 +117,20 @@ export async function jobPositionCounts(db: DataClient, clientId: string, jobPos
   >();
   if (error) throw fromDatabaseError(error, 'count by job position');
   return new Map(
-    data.map((row) => [
-      row.id,
-      {
-        employees: row.employees[0]?.count ?? 0,
-        employeesToTrain: row.to_train[0]?.count ?? 0,
-        equipment: row.job_position_equipment[0]?.count ?? 0,
-        instructions: row.instructions[0]?.count ?? 0,
-        fireInstructions: row.fire_instructions[0]?.count ?? 0,
-        riskSheetUnanswered: unansweredRiskSheetQuestions(
-          storedRiskSheetAnswers(row.job_position_risk_sheets[0]?.answers)
-        ).length,
-      },
-    ])
+    data.map((row) => {
+      const answers = storedRiskSheetAnswers(row.job_position_risk_sheets[0]?.answers);
+      return [
+        row.id,
+        {
+          employees: row.employees[0]?.count ?? 0,
+          employeesToTrain: row.to_train[0]?.count ?? 0,
+          equipment: row.job_position_equipment[0]?.count ?? 0,
+          instructions: row.instructions[0]?.count ?? 0,
+          fireInstructions: row.fire_instructions[0]?.count ?? 0,
+          riskSheetUnanswered: unansweredRiskSheetQuestions(answers).length,
+          riskSheetStarted: Object.values(answers).some((answer) => answer !== null),
+        },
+      ];
+    })
   );
 }

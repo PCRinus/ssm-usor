@@ -98,7 +98,12 @@ function mockSheetApi(
   {
     baker: bakerSheet,
     workplace = shop,
-  }: { baker?: RiskSheetResponse; workplace?: typeof shop } = {}
+    workplaces = () => Response.json({ items: [workplace], unassignedEmployeeCount: 0 }),
+  }: {
+    baker?: RiskSheetResponse;
+    workplace?: typeof shop;
+    workplaces?: () => Response | Promise<Response>;
+  } = {}
 ) {
   let current = sheet;
   mockApi((init, url) => {
@@ -108,14 +113,17 @@ function mockSheetApi(
     if (pathname === positionsPath) {
       return Response.json({
         items: [
-          { ...seller, riskSheetUnansweredCount: current.riskSheet.unanswered.length },
+          {
+            ...seller,
+            riskSheetUnansweredCount: current.riskSheet.unanswered.length,
+            riskSheetStarted: current.riskSheet.updatedAt !== null,
+          },
           baker,
         ],
       });
     }
-    if (pathname === `/clients/${clientId}/workplaces`) {
-      return Response.json({ items: [workplace], unassignedEmployeeCount: 0 });
-    }
+    if (pathname === `/clients/${clientId}/workplaces`) return workplaces();
+    if (pathname === sellerPath && method === 'PUT') return Response.json({ jobPosition: seller });
     if (pathname.endsWith('/equipment')) {
       return Response.json({ items: [], needsProtectiveEquipment: null });
     }
@@ -293,7 +301,7 @@ describe("a post's risk-factor sheet", () => {
     expect(bodiesOf(sheetPath, 'PATCH')[0]).toMatchObject({ foodSector: true });
   });
 
-  it('lists the answers a new choice changes, and keeps the ones unticked', async () => {
+  it('lists the answers a new choice changes, unticked, and changes only those ticked', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
     const user = userEvent.setup();
@@ -304,13 +312,83 @@ describe("a post's risk-factor sheet", () => {
     await user.click(byId('risk-sheet-kind-retail'));
     const changes = within(dialog).getByTestId('risk-sheet-work-changes');
     expect(changes.textContent).toContain('Postul are deja alt răspuns la');
-    await user.click(within(changes).getByRole('checkbox', { name: 'Schimbă: Efort fizic' }));
+    expect(
+      within(changes)
+        .getAllByRole('checkbox')
+        .map((box) => box.getAttribute('aria-checked'))
+    ).not.toContain('true');
+    await user.click(within(changes).getByRole('checkbox', { name: 'Schimbă: Poziția de lucru' }));
     await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
 
     await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
     const [body] = bodiesOf(sheetPath, 'PATCH') as Record<string, unknown>[];
     expect(body).not.toHaveProperty('physicalEffort');
     expect(body).toMatchObject({ posture: 'mixed' });
+  });
+
+  it('adds what an „În plus” item alone brings to the answers the post has', async () => {
+    mockSheetApi(sheetOf(answered(officeAnswers)));
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-refill'));
+    const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+    await user.click(byId('risk-sheet-extra-company_vehicle'));
+    const changes = within(dialog).getByTestId('risk-sheet-work-changes');
+    expect(
+      within(changes).queryByRole('checkbox', { name: 'Schimbă: Poziția de lucru' })
+    ).toBeNull();
+    await user.click(
+      within(changes).getByRole('checkbox', { name: 'Schimbă: Operațiuni executate' })
+    );
+    await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
+
+    await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
+    const [body] = bodiesOf(sheetPath, 'PATCH') as Record<string, unknown>[];
+    expect(body).toMatchObject({
+      operations: `${officeAnswers.operations}, deplasări cu mașina firmei`,
+    });
+    expect(body).not.toHaveProperty('posture');
+    expect(body).not.toHaveProperty('drivesCompanyVehicle');
+  });
+
+  it('refreshes the suggestions once the post itself is saved', async () => {
+    mockSheetApi(sheetOf(answered(officeAnswers)));
+    mount();
+    const user = userEvent.setup();
+
+    await screen.findByTestId('risk-sheet-card');
+    await waitFor(() => expect(requestsTo(sheetPath, 'GET')).toHaveLength(1));
+    await user.click(screen.getByTestId('job-position-edit'));
+    await user.click(
+      within(await screen.findByTestId('job-position-dialog')).getByTestId('job-position-save')
+    );
+
+    await waitFor(() => expect(requestsTo(sheetPath, 'GET')).toHaveLength(2));
+  });
+
+  it('names no state while the workplaces it describes are unknown, and offers to load them again', async () => {
+    mockSheetApi(sheetOf(completeAnswers), {
+      workplaces: () => Response.json({ error: 'internal' }, { status: 500 }),
+    });
+    mount();
+
+    const status = await screen.findByTestId('risk-sheet-workplace-status');
+    expect(
+      await within(status).findByText(
+        'Nu am putut încărca punctele de lucru pe care le descrie fișa.'
+      )
+    ).toBeTruthy();
+    expect(within(status).getByRole('button', { name: /Încearcă din nou/ })).toBeTruthy();
+    expect(screen.queryByTestId('risk-sheet-state')).toBeNull();
+  });
+
+  it('names no state while the workplaces it describes load', async () => {
+    mockSheetApi(sheetOf(completeAnswers), { workplaces: () => new Promise<Response>(() => {}) });
+    mount();
+
+    expect(await screen.findByTestId('risk-sheet-workplace-status')).toBeTruthy();
+    expect(screen.queryByTestId('risk-sheet-state')).toBeNull();
   });
 
   it("answers the client's questions in one dialog, sending only those, and adds a suggestion by itself", async () => {
@@ -350,6 +428,51 @@ describe("a post's risk-factor sheet", () => {
     await user.click(within(dialog).getByTestId('risk-sheet-dialog-save'));
     await waitFor(() => expect(screen.queryByTestId('risk-sheet-client-dialog')).toBeNull());
     expect(bodiesOf(sheetPath, 'PATCH')).toEqual([]);
+  });
+
+  it('keeps what was typed when a suggestion is set aside, and joins an accepted one to it', async () => {
+    const shield: RiskSheetSuggestion = {
+      id: 'fedcba9876543210',
+      question: 'collectiveProtection',
+      basis: 'technical_measures',
+      answers: { collectiveProtection: 'geam de protecție' },
+      evidence: ['Montarea unui geam de protecție'],
+    };
+    const screenGuard: RiskSheetSuggestion = {
+      ...shield,
+      id: '0fedcba987654321',
+      answers: { collectiveProtection: 'paravan' },
+    };
+    mockSheetApi(
+      sheetOf(answered({ ...officeAnswers, collectiveProtection: null }), {
+        suggestions: [shield, screenGuard],
+      })
+    );
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-answer-missing'));
+    const dialog = await screen.findByTestId('risk-sheet-client-dialog');
+    const field = within(dialog).getByTestId<HTMLTextAreaElement>(
+      'risk-sheet-collectiveProtection'
+    );
+    await user.type(field, 'hotă');
+    await user.click(within(dialog).getAllByTestId('risk-sheet-suggestion-dismiss')[1]!);
+    await waitFor(() =>
+      expect(requestsTo(`${sheetPath}/suggestions/${screenGuard.id}/dismiss`, 'POST')).toHaveLength(
+        1
+      )
+    );
+    expect(field.value).toBe('hotă');
+    await user.click(within(dialog).getByTestId('risk-sheet-suggestion-accept'));
+    await waitFor(() => expect(field.value).toBe('hotă, geam de protecție'));
+    await user.click(within(dialog).getByTestId('risk-sheet-dialog-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
+        { collectiveProtection: 'hotă, geam de protecție' },
+      ])
+    );
   });
 
   it('opens a follow-up in the dialog once its question is answered yes', async () => {
@@ -587,6 +710,32 @@ describe("a worker's copy of their post's sheet", () => {
     expect(saved).toEqual([]);
   });
 
+  it("sends to the client's details for the phone the copy prints", async () => {
+    mockCopyApi({ reasons: ['client_phone_missing', 'employee_cnp_missing'] });
+    mount(documentsPage);
+
+    const block = await screen.findByTestId('employee-risk-sheet-copy');
+    expect((await within(block).findByTestId('employee-risk-sheet-copy-reason')).textContent).toBe(
+      'Fișa tipărește telefonul persoanei de contact a clientului, care lipsește.'
+    );
+    expect(within(block).queryByTestId('employee-risk-sheet-copy-open')).toBeNull();
+    expect(
+      within(block).getByRole('link', { name: 'Completează datele firmei' }).getAttribute('href')
+    ).toBe(`/clienti/${clientId}/detalii?focus=contact-phone`);
+  });
+
+  it('sends a worker at an archived workplace to their edit page', async () => {
+    mockCopyApi({ reasons: ['employee_workplace_archived'] });
+    mount(documentsPage);
+
+    const block = await screen.findByTestId('employee-risk-sheet-copy');
+    expect(
+      (await within(block).findByRole('link', { name: 'Schimbă punctul de lucru' })).getAttribute(
+        'href'
+      )
+    ).toBe(`/clienti/${clientId}/angajati/${employee.id}/editare`);
+  });
+
   it("downloads every worker's copy for the periodic exam from the Posturi list, naming who is left out", async () => {
     const copiesPath = `/clients/${clientId}/risk-factor-sheet-copies`;
     mockApi((init, { pathname }) => {
@@ -635,5 +784,50 @@ describe("a worker's copy of their post's sheet", () => {
       exam: 'periodic',
       withRequest: 'false',
     });
+  });
+
+  it.each([
+    {
+      name: 'says a client without current workers has nothing to download',
+      copies: { reasons: [], issueDate: '2026-12-03', readyCount: 0, leftOut: [] },
+      check: (dialog: HTMLElement) =>
+        expect(within(dialog).getByTestId('client-risk-sheet-copies-empty').textContent).toBe(
+          'Clientul nu are lucrători actuali, așa că nu este nicio fișă de descărcat.'
+        ),
+    },
+    {
+      name: "sends to the client's address when the copies wait for it",
+      copies: {
+        reasons: ['client_address_missing'],
+        issueDate: '2026-12-03',
+        readyCount: 0,
+        leftOut: [],
+      },
+      check: (dialog: HTMLElement) =>
+        expect(
+          within(within(dialog).getByTestId('client-risk-sheet-copies-blocked'))
+            .getByRole('link', { name: 'Completează datele firmei' })
+            .getAttribute('href')
+        ).toBe(`/clienti/${clientId}/detalii?focus=company-address`),
+    },
+  ])('$name', async ({ copies, check }) => {
+    mockApi((_init, { pathname }) => {
+      if (pathname === `/clients/${clientId}`) return Response.json({ client: sampleClient });
+      if (pathname === positionsPath) return Response.json({ items: [seller, baker] });
+      if (pathname === riskZonesPath(clientId)) return Response.json(noRiskZones);
+      if (pathname === `/clients/${clientId}/risk-evaluations`) return Response.json({ items: [] });
+      if (pathname === `/clients/${clientId}/risk-factor-sheet-copies`) {
+        return Response.json(copies);
+      }
+    });
+    mount(`/clienti/${clientId}/posturi`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('job-positions-risk-sheet-copies'));
+    const dialog = await screen.findByTestId('client-risk-sheet-copies-dialog');
+    await waitFor(() => check(dialog));
+    expect(
+      within(dialog).getByTestId<HTMLButtonElement>('client-risk-sheet-copies-download').disabled
+    ).toBe(true);
   });
 });

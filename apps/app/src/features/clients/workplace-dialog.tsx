@@ -137,7 +137,6 @@ export function WorkplaceDialog({
   onSaved?: (workplace: Workplace) => void;
   /** Where the focus goes on closing, when what opened the dialog is gone by then. */
   onCloseAutoFocus?: (event: Event) => void;
-  /** The field focused on opening, for a caller that opens the dialog for one part of it. */
   initialField?: string;
 }) {
   return (

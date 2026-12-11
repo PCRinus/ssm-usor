@@ -1,9 +1,11 @@
 import {
+  combinedRiskSheetAnswer,
   isRiskSheetQuestionAsked,
   type RiskSheetAnswers,
   riskSheetAnswersSchema,
   type RiskSheetQuestion,
   riskSheetQuestions,
+  type RiskSheetSuggestion,
   type UpdateRiskSheetRequest,
 } from '@ssm-usor/contracts';
 
@@ -16,12 +18,12 @@ export type RiskSheetDraft = Partial<Record<RiskSheetQuestion, DraftValue>>;
 
 export const fieldId = (question: RiskSheetQuestion) => `risk-sheet-${question}`;
 
+const draftValue = (value: unknown) =>
+  (typeof value === 'number' ? String(value).replace('.', ',') : value) as DraftValue;
+
 export function draftOf(answers: RiskSheetAnswers): RiskSheetDraft {
   return Object.fromEntries(
-    Object.entries(answers).map(([question, value]) => [
-      question,
-      typeof value === 'number' ? String(value).replace('.', ',') : value,
-    ])
+    Object.entries(answers).map(([question, value]) => [question, draftValue(value)])
   );
 }
 
@@ -56,6 +58,28 @@ export function mergedAnswers(saved: RiskSheetAnswers, edits: RiskSheetDraft): R
     merged[question] = Number.isNaN(answer) ? null : answer;
   }
   return merged as RiskSheetAnswers;
+}
+
+/**
+ * The draft once a suggestion is accepted: a question typed in keeps what was typed, with the
+ * suggestion joined to it, since saving the dialog sends the draft over what the accepting saved.
+ */
+export function draftWithSuggestion(
+  edits: RiskSheetDraft,
+  suggestion: RiskSheetSuggestion
+): RiskSheetDraft {
+  const next: RiskSheetDraft = { ...edits };
+  for (const [key, suggested] of Object.entries(suggestion.answers)) {
+    const question = key as RiskSheetQuestion;
+    if (!(question in edits)) continue;
+    const typed = answerOf(question, edits[question]);
+    if (typed === null || Number.isNaN(typed) || suggested === null || suggested === undefined) {
+      delete next[question];
+      continue;
+    }
+    next[question] = draftValue(combinedRiskSheetAnswer(question, [typed, suggested] as never));
+  }
+  return next;
 }
 
 export const draftFor = (saved: RiskSheetAnswers, edits: RiskSheetDraft): RiskSheetDraft => ({

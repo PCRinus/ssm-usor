@@ -63,6 +63,9 @@ export const jobPositionSchema = z.object({
   fireInstructionCount: z.int().min(0),
   // Above zero, the post's risk-factor sheet has gaps, which block document 14 (ADR 048).
   riskSheetUnansweredCount: z.int().min(0),
+  // True once any question of the sheet is answered; a count cannot say it, since an answer can
+  // open a follow-up and leave the count where it was.
+  riskSheetStarted: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });

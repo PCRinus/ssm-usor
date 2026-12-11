@@ -674,7 +674,8 @@ answers to H.G. 355/2007 annex 3. `PATCH …/risk-factor-sheet` takes any of the
 stays, null makes it unanswered again, and a follow-up whose condition no longer holds is
 dropped. Two saves at the same time both keep their answers; `409` means the sheet changed
 before every attempt. `unanswered` names the questions still to answer, and job positions
-carry their number as `riskSheetUnansweredCount`.
+carry their number as `riskSheetUnansweredCount`, beside `riskSheetStarted`, true once any
+question is answered.
 
 Each of its `suggestions` is one value for one `question`, read from the post's risk evaluation
 and activities and from the client's dangerous substances, with the `evidence` it was read from;

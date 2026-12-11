@@ -20,7 +20,6 @@ import {
   workSurfaces,
 } from './risk-factor-sheets';
 
-/** The kinds of work a post can do; the specialist ticks every one it does (ADR 048). */
 export const riskSheetWorkKinds = [
   'office',
   'retail',
@@ -310,7 +309,6 @@ export const riskSheetWorkKindAnswers: Record<RiskSheetWorkKind, RiskSheetWorkKi
   },
 };
 
-/** What a post may do besides its kinds of work, under „În plus”. */
 export const riskSheetWorkExtras = ['company_vehicle', 'field_work'] as const;
 
 export type RiskSheetWorkExtra = (typeof riskSheetWorkExtras)[number];
@@ -363,6 +361,7 @@ export interface RiskSheetAnswerSource {
   whole: boolean;
 }
 
+// In the catalogue's order, so the joined texts never depend on the order of the ticks.
 export const riskSheetWorkSources = ({
   kinds = [],
   extras = [],
@@ -370,8 +369,12 @@ export const riskSheetWorkSources = ({
   kinds?: readonly RiskSheetWorkKind[];
   extras?: readonly RiskSheetWorkExtra[];
 }): RiskSheetAnswerSource[] => [
-  ...kinds.map((kind) => ({ answers: riskSheetWorkKindAnswers[kind].answers, whole: true })),
-  ...extras.map((extra) => ({ answers: riskSheetWorkExtraAnswers[extra].answers, whole: false })),
+  ...riskSheetWorkKinds
+    .filter((kind) => kinds.includes(kind))
+    .map((kind) => ({ answers: riskSheetWorkKindAnswers[kind].answers, whole: true })),
+  ...riskSheetWorkExtras
+    .filter((extra) => extras.includes(extra))
+    .map((extra) => ({ answers: riskSheetWorkExtraAnswers[extra].answers, whole: false })),
 ];
 
 const isFollowUp = (question: RiskSheetQuestion) =>
@@ -387,19 +390,29 @@ const heaviest = <T extends string>(order: readonly T[], values: readonly T[]) =
 
 const onlyOne = <T>(values: readonly T[]) => (new Set(values).size === 1 ? values[0]! : null);
 
+// A comma between digits is a decimal one, as in „2,5 m”, and never parts a list.
+const listParts = (text: string) =>
+  text
+    .split(/(?<!\d),|,(?!\d)/)
+    .map((part) => part.trim())
+    .filter((part) => foldText(part) !== '');
+
+function distinctBy<T>(values: readonly T[], key: (value: T) => string) {
+  const kept = new Map<string, T>();
+  for (const value of values) if (!kept.has(key(value))) kept.set(key(value), value);
+  return [...kept.values()];
+}
+
 const joined =
   (max: number) =>
   (values: readonly string[]): string | null => {
-    const parts = new Map<string, string>();
-    for (const value of values) {
-      if (isNotApplicableAnswer(value)) continue;
-      for (const part of value.split(/\s*,\s*/)) {
-        const key = foldText(part);
-        if (key && !parts.has(key)) parts.set(key, part.trim());
-      }
-    }
-    if (parts.size === 0) return notApplicableAnswer;
-    const text = [...parts.values()].join(', ');
+    const said = distinctBy(
+      values.filter((value) => !isNotApplicableAnswer(value)),
+      foldText
+    );
+    if (said.length === 0) return notApplicableAnswer;
+    const text =
+      said.length === 1 ? said[0]! : distinctBy(said.flatMap(listParts), foldText).join(', ');
     // Longer than the question takes, it is the specialist's to shorten.
     return text.length <= max ? text : null;
   };
@@ -506,26 +519,42 @@ const combiners: Combiners = {
   remarks: longJoin,
 };
 
+export const combinedRiskSheetAnswer = <Question extends RiskSheetQuestion>(
+  question: Question,
+  values: readonly NonNullable<RiskSheetAnswers[Question]>[]
+): RiskSheetAnswers[Question] => combiners[question](values);
+
 /**
  * The answers of several sources together: a yes over a no, the heavier over the lighter, lists
  * and texts joined. A question one whole source leaves to the client stays the client's, unless
  * another source answers it yes, which nothing the client says can make lighter. A question no
  * source takes part in is left out of the result.
+ *
+ * With no whole source, `current` takes part as one more source that is not whole: an „În plus”
+ * item alone adds to what the post already says, and replaces nothing (ADR 048).
  */
 export function combineRiskSheetAnswers(
-  sources: readonly RiskSheetAnswerSource[]
+  sources: readonly RiskSheetAnswerSource[],
+  current?: RiskSheetAnswers
 ): Partial<RiskSheetAnswers> {
+  const all =
+    current && !sources.some(({ whole }) => whole)
+      ? [{ answers: current, whole: false }, ...sources]
+      : sources;
   const combined: Partial<Record<RiskSheetQuestion, unknown>> = {};
   for (const question of riskSheetQuestions) {
     const values: unknown[] = [];
     let leftToClient = false;
-    for (const { answers, whole } of sources) {
+    let opened = false;
+    for (const { answers, whole } of all) {
       if (!isRiskSheetQuestionAsked(question, { ...emptyRiskSheetAnswers, ...answers })) continue;
       const value = answers[question];
       if (value !== undefined && value !== null) values.push(value);
-      else if (whole || isFollowUp(question)) leftToClient = true;
+      else if (whole) leftToClient = true;
+      // A follow-up an added item opens is the client's to answer, unless a source already does.
+      else if (isFollowUp(question)) opened = true;
     }
-    if (values.length === 0 && !leftToClient) continue;
+    if (values.length === 0 && !leftToClient && !opened) continue;
     const answer =
       values.length === 0 ? null : (combiners[question] as (values: unknown[]) => unknown)(values);
     combined[question] = leftToClient && answer !== true ? null : answer;

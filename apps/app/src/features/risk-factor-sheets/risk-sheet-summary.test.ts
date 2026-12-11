@@ -277,11 +277,17 @@ describe('what a dialog saves', () => {
 
 describe("a post's state in the list", () => {
   const all = unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length;
+  const note = (riskSheetUnansweredCount: number, riskSheetStarted = true) =>
+    riskSheetMissingNote({ riskSheetUnansweredCount, riskSheetStarted });
 
   it('counts the missing answers only of a sheet already started', () => {
-    expect(riskSheetMissingNote(all)).toBeNull();
-    expect(riskSheetMissingNote(4)).toBe('4 răspunsuri lipsă');
-    expect(riskSheetMissingNote(1)).toBe('1 răspuns lipsă');
-    expect(riskSheetMissingNote(0)).toBeNull();
+    expect(note(all, false)).toBeNull();
+    expect(note(4)).toBe('4 răspunsuri lipsă');
+    expect(note(1)).toBe('1 răspuns lipsă');
+    expect(note(0)).toBeNull();
+  });
+
+  it('counts a sheet started by an answer that only opened a follow-up', () => {
+    expect(note(all)).toBe(`${all} de răspunsuri lipsă`);
   });
 });

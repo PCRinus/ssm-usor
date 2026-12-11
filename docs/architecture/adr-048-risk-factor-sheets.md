@@ -153,13 +153,13 @@ A post is rarely one kind of work: the shop assistant also sits at the till, the
 The answers of every ticked source are combined question by question (`combineRiskSheetAnswers` in `packages/contracts`):
 
 - **A yes over a no**, and the heavier over the lighter: effort, the pension law's conditions, noise and vibration, where „nu s-au efectuat determinări” ranks above „sub V.L.E.” because it is an unknown, not a measured safe level.
-- **Lists and texts joined**, the same item or the same comma-separated part once; „nu este cazul” gives way to any real answer. A joined text longer than its question takes stays a question for the specialist.
+- **Lists and texts joined**, the same item or the same comma-separated part once, in the order of the catalogue (the kinds of work, then the „În plus” items, then the client's posts in the order of the positions table) whatever order they were ticked in; a decimal comma does not split a part. „nu este cazul” gives way to any real answer. A joined text longer than its question takes stays a question for the specialist.
 - **Seated work beside work on one's feet is „mixtă”.**
 - **A microclimate that differs between kinds stays a question** for the specialist.
 - **What a kind leaves to the client stays the client's**, over another kind's no: an office beside a building site does not print the office's „no carcinogens”. Only a yes stands beside such a gap, since nothing the client says makes it lighter. An „În plus” item only adds: what it leaves out is no answer at all, except the follow-ups its own answers open, such as the licence category.
 - **A follow-up counts only the sources whose answers open it**: the office's silence on impulsive noise does not stop the driver's answer.
 
-Applying the combination fills what the post leaves open, and lists what it already answers otherwise for the specialist to confirm one by one. The questions no kind of work answers (the licence category, the heaviest load, the kind of non-ionizing radiation, the collective protection and the remarks) are never cleared by it.
+Applying the combination fills what the post leaves open, and lists what it already answers otherwise for the specialist to tick one by one. Those rows start unticked, in „Completează din nou…” and when copying another post alike: a specialist who glances at the list and applies keeps every answer they already gave, and changes only what they ticked. An „În plus” item ticked with no kind of work is combined with the post's own answers, so it only adds to them: the company car beside an office post adds the trips and the risk of a road accident and leaves the office's answers as they are. The questions no kind of work answers (the licence category, the heaviest load, the kind of non-ionizing radiation, the collective protection and the remarks) are never cleared by it.
 
 The ticked kinds are not stored: they are a way to answer, and the answers are what the sheet prints. „Completează din nou…” opens with nothing ticked.
 

@@ -4434,6 +4434,7 @@ export type JobPositionListResponseItemsItem = {
   fireInstructionCount: number;
   /** @minimum 0 */
   riskSheetUnansweredCount: number;
+  riskSheetStarted: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -4479,6 +4480,7 @@ export type JobPositionResponseJobPosition = {
   fireInstructionCount: number;
   /** @minimum 0 */
   riskSheetUnansweredCount: number;
+  riskSheetStarted: boolean;
   createdAt: string;
   updatedAt: string;
 };

@@ -189,7 +189,7 @@ export function jobPositionColumns({
       cell: ({ row }) => {
         const { position } = row.original;
         const complete = position.riskSheetUnansweredCount === 0;
-        const missing = riskSheetMissingNote(position.riskSheetUnansweredCount);
+        const missing = riskSheetMissingNote(position);
         return (
           <>
             <StateLink

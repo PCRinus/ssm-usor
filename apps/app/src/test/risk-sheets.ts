@@ -23,7 +23,6 @@ export const notIssuedCopy: EmployeeRiskSheetCopyResponse = {
   issueDate: null,
 };
 
-// What a page that is not about the risk-factor sheet reads of it beside its own data.
 export function riskSheetReads(pathname: string, method = 'GET') {
   if (method !== 'GET') return undefined;
   const post = pathname.match(/\/job-positions\/([^/]+)\/risk-factor-sheet$/);

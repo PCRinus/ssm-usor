@@ -79,6 +79,8 @@ export function RiskFactorSheetCard({
     0
   );
   const postGaps = data?.riskSheet.unanswered.length ?? 0;
+  const workplacesKnown =
+    data !== undefined && (data.workplaceIds.length === 0 || workplaceList.isSuccess);
   const started = data !== undefined && (data.riskSheet.updatedAt !== null || manual);
   const complete = data !== undefined && started && postGaps + workplaceGaps === 0;
 
@@ -91,7 +93,7 @@ export function RiskFactorSheetCard({
       title={
         <span>
           Fișa pentru medicina muncii
-          {data && (
+          {data && (workplacesKnown || data.riskSheet.updatedAt === null) && (
             <DecisionBadge
               className="ml-3 align-middle"
               decision={complete && data.suggestions.length === 0 ? true : null}
@@ -251,6 +253,25 @@ export function RiskFactorSheetCard({
                 </SummaryRow>
               );
             })}
+            {!workplacesKnown && (
+              <SummaryRow
+                label="Punctul de lucru"
+                help="medicina-muncii.punct-de-lucru"
+                testId="risk-sheet-workplace-status"
+              >
+                {workplaceList.isError ? (
+                  <LoadFailed
+                    error={workplaceList.error}
+                    busy={workplaceList.isFetching}
+                    onRetry={() => void workplaceList.refetch()}
+                  >
+                    Nu am putut încărca punctele de lucru pe care le descrie fișa.
+                  </LoadFailed>
+                ) : (
+                  <Skeleton className="h-5 w-56" />
+                )}
+              </SummaryRow>
+            )}
             {workplaces.map((workplace) => {
               const { said, missing } = workplaceSheetSummary(workplace, {
                 mobile: mobileOf(workplace),

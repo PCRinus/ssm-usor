@@ -166,9 +166,35 @@ describe('GET /clients/{clientId}/job-positions', () => {
     mockUpstream();
     const response = await request(path);
     const { items } = jobPositionListResponseSchema.parse(await response.json());
-    expect(items.map((item) => [item.name, item.riskSheetUnansweredCount])).toEqual([
-      ['Contabil', unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length],
-      ['Sudor', 1],
+    expect(
+      items.map((item) => [item.name, item.riskSheetUnansweredCount, item.riskSheetStarted])
+    ).toEqual([
+      ['Contabil', unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length, false],
+      ['Sudor', 1, true],
+    ]);
+  });
+
+  it('counts a sheet as started when its one answer only opened a follow-up', async () => {
+    mockUpstream({
+      positions: (_init, url) =>
+        url?.searchParams.get('select')?.includes('employees(count)')
+          ? Response.json([
+              {
+                id: accountantId,
+                employees: [{ count: 0 }],
+                to_train: [{ count: 0 }],
+                job_position_equipment: [{ count: 0 }],
+                instructions: [{ count: 0 }],
+                fire_instructions: [{ count: 0 }],
+                job_position_risk_sheets: [{ answers: { noise: 'below_limit' } }],
+              },
+            ])
+          : Response.json([accountant]),
+    });
+    const response = await request(path);
+    const { items } = jobPositionListResponseSchema.parse(await response.json());
+    expect(items.map((item) => [item.riskSheetUnansweredCount, item.riskSheetStarted])).toEqual([
+      [unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length, true],
     ]);
   });
 

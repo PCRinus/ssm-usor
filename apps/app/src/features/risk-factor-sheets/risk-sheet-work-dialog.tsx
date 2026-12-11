@@ -198,13 +198,19 @@ function WorkForm({
   const { request, key, ready } = useApi();
   const posts = useCopyablePosts(clientId, jobPositionId);
   const [choice, setChoice] = useState(initial);
-  const [kept, setKept] = useState<RiskSheetQuestion[]>([]);
+  const [ticked, setTicked] = useState<RiskSheetQuestion[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   useHoldOpen(saving);
 
+  const position = (postId: string) => {
+    const at = posts.findIndex((post) => post.id === postId);
+    return at < 0 ? posts.length : at;
+  };
+  // In the list's order, as the kinds and extras are, so the ticks' order changes no text.
+  const chosenPosts = [...choice.posts].sort((a, b) => position(a) - position(b));
   const sheets = useQueries({
-    queries: choice.posts.map((postId) =>
+    queries: chosenPosts.map((postId) =>
       getGetRiskFactorSheetQueryOptions(clientId, postId, {
         request,
         query: { queryKey: key(getGetRiskFactorSheetQueryKey(clientId, postId)), enabled: ready },
@@ -212,16 +218,17 @@ function WorkForm({
     ),
   });
   const loading = sheets.some((sheet) => sheet.isPending);
-  const unloaded = choice.posts.filter((_, index) => sheets[index]?.isError);
+  const unloaded = chosenPosts.filter((_, index) => sheets[index]?.isError);
   const sources: RiskSheetAnswerSource[] = [
     ...riskSheetWorkSources(choice),
     ...sheets.flatMap((sheet) =>
       sheet.data ? [{ answers: sheet.data.riskSheet.answers, whole: true }] : []
     ),
   ];
-  const combined = combineRiskSheetAnswers(sources);
+  const combined = combineRiskSheetAnswers(sources, current);
   const { fills, changes } = riskSheetWorkChanges(current, combined);
-  const chosen = changes.filter((question) => !kept.includes(question));
+  // Every row changes an answer the post already has, so nothing is changed until it is ticked.
+  const chosen = changes.filter((question) => ticked.includes(question));
   const after = {
     ...current,
     ...fills,
@@ -277,7 +284,7 @@ function WorkForm({
           described={false}
           onChange={(next) => {
             setChoice(next);
-            setKept([]);
+            setTicked([]);
           }}
         />
         <div className="grid content-start gap-4" aria-live="polite">
@@ -307,9 +314,9 @@ function WorkForm({
               current={current}
               combined={combined}
               changes={changes}
-              kept={kept}
+              ticked={ticked}
               disabled={saving}
-              onKeep={(question, keep) => setKept(toggled(kept, question, keep))}
+              onTick={(question, on) => setTicked(toggled(ticked, question, on))}
             />
           ) : (
             <Preview answers={after} />
@@ -372,16 +379,16 @@ function ChangeList({
   current,
   combined,
   changes,
-  kept,
+  ticked,
   disabled,
-  onKeep,
+  onTick,
 }: {
   current: RiskSheetAnswers;
   combined: Partial<RiskSheetAnswers>;
   changes: readonly RiskSheetQuestion[];
-  kept: readonly RiskSheetQuestion[];
+  ticked: readonly RiskSheetQuestion[];
   disabled: boolean;
-  onKeep: (question: RiskSheetQuestion, keep: boolean) => void;
+  onTick: (question: RiskSheetQuestion, on: boolean) => void;
 }) {
   const text = (answers: Partial<RiskSheetAnswers>, question: RiskSheetQuestion) =>
     answers[question] === null || answers[question] === undefined
@@ -390,8 +397,8 @@ function ChangeList({
   return (
     <div className="grid gap-3" data-testid="risk-sheet-work-changes">
       <p className="text-sm font-medium">
-        Postul are deja alt răspuns la {countOf(changes.length, 'întrebare', 'întrebări')}.
-        Debifează ce rămâne cum e.
+        Postul are deja alt răspuns la {countOf(changes.length, 'întrebare', 'întrebări')}. Bifează
+        ce schimbi; restul rămâne cum e.
       </p>
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full text-sm">
@@ -421,9 +428,9 @@ function ChangeList({
                     <Checkbox
                       id={id}
                       aria-label={`Schimbă: ${label}`}
-                      checked={!kept.includes(question)}
+                      checked={ticked.includes(question)}
                       disabled={disabled}
-                      onCheckedChange={(checked) => onKeep(question, checked !== true)}
+                      onCheckedChange={(checked) => onTick(question, checked === true)}
                     />
                   </td>
                   <td className="px-1 pt-2 font-medium sm:py-2">{label}</td>

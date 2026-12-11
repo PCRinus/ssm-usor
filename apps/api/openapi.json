@@ -5926,6 +5926,9 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "riskSheetStarted": {
+                  "type": "boolean"
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"
@@ -5950,6 +5953,7 @@
                 "instructionCount",
                 "fireInstructionCount",
                 "riskSheetUnansweredCount",
+                "riskSheetStarted",
                 "createdAt",
                 "updatedAt"
               ]
@@ -6021,6 +6025,9 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "riskSheetStarted": {
+                "type": "boolean"
+              },
               "createdAt": {
                 "type": "string",
                 "format": "date-time"
@@ -6045,6 +6052,7 @@
               "instructionCount",
               "fireInstructionCount",
               "riskSheetUnansweredCount",
+              "riskSheetStarted",
               "createdAt",
               "updatedAt"
             ]

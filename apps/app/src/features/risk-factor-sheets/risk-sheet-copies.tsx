@@ -53,6 +53,7 @@ import {
   toUpdateEmployeeRequest,
 } from '@/features/employees/employee-form-schema';
 import { positionSections } from '@/features/job-positions/position-sections';
+import type { ClientDetailsFocus } from '@/features/missing-data/focus';
 import { commonFailure } from '@/lib/api-errors';
 import { formatDate } from '@/lib/dates';
 
@@ -61,8 +62,18 @@ const copyReasonText: Record<RiskSheetCopyReason, string> = {
   risk_sheets_not_issued: 'Fișa se ia din documentul 14, pe care clientul nu îl are încă emis.',
   risk_sheets_form_changed:
     'Documentul 14 a fost emis pe o formă mai veche a fișei. Generează-l din nou și emite-l.',
+  client_address_missing:
+    'Fișa tipărește adresa sediului clientului, căreia îi lipsește județul, localitatea sau strada.',
+  client_phone_missing:
+    'Fișa tipărește telefonul persoanei de contact a clientului, care lipsește.',
+  client_caen_missing:
+    'Fișa de solicitare a examenului medical tipărește codul CAEN al clientului, care lipsește.',
+  client_representative_missing:
+    'Fișa tipărește numele și funcția reprezentantului legal al clientului, care lipsesc.',
   employee_terminated: 'Lucrătorul nu mai lucrează la client.',
   risk_sheet_post_not_issued: 'Documentul 14 emis nu are fișa postului lucrătorului.',
+  employee_workplace_archived:
+    'Punctul de lucru al lucrătorului este arhivat. Mută-l la un punct de lucru actual.',
   risk_sheet_workplace_not_issued:
     'Lucrătorul s-a mutat la alt punct de lucru decât cel din documentul 14 emis. Emite-l din nou.',
   employee_cnp_missing: 'Fără CNP',
@@ -83,6 +94,56 @@ function ToDocuments({ clientId }: { clientId: string }) {
       <Link to="/clienti/$clientId/documente-ssm" params={{ clientId }} state={openedHere}>
         Deschide Documentație SSM
         <ArrowRight aria-hidden="true" />
+      </Link>
+    </Button>
+  );
+}
+
+const clientDataFocus = {
+  client_address_missing: 'company-address',
+  client_phone_missing: 'contact-phone',
+  client_caen_missing: undefined,
+  client_representative_missing: 'legal-representative-name',
+} as const satisfies Partial<Record<RiskSheetCopyReason, ClientDetailsFocus | undefined>>;
+
+type ClientDataReason = keyof typeof clientDataFocus;
+
+const isClientDataReason = (reason: RiskSheetCopyReason): reason is ClientDataReason =>
+  reason in clientDataFocus;
+
+function ToClientDetails({ clientId, reason }: { clientId: string; reason: ClientDataReason }) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link
+        to="/clienti/$clientId/detalii"
+        params={{ clientId }}
+        search={{ focus: clientDataFocus[reason] }}
+        state={openedHere}
+      >
+        Completează datele firmei
+        <ArrowRight aria-hidden="true" />
+      </Link>
+    </Button>
+  );
+}
+
+function ToEmployeeEdit({
+  clientId,
+  employeeId,
+  children,
+}: {
+  clientId: string;
+  employeeId: string;
+  children: ReactNode;
+}) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link
+        to="/clienti/$clientId/angajati/$employeeId/editare"
+        params={{ clientId, employeeId }}
+        state={openedHere}
+      >
+        {children}
       </Link>
     </Button>
   );
@@ -222,7 +283,16 @@ export function EmployeeRiskSheetCopyCard({
   const blocking = data?.reasons.filter((reason) => reason !== 'employee_cnp_missing') ?? [];
 
   let action: ReactNode = null;
-  if (blocking.some((reason) => reason === 'risk_sheet_post_not_issued')) {
+  const clientData = blocking.find(isClientDataReason);
+  if (clientData && !blocking.includes('client_archived')) {
+    action = <ToClientDetails clientId={clientId} reason={clientData} />;
+  } else if (blocking.includes('employee_workplace_archived')) {
+    action = (
+      <ToEmployeeEdit clientId={clientId} employeeId={employee.id}>
+        Schimbă punctul de lucru
+      </ToEmployeeEdit>
+    );
+  } else if (blocking.some((reason) => reason === 'risk_sheet_post_not_issued')) {
     action = <ToPosition clientId={clientId} jobPositionId={employee.jobPosition.id} />;
   } else if (
     blocking.some((reason) =>
@@ -554,8 +624,21 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
             data-testid="client-risk-sheet-copies-blocked"
           >
             <p>{data.reasons.map((reason) => copyReasonText[reason]).join(' ')}</p>
-            {!data.reasons.includes('client_archived') && <ToDocuments clientId={clientId} />}
+            {data.reasons.includes('client_archived') ? null : data.reasons.some(
+                (reason) => !isClientDataReason(reason)
+              ) ? (
+              <ToDocuments clientId={clientId} />
+            ) : (
+              <ToClientDetails
+                clientId={clientId}
+                reason={data.reasons.find(isClientDataReason)!}
+              />
+            )}
           </div>
+        ) : data.readyCount === 0 && data.leftOut.length === 0 ? (
+          <p className="text-sm text-muted-foreground" data-testid="client-risk-sheet-copies-empty">
+            Clientul nu are lucrători actuali, așa că nu este nicio fișă de descărcat.
+          </p>
         ) : (
           <>
             {data.readyCount > 0 && (
@@ -594,15 +677,13 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
                         </span>
                       </span>
                       {reasons.includes('employee_cnp_missing') ? (
-                        <Button asChild variant="secondary" size="sm">
-                          <Link
-                            to="/clienti/$clientId/angajati/$employeeId/editare"
-                            params={{ clientId, employeeId: employee.id }}
-                            state={openedHere}
-                          >
-                            Adaugă CNP-ul
-                          </Link>
-                        </Button>
+                        <ToEmployeeEdit clientId={clientId} employeeId={employee.id}>
+                          Adaugă CNP-ul
+                        </ToEmployeeEdit>
+                      ) : reasons.includes('employee_workplace_archived') ? (
+                        <ToEmployeeEdit clientId={clientId} employeeId={employee.id}>
+                          Schimbă punctul de lucru
+                        </ToEmployeeEdit>
                       ) : reasons.includes('risk_sheet_post_not_issued') ? (
                         <ToPosition clientId={clientId} jobPositionId={jobPosition.id} />
                       ) : null}

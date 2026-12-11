@@ -180,7 +180,7 @@ Cele mai multe posturi seamănă: un birou, un magazin, un depozit, un șofer. D
 
 **Vezi răspunsurile** îți arată, grup cu grup, ce s-ar completa, și ce rămâne de întrebat clientul. **Folosește răspunsurile** le salvează. Răspunsurile gata făcute sunt ale tale de îndată ce le folosești: le verifici și le schimbi ca pe oricare altele.
 
-Mai târziu, **Completează din nou…** deschide aceeași alegere, fără nimic bifat. Dacă postul are deja alt răspuns la unele întrebări, vezi întrebările acelea cu răspunsul de acum și cu cel nou, toate bifate; debifează ce rămâne cum e. Ce postul nu avea încă se completează fără să te mai întrebe.
+Mai târziu, **Completează din nou…** deschide aceeași alegere, fără nimic bifat. Dacă postul are deja alt răspuns la unele întrebări, vezi întrebările acelea cu răspunsul de acum și cu cel nou, nebifate; bifezi doar ce vrei să schimbi, iar restul rămâne cum e. Ce postul nu avea încă se completează fără să te mai întrebe. La fel se întâmplă când copiezi răspunsurile altui post.
 
 **Răspunde la toate întrebările** lasă alegerea deoparte și îți arată grupurile goale, ca să răspunzi tu la fiecare.
 
@@ -190,10 +190,12 @@ Când bifezi mai multe, răspunsurile lor se pun împreună, întrebare cu într
 
 - un „da” trece înaintea unui „nu”: un birou cu **Conduce mașina firmei** conduce mașina firmei;
 - cel mai greu trece înaintea celui mai ușor: efortul mediu al vânzării înaintea efortului mic al biroului, condițiile deosebite înaintea celor normale, zgomotul fără determinări înaintea lipsei zgomotului;
-- listele și textele se adună, fiecare lucru o singură dată, iar „nu este cazul” lasă locul unui răspuns adevărat;
+- listele și textele se adună, fiecare lucru o singură dată și în ordinea din fișă, oricare ar fi ordinea în care ai bifat, iar „nu este cazul” lasă locul unui răspuns adevărat;
 - lucrul așezat și lucrul în picioare dau poziția **mixtă**;
 - un microclimat care diferă de la un fel de muncă la altul rămâne de stabilit de tine;
 - ce un fel de muncă lasă clientului rămâne al clientului, chiar dacă alt fel de muncă ar spune „nu”: un post de birou care lucrează și pe șantier nu primește „nu este cazul” la noxele cancerigene ale biroului, pentru că pe șantier poate fi praf de siliciu. Un „da” rămâne „da”.
+
+Un lucru din **În plus** bifat singur doar adaugă la ce are deja postul: **Conduce mașina firmei** adaugă deplasările cu mașina și riscul de accident de circulație la răspunsurile de acum, fără să schimbe restul fișei.
 
 Categoria permisului, greutatea maximă, felul radiațiilor neionizante, protecția colectivă și observațiile nu au răspunsuri gata făcute. Ce ai răspuns la ele nu se șterge când completezi din nou.
 
@@ -378,7 +380,7 @@ Fiecare agent biologic, cu grupa lui. Grupa se poate lăsa „neprecizată”, d
 
 ### Noxe cancerigene
 
-Agenții cancerigeni ai locului de muncă. **Nu este cazul** când nu sunt; răspunsul nu se poate da cât timp un agent chimic e bifat cancerigen sau pulberile numesc azbest ori siliciu.
+Agenții cancerigeni ai locului de muncă. **Nu este cazul** când nu sunt; răspunsul nu se poate da cât timp un agent chimic e bifat cancerigen sau pulberile numesc azbest ori silice cristalină (cuarț, siliciu cristalin). Silicații, siliciul metalic și silicea amorfă nu sunt cancerigene și nu opresc răspunsul.
 
 ### Pulberi
 
@@ -452,7 +454,9 @@ Anexele igienico-sanitare, iluminatul și dimensiunile încăperii țin de clăd
 
 Medicul de medicina muncii examinează fiecare lucrător pe baza fișei postului lui. Pe pagina lucrătorului, în fila **Documente**, deasupra fișierelor, **Descarcă fișa…** dă fișa postului din ultimul document 14 emis, cu numele, CNP-ul și traseul lucrătorului. Nu se păstrează în aplicație: se face când o descarci, iar angajatorul semnează hârtia care merge la clinică.
 
-Fișa se poate descărca după ce documentul 14 e emis. Dacă nu se poate încă, rândul spune de ce și te duce acolo unde se rezolvă: la documentație, când documentul 14 nu e emis sau a fost emis pe o formă mai veche a fișei, ori la postul lucrătorului, când documentul emis nu are încă fișa postului sau a punctului lui de lucru.
+Fișa se poate descărca după ce documentul 14 e emis. Dacă nu se poate încă, rândul spune de ce și te duce acolo unde se rezolvă: la documentație, când documentul 14 nu e emis, a fost emis pe o formă mai veche a fișei sau nu descrie punctul de lucru al lucrătorului, ori la postul lucrătorului, când documentul emis nu are încă fișa postului.
+
+Fișa se completează la toate rubricile (H.G. nr. 355/2007, art. 8 alin. (5)), așa că nu se descarcă nici cât timp clientului îi lipsește ceva din ce tipărește ea: adresa sediului, cu județul, localitatea și strada, telefonul persoanei de contact, numele și funcția reprezentantului legal sau codul CAEN, pe care îl tipărește fișa de solicitare. Rândul te duce atunci în fila **Firmă și puncte de lucru** a clientului. Nu se descarcă nici pentru un lucrător al cărui punct de lucru e arhivat, pentru că nicio fișă nu îl descrie: îl muți întâi la un punct de lucru actual, din datele lucrătorului.
 
 ### Examenul medical
 
@@ -468,4 +472,4 @@ La angajare, angajatorul completează și fișa de solicitare a examenului medic
 
 ## Fișele pentru controlul medical periodic
 
-În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului sau postul lui. Poți adăuga și fișele de solicitare.
+În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului, punctul lui de lucru sau postul lui. Când clientului îi lipsesc date pe care le tipăresc fișele, dialogul le numește și te duce la ele. Poți adăuga și fișele de solicitare.

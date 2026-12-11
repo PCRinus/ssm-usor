@@ -33,6 +33,7 @@ import { RiskSheetField } from './risk-sheet-field';
 import {
   draftFor,
   type DraftValue,
+  draftWithSuggestion,
   mergedAnswers,
   requestOf,
   type RiskSheetDraft,
@@ -127,11 +128,11 @@ function AnswerForm({
     setErrors({});
   };
 
-  async function settle(run: () => Promise<void>, question: RiskSheetQuestion) {
+  async function settle(run: () => Promise<void>, then?: () => void) {
     setFailure(null);
     try {
       await run();
-      setEdits((current) => without(current, question));
+      then?.();
     } catch (cause) {
       setFailure(riskSheetFailure(cause));
     }
@@ -240,10 +241,13 @@ function AnswerForm({
                     pending={state.pending}
                     disabled={busy}
                     onAccept={() =>
-                      void settle(() => state.accept(suggestion.id, { rethrow: true }), question)
+                      void settle(
+                        () => state.accept(suggestion.id, { rethrow: true }),
+                        () => setEdits((current) => draftWithSuggestion(current, suggestion))
+                      )
                     }
                     onDismiss={() =>
-                      void settle(() => state.dismiss(suggestion.id, { rethrow: true }), question)
+                      void settle(() => state.dismiss(suggestion.id, { rethrow: true }))
                     }
                   />
                 ))}
@@ -305,7 +309,7 @@ export function SuggestionLine({
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="bordered"
           size="sm"
           data-testid="risk-sheet-suggestion-dismiss"
           disabled={disabled}

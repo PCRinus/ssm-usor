@@ -247,7 +247,7 @@ describe("a client's job positions", () => {
     const questions = unansweredRiskSheetQuestions(emptyRiskSheetAnswers).length;
     mockPositionsApi({
       items: [
-        { ...barista, riskSheetUnansweredCount: questions },
+        { ...barista, riskSheetUnansweredCount: questions, riskSheetStarted: false },
         { ...manager, riskSheetUnansweredCount: 2 },
         {
           ...barista,

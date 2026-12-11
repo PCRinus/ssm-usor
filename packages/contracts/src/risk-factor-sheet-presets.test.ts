@@ -243,6 +243,76 @@ describe('combineRiskSheetAnswers', () => {
     );
   });
 
+  it('copies one post’s text as written, its decimal commas and repeats included', () => {
+    const guarded = 'covoare de 2,5 m, balustradă de 1,5 m, balustradă de 1,5 m';
+    expect(
+      combineRiskSheetAnswers([{ answers: { collectiveProtection: guarded }, whole: false }])
+    ).toEqual({ collectiveProtection: guarded });
+  });
+
+  it('never parts a text at a decimal comma when it joins several', () => {
+    expect(
+      combineRiskSheetAnswers([
+        {
+          answers: { collectiveProtection: 'covoare de 2,5 m, balustradă de 1,5 m' },
+          whole: false,
+        },
+        { answers: { collectiveProtection: 'balustradă de 1,5 m, plasă de 3,25 m' }, whole: false },
+      ])
+    ).toEqual({ collectiveProtection: 'covoare de 2,5 m, balustradă de 1,5 m, plasă de 3,25 m' });
+  });
+
+  it('joins in the catalogue’s order, whatever the order of the ticks', () => {
+    const ticked = (kinds: RiskSheetWorkKind[], extras: RiskSheetWorkExtra[]) =>
+      combineRiskSheetAnswers(riskSheetWorkSources({ kinds, extras }));
+    expect(ticked(['retail', 'office'], ['field_work', 'company_vehicle'])).toEqual(
+      ticked(['office', 'retail'], ['company_vehicle', 'field_work'])
+    );
+  });
+
+  it('adds an extra alone to what the post says, and replaces nothing', () => {
+    const office = answersOf({
+      ...combined(['office']),
+      drivesCompanyVehicle: false,
+      collectiveProtection: 'covor antiderapant',
+    });
+    const withCar = combineRiskSheetAnswers(
+      riskSheetWorkSources({ extras: ['company_vehicle'] }),
+      office
+    );
+    const { fills, changes } = riskSheetWorkChanges(office, withCar);
+    expect(withCar).toMatchObject({
+      drivesCompanyVehicle: true,
+      licenceCategory: null,
+      operations: `${office.operations}, deplasări cu mașina firmei`,
+      workSettings: ['in_motion', 'on_ground'],
+      fieldTrips: true,
+      fieldTripsDescription: 'la clienți, la furnizori, între puncte de lucru',
+      collectiveProtection: 'covor antiderapant',
+      hoursPerDay: office.hoursPerDay,
+    });
+    expect(fills).toEqual({
+      fieldTripsDescription: 'la clienți, la furnizori, între puncte de lucru',
+    });
+    expect(changes).toEqual(
+      expect.arrayContaining(['drivesCompanyVehicle', 'operations', 'workSettings', 'fieldTrips'])
+    );
+    expect(changes).not.toContain('collectiveProtection');
+    expect(changes).not.toContain('posture');
+    const driving = answersOf({ ...office, drivesCompanyVehicle: true, licenceCategory: 'B' });
+    expect(
+      combineRiskSheetAnswers(riskSheetWorkSources({ extras: ['company_vehicle'] }), driving)
+        .licenceCategory
+    ).toBe('B');
+  });
+
+  it('replaces the post’s answers once a whole source is ticked', () => {
+    const office = combined(['office']);
+    expect(
+      combineRiskSheetAnswers(riskSheetWorkSources({ kinds: ['retail'] }), office).operations
+    ).toBe(riskSheetWorkKindAnswers.retail.answers.operations);
+  });
+
   it('answers only what the extras answer when no kind is ticked', () => {
     expect(combineRiskSheetAnswers(riskSheetWorkSources({ extras: ['field_work'] }))).toEqual({
       fieldTrips: true,

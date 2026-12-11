@@ -182,6 +182,7 @@ export function jobPositionRecord(
     instructionCount: 0,
     fireInstructionCount: 0,
     riskSheetUnansweredCount: 0,
+    riskSheetStarted: true,
     createdAt: stamp,
     updatedAt: stamp,
     ...overrides,
