@@ -1,4 +1,5 @@
 /** Romanian, sentence case, with diacritics; the reader is addressed as "tu". */
+import { evacuationPlanPath } from '../evacuation-plan/copy';
 import type { FeatureSlug } from './features';
 import type { ScreenName } from './screens';
 import type { SiteMarkName } from './SiteMark.astro';
@@ -72,7 +73,10 @@ export const header = {
   drawerSoonNote: 'Crearea contului se deschide în curând.',
 };
 
-export const nav = [{ href: '/preturi/', label: 'Prețuri' }];
+export const nav = [
+  { href: evacuationPlanPath, label: 'Plan de evacuare' },
+  { href: '/preturi/', label: 'Prețuri' },
+];
 
 export function navHref(href: string, home = '/'): string {
   return href.startsWith('#') ? `${home}${href}` : href;
@@ -365,8 +369,8 @@ export const beyond = {
       slug: 'import-ai',
       href: '/functionalitati/import-ai/',
       mark: 'sheets',
-      title: 'Import AI din dosare vechi',
-      text: 'Clienții, preluați din dosarele pe care le ai: firma, posturile, lucrătorii și instruirile lor.',
+      title: 'Import AI din documente vechi',
+      text: 'Clienții, preluați din documentele pe care le ai: firma, posturile, lucrătorii și instruirile lor.',
       cta: 'Despre importul AI',
     },
     {
@@ -378,6 +382,22 @@ export const beyond = {
       cta: 'Despre legislație',
     },
   ] satisfies BeyondCard[],
+};
+
+export const evacuationHome = {
+  eyebrow: 'Instrument gratuit',
+  title: 'Planul de evacuare, gata de pus pe perete.',
+  intro:
+    'Desenezi schița spațiului, trasezi căile de evacuare și descarci afișul gata de tipărit, direct din browser. Îl poți folosi gratuit pentru orice client, fără cont.',
+  facts: [
+    'Încarci releveul sau o schiță pe fundal, trasezi căile verzi și așezi semnele de siguranță la locul lor.',
+    'Rotești schița după peretele pe care montezi afișul, ca stânga și dreapta de pe plan să se potrivească cu clădirea.',
+    'Descarci direct în format A3 sau A4, gata de tipărit, iar schița rămâne salvată local în browserul tău.',
+  ],
+  primaryCta: 'Deschide editorul gratuit',
+  secondaryCta: 'Vezi detalii',
+  previewAlt:
+    'Exemplu de plan de evacuare gata de tipărit, cu schița nivelului, traseele verzi, semnele de siguranță și regulile de urgență',
 };
 
 export const access = {
