@@ -1377,9 +1377,10 @@ function computeLegendGridLayout(
   }
 
   const expandAfter = options.expandAfterCount ?? 12;
+  const minCellW = Math.max(options.bilingual ? 44 : 34, (options.bilingual ? 46 : 36) * scale);
   const maxFittingCols = Math.max(
     options.minCols,
-    Math.min(options.maxCols, Math.floor(innerW / (34 * scale)))
+    Math.min(options.maxCols, Math.floor(innerW / minCellW))
   );
 
   let cols = options.minCols;
@@ -1390,16 +1391,16 @@ function computeLegendGridLayout(
   const densityRatio = count <= expandAfter ? 0 : clamp((count - expandAfter) / 12, 0, 1);
   const targetRo = baseRo - (baseRo - minRo) * densityRatio;
   const maxEnCap =
-    count > expandAfter ? Math.max(minEn, 2.65 * scale) : Math.max(minEn, 3.5 * scale);
+    count > expandAfter ? Math.max(minEn, 2.75 * scale) : Math.max(minEn, 3.5 * scale);
   const targetEn = Math.min(maxEnCap, Math.max(minEn, targetRo * 0.84));
-  const needsTwoRoLines = cols >= 4;
+  const needsTwoRoLines = cols >= 4 || innerW / cols < 54;
   const idealRowH = options.bilingual
     ? needsTwoRoLines
-      ? targetRo * 2.15 + targetEn * 1.25 + 1.6 * scale
-      : (targetRo + targetEn) * 1.5
-    : targetRo * 2.1;
+      ? targetRo * 2.25 + targetEn * 2.1 + 1.8 * scale
+      : targetRo * 1.45 + targetEn * 1.85 + 1.6 * scale
+    : targetRo * 2.15;
   const minComfortableRowH = options.bilingual
-    ? (minRo * (needsTwoRoLines ? 1.95 : 1.15) + minEn) * 1.18
+    ? (minRo * (needsTwoRoLines ? 2.0 : 1.25) + minEn * 1.6) * 1.15
     : minRo * 1.85;
 
   while (cols < maxFittingCols && Math.ceil(count / cols) * minComfortableRowH > maxInnerH) {
@@ -1454,46 +1455,88 @@ function drawLegendGrid(
     out.push(placedIconGroup(entry.primitives, cx, iconY, layout.iconSize));
 
     if (layout.stackedBilingual) {
-      const roLines = wrapTextLines(entry.labelRo, maxTextW, layout.fontSizeRo, boldRo, 2);
-      const enText = truncateText(entry.labelEn, maxTextW, layout.fontSizeEn, false);
-      const roLineH = layout.fontSizeRo * 1.1;
-      const gap = Math.max(0.4, layout.fontSizeEn * 0.28);
-      const blockH = roLines.length * roLineH + gap + layout.fontSizeEn;
-      let curY = cy + Math.max(0.4, (layout.rowH - blockH) / 2) + layout.fontSizeRo * 0.85;
+      let roSize = layout.fontSizeRo;
+      let enSize = layout.fontSizeEn;
+      let roLines = wrapTextLines(entry.labelRo, maxTextW, roSize, boldRo);
+      let enLines = wrapTextLines(entry.labelEn, maxTextW, enSize, false);
+      const maxBlockH = Math.max(3.6, layout.rowH - 0.8);
+
+      const measureBlock = () => {
+        const roLineH = roSize * 1.12;
+        const enLineH = enSize * 1.12;
+        const gap = Math.max(0.35, enSize * 0.24);
+        return {
+          roLineH,
+          enLineH,
+          gap,
+          total: roLines.length * roLineH + gap + enLines.length * enLineH,
+        };
+      };
+
+      // Shrink English first, then both slightly if needed so long bilingual labels wrap cleanly without truncation or overlap.
+      let metrics = measureBlock();
+      for (let step = 0; step < 8 && (metrics.total > maxBlockH || enLines.length > 2); step += 1) {
+        if (enSize > 1.85) {
+          enSize = Math.max(1.85, enSize * 0.9);
+          enLines = wrapTextLines(entry.labelEn, maxTextW, enSize, false);
+        } else if (roSize > 2.2) {
+          roSize = Math.max(2.2, roSize * 0.92);
+          roLines = wrapTextLines(entry.labelRo, maxTextW, roSize, boldRo);
+        } else {
+          break;
+        }
+        metrics = measureBlock();
+      }
+
+      let curY = cy + Math.max(0.35, (layout.rowH - metrics.total) / 2) + roSize * 0.84;
       for (const line of roLines) {
         out.push({
           type: 'text',
           x: textX,
           y: curY,
           text: line,
-          fontSizeMm: layout.fontSizeRo,
+          fontSizeMm: roSize,
           fontWeight: boldRo ? 'bold' : 'normal',
           fill: '#111827',
         });
-        curY += roLineH;
+        curY += metrics.roLineH;
       }
-      out.push({
-        type: 'text',
-        x: textX,
-        y: curY + gap + layout.fontSizeEn * 0.05,
-        text: enText,
-        fontSizeMm: layout.fontSizeEn,
-        fontWeight: 'normal',
-        fill: '#374151',
-      });
+      curY += metrics.gap;
+      for (const line of enLines) {
+        out.push({
+          type: 'text',
+          x: textX,
+          y: curY,
+          text: line,
+          fontSizeMm: enSize,
+          fontWeight: 'normal',
+          fill: '#374151',
+        });
+        curY += metrics.enLineH;
+      }
     } else {
       const label = bilingual ? `${entry.labelRo} / ${entry.labelEn}` : entry.labelRo;
-      const lines = wrapTextLines(label, maxTextW, layout.fontSizeRo, boldRo, 2);
-      const lineH = layout.fontSizeRo * 1.1;
+      let roSize = layout.fontSizeRo;
+      let lines = wrapTextLines(label, maxTextW, roSize, boldRo);
+      const maxBlockH = Math.max(3.2, layout.rowH - 0.6);
+      for (
+        let step = 0;
+        step < 6 && lines.length * roSize * 1.12 > maxBlockH && roSize > 2.1;
+        step += 1
+      ) {
+        roSize = Math.max(2.1, roSize * 0.9);
+        lines = wrapTextLines(label, maxTextW, roSize, boldRo);
+      }
+      const lineH = roSize * 1.12;
       const totalH = lines.length * lineH;
-      let curY = cy + (layout.rowH - totalH) / 2 + layout.fontSizeRo * 0.82;
+      let curY = cy + Math.max(0.3, (layout.rowH - totalH) / 2) + roSize * 0.82;
       for (const line of lines) {
         out.push({
           type: 'text',
           x: textX,
           y: curY,
           text: line,
-          fontSizeMm: layout.fontSizeRo,
+          fontSizeMm: roSize,
           fontWeight: boldRo ? 'bold' : 'normal',
           fill: '#111827',
         });

@@ -395,11 +395,18 @@ export function Canvas({
     viewport: CanvasViewport;
   } | null>(null);
 
-  const [viewport, setViewport] = useState<CanvasViewport>(DEFAULT_CANVAS_VIEWPORT);
+  const [viewport, setViewportState] = useState<CanvasViewport>(DEFAULT_CANVAS_VIEWPORT);
   const viewportRef = useRef(viewport);
-  useEffect(() => {
-    viewportRef.current = viewport;
-  }, [viewport]);
+  const setViewport = useCallback(
+    (next: CanvasViewport | ((prev: CanvasViewport) => CanvasViewport)) => {
+      setViewportState((prev) => {
+        const resolved = typeof next === 'function' ? next(prev) : next;
+        viewportRef.current = resolved;
+        return resolved;
+      });
+    },
+    []
+  );
 
   const [spaceHeld, setSpaceHeld] = useState(false);
   const spaceHeldRef = useRef(false);
@@ -429,6 +436,23 @@ export function Canvas({
     }
   }
 
+  const getSvgRenderedRect = useCallback((svg: SVGSVGElement, box: { w: number; h: number }) => {
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0 || box.w <= 0 || box.h <= 0) {
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    }
+    // Match preserveAspectRatio="xMidYMid meet" letterboxing when the stage clamps height.
+    const scale = Math.min(rect.width / box.w, rect.height / box.h);
+    const width = box.w * scale;
+    const height = box.h * scale;
+    return {
+      left: rect.left + (rect.width - width) / 2,
+      top: rect.top + (rect.height - height) / 2,
+      width,
+      height,
+    };
+  }, []);
+
   const clientToSvgPoint = useCallback(
     (
       clientX: number,
@@ -437,28 +461,31 @@ export function Canvas({
     ): EvacuationPoint => {
       const svg = svgRef.current;
       if (!svg) return { x: 20, y: 20 };
-      const rect = svg.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return { x: 20, y: 20 };
       const box = getViewportViewBox(vp);
+      const rendered = getSvgRenderedRect(svg, box);
+      if (rendered.width <= 0 || rendered.height <= 0) return { x: 20, y: 20 };
       return {
-        x: box.x + ((clientX - rect.left) / rect.width) * box.w,
-        y: box.y + ((clientY - rect.top) / rect.height) * box.h,
+        x: box.x + ((clientX - rendered.left) / rendered.width) * box.w,
+        y: box.y + ((clientY - rendered.top) / rendered.height) * box.h,
       };
     },
-    []
+    [getSvgRenderedRect]
   );
 
-  const zoomByStep = useCallback((delta: number) => {
-    setViewport((prev) => {
-      const box = getViewportViewBox(prev);
-      const center = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
-      return zoomViewportAtPoint(prev, prev.zoom + delta, center);
-    });
-  }, []);
+  const zoomByStep = useCallback(
+    (delta: number) => {
+      setViewport((prev) => {
+        const box = getViewportViewBox(prev);
+        const center = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+        return zoomViewportAtPoint(prev, prev.zoom + delta, center);
+      });
+    },
+    [setViewport]
+  );
 
   const resetViewport = useCallback(() => {
     setViewport(DEFAULT_CANVAS_VIEWPORT);
-  }, []);
+  }, [setViewport]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -540,11 +567,13 @@ export function Canvas({
       const prev = viewportRef.current;
       const anchor = clientToSvgPoint(e.clientX, e.clientY, prev);
       const factor = Math.exp(-e.deltaY * 0.0025);
-      setViewport(zoomViewportAtPoint(prev, prev.zoom * factor, anchor));
+      const next = zoomViewportAtPoint(prev, prev.zoom * factor, anchor);
+      viewportRef.current = next;
+      setViewport(next);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [clientToSvgPoint]);
+  }, [clientToSvgPoint, setViewport]);
 
   const isSelect = tool.kind === 'select';
   const activeDrawingRoute = tool.kind === 'route' ? drawingRoute : null;
@@ -1029,10 +1058,12 @@ export function Canvas({
         );
         const svg = svgRef.current;
         if (svg) {
-          const rect = svg.getBoundingClientRect();
           const box = getViewportViewBox(zoomed);
-          const dxSvg = rect.width > 0 ? ((base.midClientX - midX) / rect.width) * box.w : 0;
-          const dySvg = rect.height > 0 ? ((base.midClientY - midY) / rect.height) * box.h : 0;
+          const rendered = getSvgRenderedRect(svg, box);
+          const dxSvg =
+            rendered.width > 0 ? ((base.midClientX - midX) / rendered.width) * box.w : 0;
+          const dySvg =
+            rendered.height > 0 ? ((base.midClientY - midY) / rendered.height) * box.h : 0;
           setViewport(panViewportBy(zoomed, dxSvg, dySvg));
         }
         return;
@@ -1043,11 +1074,11 @@ export function Canvas({
     if (drag?.kind === 'pan') {
       const svg = svgRef.current;
       if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
       const box = getViewportViewBox(drag.startViewport);
-      const dxSvg = ((drag.startClientX - e.clientX) / rect.width) * box.w;
-      const dySvg = ((drag.startClientY - e.clientY) / rect.height) * box.h;
+      const rendered = getSvgRenderedRect(svg, box);
+      if (rendered.width <= 0 || rendered.height <= 0) return;
+      const dxSvg = ((drag.startClientX - e.clientX) / rendered.width) * box.w;
+      const dySvg = ((drag.startClientY - e.clientY) / rendered.height) * box.h;
       setViewport(panViewportBy(drag.startViewport, dxSvg, dySvg));
       return;
     }
@@ -2263,7 +2294,12 @@ export function Canvas({
                         data-opening-end={`${selectedOpening.id}:${key}`}
                         style={{ cursor: resizeCursor }}
                       >
-                        <circle cx={pt.x} cy={pt.y} r={11} fill="transparent" />
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={11 / Math.min(1, viewport.zoom)}
+                          fill="transparent"
+                        />
                         <circle
                           cx={pt.x}
                           cy={pt.y}

@@ -816,7 +816,29 @@ export function EvacuationPlanEditor({
           </Button>
         </div>
 
-        <div className="flex items-center md:hidden">
+        <div className="flex items-center gap-0.5 md:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={historyState.past.length === 0}
+            aria-label="Anulează"
+            data-testid="evacuation-mobile-undo"
+            onClick={undo}
+          >
+            <Undo2 className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={historyState.future.length === 0}
+            aria-label="Refă"
+            data-testid="evacuation-mobile-redo"
+            onClick={redo}
+          >
+            <Redo2 className="size-4" aria-hidden="true" />
+          </Button>
           <Button
             type="button"
             variant="ghost"

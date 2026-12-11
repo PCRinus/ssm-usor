@@ -140,7 +140,7 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.pointerUp(svg!, { button: 0, clientX: 135, clientY: 148 });
 
     expect(onChangeSpy).not.toHaveBeenCalled();
-    const undoBtn = screen.getByRole('button', { name: /Anulează/i }) as HTMLButtonElement;
+    const undoBtn = screen.getAllByRole('button', { name: /Anulează/i })[0]! as HTMLButtonElement;
     expect(undoBtn.disabled).toBe(true);
   });
 
@@ -172,8 +172,8 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.change(companyInput, { target: { value: 'S.C. TEST NOU S.R.L.' } });
     expect(companyInput.value).toBe('S.C. TEST NOU S.R.L.');
 
-    const undoBtn = screen.getByRole('button', { name: /Anulează/i }) as HTMLButtonElement;
-    const redoBtn = screen.getByRole('button', { name: /Refă/i }) as HTMLButtonElement;
+    const undoBtn = screen.getAllByRole('button', { name: /Anulează/i })[0]! as HTMLButtonElement;
+    const redoBtn = screen.getAllByRole('button', { name: /Refă/i })[0]! as HTMLButtonElement;
     const countBeforeUndo = changes.length;
 
     fireEvent.click(undoBtn);
@@ -234,7 +234,7 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.keyDown(occupancyInput, { key: 'Enter' });
     expect(latest.plan.meta.maxOccupancy).toBe(55);
 
-    const undoBtn = screen.getByRole('button', { name: /Anulează/i });
+    const undoBtn = screen.getAllByRole('button', { name: /Anulează/i })[0]!;
     fireEvent.click(undoBtn);
     expect(latest.plan.meta.maxOccupancy).toBe(startingOccupancy);
 
@@ -281,8 +281,11 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.click(confirmBtn);
     expect(latest.plan.meta.companyName).toBe('S.C. BOABE PRĂJITE S.R.L.');
 
-    fireEvent.click(screen.getByRole('button', { name: /Anulează/i }));
+    fireEvent.click(screen.getByTestId('evacuation-mobile-undo'));
     expect(latest.plan.meta.companyName).toBe('S.C. PLANUL MEU VECHI S.R.L.');
+
+    fireEvent.click(screen.getByTestId('evacuation-mobile-redo'));
+    expect(latest.plan.meta.companyName).toBe('S.C. BOABE PRĂJITE S.R.L.');
   });
 
   it('renders draggable endpoint resize handles for all 7 opening kinds and free walls and commits 1 Undo snapshot', () => {
@@ -332,7 +335,7 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(resizedWindow.width).toBe(120);
     expect(resizedWindow.x - resizedWindow.width / 2).toBe(170);
 
-    fireEvent.click(screen.getByRole('button', { name: /Anulează/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Anulează/i })[0]!);
     expect(latest.plan.openings.find((o) => o.id === 'op_window')?.width).toBe(60);
 
     const wallEl = container.querySelector('[data-el-type="wall"][data-el-id="w1"]')!;
@@ -371,5 +374,81 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(screen.getByTestId('evacuation-inspector-rail')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Extinde panoul Detaliile planului' }));
     expect(screen.getByTestId('evacuation-inspector-panel')).toBeTruthy();
+  });
+
+  it('maps pointer coordinates accurately when the SVG is letterboxed on short viewports', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.openings.push({
+      id: 'op_window',
+      x: 200,
+      y: 200,
+      orientation: 'h',
+      width: 60,
+      kind: 'window',
+      isExit: false,
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    // Stage 898x450: 860/560 content scales to 691.07x450 centered with 103.46px horizontal letterbox.
+    Object.defineProperty(svg, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        left: 0,
+        top: 0,
+        width: 898,
+        height: 450,
+        right: 898,
+        bottom: 450,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    });
+    const scale = 450 / 560;
+    const offsetX = (898 - 860 * scale) / 2;
+    const toClient = (x: number, y: number) => ({
+      clientX: offsetX + x * scale,
+      clientY: y * scale,
+    });
+
+    const windowEl = container.querySelector('[data-el-type="opening"][data-el-id="op_window"]')!;
+    fireEvent.pointerDown(windowEl, { button: 0, ...toClient(200, 200) });
+    fireEvent.pointerUp(windowEl, { button: 0, ...toClient(200, 200) });
+
+    const endHandle = container.querySelector('[data-opening-end="op_window:end"]')!;
+    fireEvent.pointerDown(endHandle, { button: 0, ...toClient(230, 200) });
+    fireEvent.pointerMove(svg, { button: 0, ...toClient(290, 200) });
+    fireEvent.pointerUp(svg, { button: 0, ...toClient(290, 200) });
+
+    expect(latest.plan.openings.find((o) => o.id === 'op_window')?.width).toBe(120);
+  });
+
+  it('keeps Start dialog open when pressing Enter on "Alege poza releveului" and fires onStartDialogDismiss once', () => {
+    const dismissSpy = vi.fn();
+    const initial = createStarterPlan('birou_parter');
+    render(
+      <EvacuationPlanEditor
+        value={initial}
+        onChange={() => {}}
+        showStartDialogOnMount
+        onStartDialogDismiss={dismissSpy}
+      />
+    );
+
+    const uploadBtn = screen.getByRole('button', { name: /Alege poza releveului/i });
+    fireEvent.keyDown(uploadBtn, { key: 'Enter' });
+    expect(screen.getByTestId('evacuation-start-dialog')).toBeTruthy();
+    expect(dismissSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('evacuation-option-cafenea_comercial'));
+    expect(dismissSpy).toHaveBeenCalledTimes(1);
   });
 });

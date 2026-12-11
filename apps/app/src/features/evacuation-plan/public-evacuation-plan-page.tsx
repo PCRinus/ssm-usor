@@ -73,7 +73,7 @@ export function PublicEvacuationPlanPage() {
         />
       </a>
       <span aria-hidden="true" className="hidden h-4 w-px bg-border sm:inline-block" />
-      <h1 className="hidden truncate text-sm font-semibold text-foreground sm:block">
+      <h1 className="sr-only sm:not-sr-only sm:truncate sm:text-sm sm:font-semibold sm:text-foreground">
         Plan de evacuare gratuit
       </h1>
       <a

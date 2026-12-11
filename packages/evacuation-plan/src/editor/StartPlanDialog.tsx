@@ -128,8 +128,8 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
     reader.onload = () => {
       if (typeof reader.result !== 'string') return;
       if (!isReplace) {
+        setPendingTrace(null);
         onConfirm('plan_gol', reader.result);
-        handleClose(false);
       } else {
         setSelectedId('plan_gol');
         setPendingTrace({ name: file.name, dataUrl: reader.result });
@@ -140,8 +140,8 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
 
   const handleChooseOption = (id: StarterTemplateId) => {
     if (!isReplace) {
+      setPendingTrace(null);
       onConfirm(id, null);
-      handleClose(false);
     } else {
       setSelectedId(id);
       if (id !== 'plan_gol') {
@@ -181,25 +181,20 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
           )}
 
           <div
-            role="button"
-            tabIndex={0}
-            data-testid="evacuation-option-plan-gol"
-            aria-pressed={isReplace ? selectedId === 'plan_gol' : undefined}
-            onClick={() => handleChooseOption('plan_gol')}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleChooseOption('plan_gol');
-              }
-            }}
             className={cn(
-              'flex flex-col gap-3 rounded-lg border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between',
+              'flex flex-col gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/40 sm:flex-row sm:items-center sm:justify-between',
               isReplace && selectedId === 'plan_gol'
                 ? 'border-primary ring-2 ring-primary/20'
                 : 'border-border'
             )}
           >
-            <div className="flex items-start gap-3">
+            <button
+              type="button"
+              data-testid="evacuation-option-plan-gol"
+              aria-pressed={isReplace ? selectedId === 'plan_gol' : undefined}
+              onClick={() => handleChooseOption('plan_gol')}
+              className="flex min-w-0 flex-1 items-start gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
                 <FilePlus2 className="size-5" aria-hidden="true" />
               </div>
@@ -219,7 +214,7 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
                   </p>
                 )}
               </div>
-            </div>
+            </button>
 
             <div className="shrink-0">
               <input
@@ -233,8 +228,8 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
+                data-testid="evacuation-upload-trace-button"
+                onClick={() => {
                   fileInputRef.current?.click();
                 }}
               >
@@ -291,11 +286,10 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
               type="button"
               data-testid="evacuation-new-plan-confirm"
               onClick={() => {
-                onConfirm(
-                  selectedId,
-                  selectedId === 'plan_gol' ? (pendingTrace?.dataUrl ?? null) : null
-                );
-                handleClose(false);
+                const traceDataUrl =
+                  selectedId === 'plan_gol' ? (pendingTrace?.dataUrl ?? null) : null;
+                setPendingTrace(null);
+                onConfirm(selectedId, traceDataUrl);
               }}
             >
               {CONFIRM_LABELS[selectedId]}

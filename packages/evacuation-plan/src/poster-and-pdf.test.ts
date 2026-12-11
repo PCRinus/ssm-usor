@@ -240,6 +240,25 @@ describe('poster engine & SVG output', () => {
             const legendItem = textEls.find((t) => t.text === 'Vă aflați aici');
             expect(legendItem?.fontSizeMm).toBeGreaterThanOrEqual(3.2);
           }
+
+          if (scene === starter) {
+            const textEls = collectElements(page.elements).filter(
+              (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
+            );
+            const legendHeadingIdx = textEls.findIndex((t) => t.text.includes('LEGENDĂ'));
+            expect(legendHeadingIdx).toBeGreaterThanOrEqual(0);
+            const legendTexts = textEls
+              .slice(legendHeadingIdx + 1)
+              .filter(
+                (t) =>
+                  !t.text.startsWith('Întocmit:') &&
+                  !t.text.startsWith('Aprobat:') &&
+                  !t.text.startsWith('Realizat cu') &&
+                  !t.text.startsWith('Data:')
+              );
+            const truncatedLegendTexts = legendTexts.filter((t) => t.text.endsWith('…'));
+            expect(truncatedLegendTexts).toEqual([]);
+          }
         }
       }
     }
