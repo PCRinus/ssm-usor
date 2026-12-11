@@ -210,14 +210,14 @@ with an in-memory mailer and SMS sender, and a preview build of the SPA or the p
 can create users and "send" email and codes without touching production. No deployment waits for them.
 
 Browser tests run in their own job, **Verify deployed SPA**, after the SPA deployment has
-finished and been reported, and remain advisory. They run against the environment just
+finished and been reported, and fail the workflow run if they fail. They run against the environment just
 deployed with a real account of its own (`E2E_EMAIL`), so they stay small. The login form needs a
 Turnstile token that a browser on a runner is not given, so the account's session comes from a
 magic link the Auth Admin API makes with `SUPABASE_SECRET_KEY`, which only that step receives; flows that create users or send email are tested against a
 local stack on pull requests instead. The job caches the Chromium download by Playwright
 version and installs only its system packages on a cache hit. API smoke-test failures block
 an accompanying SPA release. The portal has the same pair of jobs, **Deploy portal** and
-**Verify deployed portal**, with only signed-out smoke checks and no secrets; it waits for the
+**Verify deployed portal** (still advisory), with only signed-out smoke checks and no secrets; it waits for the
 API like the SPA and never for the SPA. **Deploy admin app** uploads the admin Worker's bundle
 with the built pages as its assets, after the API, because `wrangler deploy` refuses its service
 binding to the API's `Admin` entrypoint until a deployment of the API exports it; it has no

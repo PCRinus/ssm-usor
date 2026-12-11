@@ -1128,8 +1128,6 @@ jobs:
 
       - name: Check deployed SPA and authenticated user flow
         id: app-checks
-        # Advisory during development; the deployment completed in the job before this one.
-        continue-on-error: true
         env:
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -1139,18 +1137,6 @@ jobs:
           # process reads it, and the authenticated project keeps no traces.
           E2E_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: pnpm --filter @ssm-usor/app test:e2e --project=chromium --project=authenticated
-
-      - name: Report browser verification warning
-        if: ${{ !cancelled() && steps.app-checks.outcome == 'failure' }}
-        run: |
-          echo "::warning::SPA deployed, but browser verification did not pass. Review the Playwright results."
-          cat >> "$GITHUB_STEP_SUMMARY" <<'MARKDOWN'
-          ### Browser verification warning
-
-          The SPA was deployed, but the Playwright browser checks did not pass.
-          These checks are currently advisory. Review the test logs and the `playwright-app`
-          artifact, if available, before treating this release as verified.
-          MARKDOWN
 
       - name: Upload browser test report
         if: ${{ !cancelled() && steps.app-checks.outcome != 'skipped' && steps.app-checks.outcome != '' }}

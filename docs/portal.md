@@ -307,8 +307,7 @@ the first deployment as it does `app.ssmusor.ro`. The **Deploy non-prod** and **
 production** workflows build the portal with the same public `VITE_*` values as the app, deploy
 it in **Deploy portal** after the API when the API is selected too, and never wait for the app.
 **Verify deployed portal** then runs the Playwright smoke checks in `apps/portal/e2e` against
-the environment just deployed, advisory like the
-app's:
+the environment just deployed (currently advisory):
 
 ```bash
 E2E_PORTAL_URL=https://portal.ssmusor.ro pnpm --filter @ssm-usor/portal test:e2e

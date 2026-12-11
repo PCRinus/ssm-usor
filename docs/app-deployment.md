@@ -224,8 +224,8 @@ or when fresh fake data is wanted; it is not part of any release. The same scrip
 as `pnpm seed`, see the [development admin guide](development-admin.md).
 The E2E credentials belong to an existing test user in the same Supabase project. The test
 only signs in, reads its account identity, refreshes, and signs out; it does not require admin
-permissions or create users. Missing test credentials fail the authenticated check, which is
-currently advisory and does not block deployment.
+permissions or create users. Missing test credentials fail the authenticated check and the **Verify deployed SPA** job
+(after the SPA assets have already been deployed).
 
 Local `.env.local` and `.dev.vars` files are ignored by Git and are not uploaded by the
 workflow. API `keep_vars: true` retains the deployed public bindings on subsequent manual
@@ -257,10 +257,11 @@ Wrangler deployments; this workflow explicitly updates them on every release. Pr
    production runs. To roll back, run it with an earlier release's tag: that release is
    deployed again, everything of it ([CI/CD](ci-cd.md#releases)).
 
-Browser verification is currently **non-blocking**: readiness, UI, or login failures leave a
-warning and job summary while allowing a successful deployment result. Browser report uploads
-are also best-effort. Build, validation, Worker upload, browser installation, and API checks still fail the workflow
-on error. A successful deployment with a browser warning does not mean the user flow was verified.
+Browser verification is **blocking**: readiness, UI, or login failures fail the **Verify
+deployed SPA** job and the workflow run (though the SPA assets are already live from the
+preceding deployment job). Browser report uploads remain best-effort so an artifact upload error
+does not fail the run. Build, validation, Worker upload, browser installation, and API checks
+also fail the workflow on error.
 
 Before either browser project runs, a shared Playwright `app-ready` setup project polls
 `/autentificare` with Chromium for up to five minutes, waiting for DNS, HTTPS, and an HTML response.
@@ -277,8 +278,9 @@ videos are disabled to keep credentials and session tokens out of those artifact
 
 Main workflow runs are queued and are not automatically canceled by newer pushes. Each Worker
 version is tagged with the full Git commit SHA. When both applications change, the two deployments
-are **not atomic**: if the SPA upload fails, the API may already be live. Browser warnings leave the
-new SPA in place. API changes must remain compatible with the previous SPA during deployment.
+are **not atomic**: if the SPA upload fails, the API may already be live. Browser verification
+failures also leave the new SPA in place, since verification runs after **Deploy SPA** completes.
+API changes must remain compatible with the previous SPA during deployment.
 
 If deployment fails, resolve the cause and rerun the failed job in the original **CI** run while
 its release artifact is available (seven days). A rerun uses the original commit: do not rerun an
@@ -333,8 +335,8 @@ pnpm --filter @ssm-usor/app test:e2e --project=chromium
 pnpm --filter @ssm-usor/app test:e2e --project=authenticated
 ```
 
-Only `authenticated` requires these values; it fails explicitly if they are missing. It is
-run after each SPA deployment, but its failure is advisory. Use the [development account](development-admin.md)
+Only `authenticated` requires these values; it fails explicitly if they are missing, failing the
+**Verify deployed SPA** job after each SPA deployment. Use the [development account](development-admin.md)
 for local checks against our development Supabase project.
 
 For local production-preview testing, the default origins are `http://localhost:8787` (API)
