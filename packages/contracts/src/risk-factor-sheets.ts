@@ -12,6 +12,13 @@ export const notApplicableAnswer = 'nu este cazul';
 export const isNotApplicableAnswer = (answer: string) =>
   foldText(answer) === foldText(notApplicableAnswer);
 
+// Typed by hand in place of „nu este cazul”, and meaning the same.
+const noAnswerTexts = new Set(['', 'nu', 'nu e cazul', 'n a', 'nu se aplica']);
+
+/** „nu este cazul”, or a text typed to say the same: „nu”, „-”, „nu se aplică”, „n/a”. */
+export const isNoAnswerText = (answer: string) =>
+  isNotApplicableAnswer(answer) || noAnswerTexts.has(foldText(answer));
+
 /**
  * The boxes under "Risc de", in the model's order. Its nineteenth, "mișcări repetitive", prints
  * from `repetitiveMovements`, so the sheet cannot contradict itself.
@@ -427,34 +434,72 @@ export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: R
   return followUps[question]?.(answers) ?? true;
 }
 
+/**
+ * The hardwoods whose dust H.G. 1093/2006 annex 1 (pct. A.5) and H.G. 1218/2006 annex 4 (nr. 18)
+ * name as carcinogenic, after the list of IARC monograph 62. A softwood (brad, molid, pin) is not
+ * among them, nor is wood dust whose species is not named.
+ */
+export const hardwoods = [
+  'fag',
+  'stejar',
+  'gorun',
+  'frasin',
+  'nuc',
+  'mesteacăn',
+  'cireș',
+  'vișin',
+  'arțar',
+  'paltin',
+  'carpen',
+  'plop',
+  'tei',
+  'ulm',
+  'anin',
+  'castan',
+  'salcie',
+  'tec',
+  'mahon',
+  'abanos',
+  'palisandru',
+  'iroko',
+  'meranti',
+  'abachi',
+  'balsa',
+  'wenge',
+  'limba',
+] as const;
+
+const hardwood = new RegExp(
+  String.raw`\b(?:${hardwoods.map((name) => foldText(name)).join('|')})(?:ul|ului|i|ilor)?\b|\besent\w* tar`
+);
+
 // Only crystalline silica is a carcinogen: silicates, silicon carbide, metallic silicon, silica
 // fume and amorphous silica are not. A name may list several dusts, so each comma- or
 // semicolon-separated item is read alone. In an item a crystalline or free form wins over „amorf”,
 // since one item may name both forms; silica named without its form counts, and silicon dioxide
-// only once called free or crystalline, since either may be amorphous. A „fără” or „non” before
-// the dust negates it.
+// only once called free or crystalline, since either may be amorphous.
 const notCarcinogenic = [
   /\bfum\w* de silic\w*/g,
   /\bcarbur\w* de siliciu\w*(?: cristalin\w*)?/g,
   /\bsiliciu\w*(?: cristalin\w*)? metalic\w*(?: cristalin\w*)?/g,
 ];
-const alwaysCarcinogenic = /\b(?:azbest|azbocim|amiant|cristobalit|tridimit|cuart|cvart|silicogen)/;
+const dustTerm = String.raw`(?:(?:dioxid\w* de siliciu|silic(?:e[ai]?|a)\b|siliciu|sio2|cuart|cvart|silicogen|azbest|azbocim|amiant|cristobalit|tridimit)\w*(?: (?:liber|cristalin|l ?c\b)\w*)*|lemn\w*(?: de (?:esent\w* tar\w*|\w+))?|fibr\w*(?: ceramic\w*)?(?: refractar\w*)?)`;
+// A „fără” or „non” negates only the dust right after it: „caolin fără azbest dar cu cuarț” names
+// quartz.
+const negated = new RegExp(String.raw`\b(?:fara|non) (?:continut (?:de )?|de )?${dustTerm}`, 'g');
+const alwaysCarcinogenic =
+  /\b(?:azbest|azbocim|amiant|cristobalit|tridimit|cuart|cvart|silicogen)|\bfibr\w* ceramic\w* refractar/;
 const silica = /\bsilic(?:e[ai]?|a)\b/;
 const siliconDioxide = /\b(?:sio2|siliciu(?:l|lui)?)\b/;
 const crystallineForm = /\b(?:cristalin|liber)|\bl ?c\b/;
-const negation = /\b(?:fara|non)\b/;
 
 function isCarcinogenicItem(item: string) {
-  const text = notCarcinogenic
-    .reduce((rest, phrase) => rest.replace(phrase, ' '), foldText(item))
-    .replace(/\bsio 2\b/g, 'sio2');
-  const named = [alwaysCarcinogenic, silica, siliconDioxide]
-    .map((term) => text.search(term))
-    .filter((at) => at >= 0);
-  if (named.length === 0) return false;
-  const negated = text.search(negation);
-  if (negated >= 0 && negated < Math.min(...named)) return false;
-  if (alwaysCarcinogenic.test(text)) return true;
+  const text = [...notCarcinogenic, negated].reduce(
+    (rest, phrase) => rest.replace(phrase, ' '),
+    foldText(item).replace(/\bsio 2\b/g, 'sio2')
+  );
+  if (alwaysCarcinogenic.test(text) || hardwood.test(text)) return true;
+  if (!silica.test(text) && !siliconDioxide.test(text)) return false;
   if (crystallineForm.test(text)) return true;
   if (/\bamorf/.test(text)) return false;
   return silica.test(text);
@@ -477,7 +522,7 @@ export function settledRiskSheetAnswers(answers: RiskSheetAnswers): RiskSheetAns
     ...Object.fromEntries(dropped.map((question) => [question, null])),
     // "No carcinogens" cannot stand beside an agent the same sheet marks as one.
     ...(answers.carcinogens !== null &&
-      isNotApplicableAnswer(answers.carcinogens) &&
+      isNoAnswerText(answers.carcinogens) &&
       namesCarcinogen(answers) && { carcinogens: null }),
   };
 }

@@ -155,6 +155,16 @@ describe('the questions', () => {
     'silice amorfă, SiO2 liber',
     'amiant',
     'plăci de azbociment',
+    'pulberi non-metalice cu silice cristalină',
+    'caolin fără azbest dar cu cuarț 2%',
+    'praf de lemn de esență tare',
+    'pulberi de lemn din esențe tari',
+    'praf de lemn de fag',
+    'rumeguș de stejar',
+    'praf de cireș și nuc',
+    'praf de mesteacăn',
+    'praf de lemn de tec',
+    'fibre ceramice refractare',
   ])('read %s as a carcinogenic dust', (name) => {
     const dusts = [{ name, exposure: 'not_measured' as const }];
     expect(
@@ -185,11 +195,33 @@ describe('the questions', () => {
     'siliciu cristalin metalic',
     'silice amorfă, zahăr cristalin',
     'silice amorfă; zahăr cristalin',
+    'praf de lemn',
+    'praf de lemn de brad',
+    'rumeguș de molid și pin',
+    'pulberi fără lemn de esență tare',
+    'fibre de sticlă',
   ])('not read %s as a carcinogenic dust', (name) => {
     const dusts = [{ name, exposure: 'not_measured' as const }];
     expect(
       settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
     ).toBe('nu este cazul');
+  });
+
+  it.each(['Nu', 'Nu se aplică', 'n/a', '-', '—', 'nu e cazul', 'Nu este cazul.'])(
+    'clear carcinogens typed as „%s” beside a carcinogenic agent',
+    (typed) => {
+      const dusts = [{ name: 'praf de cuarț', exposure: 'not_measured' as const }];
+      expect(
+        settledRiskSheetAnswers(answersOf({ dusts, carcinogens: typed })).carcinogens
+      ).toBeNull();
+    }
+  );
+
+  it('keep carcinogens named beside a carcinogenic agent', () => {
+    const dusts = [{ name: 'praf de cuarț', exposure: 'not_measured' as const }];
+    expect(settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'cuarț' })).carcinogens).toBe(
+      'cuarț'
+    );
   });
 
   it('never ask for remarks', () => {
