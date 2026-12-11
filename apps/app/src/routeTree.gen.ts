@@ -18,6 +18,7 @@ import { Route as ContractRouteImport } from './routes/contract';
 import { Route as InregistrareRouteImport } from './routes/inregistrare';
 import { Route as InvitatieRouteImport } from './routes/invitatie';
 import { Route as ParolaUitataRouteImport } from './routes/parola-uitata';
+import { Route as PlanDeEvacuareRouteImport } from './routes/plan-de-evacuare';
 import { Route as ResetareParolaRouteImport } from './routes/resetare-parola';
 import { Route as VerificareCodRouteImport } from './routes/verificare-cod';
 import { Route as AuthenticatedSplatRouteImport } from './routes/_authenticated/$';
@@ -173,6 +174,11 @@ const InvitatieRoute = InvitatieRouteImport.update({
 const ParolaUitataRoute = ParolaUitataRouteImport.update({
   id: '/parola-uitata',
   path: '/parola-uitata',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const PlanDeEvacuareRoute = PlanDeEvacuareRouteImport.update({
+  id: '/plan-de-evacuare',
+  path: '/plan-de-evacuare',
   getParentRoute: () => rootRouteImport,
 } as any);
 const ResetareParolaRoute = ResetareParolaRouteImport.update({
@@ -847,6 +853,7 @@ export interface FileRoutesByFullPath {
   '/inregistrare': typeof InregistrareRoute;
   '/invitatie': typeof InvitatieRoute;
   '/parola-uitata': typeof ParolaUitataRoute;
+  '/plan-de-evacuare': typeof PlanDeEvacuareRoute;
   '/resetare-parola': typeof ResetareParolaRoute;
   '/verificare-cod': typeof VerificareCodRoute;
   '/$': typeof AuthenticatedSplatRoute;
@@ -966,6 +973,7 @@ export interface FileRoutesByTo {
   '/inregistrare': typeof InregistrareRoute;
   '/invitatie': typeof InvitatieRoute;
   '/parola-uitata': typeof ParolaUitataRoute;
+  '/plan-de-evacuare': typeof PlanDeEvacuareRoute;
   '/resetare-parola': typeof ResetareParolaRoute;
   '/verificare-cod': typeof VerificareCodRoute;
   '/$': typeof AuthenticatedSplatRoute;
@@ -1064,6 +1072,7 @@ export interface FileRoutesById {
   '/inregistrare': typeof InregistrareRoute;
   '/invitatie': typeof InvitatieRoute;
   '/parola-uitata': typeof ParolaUitataRoute;
+  '/plan-de-evacuare': typeof PlanDeEvacuareRoute;
   '/resetare-parola': typeof ResetareParolaRoute;
   '/verificare-cod': typeof VerificareCodRoute;
   '/_authenticated/$': typeof AuthenticatedSplatRoute;
@@ -1188,6 +1197,7 @@ export interface FileRouteTypes {
     | '/inregistrare'
     | '/invitatie'
     | '/parola-uitata'
+    | '/plan-de-evacuare'
     | '/resetare-parola'
     | '/verificare-cod'
     | '/$'
@@ -1307,6 +1317,7 @@ export interface FileRouteTypes {
     | '/inregistrare'
     | '/invitatie'
     | '/parola-uitata'
+    | '/plan-de-evacuare'
     | '/resetare-parola'
     | '/verificare-cod'
     | '/$'
@@ -1404,6 +1415,7 @@ export interface FileRouteTypes {
     | '/inregistrare'
     | '/invitatie'
     | '/parola-uitata'
+    | '/plan-de-evacuare'
     | '/resetare-parola'
     | '/verificare-cod'
     | '/_authenticated/$'
@@ -1528,6 +1540,7 @@ export interface RootRouteChildren {
   InregistrareRoute: typeof InregistrareRoute;
   InvitatieRoute: typeof InvitatieRoute;
   ParolaUitataRoute: typeof ParolaUitataRoute;
+  PlanDeEvacuareRoute: typeof PlanDeEvacuareRoute;
   ResetareParolaRoute: typeof ResetareParolaRoute;
   VerificareCodRoute: typeof VerificareCodRoute;
   AuthCallbackRoute: typeof AuthCallbackRoute;
@@ -1596,6 +1609,13 @@ declare module '@tanstack/react-router' {
       path: '/parola-uitata';
       fullPath: '/parola-uitata';
       preLoaderRoute: typeof ParolaUitataRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/plan-de-evacuare': {
+      id: '/plan-de-evacuare';
+      path: '/plan-de-evacuare';
+      fullPath: '/plan-de-evacuare';
+      preLoaderRoute: typeof PlanDeEvacuareRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/resetare-parola': {
@@ -3006,6 +3026,7 @@ const rootRouteChildren: RootRouteChildren = {
   InregistrareRoute: InregistrareRoute,
   InvitatieRoute: InvitatieRoute,
   ParolaUitataRoute: ParolaUitataRoute,
+  PlanDeEvacuareRoute: PlanDeEvacuareRoute,
   ResetareParolaRoute: ResetareParolaRoute,
   VerificareCodRoute: VerificareCodRoute,
   AuthCallbackRoute: AuthCallbackRoute,

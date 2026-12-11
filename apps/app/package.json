@@ -23,6 +23,7 @@
     "@ssm-usor/api-http": "workspace:*",
     "@ssm-usor/contracts": "workspace:*",
     "@ssm-usor/document-engine": "workspace:*",
+    "@ssm-usor/evacuation-plan": "workspace:*",
     "@ssm-usor/help-topics": "workspace:*",
     "@ssm-usor/spa-runtime": "workspace:*",
     "@ssm-usor/ui": "workspace:*",
