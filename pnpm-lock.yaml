@@ -285,6 +285,9 @@ importers:
       '@ssm-usor/document-engine':
         specifier: workspace:*
         version: link:../../packages/document-engine
+      '@ssm-usor/evacuation-plan':
+        specifier: workspace:*
+        version: link:../../packages/evacuation-plan
       '@ssm-usor/help-topics':
         specifier: workspace:*
         version: link:../../packages/help-topics
