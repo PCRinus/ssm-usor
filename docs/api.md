@@ -1133,9 +1133,12 @@ trial.
 **Resuming** clears `cancel_at`. Reactivating a read-only organization is choosing a plan again.
 
 **The webhook** checks the signature with `constructEventAsync` and Web Crypto, refuses an event
-of the other mode or of a connected account, and inserts the event id into `stripe_events`
-first: an event already processed answers `200` at once; a failure records `error` and answers
-`500`, so Stripe delivers it again. Each subscription event reads the subscription back from
+of the other mode or of a connected account, and claims the event through `claim_stripe_event`
+first: an event already processed answers `200` at once; a concurrent delivery while the first
+holds an active lease answers `503` without touching the lease; a failure records `error`, clears
+`attempted_at` and answers `500`, so Stripe delivers it again (an expired lease is reclaimed as a
+retry too). History writes in `subscription_changes` for Stripe events are idempotent on
+`(organization_id, change, details.stripe_event, coalesce(details.stripe_invoice, ''))`. Each subscription event reads the subscription back from
 Stripe and writes the row from it: plan, interval and price version from the items' lookup keys,
 the step from the plan item's lookup key (a `v1` subscription's from its plan and packs, as the
 smallest step that covers them), `current_period_end` from the plan item, and

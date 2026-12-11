@@ -38,6 +38,7 @@ export type Fake = {
   stripe: Record<string, StripeRoute>;
   oblio: Record<string, (call: Call) => unknown>;
   discord: (call: Call) => Response | Promise<Response>;
+  beforeDatabase?: (call: Call) => Promise<void> | void;
   calls: Call[];
   uploads: { path: string; bytes: number }[];
   smsUsage: { used: number; overage: number; granted: number };
@@ -261,6 +262,31 @@ function database(fake: Fake, call: Call, headers: Headers) {
           return json({ code: '23505', message: 'duplicate key', details: null, hint: null }, 409);
         }
       }
+      if (table === 'subscription_changes' && row.source === 'stripe') {
+        const details = row.details as Row | undefined;
+        const stripeEvent = details?.stripe_event;
+        const stripeInvoice =
+          typeof details?.stripe_invoice === 'string' ? details.stripe_invoice : '';
+        if (
+          typeof stripeEvent === 'string' &&
+          rows.some((existing) => {
+            const existingDetails = existing.details as Row | undefined;
+            const existingInvoice =
+              typeof existingDetails?.stripe_invoice === 'string'
+                ? existingDetails.stripe_invoice
+                : '';
+            return (
+              existing.source === 'stripe' &&
+              existing.organization_id === row.organization_id &&
+              existing.change === row.change &&
+              existingDetails?.stripe_event === stripeEvent &&
+              existingInvoice === stripeInvoice
+            );
+          })
+        ) {
+          return json({ code: '23505', message: 'duplicate key', details: null, hint: null }, 409);
+        }
+      }
     }
     if (table === 'subscription_changes') {
       for (const row of added) row.id ??= ++changeIds;
@@ -418,6 +444,42 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
       fake.uploads.push({ path, bytes: 0 });
       return json({ Key: `billing-invoices/${path}` });
     }
+    if (url.pathname === '/rest/v1/rpc/claim_stripe_event') {
+      const {
+        p_id,
+        p_type,
+        p_lease_seconds = 300,
+      } = JSON.parse(body ?? '{}') as {
+        p_id: string;
+        p_type: string;
+        p_lease_seconds?: number;
+      };
+      const events = (fake.tables.stripe_events ??= []);
+      const existing = events.find((row) => row.id === p_id);
+      const nowIso = new Date().toISOString();
+      if (!existing) {
+        events.push({
+          id: p_id,
+          type: p_type,
+          received_at: nowIso,
+          attempted_at: nowIso,
+          attempts: 1,
+          processed_at: null,
+          error: null,
+        });
+        return json('new');
+      }
+      if (existing.processed_at) return json('done');
+      const attemptedAt =
+        typeof existing.attempted_at === 'string' ? Date.parse(existing.attempted_at) : null;
+      if (attemptedAt === null || attemptedAt <= Date.now() - p_lease_seconds * 1000) {
+        existing.attempted_at = nowIso;
+        existing.attempts = (typeof existing.attempts === 'number' ? existing.attempts : 1) + 1;
+        existing.error = null;
+        return json('retry');
+      }
+      return json('in_progress');
+    }
     if (url.pathname === '/rest/v1/rpc/sms_period_usage') return json(fake.smsUsage);
     if (url.pathname === '/rest/v1/rpc/employees_over_step') return json(fake.employeesOverStep);
     if (url.pathname === '/rest/v1/rpc/credit_balance') {
@@ -429,7 +491,10 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
         balance: p_allowance === null ? null : p_allowance + granted - used - shortfall,
       });
     }
-    if (url.pathname.startsWith('/rest/v1/')) return database(fake, call, headers);
+    if (url.pathname.startsWith('/rest/v1/')) {
+      if (fake.beforeDatabase) await fake.beforeDatabase(call);
+      return database(fake, call, headers);
+    }
     throw new Error(`Unexpected upstream request: ${method} ${url}`);
   });
   return fake;

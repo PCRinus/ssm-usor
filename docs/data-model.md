@@ -67,7 +67,8 @@ organization without a row and returns `started` to say so. It refuses an unknow
 (`TRL01`), a subscription past its trial (`TRL02`), an end in the past (`TRL03`), an end not
 later than the current one (`TRL04`), an email that matches more than one owner (`TRL05`), and a
 missing reason or actor (`22023`). Every change is written to `subscription_changes` (`source`,
-`change`, `reason`, `details` with the actor), which no signed-in user reads. Only an `active`
+`change`, `reason`, `details` with the actor), which no signed-in user reads; Stripe event rows
+with `details.stripe_event` are unique per `(organization_id, change, details.stripe_event, coalesce(details.stripe_invoice, ''))`. Only an `active`
 subscription may have no `access_until`, so a cancelled or failing one always has an end.
 
 `access_at(access_until)` answers `full` before that moment, or when there is none, and
@@ -166,8 +167,11 @@ uploading. `grant_credits` adds credits to a month and logs `credits_granted`;
 and every function are the secret key's alone.
 
 `stripe_events` records every webhook event by its Stripe id (`type`, `received_at`,
-`processed_at`, and the `error` of a failed attempt), so an event delivered twice is handled
-once. Nobody reads or writes it but the secret key.
+`attempted_at`, `attempts`, `processed_at`, and the `error` of a failed attempt), so an event
+delivered twice is handled once. `claim_stripe_event(id, type, lease_seconds)` atomically claims a
+new event (`new`), reclaims a failed or expired-lease event (`retry`), or reports an already
+handled (`done`) or active in-flight (`in_progress`) delivery; a failure clears `attempted_at` so
+Stripe's retry proceeds at once. Nobody reads, writes or executes them but the secret key.
 
 `billing_invoices` holds one row per document Oblio issued for a Stripe payment, keyed by the
 Stripe invoice (for a storno, by the Stripe refund it reverses, with `storno_of` pointing at the

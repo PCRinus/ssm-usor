@@ -91,6 +91,13 @@ export async function recordChange(db: AdminClient, organizationId: string, reco
     reason: record.reason?.slice(0, 500) ?? null,
     details: record.details ?? {},
   });
+  if (
+    error?.code === '23505' &&
+    record.source === 'stripe' &&
+    typeof record.details?.stripe_event === 'string'
+  ) {
+    return;
+  }
   if (error) throw fromDatabaseError(error, 'billing change log');
 }
 

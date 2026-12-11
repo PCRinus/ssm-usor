@@ -7312,6 +7312,8 @@ export type Database = {
       };
       stripe_events: {
         Row: {
+          attempted_at: string | null;
+          attempts: number;
           error: string | null;
           id: string;
           processed_at: string | null;
@@ -7320,6 +7322,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempted_at?: string | null;
+          attempts?: number;
           error?: string | null;
           id: string;
           processed_at?: string | null;
@@ -7327,6 +7331,8 @@ export type Database = {
           type: string;
         };
         Update: {
+          attempted_at?: string | null;
+          attempts?: number;
           error?: string | null;
           id?: string;
           processed_at?: string | null;
@@ -11041,6 +11047,10 @@ export type Database = {
           overage: boolean;
           refusal: string;
         }[];
+      };
+      claim_stripe_event: {
+        Args: { p_id: string; p_lease_seconds?: number; p_type: string };
+        Returns: string;
       };
       client_search_name: {
         Args: { '': Database['public']['Tables']['clients']['Row'] };

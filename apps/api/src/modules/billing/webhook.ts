@@ -205,17 +205,18 @@ export async function handleEvent(handling: Handling) {
   }
 }
 
-async function claim(db: AdminClient, event: Stripe.Event) {
-  const inserted = await db.from('stripe_events').insert({ id: event.id, type: event.type });
-  if (!inserted.error) return 'new';
-  if (inserted.error.code !== '23505') throw fromDatabaseError(inserted.error, 'stripe event');
-  const { data, error } = await db
-    .from('stripe_events')
-    .select('processed_at')
-    .eq('id', event.id)
-    .single();
+type ClaimResult = 'new' | 'retry' | 'done' | 'in_progress';
+
+async function claim(db: AdminClient, event: Stripe.Event): Promise<ClaimResult> {
+  const { data, error } = await db.rpc('claim_stripe_event', {
+    p_id: event.id,
+    p_type: event.type,
+  });
   if (error) throw fromDatabaseError(error, 'stripe event');
-  return data.processed_at ? 'done' : 'retry';
+  if (data === 'new' || data === 'retry' || data === 'done' || data === 'in_progress') {
+    return data;
+  }
+  throw new ApiError('internal_error');
 }
 
 export async function stripeWebhook(c: Context<ApiEnv>) {
@@ -233,6 +234,12 @@ export async function stripeWebhook(c: Context<ApiEnv>) {
 
   const claimed = await claim(db, event);
   if (claimed === 'done') return c.json({ received: true }, 200);
+  if (claimed === 'in_progress') {
+    return c.json(
+      { error: 'service_unavailable', message: 'Stripe event is already being processed.' },
+      503
+    );
+  }
 
   try {
     const catalogue = await stripeCatalogue(access);
@@ -244,8 +251,9 @@ export async function stripeWebhook(c: Context<ApiEnv>) {
     console.error(`Stripe event ${event.id} (${event.type}) failed: ${message}`);
     await db
       .from('stripe_events')
-      .update({ error: message.slice(0, 2000), processed_at: null })
-      .eq('id', event.id);
+      .update({ error: message.slice(0, 2000), processed_at: null, attempted_at: null })
+      .eq('id', event.id)
+      .is('processed_at', null);
     // Stripe retries a failed delivery for three days.
     throw error instanceof ApiError ? error : new ApiError('internal_error');
   }
