@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react';
+
+import type { SyncedFireSafetyItem } from '../checks';
+import type {
+  EvacuationOpeningKind,
+  EvacuationPlanScene,
+  EvacuationRoomKind,
+  EvacuationSymbolKind,
+} from '../schema';
+
+export type EditorView = 'edit' | 'preview';
+
+export type EditorTool =
+  | { kind: 'select' }
+  | { kind: 'route' }
+  | { kind: 'pin' }
+  | { kind: 'wall' }
+  | { kind: 'pillar' }
+  | { kind: 'ramp' }
+  | { kind: 'label'; labelKind: 'text' | 'north_arrow' }
+  | { kind: 'room'; roomKind: EvacuationRoomKind }
+  | { kind: 'opening'; openingKind: EvacuationOpeningKind; isExit?: boolean }
+  | { kind: 'symbol'; symbolKind: EvacuationSymbolKind }
+  | { kind: 'inventory_symbol'; item: SyncedFireSafetyItem };
+
+export type SelectionRef =
+  | { type: 'room'; id: string }
+  | { type: 'wall'; id: string }
+  | { type: 'pillar'; id: string }
+  | { type: 'ramp'; id: string }
+  | { type: 'label'; id: string }
+  | { type: 'opening'; id: string }
+  | { type: 'route'; id: string }
+  | { type: 'symbol'; id: string }
+  | { type: 'pin'; id: string };
+
+export interface TraceUnderlayState {
+  dataUrl: string | null;
+  opacity: number;
+  visible: boolean;
+}
+
+export interface EvacuationPlanEditorProps {
+  value: EvacuationPlanScene;
+  onChange: (next: EvacuationPlanScene) => void;
+  inventory?: readonly SyncedFireSafetyItem[];
+  maxPostingPointsForExport?: number;
+  colophonText?: string | null;
+  statusText?: string | null;
+  banner?: ReactNode;
+  headerExtra?: ReactNode;
+  onReset?: () => void;
+  onExportPdf?: (pdfBytes: Uint8Array, filename: string) => void;
+  className?: string;
+}
+
+export function isSameTool(a: EditorTool, b: EditorTool): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case 'room':
+      return b.kind === 'room' && a.roomKind === b.roomKind;
+    case 'opening':
+      return (
+        b.kind === 'opening' &&
+        a.openingKind === b.openingKind &&
+        Boolean(a.isExit) === Boolean(b.isExit)
+      );
+    case 'symbol':
+      return b.kind === 'symbol' && a.symbolKind === b.symbolKind;
+    case 'label':
+      return b.kind === 'label' && a.labelKind === b.labelKind;
+    case 'inventory_symbol':
+      return b.kind === 'inventory_symbol' && a.item.id === b.item.id;
+    default:
+      return true;
+  }
+}
+
+export function createElementId(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function detectIsMac(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+}
+
+export function buildPdfFilename(plan: EvacuationPlanScene): string {
+  const raw = [plan.meta.levelTitle || 'plan', plan.meta.companyName]
+    .filter(Boolean)
+    .join('-')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return `plan-evacuare-${raw || 'plan'}.pdf`;
+}
