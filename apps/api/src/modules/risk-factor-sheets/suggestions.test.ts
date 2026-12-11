@@ -162,9 +162,11 @@ describe('the other risks', () => {
     expect((await answered({ factors }, { otherRisks: 'înec la baltă' })).otherRisks).toBe(
       'înec la baltă, cădere la același nivel prin alunecare sau împiedicare'
     );
-    expect((await answered({ factors }, { otherRisks: notApplicableAnswer })).otherRisks).toBe(
-      'cădere la același nivel prin alunecare sau împiedicare'
-    );
+    for (const otherRisks of [notApplicableAnswer, 'nu', '-', 'Nu se aplică']) {
+      expect((await answered({ factors }, { otherRisks })).otherRisks).toBe(
+        'cădere la același nivel prin alunecare sau împiedicare'
+      );
+    }
     expect(await suggest({ factors }, { otherRisks: 'alunecări în curte' })).toEqual([]);
     expect(await suggest({ factors }, { otherRisks: 'x'.repeat(290) })).toEqual([]);
   });
@@ -222,15 +224,15 @@ describe('the exposures', () => {
     expect((await read('Pulberi rezultate la șlefuire și la debitare.', chemical)).dusts).toEqual([
       { name: 'praf, pulberi', exposure: 'not_measured' },
     ]);
-    expect((await read('Praf fin de lemn la tâmplărie', chemical)).dusts).toEqual([
-      { name: 'praf de lemn (esența: …)', exposure: 'not_measured' },
-    ]);
-    expect((await read('Pulberi de lemn de fag la debitare', chemical)).dusts).toEqual([
-      { name: 'praf de lemn de fag', exposure: 'not_measured' },
-    ]);
-    expect((await read('Rumeguș de brad', chemical)).dusts).toEqual([
-      { name: 'praf de lemn de brad', exposure: 'not_measured' },
-    ]);
+    for (const description of [
+      'Praf fin de lemn la tâmplărie',
+      'Pulberi de lemn de fag la debitare',
+      'Rumeguș de brad',
+    ]) {
+      expect((await read(description, chemical)).dusts).toEqual([
+        { name: 'praf de lemn', exposure: 'not_measured' },
+      ]);
+    }
     expect((await read('Lipsa stingătorului cu pulbere')).dusts).toBeUndefined();
     const factors = [factor('Praf în depozit', chemical)];
     const saved = [{ name: 'azbest', exposure: 'above_limit' as const }];

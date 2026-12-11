@@ -434,21 +434,25 @@ export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: R
   return followUps[question]?.(answers) ?? true;
 }
 
-/**
- * The hardwoods whose dust H.G. 1093/2006 annex 1 (pct. A.5) and H.G. 1218/2006 annex 4 (nr. 18)
- * name as carcinogenic, after the list of IARC monograph 62. A softwood (brad, molid, pin) is not
- * among them, nor is wood dust whose species is not named.
- */
-export const hardwoods = [
+// Named right after „praf de”, a species makes the dust wood dust without the word „lemn”.
+const woodSpecies = [
+  'brad',
+  'molid',
+  'pin',
+  'larice',
+  'zada',
+  'duglas',
+  'cedru',
+  'tuia',
   'fag',
   'stejar',
   'gorun',
   'frasin',
   'nuc',
-  'mesteacăn',
-  'cireș',
-  'vișin',
-  'arțar',
+  'mesteacan',
+  'cires',
+  'visin',
+  'artar',
   'paltin',
   'carpen',
   'plop',
@@ -457,6 +461,7 @@ export const hardwoods = [
   'anin',
   'castan',
   'salcie',
+  'salcam',
   'tec',
   'mahon',
   'abanos',
@@ -466,12 +471,27 @@ export const hardwoods = [
   'abachi',
   'balsa',
   'wenge',
-  'limba',
-] as const;
-
-const hardwood = new RegExp(
-  String.raw`\b(?:${hardwoods.map((name) => foldText(name)).join('|')})(?:ul|ului|i|ilor)?\b|\besent\w* tar`
+].join('|');
+const speciesSuffix = String.raw`(?:ul|ului|i|ilor|e|ei|lor)?`;
+const woodDust = new RegExp(
+  String.raw`\b(?:lemn|rumegus|talaj|aschi)|\b(?:praf|pulber\w*) de (?:${woodSpecies})${speciesSuffix}\b`
 );
+// The words after „lemn de”, „praf de” and the like, joined by „și” or „sau”.
+const namedSpecies =
+  /(?<=\b(?:lemn|praf|pulber|rumegus|talaj|aschi)\w* de )\w+(?: (?:si|sau) \w+)*/g;
+const softwood = /^(?:brad|molid|pin|larice|zad|duglas|cedr|tui|rasinoa|conifer)/;
+const woodWord = /^(?:lemn|si|sau)/;
+
+// Wood dust counts unless every species it names is a softwood: H.G. 1218/2006 annex 4 nr. 18,
+// note 3, puts dust of hardwood mixed with other wood under the hardwood limit, so wood whose
+// species is not named counts as well.
+function isCarcinogenicWood(text: string) {
+  if (!woodDust.test(text)) return false;
+  const species = [...text.matchAll(namedSpecies)]
+    .flatMap(([words]) => words.split(' '))
+    .filter((word) => !woodWord.test(word));
+  return species.length === 0 || !species.every((word) => softwood.test(word));
+}
 
 // Only crystalline silica is a carcinogen: silicates, silicon carbide, metallic silicon, silica
 // fume and amorphous silica are not. A name may list several dusts, so each comma- or
@@ -483,10 +503,9 @@ const notCarcinogenic = [
   /\bcarbur\w* de siliciu\w*(?: cristalin\w*)?/g,
   /\bsiliciu\w*(?: cristalin\w*)? metalic\w*(?: cristalin\w*)?/g,
 ];
-const dustTerm = String.raw`(?:(?:dioxid\w* de siliciu|silic(?:e[ai]?|a)\b|siliciu|sio2|cuart|cvart|silicogen|azbest|azbocim|amiant|cristobalit|tridimit)\w*(?: (?:liber|cristalin|l ?c\b)\w*)*|lemn\w*(?: de (?:esent\w* tar\w*|\w+))?|fibr\w*(?: ceramic\w*)?(?: refractar\w*)?)`;
-// A „fără” or „non” negates only the dust right after it: „caolin fără azbest dar cu cuarț” names
-// quartz.
-const negated = new RegExp(String.raw`\b(?:fara|non) (?:continut (?:de )?|de )?${dustTerm}`, 'g');
+// A „fără” or „non” negates everything after it in the item until a contrast word: „fără azbest
+// și cuarț” names neither, „caolin fără azbest dar cu cuarț” names quartz.
+const negated = /\b(?:fara|non)\b.*?(?=\b(?:dar|insa|cu|contine|inclusiv)\b|$)/g;
 const alwaysCarcinogenic =
   /\b(?:azbest|azbocim|amiant|cristobalit|tridimit|cuart|cvart|silicogen)|\bfibr\w* ceramic\w* refractar/;
 const silica = /\bsilic(?:e[ai]?|a)\b/;
@@ -498,7 +517,7 @@ function isCarcinogenicItem(item: string) {
     (rest, phrase) => rest.replace(phrase, ' '),
     foldText(item).replace(/\bsio 2\b/g, 'sio2')
   );
-  if (alwaysCarcinogenic.test(text) || hardwood.test(text)) return true;
+  if (alwaysCarcinogenic.test(text) || isCarcinogenicWood(text)) return true;
   if (!silica.test(text) && !siliconDioxide.test(text)) return false;
   if (crystallineForm.test(text)) return true;
   if (/\bamorf/.test(text)) return false;

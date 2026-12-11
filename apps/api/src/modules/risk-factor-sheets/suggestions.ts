@@ -1,7 +1,6 @@
 import {
   foldText,
-  hardwoods,
-  isNotApplicableAnswer,
+  isNoAnswerText,
   type Microclimate,
   type PreventionMeasureKind,
   type RiskSheetAnswers,
@@ -211,17 +210,6 @@ const isDust = /\b(?:pulberi|praf)/;
 
 const woodDust = /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}lemn|\brumegus/;
 
-// Only some hardwoods' dust is a carcinogen, so the dust names its species, or asks for it.
-const woodSpecies = [...hardwoods, 'brad', 'molid', 'pin', 'larice', 'zadă'].map((name) => ({
-  name,
-  pattern: new RegExp(String.raw`\b${foldText(name)}(?:ul|ului|i|ilor)?\b`),
-}));
-
-const woodDustNamed = (texts: readonly string[]) => {
-  const species = woodSpecies.find(({ pattern }) => texts.some((text) => pattern.test(text)));
-  return dust(species ? `praf de lemn de ${species.name}` : 'praf de lemn (esența: …)', woodDust);
-};
-
 const dusts = [
   dust('praf de lemn', woodDust),
   dust('pulberi metalice', /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}metal/),
@@ -317,7 +305,7 @@ export async function riskSheetSuggestions(
   }
 
   const savedOther =
-    saved.otherRisks && !isNotApplicableAnswer(saved.otherRisks) ? [saved.otherRisks] : [];
+    saved.otherRisks && !isNoAnswerText(saved.otherRisks) ? [saved.otherRisks] : [];
   for (const { answer, pattern } of otherRisks) {
     if (savedOther.some((text) => pattern.test(foldText(text)))) continue;
     suggest(
@@ -357,13 +345,7 @@ export async function riskSheetSuggestions(
   } else {
     suggestAgents('biologicalAgents', null, [unnamedBiologicalAgent], boxes.infection);
   }
-  const namedDusts = dusts
-    .filter(({ pattern }) => evidenceOf(says(pattern)).length > 0)
-    .map((each) =>
-      each.pattern === woodDust
-        ? woodDustNamed(factors.filter(says(woodDust)).map(({ text }) => text))
-        : each
-    );
+  const namedDusts = dusts.filter(({ pattern }) => evidenceOf(says(pattern)).length > 0);
   suggestAgents(
     'dusts',
     saved.dusts,
