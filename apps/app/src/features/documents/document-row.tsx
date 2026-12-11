@@ -23,7 +23,6 @@ import {
   SquarePen,
   Stamp,
   Trash2,
-  Upload,
 } from 'lucide-react';
 
 import {
@@ -325,19 +324,6 @@ export function DocumentRow({
                     <RefreshCw aria-hidden="true" />
                     Generează din nou
                   </DropdownMenuItem>
-                  {editable && (
-                    <DropdownMenuItem
-                      data-testid="document-upload"
-                      onSelect={() =>
-                        document.draft
-                          ? setConfirming({ action: 'upload', document })
-                          : actions.chooseFile(document.typeKey, title, document.period)
-                      }
-                    >
-                      <Upload aria-hidden="true" />
-                      Încarcă un fișier Word
-                    </DropdownMenuItem>
-                  )}
                   {document.draft && (
                     <>
                       <DropdownMenuSeparator />

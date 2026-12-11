@@ -1,7 +1,5 @@
 import {
-  type BuiltInDocumentTypeKey,
   confirmSignedCopyConflictReason,
-  documentSetOf,
   dutiesAcknowledgementErrorReasons,
   isDocumentEditable,
   type IssueDocumentRequest,
@@ -9,24 +7,22 @@ import {
 } from '@ssm-usor/contracts';
 import { documentText } from '@ssm-usor/document-engine';
 
-import { archivedClientError, type DataClient, fromDatabaseError } from '../../lib/db';
+import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { maxDocxBytes, requireDocx } from '../../lib/docx';
 import { ApiError } from '../../lib/errors';
 import type { FileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { requireOffersFor } from '../../lib/offers';
 import { isPdf, type PdfConverter } from '../../lib/pdf';
-import { clientNotFound, requireWritableClient } from '../clients/lookup';
+import { requireWritableClient } from '../clients/lookup';
 import { renderSnapshotAnnexes } from './annexes';
 import { presentChanged } from './present';
 import {
   type Actor,
   draftOf,
   issuedOf,
-  newest,
   nextRevision,
   readDocument,
-  readDocuments,
   type Tables,
   wordPathOf,
 } from './rows';
@@ -94,8 +90,8 @@ const pdfPathOf = (docxPath: string) => docxPath.replace(/\.docx$/, '.pdf');
 
 /**
  * Whether the file still reads the mark a person was meant to replace. Asked of the file
- * itself, when it matters, because a draft changes by more roads than generation: the editor,
- * a file edited elsewhere. A file that cannot be read as a `.docx` has nothing to find.
+ * itself, when it matters, because a draft can be edited in the app (or come from an earlier
+ * upload). A file that cannot be read as a `.docx` has nothing to find.
  */
 function hasUnfilledText(bytes: Uint8Array) {
   try {
@@ -185,8 +181,8 @@ function requireEditable(typeKey: string) {
 }
 
 /**
- * Stores what the editor saved, or a file edited elsewhere, as the draft's file. From then on
- * the draft is "edited": generating it again would discard this.
+ * Stores what the editor saved as the draft's file. From then on the draft is "edited":
+ * generating it again would discard this.
  */
 export async function saveDraftFile(
   db: DataClient,
@@ -212,66 +208,6 @@ export async function saveDraftFile(
     .eq('id', draft.id);
   if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
   return presentChanged(db, actor, documentId);
-}
-
-/**
- * Takes a file written elsewhere as a document's draft, the way around the editor. A draft's
- * file is replaced; beside an issued revision a new draft starts, and the issued one stays in
- * force until that is issued.
- */
-export async function uploadDocumentFile(
-  db: DataClient,
-  files: FileStore,
-  actor: Actor,
-  clientId: string,
-  typeKey: BuiltInDocumentTypeKey,
-  bytes: Uint8Array,
-  period?: number
-) {
-  requireEditable(typeKey);
-  requireDocx(bytes);
-  const [client, documents] = await Promise.all([
-    db.from('clients').select('archived_at').eq('id', clientId).maybeSingle(),
-    readDocuments(db, clientId, documentSetOf(typeKey)),
-  ]);
-  if (client.error) throw fromDatabaseError(client.error, 'find client of upload');
-  if (!client.data) throw clientNotFound();
-  if (client.data.archived_at) throw archivedClientError();
-  // Without a period, a dated type's newest one.
-  const existing = documents
-    .filter(
-      (document) =>
-        document.type_key === typeKey && (period === undefined || document.period === period)
-    )
-    .sort((a, b) => (b.period ?? 0) - (a.period ?? 0))[0];
-  if (existing && draftOf(existing)) {
-    return saveDraftFile(db, files, actor, existing.id, bytes);
-  }
-
-  if (!existing) {
-    // A document is numbered and dated by its generation; uploading over nothing would skip both.
-    throw ApiError.conflict(
-      'not_generated_yet',
-      'This document is generated first; a file can then replace its draft.'
-    );
-  }
-
-  const now = new Date().toISOString();
-  await addRevision(
-    db,
-    files,
-    actor,
-    { documentId: existing.id, clientId, revision: nextRevision(existing) },
-    {
-      // No template and no snapshot: nothing was merged. The generation stays, for a document
-      // that had one, because it holds the date the document carries.
-      generation_id: newest(existing)?.generation_id ?? null,
-      edited_at: now,
-      edited_by: actor.createdBy,
-    },
-    bytes
-  );
-  return presentChanged(db, actor, existing.id);
 }
 
 /**

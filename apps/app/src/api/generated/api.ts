@@ -20788,10 +20788,6 @@ export const GetDocumentDownloadFormat = {
   signed: 'signed',
 } as const;
 
-export type UploadClientDocumentParams = {
-  period?: number;
-};
-
 export type ListClientFilesParams = {
   /** One of the client's employees, whose files the list holds; without it, the list holds the client's own files only. */
   employeeId?: string;
@@ -40022,7 +40018,7 @@ export const getListClientDocumentsUrl = (clientId: string, params?: ListClientD
 };
 
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export const listClientDocuments = async (
@@ -40079,7 +40075,7 @@ export type ListClientDocumentsQueryResult = NonNullable<
 export type ListClientDocumentsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -40105,7 +40101,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -40131,7 +40127,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -40149,7 +40145,7 @@ export function useListClientDocuments<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.
+ * The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.
  * @summary List the documents of one of a client's documentation sets, with their current draft and issued revisions
  */
 export function useListClientDocuments<
@@ -41751,296 +41747,6 @@ export const useConfirmDocumentSignedCopy = <
   TContext
 > => {
   return useMutation(getConfirmDocumentSignedCopyMutationOptions(options), queryClient);
-};
-
-export const getUploadClientDocumentUrl = (
-  clientId: string,
-  typeKey:
-    | 'cover_decisions'
-    | 'decision_training'
-    | 'decision_risk_evaluation_team'
-    | 'decision_first_aid'
-    | 'decision_imminent_danger'
-    | 'decision_workers_representative'
-    | 'cover_general_training_material'
-    | 'general_training_material'
-    | 'cover_own_instructions'
-    | 'own_instructions'
-    | 'cover_training_themes'
-    | 'training_themes'
-    | 'cover_tests'
-    | 'test_hiring'
-    | 'protective_equipment_list'
-    | 'cover_event_registers'
-    | 'event_registers'
-    | 'control_report'
-    | 'risk_assessment'
-    | 'risk_zones_record'
-    | 'prevention_plan'
-    | 'cover_employer_briefing'
-    | 'employer_briefing'
-    | 'control_regulation'
-    | 'ssm_duties'
-    | 'signing_regulation_annex'
-    | 'fire_cover_decisions'
-    | 'fire_decision_organization'
-    | 'fire_decision_training'
-    | 'fire_decision_open_fire'
-    | 'fire_decision_smoking'
-    | 'fire_decision_technician'
-    | 'fire_decision_instructions'
-    | 'fire_decision_waste'
-    | 'fire_decision_seasons'
-    | 'fire_decision_control'
-    | 'fire_cover_own_instructions'
-    | 'fire_own_instructions'
-    | 'fire_cover_training_themes'
-    | 'fire_training_themes'
-    | 'fire_training_schedule'
-    | 'fire_cover_tests'
-    | 'fire_test_hiring'
-    | 'fire_test_annual'
-    | 'fire_means_list'
-    | 'fire_workplace_organization'
-    | 'fire_substances_list'
-    | 'fire_maintenance_schedules'
-    | 'fire_cover_registers'
-    | 'fire_registers'
-    | 'fire_work_permit'
-    | 'fire_installation_register'
-    | 'fire_extinguisher_register'
-    | 'fire_drills'
-    | 'fire_control_report'
-    | 'fire_outside_staff_training'
-    | 'fire_site_sheet'
-    | 'fire_annual_report',
-  params?: UploadClientDocumentParams
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/clients/${clientId}/documents/${typeKey}/upload?${stringifiedParams}`
-    : `/clients/${clientId}/documents/${typeKey}/upload`;
-};
-
-/**
- * Takes the bytes of a `.docx`, up to 15 MB. The file replaces the draft, or starts the next draft beside the issued revision. A document that was not generated yet is refused with the reason `not_generated_yet`. For a dated type (ADR 020), `period` names the half-year's document (20262 for the second half of 2026); left out, the newest half-year's.
- * @summary Take a Word file written elsewhere as a document's draft
- */
-export const uploadClientDocument = async (
-  clientId: string,
-  typeKey:
-    | 'cover_decisions'
-    | 'decision_training'
-    | 'decision_risk_evaluation_team'
-    | 'decision_first_aid'
-    | 'decision_imminent_danger'
-    | 'decision_workers_representative'
-    | 'cover_general_training_material'
-    | 'general_training_material'
-    | 'cover_own_instructions'
-    | 'own_instructions'
-    | 'cover_training_themes'
-    | 'training_themes'
-    | 'cover_tests'
-    | 'test_hiring'
-    | 'protective_equipment_list'
-    | 'cover_event_registers'
-    | 'event_registers'
-    | 'control_report'
-    | 'risk_assessment'
-    | 'risk_zones_record'
-    | 'prevention_plan'
-    | 'cover_employer_briefing'
-    | 'employer_briefing'
-    | 'control_regulation'
-    | 'ssm_duties'
-    | 'signing_regulation_annex'
-    | 'fire_cover_decisions'
-    | 'fire_decision_organization'
-    | 'fire_decision_training'
-    | 'fire_decision_open_fire'
-    | 'fire_decision_smoking'
-    | 'fire_decision_technician'
-    | 'fire_decision_instructions'
-    | 'fire_decision_waste'
-    | 'fire_decision_seasons'
-    | 'fire_decision_control'
-    | 'fire_cover_own_instructions'
-    | 'fire_own_instructions'
-    | 'fire_cover_training_themes'
-    | 'fire_training_themes'
-    | 'fire_training_schedule'
-    | 'fire_cover_tests'
-    | 'fire_test_hiring'
-    | 'fire_test_annual'
-    | 'fire_means_list'
-    | 'fire_workplace_organization'
-    | 'fire_substances_list'
-    | 'fire_maintenance_schedules'
-    | 'fire_cover_registers'
-    | 'fire_registers'
-    | 'fire_work_permit'
-    | 'fire_installation_register'
-    | 'fire_extinguisher_register'
-    | 'fire_drills'
-    | 'fire_control_report'
-    | 'fire_outside_staff_training'
-    | 'fire_site_sheet'
-    | 'fire_annual_report',
-  uploadClientDocumentBody: Blob,
-  params?: UploadClientDocumentParams,
-  options?: Parameters<typeof apiFetch>[1]
-): Promise<ClientDocumentResponse> => {
-  return apiFetch<ClientDocumentResponse>(getUploadClientDocumentUrl(clientId, typeKey, params), {
-    ...options,
-    method: 'POST',
-    headers: getHeaders(
-      { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-      options?.headers
-    ),
-    body: uploadClientDocumentBody,
-  });
-};
-
-export const getUploadClientDocumentMutationKey = () => ['uploadClientDocument'] as const;
-
-export const getUploadClientDocumentMutationOptions = <
-  TError = ErrorType<ApiErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadClientDocument>>,
-    TError,
-    UploadClientDocumentMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof uploadClientDocument>>,
-  TError,
-  UploadClientDocumentMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUploadClientDocumentMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof uploadClientDocument>>,
-    UploadClientDocumentMutationVariables
-  > = (props) => {
-    const { clientId, typeKey, data, params } = props ?? {};
-
-    return uploadClientDocument(clientId, typeKey, data, params, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UploadClientDocumentMutationResult = NonNullable<
-  Awaited<ReturnType<typeof uploadClientDocument>>
->;
-export type UploadClientDocumentMutationBody = Blob;
-export type UploadClientDocumentMutationError = ErrorType<ApiErrorResponse>;
-export type UploadClientDocumentMutationVariables = {
-  clientId: string;
-  typeKey:
-    | 'cover_decisions'
-    | 'decision_training'
-    | 'decision_risk_evaluation_team'
-    | 'decision_first_aid'
-    | 'decision_imminent_danger'
-    | 'decision_workers_representative'
-    | 'cover_general_training_material'
-    | 'general_training_material'
-    | 'cover_own_instructions'
-    | 'own_instructions'
-    | 'cover_training_themes'
-    | 'training_themes'
-    | 'cover_tests'
-    | 'test_hiring'
-    | 'protective_equipment_list'
-    | 'cover_event_registers'
-    | 'event_registers'
-    | 'control_report'
-    | 'risk_assessment'
-    | 'risk_zones_record'
-    | 'prevention_plan'
-    | 'cover_employer_briefing'
-    | 'employer_briefing'
-    | 'control_regulation'
-    | 'ssm_duties'
-    | 'signing_regulation_annex'
-    | 'fire_cover_decisions'
-    | 'fire_decision_organization'
-    | 'fire_decision_training'
-    | 'fire_decision_open_fire'
-    | 'fire_decision_smoking'
-    | 'fire_decision_technician'
-    | 'fire_decision_instructions'
-    | 'fire_decision_waste'
-    | 'fire_decision_seasons'
-    | 'fire_decision_control'
-    | 'fire_cover_own_instructions'
-    | 'fire_own_instructions'
-    | 'fire_cover_training_themes'
-    | 'fire_training_themes'
-    | 'fire_training_schedule'
-    | 'fire_cover_tests'
-    | 'fire_test_hiring'
-    | 'fire_test_annual'
-    | 'fire_means_list'
-    | 'fire_workplace_organization'
-    | 'fire_substances_list'
-    | 'fire_maintenance_schedules'
-    | 'fire_cover_registers'
-    | 'fire_registers'
-    | 'fire_work_permit'
-    | 'fire_installation_register'
-    | 'fire_extinguisher_register'
-    | 'fire_drills'
-    | 'fire_control_report'
-    | 'fire_outside_staff_training'
-    | 'fire_site_sheet'
-    | 'fire_annual_report';
-  data: Blob;
-  params?: UploadClientDocumentParams;
-};
-
-/**
- * Takes the bytes of a `.docx`, up to 15 MB. The file replaces the draft, or starts the next draft beside the issued revision. A document that was not generated yet is refused with the reason `not_generated_yet`. For a dated type (ADR 020), `period` names the half-year's document (20262 for the second half of 2026); left out, the newest half-year's.
- * @summary Take a Word file written elsewhere as a document's draft
- */
-export const useUploadClientDocument = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof uploadClientDocument>>,
-      TError,
-      UploadClientDocumentMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof uploadClientDocument>>,
-  TError,
-  UploadClientDocumentMutationVariables,
-  TContext
-> => {
-  return useMutation(getUploadClientDocumentMutationOptions(options), queryClient);
 };
 
 export const getListClientFilesUrl = (clientId: string, params?: ListClientFilesParams) => {

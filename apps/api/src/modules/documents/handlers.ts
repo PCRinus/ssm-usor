@@ -32,7 +32,6 @@ import {
   removeSignedCopy,
   saveDraftFile,
   startDraftFromIssued,
-  uploadDocumentFile as upload,
 } from './revisions';
 import type {
   attachDocumentSignedCopyRoute,
@@ -56,7 +55,6 @@ import type {
   startDocumentDraftRoute,
   startDocumentRegenerationRoute,
   startSetRegenerationRoute,
-  uploadClientDocumentRoute,
 } from './routes';
 import type { Actor } from './rows';
 
@@ -231,24 +229,6 @@ export const printDocument: RouteHandler<typeof printDocumentRoute, ApiEnv> = as
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const pdf = await print(createDataClient(c), requirePdfConverter(c), documentId, bytes);
   return c.body(new Uint8Array(pdf), 200, { 'Content-Type': 'application/pdf' });
-};
-
-export const uploadClientDocument: RouteHandler<typeof uploadClientDocumentRoute, ApiEnv> = async (
-  c
-) => {
-  const { clientId, typeKey } = c.req.valid('param');
-  const { period } = c.req.valid('query');
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  const document = await upload(
-    createDataClient(c),
-    createFileStore(c),
-    actorOf(c),
-    clientId,
-    typeKey,
-    bytes,
-    period
-  );
-  return c.json({ document }, 200);
 };
 
 export const attachDocumentSignedCopy: RouteHandler<

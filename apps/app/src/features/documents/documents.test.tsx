@@ -103,7 +103,6 @@ function mockApi({
   generate = (() =>
     Response.json({ created: [firstAid, report], skipped: [] }, { status: 201 })) as Route,
   action = (() => Response.json({ document: firstAid })) as Route,
-  upload = (() => Response.json({ document: firstAid })) as Route,
   archive = (() =>
     new Response('PK', {
       headers: {
@@ -154,7 +153,6 @@ function mockApi({
       if (pathname === `/clients/${clientId}/job-positions`) return Response.json({ items: [] });
       if (pathname === `/clients/${clientId}/documents/generate`) return generate(init);
       if (pathname === `/clients/${clientId}/documents/archive`) return archive(init);
-      if (pathname.endsWith('/upload')) return upload(init);
       if (pathname.endsWith('/download')) {
         return Response.json({
           url: 'https://files.example.test/signed',
@@ -1518,7 +1516,7 @@ describe('client documents', () => {
     expect(requests(`/documents/${firstAidId}/issue`, 'POST')).toHaveLength(2);
   });
 
-  it('counts the documents not generated yet, and a file takes the place of a draft', async () => {
+  it('counts the documents not generated yet, and offers no Word upload in a row menu', async () => {
     mockApi({ items: [firstAid] });
     mount();
     const user = userEvent.setup();
@@ -1530,20 +1528,12 @@ describe('client documents', () => {
     ]);
 
     await openMenu(user, 'primul ajutor', '1');
-    await user.click(screen.getByTestId('document-upload'));
-    await user.click(await screen.findByTestId('document-confirm'));
-    const file = new File([new Uint8Array([80, 75, 3, 4])], 'decizie.docx');
-    await user.upload(screen.getByTestId<HTMLInputElement>('document-file-input'), file);
-
-    expect(await screen.findByText(/a fost încărcat ca ciornă/)).toBeTruthy();
-    const [[url, init]] = requests('/documents/decision_first_aid/upload', 'POST') as [
-      [string, RequestInit],
-    ];
-    expect(String(url)).toContain(`/clients/${clientId}/documents/decision_first_aid/upload`);
-    expect(init.body).toBe(file);
+    expect(screen.getByTestId('document-regenerate')).toBeTruthy();
+    expect(screen.queryByTestId('document-upload')).toBeNull();
+    expect(screen.queryByTestId('document-file-input')).toBeNull();
   });
 
-  it('asks before a file replaces the draft of the plan, which regenerates like any other, and says what a refused file is', async () => {
+  it('shows an edited plan draft as modified and regeneratable like any other document', async () => {
     const plan = {
       ...firstAid,
       id: 'a3f1c2d4-5b6e-4f70-8a91-b2c3d4e5f607',
@@ -1552,28 +1542,14 @@ describe('client documents', () => {
       decisionNumber: null,
       draft: revision({ editedAt: '2026-09-19T12:00:00+00:00' }),
     };
-    mockApi({
-      items: [firstAid, plan],
-      upload: () =>
-        Response.json({ code: 'validation_error', message: 'Not a docx.' }, { status: 400 }),
-    });
+    mockApi({ items: [firstAid, plan] });
     mount();
     const user = userEvent.setup();
 
     const row = await openMenu(user, 'Planul de prevenire', '10');
     expect(within(row).getByTestId('document-edited').textContent).toBe('Modificat');
     expect(screen.getByTestId('document-regenerate')).toBeTruthy();
-    await user.click(screen.getByTestId('document-upload'));
-    expect((await screen.findByTestId('document-dialog')).textContent).toContain(
-      'ia locul ciornei'
-    );
-    await user.click(screen.getByTestId('document-confirm'));
-    await user.upload(
-      screen.getByTestId<HTMLInputElement>('document-file-input'),
-      new File(['text'], 'plan.docx')
-    );
-
-    expect((await screen.findByTestId('documents-error')).textContent).toContain('.docx');
+    expect(screen.queryByTestId('document-upload')).toBeNull();
   });
 
   it('warns that regenerating a draft loses hand edits, and deletes a draft', async () => {
@@ -1623,7 +1599,7 @@ describe('client documents', () => {
     expect(await screen.findByTestId('editor-back')).toBeTruthy();
   });
 
-  it('offers neither editing nor a Word upload for document 13, and says why under its title', async () => {
+  it('offers no editing for document 13, and says why under its title', async () => {
     const issued = revision({
       id: '2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f',
       status: 'issued',
@@ -1657,7 +1633,6 @@ describe('client documents', () => {
     expect(screen.getByTestId('document-open-pdf')).toBeTruthy();
     expect(screen.getByTestId('document-regenerate')).toBeTruthy();
     expect(screen.getByTestId('document-delete-draft')).toBeTruthy();
-    expect(screen.queryByTestId('document-upload')).toBeNull();
     expect(screen.queryByTestId('document-start-draft')).toBeNull();
   });
 
@@ -1680,7 +1655,6 @@ describe('client documents', () => {
     await openMenu(user, 'Atribuții și răspunderi SSM', '13');
     expect((await screen.findByTestId('document-open')).textContent).toBe('Deschide');
     expect(screen.queryByTestId('document-start-draft')).toBeNull();
-    expect(screen.queryByTestId('document-upload')).toBeNull();
     await user.click(screen.getByTestId('document-regenerate'));
     const dialog = await screen.findByTestId('document-dialog');
     expect(dialog.textContent).toContain(
