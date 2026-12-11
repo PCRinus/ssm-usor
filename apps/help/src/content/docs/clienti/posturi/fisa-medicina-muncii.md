@@ -382,7 +382,7 @@ Fiecare agent biologic, cu grupa lui. Grupa se poate lăsa „neprecizată”, d
 
 ### Noxe cancerigene
 
-Agenții cancerigeni ai locului de muncă. **Nu este cazul** când nu sunt; răspunsul nu se poate da cât timp un agent chimic e bifat cancerigen sau pulberile numesc azbest ori silice cristalină (cuarț, siliciu cristalin). Silicații, siliciul metalic și silicea amorfă nu sunt cancerigene și nu opresc răspunsul.
+Agenții cancerigeni ai locului de muncă. **Nu este cazul** când nu sunt; răspunsul nu se poate da cât timp un agent chimic e bifat cancerigen sau pulberile numesc azbest ori silice cristalină: cuarț, cristobalit, tridimit, pulberi silicogene, siliciu sau SiO₂ liber ori cristalin, prescurtat și „l.c.”. Silicea numită fără formă se socotește și ea, ca și siliciul liber. Silicații, carbura de siliciu, siliciul metalic, fumul de silice, silicea amorfă și pulberile „fără siliciu liber” nu sunt cancerigene și nu opresc răspunsul; o pulbere care numește și forma cristalină, alături de cea amorfă, îl oprește.
 
 ### Pulberi
 
