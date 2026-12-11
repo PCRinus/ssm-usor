@@ -14,6 +14,7 @@ type TokenClaims = ReturnType<typeof decode>['payload'];
 
 interface ProjectKeys {
   keys: Map<string, CryptoKey>;
+  issuer: string | undefined;
   fetchedAt: number;
   attemptedAt: number;
   failed: boolean;
@@ -39,12 +40,29 @@ export function forgetSigningKeys() {
 }
 
 async function fetchSigningKeys(supabaseUrl: string) {
-  // Not the request's signal: the key set outlives the request that fetched it.
-  const response = await timedFetch(fetchTimeoutMs)(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
-  if (!response.ok) throw new Error(`The signing keys answered ${response.status}.`);
-  const { keys } = (await response.json()) as { keys?: unknown };
+  const fetchWithTimeout = timedFetch(fetchTimeoutMs);
+  // Not the request's signal: the key set and issuer outlive the request that fetched them.
+  // Behind a custom domain, Supabase Auth still mints tokens with the project's canonical
+  // `.supabase.co` issuer, which its OpenID configuration publishes.
+  const [jwksResponse, openidResponse] = await Promise.all([
+    fetchWithTimeout(`${supabaseUrl}/auth/v1/.well-known/jwks.json`),
+    fetchWithTimeout(`${supabaseUrl}/auth/v1/.well-known/openid-configuration`),
+  ]);
+  if (!jwksResponse.ok || !openidResponse.ok) {
+    const cancel = [jwksResponse.body?.cancel()];
+    if (openidResponse !== jwksResponse) cancel.push(openidResponse.body?.cancel());
+    await Promise.allSettled(cancel);
+    if (!jwksResponse.ok) throw new Error(`The signing keys answered ${jwksResponse.status}.`);
+    throw new Error(`The OpenID configuration answered ${openidResponse.status}.`);
+  }
+  const [jwks, openid] = (await Promise.all([jwksResponse.json(), openidResponse.json()])) as [
+    { keys?: unknown } | null,
+    { issuer?: unknown } | null,
+  ];
+  const issuer = typeof openid?.issuer === 'string' ? openid.issuer.trim().replace(/\/+$/, '') : '';
+  if (!issuer) throw new Error('The OpenID configuration named no issuer.');
   const usable = new Map<string, CryptoKey>();
-  for (const jwk of Array.isArray(keys) ? (keys as Record<string, unknown>[]) : []) {
+  for (const jwk of Array.isArray(jwks?.keys) ? (jwks.keys as Record<string, unknown>[]) : []) {
     if (jwk.kty !== 'EC' || jwk.crv !== 'P-256' || typeof jwk.kid !== 'string') continue;
     if (jwk.alg !== undefined && jwk.alg !== 'ES256') continue;
     const publicKey = await crypto.subtle.importKey(
@@ -56,7 +74,7 @@ async function fetchSigningKeys(supabaseUrl: string) {
     );
     usable.set(jwk.kid, publicKey);
   }
-  return usable;
+  return { keys: usable, issuer };
 }
 
 // One fetch at a time per project: a cold isolate's first burst of requests waits on the same one.
@@ -68,9 +86,10 @@ async function refresh(supabaseUrl: string, project: ProjectKeys) {
     project.attemptedAt = now;
     attempt.done = (async () => {
       try {
-        const keys = await fetchSigningKeys(supabaseUrl);
+        const { keys, issuer } = await fetchSigningKeys(supabaseUrl);
         if (project.inFlight !== attempt) return;
         project.keys = keys;
+        project.issuer = issuer;
         project.fetchedAt = Date.now();
         project.failed = false;
       } catch (error) {
@@ -97,7 +116,13 @@ async function refresh(supabaseUrl: string, project: ProjectKeys) {
 async function signingKey(supabaseUrl: string, kid: string) {
   let project = keysByProject.get(supabaseUrl);
   if (!project) {
-    project = { keys: new Map(), fetchedAt: -Infinity, attemptedAt: -Infinity, failed: false };
+    project = {
+      keys: new Map(),
+      issuer: undefined,
+      fetchedAt: -Infinity,
+      attemptedAt: -Infinity,
+      failed: false,
+    };
     keysByProject.set(supabaseUrl, project);
   }
   const now = Date.now();
@@ -107,7 +132,7 @@ async function signingKey(supabaseUrl: string, kid: string) {
   const due = now - project.attemptedAt > (project.failed ? retryAfterFailureMs : refetchAfterMs);
   if (wanted && (due || project.inFlight)) await refresh(supabaseUrl, project);
   const key = project.keys.get(kid);
-  if (key) return key;
+  if (key && project.issuer) return { key, issuer: project.issuer };
   if (project.fetchedAt === -Infinity) {
     throw new ApiError('service_unavailable', 'Authentication is temporarily unavailable.');
   }
@@ -117,7 +142,7 @@ async function signingKey(supabaseUrl: string, kid: string) {
 // A valid token may outlive its session: the lookup each member or participant route makes anyway
 // is what refuses an ended one (ADR 053).
 export async function verifiedClaims(projectUrl: string, token: string): Promise<TokenClaims> {
-  // The issuer is written without a trailing slash, which a configured URL may carry.
+  // A configured URL may carry a trailing slash.
   const supabaseUrl = projectUrl.replace(/\/+$/, '');
   let kid: unknown;
   try {
@@ -126,13 +151,13 @@ export async function verifiedClaims(projectUrl: string, token: string): Promise
     throw new ApiError('unauthorized');
   }
   if (typeof kid !== 'string') throw new ApiError('unauthorized');
-  const key = await signingKey(supabaseUrl, kid);
-  if (!key) throw new ApiError('unauthorized');
+  const signing = await signingKey(supabaseUrl, kid);
+  if (!signing) throw new ApiError('unauthorized');
   let claims: TokenClaims;
   try {
-    claims = await verify(token, key, {
+    claims = await verify(token, signing.key, {
       alg: 'ES256',
-      iss: `${supabaseUrl}/auth/v1`,
+      iss: signing.issuer,
       aud: 'authenticated',
       // A token issued a moment ahead of this clock is still good; its expiry is what counts.
       iat: false,
