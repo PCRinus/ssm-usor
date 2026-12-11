@@ -30,7 +30,7 @@ export function postToSigner(fetcher: Fetcher, pauseMs = 2000, timeoutMs = 60_00
       context: { route },
       failed: signerFailed,
       refusal: signerAnswerError,
-      pauseMs,
+      pausesMs: [pauseMs],
       // No abort: nothing in the signer stops working when the request is closed.
       timeoutMs,
     });

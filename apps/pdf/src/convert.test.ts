@@ -49,37 +49,94 @@ describe('convertDocx', () => {
       async () => new Response('<html>not a pdf</html>'),
     ];
     for (const fetcher of failing) {
-      await expect(convertDocx(fetcher, docx, 0)).rejects.toThrow(pdfConversionFailed);
+      await expect(convertDocx(fetcher, docx, [0, 0])).rejects.toThrow(pdfConversionFailed);
     }
-    // The unreachable one was tried twice.
-    expect(log).toHaveBeenCalledTimes(4);
+    // The unreachable one was tried three times.
+    expect(log).toHaveBeenCalledTimes(5);
     expect(String(log.mock.calls[0]![0])).toContain('LibreOffice failed to convert');
   });
 
-  it('tries once more when the container fails to start, not when the file is refused', async () => {
+  it('tries again when the container fails or LibreOffice restarts, not when the file is refused', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const waking = vi
       .fn<(request: Request) => Promise<Response>>()
       .mockResolvedValueOnce(new Response('Failed to start container', { status: 500 }))
       .mockResolvedValueOnce(new Response(pdf));
-    expect(new Uint8Array(await convertDocx(waking, docx, 0))).toEqual(pdf);
+    expect(new Uint8Array(await convertDocx(waking, docx, [0, 0]))).toEqual(pdf);
     expect(waking).toHaveBeenCalledTimes(2);
 
     const refusing = vi.fn(async () => new Response('bad file', { status: 400 }));
-    await expect(convertDocx(refusing, docx, 0)).rejects.toThrow(pdfConversionFailed);
+    await expect(convertDocx(refusing, docx, [0, 0])).rejects.toThrow(pdfConversionFailed);
     expect(refusing).toHaveBeenCalledTimes(1);
   });
 
-  it('fails as a conversion when the second attempt breaks off while answering', async () => {
+  it('rides out a LibreOffice restart with a 2 s pause then a 10 s pause', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const restarting = vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValueOnce(new Response('LibreOffice crashed', { status: 500 }))
+        .mockResolvedValueOnce(new Response('LibreOffice restarting', { status: 503 }))
+        .mockResolvedValueOnce(new Response(pdf));
+      const result = convertDocx(restarting, docx);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(restarting).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(restarting).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(9999);
+      expect(restarting).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(new Uint8Array(await result)).toEqual(pdf);
+      expect(restarting).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('aborts and fails cleanly when the 115 s budget runs out', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const hanging = vi.fn<(request: Request) => Promise<Response>>(
+        () => new Promise<Response>(() => {})
+      );
+      const outcome = convertDocx(hanging, docx).catch((caught: unknown) => caught);
+      await vi.advanceTimersByTimeAsync(114_999);
+      expect(hanging.mock.calls[0]![0].signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(outcome).resolves.toEqual(new Error(pdfConversionFailed));
+      expect(hanging).toHaveBeenCalledTimes(1);
+      expect(hanging.mock.calls[0]![0].signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fails as a conversion when a retry breaks off while answering', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const broken = new ReadableStream({
-      start: (controller) => controller.error(new Error('connection reset')),
-    });
-    const waking = vi
+    const broken = () =>
+      new ReadableStream({
+        start: (controller) => controller.error(new Error('connection reset')),
+      });
+    const onSecond = vi
       .fn<(request: Request) => Promise<Response>>()
       .mockResolvedValueOnce(new Response('Failed to start container', { status: 500 }))
-      .mockResolvedValueOnce(new Response(broken));
-    await expect(convertDocx(waking, docx, 0)).rejects.toThrow(new Error(pdfConversionFailed));
+      .mockResolvedValueOnce(new Response(broken()));
+    await expect(convertDocx(onSecond, docx, [0, 0])).rejects.toThrow(
+      new Error(pdfConversionFailed)
+    );
+    expect(onSecond).toHaveBeenCalledTimes(2);
+
+    const onThird = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValueOnce(new Response('LibreOffice crashed', { status: 500 }))
+      .mockResolvedValueOnce(new Response('LibreOffice restarting', { status: 503 }))
+      .mockResolvedValueOnce(new Response(broken()));
+    await expect(convertDocx(onThird, docx, [0, 0])).rejects.toThrow(
+      new Error(pdfConversionFailed)
+    );
+    expect(onThird).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -114,7 +171,9 @@ describe('convertXlsx', () => {
   it('fails as a conversion when Gotenberg refuses the workbook', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const refusing = async () => new Response('LibreOffice failed to convert', { status: 400 });
-    await expect(convertXlsx(refusing, new ArrayBuffer(4), 0)).rejects.toThrow(pdfConversionFailed);
+    await expect(convertXlsx(refusing, new ArrayBuffer(4), [0, 0])).rejects.toThrow(
+      pdfConversionFailed
+    );
   });
 });
 
@@ -141,7 +200,7 @@ describe('mergePdfs', () => {
       .fn<(request: Request) => Promise<Response>>()
       .mockResolvedValueOnce(new Response('Failed to start container', { status: 503 }))
       .mockResolvedValueOnce(new Response(pdf));
-    await mergePdfs(waking, [pdf.buffer as ArrayBuffer], 0);
+    await mergePdfs(waking, [pdf.buffer as ArrayBuffer], [0, 0]);
     expect(waking).toHaveBeenCalledTimes(2);
   });
 });

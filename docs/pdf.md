@@ -46,8 +46,10 @@ The result is PDF/A-2b: fonts embedded, nothing fetched when it is opened, the f
 for a copy that is kept as evidence and later signed. It rejects with the message
 `pdf_conversion_failed` when Gotenberg refuses the file, cannot be reached, or answers
 something that is not a PDF; the reason is logged as one JSON line (`pdf_conversion_refused`,
-`pdf_conversion_unreachable`, `pdf_conversion_not_a_pdf`). A failure that is not about the
-document, such as a container that did not start, is tried once more after two seconds.
+`pdf_conversion_unreachable`, `pdf_conversion_timeout`, `pdf_conversion_not_a_pdf`). A failure
+that is not about the document, such as a container that did not start or a LibreOffice restart,
+is tried again after two seconds and, if it still fails, ten seconds later, within a 115-second
+total budget.
 
 LibreOffice converts almost anything it is handed, a text file included, so the caller checks
 that the bytes are a `.docx` before asking.
